@@ -184,7 +184,7 @@ export function gearPages(site) {
     const sorted = [...map.values()].sort((a, b) => b.data.weight - a.data.weight), limit = map.get(best);
     const crafted = new Map([...map].filter(([, r]) => limit && r.data.effects <= limit.data.effects && r.data.gems <= limit.data.gems));
     const all = odds(map), made = odds(crafted);
-    return table(['Rarity', 'Effects', 'Gem slots', 'How often', 'When crafted'], sorted.map(r => [`<b class="rarity" style="--r:${escape(r.data.color)}">${escape(r.name)}</b>`, r.data.effects, r.data.gems, all(r), crafted.has(r.id) ? made(r) : 'never']));
+    return table(['Rarity', 'Effects', 'Gem sockets', 'How often', 'When crafted'], sorted.map(r => [`<b class="rarity" style="--r:${escape(r.data.color)}">${escape(r.name)}</b>`, r.data.effects, r.data.gems, all(r), crafted.has(r.id) ? made(r) : 'never']));
   }
 
   // Weapons and their pictures
@@ -231,7 +231,7 @@ export function gearPages(site) {
 
   const effectChips = e => {
     const d = e.data;
-    return [d.chance != null && ['Chance', percent(d.chance)], d.cooldown && ['Rests', seconds(d.cooldown)]].filter(Boolean);
+    return [d.chance != null && ['Chance', percent(d.chance)], d.cooldown && ['Cooldown', seconds(d.cooldown)]].filter(Boolean);
   };
   // One look for each family of materials, and for each form the rarities that have it.
   const looks = [...new Map([...gear.materials.values()].sort((a, b) => (a.data.weight ?? 10) - (b.data.weight ?? 10) || (b.id === firstMaterial ? -1 : 0)).map(m => [bare(m.data.family || 'metal'), m])).values()];
@@ -396,7 +396,7 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
     share_potions: ['Longer by', r => r.more.map(percent)],
     leap: ['You fly up', r => r.height.map(blocksOf)],
     pass_walls: ['Through walls of', r => r.blocks.map(blocksOf)],
-    beat_wings: ['Rests', r => r.rest.map(seconds)],
+    beat_wings: ['Cooldown', r => r.rest.map(seconds)],
     long_run: ['Faster by', r => r.faster.map(percent)],
     water_born: ['Faster by', r => r.faster.map(percent)],
     fell_trees: ['Fells up to', r => r.logs.map(n => `${number(n)} logs`)],

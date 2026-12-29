@@ -8,7 +8,7 @@ label: mod:bosses
 - A boss arrives before it can be hurt, and changes as it loses health.
 - With the combat camera in [Slop Combat](/mods/combat/), you can follow a single moving part such as a hand.
 - A hit makes it flash red at about half the usual strength, so you can still see its markings.
-- Heavy blows can bring it into a weak state, in which it stands still and takes more damage.
+- Heavy attacks can stagger the boss. While staggered, it stands still and takes more damage.
 - Nobody's blow blocks another's. Your own weapons, shots and pets get in each other's way as on any other mob.
 - Each further player who hurts it adds {bosses.group.health_percent_per_extra_player} percent health, for up to {bosses.group.max_extra_players} of them.
 - It leaves one set of drops for whoever takes it, and everyone who took part gets [a bag of their own](/loot/).

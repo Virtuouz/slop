@@ -14,7 +14,7 @@ Each piece has one recipe and protects like iron when you make it. Dead King's E
 ### Changing it
 At a workbench, pick the tab Lining and pay with the lining's material. The old lining is lost. Strength, effects, gems, trim, enchantments and name stay.
 
-The tooltip of a piece you wear also sums up everything you wear.
+The tooltip of a piece you wear also sums up your equipped armor.
 
 ## bone_set
 Heavy armor, dug up rather than forged. Common, it is hide with ribs tied over it. The rarer it is, the more it lives: a skull closes over your face, an eye opens in your chest, the arms on your back begin to move, and the embers in its bones glow up and fade. Heavy armor makes blocks better and rolls dearer.
@@ -29,7 +29,7 @@ After {ribs} ribs the arms on your back wake up. The next enemy that hits you fr
 Light armor of black cloth and glass from a place that isn't quite here. The rarer it is, the further a mask grows over your face, until it splits and shows that nothing is behind it. Light armor makes rolls cheaper and brings stamina back sooner.
 
 ## rift_set_two
-Sneak and jump, and you come out up to {blocks} blocks further in the direction you were moving. It doesn't lead through walls, and rests for {rests} s. With two pieces of Dead King's Embrace as well, it takes you to a rib of yours that lies within reach.
+Sneak and jump, and you come out up to {blocks} blocks further in the direction you were moving. It doesn't lead through walls, and has a cooldown of {rests} s. With two pieces of Dead King's Embrace as well, it takes you to a rib of yours that lies within reach.
 
 ## rift_set_four
 The place you stepped out of stays open for {open} s. Arrows and other shots that fly into it come out again at whoever fired them, so step aside while someone aims at you.

@@ -366,7 +366,7 @@ public final class AttackGameTest implements FabricGameTest {
                     scene.check(back[0].loop().isEmpty(), "Its pose is put right");
                     List<String> now = back[0].attacks().describe();
                     scene.check(now.getFirst().contains("pause 4."), "The pause: " + now);
-                    scene.check(now.get(1).contains("rests, 8 s"), "The cooldown: " + now);
+                    scene.check(now.get(1).contains("cooldown, 8 s"), "The cooldown: " + now);
                     scene.end();
                 });
     }

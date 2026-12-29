@@ -45,7 +45,7 @@ class BiomeListTest {
                         "  minecraft:overworld: 10.0 %, in place of #a:woods but not a:dark",
                         "  minecraft:the_nether: rare, one every 5000 blocks, in place of a:plains."
                                 + " Not here: no such dimension",
-                        "1 of 4 biomes from files are used in this world."),
+                        "1 of 4 custom biomes are used in this world."),
                 lines);
     }
 

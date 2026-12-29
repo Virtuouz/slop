@@ -244,7 +244,7 @@ public final class FightFiles implements SimpleSynchronousResourceReloadListener
             lines.add(
                     Component.translatableWithFallback(
                                     "commands.slop_bosses.fight_file",
-                                    "Slop Bosses: this file is not used until it is right. %s",
+                                    "Slop Bosses skipped an invalid file. %s",
                                     mistake)
                             .withStyle(ChatFormatting.RED));
         }

@@ -1,18 +1,24 @@
-# Player language review · Part of #629
+# Player language · #629
 
-For the owner's decision. Nothing here changes a translation, control, command, setting or rule.
-Start with **inactive**, **cooldown**, **staggered** and **affix**. These affect several screens and guides.
-Keep story language in names, lore and clues. Use plain instructions where a player could lose gear, spend currency or miss a combat cue.
+**Applied 2026-12-29.** The owner approved T1–T5 on 2026-12-29.
 
-1. Use **inactive** for gear that provides no benefit and **cooldown** for a temporary wait? Keep *rest* for sitting at a Vigil and *asleep* for actual sleep.
-2. Use **staggered** for the vulnerable state and **stagger** for the meter? Keep **Weakness** separate for the Minecraft effect.
-3. Use **affixes** for mob prefixes and suffixes, **effects** for gear rolls and **enchantments** for enchantments? Keep the individual names [below](#names-left-untouched).
-4. Keep **gem slot** or use **gem socket**? I recommend socket to distinguish it from an inventory or workbench slot. Keep **spell slot**.
-5. Are any more labels reserved names? I treated named moves, sets, materials, roles and locations as protected too. No approval is assumed.
+1. **Inactive** describes an effect or gem that grants no benefit. **Cooldown** is the wait before reuse. Keep *rest* for sitting at a Vigil and *asleep* for actual sleep.
+2. **Staggered** describes a vulnerable boss. Its meter is the **stagger bar**. Keep Minecraft’s Weakness effect separate.
+3. Use **affixes** for mob prefixes and suffixes, **effects** for gear rolls and **enchantments** for enchantments.
+4. Use **gem socket** and **spell slot**. Inventory and workbench slots stay slots.
+5. Preserve the [names below](#names-left-untouched), including alternate forms and epithets.
+
+### Exceptions and adaptations
+
+- Keep **fitted**. The shared workbench label also describes installed weapon handles (`BenchScreen.java`, `HandleTab.java`). Calling them socketed would imply a gem socket.
+- Keep **Whoever hit you last** for Old Grudge. `OldGrudge.java` checks the last attacker, even if that attacker was friendly. “Last enemy” would narrow the rule.
+- Keep the original argument order for the weapon effect and ember deaths and the retained enchantment warning. The table shows the wording used.
+- The separate weapon skill key was superseded by numbered abilities in #527. Armor still has a separate gem skill key. In #542 the advancement titles, the ancient debris and steel anvil instructions, and the recipe hint labels already fit. Only the other eleven descriptions needed edits.
+- Keep command words, data keys and wiki routes such as `keywords/`. Keep the spell slot, physical slots, real sleep, location names, title cards and story clues. Technical terms in code and diagnostic logs are outside this English text pass.
 
 ## Reading the counts
 
-Counts measure mentions in source files. Play frequency varies. Each row counts the printed phrase, ignoring case, at word boundaries in the English values and wiki prose. Singular and plural count separately. Rows can overlap. The files column breaks down the total, with one occurrence unless marked ×. Scope in parentheses narrows a row to the indicated use.
+Counts record source mentions before the edits. The original inventory predates #527 and #542. Rows for those changes use the merged files. Play frequency varies. Each row counts the printed phrase, ignoring case, at word boundaries in the English values and wiki prose. Singular and plural count separately. Rows can overlap. The files column breaks down the total, with one occurrence unless marked ×. Scope in parentheses narrows a row to the indicated use.
 
 - Bare labels identify production language files in the [source key](#source-key). **shared** is the second file in core, distinct from **weapons**.
 - Paths ending in .md are relative to `wiki/texts/`. Counts omit inline code and link targets and ignore emphasis and link brackets. They include captions and pack guides. A reused translation counts once per key, even if a wiki page also renders it.
@@ -20,7 +26,7 @@ Counts measure mentions in source files. Play frequency varies. Each row counts 
 
 ## Terms
 
-| Today | Suggested wording and use | Count | Files |
+| Before | Wording and use | Count | Files |
 |---|---|---:|---|
 | Asleep (core shared weapons) | Inactive. Follow with the cause. | 14 | `core`, `shared` ×8, `weapons` ×5 |
 | gems at work | active gems | 4 | `core`, `gear/gems.md`, `settings/slop_core.md`, `settings/slop_weapons.md` |
@@ -42,7 +48,7 @@ Counts measure mentions in source files. Play frequency varies. Each row counts 
 | gem slots | gem sockets | 3 | `armor`, `gear/armor.md`, `gear/weapons.md` |
 | Pick a gem slot | Choose a socket | 1 | `shared` |
 | Set it in armor | Socket it in armor | 1 | `armor` |
-| fitted (shared) | socketed | 1 | `shared` |
+| fitted (shared) | Keep for installed parts | 1 | `shared` |
 | spell slot | Keep | 1 | `weapons` |
 | Lesser spell | Keep for a weapon spell, distinct from a book spell | 3 | `weapons`, `gear/finding.md`, `gear/weapons.md` |
 | Re-roll | Reroll | 1 | `weapons` |
@@ -74,8 +80,8 @@ Counts measure mentions in source files. Play frequency varies. Each row counts 
 | Shot damage | Arrow damage | 1 | `weapons` |
 | Lock or release enemy | Toggle target lock | 1 | `combat` |
 | Next enemy (combat) | Next target | 1 | `combat` |
-| Weapon ability | Keep for numbered ability keys | 3 | `combat` ×3 |
-| Weapon skill | Keep for the separate skill key | 3 | `shared`, `weapons`, `gear/gems.md` |
+| Weapon ability 1–9 (#527) | Keep each numbered label in both files | 18 | `combat` ×9, `weapons` ×9 |
+| Weapon skill | Weapon ability for the remaining trigger (#527) | 1 | `shared` |
 | Gem Skill | Armor gem skill | 1 | `armor` |
 | hit in a row | consecutive hit | 4 | `metals` ×4 |
 | the row (metals mods/metals) | the hit streak | 5 | `metals` ×3, `mods/metals.md` ×2 |
@@ -141,12 +147,18 @@ Counts measure mentions in source files. Play frequency varies. Each row counts 
 | Slop POI's places † | Slop POI structures | 1 | `LocateCommand.java` |
 | No reward. † | No rewards earned. | 2 | `EventBook.java` ×2 |
 | Defend the house † | Keep as an objective | 1 | `mods/events/src/main/resources/data/slop_events/slop_event/swarm.json` |
+| Weak state † | Stagger duration | 1 | `wiki/lib/site.mjs` |
+| Gem slots † | Gem sockets | 2 | `wiki/lib/gear.mjs`, `wiki/lib/reference.mjs` |
+| Number beside Shade (#527) | Weapon ability key shown beside Left-Behind Shade | 1 | `gear/gems.md` |
+| Advancement titles (#542) | Keep all thirteen titles | 13 | `metals` ×13 |
+| Recipe hints (#542) | Keep the cooking time, shaping blows and heat labels | 3 | `metals` ×3 |
+| Advancement descriptions (#542) | Keep deep and shapes. See the eleven edits below. | 13 | `metals` ×13 |
 
 ## Sentences and prompts
 
-These are proposals for review. The left side quotes source text, including fragments that the game joins. Keys with identical wording in a language file share a row. Keep format arguments, units, input bindings and markup when implementing. A countdown indicates time remaining, while a tooltip gives the full cooldown.
+These rows record the wording changes. The left side quotes source text, including fragments that the game joins. Keys with identical wording in a language file share a row. Keep format arguments, units, input bindings and markup when implementing. A countdown indicates time remaining, while a tooltip gives the full cooldown.
 
-| Current text | Proposed wording | File and key |
+| Before | After or exception | File and key |
 |---|---|---|
 | Choose with mouse wheel (hold) | Hold to select with the mouse wheel | core · `key.slop_core.wheel` |
 | Order locked during a fight | You can’t reorder options during combat | core · `slop_core.choices.locked` |
@@ -164,7 +176,7 @@ These are proposals for review. The left side quotes source text, including frag
 | It has no such gem slot. | That socket doesn’t exist. | shared · `workbench.slop_weapons.gem.no_slot` |
 | That gem isn't for this kind of weapon. | This gem doesn’t fit this weapon type. | shared · `workbench.slop_weapons.gem.wrong_slot.kind` |
 | This doesn't work: a mod made a mistake. The log says more. | A mod error prevented this action. Check the log for details. | shared · `workbench.slop_weapons.failed` |
-| %1$s was finished off by the weapon of %2$s | %2$s’s weapon effect killed %1$s | shared · `death.attack.slop_weapons.effect.player` |
+| %1$s was finished off by the weapon of %2$s | %1$s was killed by %2$s’s weapon effect | shared · `death.attack.slop_weapons.effect.player` |
 | Changes nothing about rolls, stamina and blocks | No change to rolling, stamina or blocking | armor · `tooltip.slop_armor.weight.medium` |
 | Everything you wear now, together: %s | Current armor weight: %s | armor · `tooltip.slop_armor.weight.worn` |
 | weapon blocks let %s%% less through | Take %s%% less damage through weapon blocks | armor · `tooltip.slop_armor.weight.block_leak.less` |
@@ -182,7 +194,7 @@ These are proposals for review. The left side quotes source text, including frag
 | Until you stand again, every hit on you does %s%% more | You take %s%% more damage until you land | armor · `gem.slop_armor.dead_mans_leap.2` |
 | It doesn't break a fall | You still take fall damage | armor · `gem.slop_armor.dead_mans_leap.3` |
 | Any attack of yours breaks them all, even one that misses | Attacking breaks all plates, even if you miss | armor · `gem.slop_armor.patient_shell.3` |
-| Whoever hit you last does %s%% less to you for %s s | The last enemy to hit you deals %s%% less damage to you for %s s | armor · `gem.slop_armor.old_grudge.1` |
+| Whoever hit you last does %s%% less to you for %s s | Keep original. Friendly hits count too. | armor · `gem.slop_armor.old_grudge.1` |
 | Meanwhile everyone else does %s%% more | All other attackers deal %s%% more damage during that time | armor · `gem.slop_armor.old_grudge.2` |
 | Sneak twice: stand stiff for %s s, unable to move or strike | Sneak twice to freeze in place for %s s. You can’t move or attack | armor · `gem.slop_armor.coffin_sleep.1` |
 | Your time comes back when you stand again | Landing resets your cling time | armor · `gem.slop_armor.spiders_patience.3` |
@@ -199,7 +211,7 @@ These are proposals for review. The left side quotes source text, including frag
 | Needs Slop Combat: without it there are no rolls, and this does nothing | Requires Slop Combat for dodge rolls | armor · `trim.slop_armor.no_rolls` |
 | There is no way out behind this wall within reach: %s | No exit on the other side within range (%s) | armor · `trim.slop_armor.pass_walls.thick` |
 | Your wings rest for %s s | Wings ready in %s s | armor · `trim.slop_armor.beat_wings.rests` |
-| %1$s was burnt by the ember of %2$s | %2$s’s ember burned %1$s | bosses · `death.attack.slop_bosses.nun_ember`, `death.attack.slop_bosses.nun_ember.player` |
+| %1$s was burnt by the ember of %2$s | %1$s was burned by %2$s’s ember | bosses · `death.attack.slop_bosses.nun_ember`, `death.attack.slop_bosses.nun_ember.player` |
 | %1$s was held too long in the gaze of %2$s | %1$s met %2$s’s gaze for too long | bosses · `death.attack.slop_bosses.all_seeing_gaze`, `death.attack.slop_bosses.all_seeing_gaze.player` |
 | %1$s was swallowed by Doom. An ender pearl breaks its grip, arrows to her raised hands end it | %1$s was swallowed by Doom. Throw an ender pearl to escape its pull. Shoot her raised hands with arrows to stop it. | bosses · `death.attack.slop_bosses.doom`, `death.attack.slop_bosses.doom.player` |
 | %s has nobody near and so can't be possessed | No one is close enough to possess %s | bosses · `commands.slop_bosses.possess.alone` |
@@ -273,7 +285,7 @@ These are proposals for review. The left side quotes source text, including frag
 | Nobody may ask you. Companions never have to. | Travel requests disabled. Companions can still visit. | vigils · `commands.slop_vigils.obol.off` |
 | A full draw goes through %s enemies | At full draw, arrows pierce %s enemies | weapons · `tooltip.slop_weapons.base.pierces` |
 | Hold one of this mod's weapons in the main hand | Hold a weapon from Slop Weapons in your main hand | weapons · `commands.slop_weapons.size.no_weapon` |
-| Stays, though not meant for a %2$s: %1$s. | Keeps %1$s, even though it normally doesn’t fit a %2$s. | weapons · `workbench.slop_weapons.keeps_enchantment` |
+| Stays, though not meant for a %2$s: %1$s. | Normally incompatible with a %2$s, but retained: %1$s | weapons · `workbench.slop_weapons.keeps_enchantment` |
 | No kind of weapon has a %s and a %s. | No weapon combines a %s with a %s. | weapons · `workbench.slop_weapons.does_not_fit` |
 | It already has this part. Another material makes it anew. | This part is already installed. Choose a different material to remake it. | weapons · `workbench.slop_weapons.already_fitted` |
 | The numbers stay the same. | Stats unchanged. | weapons · `workbench.slop_weapons.unchanged` |
@@ -337,6 +349,17 @@ These are proposals for review. The left side quotes source text, including frag
 | A full stagger bar brings no new weak state sooner than this. | Minimum time between staggers, even if the bar fills sooner. | `wiki/texts/settings/slop_bosses.md` L24 |
 | Chance per free gem slot at iron score. | Chance to fill each empty gem socket at an iron gear score. | `wiki/texts/settings/slop_occupations.md` L21 |
 | Shows the tier, keywords, target and damage list of the mob you look at. | Shows the targeted mob’s tier, affixes, current target and damage breakdown. | `wiki/texts/commands/affix.md` L5 |
+| Mine three stone blocks for a stone pickaxe. It can dig copper and tin. | Mine three blocks of stone to craft a stone pickaxe. Use it to mine copper and tin. | metals · `advancement.slop_metals.root.description` |
+| Look for copper near Y 48. Smelt three raw copper for a pickaxe that can mine iron. | Look for copper near Y 48. Smelt three pieces of raw copper and craft a copper pickaxe to mine iron. | metals · `advancement.slop_metals.stone.description` |
+| Mine iron near Y 16. Surround a furnace with five iron ingots and put three smooth stone below it to melt steel. | Mine iron near Y 16. Craft a blast furnace with five iron ingots around a furnace and three smooth stone blocks below it to smelt steel. | metals · `advancement.slop_metals.copper.description` |
+| Mix one iron ingot with two coal or charcoal. Blast three blends for a steel pickaxe. | Combine one iron ingot with two pieces of coal or charcoal. Smelt three steel blends in a blast furnace to make a steel pickaxe. | metals · `advancement.slop_metals.blast.description` |
+| Mine diamond deep underground, cobalt on frozen peaks or bloodiron by lava. Save one steel for your next pickaxe. | Mine diamonds deep underground, cobalt on frozen peaks or bloodiron near lava. Save one steel ingot for your next pickaxe. | metals · `advancement.slop_metals.steel.description` |
+| Fit five steel ingots and three Nether brick blocks around a blast furnace. Fire four debris for the scrap in one upgrade. | Craft a Nether-Fired Furnace with a blast furnace, five steel ingots and three nether brick blocks. Smelt four blocks of ancient debris for enough scrap for one upgrade. | metals · `advancement.slop_metals.fire.description` |
+| At a smithing table use a netherite upgrade template. Match netherite to diamond, wraithsteel to cobalt or wrathsteel to bloodiron. | Use a netherite upgrade template at a smithing table. Upgrade diamond with netherite, cobalt with wraithsteel or bloodiron with wrathsteel. | metals · `advancement.slop_metals.upgrade.description` |
+| Mine tin near Y 56. Mix one tin ingot with three copper and blast the blends. Bronze makes 24 rails instead of 16. | Mine tin near Y 56. Combine one tin ingot with three copper ingots and smelt the blends in a blast furnace. Bronze yields 24 rails instead of 16. | metals · `advancement.slop_metals.bronze.description` |
+| Take an iron pickaxe below cold mountains near Y -8. Blast raw silver to spare gold in clocks and powered rails. | Mine silver beneath cold mountains near Y -8 with an iron pickaxe. Smelt raw silver in a blast furnace to replace gold in clocks and powered rails. | metals · `advancement.slop_metals.silver.description` |
+| For shaping recipes, light a campfire beside the anvil. Lay in the metal and strike when the glow reaches the middle. | Light a campfire beside the anvil to shape metal. Place the metal on the anvil and strike when the glow reaches the center. | metals · `advancement.slop_metals.anvil.description` |
+| Add three netherite and three steel ingots to a steel anvil to shape even the hardest metals. | Upgrade a steel anvil with three netherite ingots and three steel ingots to shape even the hardest metals. | metals · `advancement.slop_metals.netherite.description` |
 
 ## Names left untouched
 
@@ -368,7 +391,7 @@ This list protects names even where authorship is uncertain. Keep the spelling, 
 
 ## Source key
 
-Production English only. The 17 files below contain 1,407 keys. Core and all 20 feature mods are in scope. Biomes and Blocks mostly contribute names. Events, Factions, Fortune, Occupations and POI have no production language file. Their visible wording includes mod descriptions, command output where present, event data and wiki guidance.
+Production English only. The 17 files below contain 1,450 keys. Core and all 20 feature mods are in scope. Biomes and Blocks mostly contribute names. Events, Factions, Fortune, Occupations and POI have no production language file. Their visible wording includes mod descriptions, command output where present, event data and wiki guidance.
 
 | Label | Keys | File |
 |---|---:|---|
@@ -378,25 +401,25 @@ Production English only. The 17 files below contain 1,407 keys. Core and all 20 
 | biomes | 14 | [mods/biomes/src/main/resources/assets/slop_biomes/lang/en_us.json](../mods/biomes/src/main/resources/assets/slop_biomes/lang/en_us.json) |
 | blocks | 6 | [mods/blocks/src/main/resources/assets/slop_blocks/lang/en_us.json](../mods/blocks/src/main/resources/assets/slop_blocks/lang/en_us.json) |
 | bosses | 197 | [mods/bosses/src/main/resources/assets/slop_bosses/lang/en_us.json](../mods/bosses/src/main/resources/assets/slop_bosses/lang/en_us.json) |
-| combat | 14 | [mods/combat/src/main/resources/assets/slop_combat/lang/en_us.json](../mods/combat/src/main/resources/assets/slop_combat/lang/en_us.json) |
+| combat | 20 | [mods/combat/src/main/resources/assets/slop_combat/lang/en_us.json](../mods/combat/src/main/resources/assets/slop_combat/lang/en_us.json) |
 | downed | 18 | [mods/downed/src/main/resources/assets/slop_downed/lang/en_us.json](../mods/downed/src/main/resources/assets/slop_downed/lang/en_us.json) |
 | graves | 93 | [mods/graves/src/main/resources/assets/slop_graves/lang/en_us.json](../mods/graves/src/main/resources/assets/slop_graves/lang/en_us.json) |
 | magic | 40 | [mods/magic/src/main/resources/assets/slop_magic/lang/en_us.json](../mods/magic/src/main/resources/assets/slop_magic/lang/en_us.json) |
-| metals | 121 | [mods/metals/src/main/resources/assets/slop_metals/lang/en_us.json](../mods/metals/src/main/resources/assets/slop_metals/lang/en_us.json) |
+| metals | 150 | [mods/metals/src/main/resources/assets/slop_metals/lang/en_us.json](../mods/metals/src/main/resources/assets/slop_metals/lang/en_us.json) |
 | mob-affixes | 125 | [mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/lang/en_us.json](../mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/lang/en_us.json) |
 | packs | 28 | [mods/packs/src/main/resources/assets/slop_packs/lang/en_us.json](../mods/packs/src/main/resources/assets/slop_packs/lang/en_us.json) |
 | titles | 17 | [mods/titles/src/main/resources/assets/slop_titles/lang/en_us.json](../mods/titles/src/main/resources/assets/slop_titles/lang/en_us.json) |
 | tooltips | 4 | [mods/tooltips/src/main/resources/assets/slop_tooltips/lang/en_us.json](../mods/tooltips/src/main/resources/assets/slop_tooltips/lang/en_us.json) |
 | vigils | 116 | [mods/vigils/src/main/resources/assets/slop_vigils/lang/en_us.json](../mods/vigils/src/main/resources/assets/slop_vigils/lang/en_us.json) |
-| weapons | 199 | [mods/weapons/src/main/resources/assets/slop_weapons/lang/en_us.json](../mods/weapons/src/main/resources/assets/slop_weapons/lang/en_us.json) |
+| weapons | 207 | [mods/weapons/src/main/resources/assets/slop_weapons/lang/en_us.json](../mods/weapons/src/main/resources/assets/slop_weapons/lang/en_us.json) |
 
 ### Other text sources
 
-- **Advancements.** All 178 production advancement JSON files under `src/main/resources/data/*/advancement/` lack a `display` section. Armor has 1, Metals 149, Packs 7, Vigils 2 and Weapons 19. There is no advancement title or description to reword. Recipe unlocks reuse item names.
+- **Advancements.** The 178 original recipe files have no display text. The 13 new files in `mods/metals/src/main/resources/data/slop_metals/advancement/path/` use translated titles and descriptions from Metals. The advancement JSON and its criteria stay unchanged.
 - **Title cards.** Under each module’s `src/main/resources/`, the Titles example in `assets/slop_titles/titles/card/example.json` reads “The bells still ring below the water.” Keep it. Boss bar triggers use the boss names. Both `data/slop_bosses/slop_scene/celophane_entrance.json` and `celophane_return.json` reuse the name and epithet. Keep the clues in `data/slop_bosses/slop_gate/` in character.
 - **Events.** Under `data/slop_events/`, keep “Something stirs” in `slop_scene/warning.json`, “Blood Moon” in `slop_event/blood_moon.json` and “All quiet” in `slop_event/example.json`. The hint “A Netherite miniboss must fall first.” in `slop_gate/blood_moon.json` can stay as a clue.
-- **Wiki.** The count covers all 147 Markdown files in `wiki/texts/`. Check generated labels in `wiki/lib/site.mjs` and `wiki/lib/gear.mjs` alongside the prose. Facts and imported game labels can appear on multiple pages. Keep the underlying keys in `wiki/facts/` and the `keywords/` route stable.
-- **Scope.** This is a source review. It excludes test fixtures, third-party text, user-defined names, identifiers and log-only diagnostics. Runtime line wrapping, composed names and placeholder values still need checking when the owner approves wording.
+- **Wiki.** The original count covers all 147 Markdown files in `wiki/texts/`. Check generated labels in `wiki/lib/site.mjs` and `wiki/lib/gear.mjs` alongside the prose. Facts and imported game labels can appear on multiple pages. Keep the underlying keys in `wiki/facts/` and the `keywords/` route stable.
+- **Scope.** This is a source review. It excludes test fixtures, third-party text, user-defined names, identifiers and log-only diagnostics. Runtime line wrapping, composed names and placeholder values still need checking in a client.
 
 ### Java files cited above
 

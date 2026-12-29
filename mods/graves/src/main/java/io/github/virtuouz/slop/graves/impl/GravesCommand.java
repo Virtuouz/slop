@@ -225,7 +225,7 @@ public final class GravesCommand {
                     line.append(
                             Words.text(
                                             "commands.slop_graves.due",
-                                            "Its time is up. It pops when somebody comes near.")
+                                            "Time’s up. The grave will drop its contents when someone approaches.")
                                     .withStyle(ChatFormatting.RED));
             case SAVED ->
                     line.append(
@@ -298,7 +298,7 @@ public final class GravesCommand {
                         .sendFailure(
                                 Words.text(
                                         "commands.slop_graves.no_compass",
-                                        "There is no grave of yours like that to point to."));
+                                        "You don’t have a matching grave for this compass."));
                 return 0;
             }
         }
@@ -318,7 +318,7 @@ public final class GravesCommand {
                     case ALL ->
                             Words.text(
                                     "commands.slop_graves.gave_all",
-                                    "Gave %s all of the grave.",
+                                    "Returned everything in the grave to %s.",
                                     name);
                     case PART ->
                             Words.text(
@@ -333,7 +333,7 @@ public final class GravesCommand {
                     case NOT_POSSIBLE ->
                             Words.text(
                                     "commands.slop_graves.gave_not",
-                                    "%s has no grave like that which can be given back now.",
+                                    "No matching grave can be returned to %s right now.",
                                     name);
                 };
         if (given == Graves.Given.ALL || given == Graves.Given.PART) {

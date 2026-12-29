@@ -23,10 +23,10 @@ A mound of many bodies on all fours, with a gravestone chained to its back. It c
 A whole graveyard that crawls, drawn out into a long body of the dead. Watch the last bodies rise. The movement runs up to the head before it strikes. It reaches farther and hits harder than the Charnel Titan.
 
 ## grave_slam
-A heavy blow with both hands over a wide arc in front of it. It stops turning just before it lands, so step around it or back away.
+A heavy attack with both hands over a wide arc in front of it. It stops turning just before it lands, so step around it or back away.
 
 ## rust_plate
-The plate on its back lets only {damage_multiplier%} of the damage from behind through. It breaks off after {hits} hits there.
+Attacks from behind deal only {damage_multiplier%} damage until you break the back plate with {hits} hits.
 
 ## short_chain
 It throws a chain along a marked line and drags the first one it catches to itself. A step aside, a shield or a wall stops it.

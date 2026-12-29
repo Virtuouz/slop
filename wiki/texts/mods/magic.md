@@ -7,7 +7,7 @@ Spells from a book, cast by tracing their sigils with the mouse in the middle of
 Spell books and the prototype wand start at Epic. Set [Left-Behind Shade](/gear/gems/) at the weapon workbench to mark a place you can return to in a fight. Hold the item with Shade in your main hand and press the number shown on its tooltip. Setting it keeps your pages in order.
 
 ### Casting
-Hold the use key, trace the sigil, let it end in the ring. The spell then waits in your hand until you attack. A rough trace is worth {slop_magic.rough_strength%}, a clean one {slop_magic.clean_strength%} and a flawless one {slop_magic.flawless_strength%}. A roll calls the sigil off, a hit doesn't. After you release a spell it has to rest, whatever you hold, and even if you die or leave.
+Hold the use key, trace the sigil, let it end in the ring. The spell then waits in your hand until you attack. A rough trace is worth {slop_magic.rough_strength%}, a clean one {slop_magic.clean_strength%} and a flawless one {slop_magic.flawless_strength%}. Rolling cancels the sigil. Taking a hit doesn’t. Once cast, the spell stays on cooldown even if you switch items, die or log out.
 
 ### Reading a fight
 Red means damage, green utility, gold a buff and violet control. The bindings are ivory for your spells, turquoise for a friend's and scarlet for an enemy's. Look at the wrists, the ribs, the seams of a skin, the head of the nail or the root of the tongue.

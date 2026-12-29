@@ -1,5 +1,7 @@
 # Unreleased
 
+- Clarify structure search and construction messages.
+
 - Large places made of parts, up to 160 blocks wide: a `parts` file puts several buildings around a
   yard, with a wall one can walk on, towers, gate, wings beside and floors above and below each
   other, joined into one place. A castle, a village behind a palisade, a monastery.

@@ -3,7 +3,7 @@
   "id": "slop_packs",
   "version": "${version}",
   "name": "Slop Packs",
-  "description": "Six backpacks along the metals, worn in a place of their own beside armor and elytra.",
+  "description": "Six backpack tiers with a dedicated slot, compatible with both armor and elytra.",
   "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",

@@ -1,5 +1,7 @@
 # Unreleased
 
+- Clarify grave recovery, compass controls and merchant purchases.
+
 - Tell the Second Campfire about one whole stack lost for good from the last death.
   Remember the claim on disk before giving it back. Earlier deaths and sales stay out of it.
 

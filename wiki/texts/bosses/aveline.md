@@ -9,7 +9,7 @@ balance under its weight. In her last stage nothing holds her to the ground: she
 heat, her empty armor floating around her.
 
 She changes at {bosses.aveline.phase_health.0%} and {bosses.aveline.phase_health.1%} of her health.
-Nothing hurts her meanwhile, and she hurts nobody, but the wind of it pushes you back.
+During the transformation, Aveline can’t deal or take damage. The wind can still push you back.
 
 Her scythe hits where you see it, and one stroke runs into the next. Watch the blade and roll as it comes, or get
 out of its reach. When she brings it down over her head it sticks in the ground for a second. That is your

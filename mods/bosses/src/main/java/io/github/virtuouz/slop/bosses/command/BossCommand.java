@@ -177,7 +177,7 @@ public final class BossCommand {
                                         source.sendFailure(
                                                 Component.translatableWithFallback(
                                                         "commands.slop_bosses.unknown_lives",
-                                                        "There is no file of lives called %s",
+                                                        "Unknown boss lives file (%s)",
                                                         file.toString()));
                                         return 0;
                                     }
@@ -197,7 +197,7 @@ public final class BossCommand {
         source.sendFailure(
                 Component.translatableWithFallback(
                         "commands.slop_bosses.unknown_look",
-                        "%s has no look called %s",
+                        "%s has no appearance named %s",
                         boss.getDisplayName(),
                         look));
         return false;
@@ -266,7 +266,7 @@ public final class BossCommand {
                 () ->
                         Component.translatableWithFallback(
                                 "commands.slop_bosses.weak",
-                                "%s is in its weak state",
+                                "%s is staggered",
                                 boss.getDisplayName()),
                 true);
         return 1;

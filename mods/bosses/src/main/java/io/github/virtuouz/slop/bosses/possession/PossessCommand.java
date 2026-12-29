@@ -76,7 +76,7 @@ final class PossessCommand {
         String text =
                 switch (result) {
                     case POSSESSED -> "%s is possessed";
-                    case ALONE -> "%s has nobody near and so can't be possessed";
+                    case ALONE -> "No one is close enough to possess %s";
                     case ALREADY -> "%s is already possessed";
                     case PROTECTED -> "%s was freed a moment ago";
                     case NOT_POSSIBLE -> "%s can't be possessed now";

@@ -178,7 +178,7 @@ public final class SpawnEggs {
             Tier tier) {
         Entity entity = create(level, type, egg, player, pos, alignPosition, invertY);
         if (!(entity instanceof Mob mob) || !AffixedMobs.isEligible(mob)) {
-            tell(player, "not_eligible", "That mob can't have keywords here");
+            tell(player, "not_eligible", "This mob can’t have affixes here");
             discard(entity);
             return null;
         }

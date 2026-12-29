@@ -33,9 +33,7 @@ public final class JoinCheck implements CustomPacketPayload {
                 handler.disconnect(
                         Component.translatableWithFallback(
                                 "disconnect.slop_combat.missing",
-                                "This server needs Slop Combat. Install Slop Combat and"
-                                        + " Fabric API, in the server's version, then join"
-                                        + " again."));
+                                "Install the same versions of Slop Combat and Fabric API as the server, then reconnect."));
             }
         });
     }

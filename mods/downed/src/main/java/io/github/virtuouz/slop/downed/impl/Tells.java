@@ -16,7 +16,7 @@ final class Tells {
     static void down(ServerPlayer player) {
         if (!Messages.knows(player)) {
             player.sendSystemMessage(
-                    text("message.slop_downed.down", "You are down and bleeding out.")
+                    text("message.slop_downed.down", "You’re downed and bleeding out.")
                             .withStyle(ChatFormatting.DARK_RED)
                             .append(" ")
                             .append(
@@ -36,7 +36,7 @@ final class Tells {
                 other.sendSystemMessage(
                         text(
                                         "message.slop_downed.other_down",
-                                        "%s is down. Hold the use key on them to help them up.",
+                                        "%s is downed. Aim at them and hold Use to revive them.",
                                         player.getDisplayName())
                                 .withStyle(ChatFormatting.GRAY));
             }
@@ -60,7 +60,7 @@ final class Tells {
                     player,
                     text(
                             "message.slop_downed.helped",
-                            "%s helps you up %s",
+                            "%s is reviving you %s",
                             first.getDisplayName(),
                             bar));
         }
@@ -71,7 +71,7 @@ final class Tells {
                         helper,
                         text(
                                 "message.slop_downed.helping",
-                                "Helping %s up %s",
+                                "Reviving %s %s",
                                 player.getDisplayName(),
                                 bar));
             }

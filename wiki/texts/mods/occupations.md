@@ -23,9 +23,9 @@ These four wear armor and turn up less often than guards and marksmen. A group c
 ### What they carry
 Anything you could find in a chest, from our other mods too. With [Slop Fortune](/mods/fortune/) it grows with your own gear: the better you and your friends are equipped, the better they are. What you see on them is what they have. When you kill one, ordinary gear falls {slop_occupations.gear.drop_percent}% of the time, worn.
 
-A lucky guard can carry a Legendary weapon. Named weapons and what bosses give stay out.
+A lucky guard can carry a Legendary weapon. These mobs can’t roll named weapons or boss loot.
 
-Look for [trims and gems](/gear/armor/) on their armor. The better equipped you are with Slop Fortune, the more often they turn up. At iron score each new piece has a {slop_occupations.gear.trim_percent}% chance of a trim and each empty socket a {slop_occupations.gear.gem_percent}% chance of a gem. Both stay on a piece that drops.
+Look for [trims and gems](/gear/armor/) on their armor. The better equipped you are with Slop Fortune, the more often they turn up. At iron gear score each new piece has a {slop_occupations.gear.trim_percent}% chance of a trim and each empty socket a {slop_occupations.gear.gem_percent}% chance of a gem. Both stay on a piece that drops.
 
 ### Where you meet them
 With [Mob Affixes](/mods/mob-affixes/) as many get a trade as get a [tier](/tiers/) in the wild and in patrols, up to half each.

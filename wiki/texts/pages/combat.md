@@ -38,9 +38,9 @@ Hold the key for {slop_combat.heavy_hold_seconds} s and let the weapon go. It co
 Some weapons can carry you with the swing: a step forward, a lunge, a dash to a side or back. If an attack can go several ways, it goes where you hold the movement keys as it begins. If you have let go by then, the keys you held at the click count. It stops at walls, at enemies and at a ledge, and it doesn't protect you. A sword's cuts step toward the enemy; large two-handed swords are meant to go much further.
 
 ### Weapon abilities
-Look at the held weapon's tooltip for what it does and how long it takes to come back. The signs to the right of the hotbar show the keys. A sign clears as the ability recovers and flashes when ready. You can chain ready abilities straight out of a combo and switch weapons without an extra wait. Each ability keeps cooling down while its weapon is put away. If the server enables a wait between different kinds of weapons, a padlock shows while it lasts.
+The held weapon’s tooltip shows each ability and its cooldown. The signs to the right of the hotbar show the keys. A sign clears as the ability recovers and flashes when ready. You can chain ready abilities straight out of a combo and switch weapons without an extra wait. Each ability keeps cooling down while its weapon is put away. If the server enables a wait between different kinds of weapons, a padlock shows while it lasts.
 
-Only abilities in your main hand take over their numbers. Change any ability key under Controls → Slop Combat to give the number back to the hotbar. The wheel still works.
+Only abilities in your main hand take over their numbers. Rebind any of the nine Weapon ability keys under Controls → Slop Combat to give the number back to the hotbar. The wheel still works.
 
 ### Full combos
 Such a weapon can also reward you when every attack of a light combo hits an enemy: a little more damage, which adds up and quickly runs out. Small fields below the crosshair show how much you have and for how long. A miss earns nothing, but takes nothing away.
@@ -72,7 +72,7 @@ It comes back at {slop_combat.stamina_per_second} a second, starting {slop_comba
 {{diagram stamina}}
 
 ### Stagger
-Bosses have a second bar under their health. Fill it and they are weak for a while. It falls again if you wait for more than {slop_combat.stagger.fall_delay_seconds} s, and it is larger against a group. One of the game's own bosses, such as the Wither, stops for {slop_combat.stagger.stun_seconds} s and takes more damage.
+Bosses have a stagger bar below their health bar. Fill it to stagger them. It falls again if you wait for more than {slop_combat.stagger.fall_delay_seconds} s, and it is larger against a group. One of the game's own bosses, such as the Wither, stops for {slop_combat.stagger.stun_seconds} s and takes more damage.
 
 {{diagram stagger}}
 
@@ -92,7 +92,7 @@ With [Slop Armor](/mods/armor/), what you wear changes how you fight. {slop_armo
 |---|---|---|
 | Such as | Leather, chainmail | Iron |
 | A roll costs | {slop_armor.weight.light.roll_cost%} | {slop_armor.weight.heavy.roll_cost%} |
-| Stamina starts to come back after | {slop_armor.weight.light.stamina_delay%} of the time | {slop_armor.weight.heavy.stamina_delay%} |
+| Stamina starts regenerating after | {slop_armor.weight.light.stamina_delay%} of the time | {slop_armor.weight.heavy.stamina_delay%} |
 | A block costs | {slop_armor.weight.light.block_cost%} | {slop_armor.weight.heavy.block_cost%} |
 | A weapon's block lets through | {slop_armor.weight.light.block_leak%} of the usual | {slop_armor.weight.heavy.block_leak%} |
 | Armor points | {slop_armor.weight.light.armor%} | {slop_armor.weight.heavy.armor%} |

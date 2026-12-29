@@ -4,7 +4,7 @@ for: player
 Read when the game starts.
 
 - `wrap`: Breaks long lines.
-- `wrap_width_share`: The widest a line gets, as a part of the window's width.
+- `wrap_width_share`: Maximum line width as a fraction of the window width.
 - `wrap_min_width`: Lines may always be this wide, so that a small window doesn't make them tiny.
 - `keep_on_screen`: Keeps the tooltip inside the window.
 - `scroll`: Lets the mouse wheel scroll a tooltip that is too tall.

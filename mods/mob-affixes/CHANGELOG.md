@@ -1,5 +1,7 @@
 # Unreleased
 
+- Use “affixes” for mob name modifiers in commands and spawn egg messages.
+
 - Zombies with a tier now deal ordinary melee damage and apply hit effects when the swing lands.
   Moving out of reach or behind cover during the wind-up makes the blow miss. Gravelord cleaves
   keep their own timing.

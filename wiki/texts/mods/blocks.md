@@ -5,7 +5,7 @@ label: mod:blocks
 Pick a glowing plant by hand and bring it home. Take care on the way back. At night each plant lights the ground nearby. Monsters can still spawn in the dark gaps.
 
 ### Keeping them
-Most grow on dirt or moss. Give a tall one room above it. Pick a shelf from bark and put it against the side of another log. For a hanging pod, aim at the underside of a log or leaves. Breaking the support drops the plant too.
+Most grow on dirt or moss. Give a tall one room above it. Collect a shelf from a tree trunk and place it on the side of another log. For a hanging pod, aim at the underside of a log or leaves. Breaking the support drops the plant too.
 
 ### What they give
 Craft a plant on its own for dye or add it to a composter.

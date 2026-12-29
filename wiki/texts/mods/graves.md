@@ -16,9 +16,9 @@ Die again on the way and you have a second grave. The first one keeps standing.
 ### The compass back
 When you come back to life you hold a compass that points to your grave. Its name and the lines below it say which grave it is: where it is and what killed you. From another dimension the needle only spins, and the game tells you where to go instead.
 
-Each grave has one compass, and it vanishes when you empty the grave or the grave pops, even out of a chest. It can't be dropped or buried, and it makes way for the things you take back. If your hands are full it waits until there is room. You can put it in a chest.
+Each grave has one compass, and it vanishes when you empty the grave or the grave drops its contents, even out of a chest. It can't be dropped or buried, and it makes way for the things you take back. If your hands are full it waits until there is room. You can put it in a chest.
 
-### The menu of deaths
+### The Graves menu
 Press H, or the small flame button in your inventory, to see every grave you still have, the newest first: what killed you, where it is, how far away if you are in the same dimension, and the time it has left. Each has a button that gives you its compass again, if you lost it; the old one stops working. Saved graves are listed apart.
 
 Without the mod, type `/graves` for the same list in the chat.
@@ -28,12 +28,12 @@ Operators can look at a player's graves with `/graves list` and give one back wi
 ### Its time
 A grave stands for {slop_graves.minutes} minutes of the time you play. While you are away from the game the clock stands still.
 
-After that it waits until somebody comes near, and pops. Then your things lie on the ground, and anybody can take them.
+After that it waits until somebody comes near, then drops its contents. Then your things lie on the ground, and anybody can take them.
 
-You can see it on the flame. It pours down calmly at first. Below half of the time parts of it tear off, in the last quarter it is short and quick, and near the end it is thrown about. When the grave pops, the flame goes gray and falls as ash.
+You can see it on the flame. It pours down calmly at first. Below half of the time parts of it tear off, in the last quarter it is short and quick, and near the end it is thrown about. When the grave drops its contents, the flame goes gray and falls as ash.
 
 ### Good gear is saved
-A grave whose things are good enough doesn't pop. When its time is up it leaves the world, and everything in it is kept, exactly as it was, until you buy it back. You are told, on your next visit if you are away. Somebody has them, and comes to where you wake. Have emeralds with you.
+If your gear is valuable enough, the grave won’t drop its contents. When its time is up it leaves the world, and everything in it is kept, exactly as it was, until you buy it back. You are told, on your next visit if you are away. Somebody has them, and comes to where you wake. Have emeralds with you.
 
 Good enough means a set of weapon and four pieces of armor as good as crafted diamond. The best ones in the grave make the set, also out of a shulker box or a backpack. Enchantments don't count, and neither do ores or other materials.
 

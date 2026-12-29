@@ -6,7 +6,7 @@ for: server
 - `power_scale`: Makes every weapon stronger or weaker. 1 changes nothing.
 - `max_share`: The most of its damage that a weapon may pay for effects and parts.
 - `gems_per_weapon`: The most gems one weapon has at work.
-- `active_gems`: The most gems at work for one player, both hands together.
+- `active_gems`: Maximum number of active gems across both hands.
 - `gem_chests`: Loot tables that may hold a gem. Read by the game's `/reload`.
 - `reroll_materials`: How many amethyst shards a new roll at the anvil takes.
 - `reroll_levels`: How many levels it takes.

@@ -27,7 +27,7 @@ A roll keeps every hit off you for a moment. Blocking with a weapon takes away p
 Whoever is held, possessed or in [Coffin Sleep](/gear/gems/#coffin_sleep), neither swings, blocks nor rolls.
 
 ### Stagger
-Heavy attacks and perfect blocks fill a boss's stagger bar. A full bar brings on its weak state.
+Heavy attacks and perfect blocks fill a boss's stagger bar. When the bar fills, the boss is staggered.
 
 ### More
 [Combat](/combat/) explains all of it with drawings, and here are the [settings](/settings/combat/).

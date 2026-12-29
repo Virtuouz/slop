@@ -86,7 +86,7 @@ final class GateCommand {
                     id.toString());
         }
         for (ResourceLocation id : GateRules.broken()) {
-            send(source, "broken", "%s: its file is broken, see the server log", id.toString());
+            send(source, "broken", "%s couldn’t load. Check the server log.", id.toString());
         }
         return known.size();
     }

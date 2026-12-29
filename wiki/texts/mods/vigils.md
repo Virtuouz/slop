@@ -20,7 +20,7 @@ Choose a fire from the list. Stone climbs up your body for {slop_vigils.travel_s
 - In a fight it takes {slop_vigils.combat_travel_seconds} seconds. Any blow within the last {slop_vigils.combat_seconds} seconds makes it a fight.
 - Every hit knocks stone off and sets you back by {slop_vigils.hit_setback_seconds} seconds.
 - You can't walk meanwhile. Sneak, strike or use something to let go. That costs nothing.
-- Afterwards you have to rest for {slop_vigils.rest_minutes} minutes before the next journey.
+- Travel has a cooldown of {slop_vigils.rest_minutes} minutes.
 
 ### Embers
 Hold a coal to a fire you know, and it becomes an ember of that fire. Give it to a friend. They breathe on it for two seconds, and know the fire without ever having been there. That uses it up.
@@ -37,7 +37,7 @@ The first fire that knows you gives you a coin if you carry none. With a full in
 
 - Use it and choose somebody. They see who asks and press a key to let you in or refuse. No answer within {slop_vigils.coin.ask_seconds} seconds means no.
 - Black water opens below you and you sink. Look into it: somebody stands beside you.
-- It takes as long as a journey by fire, in a fight too, and hits set you back in the same way. Both share one rest.
+- It takes as long as a journey by fire, in a fight too, and hits set you back in the same way. Both share a cooldown.
 - You come out beside the other player, wherever they are by then. If there is no safe, unoccupied spot nearby, you wait up to {slop_vigils.land_seconds} seconds, then stay where you are.
 - They can still send you back while you sink.
 

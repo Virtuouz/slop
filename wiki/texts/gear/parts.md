@@ -4,7 +4,7 @@ The limbs, grips, blades, heads and handles of our weapons: what each is good fo
 The usual blade, without a weak side.
 
 ## cleaver_blade
-It swings slower and each hit does more, so it is better when you have time for only one.
+It swings more slowly but hits harder. Choose it when you only have time for one swing.
 
 ## shiv_blade
 The usual blade for a dagger. It doesn't slow you down.

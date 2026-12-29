@@ -71,7 +71,7 @@ public final class SceneCommand {
             source.sendFailure(
                     Component.translatableWithFallback(
                             "commands.slop_bosses.scene.busy",
-                            "It can't play there: another scene has the place, or a gate is closed"));
+                            "Another scene is running here or a progression requirement hasn’t been met"));
             return 0;
         }
         source.sendSuccess(

@@ -15,7 +15,7 @@ Read at startup and with `/slop reload`.
 - `director.pace.big_wait_seconds`: How long a blocked world event can wait. Use multiples of five seconds, or zero to drop it at once.
 - `director.pace.small_wait_seconds`: How long to retry an encounter with the same group. Use multiples of five seconds, or zero to drop it at once.
 - `director.pace.spread_percent`: How far a random gap can fall above or below the mean, in percent.
-- `director.pace.group_rest_seconds`: How long the chosen group sits out after a small start.
+- `director.pace.group_rest_seconds`: How long a group waits before it’s eligible for another encounter.
 - `director.group_radius`: Players within this many blocks of each other in the same dimension belong to one group.
 - `director.boss_radius`: How far to check for a boss in each direction, in blocks. Always covers the event area.
 - `director.protection_seconds`: Time to settle after joining, dying, respawning or switching on the director.

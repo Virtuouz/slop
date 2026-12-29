@@ -39,7 +39,6 @@ public final class BossSummoning {
                 ? null
                 : Component.translatableWithFallback(
                         "commands.slop_bosses.footing",
-                        "The ground there isn't solid all round, so what reaches under its feet"
-                                + " will show");
+                        "Uneven ground would expose parts of the model below its feet");
     }
 }

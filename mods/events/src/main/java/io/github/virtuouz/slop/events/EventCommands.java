@@ -86,7 +86,7 @@ final class EventCommands {
                                                 () ->
                                                         Component.literal(
                                                                 keep
-                                                                        ? "Your face stays yours."
+                                                                        ? "Encounters can no longer use your skin."
                                                                         : "Your face may be borrowed."),
                                                 false);
                                 return 1;

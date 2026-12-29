@@ -4,7 +4,7 @@ What effects do on armor.
 A hit from behind makes every enemy within {radius} blocks glow for {low} to {high} s, also through walls. Good in caves, where you never know how many there are.
 
 ## held_breath
-Sneak without moving, and enemies notice you from {low%} to {high%} less far. It ends when you move or strike.
+Sneak in place to reduce enemy detection range by {low%} to {high%}. It ends when you move or strike.
 
 ## rib_burst
 A hit that takes {armor.effects.heavy_hit%} of your health throws every enemy within {radius} blocks back. It gives you a moment when you need one.

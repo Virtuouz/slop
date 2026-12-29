@@ -1,5 +1,7 @@
 # Unreleased
 
+- Clarify spell effects, sigil feedback and the message for missing mods.
+
 - Slop Tooltips marks the wand controls with the ability symbol.
 - Set Left-Behind Shade on a spell book or the prototype wand at the weapon workbench. Both start at Epic. Existing books keep their pages. Requires Slop Core 0.77.0.
 

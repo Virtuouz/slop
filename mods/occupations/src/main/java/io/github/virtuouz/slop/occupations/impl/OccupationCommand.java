@@ -109,7 +109,7 @@ public final class OccupationCommand {
         String name = mob.getName().getString();
         Optional<Occupation> occupation = OccupationFiles.get(id);
         if (!SlopOccupations.CONFIG.get().enabled()) {
-            return "Occupations are switched off in the settings";
+            return "Occupations are disabled in settings";
         } else if (occupation.isEmpty()) {
             return "There is no occupation " + id;
         } else if (!occupation.get().suits(mob)) {
@@ -127,7 +127,7 @@ public final class OccupationCommand {
                 taken++;
             }
         }
-        return tell(context, taken + " mobs lost their occupation", taken);
+        return tell(context, taken + " mobs had their role removed", taken);
     }
 
     private static int show(CommandContext<CommandSourceStack> context)

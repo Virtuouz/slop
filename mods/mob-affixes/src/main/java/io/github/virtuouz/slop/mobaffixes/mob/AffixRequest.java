@@ -44,7 +44,7 @@ public record AffixRequest(Tier tier, List<Keyword> keywords) {
                     Keywords.get(word)
                             .orElseThrow(() ->
                                     new InvalidRequestException(
-                                            "There is no keyword or tier called " + word));
+                                            "There is no affix or tier called " + word));
             if (!keyword.worksOn(mob)) {
                 throw new InvalidRequestException(word + " can't be used on " + mob);
             }
@@ -82,7 +82,7 @@ public record AffixRequest(Tier tier, List<Keyword> keywords) {
         if (miniboss == 2) {
             if (normal > 3) {
                 throw new InvalidRequestException(
-                        "A miniboss has at most 3 normal keywords. Add a tier to skip this.");
+                        "A miniboss has at most 3 normal affixes. Add a tier to skip this.");
             }
             return normal == 3 ? Tier.NETHER_STAR : Tier.NETHERITE;
         }
@@ -90,17 +90,14 @@ public record AffixRequest(Tier tier, List<Keyword> keywords) {
         Tier counted =
                 switch ((int) normal) {
                     case 0 ->
-                            throw new InvalidRequestException(
-                                    "Give at least one keyword or a tier");
+                            throw new InvalidRequestException("Give at least one affix or a tier");
                     case 1 -> Tier.LEATHER;
                     case 2 -> Tier.GOLD;
                     case 3 -> Tier.IRON;
                     case 4 -> Tier.DIAMOND;
                     default ->
                             throw new InvalidRequestException(
-                                    "No tier has "
-                                            + normal
-                                            + " keywords. Add a tier to skip this.");
+                                    "No tier has " + normal + " affixes. Add a tier to skip this.");
                 };
         // An ability asks for at least the tier that rolls it.
         return keywords.stream()

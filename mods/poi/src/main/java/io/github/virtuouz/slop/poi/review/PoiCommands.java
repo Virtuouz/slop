@@ -390,7 +390,10 @@ public final class PoiCommands {
         Jobs.stop();
         context.getSource()
                 .sendSuccess(
-                        () -> Component.literal("Stopped. What was built so far stays."), true);
+                        () ->
+                                Component.literal(
+                                        "Construction stopped. Existing blocks remain in place."),
+                        true);
         return 1;
     }
 }

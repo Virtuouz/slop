@@ -180,8 +180,7 @@ final class Visits {
                 player.sendSystemMessage(
                         Words.text(
                                         "message.slop_graves.no_room",
-                                        "Something wants to come to where you wake, but finds no"
-                                                + " open, level ground there.")
+                                        "Something is trying to reach your respawn point. It needs open, level ground.")
                                 .withStyle(ChatFormatting.GRAY));
             }
             return;
@@ -208,8 +207,7 @@ final class Visits {
         player.sendSystemMessage(
                 Words.text(
                                 "message.slop_graves.came",
-                                "Hooves, and nobody riding. It has what your grave held. %s blocks"
-                                        + " to the %s.",
+                                "A riderless horse carries your grave’s contents. Look %s blocks to the %s.",
                                 Math.max(1, Math.round(way.horizontalDistance())),
                                 Words.text(
                                         "direction.slop_graves." + side.getName(), side.getName()))

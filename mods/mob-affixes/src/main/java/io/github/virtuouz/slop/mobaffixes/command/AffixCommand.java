@@ -58,7 +58,7 @@ public final class AffixCommand {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final SimpleCommandExceptionType NOT_ELIGIBLE =
             new SimpleCommandExceptionType(
-                    text("spawn.not_eligible", "That entity can't have keywords"));
+                    text("spawn.not_eligible", "This entity can’t have affixes"));
     private static final SimpleCommandExceptionType CANNOT_MOVE =
             new SimpleCommandExceptionType(
                     text("move.failed", "That mob can't use that move right now"));
@@ -262,7 +262,7 @@ public final class AffixCommand {
                                 .collect(Collectors.joining(", "));
         return text(
                 "inspect.result",
-                "%s: tier %s, keywords %s, health %s/%s",
+                "%s: tier %s, affixes %s, health %s/%s",
                 mob.getDisplayName(),
                 affixes.tier().getSerializedName(),
                 keywords,

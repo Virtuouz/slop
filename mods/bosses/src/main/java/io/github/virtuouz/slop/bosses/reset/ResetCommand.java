@@ -184,7 +184,10 @@ final class ResetCommand {
         ServerLevel level = running(source);
         if (level != null) {
             ArenaReset.cancel(level);
-            say(source, "cancelled", "The reset was stopped. What is gone stays gone.");
+            say(
+                    source,
+                    "cancelled",
+                    "Reset stopped. Anything already deleted is permanently lost.");
             return 1;
         }
         if (previewed) {

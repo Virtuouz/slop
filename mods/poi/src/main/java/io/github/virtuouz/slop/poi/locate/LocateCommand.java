@@ -62,7 +62,7 @@ public final class LocateCommand {
                         .orElseThrow(() -> UNKNOWN.create(wanted.asPrintable()));
         if (structures.stream().noneMatch(s -> Locate.isPlace(s.value()))) {
             source.sendFailure(
-                    Component.literal(wanted.asPrintable() + " is none of Slop POI's places."));
+                    Component.literal(wanted.asPrintable() + " isn’t a Slop POI structure."));
             return 0;
         }
         BlockPos from = BlockPos.containing(source.getPosition());
@@ -102,7 +102,7 @@ public final class LocateCommand {
                         },
                         () ->
                                 source.sendFailure(
-                                        Component.literal("The search failed, see the log.")));
+                                        Component.literal("Search failed. Check the server log.")));
         if (!taken) {
             source.sendFailure(
                     Component.literal("Too many searches are waiting. Try again later."));

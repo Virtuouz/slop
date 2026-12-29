@@ -13,7 +13,7 @@ for: server
 - `roll_protection_seconds`: How long nothing hits you in a roll.
 - `roll_seconds`: How long a roll takes.
 - `roll_distance`: How far it goes, in blocks.
-- `roll_rest_seconds`: How long after a roll the next one can start.
+- `roll_rest_seconds`: Cooldown between dodge rolls.
 - `lock_abilities_on_swap`: Turn this on to make other kinds of weapon wait after an ability ends. Off by default.
 - `ability_swap_lock`: How many seconds that wait lasts when enabled, from 0 to 60.
 - `block.cost_base`: What every block costs.
@@ -37,8 +37,8 @@ for: server
 - `stagger.fall_delay_seconds`: How long after the last gain it begins to fall.
 - `stagger.stun_seconds`: How long a full bar stops one of the game's own bosses.
 - `stagger.stun_damage`: How much more damage it takes meanwhile, as a factor.
-- `stagger.full_hold_seconds`: How long the full bar of another mod's boss waits for its weak state.
-- `stagger.interrupt_seconds`: How long a heavy blow that interrupts keeps an ordinary creature from acting, never a boss. No weapon has such a blow yet.
+- `stagger.full_hold_seconds`: How long another mod’s boss keeps a full stagger bar while waiting to stagger.
+- `stagger.interrupt_seconds`: How long a heavy attack that interrupts keeps an ordinary creature from acting, never a boss. No weapon has such a blow yet.
 - `dual.damage_bonus`: The damage over time of two weapons, where one weapon's is 1.
 - `dual.block_reduction`: The part of a hit that a block with two weapons stops.
 - `dual.items`: Changes single items: their moveset, whether they need both hands, and whether they can be one of a pair.

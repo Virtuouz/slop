@@ -30,7 +30,7 @@ Effects are paid for with damage, at most {weapons.max_share%} of the weapon's p
 ## spells
 Look for purple light between the pieces of a blade or handle. **Arcane** parts come in lapis lazuli, amethyst and echo shard. A fully arcane weapon has a {lapis.spell_chance%} chance of a lesser spell when found or rolled again at an [anvil](/gear/finding/#anvil). It does {lapis.damage_loss%} less damage and has {lapis.durability%} of the usual durability even with an empty slot. With only one arcane part, the head contributes two thirds of the chance and the cost, the handle one third.
 
-A workbench keeps the spell. It sleeps while the weapon is broken or has no arcane parts. In a pair the weapon that lands a hit sets off its spell. Both hands share the count and the rest, even if you change weapons. Without [Slop Combat](/mods/combat/), wait until your swing is fully ready.
+A workbench keeps the spell. The spell is inactive while the weapon is broken or lacks an arcane part. In a pair the weapon that lands a hit sets off its spell. Both hands share the count and the rest, even if you change weapons. Without [Slop Combat](/mods/combat/), wait until your swing is fully ready.
 
 ## materials
 What a weapon is made of sets how strong it is: a plain sword of iron, diamond or netherite does as much damage as the game's own. The head counts two thirds and the handle one third, for the damage and for the durability. So a cheap handle on a dear blade costs you some of its strength. The material also gives a part its look and its color. Metal is forged, bone has grown and is still alive, and an arcane weapon is an old one in pieces, held together by purple light that glows in the dark. The head's repairs the weapon at an anvil. Found weapons are mostly of one material; at a workbench you make a new handle of whatever you put in.
@@ -54,4 +54,4 @@ Swords, axes and everything else that hits harder than a bare hand can roll too,
 - Most stay as they are. [Where to find gear](/gear/finding/) says how often they roll.
 
 ## named
-Made by hand, always with the same parts and an effect of their own. They can't be rolled anew, and their handles can't be swapped. Their gem slots are yours to fill.
+Made by hand, always with the same parts and an effect of their own. They can't be rolled anew, and their handles can't be swapped. Their gem sockets are yours to fill.
