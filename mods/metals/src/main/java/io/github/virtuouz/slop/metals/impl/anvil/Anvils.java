@@ -94,6 +94,18 @@ public final class Anvils {
         return STEPS.getFirst().named;
     }
 
+    public static Block minimum(
+            ResourceLocation metal, MetalsConfig config, HolderLookup.Provider registries) {
+        return needed(requiredLevel(metal, config, registries));
+    }
+
+    private static int requiredLevel(
+            ResourceLocation metal, MetalsConfig config, HolderLookup.Provider registries) {
+        return config.anvilGates()
+                ? Loaded.get(registries, Metal.REGISTRY, metal).map(Metal::level).orElse(0)
+                : 0;
+    }
+
     /**
      * Why the metal can't be shaped here, or empty if it can.
      *
@@ -104,11 +116,7 @@ public final class Anvils {
             int anvil,
             MetalsConfig config,
             HolderLookup.Provider registries) {
-        if (!config.anvilGates()) {
-            return Optional.empty();
-        }
-        // A metal that no data describes has no level to ask for.
-        int level = Loaded.get(registries, Metal.REGISTRY, metal).map(Metal::level).orElse(0);
+        int level = requiredLevel(metal, config, registries);
         return level <= anvil
                 ? Optional.empty()
                 : Optional.of(

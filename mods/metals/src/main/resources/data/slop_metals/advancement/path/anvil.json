@@ -1,0 +1,29 @@
+{
+  "parent": "slop_metals:path/copper",
+  "display": {
+    "icon": {
+      "id": "minecraft:anvil"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.anvil"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.anvil.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:anvil"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

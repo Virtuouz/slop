@@ -1,0 +1,5 @@
+{
+  "trigger": "slop_weapons:use",
+  "cooldown": 4,
+  "actions": [{ "type": "slop_weapons:heal", "amount": 2 }]
+}

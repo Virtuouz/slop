@@ -1,0 +1,29 @@
+{
+  "parent": "slop_metals:path/shapes",
+  "display": {
+    "icon": {
+      "id": "slop_metals:netherite_anvil"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.netherite"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.netherite.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "slop_metals:netherite_anvil"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

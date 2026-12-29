@@ -50,6 +50,37 @@ public final class StateGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void crackedHelpsEveryAttackerOnce(GameTestHelper helper) {
+        for (int size : new int[] {1, 4}) {
+            Mob target = cow(helper);
+            ServerPlayer[] attackers = new ServerPlayer[size];
+            for (int i = 0; i < size; i++) {
+                attackers[i] = player(helper);
+            }
+            near(helper, round(target, attackers), size, "Plain");
+            States.give(target, id("cracked"), attackers[0], null, false);
+            near(helper, round(target, attackers), size * 1.2, "One source");
+            target.setHealth(target.getMaxHealth());
+            for (ServerPlayer attacker : attackers) {
+                States.give(target, id("cracked"), attacker, null, false);
+            }
+            near(helper, round(target, attackers), size * 1.2, "All sources");
+        }
+        helper.succeed();
+    }
+
+    private static double round(Mob target, ServerPlayer[] attackers) {
+        double total = 0;
+        for (ServerPlayer attacker : attackers) {
+            total +=
+                    lost(
+                            target,
+                            () -> target.hurt(target.damageSources().playerAttack(attacker), 1));
+        }
+        return total;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void aStateChangesWhatItsHolderTakesAndStatesDoNotMultiply(GameTestHelper helper) {
         Mob cow = cow(helper);
         near(helper, lost(cow, () -> cow.hurt(cow.damageSources().generic(), 2)), 2, "Without");

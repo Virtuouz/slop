@@ -1,0 +1,29 @@
+{
+  "parent": "slop_metals:path/copper",
+  "display": {
+    "icon": {
+      "id": "minecraft:blast_furnace"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.blast"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.blast.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:blast_furnace"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

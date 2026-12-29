@@ -25,7 +25,7 @@ A [sword](/gear/weapons/) alone cuts where its blade goes: a cut down from the s
 ### Passing Cut
 With a sword in your main hand, press **1** by default to glide past an enemy, cut as you go and turn to face their back. Use it during a sword cut or another ability and the glide starts as that move ends. Your next tap continues the combo. After the first cut, for example, you still cut across.
 
-It takes a little more than a second, hurts as much as a heavy cut and is ready again after 8 seconds. You need room beside the enemy and a place to stand behind them. Against a wall, at a ledge, before water or lava, in a tight crowd or before something very wide, you cut from the front instead. A roll calls it off.
+The cut takes 1.1 seconds at normal sword speed and deals 3.5 swings of damage, a little more than all three taps together. It is ready again after 8 seconds. You need room beside the enemy and a place to stand behind them. Against a wall, at a ledge, before water or lava, in a tight crowd or before something very wide, you cut from the front instead. A roll calls it off.
 
 You can still aim with the mouse as your view turns. To turn the view yourself, switch off `turn_look` in your [settings](/settings/combat/). Your next cut goes where you look.
 
@@ -40,7 +40,7 @@ Some weapons can carry you with the swing: a step forward, a lunge, a dash to a 
 ### Weapon abilities
 Look at the held weapon's tooltip for what it does and how long it takes to come back. The signs to the right of the hotbar show the keys. A sign clears as the ability recovers and flashes when ready. You can chain ready abilities straight out of a combo and switch weapons without an extra wait. Each ability keeps cooling down while its weapon is put away. If the server enables a wait between different kinds of weapons, a padlock shows while it lasts.
 
-Only abilities in your main hand take over their numbers. Change **1**, **2** or **3** under Controls → Slop Combat to give the number back to the hotbar. The wheel still works.
+Only abilities in your main hand take over their numbers. Change any ability key under Controls → Slop Combat to give the number back to the hotbar. The wheel still works.
 
 ### Full combos
 Such a weapon can also reward you when every attack of a light combo hits an enemy: a little more damage, which adds up and quickly runs out. Small fields below the crosshair show how much you have and for how long. A miss earns nothing, but takes nothing away.
