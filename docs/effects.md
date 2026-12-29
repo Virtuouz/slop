@@ -114,7 +114,7 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 
 **`ring`** lies in the plane left/up of its attachment by default and is seen from both sides.
 
-With `depth` above zero and `inner` zero the ring draws the visible surface of a
+Since Core 0.83.0, a ring with positive `depth` and zero `inner` draws the visible surface of a
 flattened ball. For example, a radius of 2 and depth of 0.3 give a width of 4
 blocks and thickness of 1.2 along the forward axis. The texture runs from the
 nearest pole to the apparent edge. A ring with a positive `inner` or a fire fan
