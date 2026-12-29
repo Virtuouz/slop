@@ -1,5 +1,9 @@
 # Unreleased
 
+- Add the Second Campfire, a quiet encounter with Slop Graves. It starts disabled,
+  including on existing servers. With Slop Vigils the fire can look familiar.
+  Take a whole lost stack to wake the wanderer. The client poses the sleeping husk,
+  its waking and its sword arm without a separate model.
 - Pass the winning event to each participant’s reward bag. Two events can share a bag and still offer different uniques. Requires Slop Core 0.75.0.
 
 - Show the Blood Moon's sky to everyone in the Overworld, not only within 48 blocks of the

@@ -194,7 +194,10 @@ record EventDefinition(
                 var type = new Fields(options).id("id");
                 options.remove("id");
                 swarm |= type.equals(SlopEvents.id("swarm"));
-                fights |= swarm || type.equals(SlopEvents.id("wave"));
+                fights |=
+                        swarm
+                                || type.equals(SlopEvents.id("wave"))
+                                || type.equals(SlopEvents.id("second_campfire"));
                 actions.add(EventActions.read(type, options));
             }
         boolean clear =
