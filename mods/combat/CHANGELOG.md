@@ -1,5 +1,9 @@
 # Unreleased
 
+- The camera keeps its lock while Passing Cut turns your view and eases back to the target afterwards.
+
+- Lock onto individual boss parts. Hold a movement key with M to switch in that direction on screen.
+  Losing a part picks another visible target or shows a message. Needs Slop Core 0.89.0.
 - **Passing Cut, the sword's ability:** the player glides past the enemy ahead with a cut and ends behind them, turned
   to their back, and the combo goes on with the blow that would have come next. 22 ticks, 1.7 of a swing's damage, 8
   seconds of cooldown, on the first ability slot of everything that fights with the sword's moveset. It passes the first
@@ -69,6 +73,10 @@
 - A hit that does damage throws sparks, holds the striker's pose for a moment, nudges their view and
   bends the enemy. Each player can turn each of these down or off in
   `config/slop_combat_client.json`. Old files keep working. Needs Slop Core 0.48.0.
+- An optional combat camera. Turn on `combat_camera` in `config/slop_combat_client.json`
+  for a view over the shoulder. In that view or in first person, Z follows an enemy or
+  lets go and M picks another. Flick the mouse to break the lock. Smaller movements
+  ease back. The view lifts for close fights and draws back for giants.
 - Enemies that only flinch, stagger or duck keep their feet on the ground. They are pushed as far as
   before. Strong level and rising hits still lift, and so do Knockback and sprinting. The legs of a
   struck enemy no longer fly apart.

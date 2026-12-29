@@ -21,13 +21,14 @@ public record ClientSettings(
         double sparks,
         double shake,
         double reactions,
+        boolean combatCamera,
         boolean turnLook,
         int abilitySize,
         boolean showAbilities) {
     private static final ClientSettings DEFAULT =
-            new ClientSettings(true, 1, 1, 1, .55, 1, true, 18, true);
+            new ClientSettings(true, 1, 1, 1, .55, 1, false, true, 18, true);
 
-    private static final Codec<ClientSettings> CODEC =
+    static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
                                     Settings.setting(
@@ -53,6 +54,11 @@ public record ClientSettings(
                                                     Codec.doubleRange(0, 1),
                                                     DEFAULT.reactions)
                                             .forGetter(ClientSettings::reactions),
+                                    Settings.setting(
+                                                    "combat_camera",
+                                                    Codec.BOOL,
+                                                    DEFAULT.combatCamera)
+                                            .forGetter(ClientSettings::combatCamera),
                                     Settings.setting("turn_look", Codec.BOOL, DEFAULT.turnLook)
                                             .forGetter(ClientSettings::turnLook),
                                     Settings.setting(

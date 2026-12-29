@@ -129,8 +129,9 @@ the way and ends behind them, facing their back. The combo goes on from there wi
 - **Nobody is passed from the air,** and nobody whom the player may not hurt.
 - **The view turns with the body,** by at most 20 degrees a tick, eased in and out, and the mouse counts
   on top at all times. `turn_look` in `config/slop_combat_client.json` turns that off: the view then
-  stays, and the next blow goes where the player looks. Camera locks can call the public client
-  method `io.github.virtuouz.slop.combat.client.move.LookTurn.turns()` to know when to wait.
+  stays under your control. With a lock, the camera waits while `LookTurn.turns()` is true,
+  keeps the target and eases back from the direction the cut leaves you facing. With
+  `turn_look` off, the lock follows as usual. The next blow goes where you look.
 - **A roll calls it off;** its cooldown stays.
 - **With a sword in each hand** the main hand's ability counts and looks the same, while the pair's own
   attacks still swing the old way.
@@ -209,6 +210,39 @@ hand's moveset says.
 
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
+
+## Combat camera
+
+Set `"combat_camera": true` in `config/slop_combat_client.json` to try it. It starts off, also
+with older files. F5 still changes view. From behind you look over your right shoulder. Walls
+bring the view closer. The small cross shows the first thing along your aim, out to 64 blocks.
+Arrows still fall and spells keep their own paths.
+
+- **Z** follows the enemy closest to your aim in either first person or the rear view. Look
+  within 45 degrees of a visible enemy up to 32 blocks away. Distance counts from your eyes to
+  the edge of its body. Other players are left out.
+- Hold a movement key and tap **M** to switch in that direction on the screen within
+  the same cone. M alone goes right and wraps. Two gold marks show which one you follow.
+  Change both keys under Controls, Slop Combat.
+- **Z again** or a mouse flick of 25 degrees in half a second lets go. Smaller movements
+  shift your aim briefly, then the view eases back. Turns set by the server do not count.
+  A wall stops the turn and hides
+  the marks at once. After six ticks without sight, or beyond 40 blocks, the lock ends.
+  It also ends when the enemy dies or stops being an enemy, when you die, go down, sleep,
+  mount up, open a screen, change worlds, spectate or switch to the front view.
+
+Aim at a boss’s hand or another part that takes damage to follow its centre. The rear
+view frames that part by its own height. If it goes away, becomes invulnerable or
+passes the lock’s limits, the lock tries another visible target near your aim.
+If it finds none, a message appears above your hotbar.
+
+At close range the rear view lifts and moves farther to the side. For tall enemies it
+backs away and drops. It uses the height of the body, the eyes or the point you follow,
+whichever stands highest. Above four blocks, each extra block adds 0.55 blocks of distance
+up to 17 extra blocks. Walls still come first. In tight quarters or right under a giant
+you may only see part of it. The sight stays on your aim as the camera moves.
+
+Only your look turns. How far a blow can turn and what it hits stay up to the server.
 
 ## Drawing a bow
 

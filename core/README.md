@@ -706,6 +706,9 @@ For items that are vanilla's or another mod's, there is more:
 
 `GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
 
+- `EnemyHitboxes.register` identifies extra enemy hitboxes for swings and the camera.
+  Use `EnemyHitboxes.preventLockWhen` for times when the client can see a part but it cannot
+  take damage. `canLock` checks those rules independently of hit detection.
 - `Downed.is(player)` (`api.combat`) says that a player lies on the ground, bleeding out, as Slop
   Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
   the server and in players' games. Whoever chooses one of several players passes them through

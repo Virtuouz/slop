@@ -1,5 +1,6 @@
 # Unreleased
 
+- New in 0.89.0, `EnemyHitboxes.preventLockWhen` lets a boss keep invulnerable parts out of camera targeting.
 - In 0.88.0, let unique sources share an optional `exclusive` group for rewards that can't appear together in a bag.
 
 - Add `Gear.activeGem` so a kill can check the gem on the exact weapon that dealt it.

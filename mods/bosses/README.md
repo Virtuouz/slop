@@ -275,7 +275,8 @@ does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
 body, head and hands. Aim at the palms, even when she raises a hand or bows.
 The server reads the bones that carry each palm from her model and clips (`HandRig`).
-`HandBoxesTest` checks both hands in all three looks.
+`HandBoxesTest` checks both hands in all three looks. The optional camera in Slop Combat can follow
+each of these separately once she can be hurt. This works for every boss with extra hitboxes.
 
 While somebody is in the fight, nothing throws them into the air or takes them through walls, such as an
 armor trim of Slop Armor. Rolls, ender pearls and chorus fruit work as always. It ends with the fight, and

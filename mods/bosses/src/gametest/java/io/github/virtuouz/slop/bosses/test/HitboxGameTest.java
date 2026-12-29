@@ -50,6 +50,14 @@ public final class HitboxGameTest implements FabricGameTest {
                 new ItemStack(Items.NETHERITE_SWORD));
         Boss boss = scene.still("celophane", 0, 0);
         scene.after(
+                10,
+                () -> {
+                    scene.check(!boss.parts().isEmpty(), "Hands missing during arrival");
+                    for (Entity box : boxes(boss)) {
+                        scene.check(!EnemyHitboxes.canLock(box), "Lock during arrival on " + box);
+                    }
+                });
+        scene.after(
                 Scene.ARRIVED,
                 () -> {
                     scene.check(boss.parts().size() == 4, "Parts: " + boss.parts());
@@ -59,7 +67,13 @@ public final class HitboxGameTest implements FabricGameTest {
                                             part.isPickable() && EnemyHitboxes.is(part),
                                             "Can be aimed at"));
                     everyBoxFound(scene, boss);
+                    BossPart hand = boss.part("hand_left");
+                    hand.setInvulnerable(true);
+                    scene.check(!EnemyHitboxes.canLock(hand), "Invulnerable hand");
+                    scene.check(EnemyHitboxes.canLock(boss.part("hand_right")), "Other hand");
+                    hand.setInvulnerable(false);
                     for (Entity box : boxes(boss)) {
+                        scene.check(EnemyHitboxes.canLock(box), "Lock unavailable on " + box);
                         float before = boss.getHealth();
                         boss.invulnerableTime = 0;
                         scene.move(player, box.position().add(0, 0, box.getBbWidth() / 2 + 1));

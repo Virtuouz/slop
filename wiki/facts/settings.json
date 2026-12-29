@@ -400,6 +400,7 @@
   },
   "slop_combat_client": {
     "ability_size": 18,
+    "combat_camera": false,
     "drawn_animations": true,
     "reactions": 1.0,
     "shake": 0.55,

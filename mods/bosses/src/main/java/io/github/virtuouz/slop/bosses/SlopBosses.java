@@ -116,7 +116,25 @@ public final class SlopBosses implements ModInitializer {
                 entity instanceof BossPart
                         // A fist that is stuck: a wide swing takes it along as it does her hands.
                         || entity instanceof AttackEffect effect && effect.isKind(Wounds.KIND));
+        EnemyHitboxes.preventLockWhen(entity ->
+                switch (entity) {
+                    case BossPart part -> unavailable(part.boss());
+                    case AttackEffect effect when effect.isKind(Wounds.KIND) ->
+                            unavailable(effect.boss());
+                    case Boss boss -> unavailable(boss);
+                    default -> false;
+                });
         WeakStates.register(id("boss"), entity -> entity instanceof Boss boss && boss.isWeak());
         Stagger.register(id("boss"), mob -> mob instanceof Boss boss ? boss.staggerTarget() : null);
+    }
+
+    private static boolean unavailable(@org.jetbrains.annotations.Nullable Boss boss) {
+        return boss == null
+                || !boss.isAlive()
+                || boss.isInvulnerable()
+                || boss.isArriving()
+                || boss.isGone()
+                || boss.isChanging()
+                || boss.animation().startsWith("change_");
     }
 }

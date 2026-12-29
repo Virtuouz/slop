@@ -4,6 +4,17 @@ label: mod:combat
 
 With [Slop Combat](/mods/combat/), fights have a rhythm: strike, roll, block, and strike again when it counts. Any weapon in your hand is enough.
 
+### Combat camera
+Turn on `combat_camera` in [your settings](/settings/combat/) to look over your right shoulder in rear view. The little cross shows where you aim. Allow for the drop of an arrow as usual.
+
+Press Z in this view or in first person to follow an enemy near your aim. Two gold marks show which one. Hold a movement key and tap M to switch in that direction on the screen. M alone goes right and wraps around.
+
+You can aim at a hand, head or other part that takes damage. The camera follows that part as it moves. If you lose the part, the lock looks for another target near your aim. A message tells you when none is in sight. The lock leaves other players alone. When Passing Cut turns your view, the lock keeps its target and gently resumes following afterwards.
+
+The view lifts when the enemy comes close and draws back and down for a giant, as far as walls allow. A small mouse movement shifts your aim briefly, then the lock eases it back.
+
+Press Z again or flick the mouse about 25 degrees in half a second to let go. Behind a wall the marks vanish and your look stops following at once. Stay out of sight for a moment and the lock ends. A blow can still turn only as far as the weapon allows.
+
 ### Light attacks
 Tap the attack key. Each tap plays the next attack of the weapon's combo and hits every enemy in its path. A tap in the middle of a swing does nothing, so the rhythm wins and not the fastest finger. Light attacks cost nothing.
 
