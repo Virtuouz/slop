@@ -1,6 +1,6 @@
 import type { Kind, RoutePolicy } from '../../contracts/data.ts';
 
-export const styleGuide = 'preview/style-guide/';
+export const styleGuide = '_preview/look/';
 const indexes: Record<string, string> = {
   bestiary: 'bestiary', bosses: 'bestiary/bosses', mobs: 'bestiary/families', horrors: 'bestiary/horrors',
   gear: 'armory', weapons: 'armory/weapons', armor: 'armory/armor', sets: 'armory/armor/sets',

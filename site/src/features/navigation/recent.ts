@@ -2,7 +2,7 @@ import { changed, storage } from '../../contracts/preferences.ts';
 import type { Island } from '../../contracts/features.ts';
 
 export const mount: Island['mount'] = (bar, _scope, signal) => {
-  const template = bar.querySelector<HTMLTemplateElement>('[data-visits]')!;
+  const template = document.querySelector<HTMLTemplateElement>('[data-visits]')!;
   const entries: string[][] = JSON.parse(template.content.textContent!);
   const refresh = () => {
     let list;

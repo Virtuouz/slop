@@ -2,11 +2,15 @@
 import type { Context } from '../../contracts/features.ts';
 import type { Key } from '../../contracts/data.ts';
 import { base, href } from '../../data/links.ts';
-import Recent from './Recent.astro';
+import Wordmark from '../marks/Wordmark.astro';
+import Icon from '../marks/Icon.astro';
+import Button from '../look/Button.astro';
+import Picture from '../media/Picture.astro';
+import { themeCSS } from '../themes/emit.ts';
 import './navigation.css';
 
 type Props = Context;
-const { record, projection: p } = Astro.props;
+const { record, projection: p, theme } = Astro.props;
 const sections: { key: Key; label?: string; links: Key[]; art?: Key }[] = [
   { key: 'index:bestiary', links: ['index:bosses','index:mobs','index:horrors','comparison:sizes'], art: 'boss:aveline' },
   { key: 'index:gear', label: 'Armory', links: ['index:weapons','index:armor','index:gems','index:items','index:finding'], art: p.all('set')[0]?.key },
@@ -19,29 +23,31 @@ function artwork(key?: Key) {
   const r = p.get(key);
   if (!r || r.kind === 'veil') return;
   const media = p.media[key];
-  if (media) {
-    if (media.state === 'hidden') return;
-    const src = media.variants.find(v => v.role === 'thumbnail' && v.mime.startsWith('image/'))?.url;
-    if (src) return /^(https:|\/)/.test(src) ? src : base + src;
-  }
-  const poster = (r.kind === 'boss' || r.kind === 'tier' || r.kind === 'set') && r.detail.models?.[0]?.poster;
-  return poster ? base + poster : undefined;
+  if (media?.state === 'hidden') return;
+  if (media?.variants.some(v => v.role === 'thumb' || v.role === 'model')) return { media };
+  // Equipment models currently have posters only on the projected set.
+  const poster = r.kind === 'set' && r.detail.models?.[0]?.poster;
+  if (poster) return { poster: base + poster };
 }
 const scene = ['home','boss','tier'].includes(record.kind);
 ---
+<style is:inline set:html={themeCSS(theme)} />
 <nav class="folio" aria-label="Site" data-scene-bar={scene || undefined}>
-  <a class="folio-brand" href={href('home:home')}>{p.get('home:home')!.title.toUpperCase()}</a>
+  <a class="folio-brand" href={href('home:home')}><Wordmark variant="compact" /></a>
   {(['div','details'] as const).map(Tag => <Tag class="folio-sections">
-    {Tag === 'details' && <summary><span>Menu</span><span>Close</span></summary>}
+    {Tag === 'details' && <summary><span><Icon id="base/menu" size={16} />Menu</span><span><Icon id="base/close" size={16} />Close</span></summary>}
     <div class="folio-list">
       {sections.map(({key,label = p.get(key)!.title,links,art}) => {
         const picture = artwork(art);
         return <div class="folio-section">
           <a href={href(key)} aria-current={record.key === key ? 'page' : href(record.key).startsWith(href(key)) ? 'location' : undefined}>{label}</a>
           <details name="sections">
-            <summary aria-label={label + ' menu'}></summary>
+            <summary aria-label={label + ' menu'}><Icon id="base/expand" size={18} /></summary>
             <div class="folio-panel">
-              {picture && <img src={picture} alt="" width="160" height="160" loading="lazy" />}
+              {picture && <div class="folio-art" aria-hidden="true">
+                {picture.media ? <Picture media={picture.media} role="thumb" sizes="160px" /> :
+                  <img src={picture.poster} alt="" width="160" height="160" loading="lazy" />}
+              </div>}
               <div>
                 <strong>{label}</strong>
                 {links.map(k => p.get(k) && <a href={href(k)}>{k === 'progress:progress' ? 'Roadmap' : p.get(k)!.title}</a>)}
@@ -53,7 +59,6 @@ const scene = ['home','boss','tier'].includes(record.kind);
       })}
     </div>
   </Tag>)}
-  <a class="folio-search" href={href('search:search')} data-search-trigger>{p.get('search:search')!.title}</a>
-  <a class="folio-start" href={href('guide:start')}>Get Started</a>
-  <Recent {...Astro.props} />
+  <a class="folio-search" href={href('search:search')} data-search-trigger><Icon id="base/search" size={18} />{p.get('search:search')!.title}</a>
+  <Button label="Get Started" href={href('guide:start')} emphasis="primary" />
 </nav>

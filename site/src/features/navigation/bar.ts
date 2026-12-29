@@ -11,7 +11,7 @@ export const mount: Island['mount'] = (root, scope, signal) => {
     addEventListener('resize', update, { signal });
   }
 
-  const template = bar.querySelector<HTMLTemplateElement>('[data-visits]')!;
+  const template = document.querySelector<HTMLTemplateElement>('[data-visits]')!;
   const entries: string[][] = JSON.parse(template.content.textContent!);
   const allowed = new Set(entries.map(([id]) => id));
   const remember = () => {

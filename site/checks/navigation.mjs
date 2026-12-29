@@ -134,6 +134,16 @@ async function walk(browser, { dist, origin, base, projection }, directory, widt
   if (phone) await page.keyboard.press('Tab');
   assert.ok(await trigger.evaluate(el => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineWidth) >= 2), prefix);
   await capture('focus');
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  await session.detach();
+  const disclosures = await bar.locator('.folio-section summary:visible').all();
+  assert.equal(disclosures.length, 5);
+  for (const control of disclosures) {
+    const name = await control.getAttribute('aria-label');
+    assert.ok(name && nodes.some(n => n.name?.value === name &&
+      n.properties?.some(p => p.name === 'expanded' && p.value.value === false)), name);
+  }
   if (!phone) assert.ok(!requests.some(r => /\/(menu|recent)[-.]/.test(r)));
   await page.keyboard.press('Enter');
   await panel.waitFor();

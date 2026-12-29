@@ -1,4 +1,5 @@
 ---
+import Recent from './Recent.astro';
 import type { Context } from '../../contracts/features.ts';
 import { base, destination, href } from '../../data/links.ts';
 import { registry } from '../../registry.ts';
@@ -20,6 +21,7 @@ const models = plain && (record.kind === 'boss' || record.kind === 'tier') && !s
 const issues = !plain ? [] : record.kind === 'progress' ? projection.issues.filter(i => i.status !== 'dropped')
   : record.kind === 'changelog' ? projection.issues.filter(i => i.state === 'done') : [];
 ---
+<Recent {...Astro.props} />
 {children.length > 0 && <nav class="branch-menu" aria-label={record.title}>
   {children.map(r => <div id={destination(r.key).fragment}>
     <a href={href(r.key)}>{r.title}</a>
