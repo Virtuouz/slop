@@ -50,6 +50,12 @@ public final class MoveView {
         /** The node's own tick at a moment, as its file counts. */
         double tick(double time);
 
+        /**
+         * How far the body has got out of its last move into the one of that moment, from 0 to 1.
+         * Until then the picture is somewhere between the two. See {@link MoveDriver.Entry}.
+         */
+        double passage(double time);
+
         /** The blows of the node, also those that are over. */
         List<Blow> blows();
 

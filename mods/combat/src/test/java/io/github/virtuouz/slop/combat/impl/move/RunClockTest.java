@@ -80,6 +80,22 @@ class RunClockTest {
         assertEquals(run.start(), RunClock.start(run, again, 8), 1.0E-6);
     }
 
+    /** Another move, but told as the last one's successor: it is due as that one ends. */
+    @Test
+    void aJoinedMoveIsDueAsTheLastOneEnds() {
+        Run last = first();
+        Plan other = Trace.plan("pair");
+        Ask ask = new Ask(other.id(), 1, 1, 1, false, Set.of(), Steering.NONE);
+        Run next = Run.begin(2, other, ask, last.end(), run -> true).orElseThrow();
+        double told = Math.floor(next.start()) + 1;
+        // Two ticks later than an even line would bring it.
+        double now = told + 2;
+        RunMessage joined = RunMessage.of(5, 0, next, STAND, told, true);
+        assertEquals(last.end() + 0.5, RunClock.start(last, joined, now), 1.0E-3);
+        RunMessage alone = RunMessage.of(5, 0, next, STAND, told, false);
+        assertEquals(next.start() + 2, RunClock.start(last, alone, now), 1.0E-3);
+    }
+
     @Test
     void afterALongPauseTheServerIsBelieved() {
         Run run = first();

@@ -1,0 +1,4 @@
+{
+  "mobs": ["#minecraft:undead", "minecraft:pillager", "minecraft:piglin", "minecraft:ender_dragon"],
+  "weight": 0
+}

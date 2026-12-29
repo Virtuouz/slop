@@ -566,6 +566,7 @@ public final class Prediction {
                 && message.far() >= 0
                 && message.far() <= 1
                 && Double.isFinite(at.feet().lengthSqr())
+                && Double.isFinite(message.feet().lengthSqr())
                 && Double.isFinite(at.yaw())
                 && Double.isFinite(at.pitch());
     }

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.client.pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
+import io.github.virtuouz.slop.core.client.Limbs;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -35,16 +36,38 @@ public final class Bending {
 
     /** Goes to the far end of a bent part, for what hangs there, such as an item in the hand. */
     public static void follow(ModelPart part, PoseStack poseStack) {
+        follow(part, poseStack, Float.MAX_VALUE);
+    }
+
+    /** Goes to where the bend takes what sits at a height, down from the part's pivot. */
+    private static void follow(ModelPart part, PoseStack poseStack, float height) {
         Bend bend = of(part);
         if (bend.straight()) {
             return;
         }
-        float end = bend.joint() + Bend.HALF;
-        Vector3f at = bend.move(new Vector3f(0, end, 0));
+        // Below the bend all is moved alike.
+        float y = Math.min(height, bend.joint() + Bend.HALF);
+        float how = bend.part(y);
+        Vector3f at = bend.move(new Vector3f(0, y, 0));
         poseStack.translate(at.x / 16, at.y / 16, at.z / 16);
-        poseStack.mulPose(new Quaternionf().rotationX(bend.angle()).rotateY(bend.twist()));
-        poseStack.translate(0, -end / 16, 0);
+        poseStack.mulPose(
+                new Quaternionf().rotationX(bend.angle() * how).rotateY(bend.twist() * how));
+        poseStack.translate(0, -y / 16, 0);
     }
+
+    /** For bodies that aren't a player's, see {@link Limbs}. */
+    public static final Limbs.Joints JOINTS =
+            new Limbs.Joints() {
+                @Override
+                public void bend(ModelPart limb, float joint, float angle) {
+                    set(limb, angle == 0 ? Bend.NONE : new Bend(angle, joint, 0));
+                }
+
+                @Override
+                public void follow(ModelPart limb, PoseStack pose, float height) {
+                    Bending.follow(limb, pose, height);
+                }
+            };
 
     /**
      * A cut through a bent box: where its middle is and where its directions point, as they are to

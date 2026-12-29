@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -65,6 +66,19 @@ record Arena(ServerLevel level, BlockPos floor, int halfWidth) {
     /** Loads its chunks again. What was in them comes a little later. */
     void load() {
         TestMobs.keepTicking(level, chunks());
+    }
+
+    /**
+     * Loads this one chunk as far as its entities, and none around it. Forcing it would bring the
+     * entities of its neighbours too.
+     */
+    void loadOnly(ChunkPos chunk) {
+        level.getChunkSource().addRegionTicket(TicketType.FORCED, chunk, 0, chunk);
+    }
+
+    /** Ends {@link #loadOnly}. */
+    void loadedOnly(ChunkPos chunk) {
+        level.getChunkSource().removeRegionTicket(TicketType.FORCED, chunk, 0, chunk);
     }
 
     /** All that is over its floor, and a little around it. */
