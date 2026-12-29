@@ -12,9 +12,12 @@ public final class Lasting {
     /** What this creature gets instead of the effect that is given to it. */
     public static MobEffectInstance given(
             LivingEntity to, MobEffectInstance effect, Entity source) {
+        if (to.level().isClientSide) {
+            return effect;
+        }
         return to instanceof ServerPlayer player
                 ? Host.lengthen(player, Ward.shorten(player, effect, source))
-                : effect;
+                : Ward.shorten(to, effect, source);
     }
 
     /** A copy, as one instance may be meant for several creatures. */

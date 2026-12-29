@@ -73,13 +73,29 @@ public final class TrimConditions {
         }
     }
 
-    private static boolean underOpenSky(ServerPlayer player) {
+    private static boolean underOpenSky(LivingEntity player) {
         return player.level().canSeeSky(BlockPos.containing(player.getEyePosition()));
     }
 
-    private static void simple(String name, Predicate<ServerPlayer> test) {
+    private static void simple(String name, Predicate<LivingEntity> test) {
         ResourceLocation id = SlopArmor.id(name);
         Conditions.register(id, MapCodec.unit(new Simple(id, test)));
+    }
+
+    /** A mob has no player effect context. Only conditions it can meet count. */
+    static boolean holds(Condition condition, Mob mob, int pieces) {
+        return switch (condition) {
+            case Simple simple -> simple.test().test(mob);
+            case PiecesAlike alike -> pieces == alike.pieces();
+            case Below below -> mob.getY() < below.height();
+            case InDimension in -> in.dimensions().contains(mob.level().dimension().location());
+            case Lately lately ->
+                    lately.what().equals(STRUCK)
+                            && mob.getLastHurtMob() != null
+                            && mob.tickCount - mob.getLastHurtMobTimestamp()
+                                    < lately.seconds() * 20;
+            default -> false;
+        };
     }
 
     private static Codec<Double> number(String name, double min, double max) {
@@ -90,7 +106,7 @@ public final class TrimConditions {
         return Component.translatable(id.toLanguageKey("condition"), values);
     }
 
-    private record Simple(ResourceLocation type, Predicate<ServerPlayer> test)
+    private record Simple(ResourceLocation type, Predicate<LivingEntity> test)
             implements Condition {
         @Override
         public boolean test(EffectContext context) {
