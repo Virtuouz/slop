@@ -1,0 +1,142 @@
+{
+  "ground": {
+    "top": "minecraft:grass_block",
+    "under_water": {
+      "minecraft:clay": 2,
+      "minecraft:mud": 1
+    },
+    "patches": {
+      "minecraft:water": {
+        "share": 0.32,
+        "size": 13,
+        "edge": "frayed"
+      },
+      "minecraft:mud": {
+        "share": 0.24,
+        "size": 10,
+        "edge": "frayed"
+      },
+      "minecraft:moss_block": {
+        "share": 0.11,
+        "size": 7,
+        "edge": "frayed"
+      }
+    }
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "features": {
+      "minecraft:lake_lava_surface": null,
+      "minecraft:patch_sugar_cane_swamp": "vegetal_decoration",
+      "minecraft:patch_waterlily": "vegetal_decoration",
+      "minecraft:seagrass_swamp": "vegetal_decoration"
+    },
+    "things": {
+      "slop_biomes:fen_pool": {
+        "apart": 15,
+        "room": 5.5,
+        "slope": {
+          "min": 0,
+          "max": 2
+        },
+        "groves": {
+          "share": 0.64,
+          "size": 33
+        }
+      },
+      "slop_biomes:spruce_stump": {
+        "apart": 10,
+        "groves": {
+          "share": 0.72,
+          "size": 29
+        },
+        "water": {
+          "depth": 1
+        }
+      },
+      "slop_biomes:fallen_spruce": {
+        "apart": 24,
+        "share": 0.78
+      },
+      "slop_biomes:bare_spruce": {
+        "apart": 38,
+        "share": 0.7
+      },
+      "slop_biomes:fen_light": {
+        "apart": 32,
+        "water": {
+          "within": 2,
+          "depth": 1
+        }
+      },
+      "slop_biomes:grass": {
+        "apart": 4.7
+      },
+      "slop_biomes:tall_grass": {
+        "apart": 7,
+        "groves": {
+          "share": 0.55,
+          "size": 26
+        }
+      },
+      "slop_biomes:bank_cane": {
+        "apart": 4,
+        "water": {
+          "within": 4
+        },
+        "groves": {
+          "size": 23,
+          "share": 0.62
+        }
+      }
+    }
+  },
+  "mood": {
+    "grass": "#697951",
+    "leaves": "#4e624e",
+    "sky": "#687e89",
+    "fog": "#94a5a2",
+    "water": "#192932",
+    "water_fog": "#101d24",
+    "temperature": 0.32,
+    "downfall": 0.91
+  },
+  "life": {
+    "base": "slop_biomes:overworld_night",
+    "mobs": {
+      "minecraft:frog": {
+        "weight": 10,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      },
+      "minecraft:skeleton": {
+        "weight": 40,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      },
+      "minecraft:bogged": {
+        "weight": 60,
+        "group": {
+          "min": 1,
+          "max": 2
+        }
+      }
+    }
+  },
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": {
+        "minecraft:swamp": true,
+        "minecraft:taiga": true
+      },
+      "share": 0.33,
+      "shares": {
+        "minecraft:taiga": 0.14
+      }
+    }
+  }
+}
