@@ -647,6 +647,10 @@ For items that are vanilla's or another mod's, there is more:
   Downed brings them. They are `Held` too, so whoever asks for that needs nothing more. It works on
   the server and in players' games. Whoever chooses one of several players passes them through
   `Downed.standingFirst`: those who are down are left out as long as somebody stands.
+- `BossFights.includes(player)` and `BossFights.reaches(level, place)` (`api.combat`) say whether somebody is in a
+  boss's fight, and whether one goes on around a place. The core tells of the dragon and the wither. If your mod has
+  bosses, tell of their fights with `BossFights.from`.
+- `InCombat.within(player, ticks)` (`api.combat`) says whether a player struck or was struck that lately.
 - `BodyMoves.when(id, rank, rule)` (`api.body`) says what a player's whole body does, such as
   crawling hurt, for a mod that draws it. Slop Combat does. If several rules have an answer, the
   highest rank wins, and among equal ones the ID that comes first in the alphabet. Only for looks,
