@@ -1,0 +1,29 @@
+{
+  "parent": "slop_metals:path/stone",
+  "display": {
+    "icon": {
+      "id": "slop_metals:copper_pickaxe"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.copper"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.copper.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "slop_metals:copper_pickaxe"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
