@@ -16,11 +16,11 @@ title: Slop Core
 - `slop perf stop`: Stops measuring.
 - `slop perf report`: Shows the ticks and the ten most expensive parts, and writes all of it to a file. With the name of an earlier file it shows the change.
 - `slop effect play`: Plays an [effect from a file](https://github.com/Virtuouz/slop/blob/main/docs/effects.md) where you stand, to try it out.
-- `slop effect play on`: Plays it on mobs or players, with a strength if you give one.
+- `slop effect play on`: Plays it on mobs or players, with a strength if you give one. Try running and stopping. A plume curls back toward its holder. With [free fire](https://github.com/Virtuouz/slop/blob/main/docs/effects.md#fire-left-in-the-world), the old flames burn out along the path while fresh ones rise where you stopped. The pack sets `pixel` in blocks for the flames and the cloud they leave behind.
 - `slop effect play at`: Plays it at a place, with a strength if you give one.
 - `slop effect set`: Sets a value by name in every effect this command began.
 - `slop effect strength`: Makes them stronger or weaker.
 - `slop effect end`: Ends them softly, as their files say.
 - `slop effect stop`: Ends them at once.
-- `slop effect stress`: Measures fire on your own machine at all three Particles settings. Stand still with an open view for about four and a half minutes. The test lifts the frame limit and VSync for you without changing saved options. A driver cap warning means the screen’s refresh rate may still hide the cost. Chat shows FPS in order of All, Decreased and Minimal. Green means no difference, yellow noticeable and red too much. Find the figures in `effects-<time>.csv` in your game folder.
+- `slop effect stress`: Measures plumes and free fire separately and together on your own machine at all three Particles settings. Stand still with an open view for about six minutes. The test lifts the frame limit and VSync for you without changing saved options. A driver cap warning means the screen’s refresh rate may still hide the cost. Chat shows FPS in order of All, Decreased and Minimal. Green means no difference, yellow noticeable and red too much. Find the figures in `effects-<time>.csv` in your game folder.
 - `slop effect stress stop`: Stops your measurement early and clears the test fire.

@@ -437,13 +437,16 @@ A resource pack can hang an effect made of rings and fire on a bone, a mob or a 
 Since 0.83.0, set `depth` on a filled ring and its fire fan to give the body thickness and keep fire around its outline.
 `Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set
 its strength and values and to end it softly or at once. The root of a plume follows a moving
-bone. Its tip follows late and swings a little past the stopping point. The client draws the
-effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
+bone. Its tip follows late and swings a little past the stopping point. Since 0.90.0, `slop_core:fire`
+leaves heat behind wherever a point or a line has been. Its sparks and smoke can linger while
+fresh fire rises from the stopped source. A pack sets the colors from hot to cold and the width of a square pixel in blocks.
+The client draws the effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
 and how to add a kind of layer. Try one with `/slop effect play <id> on <entity>`.
 
 Since 0.86.0, operators can [measure fire](../docs/effects.md#measuring-fire-on-your-machine)
 with `/slop effect stress`. The scenes play only on that client, at all three levels of Particles,
-with an empty scene for each. It lifts the window’s frame limit and VSync for the run and
+with an empty scene for each. In 0.90.0 the run takes about six minutes and includes free fire
+on 1, 8 and 64 moving holders, then free fire and plumes together. It lifts the window’s frame limit and VSync for the run and
 reapplies your options when it ends. The result appears in chat and in `effects-<time>.csv` in the game
 folder. Use `/slop effect stress stop` to quit early.
 
