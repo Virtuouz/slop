@@ -3,6 +3,9 @@
 - In 0.88.0, let unique sources share an optional `exclusive` group for rewards that can't appear together in a bag.
 
 - Add `Gear.activeGem` so a kill can check the gem on the exact weapon that dealt it.
+- Core 0.84.0 lets gear mark titles, descriptions and flavor text through `TooltipLines`.
+- New in 0.83.0, rings and fire fans accept optional `depth` for a rounded body and its burning rim.
+
 - New in 0.81.0: effects from files (`api.fx`, on the client `client.fx`). An effect is a file in a resource pack, built
   from layers, hung on a mob's bone, a mob or a place; the server says which plays and how strong, a player's game
   draws it (`Fx.attach`, `Fx.once`, `Fx.play`). First layers: `ring` and `flame_sheet`; both can follow late and swing over

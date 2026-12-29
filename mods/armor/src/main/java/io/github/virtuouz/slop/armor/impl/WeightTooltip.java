@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -30,7 +31,10 @@ final class WeightTooltip {
                 || weight == Weight.MEDIUM && Armor.slot(stack).isEmpty()) {
             return;
         }
-        lines.add(Component.translatable(KEY, weight.title()).withStyle(ChatFormatting.GRAY));
+        TooltipLines.title(
+                lines,
+                Kind.PARTS,
+                Component.translatable(KEY, weight.title()).withStyle(ChatFormatting.GRAY));
         List<Component> changes = changes(weight.changes(weights));
         // Medium changes nothing, and with such settings neither do the others.
         String key = KEY + "." + (changes.isEmpty() ? Weight.MEDIUM : weight).key();
@@ -51,7 +55,7 @@ final class WeightTooltip {
     }
 
     private static void detail(List<Component> lines, MutableComponent line) {
-        TooltipLines.add(lines, line.withStyle(ChatFormatting.DARK_GRAY));
+        TooltipLines.detail(lines, Kind.PARTS, line.withStyle(ChatFormatting.DARK_GRAY));
     }
 
     private static List<Component> changes(ArmorWeight weight) {

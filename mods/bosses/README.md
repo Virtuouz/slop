@@ -273,7 +273,9 @@ hidden parts show, and over lava they show in it, while the boss itself falls or
 does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
-body, head and hands.
+body, head and hands. Aim at the palms, even when she raises a hand or bows.
+The server reads the bones that carry each palm from her model and clips (`HandRig`).
+`HandBoxesTest` checks both hands in all three looks.
 
 While somebody is in the fight, nothing throws them into the air or takes them through walls, such as an
 armor trim of Slop Armor. Rolls, ender pearls and chorus fruit work as always. It ends with the fight, and
@@ -430,6 +432,15 @@ For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|righ
 `right` hit that hand once. `start` ends her lightning; `/slop_bosses move doom` waits for free hands.
 
 ## Morwenna
+
+**Two concept previews.** After summoning her, try `/slop_bosses look bride` or
+`/slop_bosses look refusal`, then `/slop_bosses play walk true`. The Bride has embroidered
+eclipses around her hem. Both wear a garnet pin at the back of the crown. The Refusal
+keeps the raised train. The effect
+`slop_bosses:black_sun` follows the empty `eclipse` bone and cracks in the Refusal.
+The black sun needs Slop Core 0.83.0. It turns with her. Seen edge-on it is three tenths as thick as it is wide.
+Only idle and walk are posed. Return to `/slop_bosses look usual` for her fight.
+See [the models and move list](art/drafts/morwenna/a/README.md).
 
 She is slow and solemn and never walks after anyone.
 

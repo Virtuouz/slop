@@ -434,6 +434,7 @@ along their whole shape and are never left out, even if that takes more packets 
 ## Effects from files
 
 A resource pack can hang an effect made of rings and fire on a bone, a mob or a place.
+Since 0.83.0, set `depth` on a filled ring and its fire fan to give the body thickness and keep fire around its outline.
 `Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set
 its strength and values and to end it softly or at once. The root of a plume follows a moving
 bone. Its tip follows late and swings a little past the stopping point. The client draws the
@@ -630,7 +631,13 @@ registers a kind of gear or a pack supplies a [unique item](#unique-items).
    them, also the entity tags `slop_weapons:bloodless` and `slop_weapons:bosses`.
 4. Roll with `GearRolls` and keep the `RolledEffect`s. For chests, register a loot function with
    `GearLoot.register` and answer the core's `LootRequests`.
-5. Add the lines to your tooltips with `GearTooltip`.
+5. Add the lines to your tooltips with `GearTooltip`. For your own lines, use
+   `TooltipLines.title(lines, Kind.ABILITY, title)` followed by
+   `TooltipLines.detail(lines, Kind.ABILITY, description)` in the same callback.
+   Kind is `TooltipLines.Kind`. Use `Kind.FLAVOR` for a story that comes from gear data.
+   Since Core 0.84.0, a renderer can register through the client entrypoint `slop_core:gear_tooltips`
+   (a `Runnable`). Call `TooltipLines.groupWith` there to take over grouping and wrapping.
+   Without a renderer, Core wraps long lines and shows every detail.
 
 For items that are vanilla's or another mod's, there is more:
 

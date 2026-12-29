@@ -15,6 +15,10 @@ public final class Marks {
     private Marks() {}
 
     public static boolean isDetail(FormattedCharSequence line) {
+        GroupedLine grouped = GroupedLine.of(line);
+        if (grouped != null) {
+            return grouped.detail();
+        }
         // The visit stops, and returns false, at the first marked character.
         return !line.accept((index, style, codePoint) -> !DETAILS.equals(style.getInsertion()));
     }

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.client.fx;
 
+import io.github.virtuouz.slop.core.impl.fx.Lens;
 import io.github.virtuouz.slop.core.impl.fx.Trail;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -22,6 +23,11 @@ public record Frame(Vec3 at, Quaternionf turn) {
 
     public Vec3 point(Vector3f own) {
         return point(own.x, own.y, own.z);
+    }
+
+    Lens lens(Vec3 eye, float depth, float radius) {
+        Vector3f local = eye.subtract(at).toVector3f();
+        return new Lens(turn.transformInverse(local), depth, radius);
     }
 
     /** Moved and turned in its own directions. Degrees. */

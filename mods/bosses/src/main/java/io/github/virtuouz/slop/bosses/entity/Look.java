@@ -241,6 +241,17 @@ public record Look(
         return raised && !animation.startsWith("lightning_") ? 12 : blendTicks(animation);
     }
 
+    /** Whether it is laid over what the body does: a shot at a hand that holds Doom. */
+    public static boolean isHandHit(String animation) {
+        return animation.startsWith("doom_hit_") || animation.startsWith("doom_last_hit_");
+    }
+
+    /** What Celophane finishes while Doom goes on, whatever else happens to her hands. */
+    public static boolean finishesDuringDoom(String animation) {
+        return animation.startsWith("doom_down_")
+                || animation.startsWith("doom") && animation.endsWith("_beam_end");
+    }
+
     /** The names to look for, in order, for an animation at a stage. */
     public static List<String> animationNames(String name, int stage) {
         List<String> names = new ArrayList<>();

@@ -1,5 +1,6 @@
 # Unreleased
 
+- Slop Tooltips groups set bonuses, trim, effects, gems and enchantments under the armor totals.
 - Ward, Tide and Rib work on mobs with an occupation. Their gems show and stay set when the armor drops. Needs Slop Core 0.78.0.
 
 - Shells of cobalt and bloodiron can be upgraded to wraithsteel and wrathsteel of Slop Metals at the smithing table and keep all that is on them.

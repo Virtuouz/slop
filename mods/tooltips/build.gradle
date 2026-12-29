@@ -1,1 +1,5 @@
 plugins { id 'slop.publish' }
+
+dependencies {
+    clientCompileOnly project(path: ':core', configuration: 'namedElements')
+}
