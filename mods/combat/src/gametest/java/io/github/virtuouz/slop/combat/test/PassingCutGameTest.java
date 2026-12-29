@@ -554,4 +554,51 @@ public final class PassingCutGameTest implements FabricGameTest {
                     fight.end("pair");
                 });
     }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theRowIsHurtOnlyAsTheBladePasses(GameTestHelper helper) {
+        Fight fight = new Fight(helper, 9);
+        for (double x : new double[] {0, 0.7, -0.7}) {
+            fight.mob(EntityType.HUSK, x, 2);
+        }
+        fight.expect(fight.ability(), "refused");
+        fight.after(6, () -> fight.mobs.forEach(mob -> fight.expectCut(mob, 0)));
+        fight.after(
+                11,
+                () -> {
+                    fight.mobs.forEach(mob -> fight.expectCut(mob, 1));
+                    fight.end("timing against a row");
+                });
+    }
+
+    /** The first tap lasts two ticks. The next taps release in the link window. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void oneTapPerBlowBeforeWeaving(GameTestHelper helper) {
+        Fight fight = new Fight(helper, 9);
+        fight.mob(EntityType.HUSK, 0, 2);
+        for (int press : new int[] {0, 9, 21}) {
+            fight.after(
+                    1 + press,
+                    () ->
+                            fight.expect(
+                                    fight.send(InputMessage.Kind.PRESS, 0),
+                                    "early tap at " + press));
+            fight.after(
+                    (press == 0 ? 3 : 2) + press,
+                    () ->
+                            fight.expect(
+                                    fight.send(InputMessage.Kind.RELEASE, 0),
+                                    "lost tap at " + press));
+        }
+        fight.after(29, () -> fight.expect(fight.ability(), "refused"));
+        fight.after(
+                50,
+                () -> {
+                    fight.expect(
+                            fight.nodes.equals(
+                                    List.of("wrath 3", "middle 11", "high 24", "pass 43")),
+                            "lost a blow");
+                    fight.end("film taps");
+                });
+    }
 }

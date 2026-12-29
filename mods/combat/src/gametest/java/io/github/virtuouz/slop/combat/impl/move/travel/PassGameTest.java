@@ -43,6 +43,7 @@ public final class PassGameTest implements FabricGameTest {
         double facing = Double.NaN;
         double own = Double.NaN;
         boolean passed;
+        double turn;
         // How near the body's box came to anybody's: below 0 they overlap.
         double nearest = 10;
     }
@@ -97,7 +98,12 @@ public final class PassGameTest implements FabricGameTest {
                             .ifPresent(yaw -> seen.facing = yaw);
                     Engine.of(line.player).ifPresent(run -> seen.passed |= run.passes());
                     if (line.own.run() != null) {
-                        seen.own = line.own.stand().yaw();
+                        double yaw = line.own.stand().yaw();
+                        if (!Double.isNaN(seen.own)) {
+                            seen.turn =
+                                    Math.max(seen.turn, Math.abs(Mth.wrapDegrees(yaw - seen.own)));
+                        }
+                        seen.own = yaw;
                     }
                     for (Entity other : line.others) {
                         seen.nearest =
@@ -309,13 +315,13 @@ public final class PassGameTest implements FabricGameTest {
         floor(helper, 9);
         Mob mob = mob(helper, EntityType.ZOMBIE, AHEAD);
         Vec3 from = helper.absoluteVec(AHEAD);
-        int[] tick = {0};
+        long[] began = {-1};
         each(
                 helper,
                 "walking",
                 List.of(mob),
                 () -> {
-                    tick[0] = 0;
+                    began[0] = helper.getTick();
                     mob.setPos(from);
                 },
                 false,
@@ -331,7 +337,8 @@ public final class PassGameTest implements FabricGameTest {
                 });
         // To the side and away, as fast as a zombie walks, from before the press on.
         helper.onEachTick(() -> {
-            int now = tick[0]++;
+            // Callbacks due together have no fixed order. Start at zero either way.
+            long now = helper.getTick() - began[0];
             if (now < 16) {
                 mob.setPos(from.add(-0.04 * now, 0, 0.03 * now));
             }
@@ -511,5 +518,110 @@ public final class PassGameTest implements FabricGameTest {
         Mob first = mob(helper, EntityType.ZOMBIE, AHEAD);
         Mob beside = mob(helper, EntityType.ZOMBIE, new Vec3(5.4, 2, 3.5));
         each(helper, "two", List.of(first, beside), () -> {}, true, behind(helper, first));
+    }
+
+    /** Measure the ticks themselves, including the turn and the first and last step. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
+    public void passingBetweenThreeHasNoJump(GameTestHelper helper) {
+        floor(helper, 9);
+        each(
+                helper,
+                ResourceLocation.parse("slop_combat:passing_cut"),
+                "three",
+                List.of(
+                        mob(helper, EntityType.HUSK, AHEAD),
+                        mob(helper, EntityType.HUSK, AHEAD.add(1.6, 0, 0.6)),
+                        mob(helper, EntityType.HUSK, AHEAD.add(-1.6, 0, 0.6))),
+                () -> {},
+                true,
+                seen -> {
+                    helper.assertTrue(seen.passed, "did not pass");
+                    for (List<Vec3> way : List.of(seen.line.real, seen.line.way)) {
+                        for (int i = 1; i < way.size(); i++) {
+                            double step = way.get(i).distanceTo(way.get(i - 1));
+                            helper.assertTrue(step < 0.7, "jump of " + step + " at " + i);
+                        }
+                    }
+                    helper.assertTrue(seen.turn <= 20.001, "turned " + seen.turn);
+                });
+    }
+
+    /** The game test server normally has PvP off. Give the two players a batch of their own. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "passing_players")
+    public void twoPlayersPassOneAnother(GameTestHelper helper) {
+        floor(helper, 9);
+        var server = helper.getLevel().getServer();
+        boolean allowed = server.isPvpAllowed();
+        ResourceLocation cut = ResourceLocation.parse("slop_combat:passing_cut");
+        int i = 0;
+        for (boolean uneven : new boolean[] {false, true}) {
+            for (int delay : DELAYS) {
+                int at = 1 + i++ * (LASTS + 2);
+                List<Seen> pair = new ArrayList<>();
+                helper.runAfterDelay(
+                        at,
+                        () -> {
+                            server.setPvpAllowed(true);
+                            Seen one = begin(helper, cut, AHEAD, delay, uneven, List.of());
+                            Seen two =
+                                    begin(
+                                            helper,
+                                            cut,
+                                            AHEAD.add(0, 0, 2),
+                                            delay,
+                                            uneven,
+                                            List.of(one.line.player));
+                            one.line.others = List.of(two.line.player);
+                            two.line.player.setYRot(180);
+                            two.line.twin.setYRot(180);
+                            pair.add(one);
+                            pair.add(two);
+                        });
+                helper.runAfterDelay(
+                        at + LASTS,
+                        () -> {
+                            server.setPvpAllowed(allowed);
+                            pair.forEach(seen -> seen.line.close());
+                            for (Seen seen : pair) {
+                                Line line = seen.line;
+                                String told =
+                                        "pair "
+                                                + delay * 50
+                                                + " ms uneven "
+                                                + uneven
+                                                + " passed "
+                                                + seen.passed
+                                                + " nearest "
+                                                + seen.nearest
+                                                + " correction "
+                                                + line.greatest
+                                                + " end "
+                                                + at(helper, seen);
+                                SlopCombat.LOGGER.info("PASS {}", told);
+                                helper.assertTrue(seen.passed && seen.nearest >= 0, told);
+                                helper.assertTrue(
+                                        line.greatest <= 0.4
+                                                && line.teleports == 0
+                                                && line.apart() < 0.12,
+                                        told);
+                                helper.assertTrue(line.quickest <= Prediction.MOST + 1.0E-6, told);
+                            }
+                            Line a = pair.getFirst().line;
+                            Line b = pair.getLast().line;
+                            helper.assertTrue(
+                                    at(helper, pair.getFirst()).z > 5.5
+                                            && at(helper, pair.getLast()).z < 3.5,
+                                    "did not cross");
+                            for (int t = 0; t < a.way.size(); t++) {
+                                Vec3 gap = a.way.get(t).subtract(b.way.get(t));
+                                helper.assertTrue(
+                                        Math.max(Math.abs(gap.x), Math.abs(gap.z))
+                                                >= a.twin.getBbWidth(),
+                                        "predicted overlap at " + t);
+                            }
+                        });
+            }
+        }
+        helper.runAfterDelay(2 + i * (LASTS + 2), helper::succeed);
     }
 }

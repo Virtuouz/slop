@@ -66,6 +66,9 @@ public final class Film {
     static void tick() {
         ticks++;
         Minecraft game = Minecraft.getInstance();
+        if (name != null && game.player != null) {
+            Trace.tick("client", ticks, game.player);
+        }
         Boss boss = boss(game);
         if (boss == null) {
             return;

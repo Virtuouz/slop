@@ -152,10 +152,13 @@ public final class Travel {
             double left = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-to.x, to.z)) - before.yaw());
             double since = run.tick(tick - 1) - face.first() + 1;
             double most = face.degrees() * Math.clamp(since / GATHERS, 0.0, 1.0);
+            // A late change of bearing still needs to fit in the ticks left for the turn.
+            double remaining = Math.max(1, Math.ceil(run.time(face.end())) - tick + 1);
+            double share = Math.max(SLOWS, 1 / remaining);
             double by =
                     Math.min(
                             Math.min(most, Math.abs(left)),
-                            Math.max(LEAST, Math.abs(left) * SLOWS));
+                            Math.max(LEAST, Math.abs(left) * share));
             return new Stand(wanted.feet(), before.yaw() + Math.copySign(by, left), before.pitch());
         }
         double at = run.tick(tick - 1);

@@ -45,11 +45,13 @@ CASES = {
 
 def presses(after):
     """When the attack key and the ability's are pressed, in ticks from the first, and how long it all takes."""
-    attack = [max(0, at - 1) for at in BLOWS[:after]]
-    begins = ([*BLOWS, PHRASE][after]) if after else 0
-    ability = BLOWS[after - 1] + 3 if after else 0
+    # The stand holds the key through the next tick. The first tap starts on release,
+    # three ticks after the script command. Pressing again at 7 misses wrath's window.
+    attack = [0, 9, 21][:after]
+    begins = (3 + [*BLOWS, PHRASE][after]) if after else 0
+    ability = BLOWS[after - 1] + 7 if after else 0
     # The blow that would have come anyway, pressed while the ability still runs.
-    attack.append(begins + LASTS - 2)
+    attack.append(begins + LASTS - 3)
     length = begins + LASTS + [8, 13, 19][after % 3]
     return attack, ability, begins, length
 
@@ -98,7 +100,7 @@ def script(names, rate):
             begin = tick
             step(f"film {name}/{view} {ticks}")
             for at in attack:
-                steps.append(f"{begin + LEAD + at} press key.attack 1")
+                steps.append(f"{begin + LEAD + at} press key.attack {1 if at == 0 else 0}")
             steps.append(f"{begin + LEAD + ability} ability 1")
             tick = begin + ticks + 2
             # The cooldown of 8 seconds runs out before the next take.
@@ -108,24 +110,52 @@ def script(names, rate):
     return ";".join(steps)
 
 
+def pictures(lines):
+    """Film.drawn saves the first render at or after each third of a tick, repeating it if late."""
+    frames = []
+    for line in lines:
+        if "at" in line:
+            while len(frames) / 3 <= line["t"]:
+                frames.append(line)
+    return frames
+
+
 def table(name, traces):
-    """What the game did in one case, from the trace beside the film: where the body went, how it turned, whom it hurt."""
-    _, ability, begins, _ = presses(CASES[name]["after"])
-    start = LEAD + begins
-    lines = [json.loads(line) for line in (traces / "left.jsonl").read_text().splitlines()]
-    frames = [l for l in lines if "at" in l]
-    hurts = [l for l in lines if "hurt" in l]
-    out = [f"## {name}", "", f"The ability is pressed at tick {LEAD + ability} of the film and begins at {start}.", "",
-           "| Tick of the move | Left | Ahead | Looks, ° |", "|---:|---:|---:|---:|"]
-    for t in (0, 4, 5, 6, 7, 8, 9, 10, 11, 13, 16, 19, 22):
-        near = min(frames, key=lambda f: abs(f["t"] - start - t))
-        out.append(f"| {t} | {near['at'][0]:.2f} | {near['at'][2]:.2f} | {near['look']:.0f} |")
-    out += ["", "Hurt: " + (", ".join(f"{h['damage']:.2f} at tick {h['t'] - start:.1f} of the move" for h in hurts) or "nobody") + "."]
-    # The largest change of place from one picture to the next, of which there are three a tick.
-    jump = max((math.dist(a["at"], b["at"]) for a, b in zip(frames, frames[1:])), default=0)
-    turn = max((abs((b["look"] - a["look"] + 180) % 360 - 180) for a, b in zip(frames, frames[1:])), default=0)
-    out += [f"Farthest from one picture to the next: {jump:.3f} blocks, and the look turned by at most {turn:.1f}°.", ""]
+    """Check both clocks and measure the actual pictures of every take."""
+    after = CASES[name]["after"]
+    expected = ["wrath", "middle", "high"][:after] + ["pass", ["wrath", "middle", "high"][after % 3]]
+    out = []
+    for view in VIEWS:
+        ticks = [json.loads(line) for line in (traces / f"{view}.ticks.jsonl").read_text().splitlines()]
+        for side in ("client", "server"):
+            nodes = []
+            for tick in ticks:
+                node = tick.get("node")
+                if tick["side"] == side and node and (not nodes or nodes[-1] != node):
+                    nodes.append(node)
+            if nodes != expected:
+                raise ValueError(f"{name}/{view} {side}: got {nodes}, expected {expected}")
+        lines = [json.loads(line) for line in (traces / f"{view}.jsonl").read_text().splitlines()]
+        frames = pictures(lines)[:3 * (LEAD + presses(after)[3] + TAIL)]
+        hurts = [line["age"] for line in lines if "hurt" in line and line.get("node") == "pass"]
+        if any(not 6 < t <= 10 for t in hurts):
+            raise ValueError(f"{name}/{view}: hits outside the cut {hurts}")
+        jump, turn, gap = (max(values) for values in zip(*(
+            (math.dist(a["at"], b["at"]), abs((b["look"] - a["look"] + 180) % 360 - 180), b["t"] - a["t"])
+            for a, b in zip(frames, frames[1:]))))
+        if gap >= 1:
+            raise ValueError(f"{name}/{view}: missed {gap:.2f} ticks between pictures, film again slower")
+        out.append(f"| {name} | {view} | {jump:.3f} | {turn:.1f} | {gap:.2f} | {', '.join(f'{t:g}' for t in hurts) or '–'} |")
     return "\n".join(out)
+
+
+HEADER = """# Passing Cut
+
+Largest changes between consecutive saved pictures. Hits are server ticks from the start of Passing Cut.
+
+| Case | View | Blocks | Degrees | Elapsed ticks | Hits |
+|---|---|---:|---:|---:|---|
+"""
 
 
 def sheet(names, out):
@@ -150,7 +180,7 @@ def sheet(names, out):
 def main():
     parse = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parse.add_argument("names", nargs="*", metavar="case")
-    parse.add_argument("--rate", type=int, default=5, help="ticks a second while filming; lower if pictures are doubled")
+    parse.add_argument("--rate", type=int, default=3, help="ticks a second while filming; lower if pictures are doubled")
     parse.add_argument("--out", type=Path, default=combat.ROOT / "testbed/build/film/passing_cut")
     parse.add_argument("--keep", action="store_true", help="keep the single pictures")
     options = parse.parse_args()
@@ -171,7 +201,7 @@ def main():
         print(line[:220])
     if failed:
         sys.exit(f"The game failed, see {log.name}")
-    told = []
+    told = [HEADER.rstrip()]
     for name in names:
         frames = out / "frames" / name
         shutil.rmtree(frames, ignore_errors=True)
@@ -180,6 +210,7 @@ def main():
         traces = out / "traces" / name
         traces.mkdir(parents=True, exist_ok=True)
         for view in VIEWS:
+            shutil.copyfile(frames / view / "ticks.jsonl", traces / f"{view}.ticks.jsonl")
             shutil.copyfile(frames / view / "trace.jsonl", traces / f"{view}.jsonl")
         told.append(table(name, traces))
         whole = out / f"{name}.mp4"
