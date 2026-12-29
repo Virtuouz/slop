@@ -6,7 +6,7 @@
 
 - With Mob Affixes, match trades to tiers up to half each. Tiered evokers take the place of some illagers
   and give no totems. Patrol leaders keep their banners. New setting `match_tiers` (on) and data files
-  under `slop_rank`. Needs Slop Core 0.68.0.
+  under `slop_rank`. Needs Slop Core 0.74.0.
 - Some pillagers, vindicators and piglins have an occupation. Guards fight hand to hand and help their friends, marksmen
   shoot from 15 blocks and back off when you come close.
 - Every occupation is a file, so a data pack can add its own for any mob.

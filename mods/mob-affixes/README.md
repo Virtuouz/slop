@@ -4,7 +4,7 @@ Hostile mobs can spawn with prefixes and suffixes that change how they fight, su
 Zombie of Blinking". The rarest are minibosses with their own titles, attacks and rewards.
 
 For Fabric on Minecraft 1.21.1. Only the server needs it, so players can join without installing
-anything. It also works in single player. Fabric API is required, and the Slop core is included.
+anything. It also works in single player. You need Fabric API. The mod includes the required Slop Core 0.74.0.
 
 With Slop Core 0.51.0 a [swarm](../events/README.md#swarms-for-pack-makers) can
 request a `slop_mob_affixes:netherite` leader. Eligible creatures get Netherite rank
