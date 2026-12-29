@@ -8,11 +8,14 @@ import org.jetbrains.annotations.Nullable;
 record LockRules(int id, double alignment, double distanceSquared) {
     static final int RANGE = 32;
 
-    static final int RELEASE_DEGREES = 3;
+    static final int RELEASE_DEGREES = 25;
 
     /** See more of a giant from afar, its feet up close, and the underside of a flier. */
     static double aimHeight(double height, double eye, double distance) {
-        return Math.clamp(eye + distance * .6, Math.min(.4, height * .3), height * .62);
+        return Math.clamp(
+                eye + distance * .6,
+                Math.min(.4, height * .3),
+                height * Math.clamp(.62 + (height - 3) * .02, .62, .9));
     }
 
     boolean inView() {

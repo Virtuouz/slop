@@ -41,12 +41,25 @@ class LockRulesTest {
     }
 
     @Test
+    void onlyRecentMouseDisplacementReleases() {
+        Flick flick = new Flick();
+        for (int i = 0; i < 1000; i++) {
+            assertTrue(flick.turn(i * 10, .2, 0) < LockRules.RELEASE_DEGREES);
+        }
+        assertEquals(10, flick.turn(11000, -10, 0), 1e-8);
+        assertEquals(0, flick.turn(11100, 10, 0), 1e-8);
+        assertEquals(15, flick.turn(12000, 15, 0), 1e-8);
+        assertEquals(25, flick.turn(12500, 0, 20), 1e-8);
+        assertEquals(20, flick.turn(12501, 0, 0), 1e-8);
+    }
+
+    @Test
     void graceOnlyForLostSight() {
-        assertTrue(LockRules.keep(true, 1600, 5, 2.99));
+        assertTrue(LockRules.keep(true, 1600, 5, 24.99));
         assertFalse(LockRules.keep(true, 0, 6, 0));
         assertFalse(LockRules.keep(true, 1601, 0, 0));
         assertFalse(LockRules.keep(false, 0, 0, 0));
-        assertFalse(LockRules.keep(true, 0, 0, 3));
+        assertFalse(LockRules.keep(true, 0, 0, 25));
     }
 
     @Test

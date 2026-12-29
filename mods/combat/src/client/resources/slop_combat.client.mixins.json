@@ -9,6 +9,7 @@
     "CombatSightMixin",
     "CombatViewMixin",
     "MinecraftMixin",
+    "MouseTurnMixin",
     "MultiPlayerGameModeAccessor",
     "MultiPlayerGameModeMixin",
     "RollCameraMixin",

@@ -35,11 +35,17 @@ abstract class RollCameraMixin {
             CallbackInfo info) {
         Minecraft game = Minecraft.getInstance();
         if (!mirrored && entity == game.player && CombatCamera.shoulder(game)) {
-            setPosition(
-                    slop_combat$shoulder.position(game.player, (Camera) (Object) this, partial));
+            Camera camera = (Camera) (Object) this;
+            setPosition(slop_combat$shoulder.position(game.player, camera, partial));
+            setRotation(
+                    camera.getYRot() + slop_combat$shoulder.yawOffset(),
+                    camera.getXRot() + slop_combat$shoulder.pitchOffset());
             info.cancel();
         }
     }
+
+    @Shadow
+    protected abstract void setRotation(float yaw, float pitch);
 
     @Shadow
     protected abstract void setPosition(Vec3 position);

@@ -8,7 +8,7 @@ Fighting with a rhythm: combos, heavy attacks, rolls, blocks, stamina and a stag
 Each tap plays the next attack of the weapon's combo and hits everything in its path. Hold the key for a heavy attack, which costs stamina. Clicking faster than the weapon swings gains nothing. Keep the rhythm and one attack flows into the next. A heavy weapon needs a moment to wind up, but its strike is as fast as any.
 
 ### Combat camera
-An optional view over the shoulder. With the camera on, Z follows an enemy even in first person. M changes targets. Look away or press Z again to let go.
+An optional view over the shoulder. With the camera on, Z follows an enemy even in first person. M changes targets. Flick the mouse or press Z again to let go.
 
 ### Seeing a hit
 A streak follows the edge of a swinging weapon. The material gives it color and grain. It grows a little at each rarity from Common to Legendary. Weapons without a rarity leave the common trail. Crafted weapons go up to Rare. Named weapons can leave a wide painted sweep of their own.

@@ -169,10 +169,18 @@ Arrows still fall and spells keep their own paths.
   the edge of its body. Other players are left out.
 - **M** cycles through other enemies in that cone. Two gold marks show which one you follow.
   Change both keys under Controls, Slop Combat.
-- **Z again** or turning the mouse a few degrees lets go. A wall stops the turn and hides
+- **Z again** or a mouse flick of 25 degrees in half a second lets go. Smaller movements
+  shift your aim briefly, then the view eases back. Turns set by the server do not count.
+  A wall stops the turn and hides
   the marks at once. After six ticks without sight, or beyond 40 blocks, the lock ends.
   It also ends when the enemy dies or stops being an enemy, when you die, go down, sleep,
   mount up, open a screen, change worlds, spectate or switch to the front view.
+
+At close range the rear view lifts and moves farther to the side. For tall enemies it
+backs away and drops. It uses the height of the body, the eyes or the point you follow,
+whichever stands highest. Above four blocks, each extra block adds 0.55 blocks of distance
+up to 17 extra blocks. Walls still come first. In tight quarters or right under a giant
+you may only see part of it. The sight stays on your aim as the camera moves.
 
 Only your look turns. How far a blow can turn and what it hits stay up to the server.
 

@@ -7,11 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -29,16 +29,14 @@ public final class CombatCamera {
     private final Entity target;
     private int blind;
     private double lastFrame;
-    private float yaw;
-    private float pitch;
-    private double manual;
+    private final Flick flick = new Flick();
+    private boolean nudged;
+    private double mouseTurn;
     @Nullable private Vec3 mark;
 
     private CombatCamera(LocalPlayer player, Entity target) {
         this.player = player;
         this.target = target;
-        yaw = player.getYRot();
-        pitch = player.getXRot();
         lastFrame = player.tickCount;
     }
 
@@ -134,7 +132,7 @@ public final class CombatCamera {
                 viewer == player && player.level() == target.level() && enemy(player, target),
                 target.getBoundingBox().distanceToSqr(player.getEyePosition()),
                 blind,
-                manual);
+                mouseTurn);
     }
 
     private static Vec3 chest(Entity target, Vec3 eye, float partial) {
@@ -189,24 +187,41 @@ public final class CombatCamera {
         lock.follow(partial);
     }
 
+    public static void mouse(float yaw, float pitch) {
+        if (lock == null || yaw == 0 && pitch == 0) {
+            return;
+        }
+        lock.nudged = true;
+        lock.mouseTurn = lock.flick.turn(Util.getMillis(), yaw, pitch);
+    }
+
+    /** Hook for moves with face (#524). */
+    private boolean moveTurnsLook() {
+        return false;
+    }
+
+    static double height() {
+        return lock == null || lock.mark == null
+                ? 0
+                : Math.max(
+                        lock.mark.y - lock.player.getY(),
+                        Math.max(lock.target.getBbHeight(), lock.target.getEyeHeight()));
+    }
+
     private void follow(float partial) {
         double now = (double) player.tickCount + partial;
         double ticks = Math.clamp(now - lastFrame, 0, 1);
         lastFrame = now;
         float x = player.getXRot();
         float y = player.getYRot();
-        double moved = Math.hypot(Mth.wrapDegrees(y - yaw), x - pitch);
-        manual += moved;
-        yaw = y;
-        pitch = x;
-        if (manual >= LockRules.RELEASE_DEGREES) {
-            lock = null;
-            return;
-        }
+        boolean manual = nudged;
+        nudged = false;
         mark = blind == 0 ? visible(partial) : null;
-        if (mark == null || moved > 0) {
+        if (mark == null || manual || moveTurnsLook()) {
             return;
         }
+        float yaw = y;
+        float pitch = x;
         Vec3 delta = mark.subtract(player.getEyePosition(partial));
         double horizontal = delta.horizontalDistance();
         if (horizontal > .01) {

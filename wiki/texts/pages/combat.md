@@ -9,7 +9,9 @@ Turn on `combat_camera` in [your settings](/settings/combat/) to look over your 
 
 Press Z in this view or in first person to follow an enemy near your aim. Two gold marks show which one. M switches to another. The lock leaves other players alone.
 
-Press Z again or look away to let go. Behind a wall the marks vanish and your look stops following at once. Stay out of sight for a moment and the lock ends. A blow can still turn only as far as the weapon allows.
+The view lifts when the enemy comes close and draws back and down for a giant, as far as walls allow. A small mouse movement shifts your aim briefly, then the lock eases it back.
+
+Press Z again or flick the mouse about 25 degrees in half a second to let go. Behind a wall the marks vanish and your look stops following at once. Stay out of sight for a moment and the lock ends. A blow can still turn only as far as the weapon allows.
 
 ### Light attacks
 Tap the attack key. Each tap plays the next attack of the weapon's combo and hits every enemy in its path. A tap in the middle of a swing does nothing, so the rhythm wins and not the fastest finger. Light attacks cost nothing.

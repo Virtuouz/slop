@@ -12,6 +12,17 @@ import net.minecraft.world.phys.Vec3;
 public final class Shoulder {
     private Vec3 anchor = Vec3.ZERO;
     private double last = -1;
+    private double pull;
+    private double close;
+
+    public float yawOffset() {
+        return (float) (-12 * close * zoom);
+    }
+
+    public float pitchOffset() {
+        return (float) ((12 * close + .30 * pull) * zoom);
+    }
+
     private double zoom = 1;
 
     public Vec3 position(LocalPlayer player, Camera camera, float partial) {
@@ -22,14 +33,29 @@ public final class Shoulder {
         if (dt < 0 || dt > 2 || anchor.distanceToSqr(eye) > 9) {
             anchor = eye;
             zoom = 1;
+            pull = 0;
+            close = 0;
         } else {
+            Vec3 mark = CombatCamera.mark();
+            // See over the player's head when the last step closes to arm's length.
+            double near = mark == null ? 0 : Math.clamp((6 - eye.distanceTo(mark)) / 3, 0, 1);
+            close += (near - close) * (1 - Math.exp(-.28 * dt));
+            double wanted = Math.clamp((CombatCamera.height() - 4) * .55, 0, 17);
+            pull += (wanted - pull) * (1 - Math.exp(-.22 * dt));
             boolean moving = ClientRuns.of(player.getId()) != null || ClientSteps.moves(player);
             anchor = anchor.lerp(eye, 1 - Math.exp(-(moving ? .55 : 1.8) * dt));
         }
         Vec3 back = new Vec3(camera.getLookVector()).scale(-3.6);
-        Vec3 right = new Vec3(camera.getLeftVector()).scale(-.95);
-        Vec3 up = new Vec3(camera.getUpVector()).scale(.38);
-        Vec3 offset = anchor.subtract(eye).add(back).add(right).add(up);
+        Vec3 right = new Vec3(camera.getLeftVector()).scale(-.95 - 1.1 * close);
+        Vec3 up = new Vec3(camera.getUpVector()).scale(.38 + 1.1 * close);
+        Vec3 offset = back.add(right).add(up);
+        if (pull > .001) {
+            // Pull horizontally so looking up never drives the camera into the floor.
+            Vec3 away = new Vec3(back.x, 0, back.z).normalize();
+            double lower = Math.min(1, pull / 6);
+            offset = offset.add(away.scale(pull)).add(0, (-.75 - offset.y) * lower, 0);
+        }
+        offset = offset.add(anchor.subtract(eye));
         double limit = 1;
         // Sweep the near plane's corners and the centre along the whole diagonal.
         for (int i = 0; i <= 8; i++) {
