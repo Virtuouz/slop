@@ -258,7 +258,7 @@ test('nothing gives a surprise away', () => {
   assert.match(veils, /Blood Moon/);
   assert.match(veils, /Strangers on the Road/);
   assert.match(behindVeils(site.read('settings/events/index.html')), /slop_events:blood_moon/);
-  checkHiddenPages(site, 6);
+  checkHiddenPages(site, 7);
 });
 
 function checkHiddenPages(s, count) {
@@ -292,7 +292,7 @@ test('a boss, an ability and an item can be a surprise', () => {
   assert.doesNotMatch(wood, /Ondine/);
   assert.match(behindVeils(wood), /Ondine/);
   assert.match(behindVeils(s.read('surprises/index.html')), /Ondine/);
-  checkHiddenPages(s, 9); // Six hidden pages, two rare biomes and Ondine.
+  checkHiddenPages(s, 10); // Seven hidden pages, two rare biomes and Ondine.
   for (const f of pagesOf(s.out)) assert.deepEqual(leaks(s.read(f), ['Ondine', 'Gravemaker']), [], f);
   assert.ok(!fs.readdirSync(path.join(s.out, 'models')).some(f => f.includes('ondine')));
   assert.ok(!fs.readdirSync(path.join(s.out, 'pictures')).some(f => f.includes('ondine')));
