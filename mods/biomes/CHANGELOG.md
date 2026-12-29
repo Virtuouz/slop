@@ -1,5 +1,10 @@
 # Unreleased
 
+- Thawline and Blackwater Fen appear in new Overworld terrain. Look for taiga villages
+  among the last snow and cold frogs by the dark pools.
+- Ordinary biomes can set `shares` beside `share` to ask for less or more of a particular
+  biome, as these two do where they share taiga with Rustwood.
+
 - `mood.particles` with a mistake are left out, as the log says, even if a part of them could be read.
 - Optional `shape.raise` in the normal Overworld. The example pack tries higher ground in Grey
   Wood and lower ground in Grey Moor, fading back inside their borders. Use

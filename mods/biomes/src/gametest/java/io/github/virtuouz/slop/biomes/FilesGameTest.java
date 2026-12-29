@@ -69,6 +69,41 @@ public final class FilesGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void lifeAroundThePools(GameTestHelper helper) {
+        Registry<Biome> registry =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> thaw =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:thawline")).orElseThrow();
+        Holder<Biome> fen =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:blackwater_fen"))
+                        .orElseThrow();
+        for (Holder<Biome> land : List.of(thaw, fen)) {
+            helper.assertTrue(land.is(BiomeTags.IS_OVERWORLD), "Missing Overworld tag");
+            equal(helper, "Taiga villages", land.is(BiomeTags.HAS_VILLAGE_TAIGA), land == thaw);
+            helper.assertTrue(grows(helper, land.value(), "minecraft:ore_diamond"), "Missing ores");
+            helper.assertTrue(
+                    !grows(helper, land.value(), "minecraft:lake_lava_surface"), "Surface lava");
+        }
+        helper.assertTrue(
+                mobs(thaw.value(), MobCategory.CREATURE)
+                        .keySet()
+                        .containsAll(List.of(EntityType.RABBIT, EntityType.FOX, EntityType.GOAT)),
+                "Missing Thawline animals");
+        helper.assertTrue(fen.is(BiomeTags.ALLOWS_SURFACE_SLIME_SPAWNS), "No surface slimes");
+        helper.assertTrue(fen.is(BiomeTags.SPAWNS_COLD_VARIANT_FROGS), "No cold frogs");
+        helper.assertTrue(
+                mobs(fen.value(), MobCategory.CREATURE).containsKey(EntityType.FROG), "No frogs");
+        helper.assertTrue(
+                mobs(fen.value(), MobCategory.MONSTER)
+                        .keySet()
+                        .containsAll(List.of(EntityType.SLIME, EntityType.BOGGED)),
+                "Missing Fen monsters");
+        helper.assertTrue(
+                grows(helper, fen.value(), "minecraft:patch_sugar_cane_swamp"), "No cane");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void filesBecomeBiomes(GameTestHelper helper) {
         Biome wood = biome(helper, WOOD);
         equal(helper, "sky", wood.getSkyColor(), 0x7D8791);
@@ -196,6 +231,8 @@ public final class FilesGameTest implements FabricGameTest {
                         MOOR,
                         "slop_biomes:rustwood",
                         "slop_biomes:sleepers_heath",
+                        "slop_biomes:thawline",
+                        "slop_biomes:blackwater_fen",
                         TEST + "ash",
                         TEST + "giants",
                         TEST + "grey_wood",

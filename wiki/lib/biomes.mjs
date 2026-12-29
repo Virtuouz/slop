@@ -134,9 +134,10 @@ export function biomeFacts(b) {
     const amount = spot.every !== undefined
       ? `Rare: about one in every ${spot.every} blocks`
       : `${+(spot.share * 100).toFixed(1)}% of the land it may take`;
+    const shares = Object.entries(spot.shares || {}).map(([id, part]) => `, except ${+(part * 100).toFixed(1)}% of ${land(id)}`).join('');
     const from = spot.from_middle?.min ? `, at least ${spot.from_middle.min} blocks from the middle of the world` : '';
     const but = names(false);
-    out.push([DIMENSIONS[dimension] || words(dimension), [`${amount}${from}`, `In place of ${names(true).join(', ')}${but.length ? `, but not ${but.join(', ')}` : ''}`]]);
+    out.push([DIMENSIONS[dimension] || words(dimension), [`${amount}${shares}${from}`, `In place of ${names(true).join(', ')}${but.length ? `, but not ${but.join(', ')}` : ''}`]]);
   }
   const raise = b.shape?.raise;
   if (raise && b.location['minecraft:overworld']) {

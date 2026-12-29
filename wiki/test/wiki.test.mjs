@@ -143,11 +143,18 @@ test('there is no page about biomes while the mods have none', () => {
 });
 
 test('the everyday lands have pages and pictures', () => {
-  for (const id of ['rustwood', 'sleepers_heath']) {
+  for (const [id, neighbors] of Object.entries({
+    rustwood: /In place of Forest, Taiga/,
+    sleepers_heath: /In place of Plains, Windswept Hills/,
+    thawline: /In place of Snowy Plains, Taiga/,
+    blackwater_fen: /In place of Swamp, Taiga/,
+  })) {
     assert.ok(site.read('biomes/index.html').includes(`/biomes/${id}/`));
     const page = site.read(`biomes/${id}/index.html`);
     assert.match(page, /<h2>Pictures<\/h2>/);
-    assert.match(page, id === 'rustwood' ? /In place of Forest, Taiga/ : /In place of Plains, Windswept Hills/);
+    assert.match(page, neighbors);
+    if (id === 'thawline') assert.match(page, /except 3% of Taiga/);
+    if (id === 'blackwater_fen') assert.match(page, /except 14% of Taiga/);
   }
 });
 

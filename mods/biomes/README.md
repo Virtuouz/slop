@@ -6,12 +6,12 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. Two ordinary lands appear in new Overworld terrain by default. The two
+dimensions. Four ordinary lands appear in new Overworld terrain by default. The two
 [examples](#trying-it-out) still need their data pack switched on.
 
 ## In the Overworld
 
-- [Rustwood](src/main/resources/data/slop_biomes/slop_biomes/biome/rustwood.json) takes 16% of
+- [Rustwood](src/main/resources/data/slop_biomes/slop_biomes/biome/rustwood.json) asks for 16% of
   forest and taiga. Tall oaks stay rust red. Look for mushrooms under the ferns, fallen logs,
   foxes and wolves. The clearings leave room for a house.
 - [Sleepers' Heath](src/main/resources/data/slop_biomes/slop_biomes/biome/sleepers_heath.json)
@@ -19,13 +19,19 @@ dimensions. Two ordinary lands appear in new Overworld terrain by default. The t
   and drifts of alliums and white flowers. Patches of moss follow the long backs of stone.
   Sheep, horses and plains villages share the open ground. Bring wood. The low leaf cushions
   have no trunks, though a village can bring its own trees.
+- [Thawline](src/main/resources/data/slop_biomes/slop_biomes/biome/thawline.json) asks for 33%
+  of snowy plains and 3% of taiga. Snow lingers on the red grass between clear pools, moss
+  cushions and stone. Look for sweet berries, rabbits, foxes, goats and taiga villages.
+  Bring saplings if you want to build away from a village.
+- [Blackwater Fen](src/main/resources/data/slop_biomes/slop_biomes/biome/blackwater_fen.json)
+  asks for 33% of swamp and 14% of taiga. Follow the muddy banks between the dark pools for
+  sugar cane, clay and frogs. Spruce stumps offer little shelter from bogged and slimes.
 
-Each share aims at about 4% of **land**, excluding oceans and rivers. A small map can differ
-quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
+The three lands that share taiga ask for 33% of it together. A small map can differ quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
 Leaves carried home take the color of their new biome.
 
-With commands enabled, use `/slop_biomes nearest slop_biomes:rustwood` or
-`/slop_biomes nearest slop_biomes:sleepers_heath` and click the teleport link.
+With commands enabled, use `/slop_biomes nearest slop_biomes:thawline` and click the teleport link.
+Use `blackwater_fen`, `rustwood` or `sleepers_heath` in place of `thawline` for the others.
 Existing chunks keep their biomes.
 
 ## Settings
@@ -518,6 +524,7 @@ share of the land, a rare one for a place in every so many blocks:
 |---|---|---|
 | `instead_of` | needed | The biomes it may take the place of, by id or tag. `false` makes an exception |
 | `share` | | For an ordinary biome: how much of that land it gets, 0 to 1. **Not of the whole world**; `/slop_biomes map` shows both |
+| `shares` | none | Override `share` for individual biome ids explicitly set to `true` in `instead_of`. For example, `"shares": { "minecraft:taiga": 0.03 }` asks for 3% of taiga while other sources use `share`. The usual settings and limits apply to both |
 | `every` | | For a rare biome, instead of `share`: one place in each square of so many blocks, 1000 to 100000 |
 | `size` | `medium` | `small`, `medium` or `large`: areas about 250, 500 or 1000 blocks across, before the game's own borders cut them |
 | `from_middle` | | `min` and `max` distance of an area's middle from 0, 0, in blocks |

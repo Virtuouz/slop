@@ -1,0 +1,15 @@
+{
+  "patch": {
+    "block": "minecraft:snow",
+    "size": {
+      "min": 3,
+      "max": 7
+    },
+    "share": 0.9,
+    "breadth": 0.45,
+    "angle": {
+      "min": -35,
+      "max": 15
+    }
+  }
+}
