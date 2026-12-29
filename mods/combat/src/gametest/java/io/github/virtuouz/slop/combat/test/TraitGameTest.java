@@ -145,9 +145,13 @@ public final class TraitGameTest implements FabricGameTest {
         final Lane plain;
 
         Pair(GameTestHelper helper, ItemStack weapon) {
+            this(helper, weapon, SwingingSword.stack());
+        }
+
+        Pair(GameTestHelper helper, ItemStack weapon, ItemStack plain) {
             this.helper = helper;
             metal = new Lane(helper, 1.5, weapon);
-            plain = new Lane(helper, 5.5, new ItemStack(Items.DIAMOND_SWORD));
+            this.plain = new Lane(helper, 5.5, plain);
         }
 
         void at(int tick, java.util.function.Consumer<Lane> does) {
@@ -197,7 +201,7 @@ public final class TraitGameTest implements FabricGameTest {
     }
 
     private static ItemStack sword(String metal) {
-        return TestMetals.of(Items.DIAMOND_SWORD, metal);
+        return TestMetals.of(SwingingSword.stack().getItem(), metal);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
@@ -396,7 +400,7 @@ public final class TraitGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void wraithsteelRollsTwiceAndThenRestsForBoth(GameTestHelper helper) {
         Lane wraith = new Lane(helper, 1.5, sword("wraithsteel"));
-        Lane plain = new Lane(helper, 5.5, new ItemStack(Items.DIAMOND_SWORD));
+        Lane plain = new Lane(helper, 5.5, SwingingSword.stack());
         List<Integer> twice = rolls(wraith, 45, new ArrayList<>());
         List<Integer> once = rolls(plain, 45, new ArrayList<>());
         helper.runAfterDelay(
@@ -447,7 +451,8 @@ public final class TraitGameTest implements FabricGameTest {
     public void metalsMixByTheirShares(GameTestHelper helper) {
         ItemStack mixed =
                 TestMetals.of(
-                        Items.DIAMOND_SWORD, Map.of("cobalt", 2.0 / 3, "eclipse_ore", 1.0 / 3));
+                        SwingingSword.stack().getItem(),
+                        Map.of("cobalt", 2.0 / 3, "eclipse_ore", 1.0 / 3));
         Pair pair = new Pair(helper, mixed);
         pair.at(0, lane -> lane.player.setHealth(10));
         pair.at(0, lane -> helper.assertTrue(lane.roll(), "Roll refused"));
@@ -458,7 +463,7 @@ public final class TraitGameTest implements FabricGameTest {
     /** A quarter of it for each piece, beside a plain sword. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void armorCountsAQuarterForEachPiece(GameTestHelper helper) {
-        Pair pair = new Pair(helper, new ItemStack(Items.DIAMOND_SWORD));
+        Pair pair = new Pair(helper, SwingingSword.stack());
         pair.metal.player.setItemSlot(
                 EquipmentSlot.CHEST, TestMetals.of(Items.IRON_CHESTPLATE, "bloodiron"));
         pair.metal.player.setItemSlot(
@@ -470,7 +475,12 @@ public final class TraitGameTest implements FabricGameTest {
     /** Each hand strikes with its own metals, and a swing of both is one hit for a streak. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
     public void aPairStrikesWithEachWeaponsOwnMetal(GameTestHelper helper) {
-        Pair pair = new Pair(helper, sword("bloodiron"));
+        // Two swords in two hands still swing.
+        Pair pair =
+                new Pair(
+                        helper,
+                        TestMetals.of(Items.DIAMOND_SWORD, "bloodiron"),
+                        new ItemStack(Items.DIAMOND_SWORD));
         pair.metal.player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.DIAMOND_SWORD));
         pair.plain.player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.DIAMOND_SWORD));
         pair.swings(0, 2);
@@ -491,7 +501,7 @@ public final class TraitGameTest implements FabricGameTest {
     public void jumpingBetweenWeaponsGainsNothing(GameTestHelper helper) {
         Pair pair = new Pair(helper, sword("bloodiron"));
         for (Lane lane : List.of(pair.metal, pair.plain)) {
-            lane.player.getInventory().setItem(1, new ItemStack(Items.DIAMOND_SWORD));
+            lane.player.getInventory().setItem(1, SwingingSword.stack());
         }
         double step = 0.35 / 8;
         pair.swings(0, 2);
@@ -578,7 +588,7 @@ public final class TraitGameTest implements FabricGameTest {
     /** What ends a light combo, and that each is told of once. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400)
     public void eachComboEndsOnce(GameTestHelper helper) {
-        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        ItemStack sword = SwingingSword.stack();
         Lane waits = new Lane(helper, 1.5, sword.copy());
         Lane swaps = new Lane(helper, 3.5, sword.copy());
         Lane rolls = new Lane(helper, 5.5, sword.copy());
