@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.client.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.virtuouz.slop.weapons.client.WeaponModel;
 import io.github.virtuouz.slop.weapons.client.WeaponModels;
+import io.github.virtuouz.slop.weapons.impl.LooseBlade;
 import io.github.virtuouz.slop.weapons.impl.WeaponItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -21,7 +22,9 @@ abstract class ItemRendererMixin {
     @ModifyReturnValue(method = "getModel", at = @At("RETURN"))
     private BakedModel slop_weapons$look(
             BakedModel model, ItemStack stack, Level level, LivingEntity user, int seed) {
-        return stack.getItem() instanceof WeaponItem ? WeaponModels.of(stack, model, user) : model;
+        return stack.getItem() instanceof WeaponItem || stack.getItem() instanceof LooseBlade
+                ? WeaponModels.of(stack, model, user)
+                : model;
     }
 
     /** A slot of 16 pixels gets the icon drawn for it, or the big picture turns to mud. */

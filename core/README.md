@@ -18,6 +18,7 @@ Report health lost to `Volley.hit`. The first damaging impact raises `CombatSign
 even without Slop Combat. During its callbacks use `Volley.weapon(player)` for the
 weapon that fired. The live link ends when the shooter dies or leaves or the arrow
 unloads. Vanilla saves the weapon and damage separately on the arrow.
+
 ## Choosing during a fight
 
 Since 0.56.0, mods can share a short row of choices through `api.choice`. Register a

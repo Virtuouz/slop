@@ -29,8 +29,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 /**
- * Swapping a weapon's blade or handle and setting its gems: what can be done, why not, and doing
- * it. Benches ask through {@link PartTab} and {@link WeaponGemTab}.
+ * Giving a blade a handle or a weapon another one, and setting its gems: what can be done, why not,
+ * and doing it. Benches ask through {@link HandleTab} and {@link WeaponGemTab}.
  *
  * <p>The new part is made of what pays for it, and the old one breaks. Blade and handle may make
  * another kind of weapon now, which is another item with everything that was on the old one. {@link
@@ -42,45 +42,38 @@ public final class Rework {
 
     private Rework() {}
 
-    /** The kind of one of our own weapons. No other item ever gets a part. */
+    /**
+     * The kind of one of our own weapons, or the first one that a loose blade makes. No other item
+     * ever gets a part.
+     */
     static Optional<Kinds.Kind> kind(HolderLookup.Provider registries, ItemStack weapon) {
         return weapon.getItem() instanceof MeleeWeapon
                 ? Kinds.of(registries).of(weapon.getItem())
-                : Optional.empty();
+                : LooseBlade.kind(registries, weapon);
     }
 
-    /** What the weapon becomes with this part, or empty if that makes no kind of weapon. */
+    /** What the weapon becomes with this handle, or empty if that makes no kind of weapon. */
     static Optional<Kinds.Kind> becomes(
-            HolderLookup.Provider registries,
-            ItemStack weapon,
-            Part.Slot slot,
-            ResourceLocation part) {
-        WeaponData data = Weapons.data(weapon);
-        if (slot != Part.Slot.BLADE && slot != Part.Slot.HANDLE) return Optional.empty();
-        Optional<ResourceLocation> chosen = Optional.of(part);
+            HolderLookup.Provider registries, ItemStack weapon, ResourceLocation handle) {
+        Optional<ResourceLocation> blade = Weapons.data(weapon).blade();
         return kind(registries, weapon)
-                .flatMap(now ->
-                        Kinds.of(registries)
-                                .with(
-                                        now,
-                                        slot == Part.Slot.BLADE ? chosen : data.blade(),
-                                        slot == Part.Slot.HANDLE ? chosen : data.handle()));
+                .flatMap(now -> Kinds.of(registries).with(now, blade, Optional.of(handle)));
     }
 
     /**
-     * The parts to offer for one end of this weapon, with the one it has. Those that keep its kind
+     * The handles to offer for this weapon or blade, with the one it has. Those that keep its kind
      * come first.
      */
     public static List<WeaponRegistries.Fitting> offered(
-            HolderLookup.Provider registries, ItemStack weapon, Part.Slot slot) {
+            HolderLookup.Provider registries, ItemStack weapon) {
         Optional<Kinds.Kind> now = kind(registries, weapon);
         if (now.isEmpty()) {
             return List.of();
         }
         List<WeaponRegistries.Fitting> keep = new ArrayList<>();
         List<WeaponRegistries.Fitting> change = new ArrayList<>();
-        for (WeaponRegistries.Fitting part : Kinds.of(registries).parts(slot)) {
-            becomes(registries, weapon, slot, part.id())
+        for (WeaponRegistries.Fitting part : Kinds.of(registries).parts(Part.Slot.HANDLE)) {
+            becomes(registries, weapon, part.id())
                     .ifPresent(kind -> (kind == now.get() ? keep : change).add(part));
         }
         keep.addAll(change);
@@ -88,13 +81,14 @@ public final class Rework {
     }
 
     /**
-     * What a new part would be made of: of what lies in the material slot, or with nothing there of
-     * what the old one is. Empty if nothing can be made of it.
+     * What a new handle would be made of: of what lies in the material slot, or with nothing there
+     * of what the old one is, and for a loose blade of what that is. Empty if nothing can be made
+     * of it.
      */
     static Optional<ResourceLocation> material(
-            HolderLookup.Provider registries, ItemStack weapon, Part.Slot slot, ItemStack payment) {
+            HolderLookup.Provider registries, ItemStack weapon, ItemStack payment) {
         WeaponData data = Weapons.data(weapon);
-        Optional<ResourceLocation> old = data.material(slot);
+        Optional<ResourceLocation> old = data.material(Part.Slot.HANDLE);
         if (payment.isEmpty()) {
             return old;
         }
@@ -104,7 +98,7 @@ public final class Rework {
                         .filter(entry -> entry.value().repairs(payment))
                         .map(GearRolls.Entry::id)
                         .toList();
-        return Stream.of(old, data.material(Part.Slot.BLADE), data.material(Part.Slot.HANDLE))
+        return Stream.of(old, data.material())
                 .flatMap(Optional::stream)
                 .filter(found::contains)
                 .findFirst()
@@ -131,7 +125,7 @@ public final class Rework {
     }
 
     /**
-     * Why this weapon can't get this part, however much is paid.
+     * Why this weapon can't get this handle, however much is paid.
      *
      * @param of what the part would be made of
      */
@@ -153,25 +147,23 @@ public final class Rework {
             return refuse("named");
         }
         Optional<Part> part = WeaponRegistries.get(registries, WeaponRegistries.PARTS, id);
-        if (part.isEmpty()) {
+        if (part.filter(found -> found.slot() == Part.Slot.HANDLE).isEmpty()) {
             return refuse("unknown_part");
         }
-        Part.Slot slot = part.get().slot();
-        Part.Slot other = slot == Part.Slot.BLADE ? Part.Slot.HANDLE : Part.Slot.BLADE;
-        if (becomes(registries, weapon, slot, id).isEmpty()) {
+        if (becomes(registries, weapon, id).isEmpty()) {
             return refuse(
                     "does_not_fit",
                     name(id),
-                    fitted(weapon, other)
+                    fitted(weapon, Part.Slot.BLADE)
                             .map(Rework::name)
                             .orElseGet(() -> weapon.getItem().getDescription()));
         }
-        if (fitted(weapon, slot).equals(Optional.of(id))
-                && (of.isEmpty() || of.equals(Weapons.data(weapon).material(slot)))) {
+        if (fitted(weapon, Part.Slot.HANDLE).equals(Optional.of(id))
+                && (of.isEmpty() || of.equals(Weapons.data(weapon).material(Part.Slot.HANDLE)))) {
             return refuse("already_fitted");
         }
         double kept =
-                fitted(weapon, other)
+                fitted(weapon, Part.Slot.BLADE)
                         .flatMap(key ->
                                 WeaponRegistries.get(registries, WeaponRegistries.PARTS, key))
                         .map(Part::share)
@@ -184,28 +176,28 @@ public final class Rework {
     }
 
     /**
-     * Each number of the weapon that this part changes, with what it was. Nothing if it can't be
-     * made.
+     * Each number of the weapon that this handle changes, with what it was. Nothing if it can't be
+     * made, or if there was no weapon before.
      *
      * @param of what the part would be made of
      */
     static List<Component> changes(
-            BenchView view, Part.Slot slot, ResourceLocation part, Optional<ResourceLocation> of) {
+            BenchView view, ResourceLocation part, Optional<ResourceLocation> of) {
         HolderLookup.Provider registries = view.registries();
-        Optional<Kinds.Kind> kind = becomes(registries, view.item(), slot, part);
-        if (of.isEmpty() || kind.isEmpty()) {
+        Optional<Kinds.Kind> kind = becomes(registries, view.item(), part);
+        if (of.isEmpty() || kind.isEmpty() || view.item().getItem() instanceof LooseBlade) {
             return List.of();
         }
         // As if they were new, so that wear doesn't count.
         ItemStack before = view.item().copy();
         before.setDamageValue(0);
-        ItemStack after = with(before, kind.get().item(), slot, part, of);
+        ItemStack after = with(before, kind.get().item(), part, of);
         Weapons.refresh(before, registries, settings(view));
         Weapons.refresh(after, registries, settings(view));
         List<Component> lines =
                 new ArrayList<>(
                         Numbers.of(after, registries).since(Numbers.of(before, registries)));
-        Optional<ResourceLocation> old = Weapons.data(before).material(slot);
+        Optional<ResourceLocation> old = Weapons.data(before).material(Part.Slot.HANDLE);
         if (!lines.isEmpty() && old.isPresent() && !of.equals(old)) {
             lines.addFirst(
                     line(
@@ -216,18 +208,14 @@ public final class Rework {
         return lines;
     }
 
-    /** A copy with this part, whose numbers aren't worked out yet. */
+    /** A copy with this handle, whose numbers aren't worked out yet. */
     private static ItemStack with(
-            ItemStack weapon,
-            Item item,
-            Part.Slot slot,
-            ResourceLocation part,
-            Optional<ResourceLocation> of) {
+            ItemStack weapon, Item item, ResourceLocation part, Optional<ResourceLocation> of) {
         // Everything on the item comes along, also what other mods put there.
         ItemStack result = weapon.is(item) ? weapon.copy() : weapon.transmuteCopy(item);
         result.set(
                 WeaponComponent.TYPE,
-                WeaponComponent.of(Weapons.data(weapon).withPart(slot, part, of)));
+                WeaponComponent.of(Weapons.data(weapon).withHandle(part, of)));
         return result;
     }
 
@@ -252,6 +240,10 @@ public final class Rework {
                     ? refuse("no_material")
                     : refuse("wrong_material", payment.getHoverName());
         }
+        if (payment.isEmpty() && weapon.getItem() instanceof LooseBlade) {
+            // Whoever made the blade paid for a handle of the same metal with it.
+            return Optional.empty();
+        }
         int cost = material.get().swapCost();
         return payment.getCount() < cost
                 ? refuse("needs_material", cost, WeaponItem.name("material", of.get(), true))
@@ -259,22 +251,22 @@ public final class Rework {
     }
 
     /**
-     * What a bench offers for this part.
+     * What a bench offers for this handle.
      *
      * @param row the part's ID, as a player's game sent it
      */
-    public static BenchOffer offer(BenchView view, Part.Slot slot, String row) {
+    public static BenchOffer offer(BenchView view, String row) {
         HolderLookup.Provider registries = view.registries();
         Network.Settings settings = settings(view);
         ItemStack weapon = view.item();
         ResourceLocation id = ResourceLocation.tryParse(row);
         if (id == null
                 || WeaponRegistries.get(registries, WeaponRegistries.PARTS, id)
-                        .filter(part -> part.slot() == slot)
+                        .filter(part -> part.slot() == Part.Slot.HANDLE)
                         .isEmpty()) {
             return new BenchOffer.Refused(line("unknown_part"));
         }
-        Optional<ResourceLocation> of = material(registries, weapon, slot, view.material());
+        Optional<ResourceLocation> of = material(registries, weapon, view.material());
         Optional<Component> refusal =
                 partRefusal(registries, weapon, id, of, settings.maxShare())
                         .or(() -> payRefusal(registries, weapon, view.material(), of));
@@ -282,8 +274,12 @@ public final class Rework {
             return new BenchOffer.Refused(refusal.get());
         }
 
-        Item item = becomes(registries, weapon, slot, id).orElseThrow().item();
-        ItemStack result = with(weapon, item, slot, id, of);
+        Item item = becomes(registries, weapon, id).orElseThrow().item();
+        ItemStack result = with(weapon, item, id, of);
+        boolean loose = weapon.getItem() instanceof LooseBlade;
+        if (loose) {
+            Joined.mark(result);
+        }
         int durability = Weapons.durability(registries, result).orElseThrow();
         // Wear is kept. A swap never breaks a weapon, nor does it repair one a little.
         if (durability < weapon.getMaxDamage() && weapon.getDamageValue() >= durability) {
@@ -292,14 +288,16 @@ public final class Rework {
         Weapons.refresh(result, registries, settings);
 
         int cost =
-                WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, of.get())
-                        .orElseThrow()
-                        .swapCost();
-        Optional<ResourceLocation> old = fitted(weapon, slot);
+                loose && view.material().isEmpty()
+                        ? 0
+                        : WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, of.get())
+                                .orElseThrow()
+                                .swapCost();
+        Optional<ResourceLocation> old = fitted(weapon, Part.Slot.HANDLE);
         List<Component> says = new ArrayList<>();
         // The screen shows the first two of these lines, so what is lost goes first and is short.
         if (old.isPresent()) {
-            says.add(line(slot == Part.Slot.BLADE ? "breaks.blade" : "breaks.handle"));
+            says.add(line("breaks.handle"));
         }
         if (!weapon.is(item)) {
             says.add(line("becomes", item.getDescription()));
@@ -307,10 +305,13 @@ public final class Rework {
         if (cost > 0) {
             says.add(line("takes", cost, view.material().getHoverName()));
         }
+        if (loose && settings.joinedRolls() && result.has(Joined.UNDRAWN)) {
+            says.add(line("may_roll"));
+        }
         if (says.isEmpty()) {
             says.add(line("ready.nothing"));
         }
-        says.addAll(changes(view, slot, id, of));
+        says.addAll(changes(view, id, of));
         List<Component> warnings = unfit(registries, weapon, result, settings);
         says.addAll(warnings);
         return new BenchOffer.Change(

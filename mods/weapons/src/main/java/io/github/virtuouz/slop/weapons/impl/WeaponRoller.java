@@ -459,6 +459,24 @@ public final class WeaponRoller {
         }
     }
 
+    /**
+     * The same weapon of ours with the rarity and effects of a crafted one, or empty if the data
+     * has no rarity to roll. Its base stays that of its materials.
+     *
+     * @param best the name of the best rarity it may get, of this mod's
+     */
+    static Optional<WeaponData> crafted(
+            ItemStack stack, HolderLookup.Provider registries, RandomSource random, String best) {
+        List<Entry<Rarity>> rarities =
+                GearRolls.rarities(
+                        registries,
+                        WeaponRegistries.RARITIES,
+                        Optional.of(
+                                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, best)));
+        return rerollAs(stack, registries, random, pick(rarities, e -> e.value().weight(), random))
+                .map(data -> LesserSpells.roll(registries, data, stack.getItem(), random));
+    }
+
     /** The fewest gem slots a re-roll can end with, or empty if no rarity can be rolled. */
     static OptionalInt fewestGemSlots(HolderLookup.Provider registries) {
         return GearRolls.fewestGemSlots(registries, WeaponRegistries.RARITIES);
