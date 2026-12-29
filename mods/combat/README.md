@@ -56,7 +56,7 @@ and swings as soon as it is ready.
 
 ## Weapon abilities
 
-No shipped weapon has one yet. A pack can give the main hand up to three playable abilities.
+Swords come with [Passing Cut](#passing-cut). A pack can give the main hand up to three playable abilities.
 **1** is the weapon kind's ability. **2** and **3** are the item's own. An empty place
 leaves its number to the hotbar. Rebind a key under Controls → Slop Combat to free its
 number. The wheel, offhand swap and creative hotbar shortcuts still work.
@@ -105,6 +105,38 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
   a phrase wears a sword by 2.7 instead of 3.
 - **Two swords** weave today's swings together, as [below](#a-weapon-in-each-hand), until pairs have
   moves of their own. A sword still stands, sprints and blocks as before.
+
+### Passing Cut
+
+Every item with the sword's moveset has Passing Cut in its first ability slot. Press **1** by
+default. The player glides past the enemy with a flat cut that opens them on
+the way and ends behind them, facing their back. The combo goes on from there with the blow that would have come next.
+
+| | |
+|---|---|
+| Time | 22 ticks |
+| The blade passes | tick 6.6 to 9.2 |
+| Damage | 1.7 of a swing, about what the phrase does in that time |
+| Cooldown | 8 seconds |
+| Passes | the first enemy in line within 2.5 blocks, if it is at most 1.5 wide, and ends 1 block behind it |
+| Without that | a cut with a step of 3.2 blocks straight on, which ends before whoever stands there |
+
+- **Woven:** press during a blow or another ability to start as that move ends. The glide takes no
+  click of the phrase. From a stand, out of a sprint and after a roll it begins at once.
+- **On the left** of the enemy, or on the right if the left is shut, for a left-handed player the
+  other way round. It never goes through a wall, off a ledge, into water or lava, or through anybody:
+  where there is no room beside the enemy or behind it, it cuts from the front.
+- **Nobody is passed from the air,** and nobody whom the player may not hurt.
+- **The view turns with the body,** by at most 20 degrees a tick, eased in and out, and the mouse counts
+  on top at all times. `turn_look` in `config/slop_combat_client.json` turns that off: the view then
+  stays, and the next blow goes where the player looks. Camera locks can call the public client
+  method `io.github.virtuouz.slop.combat.client.move.LookTurn.turns()` to know when to wait.
+- **A roll calls it off;** its cooldown stays.
+- **With a sword in each hand** the main hand's ability counts and looks the same, while the pair's own
+  attacks still swing the old way.
+
+The files are `slop_combat/ability/passing_cut.json`, `graph/passing_cut.json`, the path and clip
+`passing_cut`, and the drawing [art/clips/passing_cut.py](art/clips/passing_cut.py).
 
 The files are `slop_combat/graph/sword.json` and `sword_heavy.json`, the path and clip `sword`, and the
 drawing [art/clips/sword.py](art/clips/sword.py). [combat-moves](../../docs/combat-moves/README.md)
@@ -170,7 +202,7 @@ hand's moveset says.
   the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1), `full_combo` (none), `moves` (none).
 - `ability` (none): the ID of the base ability of this kind of weapon, a file in `slop_combat/ability`.
   A moveset takes the same field. [The engine's contract](../../docs/combat-engine.md#abilities) has the
-  format of abilities and of the states they give. This is groundwork too: no shipped weapon has one yet.
+  format of abilities and of the states they give. The sword's moveset has [Passing Cut](#passing-cut).
 - `moves`: `light` and, if there is one, `heavy`, each the ID of a move in `slop_combat/graph`. The pair
   then does these instead of the attacks above. A moveset takes the same field, and the sword's has
   it. If a named move is missing, the log says so and the attacks above stay.
@@ -245,8 +277,8 @@ without any art:
   they stop. A dagger is quick and close.
 - **Holding** the attack key draws the weapon back for the heavy attack. Others see it too.
 
-A `pose` in an attack changes this, see [Movesets](#movesets). In your own view only the hands and
-the weapon move: the view is never turned or tilted, and the field of view changes nothing. A roll
+A `pose` in an attack changes this, see [Movesets](#movesets). During a swing only the hands and
+the weapon move in your own view. [Passing Cut](#passing-cut) can also turn the view. A roll
 takes your hands down, and others see you tumble. Hitboxes never change with a pose. A shape that
 another mod adds, a weapon being eaten or drawn like a bow, and a player in a state without a pose
 all move as in vanilla.
@@ -356,7 +388,8 @@ torch, the other hand goes to `other_hand` instead. Two weapons that fight as a 
 `pair` of the main hand's. Without one, they use the worked-out poses.
 
 Each player can turn drawn animations off for their own game with `drawn_animations` in
-`config/slop_combat_client.json`.
+`config/slop_combat_client.json`. `turn_look` there (on) lets a move that turns the body to an enemy
+it went past, such as [Passing Cut](#passing-cut), turn the view with it.
 
 ### Trails and hits
 
@@ -726,8 +759,8 @@ If there are none, those held at the click do, which may come a moment before.
   holds for every weapon, drawn or not, and for all who watch. What makes it look like a push is
   still up to you: a short time from `from` to `to`, such as 5 ticks for 2 blocks, and drawn poses
   that lean into it.
-- **It stops** at walls, right before mobs, hitboxes and other players, and where the ground ends by
-  more than a step, unless the keys are held that way. It climbs what walking climbs.
+- **It stops** at walls, right before mobs, hitboxes and other players, before lava, and where the
+  ground ends by more than a step, unless the keys are held that way. It climbs what walking climbs.
 - It protects from nothing. A knockback ends it, and so does a roll, as it ends any swing.
 - It needs the ground. There is none in the air, or while riding, gliding, swimming, climbing or
   flying, or if something else holds the player. The attack itself is the same then.

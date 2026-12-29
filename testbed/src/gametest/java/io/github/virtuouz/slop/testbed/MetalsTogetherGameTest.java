@@ -1,18 +1,30 @@
 package io.github.virtuouz.slop.testbed;
 
+import io.github.virtuouz.slop.core.api.gear.GearRolls;
+import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
+import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.metals.impl.Metal;
+import io.github.virtuouz.slop.metals.impl.anvil.MetalAnvil;
 import io.github.virtuouz.slop.metals.impl.anvil.Shaping;
+import io.github.virtuouz.slop.metals.impl.anvil.Smithing;
+import io.github.virtuouz.slop.metals.impl.anvil.Workpiece;
 import io.github.virtuouz.slop.weapons.impl.LooseBlade;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
+import io.github.virtuouz.slop.weapons.impl.WeaponRoller;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
@@ -25,8 +37,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,6 +51,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -195,6 +210,14 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
         for (RecipeHolder<?> recipe : level.getRecipeManager().getRecipes()) {
             ItemStack made = recipe.value().getResultItem(level.registryAccess());
             Item item = made.getItem();
+            if (item instanceof LooseBlade || item == WeaponItems.ULTRA_GREATSWORD) {
+                helper.assertFalse(
+                        Weapons.data(made)
+                                .blade()
+                                .map(id -> Set.of("ploughshare", "tine").contains(id.getPath()))
+                                .orElse(false),
+                        "Recipe for a find: " + recipe.id());
+            }
             if (item == WeaponItems.SHORT_BOW || item == WeaponItems.LONG_BOW) {
                 helper.assertTrue(
                         Set.of("bone", "wither_bone", "boss_bone", "lapis", "amethyst", "echo")
@@ -238,6 +261,184 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
             expected.add(metal + " long_limbs");
         }
         helper.assertValueEqual(shaped, expected, "shaped blades");
+        helper.succeed();
+    }
+
+    private static ResourceLocation weapon(String path) {
+        return ResourceLocation.fromNamespaceAndPath("slop_weapons", path);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void shapeAndJoinEveryCoulter(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = Wearer.join(helper, Wearer.MEDIUM).player();
+        BlockPos at = new BlockPos(3, 2, 3);
+        BlockPos pos = helper.absolutePos(at);
+        helper.setBlock(at.east(), Blocks.CAMPFIRE);
+        level.random.setSeed(630);
+        Set<String> joined = new TreeSet<>();
+        try {
+            for (var holder : level.getRecipeManager().getRecipes()) {
+                if (!(holder.value() instanceof Shaping straight)
+                        || !Weapons.data(straight.result())
+                                .blade()
+                                .equals(Optional.of(weapon("straight_blade")))) continue;
+                var id = holder.id().withPath(path -> path.replace("straight_blade", "coulter"));
+                var metal = straight.metal();
+                var stacks =
+                        straight.ingredients().stream()
+                                .map(part ->
+                                        part.ingredient()
+                                                .getItems()[0]
+                                                .copyWithCount(2 * part.count()))
+                                .toList();
+                boolean steel = !Set.of("iron", "copper").contains(metal.getPath());
+                var coulter = (Shaping) level.getRecipeManager().byKey(id).orElseThrow().value();
+                helper.assertValueEqual(coulter.metal(), metal, "Anvil for " + id);
+                for (var stack : stacks) {
+                    stack.shrink(1);
+                    helper.assertFalse(
+                            coulter.matches(
+                                    new Shaping.Laid(
+                                            stacks.getFirst(),
+                                            stacks.size() == 2
+                                                    ? stacks.getLast()
+                                                    : ItemStack.EMPTY),
+                                    level),
+                            "Underpaid " + id);
+                    stack.grow(1);
+                }
+                helper.setBlock(at, steel ? MetalAnvil.STEEL : Blocks.ANVIL);
+                player.openMenu(level.getBlockState(pos).getMenuProvider(level, pos));
+                var menu = (AnvilMenu) player.containerMenu;
+                menu.getSlot(AnvilMenu.INPUT_SLOT).set(stacks.getFirst());
+                if (steel) menu.getSlot(AnvilMenu.ADDITIONAL_SLOT).set(stacks.getLast());
+                helper.assertTrue(
+                        Smithing.choose(player, new Smithing.Choose(menu.containerId, id, true)),
+                        "Cannot shape " + id);
+                helper.assertTrue(
+                        stacks.stream().allMatch(ItemStack::isEmpty), "Undercharged " + id);
+                var piece =
+                        level.getEntitiesOfClass(
+                                        Workpiece.class,
+                                        new AABB(pos).inflate(2),
+                                        work -> work.isSmith(player))
+                                .getFirst();
+                for (int tick = 0; tick < 300 && !piece.isRemoved(); tick++) {
+                    piece.tickCount++;
+                    piece.tick();
+                }
+                var inventory = player.getInventory();
+                int slot = -1;
+                for (int i = 0; i < inventory.getContainerSize(); i++) {
+                    if (inventory.getItem(i).is(LooseBlade.ITEM)) {
+                        slot = i;
+                        break;
+                    }
+                }
+                helper.assertTrue(slot >= 0, "No blade " + id);
+                helper.setBlock(at, Workbench.BLOCK);
+                player.openMenu(level.getBlockState(pos).getMenuProvider(level, pos));
+                var bench = (BenchMenu) player.containerMenu;
+                bench.getSlot(BenchMenu.ITEM).set(inventory.removeItemNoUpdate(slot));
+                helper.assertTrue(
+                        bench.rework(
+                                Workbench.HANDLE_TAB,
+                                weapon("long_handle").toString(),
+                                Optional.empty()),
+                        "Cannot join " + id);
+                var made = bench.getSlot(BenchMenu.ITEM).remove(1);
+                made.inventoryTick(level, player, 0, false);
+                var data = Weapons.data(made);
+                helper.assertTrue(
+                        made.is(WeaponItems.ULTRA_GREATSWORD)
+                                && data.blade().equals(Optional.of(weapon("coulter")))
+                                && data.material().orElseThrow().getPath().equals(metal.getPath())
+                                && data.base().equals(Optional.of(Base.CRAFTED)),
+                        id + " made " + data);
+                joined.add(metal.getPath());
+                switch (metal.getPath()) {
+                    case "diamond" ->
+                            checkUpgrade(
+                                    helper,
+                                    made,
+                                    "minecraft:netherite_ingot",
+                                    "slop_weapons:netherite");
+                    case "cobalt" ->
+                            checkUpgrade(
+                                    helper,
+                                    made,
+                                    "slop_metals:wraithsteel_ingot",
+                                    "slop_metals:wraithsteel");
+                    case "bloodiron" ->
+                            checkUpgrade(
+                                    helper,
+                                    made,
+                                    "slop_metals:wrathsteel_ingot",
+                                    "slop_metals:wrathsteel");
+                }
+                player.closeContainer();
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        helper.assertValueEqual(
+                joined,
+                Set.of("copper", "iron", "diamond", "cobalt", "bloodiron"),
+                "Joined Coulters");
+        helper.succeed();
+    }
+
+    private static void checkUpgrade(
+            GameTestHelper helper, ItemStack made, String ingot, String target) {
+        var level = helper.getLevel();
+        var input =
+                new SmithingRecipeInput(
+                        new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE),
+                        made,
+                        new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(ingot))));
+        var recipe =
+                level.getRecipeManager()
+                        .getRecipeFor(RecipeType.SMITHING, input, level)
+                        .orElseThrow();
+        var upgraded = recipe.value().assemble(input, level.registryAccess());
+        var data = Weapons.data(upgraded);
+        helper.assertTrue(
+                upgraded.is(WeaponItems.ULTRA_GREATSWORD)
+                        && data.material().equals(Optional.of(ResourceLocation.parse(target)))
+                        && data.blade().equals(Optional.of(weapon("coulter")))
+                        && data.base().equals(Optional.of(Base.CRAFTED)),
+                target + " upgrade gave " + data);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void bothGreatBladesTurnUpInEveryMaterial(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        var random = RandomSource.create(630);
+        var request =
+                new LootRequest(
+                        Optional.of(new ScoreRange(0, 265)),
+                        Optional.of(weapon("ultra_greatsword")),
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.of(GearSource.CHEST));
+        Set<String> missing = new TreeSet<>();
+        for (var material : GearRolls.all(registries, WeaponRegistries.MATERIALS)) {
+            if (material.value().weight() > 0 && material.value().hasItems()) {
+                for (String blade : List.of("ploughshare", "tine"))
+                    missing.add(blade + " " + material.id());
+            }
+        }
+        helper.assertTrue(
+                missing.contains("tine slop_metals:cobalt")
+                        && missing.contains("tine slop_metals:bloodiron"),
+                "Missing metals");
+        for (int i = 0; i < 2000 && !missing.isEmpty(); i++) {
+            var data = Weapons.data(WeaponRoller.roll(request, registries, random).orElseThrow());
+            missing.remove(
+                    data.blade().orElseThrow().getPath() + " " + data.material().orElseThrow());
+        }
+        helper.assertTrue(missing.isEmpty(), "Never found " + missing);
         helper.succeed();
     }
 }

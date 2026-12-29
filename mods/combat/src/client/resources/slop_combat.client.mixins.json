@@ -10,6 +10,7 @@
     "MinecraftMixin",
     "MultiPlayerGameModeAccessor",
     "MultiPlayerGameModeMixin",
+    "LookTurnMixin",
     "RollCameraMixin",
     "RollInputMixin",
     "RollInterruptMixin",

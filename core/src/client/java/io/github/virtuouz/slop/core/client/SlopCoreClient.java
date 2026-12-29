@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.effect.Shape;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.core.client.choice.ChoiceControls;
+import io.github.virtuouz.slop.core.client.fx.FxClient;
 import io.github.virtuouz.slop.core.client.look.MovingLooks;
 import io.github.virtuouz.slop.core.client.scene.ClientScenes;
 import io.github.virtuouz.slop.core.client.sky.SceneSkies;
@@ -31,6 +32,7 @@ public final class SlopCoreClient implements ClientModInitializer {
         MovingLooks.register();
         ClientScenes.register();
         SceneSkies.register();
+        FxClient.register();
         TraitLooks.register();
         TraitTooltip.register();
         GearSettings.synced().ifPresent(SettingsReceiver::register);

@@ -284,6 +284,10 @@ for whoever dies, leaves `calm_range`, the world or the game. In code this is a 
 
 **Morwenna, Eclipsed** (`morwenna_beast`) has a demon's jaw and scythes at the ends of her arms.
 She strides on tiptoe, each knee lifting the torn front of her burning gown. One point drags.
+Black fire trails from her back. Her halo opens just before a scythe lands. Both are effects
+from [resource packs](../../docs/effects.md), `slop_bosses:morwenna_flames` and
+`slop_bosses:morwenna_halo`. The chest carries them when the model lacks separate anchors.
+
 Watch for a blade rising beside her head. She runs in, stops dead, goes round you and comes again.
 
 Which attack comes when, and every number, is in
@@ -426,6 +430,15 @@ For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|righ
 `right` hit that hand once. `start` ends her lightning; `/slop_bosses move doom` waits for free hands.
 
 ## Morwenna
+
+**Two concept previews.** After summoning her, try `/slop_bosses look bride` or
+`/slop_bosses look refusal`, then `/slop_bosses play walk true`. The Bride has embroidered
+eclipses around her hem. Both wear a garnet pin at the back of the crown. The Refusal
+keeps the raised train. The effect
+`slop_bosses:black_sun` follows the empty `eclipse` bone and cracks in the Refusal.
+The black sun needs Slop Core 0.83.0. It turns with her. Seen edge-on it is three tenths as thick as it is wide.
+Only idle and walk are posed. Return to `/slop_bosses look usual` for her fight.
+See [the models and move list](art/drafts/morwenna/a/README.md).
 
 She is slow and solemn and never walks after anyone.
 

@@ -299,7 +299,7 @@ public final class Rework {
             says.add(line("breaks.handle"));
         }
         if (!weapon.is(item)) {
-            says.add(line("becomes", item.getDescription()));
+            says.add(becomesText(item));
         }
         if (cost > 0) {
             says.add(line("takes", cost, view.material().getHoverName()));
@@ -421,6 +421,12 @@ public final class Rework {
 
     private static Optional<Component> refuse(String why, Object... values) {
         return Optional.of(line(why, values));
+    }
+
+    static Component becomesText(Item item) {
+        return line(
+                item == WeaponItems.ULTRA_GREATSWORD ? "becomes_ultra" : "becomes",
+                item.getDescription());
     }
 
     static MutableComponent line(String key, Object... values) {
