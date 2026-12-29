@@ -34,7 +34,13 @@ world. This writes the combat and mob affix settings there.
 one husk each every sixteen ticks until the game ends. Low-health targets heal between attacks.
 Look for `Duels` in the log for hits
 that took health and the time inside the attacks and target resets. The separate `measured`
-lines give frame times on the one watching client.
+lines give frame times on the one watching client. With a weapon that has moves, they go through its
+combo again and again instead.
+
+`python3 testbed/film/move_trails.py` films the trails and hits of Slop Combat's test moves, from the
+side and through the player's eyes, at full and at a quarter of the speed. A data pack gives the moves
+to Slop Weapons' sword and dagger. Name takes to film only those, and see `--help` for the
+measurement with thirty players.
 
 ## Morwenna, Eclipsed
 
