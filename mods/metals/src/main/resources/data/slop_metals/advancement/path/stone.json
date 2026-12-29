@@ -1,0 +1,29 @@
+{
+  "parent": "slop_metals:path/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:stone_pickaxe"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.stone"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.stone.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:stone_pickaxe"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

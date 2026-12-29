@@ -1,0 +1,31 @@
+{
+  "parent": "slop_metals:path/steel",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond_pickaxe"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.deep"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.deep.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:diamond_pickaxe",
+              "slop_metals:cobalt_pickaxe",
+              "slop_metals:bloodiron_pickaxe"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
