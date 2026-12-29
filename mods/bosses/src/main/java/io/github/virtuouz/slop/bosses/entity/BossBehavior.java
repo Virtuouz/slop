@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.entity;
 
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -146,6 +147,11 @@ public class BossBehavior {
      * @param at the middle of its floor, in the world
      */
     public record PartBox(String name, Vec3 at, float width, float height) {}
+
+    /** Centers in model space for parts whose animations already include the bow. */
+    public Map<String, Vec3> partCenters(Boss boss) {
+        return Map.of();
+    }
 
     /** Where its parts are now, if the behavior says that rather than its kind. */
     @Nullable
