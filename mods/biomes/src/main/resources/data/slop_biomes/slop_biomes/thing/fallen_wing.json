@@ -1,0 +1,18 @@
+{
+  "crown": {
+    "shape": "wings",
+    "block": "minecraft:pink_glazed_terracotta",
+    "size": {
+      "min": 13,
+      "max": 22
+    },
+    "wings": {
+      "rim": {
+        "minecraft:purple_concrete": 7,
+        "minecraft:white_concrete": 1
+      },
+      "glow": "minecraft:lime_terracotta",
+      "iris": "minecraft:lime_terracotta"
+    }
+  }
+}

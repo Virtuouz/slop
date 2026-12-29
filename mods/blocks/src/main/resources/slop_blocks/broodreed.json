@@ -1,0 +1,9 @@
+{
+  "kind": "floor",
+  "support": "minecraft:dirt",
+  "width": 15,
+  "height": 16,
+  "sound": "grass",
+  "light": 6,
+  "compost": 0.65
+}

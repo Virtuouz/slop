@@ -34,6 +34,14 @@ export function catalog(options) {
   // Rare biomes are a find, so their names are kept like the words of spoilers.json, also in issues.
   const biomes = readBiomes(root, problems);
   spoilers.words.push(...biomes.filter(b => b.rare).map(b => b.name));
+  const plants = path.join(root, 'mods/blocks/src/main/resources');
+  const plantFile = file => JSON.parse(fs.readFileSync(path.join(plants, file), 'utf8'));
+  const names = plantFile('assets/slop_blocks/lang/en_us.json');
+  const flowers = plantFile('fabric.mod.json').custom['slop_blocks:blocks']
+    .map(id => ({ id, name: names['block.slop_blocks.' + id], ...plantFile('slop_blocks/' + id + '.json') }))
+    .filter(b => b.kind !== 'cube')
+    .map(b => ({ ...b, dye: plantFile('data/slop_blocks/recipe/' + b.id + '.json').result.id }));
+  spoilers.words.push(...flowers.map(b => b.name));
   const clips = readClips(root, options.clips || path.join(root, 'wiki/clips'), options.media, problems);
   const usedClips = new Set();
   const byLabel = new Map();
@@ -365,14 +373,14 @@ export function catalog(options) {
   for (const p of [...mods, ...makers, ...pages, ...biomePages]) {
     for (const [, tag, arg] of p.text.matchAll(/^\{\{([a-z]+)(?: (.+?))?\}\}$/gm)) {
       if (tag === 'clip') use([(arg || '').split(' ')[0]]);
-      else if (tag !== 'tiers' && tag !== 'biomes') referenceData.validate(tag, arg, p.source);
+      else if (tag !== 'tiers' && tag !== 'biomes' && tag !== 'plants') referenceData.validate(tag, arg, p.source);
     }
   }
   for (const id of clips.keys()) if (!usedClips.has(id)) problems.add(`wiki/clips/${id}.json`, 'no ability belongs to this clip. Its path is <mob or boss>/<ability>.json, <mob>/<tier>/<ability>.json, biome/<biome>/<middle, border, above or night>.json, keywords/<keyword>.json, armor/<trim, lining or bonus of a set>.json or gem/<gem>.json');
   problems.stop();
   return {
     facts, issues, byNumber, byLabel, clips, spoilers, secrets, problems, warnings, creatures, keep, creature,
-    families, bosses, tierOf, listed, kt, it, gear, mods, makers, pages, biomePages, VIEWS,
+    families, bosses, tierOf, listed, kt, it, gear, mods, makers, pages, biomePages, flowers, VIEWS,
     files, commands, referenceData, settings,
   };
 }

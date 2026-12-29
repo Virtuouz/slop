@@ -1,0 +1,60 @@
+{
+  "variants": {
+    "facing=north": [
+      {
+        "model": "slop_blocks:block/mothshelf",
+        "y": 0
+      },
+      {
+        "model": "slop_blocks:block/mothshelf_pair",
+        "y": 0
+      },
+      {
+        "model": "slop_blocks:block/mothshelf_single",
+        "y": 0
+      }
+    ],
+    "facing=east": [
+      {
+        "model": "slop_blocks:block/mothshelf",
+        "y": 90
+      },
+      {
+        "model": "slop_blocks:block/mothshelf_pair",
+        "y": 90
+      },
+      {
+        "model": "slop_blocks:block/mothshelf_single",
+        "y": 90
+      }
+    ],
+    "facing=south": [
+      {
+        "model": "slop_blocks:block/mothshelf",
+        "y": 180
+      },
+      {
+        "model": "slop_blocks:block/mothshelf_pair",
+        "y": 180
+      },
+      {
+        "model": "slop_blocks:block/mothshelf_single",
+        "y": 180
+      }
+    ],
+    "facing=west": [
+      {
+        "model": "slop_blocks:block/mothshelf",
+        "y": 270
+      },
+      {
+        "model": "slop_blocks:block/mothshelf_pair",
+        "y": 270
+      },
+      {
+        "model": "slop_blocks:block/mothshelf_single",
+        "y": 270
+      }
+    ]
+  }
+}

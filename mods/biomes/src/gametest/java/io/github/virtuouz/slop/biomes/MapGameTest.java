@@ -2,10 +2,8 @@ package io.github.virtuouz.slop.biomes;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import io.github.virtuouz.slop.biomes.data.Atmosphere;
 import io.github.virtuouz.slop.biomes.data.PartKind;
 import io.github.virtuouz.slop.biomes.data.Places;
-import io.github.virtuouz.slop.biomes.data.Shape;
 import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
 import io.github.virtuouz.slop.biomes.layer.Layers;
@@ -258,7 +256,6 @@ public final class MapGameTest implements FabricGameTest {
         return Terrain.of(state).landforms().near(0, 0, 16384);
     }
 
-    /** Use the proposed Wingwood basin without requiring its pack. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void sevenLandsLeaveRoomForWingwood(GameTestHelper helper) {
         var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
@@ -275,23 +272,12 @@ public final class MapGameTest implements FabricGameTest {
             lands.add(
                     registry.getHolder(ResourceLocation.parse("slop_biomes:" + id)).orElseThrow());
         }
-        var wing =
-                biome(
-                        ResourceLocation.parse("slop_biomes:wingwood"),
-                        Level.OVERWORLD,
-                        "\"#minecraft:is_forest\":true,\"minecraft:plains\":true,\"#minecraft:is_taiga\":true",
-                        "\"size\":\"large\",\"every\":5200,\"from_middle\":{\"min\":1500}",
-                        new Shape(
-                                List.of(
-                                        new Shape.Point(0, -28),
-                                        new Shape.Point(55, -28),
-                                        new Shape.Point(127, 0)),
-                                7,
-                                1));
+        var wing = registry.getHolder(ResourceLocation.parse("slop_biomes:wingwood")).orElseThrow();
         var together = new ArrayList<>(lands);
         together.add(wing);
         // Each square searches for a basin. Use the wider survey for release measurements.
-        int side = Boolean.getBoolean("slop.biomes.wideSurvey") ? 384 : 192;
+        boolean wide = Boolean.getBoolean("slop.biomes.wideSurvey");
+        int side = wide ? 384 : 192;
         for (long seed : List.of(1L, 382L, 418L)) {
             World world = new World(helper, Level.OVERWORLD, seed);
             Layer ordinaryLayer = world.layer(lands);
@@ -333,6 +319,13 @@ public final class MapGameTest implements FabricGameTest {
                     sites.size());
             helper.assertTrue(
                     original > 0 && retained >= 0.95 * original, "Wingwood lost land on " + seed);
+            // Only the full grid has enough basins to check the dry-land budget.
+            if (wide) {
+                double share = (double) withWing.getOrDefault(wing, 0) / dry;
+                helper.assertTrue(
+                        share >= 0.008 && share <= 0.012,
+                        "Wingwood share on " + seed + " was " + share);
+            }
             for (var land : lands) {
                 int before = counts.getOrDefault(land, 0), after = withWing.getOrDefault(land, 0);
                 // Rare sites have first pick. Check the ordinary land outside those sites too.
@@ -350,7 +343,7 @@ public final class MapGameTest implements FabricGameTest {
                         before > dry / 100 && after > dry / 100 && same >= 0.9 * (before - taken),
                         "Starved " + name(land) + " on " + seed);
             }
-            Survey climate = side == 384 ? ordinary : Survey.of(ordinaryLayer, 0, 0, 384, 256);
+            Survey climate = wide ? ordinary : Survey.of(ordinaryLayer, 0, 0, 384, 256);
             climate.lost()
                     .forEach((source, share) -> {
                         if (source.is(Biomes.TAIGA)
@@ -1060,20 +1053,7 @@ public final class MapGameTest implements FabricGameTest {
     /** A biome that is nothing but its location, and only known to these tests. */
     private static Holder<Biome> biome(
             String name, ResourceKey<Level> dimension, String insteadOf, String more) {
-        return biome(
-                ResourceLocation.fromNamespaceAndPath("t", name),
-                dimension,
-                insteadOf,
-                more,
-                Shape.NONE);
-    }
-
-    private static Holder<Biome> biome(
-            ResourceLocation id,
-            ResourceKey<Level> dimension,
-            String insteadOf,
-            String more,
-            Shape shape) {
+        var id = ResourceLocation.fromNamespaceAndPath("t", name);
         JsonObject location =
                 JsonParser.parseString(
                                 "{\""
@@ -1098,16 +1078,7 @@ public final class MapGameTest implements FabricGameTest {
                         .mobSpawnSettings(MobSpawnSettings.EMPTY)
                         .generationSettings(BiomeGenerationSettings.EMPTY)
                         .build();
-        new OwnBiome(
-                        id,
-                        true,
-                        null,
-                        shape,
-                        Places.NONE,
-                        PartKind.LOCATION.read(location),
-                        Atmosphere.NONE,
-                        List.of())
-                .attach(biome);
+        new OwnBiome(id, true, null, Places.NONE, PartKind.LOCATION.read(location)).attach(biome);
         return Holder.direct(biome);
     }
 

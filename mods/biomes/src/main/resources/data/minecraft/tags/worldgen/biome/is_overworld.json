@@ -9,6 +9,10 @@
       "required": false
     },
     {
+      "id": "slop_biomes:wingwood",
+      "required": false
+    },
+    {
       "id": "slop_biomes:thawline",
       "required": false
     },

@@ -1,12 +1,14 @@
 package io.github.virtuouz.slop.biomes.growth;
 
 import io.github.virtuouz.slop.biomes.growth.shape.Cells;
+import io.github.virtuouz.slop.biomes.growth.shape.Dice;
 import io.github.virtuouz.slop.biomes.growth.shape.Land;
 import io.github.virtuouz.slop.biomes.growth.shape.Noise;
 import io.github.virtuouz.slop.biomes.growth.shape.Role;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.LevelAccessor;
@@ -37,12 +39,14 @@ final class Writer {
         private final Set<Block> patches = new HashSet<>();
         private final Set<Block> bodies = new HashSet<>();
         private final Set<Block> beds = new HashSet<>();
+        private final Set<Block> rings = new HashSet<>();
 
         void add(Palette palette) {
             plants.addAll(palette.plants());
             patches.addAll(palette.patches());
             bodies.addAll(palette.bodies());
             beds.addAll(palette.beds());
+            rings.addAll(palette.rings());
         }
     }
 
@@ -74,7 +78,7 @@ final class Writer {
         });
         // Plants come last, as they need something to stand on.
         cells.each((dx, dy, dz, cell) -> {
-            if (Cells.role(cell) != Role.PLANT && Cells.role(cell) != Role.COVER) {
+            if (!plantRole(Cells.role(cell))) {
                 one(kind, noise, foot.getX() + dx, foot.getY() + dy, foot.getZ() + dz, cell);
             }
         });
@@ -84,9 +88,17 @@ final class Writer {
             int y = foot.getY() + dy;
             int z = foot.getZ() + dz;
             Role role = Cells.role(cell);
-            if (role == Role.PLANT || role == Role.COVER) {
+            if (plantRole(role)) {
                 one(kind, noise, x, y, z, cell);
-            } else if (piece && where.has(x >> 4, z >> 4)) {
+            } else if ((role == Role.WOOD || role == Role.ROOT) && kind.palette().sides != null) {
+                for (Direction face : Direction.Plane.HORIZONTAL) {
+                    attach(kind.palette().sides, face, seed, x, y, z);
+                }
+            }
+            if (kind.palette().underside != null) {
+                attach(kind.palette().underside, Direction.DOWN, seed, x, y, z);
+            }
+            if (piece && where.has(x >> 4, z >> 4)) {
                 // Walls and fences hold on to each other.
                 BlockState state = level.getBlockState(pos.set(x, y, z));
                 BlockState joined = Block.updateFromNeighbourShapes(state, level, pos);
@@ -95,6 +107,29 @@ final class Writer {
                 }
             }
         });
+    }
+
+    private static boolean plantRole(Role role) {
+        return role == Role.PLANT || role == Role.CENTER || role == Role.COVER;
+    }
+
+    private void attach(Palette.Attachment plant, Direction face, long seed, int x, int y, int z) {
+        int toX = x + face.getStepX();
+        int toZ = z + face.getStepZ();
+        // Both blocks must be in the chunk being written, whichever neighbor grows first.
+        if ((x >> 4) != (toX >> 4) || (z >> 4) != (toZ >> 4) || !where.has(x >> 4, z >> 4)) return;
+        // Nearby supports on the same face share a roll, even across chunk borders.
+        int group = plant.group();
+        long cell =
+                BlockPos.asLong(
+                        Math.floorDiv(x, group), Math.floorDiv(y, group), Math.floorDiv(z, group));
+        if (Dice.fraction(Dice.mix(seed ^ cell ^ Dice.mix(face.ordinal()))) >= plant.share())
+            return;
+        BlockState state = plant.state();
+        if (face.getAxis().isHorizontal()
+                && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
+            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, face);
+        plant(toX, y + face.getStepY(), toZ, state);
     }
 
     private void one(Kind kind, Noise noise, int x, int y, int z, int cell) {
@@ -134,9 +169,10 @@ final class Writer {
             case TURF -> {
                 // Lies there already.
             }
-            case LEAF, STRAND, TIP -> soft(x, y, z, state);
+            case SOIL -> soil(x, y, z, state);
+            case LEAF, STRAND, TIP, PAINT -> soft(x, y, z, state);
             case COVER -> plant(x, y, z, state);
-            case PLANT -> {
+            case PLANT, CENTER -> {
                 if (!region.touched(x, y, z)) {
                     plant(x, y, z, state);
                 }
@@ -176,6 +212,20 @@ final class Writer {
         halve(x, y, z, there);
         set(x, y, z, soaked(state, x, y, z));
         unroot(x, y + 1, z);
+    }
+
+    /** Only on top of the land, and not where something of ours lies in it. */
+    private void soil(int x, int y, int z, BlockState state) {
+        BlockState there = level.getBlockState(pos.set(x, y, z));
+        if (region.open(x, y, z)
+                || !region.open(x, y + 1, z)
+                || !holds(x, y, z)
+                || laid(there)
+                || there.is(BlockTags.FEATURES_CANNOT_REPLACE)
+                || known.rings.contains(there.getBlock()) && order(there) >= order(state)) {
+            return;
+        }
+        set(x, y, z, state);
     }
 
     /** Whether it can be from one of our things, and not only from the land. */

@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "slop_blocks:block/hushpod",
+        "y": 0
+      },
+      {
+        "model": "slop_blocks:block/hushpod",
+        "y": 90
+      },
+      {
+        "model": "slop_blocks:block/hushpod",
+        "y": 180
+      },
+      {
+        "model": "slop_blocks:block/hushpod",
+        "y": 270
+      }
+    ]
+  }
+}

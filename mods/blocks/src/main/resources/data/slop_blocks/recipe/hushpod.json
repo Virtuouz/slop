@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "slop_blocks:hushpod"
+    }
+  ],
+  "result": {
+    "id": "minecraft:cyan_dye"
+  }
+}

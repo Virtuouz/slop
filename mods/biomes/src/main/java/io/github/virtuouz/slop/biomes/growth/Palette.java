@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.biomes.data.Thing;
 import io.github.virtuouz.slop.biomes.data.Thing.Mix;
 import io.github.virtuouz.slop.biomes.growth.shape.Cells;
 import io.github.virtuouz.slop.biomes.growth.shape.Noise;
+import io.github.virtuouz.slop.biomes.growth.shape.Paint;
 import io.github.virtuouz.slop.biomes.growth.shape.Role;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -48,8 +49,24 @@ final class Palette {
             net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
     private static final Rotation[] TURNS = Rotation.values();
 
+    record Attachment(BlockState state, double share, int group) {}
+
+    final @Nullable Attachment sides;
+    final @Nullable Attachment underside;
+
+    private static @Nullable Attachment attachment(
+            Thing.Attachment plant, Consumer<String> missing) {
+        var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(plant.block()));
+        if (block.isEmpty()) {
+            missing.accept("missing plant " + plant.block());
+            return null;
+        }
+        return new Attachment(block.get().defaultBlockState(), plant.share(), plant.group());
+    }
+
     private final Map<Role, Blocks> blocks = new EnumMap<>(Role.class);
     private final List<Blocks> piece = new ArrayList<>();
+    private final Map<Paint, Blocks> paints = new EnumMap<>(Paint.class);
     // For each block of a trunk the one with bark on all sides, or itself.
     private final Map<BlockState, BlockState> barks = new HashMap<>();
 
@@ -57,12 +74,26 @@ final class Palette {
      * @param missing told about each block that can't be used
      */
     Palette(Thing thing, Consumer<String> missing) {
+        sides = thing.sides().map(a -> attachment(a, missing)).orElse(null);
+        underside = thing.underside().map(a -> attachment(a, missing)).orElse(null);
         thing.trunk()
                 .ifPresent(trunk -> {
                     put(missing, Role.WOOD, "trunk", trunk.block());
                     blocks.put(Role.ROOT, blocks.get(Role.WOOD));
                 });
-        thing.crown().ifPresent(crown -> put(missing, Role.LEAF, "crown", crown.block()));
+        thing.crown()
+                .ifPresent(crown -> {
+                    put(missing, Role.LEAF, "crown", crown.block());
+                    if (crown.shape() == Thing.CrownShape.WINGS) {
+                        wings(missing, crown);
+                    }
+                });
+        thing.ring()
+                .ifPresent(ring -> {
+                    paint(missing, Paint.RING, "ring", ring.block());
+                    paint(missing, Paint.RING_EDGE, "ring", ring.edge().orElse(ring.block()));
+                    ring.plant().ifPresent(plant -> put(missing, Role.PLANT, "ring", plant));
+                });
         thing.roots()
                 .flatMap(Thing.Roots::block)
                 .ifPresent(block -> put(missing, Role.ROOT, "roots", block));
@@ -71,6 +102,13 @@ final class Palette {
                     put(missing, Role.STRAND, "hanging", hanging.block());
                     blocks.put(Role.TIP, blocks.get(Role.STRAND));
                     hanging.tip().ifPresent(tip -> put(missing, Role.TIP, "hanging", tip));
+                    hanging.cocoon()
+                            .ifPresent(cocoon -> {
+                                String where = "hanging.cocoon";
+                                paint(missing, Paint.SILK, where, cocoon.block());
+                                paint(missing, Paint.SILK_BAND, where, cocoon.band());
+                                paint(missing, Paint.INSIDE, where, cocoon.inside());
+                            });
                 });
         thing.cover()
                 .ifPresent(cover -> {
@@ -100,13 +138,47 @@ final class Palette {
                     put(missing, Role.BED, "pool", pool.bed());
                     pool.bank().ifPresent(bank -> put(missing, Role.BANK, "pool", bank));
                 });
-        thing.patch().ifPresent(patch -> put(missing, Role.PLANT, "patch", patch.block()));
+        thing.patch()
+                .ifPresent(patch -> {
+                    put(missing, Role.PLANT, "patch", patch.block());
+                    patch.center().ifPresent(center -> put(missing, Role.CENTER, "center", center));
+                });
         thing.piece()
                 .ifPresent(made ->
                         made.key().keySet().stream()
                                 .sorted()
                                 .forEach(sign ->
                                         piece.add(blocks(missing, "piece", made.key().get(sign)))));
+    }
+
+    private void wings(Consumer<String> missing, Thing.Crown crown) {
+        String where = "crown.wings";
+        Thing.Wings wings = crown.wings();
+        paints.put(Paint.MEMBRANE, blocks.get(Role.LEAF));
+        paint(missing, Paint.VEIN, where, wings.vein());
+        paint(missing, Paint.BORDER, where, wings.border());
+        paint(missing, Paint.RIM, where, wings.rim());
+        paint(missing, Paint.PUPIL, where, wings.pupil());
+        paint(missing, Paint.IRIS, where, wings.iris());
+        paint(missing, Paint.GLOW, where, wings.glow());
+        paint(missing, Paint.BLIND, where, wings.dull());
+        paint(missing, Paint.BAND, where, wings.band());
+        paint(missing, Paint.TIP, where, wings.tip());
+    }
+
+    private void paint(Consumer<String> missing, Paint paint, String where, Mix mix) {
+        paints.put(paint, blocks(missing, where, mix));
+    }
+
+    /** What rings are made of. */
+    Set<Block> rings() {
+        Set<Block> all = new HashSet<>();
+        for (Paint paint : new Paint[] {Paint.RING, Paint.RING_EDGE}) {
+            if (paints.containsKey(paint)) {
+                paints.get(paint).states.forEach(state -> all.add(state.getBlock()));
+            }
+        }
+        return all;
     }
 
     private static boolean falls(BlockState state) {
@@ -127,12 +199,15 @@ final class Palette {
 
     /** What anything firm takes the place of. */
     Set<Block> plants() {
-        return of(Role.PLANT, Role.COVER, Role.STRAND, Role.TIP);
+        Set<Block> plants = of(Role.PLANT, Role.CENTER, Role.COVER, Role.STRAND, Role.TIP);
+        if (sides != null) plants.add(sides.state().getBlock());
+        if (underside != null) plants.add(underside.state().getBlock());
+        return plants;
     }
 
     /** What grows on the land itself. */
     Set<Block> patches() {
-        return of(Role.PLANT);
+        return of(Role.PLANT, Role.CENTER);
     }
 
     private Set<Block> of(Role... roles) {
@@ -219,7 +294,14 @@ final class Palette {
         if (role == Role.AIR || role == Role.TURF) {
             return AIR;
         }
-        Blocks some = role == Role.PIECE ? piece.get(Cells.number(cell)) : blocks.get(role);
+        boolean painted =
+                role == Role.PAINT
+                        || role == Role.SOIL
+                        || role == Role.WOOD && Cells.number(cell) > 0;
+        Blocks some =
+                painted
+                        ? paints.get(Paint.of(Cells.number(cell)))
+                        : role == Role.PIECE ? piece.get(Cells.number(cell)) : blocks.get(role);
         if (some == null || some.states.isEmpty()) {
             return null;
         }
@@ -227,6 +309,10 @@ final class Palette {
                 some.states.size() == 1
                         ? some.states.getFirst()
                         : some.at(noise.at(x * 0.4, y * 0.4, z * 0.4));
+        if (painted) {
+            // Wings are far from any wood, so their leaves stay for good.
+            return leaf(state, 0);
+        }
         return switch (role) {
             case WOOD, ROOT, ROCK ->
                     lying(Cells.bark(cell) ? barks.get(state) : state, Cells.axis(cell));

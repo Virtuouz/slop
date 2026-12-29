@@ -1,0 +1,13 @@
+{
+  "patch": {
+    "block": {
+      "minecraft:lilac": 7,
+      "minecraft:peony": 3
+    },
+    "size": {
+      "min": 2,
+      "max": 5
+    },
+    "share": 0.3
+  }
+}

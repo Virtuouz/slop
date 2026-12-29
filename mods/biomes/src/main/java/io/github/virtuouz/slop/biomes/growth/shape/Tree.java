@@ -38,22 +38,28 @@ final class Tree {
     private final List<int[]> stands = new ArrayList<>();
     private int corner;
     private double width;
+    private final double grown;
 
-    private Tree(Cells cells, Thing thing, Dice dice, Land land) {
+    private Tree(Cells cells, Thing thing, double grown, Dice dice, Land land) {
         this.cells = cells;
         this.dice = dice;
         this.land = land;
         trunk = thing.trunk().orElse(null);
         crown = thing.crown().orElse(null);
         reach = thing.reach();
+        this.grown = grown;
         noise = new Noise(dice.seed());
     }
 
     /** Whether there was room for it. */
-    static boolean grow(Cells cells, Thing thing, Dice dice, Land land) {
-        Tree tree = new Tree(cells, thing, dice, land);
+    static boolean grow(Cells cells, Thing thing, double grown, Dice dice, Land land) {
+        Tree tree = new Tree(cells, thing, grown, dice, land);
         if (tree.trunk == null) {
-            tree.cushion();
+            if (tree.crown.shape() == CrownShape.WINGS) {
+                Wings.lie(cells, tree.crown, dice, land, tree.noise);
+            } else {
+                tree.cushion();
+            }
             return true;
         }
         return switch (tree.trunk.shape()) {
@@ -64,8 +70,12 @@ final class Tree {
     }
 
     private boolean upright(Roots roots) {
-        double size = crown == null ? 0 : dice.in(crown.size());
-        int height = dice.whole(trunk.height());
+        boolean winged = crown != null && crown.shape() == CrownShape.WINGS;
+        double size = crown == null ? 0 : winged ? part(crown.size(), 0) : dice.in(crown.size());
+        int height =
+                winged
+                        ? (int) Math.round(part(trunk.height(), dice.between(-0.12, 0.12)))
+                        : dice.whole(trunk.height());
         int over =
                 crown == null
                         ? 1
@@ -74,7 +84,7 @@ final class Tree {
         if (height < Math.min(trunk.height().min(), 4)) {
             return false;
         }
-        width = dice.whole(trunk.width());
+        width = winged ? Math.round(part(trunk.width(), 0)) : dice.whole(trunk.width());
         way(height);
         boolean stilts = roots != null && roots.shape() == RootShape.STILTS;
         int lift = stilts ? Math.min(height, Math.clamp(height / 3, 2, 6)) : 0;
@@ -82,6 +92,8 @@ final class Tree {
         if (roots != null) {
             if (stilts) {
                 stilts(roots, lift);
+            } else if (roots.shape() == RootShape.LEGS) {
+                legs(roots);
             } else {
                 flare(roots);
             }
@@ -98,9 +110,15 @@ final class Tree {
                 case FLAT -> flat(size);
                 case RAGGED -> ragged(size);
                 case BARE -> bare(size);
+                case WINGS -> Wings.spread(cells, crown, dice, way.getLast(), size, noise);
             }
         }
         return true;
+    }
+
+    /** All of a winged tree is large or small together. */
+    private double part(Thing.Span span, double more) {
+        return span.min() + (span.max() - span.min()) * Math.clamp(grown + more, 0, 1);
     }
 
     /** Even widths have their middle between two blocks. */
@@ -352,6 +370,35 @@ final class Tree {
 
     private static double fall(double s, double length) {
         return Math.pow(1 - s / (length + 0.5), 1.6);
+    }
+
+    /** Out to a raised knee and down to the ground, thinner toward the end. */
+    private void legs(Roots roots) {
+        int count = dice.whole(roots.count());
+        double turn = dice.turn();
+        double thick = Math.max(0.55, width * 0.24);
+        for (int i = 0; i < count; i++) {
+            double side = turn + (i + dice.between(-0.25, 0.25)) * 2 * Math.PI / count;
+            double length = part(roots.length(), dice.between(-0.2, 0.2)) + width / 2;
+            int x = (int) Math.round(middle() + Math.cos(side) * length);
+            int z = (int) Math.round(middle() + Math.sin(side) * length);
+            int here = land.at(x, z);
+            if (here == Land.NONE || Math.abs(here + 1) > length) {
+                continue;
+            }
+            Point start = new Point(middle(), Math.max(1, width * 0.4), middle());
+            double knee = Math.max(here + 1, 0) + length * dice.between(0.32, 0.42);
+            Point high =
+                    new Point(
+                            middle() + Math.cos(side) * length * 0.5,
+                            knee,
+                            middle() + Math.sin(side) * length * 0.5);
+            Point low = Point.between(high, new Point(x, here, z), 0.5).plus(0, length * 0.08, 0);
+            Limbs.draw(cells, start, high, thick, thick * 0.85, Role.ROOT);
+            Limbs.draw(cells, high, low, thick * 0.85, thick * 0.7, Role.ROOT);
+            Limbs.draw(cells, low, new Point(x, here, z), thick * 0.7, 0.5, Role.ROOT);
+            cells.foot(x, here, z);
+        }
     }
 
     /** One column of a root. Says how high the ground is there, or none if it can't go there. */

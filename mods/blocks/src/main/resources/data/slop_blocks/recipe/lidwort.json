@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "slop_blocks:lidwort"
+    }
+  ],
+  "result": {
+    "id": "minecraft:pink_dye"
+  }
+}

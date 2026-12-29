@@ -1,0 +1,14 @@
+{
+  "patch": {
+    "block": {
+      "minecraft:short_grass": 6,
+      "minecraft:allium": 2,
+      "minecraft:pink_tulip": 1
+    },
+    "size": {
+      "min": 5,
+      "max": 10
+    },
+    "share": 0.3
+  }
+}
