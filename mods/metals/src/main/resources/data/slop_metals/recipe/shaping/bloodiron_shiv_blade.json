@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "slop_weapons"
+      ]
+    }
+  ],
+  "type": "slop_metals:shaping",
+  "metal": "slop_metals:bloodiron",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "c:ingots/steel"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "tag": "c:ingots/bloodiron"
+      },
+      "count": 1
+    }
+  ],
+  "blows": 3,
+  "result": {
+    "id": "slop_weapons:blade",
+    "components": {
+      "slop_weapons:weapon": {
+        "base": {
+          "crafted": true
+        },
+        "material": "slop_metals:bloodiron",
+        "blade": "slop_weapons:shiv_blade"
+      }
+    }
+  }
+}

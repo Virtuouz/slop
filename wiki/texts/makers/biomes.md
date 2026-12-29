@@ -25,10 +25,14 @@ Leave out what you don't need, and the land keeps what its dimension usually has
 
 Sand and gravel never hang over a hole, as the lowest block becomes solid. Ores only grow in stone and its like, so `/slop_biomes check` warns if your rock takes them away.
 
-### Higher or lower land
-The optional `shape` part is a trial in the normal Overworld. Set `raise` between −8 and 8 blocks. Grey Wood asks for higher land and Grey Moor for lower land. Leave the field out or use zero to keep the usual hills.
+### Basins, craters, plateaus and canyons
+A rare land can have a `shape`. Each of its places in the normal Overworld then gets one landform, wholly inside that land.
 
-The change fades away inside the border, near sea level and on high peaks. It leaves rivers and their beds alone. A narrow strip of land may keep its old height throughout. Use a new world to see the whole slope.
+- `profile` lists heights from the middle outward. `at` is the distance and `height` the blocks above or below the land around. It begins at 0 and ends at height 0.
+- `terraces` is how high each terrace is. Half of each is a slope to walk on, half a level step.
+- `stretch` makes it up to four times longer than wide, for a canyon.
+
+Grey Moor lies in a basin of 28 blocks. Its floor may be below sea level and stays dry. Where the land has little room, the landform gets up to a quarter narrower. Where even that doesn't fit, the place stays the game's, so a large `size` in `location` helps. Use a new world to see it.
 
 ### Sky, fog, light and sound
 The `mood` of Grey Wood gives it grey skies, falling ash and sounds from a soul sand valley. The colors, particles, sounds and music belong to the game's biome, so everyone gets them.
@@ -111,6 +115,6 @@ The README of the mod has every file of this example.
 - `/slop_biomes check` lists every mistake, with the file and the field.
 - `/slop_biomes list` says which biomes the world gets, and why not the others.
 - `/fillbiome` puts a biome over land that is there already. That shows its sky, colors and mobs, but not its ground, shape and growth, as those are made with the land.
-- Choose "Single Biome", then "Customize" to see the ground and growth everywhere. To try `raise`, use the normal world type.
+- Choose "Single Biome", then "Customize" to see the ground and growth everywhere. To see its `shape`, use the normal world type.
 
 Files are read when the world starts. A biome with a mistake is left out, and the log says which field is wrong. Every field is in the README of the mod.

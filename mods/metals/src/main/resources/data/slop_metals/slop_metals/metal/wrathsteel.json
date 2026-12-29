@@ -1,0 +1,7 @@
+{
+  "level": 6,
+  "pickaxe": "slop_metals:wrathsteel_pickaxe",
+  "tools": [
+    "#slop_metals:incorrect_for_wrathsteel_tool"
+  ]
+}

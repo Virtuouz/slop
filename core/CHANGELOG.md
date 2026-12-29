@@ -1,20 +1,38 @@
 # Unreleased
 
-- New in 0.69.0: effects from files (`api.fx`, on the client `client.fx`). An effect is a file in a resource pack, built
+- New in 0.81.0: effects from files (`api.fx`, on the client `client.fx`). An effect is a file in a resource pack, built
   from layers, hung on a mob's bone, a mob or a place; the server says which plays and how strong, a player's game
   draws it (`Fx.attach`, `Fx.once`, `Fx.play`). First layers: `ring` and `flame_sheet`; both can follow late and swing over
   (`lag`, `sway`). Plumes curl back and shed sparks within the edges of their texture.
   Rings and fire fans accept optional `depth` for a rounded body and its rim.
   Try one with `/slop effect`. See `docs/effects.md`.
+- New in 0.78.0, loot can fill empty gem slots through `Benches.fillGems` using registered workbench tabs. `Occupations.active` checks whether a mob still acts on its occupation.
+
+- New in 0.77.0, gem files can name `ranged` and `magic`. Gear can choose a gem slot separately from its effect slot.
+
+- New in 0.76.0, `api.mob.Factions` shares sides and loot decisions. Tier providers can distinguish ordinary titles from given names and bosses.
+- New in 0.75.0, add shared unique recipes and sources in `api.unique`. Keep the event that earned a bag through delivery and saving.
+
+- New in 0.74.0, `Occupations.lineup` lets mods choose who holds a tier and who takes a trade at spawn, including the share a place would equip.
+- New in 0.73.0: `Gear.registerUpgrades` gives a mod recipes that upgrade gear at the smithing table whose material is data.
+  `GearMod.material` and `withMaterial` make the change.
+- New in 0.72.0: with a metal's trait, shots of a `Volley` follow the same rules as blows, and armor may have texts of
+  its own.
+- New in 0.71.0:
+  - Metals can change how one plays: traits are files in `data/<pack>/slop_core/trait`, described in
+    `docs/metals.md`. `GearMod.metals` says which of them an item is made of.
+  - `CombatSignals.COMBO` tells of the end of each light combo, full or broken.
+  - `RollChange` (`api.combat`) says how a player's gear changes their rolls.
+- New in 0.70.0: `DrawnBow.Shape` names how the archer stands, short or long, and `shape` takes the
+  registries. `Volley.flown` says how far an arrow came. The action `slop_weapons:slow` takes
+  `quiet`, for a slow without snow.
+- New in 0.69.0: `DrawnBow` gives the combat engine the draw time and string position.
+  `Volley` shares one hit and one weapon copy across all arrows from a release.
 - New in 0.68.0, for weapon abilities, all in `api.combat`:
   - `Abilities` lets a mod say which abilities an item has beyond the one of its kind of weapon, and which that one is
     for an item without a moveset.
   - `CombatStates` gives a body a state from a data file, counts it and takes it away. Without Slop Combat nobody has any.
   - `CombatSignals.ABILITY` fires on the server when a player's ability begins.
-- New in 0.60.0, for whatever may not help a player out of a fight:
-  - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
-    of the dragon and the wither, and mods tell of their own bosses.
-  - `InCombat` (`api.combat`) says how long ago a player exchanged a blow.
 - A server that stops no longer hangs at "Saving worlds" with a busy processor and nothing saved. It could happen, with
   or without mods, if a chunk that was about to be unloaded was needed again just before. No chunk is saved or
   unloaded differently for it.
@@ -31,6 +49,10 @@
   - `WorldEvents.runningAt` answers for the whole Overworld during a Blood Moon.
 - New in 0.59.0: with `MoveDriver.Entry` a creature turns and steps out of one move into the next, and a move
   that is started in `Doer.over` begins without a gap. `MoveView.Shown.passage` tells its picture how far it got.
+- New in 0.60.0, for whatever may not help a player out of a fight:
+  - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
+    of the dragon and the wither, and mods tell of their own bosses.
+  - `InCombat` (`api.combat`) says how long ago a player exchanged a blow.
 - New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
   Players can switch during a fight. The spell book of Slop Magic is the first. Only outside fights can they change which entries are awake.
 

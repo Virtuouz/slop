@@ -315,10 +315,12 @@ def picture(entry):
         sys.exit(f"{entry['id']}: say in wiki.json at which second its picture is: \"still\"")
     target = CLIPS / f"{entry['id']}.webp"
     target.parent.mkdir(parents=True, exist_ok=True)
-    for quality in range(88, 44, -6):
+    for quality in range(88, 0, -6):
         run("-ss", entry["still"], "-i", OUT / f"{entry['id']}.mkv", "-frames:v", 1, "-c:v", "libwebp", "-quality", quality, "-compression_level", 6, target)
-        if target.stat().st_size <= STILL_BYTES:
-            break
+        # Keep the usual quality floor unless the picture exceeds the wiki limit.
+        if target.stat().st_size <= (STILL_BYTES if quality > 46 else 60_000):
+            return
+    sys.exit(f"{entry['id']}: the picture is over 60 KB")
 
 
 def still(entry):

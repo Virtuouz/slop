@@ -3,6 +3,10 @@
     "#c:ingots/tin",
     "#c:ingots/silver",
     "#c:ingots/bronze",
-    "#c:ingots/steel"
+    "#c:ingots/steel",
+    "#c:ingots/cobalt",
+    "#c:ingots/bloodiron",
+    "#c:ingots/wraithsteel",
+    "#c:ingots/wrathsteel"
   ]
 }

@@ -1,0 +1,66 @@
+.slop-icon, .slop-wordmark {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+}
+
+.slop-wordmark {
+  max-width: 100%;
+  height: auto;
+}
+
+.marks-sheet {
+  background: var(--canvas, #08090b);
+  color: var(--foreground, #e4ddcb);
+}
+
+.marks-bar, .marks-sizes, .marks-bar a {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.marks-bar, .marks-sizes {
+  padding: .75rem 5%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.marks-bar {
+  border-bottom: 1px solid var(--accent, #b99b60);
+}
+
+.marks-bar a {
+  color: inherit;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.marks-bar a:focus-visible {
+  outline: 2px solid var(--focus, #b99b60);
+  outline-offset: 4px;
+}
+
+.marks-title {
+  padding: 4% 5%;
+  text-align: center;
+  background: center / cover;
+}
+
+.marks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0 3%;
+  padding: 1rem 5% 2rem;
+}
+
+.marks-grid > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px 24px 32px;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3rem;
+  overflow-wrap: anywhere;
+  border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  font: .875rem monospace;
+}

@@ -45,7 +45,7 @@ is what steel is made of.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `rows.leather` … `rows.netherite` | `1` … `6` | Rows of slots, from 1 to 6. After lowering them, what is in the lost rows can still be taken out |
+| `rows.leather` … `rows.netherite` | `1` … `6` | Rows of slots, from 1 to 6. After lowering them, you can empty the lost rows but cannot refill them, even with Shift-click |
 | `small_percent` | `55` | How large a small pack is, next to a full one |
 
 `config/slop_packs_client.json` in each player's own game.

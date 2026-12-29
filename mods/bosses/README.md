@@ -28,6 +28,7 @@ For operators.
 | `/slop_bosses followers` | Lists its followers; `defeat` and `revive` with a number |
 | `/slop_bosses called` | What it has [called](#called-creatures) into its fight; with `end`, sends all of it away |
 | `/slop_bosses lives <file>` | Gives the nearest boss the [lives](#lives-and-forms) of a file, from the first on. `slop_bosses:trial` is made for the placeholder |
+| `/slop_bosses giant <move>` | [The giant](#the-giant-beside-the-island) beside the End's island |
 | `/slop_bosses move <name>` | Starts one of its moves: `dance`, `teleport` or `revive` for Morwenna |
 
 The boss `placeholder` is a plain figure for trying these out. `morwenna_beast` is Morwenna's last form, with
@@ -68,7 +69,7 @@ which `AvelineBoxesTest` makes from the model: after a change of a clip, run it 
 In stage 2 the claw swings far while she walks. Its box is then where the claw is on average.
 
 **Her fight.** Moves of the combat engine, in `data/slop_bosses/boss_fight/aveline.json`: twelve in her first
-stage, fourteen in her second. Her last stage gets its own; until then it has those of the second.
+stage, fourteen in her second, fourteen in her last.
 - Every blow is the scythe where it really is. Its path, her body and the light come from one source,
   `art/scripts/aveline_fight`. `node mods/bosses/art/scripts/aveline.mjs` bakes them, and
   `aveline_fight/check.mjs` measures picture against path.
@@ -80,9 +81,13 @@ stage, fourteen in her second. Her last stage gets its own; until then it has th
   `phrase` and `harvest` hauls people in: over the floor, not through walls or over edges, and never who is down.
 - Whoever hits the claw while the scythe is stuck in `split`, `anchor` or `harvest` keeps every attack of the sort `claw`
   away for seven seconds. `own_first`, `own_answer` and `own_measure` only come then.
+- In her last stage she flies, and most of the time the scythe does too, without a hand on it. In the engine's eyes that is the
+  same: the scythe's path, only far from her. Her clip has it at the same place. `art/scripts/aveline_fight/third_*.mjs`
+  makes these moves. Whoever has no bow gets to her in `hang` and `plunge`, when the scythe is stuck and she is low;
+  `AvelineBoxesTest` checks that a sword reaches. Against one player `pendulum` comes, against more `bows`, whose second swing is closer in.
 - Without Slop Combat the same file gives her plain hits.
 
-To see one: `/slop_bosses spawn aveline`, then `/slop_bosses move waltz`. For the second stage, `/slop_bosses stage 2` comes first.
+To see one: `/slop_bosses spawn aveline`, then `/slop_bosses move waltz`. For the later stages, `/slop_bosses stage 2` or `stage 3` comes first.
 
 Her dash and turning cut are animation studies.
 
@@ -632,6 +637,80 @@ These numbers were in `config/slop_bosses.json` under `doom` and `lightning` bef
 there still counts**, over data packs and under `config/slop_bosses/fights/celophane.json`. A number that is
 still as it came doesn't. New configs don't have these parts any more.
 
+## The giant beside the island
+
+Celophane's last form (#402): head, shoulders and two arms, about 16 times her size, beside the End's
+island, with a disc of stars under it. Her fight doesn't lead there yet, so only operators see her. All
+commands mean the nearest one:
+
+| `/slop_bosses giant …` | |
+| --- | --- |
+| `rise` | Her head appears first. She grips the rim and pulls herself up. **Call it at the middle of the island** with `execute in minecraft:the_end positioned 0 64 0 run …` |
+| `rest` | At rest at once. Her chest rises and falls, her fingers stir on the rim and her gaze follows a player |
+| `raise east`, `raise west` | She turns to that side, lifts a fist, holds it high and lets it down without striking |
+| `slam east`, `slam west` | After the same lift her fist falls on that side. Her shoulders and head recoil. It breaks nothing |
+| `shatter` | Both arms rise and hang over the island. Then both fists fall at once, in the east and in the west, and **both sides break away under them**. Only [the middle](#the-island-that-breaks) is left |
+| `sweep east`, `sweep west` | She reaches across that side and drags her fingers from the far rim toward her |
+| `hurt` | She draws back a shoulder and winces. A blow in progress still lands on its mark |
+| `weak` | She catches herself on one forearm and bows her head, breathing hard |
+| `death` | She opens both arms, then sinks away from the island |
+| `away` | Gone at once |
+
+- **Everyone in the End sees her**, whatever their view distance, behind towers and ground as she should be,
+  and without fog.
+- **Before `shatter` you have 18 seconds.** The marks of both fists and of both sides that will go are on the
+  ground all that time. From the farthest rim one gets to the middle if one runs. Only
+  from some ledges in the cliffs below the rim one has to climb first. The blow and its shock don't reach the
+  middle. If she dies, is removed or does something else before the fists land, nothing breaks.
+- **Once the sides are gone** she lays her fingers on both edges of the middle, where swords reach them. `slam`
+  and `sweep` don't work until the island is whole, as they would only strike the void.
+- **With the default timings of the other blows you have 6.3 seconds (126 ticks)** from the mark appearing until the fist
+  lands or the sweep begins. The mark stays through the 44 ticks of the sweep.
+  Night sky with a golden border kills or hurts badly. Jump to avoid the violet shock around the fist.
+  It reaches only those on the ground. Even
+  from its worst place one gets out of the golden border at a walk, without sprinting, as long as no gap in the
+  island is in the way.
+- Her hands, wrists and forearms can be hit, and all count as her. Nobody can stand in them or is carried off:
+  they push aside, toward the middle of the island, and leave alone who has no room there.
+- Only `shatter` breaks blocks. Her arms pass beside or above the towers.
+- What she drops lies on the ground of the middle, about 14 blocks from the exit portal, though her health hangs
+  over it.
+
+Her numbers are in [`celophane.json`](src/main/resources/data/slop_bosses/giant/celophane.json), which a data pack
+can replace: under `moves` how many ticks each part of a move takes, then the `damage` of `fist`, `shock` and
+`sweep`, how hard they `throw`, and how far around the fist the shock can `reach`. A shorter `hold` leaves less
+time to walk out.
+
+**If she looks wrong with another mod's renderer**, `simple_giant` in `config/slop_bosses_client.json` draws her in a
+plain way. The game switches to it by itself if hers fails.
+
+For developers: `GiantEvents.RAISED` tells when a fist goes up, on which side, where its middle will land and in
+how many ticks, and `GiantEvents.STRUCK` when it has landed, for `shatter` once for each side.
+`GiantBehavior.start(boss, move, side)` starts a move, and `GiantBehavior.shatter(boss)` the one that breaks the
+island. Its fists wait in the air if the disk needs longer than the warning, so they and the ground always go in
+the same tick.
+Server and game work out the same body from the same few numbers (`GiantMoves`), so hitboxes are where she is seen.
+At rest the server picks the living player nearest the middle within 224 blocks, skipping spectators.
+Everyone sees her turn toward that player over 50 ticks. Her rings and hair drift behind her turns.
+The model comes from `art/scripts/celophane_giant.mjs`.
+
+With the default timings, `GiantMoveGameTest` checks the change in velocity between ticks, including
+changes of direction. The limits are 2.5 blocks per tick squared for each arm joint and the knuckles,
+and 3.5 for the head. During the 12 ticks of the fall and at impact the striking elbow, wrist and
+knuckles can reach 10. The elbow bends from 10 to 145 degrees from straight and the wrist up to 60.
+
+[The BossShots script](art/giant.shots) films every move from outside and through a player's eyes on
+the island, including both east and west for each move with a side. Run it from the repository root
+with the default timings.
+
+```sh
+./gradlew :testbed:runBossShots -Pshots="@$PWD/mods/bosses/art/giant.shots"
+```
+
+The 24 clips are PNG sequences under `testbed/run/shots/film/`, with names ending in `_outside`
+and `_eyes`. Play them at 60 frames per second. The script slows the game to five ticks a second
+for capture. Each tick gives three frames.
+
 ## Arena reset
 
 Clears an area of what players built, a little in each tick. **It deletes for good.** By itself
@@ -679,8 +758,9 @@ whether a player placed a block.
 
 ## The island that breaks
 
-For Celophane's last phase: a side of the End's main island breaks away, then the other, and all of it
-grows back after the fight. **Her fight doesn't use it yet**, only this command does. It needs
+For Celophane's last phase: the eastern and the western side of the End's main island break away at the same moment, under
+[both fists of the giant](#the-giant-beside-the-island), and all of it grows back after the fight. **Her fight doesn't
+lead there yet**, only `/slop_bosses giant shatter` does. These commands break one side by itself. They need
 permission level 3.
 
 | Command | What it does |
@@ -694,10 +774,11 @@ permission level 3.
 The parts are `slop_bosses:end_west` and `slop_bosses:end_east`. What stays is a strip from north to
 south, about 46 blocks wide, with the exit portal in its middle.
 
-- **The warning** is on the ground for 15 seconds: hatched where it will go, a border of light where the
+- **The warning** is on the ground for 18 seconds: hatched where it will go, a border of light where the
   safe ground begins, and cracks that run out from where the blow will fall. From the farthest rim there
   is time to run. Whoever stays falls into the void, and so do items on the ground and wild creatures.
   Tamed animals, villagers and whatever has a name tag are moved to the ground that stays.
+  So is a Shard of the Sky, and the End lays no new one down until the island is whole again.
 - **The wave** runs outward from the whole line that the blow strikes, as long as her arm. The ground comes
   apart in slabs of all sizes: near the blow they are thrown up, elsewhere they tip into the gap, and they turn,
   snap and tumble into the void, with dust and single blocks coming loose. The rim goes last. This is only
@@ -749,7 +830,8 @@ A part is `data/<namespace>/arena_break/<name>.json`. All of its settings are ne
 | `break_blocks_per_second`, `restore_blocks_per_second` | How fast the waves run |
 | `spares` | Boxes `from`, `to` that stay, such as the platform on which players arrive |
 
-From code: `IslandBreaks.breakOff(level, part, blow, true)` warns and breaks; `true` lets what players
+From code: `IslandBreaks.breakOff(level, blows, false)` warns of several parts that go in the same tick or not at
+all, when `JointBreak.strike()` says so. `IslandBreaks.breakOff(level, part, blow, true)` warns and breaks one by itself; `true` lets what players
 built on it during the fight go for good. It stays broken while a fight given to `IslandBreaks.keptBy`
 goes on, and for Celophane that is `CelophaneBattle.goesOn`, also between two of her lives.
 
@@ -808,7 +890,8 @@ breaks reviving off), `revive_pause_seconds`, `stay_behind_seconds` and `stuck_s
 follower kind has `count`, `health`, `health_per_player` (percent), `revive_health` (a share) and
 `return_seconds`.
 
-`config/slop_bosses_client.json` is each player's: `camera_shake`.
+`config/slop_bosses_client.json` is each player's: `camera_shake`, `view_turning` and
+[`simple_giant`](#the-giant-beside-the-island).
 
 How far away a boss is seen is limited by the server's view and entity distance.
 

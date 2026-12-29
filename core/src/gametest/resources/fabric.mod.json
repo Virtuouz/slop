@@ -11,6 +11,7 @@
       "io.github.virtuouz.slop.core.test.BenchGameTest"
     ],
     "fabric-gametest": [
+      "io.github.virtuouz.slop.core.test.UniqueGameTest",
       "io.github.virtuouz.slop.core.test.SlopCommandGameTest",
       "io.github.virtuouz.slop.core.test.FxGameTest",
       "io.github.virtuouz.slop.core.test.FactGameTest",
@@ -39,7 +40,8 @@
       "io.github.virtuouz.slop.core.test.HitPausesGameTest",
       "io.github.virtuouz.slop.core.test.TestWorldGameTest",
       "io.github.virtuouz.slop.core.test.ChunkUnloadGameTest",
-      "io.github.virtuouz.slop.core.test.GearWorthGameTest"
+      "io.github.virtuouz.slop.core.test.GearWorthGameTest",
+      "io.github.virtuouz.slop.core.test.TraitAloneGameTest"
     ]
   },
   "mixins": ["slop_core_test.mixins.json"]

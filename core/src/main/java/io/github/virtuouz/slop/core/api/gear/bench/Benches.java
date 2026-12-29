@@ -1,12 +1,21 @@
 package io.github.virtuouz.slop.core.api.gear.bench;
 
+import io.github.virtuouz.slop.core.api.gear.Gear;
+import io.github.virtuouz.slop.core.impl.Guard;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.TreeMap;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The benches at which gear is worked on. Every bench shows every tab that is for the item in it,
@@ -28,6 +37,8 @@ public final class Benches {
                     DataComponents.STORED_ENCHANTMENTS,
                     DataComponents.TRIM);
 
+    private static final Map<ResourceLocation, GemTab> GEMS = new TreeMap<>();
+
     private Benches() {}
 
     /**
@@ -38,6 +49,46 @@ public final class Benches {
      */
     public static void register(ResourceLocation id, BenchTab tab) {
         BenchTabs.register(id, tab);
+        if (tab instanceof GemTab gems) {
+            GEMS.put(id, gems);
+        }
+    }
+
+    /** For loot. Try each free slot once, keeping the piece within its score limit. */
+    public static ItemStack fillGems(
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            RandomSource random,
+            double chance,
+            double ceiling) {
+        if (chance <= 0 || GEMS.isEmpty()) {
+            return stack;
+        }
+        for (GemTab tab : GEMS.values()) {
+            BenchView view =
+                    new BenchView(
+                            registries, stack.copy(), ItemStack.EMPTY, ItemStack.EMPTY, false);
+            var result =
+                    Guard.get(
+                            tab,
+                            () ->
+                                    tab.gems(view)
+                                            .map(gems ->
+                                                    tab.fill(view, gems, random, chance, ceiling)),
+                            Optional.<ItemStack>empty());
+            if (result.isPresent()) {
+                ItemStack filled = result.get();
+                return filled.is(stack.getItem())
+                                && filled.getCount() == stack.getCount()
+                                && !Gear.isSpecial(filled)
+                                && KEPT.stream()
+                                        .allMatch(type ->
+                                                Objects.equals(stack.get(type), filled.get(type)))
+                        ? filled
+                        : stack;
+            }
+        }
+        return stack;
     }
 
     /** A menu for one kind of bench, which its mod registers. */

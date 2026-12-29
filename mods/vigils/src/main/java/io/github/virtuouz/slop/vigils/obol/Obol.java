@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -47,6 +48,7 @@ public final class Obol extends Item {
     private static final TagKey<Item> GOLD = ingots("gold");
     // A bundle in a box in a bundle: nobody looks deeper than that.
     private static final int DEEPEST = 3;
+    private static final boolean PACKS = FabricLoader.getInstance().isModLoaded("slop_packs");
 
     private Obol(Properties properties) {
         super(properties);
@@ -69,10 +71,11 @@ public final class Obol extends Item {
 
     // Having one
 
-    /** Whether they have one with them, also in a bundle, a box or on the cursor. */
+    /** Whether they have one with them, also in a pack, bundle, box or on the cursor. */
     public static boolean carries(Player player) {
         return player.getInventory().contains(Obol::holdsOne)
-                || holdsOne(player.containerMenu.getCarried());
+                || holdsOne(player.containerMenu.getCarried())
+                || PACKS && holdsOne(Packed.worn(player));
     }
 
     private static boolean holdsOne(ItemStack stack) {
@@ -86,6 +89,9 @@ public final class Obol extends Item {
         if (stack.isEmpty() || deep >= DEEPEST) {
             return false;
         }
+        if (PACKS && Packed.holdsOne(stack, deep)) {
+            return true;
+        }
         Stream<ItemStack> boxed =
                 stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY)
                         .nonEmptyStream();
@@ -93,6 +99,19 @@ public final class Obol extends Item {
                 stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)
                         .itemCopyStream();
         return Stream.concat(boxed, bundled).anyMatch(inside -> holdsOne(inside, deep + 1));
+    }
+
+    /** Only loaded alongside Slop Packs. */
+    private static final class Packed {
+        static ItemStack worn(Player player) {
+            return io.github.virtuouz.slop.packs.impl.WornPacks.worn(player);
+        }
+
+        static boolean holdsOne(ItemStack stack, int deep) {
+            var contents = io.github.virtuouz.slop.packs.impl.PackContents.of(stack);
+            return !contents.isEmpty()
+                    && contents.copies().anyMatch(inside -> Obol.holdsOne(inside, deep + 1));
+        }
     }
 
     static boolean isInHand(Player player) {
@@ -106,6 +125,9 @@ public final class Obol extends Item {
         }
         // Saved in the same file as what they carry, so a crash keeps both or neither.
         player.setAttached(GIVEN, true);
+        if (carries(player)) {
+            return;
+        }
         ItemStack coin = new ItemStack(ITEM);
         if (!player.getInventory().add(coin)) {
             var dropped = player.drop(coin, false);

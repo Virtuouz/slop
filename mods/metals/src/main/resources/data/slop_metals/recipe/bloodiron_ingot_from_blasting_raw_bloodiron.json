@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "group": "bloodiron_ingot",
+  "ingredient": {
+    "item": "slop_metals:raw_bloodiron"
+  },
+  "result": {
+    "id": "slop_metals:bloodiron_ingot"
+  },
+  "experience": 1.0,
+  "cookingtime": 100
+}

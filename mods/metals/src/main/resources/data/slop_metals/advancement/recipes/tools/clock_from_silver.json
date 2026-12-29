@@ -1,0 +1,37 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "slop_metals:metal_recipes"
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_metal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:ingots/silver"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "slop_metals:clock_from_silver"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_metal"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "slop_metals:clock_from_silver"
+    ]
+  }
+}

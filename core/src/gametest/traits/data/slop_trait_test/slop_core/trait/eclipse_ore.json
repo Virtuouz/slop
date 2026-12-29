@@ -1,0 +1,6 @@
+{
+  "color": "#F08A24",
+  "weapon": {
+    "rule": { "dealt": { "always": -0.1, "health_lost": 0.6 }, "healing": -0.5 }
+  }
+}

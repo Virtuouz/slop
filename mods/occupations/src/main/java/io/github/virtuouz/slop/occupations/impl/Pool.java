@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.occupations.impl;
 import io.github.virtuouz.slop.core.api.fortune.Fortune;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
+import io.github.virtuouz.slop.core.api.gear.bench.Benches;
 import io.github.virtuouz.slop.core.api.gear.score.GearScore;
 import io.github.virtuouz.slop.core.api.gear.score.GearWorth;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
@@ -15,14 +16,18 @@ import java.util.OptionalDouble;
 import net.minecraft.Util;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -62,6 +67,44 @@ final class Pool {
         return draw(kind, wanted(random), random);
     }
 
+    /** Only the winning draw gets these chances, however many candidates the pool tried. */
+    ItemStack adorn(ItemStack stack, RandomSource random) {
+        if (!(stack.getItem() instanceof ArmorItem) || Gear.isSpecial(stack)) {
+            return stack;
+        }
+        double around =
+                finds.map(Fortune.Finds::around)
+                        .orElse(OptionalDouble.empty())
+                        .orElse(GearScore.IRON);
+        double scale = Math.min(around, rules.ceiling()) / GearScore.IRON;
+        if (!stack.has(DataComponents.TRIM)
+                && random.nextDouble() * 100 < rules.trimPercent() * scale) {
+            var patterns =
+                    registries
+                            .lookupOrThrow(Registries.TRIM_PATTERN)
+                            .listElements()
+                            .filter(pattern ->
+                                    !pattern.is(Gear.SPECIAL_TRIMS)
+                                            && !pattern.value().templateItem().is(Gear.SPECIAL))
+                            .toList();
+            var materials =
+                    registries
+                            .lookupOrThrow(Registries.TRIM_MATERIAL)
+                            .listElements()
+                            .filter(material -> !material.value().ingredient().is(Gear.SPECIAL))
+                            .toList();
+            if (!patterns.isEmpty() && !materials.isEmpty()) {
+                stack.set(
+                        DataComponents.TRIM,
+                        new ArmorTrim(
+                                Util.getRandom(materials, random),
+                                Util.getRandom(patterns, random)));
+            }
+        }
+        return Benches.fillGems(
+                stack, registries, random, rules.gemPercent() * scale / 100, rules.ceiling());
+    }
+
     private double wanted(RandomSource random) {
         double wanted;
         if (finds.isPresent()) {
@@ -70,7 +113,7 @@ final class Pool {
         } else {
             wanted = rules.usual(random);
         }
-        return Math.min(wanted, rules.bestScore());
+        return Math.min(wanted, rules.ceiling());
     }
 
     private ItemStack draw(TagKey<Item> kind, double wanted, RandomSource random) {
@@ -97,7 +140,7 @@ final class Pool {
                         Optional.of(
                                 new ScoreRange(
                                         Math.max(0, wanted - ROOM),
-                                        Math.min(rules.bestScore(), wanted + ROOM))),
+                                        Math.min(rules.ceiling(), wanted + ROOM))),
                         Optional.of(BuiltInRegistries.ITEM.getKey(stack.getItem())),
                         Optional.empty(),
                         Optional.empty(),
@@ -119,7 +162,7 @@ final class Pool {
     private ItemStack rolled(ItemStack plain, double wanted, double top, RandomSource random) {
         ItemStack drawn = plain.copy();
         Gear.draw(drawn, GearSource.MOB, registries, random);
-        boolean fits = worth(drawn) <= Math.max(rules.bestScore(), worth(plain));
+        boolean fits = worth(drawn) <= Math.max(rules.ceiling(), worth(plain));
         if (!Gear.isRolled(drawn) && wanted <= top) {
             return drawn;
         }
@@ -130,7 +173,7 @@ final class Pool {
             if (!Gear.isRolled(next)) {
                 break; // Nobody rolls this item.
             }
-            if (off(next, wanted) < off(best, wanted) && worth(next) <= rules.bestScore()) {
+            if (off(next, wanted) < off(best, wanted) && worth(next) <= rules.ceiling()) {
                 best = next;
             }
         }
