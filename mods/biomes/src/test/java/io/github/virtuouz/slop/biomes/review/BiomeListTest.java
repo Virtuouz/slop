@@ -52,7 +52,15 @@ class BiomeListTest {
     private static Spot spot(
             Map<String, Boolean> insteadOf, Optional<Double> share, Optional<Integer> every) {
         return new Spot(
-                insteadOf, share, every, Size.MEDIUM, Range.ANY, Range.ANY, Range.ANY, Range.ANY);
+                insteadOf,
+                share,
+                Map.of(),
+                every,
+                Size.MEDIUM,
+                Range.ANY,
+                Range.ANY,
+                Range.ANY,
+                Range.ANY);
     }
 
     private static OwnBiome biome(String name, boolean whole, Map<String, Spot> spots) {
