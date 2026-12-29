@@ -1,6 +1,8 @@
 {
   "values": [
     "slop_metals:cobalt_ingot",
-    "slop_metals:bloodiron_ingot"
+    "slop_metals:bloodiron_ingot",
+    "slop_metals:wraithsteel_ingot",
+    "slop_metals:wrathsteel_ingot"
   ]
 }

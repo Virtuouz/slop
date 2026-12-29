@@ -1,5 +1,7 @@
 # Unreleased
 
+- Pass the winning event to each participant’s reward bag. Two events can share a bag and still offer different uniques. Requires Slop Core 0.75.0.
+
 - Show the Blood Moon's sky to everyone in the Overworld, not only within 48 blocks of the
   attacked home. The attack itself stays there. Event files can do the same with
   `sky_everywhere`, and `WorldEvents.runningAt` then answers for the whole dimension.

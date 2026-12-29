@@ -224,6 +224,8 @@ For operators, `/sloparmor wear <shell> <rarity> [lining]` puts a full set on, a
 
 ## Free pieces
 
+Smithing upgrades for cobalt and bloodiron shells need Slop Core 0.73.0.
+
 Wrap, mail and plate each look different in metal, bone and arcane. Turn the setting
 `free_pieces` off to keep such pieces out of loot and to hide the bench's tab Shell.
 
@@ -242,6 +244,8 @@ works.
 | Bone | 5% more knockback resistance, blocks let through and cost 3% less, 2% less melee damage | 20%, 12%, 8% | Bones |
 | Cobalt, with Slop Metals | [As good as diamond](../metals/README.md#cobalt-and-bloodiron). Rolls cost 5% less stamina, 1.25% more damage taken | 20%, 5% | Cobalt ingots |
 | Bloodiron, with Slop Metals | As good as diamond. Up to 2% more damage with each hit in a row, 0.75% more damage taken | 8%, 3% | Bloodiron ingots |
+| Wraithsteel, with Slop Metals | [As good as netherite](../metals/README.md#wraithsteel-and-wrathsteel). Four pieces give a second roll, 2.5% more damage taken | 10% | An upgrade of cobalt. Wraithsteel ingots |
+| Wrathsteel, with Slop Metals | As good as netherite. Up to 3% more damage with each hit in a row, up to 2% more taken | 12%, 8% | An upgrade of bloodiron. Wrathsteel ingots |
 | Arcane | Changes nothing yet. Once armor has spells: often one of them, for 0.25 armor points and 20% durability | 1 point less | Lapis lazuli |
 
 - The numbers of worn pieces are added up. Blocks need Slop Combat.
@@ -369,6 +373,8 @@ in its color show when that begins. Several materials on one pattern help only o
 | Emerald | With another player or a pet of yours within 16 blocks |
 | Cobalt, with Slop Metals | For 10 s after a roll, which needs Slop Combat |
 | Bloodiron, with Slop Metals | At half health or less |
+| Wraithsteel, with Slop Metals | For 10 s after a roll, which needs Slop Combat |
+| Wrathsteel, with Slop Metals | At half health or less |
 
 The tooltip of a trimmed piece names the numbers and says whether the material helps just now, and that of a
 smithing template says what its pattern would do. What rests or is counted, such as Snout's barters,
@@ -547,7 +553,7 @@ and arcane do. Refitting keeps the found percentage in either case.
 `looks` is for single materials, all others get `look`. `materials`, which linings have too, says how often
 loot makes it of which; one that isn't named has 1. A material can also have `armor` (-2 to 0), `durability`,
 `spell_chance`, and `only_with_spells`: then it is like metal and isn't found until armor has spells. `color` tints
-the picture of the cut, for a material without a look of its own. `trait` names
+the picture of the cut, for a material without a look of its own. With `only_upgraded` the workbench makes no shell of it. `trait` names
 [how the metal plays](../../docs/metals.md#traits-a-metal-that-changes-how-one-plays), a quarter of it for each piece. All numbers
 are for one piece. Names are the texts `cut.<pack>.<name>` and `armor_material.<pack>.<name>`. Metal, bone and
 arcane are `slop_core:metal`, `slop_core:bone` and `slop_core:arcane`, as on weapons.

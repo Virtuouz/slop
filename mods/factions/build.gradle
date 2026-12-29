@@ -1,0 +1,19 @@
+plugins { id 'slop.publish' }
+
+// Run the same comparison scenes with only the core and the test mod loaded.
+if (project.hasProperty('withoutFactions')) {
+    tasks.named('runGameTest') {
+        systemProperty 'fabric.debug.disableModIds', 'slop_factions'
+    }
+    tasks.named('processGametestResources') {
+        inputs.property('withoutFactions', true)
+        doLast {
+            def file = new File(destinationDir, 'fabric.mod.json')
+            def json = new groovy.json.JsonSlurper().parse(file)
+            json.entrypoints['fabric-gametest'] = json.entrypoints['fabric-gametest'].findAll {
+                it.endsWith('ComparisonGameTest')
+            }
+            file.text = groovy.json.JsonOutput.toJson(json)
+        }
+    }
+}

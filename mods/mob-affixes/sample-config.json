@@ -1754,12 +1754,7 @@
             145.0,
             210.0
           ],
-          "type": "any",
-          "named": {
-            "id": "slop_weapons:gravemaker",
-            "boss": "gravelord",
-            "chance": 0.25
-          }
+          "type": "any"
         },
         "chance": 0.4
       }
@@ -1789,12 +1784,7 @@
             170.0,
             265.0
           ],
-          "type": "any",
-          "named": {
-            "id": "slop_weapons:gravemaker",
-            "boss": "gravelord",
-            "chance": 0.625
-          }
+          "type": "any"
         },
         "chance": 0.4
       }
@@ -1824,7 +1814,7 @@
     "spacing": 128.0,
     "area_cooldown_minutes": 10.0
   },
-  "config_version": 17,
+  "config_version": 18,
   "enabled": true,
   "specific_keyword_chance": 0.3,
   "excluded_entities": [

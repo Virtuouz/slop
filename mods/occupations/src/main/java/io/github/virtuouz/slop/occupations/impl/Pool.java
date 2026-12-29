@@ -70,7 +70,7 @@ final class Pool {
         } else {
             wanted = rules.usual(random);
         }
-        return Math.min(wanted, rules.bestScore());
+        return Math.min(wanted, rules.ceiling());
     }
 
     private ItemStack draw(TagKey<Item> kind, double wanted, RandomSource random) {
@@ -97,7 +97,7 @@ final class Pool {
                         Optional.of(
                                 new ScoreRange(
                                         Math.max(0, wanted - ROOM),
-                                        Math.min(rules.bestScore(), wanted + ROOM))),
+                                        Math.min(rules.ceiling(), wanted + ROOM))),
                         Optional.of(BuiltInRegistries.ITEM.getKey(stack.getItem())),
                         Optional.empty(),
                         Optional.empty(),
@@ -119,7 +119,7 @@ final class Pool {
     private ItemStack rolled(ItemStack plain, double wanted, double top, RandomSource random) {
         ItemStack drawn = plain.copy();
         Gear.draw(drawn, GearSource.MOB, registries, random);
-        boolean fits = worth(drawn) <= Math.max(rules.bestScore(), worth(plain));
+        boolean fits = worth(drawn) <= Math.max(rules.ceiling(), worth(plain));
         if (!Gear.isRolled(drawn) && wanted <= top) {
             return drawn;
         }
@@ -130,7 +130,7 @@ final class Pool {
             if (!Gear.isRolled(next)) {
                 break; // Nobody rolls this item.
             }
-            if (off(next, wanted) < off(best, wanted) && worth(next) <= rules.bestScore()) {
+            if (off(next, wanted) < off(best, wanted) && worth(next) <= rules.ceiling()) {
                 best = next;
             }
         }

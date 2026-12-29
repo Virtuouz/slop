@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.armor.impl;
 
 import io.github.virtuouz.slop.armor.impl.gem.GemItem;
+import io.github.virtuouz.slop.armor.impl.shell.Fit;
+import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.armor.impl.trim.WornTrims;
 import io.github.virtuouz.slop.core.api.gear.EffectData;
@@ -83,6 +85,19 @@ public final class ArmorGear implements GearMod {
     @Override
     public Map<ResourceLocation, Double> metals(ItemStack stack, HolderLookup.Provider registries) {
         return Shells.trait(registries, stack).map(trait -> Map.of(trait, 1.0)).orElse(Map.of());
+    }
+
+    @Override
+    public Optional<ResourceLocation> material(ItemStack stack) {
+        return stack.getItem() instanceof ShellArmor
+                ? ShellArmor.fit(stack).parts().map(Fit.Parts::material)
+                : Optional.empty();
+    }
+
+    @Override
+    public Optional<ItemStack> withMaterial(
+            ItemStack stack, ResourceLocation material, HolderLookup.Provider registries) {
+        return Shells.withMaterial(registries, stack, material);
     }
 
     @Override

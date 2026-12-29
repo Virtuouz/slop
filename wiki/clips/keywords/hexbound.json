@@ -1,0 +1,16 @@
+{
+  "still": "hexbound.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/evoker/evoker_iron.animation.json#animations/idle",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/evoker/evoker_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/evoker/evoker_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/RaiderKeywords.java#Hexbound"
+  ],
+  "fingerprint": "d49de8d1ade34de3",
+  "video": "hexbound.mp4",
+  "asset": "keywords-hexbound-1c3f4e13.mp4",
+  "sha256": "1c3f4e13b88c6635441b3d70ddbf8297e564e1db5816bae95fdace7c68b8ec2b"
+}

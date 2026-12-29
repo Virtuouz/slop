@@ -18,6 +18,8 @@
     "slop_metals:cobalt_block",
     "slop_metals:deepslate_bloodiron_ore",
     "slop_metals:raw_bloodiron_block",
-    "slop_metals:bloodiron_block"
+    "slop_metals:bloodiron_block",
+    "slop_metals:wraithsteel_block",
+    "slop_metals:wrathsteel_block"
   ]
 }

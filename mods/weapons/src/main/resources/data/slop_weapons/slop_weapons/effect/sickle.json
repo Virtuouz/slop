@@ -1,0 +1,5 @@
+{
+  "trigger": "slop_weapons:hit",
+  "conditions": [{ "type": "slop_weapons:perfect_release" }, { "type": "slop_weapons:target_has_blood" }],
+  "actions": [{ "type": "slop_weapons:damage_over_time", "amount": 2, "seconds": 3 }]
+}

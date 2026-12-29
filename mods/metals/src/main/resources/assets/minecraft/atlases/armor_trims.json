@@ -55,7 +55,9 @@
       "palette_key": "minecraft:trims/color_palettes/trim_palette",
       "permutations": {
         "slop_metals_cobalt": "slop_metals:trims/color_palettes/cobalt",
-        "slop_metals_bloodiron": "slop_metals:trims/color_palettes/bloodiron"
+        "slop_metals_bloodiron": "slop_metals:trims/color_palettes/bloodiron",
+        "slop_metals_wraithsteel": "slop_metals:trims/color_palettes/wraithsteel",
+        "slop_metals_wrathsteel": "slop_metals:trims/color_palettes/wrathsteel"
       }
     }
   ]

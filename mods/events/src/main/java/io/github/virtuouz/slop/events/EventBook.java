@@ -321,7 +321,8 @@ final class EventBook extends SavedData {
         if (success) {
             var participants = run.participants();
             if (run.event.reward() != null)
-                for (var player : participants) LootBags.give(server, player, run.event.reward());
+                for (var player : participants)
+                    LootBags.victory(server, player, run.event.reward(), run.event.id());
             Signals.send(
                     server,
                     new Signal(

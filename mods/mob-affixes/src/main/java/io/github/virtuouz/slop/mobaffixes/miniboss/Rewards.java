@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.mobaffixes.miniboss;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.loot.LootBags;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
+import io.github.virtuouz.slop.core.api.mob.Factions;
+import io.github.virtuouz.slop.core.api.unique.Uniques;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Fight;
 import io.github.virtuouz.slop.mobaffixes.config.Reward;
@@ -40,7 +42,8 @@ final class Rewards {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (!(entity instanceof Mob mob)
                     || !(mob.level() instanceof ServerLevel level)
-                    || AffixedMobs.get(mob).summoned()) {
+                    || AffixedMobs.get(mob).summoned()
+                    || !Factions.allowsLoot(mob)) {
                 return;
             }
             Player killer = mob.getKillCredit() instanceof Player player ? player : null;
@@ -129,6 +132,18 @@ final class Rewards {
         GearSource source =
                 AffixedMobs.get(mob).tier().isMiniboss() ? GearSource.BOSS : GearSource.of(mob);
         List<ItemStack> stacks = List.of();
+        // An explicit old setting owns the slot. Never draw twice.
+        MobAffixes affixes = AffixedMobs.get(mob);
+        if (affixes.tier().isMiniboss() && reward.weapon().named().isEmpty()) {
+            for (var keyword : affixes.keywords()) {
+                var id = SlopMobAffixes.id(affixes.tier().getSerializedName() + "/" + keyword.id());
+                var unique = Uniques.boss(level, id, mob.getRandom());
+                if (unique.isPresent()) {
+                    mob.spawnAtLocation(unique.get());
+                    return;
+                }
+            }
+        }
         Optional<Reward.Named> named =
                 reward.weapon()
                         .named()

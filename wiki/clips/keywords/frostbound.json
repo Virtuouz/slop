@@ -1,0 +1,16 @@
+{
+  "still": "frostbound.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_iron.animation.json#animations/attack",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HitKeywords.java#HitKeywords"
+  ],
+  "fingerprint": "4f5473124ef46694",
+  "video": "frostbound.mp4",
+  "asset": "keywords-frostbound-43205cdc.mp4",
+  "sha256": "43205cdc62159bbcacf77ba6861e7a35c34c5598af7cd1e3cfe3eb73fba3f974"
+}

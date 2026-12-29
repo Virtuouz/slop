@@ -15,6 +15,11 @@ class LongbowPoseTest {
             new DrawnBow.Shape(22f / 64, 10f / 64, 16f / 64, 3f / 64);
     private static final DrawnBow.Shape LONG =
             new DrawnBow.Shape(24f / 64, 7.5f / 64, 22f / 64, 3f / 64, Stance.LONG);
+    // Longbow, Ribcage, Harp, Spine and Gallows, in pixels of their pictures: the string at rest,
+    // its way back, and where its lower end is at full draw.
+    private static final float[][] SHAPES = {
+        {7.5f, 22, 15.5f}, {14, 16, 17}, {17, 13, 17}, {10, 20, 16}, {15, 15, 16}
+    };
     private static final Vector3f TARGET = new Vector3f(0, 0, -20);
 
     private static BowPose at(float ticks, float since, float last) {
@@ -26,9 +31,13 @@ class LongbowPoseTest {
         return t <= 60 ? at(t, 100, 0) : at(0, t - 60, 60);
     }
 
-    private static Vector3f nock(BowPose.Hands hands, float pull) {
+    private static DrawnBow.Shape shape(float[] limbs) {
+        return new DrawnBow.Shape(24f / 64, limbs[0] / 64, limbs[1] / 64, 3f / 64, Stance.LONG);
+    }
+
+    private static Vector3f nock(float[] limbs, BowPose.Hands hands, float pull) {
         // The picture moves by whole pixels.
-        float string = 7.5f + Math.round(22 * pull);
+        float string = limbs[0] + Math.round(limbs[1] * pull);
         return new Vector3f(hands.grip())
                 .fma(string * hands.width() / 64, hands.back())
                 .fma(3 * hands.width() / 64, hands.up());
@@ -36,19 +45,20 @@ class LongbowPoseTest {
 
     @Test
     void theArrowComesIntoTheSightsAndStays() {
-        for (int side : new int[] {-1, 1}) {
-            double before = 180;
-            for (float t = 0; t <= 60; t += .1f) {
-                var move = at(t, 100, 0);
-                var hands = move.own(side, LONG);
-                var tail = nock(hands, move.pull());
-                var way = new Vector3f(hands.back()).negate();
-                double angle = Math.toDegrees(way.angle(new Vector3f(TARGET).sub(tail)));
-                assertTrue(angle <= before + .05, "Swings away at " + t);
-                before = angle;
-                if (t >= LIFTED) assertTrue(angle < 2, "Misses at " + t);
+        for (float[] limbs : SHAPES)
+            for (int side : new int[] {-1, 1}) {
+                double before = 180;
+                for (float t = 0; t <= 60; t += .1f) {
+                    var move = at(t, 100, 0);
+                    var hands = move.own(side, shape(limbs));
+                    var tail = nock(limbs, hands, move.pull());
+                    var way = new Vector3f(hands.back()).negate();
+                    double angle = Math.toDegrees(way.angle(new Vector3f(TARGET).sub(tail)));
+                    assertTrue(angle <= before + .05, "Swings away at " + t);
+                    before = angle;
+                    if (t >= LIFTED) assertTrue(angle < 2, "Misses at " + t);
+                }
             }
-        }
     }
 
     @Test
@@ -154,32 +164,35 @@ class LongbowPoseTest {
 
     @Test
     void theBowStaysClearOfTheLegs() {
-        for (int side : new int[] {-1, 1})
-            for (float t = 5; t <= 60; t++) {
-                var move = at(t, 100, 0);
-                var archer = move.outside(side, false, 0, 0, LONG);
-                var hands = archer.hands();
-                float pixel = hands.width() / 64;
-                float string = 7.5f + 22 * move.pull();
-                float end = 7.5f + 8 * move.pull();
-                // Down the lower limb and the lower half of the string.
-                for (float down = 0; down <= 1; down += .05f) {
-                    float limb = down * down * end;
-                    float cord = string + (end - string) * down;
-                    for (float along : new float[] {limb, cord}) {
-                        var point =
-                                new Vector3f(hands.grip())
-                                        .fma(-29 * down * pixel, hands.up())
-                                        .fma(along * pixel, hands.back());
-                        for (var leg :
-                                new Limb[] {archer.figure().foot(), archer.figure().otherFoot()})
-                            for (float y = 0; y <= 12; y += .5f)
-                                assertTrue(
-                                        leg.point(new Vector3f(0, y, 0)).distance(point) > 3,
-                                        "Through a leg at " + t);
+        for (float[] limbs : SHAPES)
+            for (int side : new int[] {-1, 1})
+                for (float t = 5; t <= 60; t++) {
+                    var move = at(t, 100, 0);
+                    var archer = move.outside(side, false, 0, 0, shape(limbs));
+                    var hands = archer.hands();
+                    float pixel = hands.width() / 64;
+                    float string = limbs[0] + limbs[1] * move.pull();
+                    float end = limbs[0] + (limbs[2] - limbs[0]) * move.pull();
+                    // Down the lower limb and the lower half of the string.
+                    for (float down = 0; down <= 1; down += .05f) {
+                        float limb = down * down * end;
+                        float cord = string + (end - string) * down;
+                        for (float along : new float[] {limb, cord}) {
+                            var point =
+                                    new Vector3f(hands.grip())
+                                            .fma(-29 * down * pixel, hands.up())
+                                            .fma(along * pixel, hands.back());
+                            for (var leg :
+                                    new Limb[] {
+                                        archer.figure().foot(), archer.figure().otherFoot()
+                                    })
+                                for (float y = 0; y <= 12; y += .5f)
+                                    assertTrue(
+                                            leg.point(new Vector3f(0, y, 0)).distance(point) > 3,
+                                            "Through a leg at " + t);
+                        }
                     }
                 }
-            }
     }
 
     @Test

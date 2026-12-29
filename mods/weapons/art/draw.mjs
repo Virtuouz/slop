@@ -13,6 +13,7 @@ import { cells, paint as forge, place } from './kit.mjs';
 import * as arcane from './arcane.mjs';
 import * as great from './great_blade.mjs';
 import { built, gameBow } from './bows.mjs';
+import { looseGrip, loosePair } from './limbs.mjs';
 import * as metal from './metal.mjs';
 import { compose } from './sheets.mjs';
 
@@ -169,6 +170,13 @@ for (const [id, { kind: item, limbs, travel, x }] of Object.entries(built)) {
         write(folder + 'bow_grip.json', `{"grip":[${x},32]}\n`);
     }
     if (plain) write(`../textures/item/${item}.png`, encode(64, 64, colored(forge(gameBow(id, 'metal', 1, 0).flat(), 64, 64))));
+}
+// Limbs that aren't strung yet have pictures of their own, in the folder loose of their weapon.
+for (const [item, name, kind] of [['short_bow', 'short_limbs', 'short'], ['long_bow', 'long_limbs', 'long']]) {
+    const file = `${item}/loose/${name}`;
+    save(file, [[loosePair(kind)]], bowPaint);
+    save(file, [[loosePair(kind, true)]], [['_icon', 16, (s) => forge(s, 16, 64)]]);
+    write(`${file}.json`, JSON.stringify({ grip: looseGrip(64) }) + '\n');
 }
 write(`../textures/item/${kind}.png`, encode(great.FIELD, great.FIELD, colored(forge(plainGreat, great.FIELD, great.FIELD))));
 

@@ -15,7 +15,7 @@ import net.minecraft.util.RandomSource;
  * @param dropPercent how often a piece falls from a mob that a player killed, worn. Looting adds to
  *     it as in vanilla
  * @param barePercent how many places for armor stay empty
- * @param bestScore no piece is better than this, however good the players' own gear is
+ * @param bestScore optional ceiling on equipment scores, zero for no limit
  * @param odds how good a piece is while nobody makes finds follow the players
  */
 public record GearRules(double dropPercent, double barePercent, double bestScore, List<Step> odds) {
@@ -45,7 +45,7 @@ public record GearRules(double dropPercent, double barePercent, double bestScore
             new GearRules(
                     5,
                     35,
-                    150,
+                    0,
                     List.of(new Step(60, 90, 45), new Step(90, 108, 45), new Step(108, 120, 10)));
 
     static final Codec<GearRules> CODEC =
@@ -63,7 +63,7 @@ public record GearRules(double dropPercent, double barePercent, double bestScore
                                             .forGetter(GearRules::barePercent),
                                     Settings.setting(
                                                     "best_score",
-                                                    Codec.doubleRange(1, ScoreRange.MOST),
+                                                    Codec.doubleRange(0, ScoreRange.MOST),
                                                     DEFAULT.bestScore)
                                             .forGetter(GearRules::bestScore),
                                     Settings.setting(
@@ -72,6 +72,10 @@ public record GearRules(double dropPercent, double barePercent, double bestScore
                                                     DEFAULT.odds)
                                             .forGetter(GearRules::odds))
                             .apply(i, GearRules::new));
+
+    double ceiling() {
+        return bestScore == 0 ? ScoreRange.MOST : bestScore;
+    }
 
     /** A score by the fixed odds. */
     double usual(RandomSource random) {
