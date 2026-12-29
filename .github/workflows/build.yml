@@ -106,15 +106,19 @@ jobs:
           TASKS: ${{ matrix.tasks }}
       # How it ended and which in-game tests ran, for the verdict below.
       - if: always()
-        run: python3 tools/ci/affected.py collect
+        run: |
+          python3 tools/ci/affected.py collect
+          # The folder travels inside the artifact: GitHub unpacks a single artifact without one.
+          mv "build/ci/$PART" "build/ci/ci-$ATTEMPT-$PART"
         env:
           PART: ${{ matrix.part }}
           STATUS: ${{ job.status }}
+          ATTEMPT: ${{ github.run_attempt }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ci-${{ github.run_attempt }}-${{ matrix.part }}
-          path: build/ci/${{ matrix.part }}/
+          path: build/ci/
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
@@ -153,7 +157,7 @@ jobs:
         with:
           pattern: ci-*
           path: ci
-          merge-multiple: false
+          merge-multiple: true
       - run: python3 tools/ci/affected.py verdict
         env:
           NEEDS: ${{ toJSON(needs) }}
