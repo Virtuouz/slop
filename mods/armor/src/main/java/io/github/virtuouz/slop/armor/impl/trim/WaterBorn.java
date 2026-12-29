@@ -56,11 +56,9 @@ public record WaterBorn(List<Double> faster, List<Double> air) implements TrimRu
 
     /** How many times as fast somebody swims. */
     public static double speed(LivingEntity entity) {
-        return entity instanceof Player player
-                ? Trims.rule(player, WaterBorn.class)
-                        .map(born -> 1 + born.rule().faster.get(born.step() - 1))
-                        .orElse(1.0)
-                : 1;
+        return Trims.rule(entity, WaterBorn.class)
+                .map(born -> 1 + born.rule().faster.get(born.step() - 1))
+                .orElse(1.0);
     }
 
     /**
@@ -85,11 +83,9 @@ public record WaterBorn(List<Double> faster, List<Double> air) implements TrimRu
      */
     public static int breathe(LivingEntity entity, int left, IntUnaryOperator breathe) {
         double lasts =
-                entity instanceof Player player
-                        ? Trims.rule(player, WaterBorn.class)
-                                .map(born -> born.rule().air.get(born.step() - 1))
-                                .orElse(1.0)
-                        : 1;
+                Trims.rule(entity, WaterBorn.class)
+                        .map(born -> born.rule().air.get(born.step() - 1))
+                        .orElse(1.0);
         if (lasts == 0) {
             return left;
         }

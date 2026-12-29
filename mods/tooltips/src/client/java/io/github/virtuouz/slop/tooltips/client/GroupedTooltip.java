@@ -78,20 +78,38 @@ final class GroupedTooltip {
         shown.add(parts.getFirst());
         int available = height - parts.getFirst().getHeight() - height(foot);
         if (height(rows) > available) {
-            int split = 0;
-            int best = available + 1;
-            for (int i : breaks) {
-                if (i == rows.size()) continue;
-                Columns candidate = new Columns(rows.subList(0, i), rows.subList(i, rows.size()));
-                if (candidate.getWidth(font) > maxWidth) continue;
-                int h = candidate.getHeight();
-                if (h < best) {
-                    best = h;
-                    split = i;
+            // Keep normal spacing whenever it fits. A dense set can need the font's
+            // nine-pixel line spacing even in two columns.
+            for (boolean compact : new boolean[] {false, true}) {
+                Columns best = null;
+                var layout =
+                        compact
+                                ? rows.stream()
+                                        .map(part ->
+                                                part instanceof Row row
+                                                        ? new Row(
+                                                                row.text,
+                                                                row.icon,
+                                                                row.indent,
+                                                                Math.min(2, row.gap))
+                                                        : part)
+                                        .toList()
+                                : rows;
+                for (int i : breaks) {
+                    if (i == rows.size()) continue;
+                    Columns candidate =
+                            new Columns(
+                                    layout.subList(0, i),
+                                    layout.subList(i, layout.size()),
+                                    compact);
+                    if (candidate.getWidth(font) > maxWidth || candidate.getHeight() > available)
+                        continue;
+                    if (best == null || candidate.getHeight() < best.getHeight()) best = candidate;
                 }
-            }
-            if (split > 0) {
-                shown.add(new Columns(rows.subList(0, split), rows.subList(split, rows.size())));
+                if (best != null) {
+                    shown.add(best);
+                    break;
+                }
             }
         }
         if (shown.size() == 1) shown.addAll(rows);
@@ -135,15 +153,27 @@ final class GroupedTooltip {
         }
     }
 
-    private record Columns(List<ClientTooltipComponent> left, List<ClientTooltipComponent> right)
+    private record Columns(
+            List<ClientTooltipComponent> left, List<ClientTooltipComponent> right, boolean compact)
             implements ClientTooltipComponent {
+        private int advance(ClientTooltipComponent part) {
+            return compact && part instanceof Row row
+                    ? Math.max(9, row.text.getHeight() - 1) + row.gap
+                    : part.getHeight();
+        }
+
+        private int columnHeight(List<ClientTooltipComponent> rows) {
+            var last = rows.getLast();
+            return rows.stream().mapToInt(this::advance).sum() + last.getHeight() - advance(last);
+        }
+
         private static int width(Font font, List<ClientTooltipComponent> rows) {
             return rows.stream().mapToInt(row -> row.getWidth(font)).max().orElse(0);
         }
 
         @Override
         public int getHeight() {
-            return Math.max(height(left), height(right));
+            return Math.max(columnHeight(left), columnHeight(right));
         }
 
         @Override
@@ -158,7 +188,7 @@ final class GroupedTooltip {
                 int top = y;
                 for (var row : column) {
                     row.renderText(font, x, top, matrix, buffers);
-                    top += row.getHeight();
+                    top += advance(row);
                 }
                 x += width(font, column) + 12;
             }
@@ -170,7 +200,7 @@ final class GroupedTooltip {
                 int top = y;
                 for (var row : column) {
                     row.renderImage(font, x, top, graphics);
-                    top += row.getHeight();
+                    top += advance(row);
                 }
                 x += width(font, column) + 12;
             }

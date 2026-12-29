@@ -35,6 +35,7 @@ public final class Network {
             int rerollLevels,
             double effectPower,
             boolean craftedRolls,
+            boolean joinedRolls,
             boolean tradeRolls,
             boolean anvilRolls,
             List<String> excluded)
@@ -55,6 +56,7 @@ public final class Network {
                             VarInt.write(buffer, settings.rerollLevels);
                             buffer.writeDouble(settings.effectPower);
                             buffer.writeBoolean(settings.craftedRolls);
+                            buffer.writeBoolean(settings.joinedRolls);
                             buffer.writeBoolean(settings.tradeRolls);
                             buffer.writeBoolean(settings.anvilRolls);
                             STRINGS.encode(buffer, settings.excluded);
@@ -69,6 +71,7 @@ public final class Network {
                                         VarInt.read(buffer),
                                         VarInt.read(buffer),
                                         buffer.readDouble(),
+                                        buffer.readBoolean(),
                                         buffer.readBoolean(),
                                         buffer.readBoolean(),
                                         buffer.readBoolean(),
@@ -95,6 +98,7 @@ public final class Network {
                     config.rerollLevels(),
                     config.otherWeapons().effectPower(),
                     config.otherWeapons().enabled() && config.otherWeapons().craftedChance() > 0,
+                    config.otherWeapons().craftedChance() > 0,
                     config.otherWeapons().enabled() && config.otherWeapons().tradeChance() > 0,
                     config.otherWeapons().enabled(),
                     config.otherWeapons().excluded());

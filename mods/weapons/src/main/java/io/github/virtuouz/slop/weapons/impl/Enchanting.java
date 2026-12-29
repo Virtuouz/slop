@@ -24,6 +24,7 @@ import net.minecraft.world.item.enchantment.ConditionalEffect;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.enchantment.effects.EnchantmentValueEffect;
 
@@ -42,7 +43,7 @@ public final class Enchanting {
             ItemStack stack,
             float damage,
             UnaryOperator<Float> enchantments) {
-        if (!(stack.getItem() instanceof WeaponItem) || !stack.isEnchanted()) {
+        if (!(stack.getItem() instanceof MeleeWeapon) || !stack.isEnchanted()) {
             return enchantments.apply(damage);
         }
         return (float)
@@ -115,6 +116,7 @@ public final class Enchanting {
             ItemStack stack,
             HolderLookup.Provider registries,
             boolean summary) {
+        if (stack.getItem() instanceof BowWeapon) return;
         ItemEnchantments enchantments =
                 stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         double perHit = stack.getItem() instanceof WeaponItem ? perHit(registries, stack) : 1;
@@ -169,6 +171,23 @@ public final class Enchanting {
                             shown(damage + (value - sword) * perHit),
                             enchantment.value().description()));
         }
+    }
+
+    /** Full draw before flight and perfect timing. Shot.share divides Power across the volley. */
+    static double shot(ItemStack stack, HolderLookup.Provider registries, double damage) {
+        if (damage == 0 || stack.getEnchantments().isEmpty()) return damage;
+        var limbs = BowWeapon.limbs(stack, registries);
+        double scale = limbs.arrowSpeed() * limbs.arrows().map(many -> many.count()).orElse(1);
+        double base = damage / scale;
+        RandomSource random = RandomSource.create(0);
+        for (var entry : stack.getEnchantments().entrySet()) {
+            for (var effect : effects(entry.getKey())) {
+                if (effect.requirements().isEmpty() || entry.getKey().is(Enchantments.POWER)) {
+                    base = effect.effect().process(entry.getIntValue(), random, (float) base);
+                }
+            }
+        }
+        return damage + (base - damage / scale) * limbs.arrowSpeed();
     }
 
     private static void stats(List<Component> lines, double damage, double speed) {

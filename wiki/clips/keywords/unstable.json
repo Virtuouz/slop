@@ -1,0 +1,16 @@
+{
+  "still": "unstable.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/creeper/creeper_iron.animation.json#animations/swell",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/creeper/creeper_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/creeper/creeper_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/UndeadKeywords.java#Unstable"
+  ],
+  "fingerprint": "78c0cf741e9cf5b0",
+  "video": "unstable.mp4",
+  "asset": "keywords-unstable-8fe89288.mp4",
+  "sha256": "8fe892880effb78af9e8ea000b503596b03b0c296f9ec58881ead146b87fc7b3"
+}

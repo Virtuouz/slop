@@ -1,0 +1,6 @@
+{
+  "parent": "slop_magic:item/spell_book",
+  "textures": {
+    "layer1": "slop_magic:item/spell_book_gem"
+  }
+}

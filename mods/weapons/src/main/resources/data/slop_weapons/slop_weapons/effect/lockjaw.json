@@ -1,0 +1,7 @@
+{
+  "trigger": { "type": "slop_weapons:every_n_hits", "n": 2, "same_enemy": true },
+  "actions": [
+    { "type": "slop_weapons:slow", "amount": 0.6, "seconds": 2, "quiet": true },
+    { "type": "slop_weapons:bite", "seconds": 2 }
+  ]
+}

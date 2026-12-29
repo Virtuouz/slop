@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.core.api.gear;
 
 import io.github.virtuouz.slop.core.api.gear.score.GearScore;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
@@ -80,6 +81,36 @@ public interface GearMod {
      */
     default OptionalDouble score(ItemStack stack, HolderLookup.Provider registries) {
         return OptionalDouble.empty();
+    }
+
+    /**
+     * Which metals with a trait of their own ({@code data/<pack>/slop_core/trait}) this item is
+     * made of, by the trait's ID, and how much of the item each is: a weapon's blade two thirds,
+     * all of an armor piece 1. Empty if this mod says nothing about it. Asked whenever somebody
+     * takes up a piece or looks at it.
+     */
+    default Map<ResourceLocation, Double> metals(
+            ItemStack stack, HolderLookup.Provider registries) {
+        return Map.of();
+    }
+
+    /**
+     * The material that a recipe of {@link Gear#registerUpgrades} goes by, for gear whose material
+     * is data and not an item of its own. Of a weapon that is its blade's.
+     */
+    default Optional<ResourceLocation> material(ItemStack stack) {
+        return Optional.empty();
+    }
+
+    /**
+     * This item made of another material, for an upgrade. Everything else on it stays, also its
+     * damage. Empty if it can't be, as for a named weapon or a material that doesn't exist.
+     *
+     * @param stack a copy that may be changed
+     */
+    default Optional<ItemStack> withMaterial(
+            ItemStack stack, ResourceLocation material, HolderLookup.Provider registries) {
+        return Optional.empty();
     }
 
     /** The pieces of this kind the player holds or wears, the most important first. */

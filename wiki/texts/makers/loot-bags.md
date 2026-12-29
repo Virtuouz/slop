@@ -27,6 +27,9 @@ An ordinary loot table of the type `minecraft:gift`. A data pack changes a boss'
 
 A bag for a boss of Slop Bosses is called like the boss, such as `slop_bosses:morwenna`. Those of Mob Affixes are `slop_mob_affixes:netherite` and `slop_mob_affixes:nether_star`.
 
+### A unique in a bag
+A [unique recipe](/makers/gear/) can name a boss by its bag ID or an event by its event ID. Each participant gets a separate chance when opening the bag. Even if two events give the same kind of bag, the game remembers which event you won.
+
 ### In Java
 {{example core/src/gametest/java/io/github/virtuouz/slop/core/test/LootBagGameTest.java from LootBags.give(server, profile.getId(), TRIAL)}}
 

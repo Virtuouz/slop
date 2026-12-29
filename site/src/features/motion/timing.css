@@ -1,0 +1,7 @@
+:root {
+  --duration-hover: 150ms;
+  --duration-interface: 240ms;
+  --duration-component: 420ms;
+  --duration-cinematic: 960ms;
+  --duration-ambient: 18s;
+}

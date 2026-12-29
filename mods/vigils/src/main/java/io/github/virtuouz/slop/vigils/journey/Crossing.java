@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.vigils.journey;
 
+import io.github.virtuouz.slop.core.api.combat.BossFights;
 import io.github.virtuouz.slop.vigils.SlopVigils;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -41,6 +42,10 @@ public final class Crossing {
      */
     public static Optional<Component> go(
             ServerPlayer player, ServerLevel level, Vec3 at, Vec3 toward) {
+        // A safe landing can be several blocks closer to a boss than the fire or host.
+        if (BossFights.reaches(level, at)) {
+            return Optional.of(Component.translatable("slop_vigils.why.boss_there"));
+        }
         leaveBehind(player);
         Vec3 look = toward.subtract(at);
         float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));

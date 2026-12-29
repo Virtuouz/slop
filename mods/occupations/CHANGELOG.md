@@ -1,8 +1,16 @@
 # Unreleased
 
+- New armor can roll a trim and gems. Both chances scale with nearby gear. Drops keep both. Needs Slop Core 0.78.0.
+
+- Structures keep at least their old share of trades, up to half of all eligible spawns.
+- A guard can draw a Legendary weapon. The old `gear.best_score` default of 150 becomes 0 (no limit).
+  Other limits stay. Special items stay out and the usual drop chance stays at 5%.
+
+- With Mob Affixes, match trades to tiers up to half each. Tiered evokers take the place of some illagers
+  and give no totems. Patrol leaders keep their banners. New setting `match_tiers` (on) and data files
+  under `slop_rank`. Needs Slop Core 0.74.0.
 - Some pillagers, vindicators and piglins have an occupation. Guards fight hand to hand and help their friends, marksmen
   shoot from 15 blocks and back off when you come close.
-- They are mostly in outposts, mansions, bastions, patrols and raids, and seldom anywhere else.
 - Every occupation is a file, so a data pack can add its own for any mob.
 - They carry anything that loot can be and suits them, from our other mods too. With Slop Fortune it is as good as what players
   nearby would find. Named weapons and what bosses give stay out, unless an occupation's file has a `signature` item. What

@@ -1,0 +1,59 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "slop_armor"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_metals:mail_chestplate",
+  "pattern": [
+    "XSX",
+    "XCX",
+    "CXC"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:ingots/cobalt"
+    },
+    "S": {
+      "tag": "c:ingots/steel"
+    },
+    "C": {
+      "item": "minecraft:chain"
+    }
+  },
+  "result": {
+    "id": "slop_armor:shell_chestplate",
+    "count": 1,
+    "components": {
+      "slop_armor:fit": {
+        "cut": "slop_armor:mail",
+        "material": "slop_metals:cobalt"
+      },
+      "slop_armor:level": 2.0,
+      "minecraft:max_damage": 528,
+      "minecraft:attribute_modifiers": {
+        "modifiers": [
+          {
+            "type": "minecraft:generic.armor",
+            "id": "minecraft:armor.chestplate",
+            "amount": 8.0,
+            "operation": "add_value",
+            "slot": "chest"
+          },
+          {
+            "type": "minecraft:generic.armor_toughness",
+            "id": "minecraft:armor.chestplate",
+            "amount": 2.0,
+            "operation": "add_value",
+            "slot": "chest"
+          }
+        ]
+      }
+    }
+  }
+}
