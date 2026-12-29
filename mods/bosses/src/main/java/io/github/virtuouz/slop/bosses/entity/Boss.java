@@ -1041,6 +1041,7 @@ public class Boss extends Monster implements Animated {
         if (attacks != null) {
             attacks.tick();
         }
+        followAims();
         bend();
         crouch();
         placeParts();
@@ -1297,6 +1298,7 @@ public class Boss extends Monster implements Animated {
         parts.removeIf(Entity::isRemoved);
         float scale = getScale();
         Vec3 front = Vec3.directionFromRotation(0, yBodyRot);
+        Map<String, Vec3> centers = behavior.partCenters(this);
         for (PartSpec spec : kind.parts()) {
             Vec3 at = partAt.getOrDefault(spec.name(), offset(spec));
             Move move = partMoves.get(spec.name());
@@ -1317,6 +1319,11 @@ public class Boss extends Monster implements Animated {
                 at = at.lerp(offset(weak), bent);
                 width = (float) Mth.lerp(bent, width, weak.width());
                 height = (float) Mth.lerp(bent, height, weak.height());
+            }
+            Vec3 center = centers.get(spec.name());
+            if (center != null && move == null) {
+                at = center.subtract(0, height / 2, 0);
+                partAt.put(spec.name(), at);
             }
             Vec3 spot =
                     position()

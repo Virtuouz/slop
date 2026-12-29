@@ -273,7 +273,9 @@ hidden parts show, and over lava they show in it, while the boss itself falls or
 does (none burns up that the game treats as fire proof: Morwenna and Celophane).
 
 Celophane stays in her place. She can't be moved, turns slowly, and has further hitboxes on her
-body, head and hands.
+body, head and hands. Aim at the palms, even when she raises a hand or bows.
+The server reads the bones that carry each palm from her model and clips (`HandRig`).
+`HandBoxesTest` checks both hands in all three looks.
 
 While somebody is in the fight, nothing throws them into the air or takes them through walls, such as an
 armor trim of Slop Armor. Rolls, ender pearls and chorus fruit work as always. It ends with the fight, and

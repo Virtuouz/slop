@@ -1,5 +1,7 @@
 # Unreleased
 
+- Celophane’s hand hitboxes follow her palms. During Doom they used to rise ahead of her hands.
+
 - Two command previews for Morwenna, `bride` and `refusal`. The Bride's gown ends at her
   feet. Her loose hair falls over a gold-stitched gown. The burning sun keeps its tilt and a solid
   black centre as you walk around either form. Needs Slop Core 0.83.0.
