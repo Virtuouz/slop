@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.core.api.loot;
 
 import io.github.virtuouz.slop.core.impl.loot.BagKinds;
 import io.github.virtuouz.slop.core.impl.loot.Bags;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -23,6 +24,12 @@ public final class LootBags {
      */
     public static boolean give(MinecraftServer server, UUID player, ResourceLocation kind) {
         return Bags.give(server, player, kind);
+    }
+
+    /** On victory only. Events that share a bag still have separate unique rewards. */
+    public static boolean victory(
+            MinecraftServer server, UUID player, ResourceLocation kind, ResourceLocation event) {
+        return Bags.give(server, player, kind, Optional.of(event));
     }
 
     /** Whether a data pack has this kind of bag. */

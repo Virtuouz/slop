@@ -27,6 +27,8 @@
     "MerchantResultSlotMixin",
     "MissedSwingMixin",
     "MobMixin",
+    "MobDropAccessor",
+    "VillagerMixin",
     "RepairItemRecipeMixin",
     "ResultSlotAccessor",
     "ResultSlotMixin",

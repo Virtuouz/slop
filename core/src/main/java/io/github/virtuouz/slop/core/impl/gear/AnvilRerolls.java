@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.core.impl.gear;
 
 import io.github.virtuouz.slop.core.api.gear.GearReroll;
+import io.github.virtuouz.slop.core.api.unique.PlainUnique;
 import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -28,7 +29,7 @@ public final class AnvilRerolls {
      */
     public static Optional<Offer> offer(
             Player player, ItemStack gear, ItemStack material, String name) {
-        if (gear.getCount() != 1) {
+        if (gear.getCount() != 1 || PlainUnique.id(gear).isPresent()) {
             return Optional.empty();
         }
         Optional<GearReroll> found =
