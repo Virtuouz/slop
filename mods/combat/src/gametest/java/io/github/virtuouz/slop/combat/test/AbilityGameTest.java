@@ -340,13 +340,14 @@ public final class AbilityGameTest implements FabricGameTest {
         fight.after(
                 109,
                 () -> {
-                    fight.expect(
-                            combos(fight).equals(List.of(true)), "combos " + combos(fight));
+                    fight.expect(combos(fight).equals(List.of(true)), "combos " + combos(fight));
                     fight.end();
                 });
     }
 
-    /** So it is in the time after a node, in which nothing runs and the ability still hands back. */
+    /**
+     * So it is in the time after a node, in which nothing runs and the ability still hands back.
+     */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void aWovenAbilityAfterABlowLeavesTheLightComboWhole(GameTestHelper helper) {
         Fight fight = new Fight(helper, Items.WOODEN_HOE);
@@ -361,11 +362,11 @@ public final class AbilityGameTest implements FabricGameTest {
                 80,
                 () -> {
                     fight.expect(
-                            fight.nodes.subList(0, 4)
+                            fight.nodes
+                                    .subList(0, 4)
                                     .equals(List.of("one 0", "cut 25", "two 36", "three 56")),
                             "nodes " + fight.nodes);
-                    fight.expect(
-                            combos(fight).equals(List.of(true)), "combos " + combos(fight));
+                    fight.expect(combos(fight).equals(List.of(true)), "combos " + combos(fight));
                     fight.end();
                 });
     }
@@ -377,8 +378,7 @@ public final class AbilityGameTest implements FabricGameTest {
         fight.after(
                 109,
                 () -> {
-                    fight.expect(
-                            combos(fight).equals(List.of(false)), "combos " + combos(fight));
+                    fight.expect(combos(fight).equals(List.of(false)), "combos " + combos(fight));
                     fight.end();
                 });
     }
