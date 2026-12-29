@@ -12,6 +12,14 @@
   `quiet`, for a slow without snow.
 - New in 0.69.0: `DrawnBow` gives the combat engine the draw time and string position.
   `Volley` shares one hit and one weapon copy across all arrows from a release.
+- New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
+  Players can switch during a fight. The spell book of Slop Magic is the first. Only outside fights can they change which entries are awake.
+
+- New in 0.68.0, for weapon abilities, all in `api.combat`:
+  - `Abilities` lets a mod say which abilities an item has beyond the one of its kind of weapon, and which that one is
+    for an item without a moveset.
+  - `CombatStates` gives a body a state from a data file, counts it and takes it away. Without Slop Combat nobody has any.
+  - `CombatSignals.ABILITY` fires on the server when a player's ability begins.
 - New in 0.60.0, for whatever may not help a player out of a fight:
   - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
     of the dragon and the wither, and mods tell of their own bosses.

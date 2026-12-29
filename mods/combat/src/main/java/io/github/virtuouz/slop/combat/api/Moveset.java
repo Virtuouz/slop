@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.DamagePerTime;
 import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * How a kind of weapon fights: {@code data/<pack>/slop_combat/moveset/<name>.json}.
@@ -25,6 +26,7 @@ import java.util.Optional;
  *     two-handed
  * @param fullCombo what a light combo earns in which every attack hits, if anything
  * @param moves what it does instead of all these swings, if anything
+ * @param ability the base ability of this kind of weapon, a file in {@code slop_combat/ability}
  */
 public record Moveset(
         boolean twoHanded,
@@ -35,7 +37,8 @@ public record Moveset(
         double comboReset,
         double grip,
         Optional<FullCombo> fullCombo,
-        Optional<Moves> moves) {
+        Optional<Moves> moves,
+        Optional<ResourceLocation> ability) {
     /** How far a light combo's damage per time may be from single swings. */
     public static final double BALANCE_TOLERANCE = 0.02;
 
@@ -78,7 +81,10 @@ public record Moveset(
                                                             .forGetter(Moveset::fullCombo),
                                                     named("moves", Moves.CODEC)
                                                             .optionalFieldOf("moves")
-                                                            .forGetter(Moveset::moves))
+                                                            .forGetter(Moveset::moves),
+                                                    named("ability", ResourceLocation.CODEC)
+                                                            .optionalFieldOf("ability")
+                                                            .forGetter(Moveset::ability))
                                             .apply(i, Moveset::new)))
                     .codec();
 
@@ -128,12 +134,44 @@ public record Moveset(
                 Optional.empty());
     }
 
+    public Moveset(
+            boolean twoHanded,
+            double moveSpeed,
+            List<Attack> light,
+            Optional<Attack> heavy,
+            Optional<Guard> block,
+            double comboReset,
+            double grip,
+            Optional<FullCombo> fullCombo,
+            Optional<Moves> moves) {
+        this(
+                twoHanded,
+                moveSpeed,
+                light,
+                heavy,
+                block,
+                comboReset,
+                grip,
+                fullCombo,
+                moves,
+                Optional.empty());
+    }
+
     /** The same weapon, held in one hand or in both. */
     public Moveset withTwoHanded(boolean both) {
         return both == twoHanded
                 ? this
                 : new Moveset(
-                        both, moveSpeed, light, heavy, block, comboReset, grip, fullCombo, moves);
+                        both,
+                        moveSpeed,
+                        light,
+                        heavy,
+                        block,
+                        comboReset,
+                        grip,
+                        fullCombo,
+                        moves,
+                        ability);
     }
 
     /**
