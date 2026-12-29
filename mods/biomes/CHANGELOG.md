@@ -1,5 +1,7 @@
 # Unreleased
 
+- Look for the Wingwood in new Overworld terrain. Cherry trunks carry four wings with glowing
+  eyes above a dry, terraced basin. Fallen wings form ramps on the slopes.
 - A rare land can have a `shape` in the normal Overworld: a basin, crater, plateau or short canyon,
   with terraces if you like. It stays dry below sea level. Grey Moor of the example pack lies in a
   basin of 28 blocks.

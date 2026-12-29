@@ -6,7 +6,7 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. Two ordinary lands appear in new Overworld terrain by default. The two
+dimensions. Two ordinary lands and one rare forest appear in new Overworld terrain by default. The two
 [examples](#trying-it-out) still need their data pack switched on.
 
 ## In the Overworld
