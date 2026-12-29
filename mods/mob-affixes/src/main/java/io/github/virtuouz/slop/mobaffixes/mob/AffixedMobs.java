@@ -65,7 +65,15 @@ public final class AffixedMobs {
                                 1,
                                 tier -> factors.applyAsDouble(tier.getSerializedName()))
                         .getSerializedName());
-        Mobs.provideTiers(mob -> mob.hasAttached(PENDING) || get(mob).tier() != Tier.NONE);
+        Mobs.provideTiers(
+                mob -> mob.hasAttached(PENDING) || get(mob).tier() != Tier.NONE,
+                mob -> {
+                    MobAffixes affixes = get(mob);
+                    return !mob.hasAttached(PENDING)
+                            && affixes.tier() != Tier.NONE
+                            && !affixes.tier().isMiniboss()
+                            && affixes.givenName().isEmpty();
+                });
         ServerLivingEntityEvents.MOB_CONVERSION.register(
                 (previous, converted, keepEquipment) -> convert(previous, converted));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {

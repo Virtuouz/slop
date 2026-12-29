@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.mobaffixes.miniboss;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.loot.LootBags;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
+import io.github.virtuouz.slop.core.api.mob.Factions;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.behavior.Fight;
 import io.github.virtuouz.slop.mobaffixes.config.Reward;
@@ -40,7 +41,8 @@ final class Rewards {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (!(entity instanceof Mob mob)
                     || !(mob.level() instanceof ServerLevel level)
-                    || AffixedMobs.get(mob).summoned()) {
+                    || AffixedMobs.get(mob).summoned()
+                    || !Factions.allowsLoot(mob)) {
                 return;
             }
             Player killer = mob.getKillCredit() instanceof Player player ? player : null;
