@@ -6,6 +6,11 @@ Weapons and armor share one set of rules: rarities, effects, gems, new rolls and
 
 {{diagram gear}}
 
+### A unique item
+With Slop Weapons, put a durable item’s recipe in `data/<pack>/slop_weapons/unique/<name>.json`. A weapon with parts uses `slop_weapons/named`. Under `sources`, give each entry a `kind`, an `id` and a `chance` between zero and one. Leave out the chance for the usual three in a hundred.
+
+For a titled miniboss use `boss` and `slop_mob_affixes:<tier>/<keyword>`. The chance is a share of the weapons that boss drops. A unique can also name a [boss bag or an event](/makers/loot-bags/), an occupation that fights with it, a chest table or a villager profession. Only listed sources count. The name stays the same from one copy to the next, while strength varies a little.
+
 ### An effect
 A file `data/<pack>/slop_armor/effect/<name>.json`, or `slop_weapons` for weapons. This one is the Cold Trail: while you sprint, you leave a trail that slows whoever steps on it.
 
@@ -27,7 +32,7 @@ An effect without a trigger can change an attribute instead, such as your health
 {{example core/src/gametest/resources/data/slop_core_test/slop_core_test/effect/vigor.json}}
 
 ### A gem
-A gem names what it does and where it fits. What it does is written in Java. It can listen to every attack of its owner, to hits on them and on friends nearby, and to the skill key, also only while they sneak.
+A gem names what it does and where it fits. In a gem file, `slots` can include `weapon` for melee (the default), `ranged` for bows and `magic` for casting items, alongside the worn slots above. What it does is written in Java. It can listen to every attack of its owner, to hits on them and on friends nearby, and to the skill key, also only while they sneak.
 
 {{example core/src/gametest/resources/data/slop_core_test/slop_core_test/gem/first.json}}
 

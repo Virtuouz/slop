@@ -25,6 +25,8 @@ final class SpellActions {
 
     static void register() {
         Conditions.register(id("after_pause"), AfterPause.CODEC);
+        Conditions.register(id("full_draw"), MapCodec.unit(new FullDraw()));
+        Conditions.register(id("perfect_release"), MapCodec.unit(new PerfectRelease()));
         Actions.register(id("echo"), Echo.CODEC);
         Actions.register(id("flash"), MapCodec.unit(new Flash()));
         Actions.register(id("bite"), Bite.CODEC);
@@ -70,6 +72,45 @@ final class SpellActions {
         @Override
         public Component describe() {
             return Component.translatable(type().toLanguageKey("condition"), shown(seconds));
+        }
+    }
+
+    /** The hit came from a bow that was fully drawn. */
+    record FullDraw() implements Condition {
+        @Override
+        public ResourceLocation type() {
+            return id("full_draw");
+        }
+
+        @Override
+        public boolean test(EffectContext context) {
+            return Shot.isFull();
+        }
+
+        @Override
+        public Component describe() {
+            return Component.translatable(type().toLanguageKey("condition"));
+        }
+    }
+
+    /**
+     * The hit came from a bow let go at the right moment. Unlike a heavy hit, it needs no Slop
+     * Combat.
+     */
+    record PerfectRelease() implements Condition {
+        @Override
+        public ResourceLocation type() {
+            return id("perfect_release");
+        }
+
+        @Override
+        public boolean test(EffectContext context) {
+            return Shot.isPerfect();
+        }
+
+        @Override
+        public Component describe() {
+            return Component.translatable(type().toLanguageKey("condition"));
         }
     }
 

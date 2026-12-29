@@ -1,0 +1,16 @@
+{
+  "still": "leech.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/spider/spider_iron.animation.json#animations/attack",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/spider/spider_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/spider/spider_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HitKeywords.java#Leech"
+  ],
+  "fingerprint": "49da5f60200f0cc6",
+  "video": "leech.mp4",
+  "asset": "keywords-leech-e94001c5.mp4",
+  "sha256": "e94001c5895e309c642934bbc72caf9280e40dabdbbba8e150dd9892746dddf8"
+}

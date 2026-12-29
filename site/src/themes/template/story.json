@@ -1,0 +1,5 @@
+{
+  "id": "story",
+  "ornamentation": { "border": "engraved", "divider": "blade" },
+  "hero": { "alignment": "left" }
+}

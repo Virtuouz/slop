@@ -48,8 +48,7 @@ public final class LooseBladeGameTest implements FabricGameTest {
             Map.of(
                     "copper", Items.COPPER_INGOT,
                     "iron", Items.IRON_INGOT,
-                    "diamond", Items.DIAMOND,
-                    "netherite", Items.NETHERITE_INGOT);
+                    "diamond", Items.DIAMOND);
     private static final int MANY = 2000;
 
     @GameTest(template = EMPTY_STRUCTURE)

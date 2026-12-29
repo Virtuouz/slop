@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
+import io.github.virtuouz.slop.core.api.unique.Uniques;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
@@ -35,7 +36,7 @@ public final class NamedWeapons {
             return Optional.empty();
         }
         Named named = found.get();
-        Optional<String> problem = problem(registries, id, named);
+        Optional<String> problem = problem(registries, id, named, false);
         if (problem.isPresent()) {
             warn(problem.get());
             return Optional.empty();
@@ -63,6 +64,7 @@ public final class NamedWeapons {
                                 WeaponData.VERSION)));
         named.size().ifPresent(size -> stack.set(WeaponComponent.SIZE, size));
         Weapons.refresh(stack, registries);
+        Uniques.look(stack, named.unique(), 0);
         return Optional.of(stack);
     }
 
@@ -74,13 +76,16 @@ public final class NamedWeapons {
                 .flatMap(holder ->
                         holder.value().value().stream()
                                 .flatMap(named ->
-                                        problem(registries, holder.key().location(), named)
+                                        problem(registries, holder.key().location(), named, true)
                                                 .stream()))
                 .collect(Collectors.toList());
     }
 
     private static Optional<String> problem(
-            HolderLookup.Provider registries, ResourceLocation id, Named named) {
+            HolderLookup.Provider registries,
+            ResourceLocation id,
+            Named named,
+            boolean checkEffects) {
         String file =
                 "data/" + id.getNamespace() + "/slop_weapons/named/" + id.getPath() + ".json: ";
         Optional<Kinds.Kind> type =
@@ -123,7 +128,9 @@ public final class NamedWeapons {
             shares += part.get().part().share();
         }
         for (RolledEffect effect : named.effects()) {
-            if (WeaponRegistries.get(registries, WeaponRegistries.EFFECTS, effect.id()).isEmpty()) {
+            if (checkEffects
+                    && WeaponRegistries.get(registries, WeaponRegistries.EFFECTS, effect.id())
+                            .isEmpty()) {
                 return Optional.of(file + "effects: there is no " + effect.id());
             }
             shares += effect.share();

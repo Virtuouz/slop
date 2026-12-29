@@ -11,6 +11,7 @@
       "io.github.virtuouz.slop.core.test.BenchGameTest"
     ],
     "fabric-gametest": [
+      "io.github.virtuouz.slop.core.test.UniqueGameTest",
       "io.github.virtuouz.slop.core.test.SlopCommandGameTest",
       "io.github.virtuouz.slop.core.test.FactGameTest",
       "io.github.virtuouz.slop.core.test.GateGameTest",

@@ -60,7 +60,10 @@ record HandleTab() implements BenchTab {
 
     @Override
     public boolean isFor(BenchView view) {
-        return Rework.kind(view.registries(), view.item()).isPresent();
+        // Loose limbs are strung, not given a handle: see StringTab.
+        return Rework.kind(view.registries(), view.item())
+                .filter(kind -> !kind.type().ranged())
+                .isPresent();
     }
 
     @Override

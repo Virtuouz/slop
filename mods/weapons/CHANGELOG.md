@@ -3,16 +3,24 @@
 - Shape a Coulter for twice the ingredients of a Straight Blade. Join it to either long handle
   at the weapon workbench. The preview now fits the full name of the ultra greatsword.
   Find a Ploughshare for slower, harder blows or a Tine for quicker, lighter ones.
+- Bows take Blood Debt and Left-Behind Shade. Giant’s Grip is for melee weapons. Gems on rolled limbs stay through stringing and upgrades. Requires Slop Core 0.77.0.
+
+- Let named files choose sources, abilities, looks and frames. Gravemaker keeps its old chances and saved form. Requires Slop Core 0.75.0.
+- Shape short or long metal limbs for the price of a Straight Blade. Without Slop Metals, craft the pair at a table. String it at the weapon workbench with three string and one leather. Bone and arcane bows are still crafted whole.
+- **Netherite blades and bows come only from an upgrade** of a diamond one at the smithing table. The blade, base, rarity, effects, gems, enchantments,
+  name and wear stay. The recipes for the anvil and the crafting table are gone. Needs Slop Core 0.73.0.
 - Short bows of a metal with a trait follow it like other weapons.
 - A material file can name a `trait` that changes how one plays, as cobalt and bloodiron of Slop Metals do. Needs Slop Core 0.72.0.
-- A material file can name a `trait` that changes how one plays. None does yet. Needs Slop Core 0.71.0.
-- Craft a longbow in any weapon material. It draws slowly, shoots flat, and its arrows do more damage
+- Craft a longbow or upgrade one at the smithing table. It draws slowly, shoots flat, and its arrows do more damage
   the further they fly. Let go early it is weak.
 - Find the Lockjaw, a short bow whose jaw closes on whatever it hits twice in a row and slows it.
 - Packs can add shapes of bows with files alone: `bow` and `effect` in a part. Needs Slop Core 0.70.0.
+- Find seven more bows. The Black Horn draws faster after a roll. The Sickle cuts a wound on a perfect
+  release. The Wishbone's arrow splits before it hits. The Ribcage looses three at once and the Harp
+  four after another, the Spine goes through three enemies, and the Gallows throws even large ones back.
 
-- You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond or
-  netherite at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
+- You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond,
+  cobalt or bloodiron at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
   workbench. The handle is free if it is of the same metal.
 - Such a weapon has exactly the numbers of its materials. As you take it, it may roll a rarity once, with the chance and up to the
   rarity of everything crafted (`crafted_chance`, `crafted_max_rarity`).
@@ -23,7 +31,7 @@
   with the other hand. The bow stays in its slot.
 
 - Give the nocked arrow a thicker point so it shows past the grip.
-- Craft a short bow in any weapon material. Found ones can have effects, gems and
+- Make a plain short bow. Found ones can have effects, gems and
   lesser spells. Time the release for extra damage. Keeping the string drawn too
   long spoils your aim. The limbs keep their shape, material and rolls.
 

@@ -46,9 +46,11 @@ public final class WeaponItems {
         PackItems.register();
         Workbench.register();
         TwoHanded.register();
-        Gear.register(
-                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapons"),
-                new WeaponGear());
+        WeaponGear gear = new WeaponGear();
+        Gear.register(ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "weapons"), gear);
+        Gear.registerUpgrades(
+                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "material_upgrade"),
+                gear);
         Gems.register();
         SpellActions.register();
         Network.register();

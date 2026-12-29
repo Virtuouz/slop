@@ -59,7 +59,7 @@ workshops(assets);
 picture('item/smithing_hammer', hammer());
 picture('particle/spark', spark());
 // Trims, from light to dark as the game's.
-for (const id of ['cobalt', 'bloodiron']) file(`textures/trims/color_palettes/${id}.png`, trim(id));
+for (const id of ['cobalt', 'bloodiron', 'wraithsteel', 'wrathsteel']) file(`textures/trims/color_palettes/${id}.png`, trim(id));
 file('textures/gui/container/nether_fired_furnace.png', screen());
 for (const [name, png] of [['lit_progress', fire()], ['burn_progress', flow()]]) { const to = `gui/sprites/container/nether_fired_furnace/${name}`; file(`textures/${to}.png`, png); moves(to, 2); }
 

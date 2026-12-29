@@ -3,7 +3,6 @@ package io.github.virtuouz.slop.weapons.impl;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearEffect;
 import io.github.virtuouz.slop.core.api.gear.GearRolls;
-import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
 import io.github.virtuouz.slop.core.api.gear.bench.GemRules;
@@ -404,7 +403,7 @@ public final class Rework {
                                                 registries,
                                                 weapon,
                                                 WeaponConfig.file().get().gemsPerWeapon()),
-                                        GearSlot.WEAPON,
+                                        Gems.kind(registries, weapon),
                                         gem,
                                         slot));
         if (refusal.isEmpty()) {

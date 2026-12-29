@@ -1,7 +1,14 @@
 package io.github.virtuouz.slop.occupations.impl;
 
+import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
+import io.github.virtuouz.slop.armor.impl.ArmorRoll;
+import io.github.virtuouz.slop.armor.impl.WornGems;
+import io.github.virtuouz.slop.armor.impl.trim.SmeltedDrops;
+import io.github.virtuouz.slop.armor.impl.trim.WaterBorn;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
+import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.score.GearWorth;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
@@ -33,14 +40,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.armortrim.TrimMaterials;
+import net.minecraft.world.item.armortrim.TrimPatterns;
 
 /** What mobs with an occupation carry with all gear mods and Slop Fortune there. */
 public final class GearTogetherGameTest implements FabricGameTest {
@@ -121,13 +133,31 @@ public final class GearTogetherGameTest implements FabricGameTest {
                         sum / DRAWS,
                         best);
         SlopOccupations.LOGGER.info("{} {}", said, items);
-        helper.assertTrue(best <= GearRules.DEFAULT.bestScore() + 1e-6, said);
+        if (score == 165 && kinds.size() > 1) helper.assertTrue(best > 150, said);
         // There is but one crossbow, so nobody can have a worse one.
         if (kinds.size() > 1 && score >= 100 && score <= 133) {
             near(helper, said + " worse", sides[0], 48, 5);
             near(helper, said + " same", sides[1], 39, 5);
             near(helper, said + " better", sides[2], 13, 4);
         }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void explicitLimitStillWorks(GameTestHelper helper) {
+        var rules = GearRules.DEFAULT;
+        var capped = new GearRules(rules.dropPercent(), rules.barePercent(), 150, rules.odds());
+        Pool pool = new Pool(helper.getLevel(), capped, Optional.of(FindsAt.score(helper, 165)));
+        var random = RandomSource.create(546);
+        for (var occupation : ours().values()) {
+            for (var name : kinds(occupation)) {
+                for (int i = 0; i < 512; i++) {
+                    var piece = pool.draw(kind(name), random);
+                    helper.assertTrue(
+                            pool.worth(piece) <= 150 + 1e-6, "Exceeded configured limit " + piece);
+                }
+            }
+        }
+        helper.succeed();
     }
 
     /** Every item there is, so that a new one of a boss can't slip in. */
@@ -166,6 +196,10 @@ public final class GearTogetherGameTest implements FabricGameTest {
                         "slop_metals:cobalt_sword",
                         "slop_metals:copper_axe",
                         "slop_metals:steel_axe",
+                        "slop_metals:wraithsteel_axe",
+                        "slop_metals:wraithsteel_sword",
+                        "slop_metals:wrathsteel_axe",
+                        "slop_metals:wrathsteel_sword",
                         "slop_weapons:dagger",
                         "slop_weapons:hammer",
                         "slop_weapons:sword"),
@@ -425,6 +459,241 @@ public final class GearTogetherGameTest implements FabricGameTest {
                 Gear.identity(mob.getMainHandItem()).named(),
                 Optional.of(ResourceLocation.parse("slop_weapons:gravemaker")),
                 "the weapon in its hand");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void guardsWearTheirFinds(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var guard = OccupationFiles.get(SlopOccupations.id("guard")).orElseThrow();
+        var rules = GearRules.DEFAULT;
+        for (int score : new int[] {60, 100, 200, 300}) {
+            // Low scores rarely draw armor with sockets.
+            int guards = score <= 100 ? 20_000 : 5_000;
+            Pool pool = pool(helper, score);
+            RandomSource seeds = RandomSource.create(695);
+            int armor = 0,
+                    trimmed = 0,
+                    slots = 0,
+                    gems = 0,
+                    gemmed = 0,
+                    full = 0,
+                    both = 0,
+                    lucky = 0,
+                    metals = 0;
+            for (int i = 0; i < guards; i++) {
+                Mob mob = EntityType.PIGLIN.create(level);
+                mob.getRandom().setSeed(seeds.nextLong());
+                Kits.equip(level, mob, guard, rules, pool);
+                int before = full;
+                int seen = 0;
+                for (ItemStack stack : mob.getArmorSlots()) {
+                    if (stack.isEmpty()) continue;
+                    armor++;
+                    helper.assertFalse(Gear.isSpecial(stack), "Special armor or trim");
+                    var trim = stack.get(DataComponents.TRIM);
+                    if (trim != null) {
+                        trimmed++;
+                        if (trim.material()
+                                .unwrapKey()
+                                .orElseThrow()
+                                .location()
+                                .getNamespace()
+                                .equals("slop_metals")) metals++;
+                    }
+                    var roll = ArmorRoll.read(stack);
+                    if (roll.isEmpty()) continue;
+                    int places =
+                            roll.get()
+                                    .rarity()
+                                    .flatMap(id ->
+                                            Loaded.get(
+                                                    level.registryAccess(),
+                                                    ArmorRegistries.RARITIES,
+                                                    id))
+                                    .map(Rarity::gems)
+                                    .orElse(0);
+                    slots += places;
+                    var set = roll.get().gems();
+                    helper.assertTrue(
+                            set.size() <= places && new HashSet<>(set).size() == set.size(),
+                            "Invalid sockets " + set);
+                    if (set.isEmpty()) continue;
+                    gems += set.size();
+                    seen += set.size();
+                    gemmed++;
+                    if (trim != null) {
+                        both++;
+                        if (set.size() == places) full++;
+                    }
+                }
+                if (full > before) lucky++;
+                var looks = WornGems.of(mob);
+                helper.assertValueEqual(looks.size(), seen, "visible gems");
+                helper.assertTrue(looks.stream().allMatch(g -> g.look() > 0), "Unknown gem");
+            }
+            SlopOccupations.LOGGER.info(
+                    "Guard sample score={} guards={} armor={} trimmed={} slots={} gems={} gemmed={} both={} full={} lucky={} metals={}",
+                    score,
+                    guards,
+                    armor,
+                    trimmed,
+                    slots,
+                    gems,
+                    gemmed,
+                    both,
+                    full,
+                    lucky,
+                    metals);
+            near(
+                    helper,
+                    "trim rate",
+                    100.0 * trimmed / armor,
+                    rules.trimPercent() * score / 100,
+                    2);
+            near(helper, "socket rate", 100.0 * gems / slots, rules.gemPercent() * score / 100, 6);
+            helper.assertTrue(
+                    metals > 0 && metals < trimmed,
+                    "Expected both Slop and vanilla trim materials");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void eachFreeSocketRollsSeparately(GameTestHelper helper) {
+        var random = RandomSource.create(695);
+        var chest = new ItemStack(Items.IRON_CHESTPLATE);
+        var legendary = Optional.of(ResourceLocation.parse("slop_armor:legendary"));
+        new ArmorRoll(Optional.empty(), legendary, List.of(), List.of()).write(chest);
+        for (int score : new int[] {60, 100, 200, 300}) {
+            Pool pool = pool(helper, score);
+            int[] counts = new int[3];
+            for (int i = 0; i < 4000; i++) {
+                ItemStack result = pool.adorn(chest.copy(), random);
+                counts[ArmorRoll.read(result).orElseThrow().gems().size()]++;
+            }
+            double chance = GearRules.DEFAULT.gemPercent() * score / 10000;
+            near(helper, "both slots filled", counts[2] / 4000.0, chance * chance, 0.03);
+            near(helper, "one slot filled", counts[1] / 4000.0, 2 * chance * (1 - chance), 0.03);
+        }
+        var gem = ResourceLocation.parse("slop_armor:old_grudge");
+        new ArmorRoll(Optional.empty(), legendary, List.of(), List.of(gem)).write(chest);
+        var always = new GearRules(5, 35, 0, GearRules.DEFAULT.odds(), 100, 100);
+        var pool = new Pool(helper.getLevel(), always, Optional.empty());
+        var capped = new GearRules(5, 35, pool.worth(chest), GearRules.DEFAULT.odds(), 0, 100);
+        var limited = new Pool(helper.getLevel(), capped, Optional.of(FindsAt.score(helper, 300)));
+        helper.assertTrue(
+                ItemStack.isSameItemSameComponents(chest, limited.adorn(chest.copy(), random)),
+                "Gems exceeded the limit or a disabled trim rolled");
+        var filled = pool.adorn(chest, random);
+        var set = ArmorRoll.read(filled).orElseThrow().gems();
+        helper.assertTrue(
+                set.size() == 2 && set.getFirst().equals(gem) && !set.getLast().equals(gem),
+                "Existing gem changed or repeated");
+        var trim = filled.get(DataComponents.TRIM);
+        helper.assertTrue(
+                trim != null
+                        && ItemStack.isSameItemSameComponents(
+                                filled, pool.adorn(filled.copy(), random)),
+                "Replaced an existing trim or gem");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aGuardsTrimsActOnTheWearer(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Mob mob = EntityType.PILLAGER.create(level);
+        mob.getRandom().setSeed(695);
+        helper.assertTrue(Occupied.give(mob, SlopOccupations.id("guard")), "No occupation");
+        for (var slot : EquipmentSlot.values()) {
+            if (slot.isArmor()) mob.setItemSlot(slot, ItemStack.EMPTY);
+        }
+        ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
+        mob.setItemSlot(EquipmentSlot.CHEST, chest);
+        var iron =
+                level.registryAccess()
+                        .registryOrThrow(Registries.TRIM_MATERIAL)
+                        .getHolderOrThrow(TrimMaterials.IRON);
+        var patterns = level.registryAccess().registryOrThrow(Registries.TRIM_PATTERN);
+        chest.set(
+                DataComponents.TRIM,
+                new ArmorTrim(iron, patterns.getHolderOrThrow(TrimPatterns.WARD)));
+        mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200));
+        helper.assertValueEqual(
+                mob.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getDuration(), 110, "Ward with iron");
+        mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200));
+        helper.assertValueEqual(
+                mob.getEffect(MobEffects.MOVEMENT_SPEED).getDuration(), 200, "beneficial effect");
+        chest.set(
+                DataComponents.TRIM,
+                new ArmorTrim(iron, patterns.getHolderOrThrow(TrimPatterns.TIDE)));
+        near(helper, "swimming", WaterBorn.speed(mob), 1.65, 0.001);
+        int air = 100;
+        for (int tick = 0; tick < 30; tick++) {
+            mob.tickCount = tick;
+            air = WaterBorn.breathe(mob, air, left -> left - 1);
+        }
+        helper.assertValueEqual(air, 90, "Tide breath");
+        List<ItemStack> drops = new ArrayList<>();
+        chest.set(
+                DataComponents.TRIM,
+                new ArmorTrim(iron, patterns.getHolderOrThrow(TrimPatterns.RIB)));
+        SmeltedDrops.killed(drops::add, level, mob).accept(new ItemStack(Items.BEEF));
+        helper.assertTrue(drops.getFirst().is(Items.COOKED_BEEF), "Rib left raw meat");
+        chest.set(
+                DataComponents.TRIM,
+                new ArmorTrim(iron, patterns.getHolderOrThrow(TrimPatterns.SHAPER)));
+        near(helper, "no Tide", WaterBorn.speed(mob), 1, 0);
+        mob.removeAllEffects();
+        mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200));
+        helper.assertValueEqual(
+                mob.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getDuration(), 200, "no Ward");
+        chest.set(
+                DataComponents.TRIM,
+                new ArmorTrim(iron, patterns.getHolderOrThrow(TrimPatterns.TIDE)));
+        Occupied.take(mob);
+        near(helper, "Tide after losing the occupation", WaterBorn.speed(mob), 1, 0);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    @SuppressWarnings("removal")
+    public void aGuardDropsTheGemsAndTrimItWore(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var rules = new GearRules(100, 0, 0, GearRules.DEFAULT.odds(), 100, 100);
+        var pool = new Pool(level, rules, Optional.of(FindsAt.score(helper, 300)));
+        // Give it the job before the world has a chance to roll a tier.
+        Mob mob = EntityType.VINDICATOR.create(level);
+        mob.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2, 2, 2)));
+        mob.getRandom().setSeed(695);
+        helper.assertTrue(Occupied.give(mob, SlopOccupations.id("guard")), "No guard");
+        var guard = OccupationFiles.get(SlopOccupations.id("guard")).orElseThrow();
+        for (int i = 0; i < 100; i++) {
+            mob.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            Kits.equip(level, mob, guard, rules, pool);
+            if (WornGems.of(mob).stream()
+                    .anyMatch(g -> g.slot() == EquipmentSlot.CHEST && g.place() == 1)) break;
+        }
+        ItemStack worn = mob.getItemBySlot(EquipmentSlot.CHEST).copy();
+        helper.assertTrue(worn.has(DataComponents.TRIM), "No trim");
+        helper.assertValueEqual(ArmorRoll.read(worn).orElseThrow().gems().size(), 2, "gems");
+        helper.assertTrue(level.addFreshEntity(mob), "Could not spawn guard");
+        var player = helper.makeMockServerPlayerInLevel();
+        try {
+            mob.hurt(level.damageSources().playerAttack(player), 10000);
+            var items = level.getEntitiesOfClass(ItemEntity.class, mob.getBoundingBox().inflate(3));
+            helper.assertTrue(
+                    items.stream()
+                            .anyMatch(item -> {
+                                var dropped = item.getItem().copy();
+                                dropped.setDamageValue(worn.getDamageValue());
+                                return ItemStack.isSameItemSameComponents(worn, dropped);
+                            }),
+                    "Lost the rolled chestplate, its gems or its trim");
+            items.forEach(ItemEntity::discard);
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
         helper.succeed();
     }
 }

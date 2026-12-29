@@ -3,7 +3,7 @@ state: work
 
 Any armor can roll, the game's own and that of other mods. It keeps its look, its enchantments and its trim, and gains a rarity and effects. [Named sets](/gear/sets/) are armor of our own, with a bonus for wearing several pieces of one.
 
-You also find armor of ours that belongs to no set: wrap (light), mail (medium) or plate (heavy), each made of metal, bone or something arcane, with a lining that does something of its own. The cut decides the shape, and any pieces go together. With [Slop Metals](/mods/metals/) you can craft all three of cobalt or bloodiron, as strong as diamond.
+You also find armor of ours that belongs to no set: wrap (light), mail (medium) or plate (heavy), each made of metal, bone or something arcane, with a lining that does something of its own. The cut decides the shape, and any pieces go together. With [Slop Metals](/mods/metals/) you can craft all three of cobalt or bloodiron, as strong as diamond, and upgrade them to wraithsteel or wrathsteel.
 
 Elytra, heads, shields and the armor of animals don't roll. Armor you already have stays as it is until you [roll it at an anvil](/gear/finding/#anvil).
 
@@ -24,6 +24,8 @@ They change how you move and fight, and none of them keeps you alive by itself. 
 Every armor trim does something, on any armor. The more pieces share a pattern, the stronger it is, and you can mix patterns: each counts its own pieces. None of them adds damage, armor or health.
 
 The tooltip of a smithing template says what its pattern would do.
+
+On a [guard](/mods/occupations/), Ward shortens harmful effects, Tide helps it swim and breathe and Rib cooks meat from its kills. Other patterns and gems show on the armor. You can use them if the piece drops.
 
 Our bosses have trims of their own, with smithing templates that you can copy for six diamonds and a netherite ingot. A template is in one of four [bags](/loot/) that its boss gives.
 

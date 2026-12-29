@@ -4,8 +4,11 @@ import io.github.virtuouz.slop.core.api.gear.GearRolls;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
+import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.metals.impl.Metal;
 import io.github.virtuouz.slop.metals.impl.anvil.MetalAnvil;
 import io.github.virtuouz.slop.metals.impl.anvil.Shaping;
@@ -24,6 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -43,7 +47,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
@@ -108,6 +117,91 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    /** Ore, furnace, anvil, workbench: what each step gives is what the next one takes. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void anIronAndADiamondBowGoFromOreToTheBowString(GameTestHelper helper) {
+        ItemStack iron = smelted(helper, mined(helper, Blocks.IRON_ORE));
+        ItemStack diamond = mined(helper, Blocks.DIAMOND_ORE);
+        // Steel is iron and fuel, blended and blasted.
+        ItemStack steel =
+                recipe(helper, "slop_metals:steel_ingot_from_blasting_steel_blend")
+                        .getResultItem(helper.getLevel().registryAccess());
+        string(helper, "iron", shaped(helper, "iron", iron.copyWithCount(3), ItemStack.EMPTY));
+        string(
+                helper,
+                "diamond",
+                shaped(helper, "diamond", steel.copyWithCount(2), diamond.copyWithCount(2)));
+        helper.succeed();
+    }
+
+    private static ItemStack mined(GameTestHelper helper, Block ore) {
+        var level = helper.getLevel();
+        List<ItemStack> drops =
+                Block.getDrops(
+                        ore.defaultBlockState(),
+                        level,
+                        helper.absolutePos(ORE),
+                        null,
+                        null,
+                        new ItemStack(Items.NETHERITE_PICKAXE));
+        helper.assertTrue(drops.size() == 1, ore + " gives " + drops);
+        return drops.getFirst();
+    }
+
+    private static ItemStack smelted(GameTestHelper helper, ItemStack raw) {
+        var level = helper.getLevel();
+        return level.getRecipeManager()
+                .getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(raw), level)
+                .orElseThrow()
+                .value()
+                .getResultItem(level.registryAccess())
+                .copy();
+    }
+
+    private static Recipe<?> recipe(GameTestHelper helper, String id) {
+        return helper.getLevel()
+                .getRecipeManager()
+                .byKey(ResourceLocation.parse(id))
+                .orElseThrow()
+                .value();
+    }
+
+    private static ItemStack shaped(
+            GameTestHelper helper, String metal, ItemStack first, ItemStack second) {
+        var recipe = (Shaping) recipe(helper, "slop_weapons:shaping/" + metal + "_short_limbs");
+        for (Shaping.Part part : recipe.ingredients()) {
+            helper.assertTrue(
+                    Stream.of(first, second)
+                            .anyMatch(stack ->
+                                    part.ingredient().test(stack)
+                                            && stack.getCount() == part.count()),
+                    metal + " limbs don't take " + first + " and " + second);
+        }
+        return recipe.getResultItem(helper.getLevel().registryAccess()).copy();
+    }
+
+    static ItemStack string(GameTestHelper helper, String metal, ItemStack limbs) {
+        boolean big = Weapons.data(limbs).blade().orElseThrow().getPath().equals("long_limbs");
+        BenchOffer offer =
+                BenchTabs.all()
+                        .get(Workbench.STRING_TAB)
+                        .offer(
+                                new BenchView(
+                                        helper.getLevel().registryAccess(),
+                                        limbs,
+                                        new ItemStack(Items.STRING, 3),
+                                        new ItemStack(Items.LEATHER),
+                                        false),
+                                "slop_weapons:bow_grip");
+        helper.assertTrue(offer instanceof BenchOffer.Change, metal + ": " + offer);
+        ItemStack bow = ((BenchOffer.Change) offer).result();
+        helper.assertTrue(
+                bow.is(big ? WeaponItems.LONG_BOW : WeaponItems.SHORT_BOW)
+                        && Weapons.data(bow).material().orElseThrow().getPath().equals(metal),
+                "Strung " + bow);
+        return bow;
+    }
+
     /** With Slop Metals blades come from the anvil and from nowhere else. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void bladesAreShapedAndNotCrafted(GameTestHelper helper) {
@@ -123,6 +217,12 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
                                 .map(id -> Set.of("ploughshare", "tine").contains(id.getPath()))
                                 .orElse(false),
                         "Recipe for a find: " + recipe.id());
+            }
+            if (item == WeaponItems.SHORT_BOW || item == WeaponItems.LONG_BOW) {
+                helper.assertTrue(
+                        Set.of("bone", "wither_bone", "boss_bone", "lapis", "amethyst", "echo")
+                                .contains(Weapons.data(made).material().orElseThrow().getPath()),
+                        "Crafted whole: " + recipe.id());
             }
             if (!(item instanceof LooseBlade)) {
                 continue;
@@ -140,6 +240,10 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
                 helper.assertTrue(
                         shaping.blows() >= 3 && shaping.blows() <= 5,
                         recipe.id() + " takes " + shaping.blows() + " blows");
+                if (data.blade().orElseThrow().getPath().endsWith("_limbs")) {
+                    helper.assertValueEqual(shaping.blows(), 4, "Blows for " + recipe.id());
+                    string(helper, shaping.metal().getPath(), made);
+                }
                 shaped.add(
                         data.material().orElseThrow().getPath()
                                 + " "
@@ -148,10 +252,13 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
         }
         Set<String> expected = new TreeSet<>();
         for (String metal :
-                List.of("copper", "iron", "diamond", "netherite", "cobalt", "bloodiron")) {
+                // Those beside netherite and netherite itself come only from an upgrade.
+                List.of("copper", "iron", "diamond", "cobalt", "bloodiron")) {
             for (String shape : List.of("straight_blade", "shiv_blade", "maul_head", "coulter")) {
                 expected.add(metal + " " + shape);
             }
+            expected.add(metal + " short_limbs");
+            expected.add(metal + " long_limbs");
         }
         helper.assertValueEqual(shaped, expected, "shaped blades");
         helper.succeed();
@@ -250,6 +357,26 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
                                 && data.base().equals(Optional.of(Base.CRAFTED)),
                         id + " made " + data);
                 joined.add(metal.getPath());
+                switch (metal.getPath()) {
+                    case "diamond" ->
+                            checkUpgrade(
+                                    helper,
+                                    made,
+                                    "minecraft:netherite_ingot",
+                                    "slop_weapons:netherite");
+                    case "cobalt" ->
+                            checkUpgrade(
+                                    helper,
+                                    made,
+                                    "slop_metals:wraithsteel_ingot",
+                                    "slop_metals:wraithsteel");
+                    case "bloodiron" ->
+                            checkUpgrade(
+                                    helper,
+                                    made,
+                                    "slop_metals:wrathsteel_ingot",
+                                    "slop_metals:wrathsteel");
+                }
                 player.closeContainer();
             }
         } finally {
@@ -257,9 +384,31 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
         }
         helper.assertValueEqual(
                 joined,
-                Set.of("copper", "iron", "diamond", "cobalt", "bloodiron", "netherite"),
+                Set.of("copper", "iron", "diamond", "cobalt", "bloodiron"),
                 "Joined Coulters");
         helper.succeed();
+    }
+
+    private static void checkUpgrade(
+            GameTestHelper helper, ItemStack made, String ingot, String target) {
+        var level = helper.getLevel();
+        var input =
+                new SmithingRecipeInput(
+                        new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE),
+                        made,
+                        new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(ingot))));
+        var recipe =
+                level.getRecipeManager()
+                        .getRecipeFor(RecipeType.SMITHING, input, level)
+                        .orElseThrow();
+        var upgraded = recipe.value().assemble(input, level.registryAccess());
+        var data = Weapons.data(upgraded);
+        helper.assertTrue(
+                upgraded.is(WeaponItems.ULTRA_GREATSWORD)
+                        && data.material().equals(Optional.of(ResourceLocation.parse(target)))
+                        && data.blade().equals(Optional.of(weapon("coulter")))
+                        && data.base().equals(Optional.of(Base.CRAFTED)),
+                target + " upgrade gave " + data);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

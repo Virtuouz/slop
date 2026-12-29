@@ -1,0 +1,16 @@
+{
+  "still": "swift.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_iron.animation.json#animations/walk",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/StatKeywords.java#StatKeywords"
+  ],
+  "fingerprint": "bf3a00f31ba57ac0",
+  "video": "swift.mp4",
+  "asset": "keywords-swift-251fcbd0.mp4",
+  "sha256": "251fcbd01792368c37e26a37fb7e55ffa871ad15c6a22b121fae1cceb5b5aa28"
+}

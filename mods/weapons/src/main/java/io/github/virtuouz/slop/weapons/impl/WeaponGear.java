@@ -118,6 +118,32 @@ public final class WeaponGear implements GearMod {
         return metals;
     }
 
+    private static boolean ofParts(ItemStack stack) {
+        return stack.getItem() instanceof WeaponItem || stack.getItem() instanceof LooseBlade;
+    }
+
+    @Override
+    public Optional<ResourceLocation> material(ItemStack stack) {
+        return ofParts(stack) ? Weapons.data(stack).material() : Optional.empty();
+    }
+
+    @Override
+    public Optional<ItemStack> withMaterial(
+            ItemStack stack, ResourceLocation material, HolderLookup.Provider registries) {
+        WeaponData data = Weapons.data(stack);
+        // A named weapon is its recipe.
+        if (!ofParts(stack)
+                || Rework.damaged(stack).isPresent()
+                || data.named().isPresent()
+                || WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, material)
+                        .isEmpty()) {
+            return Optional.empty();
+        }
+        stack.set(WeaponComponent.TYPE, WeaponComponent.of(data.withMaterial(material)));
+        Weapons.refresh(stack, registries);
+        return Optional.of(stack);
+    }
+
     @Override
     public OptionalInt weaponGemLimit() {
         return OptionalInt.of(WeaponConfig.file().get().activeGems());
@@ -210,11 +236,17 @@ public final class WeaponGear implements GearMod {
         }
 
         @Override
+        public GearSlot gemSlot() {
+            return Gems.kind(registries, stack);
+        }
+
+        @Override
         public List<ResourceLocation> gems() {
             List<ResourceLocation> gems = Weapons.data(stack).gems();
             boolean weapon =
                     !gems.isEmpty()
-                            && (Weapons.isRolled(stack)
+                            && (stack.getItem() instanceof MagicWeaponItem
+                                    || Weapons.isRolled(stack)
                                     || !stack.isEmpty()
                                             && WeaponRegistries.typeOf(registries, stack.getItem())
                                                     .isPresent());
