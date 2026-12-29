@@ -3,9 +3,12 @@ package io.github.virtuouz.slop.mobaffixes.test;
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
 import io.github.virtuouz.slop.core.api.gear.GearSource;
+import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
+import io.github.virtuouz.slop.core.api.unique.Unique;
+import io.github.virtuouz.slop.core.api.unique.Uniques;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -14,9 +17,13 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -28,7 +35,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 
 /** Weapon rewards, with a made-up mod in the place of the one that makes weapons. */
-public final class WeaponRewardGameTest implements FabricGameTest {
+public final class WeaponRewardGameTest implements FabricGameTest, ModInitializer {
     private static final ResourceLocation GRAVEMAKER =
             ResourceLocation.fromNamespaceAndPath("slop_weapons", "gravemaker");
 
@@ -51,6 +58,30 @@ public final class WeaponRewardGameTest implements FabricGameTest {
                     return request.named().isPresent()
                             ? List.of()
                             : List.of(new ItemStack(Items.TRIDENT));
+                });
+    }
+
+    /** Stand in for the absent weapon registry. Record the named request but fail to make it. */
+    @Override
+    public void onInitialize() {
+        ResourceKey<Registry<Loaded<Unique>>> registry =
+                ResourceKey.createRegistryKey(
+                        ResourceLocation.parse("slop_mob_affixes_test:unique"));
+        DynamicRegistries.registerSynced(registry, Loaded.codec(Unique.FIELDS.codec()));
+        Uniques.register(
+                registry,
+                recipe -> recipe,
+                (id, access, random) -> {
+                    var asked = ASKED.get(random);
+                    if (asked != null)
+                        asked.add(
+                                new LootRequest(
+                                        Optional.empty(),
+                                        Optional.empty(),
+                                        Optional.empty(),
+                                        Optional.of(id),
+                                        Optional.of(GearSource.BOSS)));
+                    return Optional.empty();
                 });
     }
 

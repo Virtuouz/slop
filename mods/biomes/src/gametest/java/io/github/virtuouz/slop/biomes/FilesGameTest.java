@@ -75,6 +75,36 @@ public final class FilesGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void openLandsHaveVillages(GameTestHelper helper) {
+        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var plains =
+                TagKey.create(Registries.BIOME, ResourceLocation.parse(TEST + "village_plains"));
+        var savanna =
+                TagKey.create(Registries.BIOME, ResourceLocation.parse(TEST + "village_savanna"));
+        for (String id : List.of("straight_orchard", "greybeard_wood", "barrel_plain")) {
+            var land =
+                    registry.getHolder(ResourceLocation.parse("slop_biomes:" + id)).orElseThrow();
+            helper.assertTrue(land.is(BiomeTags.IS_OVERWORLD), id);
+            equal(helper, id + " plains villages", land.is(plains), id.equals("straight_orchard"));
+            equal(helper, id + " savanna villages", land.is(savanna), id.equals("barrel_plain"));
+            helper.assertTrue(
+                    grows(helper, land.value(), "minecraft:ore_diamond"), id + " diamonds");
+            helper.assertTrue(
+                    mobs(land.value(), MobCategory.MONSTER).containsKey(EntityType.ZOMBIE), id);
+            var animals = mobs(land.value(), MobCategory.CREATURE);
+            helper.assertTrue(
+                    animals.containsKey(
+                            switch (id) {
+                                case "straight_orchard" -> EntityType.CHICKEN;
+                                case "barrel_plain" -> EntityType.ARMADILLO;
+                                default -> EntityType.WOLF;
+                            }),
+                    id + " animals");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void everydayOverworldBiomes(GameTestHelper helper) {
         Registry<Biome> registry =
                 helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
@@ -97,6 +127,41 @@ public final class FilesGameTest implements FabricGameTest {
                                     : List.of(EntityType.WOLF, EntityType.FOX)),
                     id + " animals " + animals);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void lifeAroundThePools(GameTestHelper helper) {
+        Registry<Biome> registry =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> thaw =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:thawline")).orElseThrow();
+        Holder<Biome> fen =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:blackwater_fen"))
+                        .orElseThrow();
+        for (Holder<Biome> land : List.of(thaw, fen)) {
+            helper.assertTrue(land.is(BiomeTags.IS_OVERWORLD), "Missing Overworld tag");
+            equal(helper, "Taiga villages", land.is(BiomeTags.HAS_VILLAGE_TAIGA), land == thaw);
+            helper.assertTrue(grows(helper, land.value(), "minecraft:ore_diamond"), "Missing ores");
+            helper.assertTrue(
+                    !grows(helper, land.value(), "minecraft:lake_lava_surface"), "Surface lava");
+        }
+        helper.assertTrue(
+                mobs(thaw.value(), MobCategory.CREATURE)
+                        .keySet()
+                        .containsAll(List.of(EntityType.RABBIT, EntityType.FOX, EntityType.GOAT)),
+                "Missing Thawline animals");
+        helper.assertTrue(fen.is(BiomeTags.ALLOWS_SURFACE_SLIME_SPAWNS), "No surface slimes");
+        helper.assertTrue(fen.is(BiomeTags.SPAWNS_COLD_VARIANT_FROGS), "No cold frogs");
+        helper.assertTrue(
+                mobs(fen.value(), MobCategory.CREATURE).containsKey(EntityType.FROG), "No frogs");
+        helper.assertTrue(
+                mobs(fen.value(), MobCategory.MONSTER)
+                        .keySet()
+                        .containsAll(List.of(EntityType.SLIME, EntityType.BOGGED)),
+                "Missing Fen monsters");
+        helper.assertTrue(
+                grows(helper, fen.value(), "minecraft:patch_sugar_cane_swamp"), "No cane");
         helper.succeed();
     }
 
@@ -228,8 +293,13 @@ public final class FilesGameTest implements FabricGameTest {
                         MOOR,
                         "slop_biomes:red_steppe",
                         "slop_biomes:lamplight_grove",
+                        "slop_biomes:straight_orchard",
+                        "slop_biomes:greybeard_wood",
+                        "slop_biomes:barrel_plain",
                         "slop_biomes:rustwood",
                         "slop_biomes:sleepers_heath",
+                        "slop_biomes:thawline",
+                        "slop_biomes:blackwater_fen",
                         TEST + "ash",
                         TEST + "giants",
                         TEST + "grey_wood",

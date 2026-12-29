@@ -1,0 +1,5 @@
+{
+  "trigger": "slop_weapons:hit",
+  "conditions": [{ "type": "slop_weapons:full_draw" }],
+  "actions": [{ "type": "slop_weapons:throw", "blocks": 5 }]
+}

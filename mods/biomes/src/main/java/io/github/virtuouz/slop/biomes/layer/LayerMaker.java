@@ -109,7 +109,7 @@ public final class LayerMaker {
         Layer.Usual usual = (x, y, z) -> dimension.source.getNoiseBiome(x, y, z, dimension.climate);
         if (dimension.key == Level.OVERWORLD
                 && dimension.source instanceof MultiNoiseBiomeSource source
-                && here.stream().anyMatch(one -> own(one).raise() != 0)) {
+                && here.stream().anyMatch(one -> !own(one).shape().isNone())) {
             usual = new ShapeClimate(source, dimension.climate);
         }
         return new LayerMaker(registry, dimension, settings, usual).make(here);
@@ -136,7 +136,16 @@ public final class LayerMaker {
             // Twice as common is twice the area, so the squares get smaller by the root.
             double every = spot.every().orElse(0) * dimension.scale / Math.sqrt(common);
             String name = own.id().toString();
-            all.add(new Placed(name, biome, spot, takes, every, 1, Hash.of(seed, Hash.of(name))));
+            all.add(
+                    new Placed(
+                            name,
+                            biome,
+                            own.shape(),
+                            spot,
+                            takes,
+                            every,
+                            1,
+                            Hash.of(seed, Hash.of(name))));
         }
         double[] rare = new double[kinds.size()];
         List<Placed> placed = thinned(all, rare);
@@ -339,7 +348,9 @@ public final class LayerMaker {
                     IntStream.range(0, placed.size())
                             .filter(i -> !placed.get(i).rare() && placed.get(i).takes()[now])
                             .toArray();
-            double asked = IntStream.of(here).mapToDouble(i -> share(placed.get(i))).sum();
+            String id =
+                    kinds.get(kind).unwrapKey().map(key -> key.location().toString()).orElse("");
+            double asked = IntStream.of(here).mapToDouble(i -> share(placed.get(i), id)).sum();
             double most = Math.max(0, limits.atMost() - Math.max(limits.rareAtMost(), rare[kind]));
             double factor = asked <= most ? 1 : most / asked;
             // Larger areas come first, so smaller ones only have the rest to draw from.
@@ -349,11 +360,11 @@ public final class LayerMaker {
                 int[] some =
                         IntStream.of(here).filter(i -> placed.get(i).size() == across).toArray();
                 if (some.length > 0) {
-                    owners[size][kind] = deal(placed, likings, some, factor / left);
+                    owners[size][kind] = deal(placed, likings, some, factor / left, id);
                     left -=
                             factor
                                     * IntStream.of(some)
-                                            .mapToDouble(i -> share(placed.get(i)))
+                                            .mapToDouble(i -> share(placed.get(i), id))
                                             .sum();
                 }
             }
@@ -361,11 +372,12 @@ public final class LayerMaker {
         return owners;
     }
 
-    private short[] deal(List<Placed> placed, int[][] likings, int[] some, double factor) {
+    private short[] deal(
+            List<Placed> placed, int[][] likings, int[] some, double factor, String id) {
         int[] counts = new int[some.length];
         int free = Shares.NUMBERS;
         for (int i = 0; i < some.length; i++) {
-            double count = share(placed.get(some[i])) * factor * Shares.NUMBERS;
+            double count = share(placed.get(some[i]), id) * factor * Shares.NUMBERS;
             counts[i] = (int) Math.min(free, Math.round(count));
             free -= counts[i];
         }
@@ -380,7 +392,8 @@ public final class LayerMaker {
         return owners;
     }
 
-    private double share(Placed one) {
-        return Math.min(1, one.spot().share().orElseThrow() * common);
+    private double share(Placed one, String id) {
+        return Math.min(
+                1, one.spot().shares().getOrDefault(id, one.spot().share().orElseThrow()) * common);
     }
 }

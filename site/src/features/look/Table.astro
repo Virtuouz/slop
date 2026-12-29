@@ -1,0 +1,17 @@
+---
+import type { Table as Props } from './parts.ts';
+const { columns, rows, caption, empty = 'No entries' } = Astro.props;
+if (!columns.length || rows.some(row => row.length !== columns.length)) throw Error('Check column count for ' + caption);
+---
+<div class="folio-table" tabindex="0" role="region" aria-label={caption}>
+  <table>
+    <caption>{caption}</caption>
+    <thead><tr>{columns.map(c => <th scope="col" class:list={[{numeric:c.numeric}]}>{c.label}</th>)}</tr></thead>
+    <tbody>
+      {rows.map(row => <tr>{row.map((value, i) => i === 0 ?
+        <th scope="row" class:list={[{numeric:columns[i].numeric}]}>{value}</th> :
+        <td class:list={[{numeric:columns[i].numeric}]}>{value}</td>)}</tr>)}
+      {!rows.length && <tr><td colspan={columns.length}>{empty}</td></tr>}
+    </tbody>
+  </table>
+</div>

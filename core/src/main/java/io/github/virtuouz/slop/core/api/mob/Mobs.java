@@ -13,13 +13,29 @@ import net.minecraft.world.entity.player.Player;
 public final class Mobs {
     private static volatile Predicate<Mob> tiers = mob -> false;
 
+    private static volatile Predicate<Mob> ordinary = mob -> false;
+
     private static volatile BiPredicate<Player, Mob> earns = (killer, mob) -> true;
 
     private Mobs() {}
 
     /** The mod that has tiers of mobs says here which mobs have one, or are about to. */
     public static void provideTiers(Predicate<Mob> hasTier) {
+        provideTiers(hasTier, mob -> false);
+    }
+
+    /**
+     * Which tiers have neither a boss's duties nor a name of their own, apart from a tier title.
+     */
+    public static void provideTiers(Predicate<Mob> hasTier, Predicate<Mob> ordinaryTier) {
         tiers = hasTier;
+        ordinary = ordinaryTier;
+    }
+
+    /** False also for a tier provider too old to tell a title from a given name. */
+    public static boolean hasOrdinaryTier(Mob mob) {
+        Predicate<Mob> asked = ordinary;
+        return Guard.get(asked, () -> asked.test(mob), false);
     }
 
     /** Whether a tier already makes this mob something special. */

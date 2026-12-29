@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "XX",
+    " S",
+    " #"
+  ],
+  "key": {
+    "X": {
+      "tag": "slop_metals:cobalt_tool_materials"
+    },
+    "S": {
+      "tag": "c:ingots/steel"
+    },
+    "#": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "slop_metals:cobalt_hoe",
+    "count": 1
+  }
+}

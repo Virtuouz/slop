@@ -1,0 +1,11 @@
+---
+import type { Context } from '../../contracts/features.ts';
+import { href } from '../../data/links.ts';
+
+type Props = Context;
+const { projection, record } = Astro.props;
+// Only Blind-safe addresses can be remembered, even from a temporary reveal.
+const publicEntries = projection.cards.filter(c => !['home','404','search','veil','surprises','index'].includes(c.kind));
+const entries = publicEntries.map(c => [c.share, href(c.key), c.title]);
+---
+<template data-visits data-current={publicEntries.some(c => c.key === record.key) ? record.share : undefined}>{JSON.stringify(entries)}</template>

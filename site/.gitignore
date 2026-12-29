@@ -1,0 +1,8 @@
+node_modules/
+.astro/
+.private/
+dist/
+media/local/
+public/local/
+playwright-report/
+test-results/

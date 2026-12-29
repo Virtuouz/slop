@@ -3,14 +3,15 @@ package io.github.virtuouz.slop.biomes.layer;
 import io.github.virtuouz.slop.biomes.data.Location.Range;
 import io.github.virtuouz.slop.biomes.layer.Areas.Area;
 import io.github.virtuouz.slop.biomes.layer.Areas.Rares;
-import io.github.virtuouz.slop.biomes.world.OwnBiome;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -64,12 +65,13 @@ public final class Layer {
     private final Usual usual;
     private final Climate.Sampler climate;
     private final Reference2IntMap<Holder<Biome>> kinds;
-    private final List<Placed> placed;
+    final List<Placed> placed;
     private final int[] rares;
     private final boolean[] taken;
     // By size and kind of land. Null where nobody takes part.
     private final short[][][] owners;
-    private final Areas areas;
+    final Areas areas;
+    private volatile @Nullable Landforms landforms;
     private final int top;
     private final double untouched;
     private final List<String> notes;
@@ -77,8 +79,12 @@ public final class Layer {
     private final Tile[] tiles = new Tile[TILES * TILES];
     private final Square[][] squares;
 
-    /** Where a rare biome is in one square of its grid. */
-    private record Square(int x, int z, boolean found, long area, double blockX, double blockZ) {}
+    /**
+     * Where a rare biome is in one square of its grid.
+     *
+     * @param site of its landform, null if it has none
+     */
+    record Square(int x, int z, boolean found, long area, @Nullable Site site) {}
 
     /**
      * @param climate without this layer, or it would ask itself
@@ -146,21 +152,25 @@ public final class Layer {
         return usual.at(x, y, z);
     }
 
+    /** Needs the climate of the normal Overworld, as only that is the same in any order. */
     boolean shapesLand() {
-        return usual instanceof ShapeClimate
-                && biomes().stream()
-                        .anyMatch(one -> OwnBiome.of(one.value()).orElseThrow().raise() != 0);
+        return usual instanceof ShapeClimate && placed.stream().anyMatch(Placed::shaped);
     }
 
-    /** Protected land and ambiguous choices keep their heights even if we replace the biome. */
-    @Nullable
-    Holder<Biome> forShape(int x, int y, int z) {
-        Holder<Biome> game = usual.at(x, y, z);
-        if (game.is(LayerMaker.STAYS)) {
-            return null;
-        }
-        Holder<Biome> here = at(x, y, z, game);
-        return here != game && ((ShapeClimate) usual).certain(x, y, z, game) ? here : null;
+    /** Begins to move the land. Until then all of it is the game's, also below our biomes. */
+    Landforms shape() {
+        landforms = new Landforms(this, placed.getFirst().seed());
+        return landforms;
+    }
+
+    /** About where the game's own surface is. */
+    double ground(double x, double z) {
+        return 64
+                + 128
+                        * climate.depth()
+                                .compute(
+                                        new DensityFunction.SinglePointContext(
+                                                Mth.floor(x), 64, Mth.floor(z)));
     }
 
     /** A height above all caves. */
@@ -173,7 +183,7 @@ public final class Layer {
         Placed one = find(biome);
         return one.rare()
                 ? "one every " + Math.round(one.every()) + " blocks"
-                : String.format(Locale.ROOT, "%.1f %%", 100 * one.spot().share().orElseThrow());
+                : one.spot().amounts();
     }
 
     /** Whether one of ours may take the place of what the game has there. */
@@ -190,6 +200,13 @@ public final class Layer {
      * @param usual what the game has there
      */
     public Holder<Biome> at(int x, int y, int z, Holder<Biome> usual) {
+        Holder<Biome> here = onTheMap(x, y, z, usual);
+        // The game would have caves there, with biomes of their own.
+        Landforms shaped = landforms;
+        return here == usual && shaped != null ? shaped.at(x, y, z, usual) : here;
+    }
+
+    private Holder<Biome> onTheMap(int x, int y, int z, Holder<Biome> usual) {
         int kind = kinds.getInt(usual);
         if (kind < 0 || !taken[kind]) {
             return usual;
@@ -273,12 +290,25 @@ public final class Layer {
         return square.found && square.area == area.ids[size];
     }
 
-    private Square square(int rare, double blockX, double blockZ) {
+    Square square(int rare, double blockX, double blockZ) {
         Placed one = placed.get(rare);
         int x = (int) Math.floor(blockX / one.every() + shift(one, 0));
         int z = (int) Math.floor(blockZ / one.every() + shift(one, 1));
         Square[] known = squares[rare];
         int slot = (x & SQUARES - 1) * SQUARES + (z & SQUARES - 1);
+        Square square = known[slot];
+        if (square == null || square.x != x || square.z != z) {
+            square = one.shaped() ? searchOnce(rare, x, z, known, slot) : search(rare, x, z);
+            known[slot] = square;
+        }
+        return square;
+    }
+
+    /**
+     * Room for a landform takes a while to find, and a new world asks from many threads at once. So
+     * here the others wait for the first one.
+     */
+    private synchronized Square searchOnce(int rare, int x, int z, Square[] known, int slot) {
         Square square = known[slot];
         if (square == null || square.x != x || square.z != z) {
             square = search(rare, x, z);
@@ -299,12 +329,13 @@ public final class Layer {
     private Square search(int rare, int x, int z) {
         Placed one = placed.get(rare);
         long seed = Hash.of(one.seed(), x, z);
-        Square best = new Square(x, z, false, 0, 0, 0);
+        Square best = new Square(x, z, false, 0, null);
         if (Hash.fraction(Hash.of(seed, -1)) >= one.kept()) {
             return best;
         }
         double most = SOME_LAND;
         int size = one.size();
+        LongSet seen = new LongOpenHashSet();
         for (int i = 0; i < TRIES && most < GOOD_LAND; i++) {
             double blockX = (x + Hash.fraction(Hash.of(seed, i, 0)) - shift(one, 0)) * one.every();
             double blockZ = (z + Hash.fraction(Hash.of(seed, i, 1)) - shift(one, 1)) * one.every();
@@ -314,16 +345,59 @@ public final class Layer {
             if (Math.floor(middleX / one.every() + shift(one, 0)) != x
                     || Math.floor(middleZ / one.every() + shift(one, 1)) != z
                     || !one.spot().fromMiddle().has(area.fromMiddle(size))
+                    || !seen.add(area.ids[size])
                     || isTaken(area, rare)) {
                 continue;
             }
             double land = land(one, middleX, middleZ);
+            Site site = null;
+            if (land > SOME_LAND && one.shaped() && usual instanceof ShapeClimate) {
+                site = site(rare, area.ids[size], middleX, middleZ);
+                // What counts here is room for the landform.
+                land = site == null ? 0 : GOOD_LAND * site.scale();
+            }
             if (land > most) {
                 most = land;
-                best = new Square(x, z, true, area.ids[size], middleX, middleZ);
+                best = new Square(x, z, true, area.ids[size], site);
             }
         }
         return best;
+    }
+
+    /** A place for the landform in an area, as if the biome had it already. */
+    private @Nullable Site site(int rare, long id, double blockX, double blockZ) {
+        Placed one = placed.get(rare);
+        Site.Land land =
+                new Site.Land() {
+                    @Override
+                    public boolean ours(double atX, double atZ) {
+                        int x = QuartPos.fromBlock(Mth.floor(atX));
+                        int z = QuartPos.fromBlock(Mth.floor(atZ));
+                        Area area = areas.at(QuartPos.toBlock(x), QuartPos.toBlock(z));
+                        if (area.ids[one.size()] != id || isUntouched(x, z) || !fits(one, x, z)) {
+                            return false;
+                        }
+                        int kind = kinds.getInt(usual.at(x, top, z));
+                        if (kind < 0 || !one.takes()[kind]) {
+                            return false;
+                        }
+                        for (int earlier : rares) {
+                            if (earlier == rare) {
+                                return true;
+                            }
+                            if (placed.get(earlier).takes()[kind] && has(earlier, area)) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+
+                    @Override
+                    public double height(double atX, double atZ) {
+                        return ground(atX, atZ);
+                    }
+                };
+        return Site.search(one.shape(), land, blockX, blockZ, areas.across(one.spot().size()), id);
     }
 
     private boolean isTaken(Area area, int rare) {

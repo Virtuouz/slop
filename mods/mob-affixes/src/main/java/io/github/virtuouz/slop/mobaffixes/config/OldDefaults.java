@@ -3,10 +3,41 @@ package io.github.virtuouz.slop.mobaffixes.config;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
 
 /** Balance values that changed, so that a file that never touched them gets the new ones. */
 final class OldDefaults {
     private OldDefaults() {}
+
+    static Reward.Weapon weapon(ScoreRange score, double chance, double share) {
+        var named =
+                new Reward.Named(
+                        ResourceLocation.parse("slop_weapons:gravemaker"), "gravelord", share);
+        return new Reward.Weapon(new Reward.Wish(score, "any", Optional.of(named)), chance);
+    }
+
+    /** Version 18. Remove only the two unedited offers. */
+    static void uniques(JsonObject file) {
+        if (!(file.get("rewards") instanceof JsonObject rewards)) return;
+        forgetWeapon(rewards, "netherite", weapon(Reward.GOOD, 0.4, 0.25));
+        forgetWeapon(rewards, "nether_star", weapon(Reward.BEST, 0.4, 0.625));
+    }
+
+    private static void forgetWeapon(JsonObject rewards, String tier, Reward.Weapon old) {
+        if (!(rewards.get(tier) instanceof com.google.gson.JsonArray entries)) return;
+        for (JsonElement entry : entries) {
+            if (Reward.CODEC
+                    .parse(JsonOps.INSTANCE, entry)
+                    .result()
+                    .filter(old::equals)
+                    .isPresent()) {
+                entry.getAsJsonObject().getAsJsonObject("weapon").remove("named");
+            }
+        }
+    }
 
     /** Version 10 made the bosses tougher, and changed their weak states to go with it. */
     static void forget(JsonObject file) {

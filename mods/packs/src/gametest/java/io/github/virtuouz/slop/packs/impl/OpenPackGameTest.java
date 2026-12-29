@@ -19,6 +19,24 @@ import net.minecraft.world.level.storage.LevelResource;
 
 /** Whatever happens while a pack is open, nothing is lost and nothing is there twice. */
 public final class OpenPackGameTest implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void quickMoveCannotRefillLostRows(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            ServerPlayer player = party.join();
+            ItemStack pack = Party.pack(PackKind.LEATHER);
+            var items = net.minecraft.core.NonNullList.withSize(10, ItemStack.EMPTY);
+            items.set(9, apples());
+            pack.set(PackItems.CONTENTS, PackContents.of(items, java.util.Map.of()));
+            WornPacks.wear(player, pack);
+            player.getInventory().setItem(9, new ItemStack(Items.APPLE, 10));
+            PackMenu.openWorn(player);
+            Party.click(player, Party.slot(player, 9), 0, ClickType.QUICK_MOVE);
+            party.same(PackContents.of(pack).copyOf(9).getCount(), 40, "In the lost row");
+            party.same(PackContents.of(pack).copyOf(0).getCount(), 10, "In the open row");
+        }
+        helper.succeed();
+    }
+
     private static ItemStack apples() {
         return new ItemStack(Items.APPLE, 40);
     }

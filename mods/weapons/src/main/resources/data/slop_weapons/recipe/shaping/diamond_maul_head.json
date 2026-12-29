@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "slop_metals"
+      ]
+    }
+  ],
+  "type": "slop_metals:shaping",
+  "metal": "slop_metals:diamond",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "c:ingots/steel"
+      },
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "tag": "c:gems/diamond"
+      },
+      "count": 3
+    }
+  ],
+  "blows": 5,
+  "result": {
+    "id": "slop_weapons:blade",
+    "components": {
+      "slop_weapons:weapon": {
+        "base": {
+          "crafted": true
+        },
+        "material": "slop_weapons:diamond",
+        "blade": "slop_weapons:maul_head"
+      }
+    }
+  }
+}

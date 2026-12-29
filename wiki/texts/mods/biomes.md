@@ -2,7 +2,7 @@ title: Slop Biomes
 state: work
 label: mod:biomes
 
-Look for the rust-red crowns of Rustwood or the low violet hills of Sleepers' Heath in new Overworld land. In the Nether, follow the fallen stems of Red Steppe or settle under the lights of Lamplight Grove. All use the game's blocks. Most of the world stays as the game makes it.
+Look for the rust-red crowns of Rustwood, the violet hills of Sleepers' Heath, the last snow of the Thawline and the dark pools of Blackwater Fen. Follow the rows of Straight Orchard, walk under the vines in Greybeard Wood or make a home in a hollow acacia on Barrel Plain. In the Nether, follow the fallen stems of Red Steppe or settle under the lights of Lamplight Grove. All use the game's blocks. Most of the world stays as the game makes it.
 
 {{biomes}}
 
@@ -19,7 +19,7 @@ With [Slop POI](/mods/poi/) and Slop Core, a land can favor certain places and s
 
 ### Where to look
 - At least 60 % of every kind of land stays the game's. Rivers, oceans, beaches and caves stay too.
-- Use `/slop_biomes nearest slop_biomes:rustwood` or `/slop_biomes nearest slop_biomes:sleepers_heath` to find the nearest one.
+- Use `/slop_biomes nearest slop_biomes:rustwood` or `/slop_biomes nearest slop_biomes:sleepers_heath` to find the nearest one. For the colder lands use `/slop_biomes nearest slop_biomes:thawline` or `/slop_biomes nearest slop_biomes:blackwater_fen`.
 - In the Nether, use `/slop_biomes nearest slop_biomes:red_steppe` or `/slop_biomes nearest slop_biomes:lamplight_grove`.
 - Data packs can add lands in the outer End too. The dragon's island is never touched.
 - In a world you already have, only land that nobody has visited yet gets them. Where it meets the old land, there can be a hard border.
@@ -31,7 +31,7 @@ Two example biomes come with the mod, switched off. When you create a world:
 1. Open "More" and then "Data Packs", and select "Slop Biomes: example".
 2. Create the world. A tenth of the forests is now Grey Wood, and Grey Moor is a rare find.
 
-In a normal world the examples also try a change in height. Grey Wood rises and Grey Moor sinks, with the change fading out before the border.
+In a normal world Grey Moor lies in a wide basin with terraces.
 
 For a world of nothing else, with the usual hills, click "World Type" until it says "Example: Grey Wood" or "Example: Grey Moor".
 

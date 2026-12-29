@@ -1,5 +1,14 @@
 plugins { id 'slop.publish' }
 
+dependencies {
+    // Optional at runtime: draws the merchant for players who have it.
+    modClientCompileOnly libs.geckolib
+}
+
+publishMods {
+    modrinth { optional 'geckolib' }
+}
+
 // A test compares what the game draws with the art.
 tasks.named('test') {
     systemProperty 'slop.graves.folder', projectDir.path

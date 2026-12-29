@@ -82,11 +82,35 @@ public final class Messages {
         }
     }
 
+    /**
+     * This horse is Sorrow. Sent before the horse itself, and whenever it does something else.
+     *
+     * @param since how many ticks ago the clip began
+     */
+    public record Merchant(int entity, Clip clip, int since) implements CustomPacketPayload {
+        public static final Type<Merchant> TYPE = new Type<>(SlopGraves.id("merchant"));
+        static final StreamCodec<ByteBuf, Merchant> CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.VAR_INT,
+                        Merchant::entity,
+                        ByteBufCodecs.idMapper(at -> Clip.values()[at], Clip::ordinal),
+                        Merchant::clip,
+                        ByteBufCodecs.VAR_INT,
+                        Merchant::since,
+                        Merchant::new);
+
+        @Override
+        public Type<Merchant> type() {
+            return TYPE;
+        }
+    }
+
     private Messages() {}
 
     static void register() {
         PayloadTypeRegistry.playS2C().register(Standing.TYPE, Standing.CODEC);
         PayloadTypeRegistry.playS2C().register(Ended.TYPE, Ended.CODEC);
+        PayloadTypeRegistry.playS2C().register(Merchant.TYPE, Merchant.CODEC);
     }
 
     /** Whether their game draws graves itself. */

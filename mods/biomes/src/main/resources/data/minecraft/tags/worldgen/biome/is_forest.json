@@ -3,6 +3,10 @@
     {
       "id": "slop_biomes:rustwood",
       "required": false
+    },
+    {
+      "id": "slop_biomes:greybeard_wood",
+      "required": false
     }
   ]
 }

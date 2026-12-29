@@ -11,14 +11,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,6 +40,9 @@ import org.slf4j.LoggerFactory;
  */
 public final class OreCounts implements ModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("slop_metals_test");
+
+    private static final Predicate<BlockState> LAVA =
+            state -> state.getFluidState().is(FluidTags.LAVA);
 
     /** Chunks across each square. */
     private static final int SIDE = 16;
@@ -128,6 +135,8 @@ public final class OreCounts implements ModInitializer {
         Map<String, int[]> found = new TreeMap<>();
         Map<String, Long> places = new TreeMap<>();
         Map<String, Integer> biomes = new TreeMap<>();
+        Map<String, List<String>> open = new TreeMap<>();
+        Map<String, Integer> hot = new TreeMap<>();
         int cold = 0;
         for (ChunkAccess chunk : chunks) {
             Set<Holder<Biome>> here = new HashSet<>();
@@ -149,6 +158,23 @@ public final class OreCounts implements ModInitializer {
                         sum[1] = Math.min(sum[1], y);
                         sum[2] = Math.max(sum[2], y);
                         sum[3] += y;
+                        BlockPos at =
+                                new BlockPos(
+                                        chunk.getPos().getBlockX(i & 15),
+                                        y,
+                                        chunk.getPos().getBlockZ(i >> 4 & 15));
+                        if (near(level, at, 1, BlockState::isAir)) {
+                            List<String> seen = open.computeIfAbsent(ore, key -> new ArrayList<>());
+                            // Those in daylight first, as they are the easiest to look at.
+                            if (daylight(level, at)) {
+                                seen.addFirst(at.toShortString());
+                            } else {
+                                seen.add(at.toShortString());
+                            }
+                        }
+                        if (near(level, at, 3, LAVA)) {
+                            hot.merge(ore, 1, Integer::sum);
+                        }
                         long place =
                                 BlockPos.asLong(
                                         chunk.getPos().x * 16 + (i & 15),
@@ -186,7 +212,49 @@ public final class OreCounts implements ModInitializer {
                                 sum[2],
                                 sum[3] / sum[0],
                                 places.get(ore))));
+        for (String ore : List.of("cobalt_ore", "bloodiron_ore")) {
+            List<String> seen = open.getOrDefault(ore, List.of());
+            lines.add(
+                    String.format(
+                            Locale.ROOT,
+                            "  %s: %d within 3 blocks of lava, %d in the open, such as %s",
+                            ore,
+                            hot.getOrDefault(ore, 0),
+                            seen.size(),
+                            seen.stream().limit(12).toList()));
+        }
         return lines;
+    }
+
+    private static boolean daylight(ServerLevel level, BlockPos at) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos there = at.relative(side);
+            ChunkAccess chunk =
+                    level.getChunk(
+                            there.getX() >> 4, there.getZ() >> 4, ChunkStatus.FEATURES, true);
+            if (chunk.getHeight(Heightmap.Types.WORLD_SURFACE, there.getX(), there.getZ())
+                    < there.getY()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Along the axes, which is enough to find what one could see. */
+    private static boolean near(
+            ServerLevel level, BlockPos at, int far, Predicate<BlockState> what) {
+        for (Direction side : Direction.values()) {
+            for (int i = 1; i <= far; i++) {
+                BlockPos there = at.relative(side, i);
+                ChunkAccess chunk =
+                        level.getChunk(
+                                there.getX() >> 4, there.getZ() >> 4, ChunkStatus.FEATURES, true);
+                if (what.test(chunk.getBlockState(there))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isOre(BlockState state) {

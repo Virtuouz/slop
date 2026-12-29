@@ -1,0 +1,11 @@
+{
+  "slot": "limbs",
+  "class": "slop_weapons:long_bow",
+  "speed_factor": 0.658,
+  "share": 0,
+  "bow": {
+    "stance": "long", "arrow_speed": 3.4, "snap": 2.5, "grip_x": 24, "brace": 15, "travel": 15,
+    "creak": "minecraft:item.crossbow.loading_middle"
+  },
+  "effect": "slop_weapons:gallows"
+}
