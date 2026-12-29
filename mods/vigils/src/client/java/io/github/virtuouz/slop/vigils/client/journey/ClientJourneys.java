@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.vigils.client.journey;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.vigils.client.fire.FlamePicture;
+import io.github.virtuouz.slop.vigils.client.screen.ObolScreen;
 import io.github.virtuouz.slop.vigils.client.screen.VigilScreen;
 import io.github.virtuouz.slop.vigils.journey.JourneyMessage;
 import io.github.virtuouz.slop.vigils.journey.JourneyMessage.Stage;
@@ -78,7 +79,9 @@ public final class ClientJourneys {
             return;
         }
         boolean own = isOwn(message.who());
-        if (own && message.stage() == Stage.GOES && game.screen instanceof VigilScreen) {
+        if (own
+                && message.stage() == Stage.GOES
+                && (game.screen instanceof VigilScreen || game.screen instanceof ObolScreen)) {
             game.setScreen(null);
         }
         if (own && message.stage() == Stage.LEFT) {
@@ -211,6 +214,15 @@ public final class ClientJourneys {
                         LevelRenderer.getLightColor(
                                 context.world(), BlockPos.containing(now.at().add(0, 1, 0)));
                 now.picture.around(now, stack, out, right, up, now == own, light);
+                stack.popPose();
+            }
+        }
+        // After all of the others, as each buffer ends the one before.
+        for (Showing now : all) {
+            if (now.level == context.world() && now.at().distanceToSqr(eye) < 64 * 64) {
+                stack.pushPose();
+                stack.translate(now.at().x, now.at().y, now.at().z);
+                now.picture.surface(now, stack, buffers, eye);
                 stack.popPose();
             }
         }

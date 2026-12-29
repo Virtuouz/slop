@@ -7,7 +7,8 @@ For Fabric on Minecraft 1.21.1. The server and every player need it. A player wi
 what to install when joining. Fabric API is required, and the Slop core is included.
 
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md). Attacks are being
-rebuilt as [moves](../../docs/combat-engine.md); no weapon uses them yet.
+rebuilt as [moves](../../docs/combat-engine.md). [Swords](#swords) are the first to fight with them;
+every other weapon swings as described below.
 
 ## Attacking
 
@@ -52,6 +53,41 @@ and swings as soon as it is ready.
   0.3 seconds.
 - **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
 - Batting back a ghast's fireball happens at once, as in vanilla.
+
+## Swords
+
+A sword's attacks are drawn moves: the body, the arm and the blade follow one path, and the blade
+hurts whom it passes. This goes for vanilla's swords, other mods' in `#minecraft:swords`, the sword of
+Slop Weapons, and any other item with attack damage that no entry [names](#which-item-uses-which).
+
+| | Tap 1: wrath cut | Tap 2: middle cut | Tap 3: high cut | Held: from the shoulder |
+|---|---|---|---|---|
+| Time at 1.6 swings a second | 8 ticks | 13 | 19 | 18.75 |
+| The blade passes | tick 3 to 5 | 3 to 5 | 7 to 9 | 3 to 5 |
+| Damage | 0.75 | 0.95 | 1.5 | 1.7, and 15 stagger |
+| Step toward the enemy, at most | 0.7 blocks | 0.6 | 0.9 | 0.9 |
+
+- **As strong as before.** The three taps take 40 ticks and do 3.2 swings' damage, as the three swings
+  did, and the heavy cut costs, hurts, staggers and lasts the same. The last cut does more of it and
+  the first less.
+- **Reach is where the blade is.** An enemy may stand 2.5 blocks away, from middle to middle, for the
+  first cut to reach it after its step; a swing took along what was 3.3 away. The first cut lands 4
+  ticks after the tap, a swing's hit came after 2. Animals, villagers and pets are still only cut when
+  aimed at.
+- **A step ends where the blade has room,** about a block from whoever stands ahead, and never pushes
+  into them. Ledges, walls and crowds stop it.
+- **Clicks** count in the last 4 ticks of a cut. A roll calls a cut off, except less than 2 ticks before
+  the blade lands. Out of a sprint, the air, a roll or a perfect block the phrase begins with its
+  first cut; a falling blow is critical as in vanilla.
+- **What a hit sets off counts by the cut's damage,** where a whole swing is 1: effects, gems and
+  spells that count hits get 3.2 a phrase instead of 3. For wear a cut above a swing counts as one, so
+  a phrase wears a sword by 2.7 instead of 3.
+- **Two swords** weave today's swings together, as [below](#a-weapon-in-each-hand), until pairs have
+  moves of their own. A sword still stands, sprints and blocks as before.
+
+The files are `slop_combat/graph/sword.json` and `sword_heavy.json`, the path and clip `sword`, and the
+drawing [art/clips/sword.py](art/clips/sword.py). [combat-moves](../../docs/combat-moves/README.md)
+says how the next kind of weapon gets there.
 
 ## A weapon in each hand
 
@@ -112,9 +148,8 @@ hand's moveset says.
 - `heavy` (none), `block` (the main hand's angle with `dual.block_reduction`), `speed` (a factor on
   the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1), `full_combo` (none), `moves` (none).
 - `moves`: `light` and, if there is one, `heavy`, each the ID of a move in `slop_combat/graph`. The pair
-  then does these instead of the attacks above. A moveset takes the same field. This is groundwork: no
-  weapon uses it yet, and moves don't do damage yet. If a named move is missing, the log says so and
-  the attacks above stay.
+  then does these instead of the attacks above. A moveset takes the same field, and the sword's has
+  it. If a named move is missing, the log says so and the attacks above stay.
 
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
@@ -318,6 +353,16 @@ pose are rounded off. Only the sixteen closest players in front of the camera an
 leave trails. Beyond twelve blocks the strokes merge into one band and there are fewer sparks.
 Beyond 32 there are none.
 
+The moves of the new engine use the same styles and settings, but their trails follow the blade path
+that the server strikes with, at least 32 places a turn, at any frame rate. They stay open however
+long a weapon spins, go on from one attack to the next, and fade by themselves after a move ends or is
+called off. A thrust, which moves the edge along itself, leaves a thin streak off the point instead,
+with one or two finer lines beside it from Epic on. A thrown weapon trails along its own way, fainter
+while it can't hurt. Sparks fly as the blade is seen to arrive, on the side of the enemy that it met.
+The enemy also turns red, cries out and falls dead only then, though the server decides a moment
+earlier. Your own pain never waits.
+The weapon is held at the first hit of an attack, and again at a last blow that interrupts.
+
 A resource pack can replace `assets/slop_combat/textures/trail/metal.png`, `bone.png` and
 `arcane.png`. Time runs from the left to the right, the tip along the top.
 
@@ -336,7 +381,7 @@ The IDs come from Core's `GearMod.identity`. No gear mod is required. Crafted it
 width, time, opacity and profile of `slop_combat:rare`. The material changes only color and grain.
 
 Width is a fraction of the edge from tip to midpoint. Ticks are how long the streak lasts.
-All three numbers must be positive. Normal styles allow up to 0.85 width, 4 ticks and 0.6
+All three numbers must be positive. Normal styles allow up to 0.85 width, 4 ticks and 0.7
 opacity. The optional `profile` sets the strokes. From Common through Legendary they are
 `thread` (one fine line), `edge` (a clearer rim), `band` (the default), `split` (a band
 and a second line) and `crown` (two extra lines). Only named weapons and bosses can have a style
@@ -577,6 +622,7 @@ one, put a file at the same path into your data pack.
 | `move_speed` | Speed while swinging, as a part of the normal one (0 to 1) | `0.6` |
 | `full_combo` | What a light combo earns in which every attack hits, see [Full combos](#full-combos) | nothing |
 | `combo_reset` | How long after a swing the next click still continues the combo, where 1 is one swing (0 to 10). Later it starts over, as it does after switching items | `1.0` |
+| `moves` | `light` and maybe `heavy`: moves in `slop_combat/graph` that it does instead of the attacks above, as [swords](#swords) do. The attacks stay for a pair, which weaves them | swings |
 
 An attack:
 

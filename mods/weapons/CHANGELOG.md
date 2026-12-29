@@ -3,7 +3,7 @@
 - Craft a longbow in any weapon material. It draws slowly, shoots flat, and its arrows do more damage
   the further they fly. Let go early it is weak.
 - Find the Lockjaw, a short bow whose jaw closes on whatever it hits twice in a row and slows it.
-- Packs can add shapes of bows with files alone: `bow` and `effect` in a part. Needs Slop Core 0.65.0.
+- Packs can add shapes of bows with files alone: `bow` and `effect` in a part. Needs Slop Core 0.70.0.
 
 - You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond or
   netherite at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
@@ -21,6 +21,8 @@
   lesser spells. Time the release for extra damage. Keeping the string drawn too
   long spoils your aim. The limbs keep their shape, material and rolls.
 
+- Mobs with an occupation of Slop Occupations can carry our swords, daggers and hammers, never a named weapon or one
+  of boss bone. Weapons that a loot table makes for ordinary mobs aren't of boss bone either.
 - Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs
   Slop Combat. The weapon workbench keeps the spell, and losing the last arcane part puts it to
   sleep. A new roll at the anvil can change, add or remove a spell.

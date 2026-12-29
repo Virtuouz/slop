@@ -4,11 +4,13 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractClientPlayerMixin",
+    "CameraMixin",
     "EntityRenderDispatcherMixin",
     "GuiMixin",
     "ItemInHandLayerMixin",
     "ItemInHandRendererMixin",
-    "PlayerModelMixin"
+    "PlayerModelMixin",
+    "PlayerRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

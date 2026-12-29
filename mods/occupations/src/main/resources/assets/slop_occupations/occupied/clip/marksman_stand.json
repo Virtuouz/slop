@@ -1,0 +1,8 @@
+{
+  "length": 100,
+  "loop": true,
+  "keys": [
+    {"at": 0, "body": [0, 8, 0], "head": [0, 0, 0], "arm_r": [8, 0, -4], "arm_l": [34, 0, 20], "elbow_r": 58, "elbow_l": 58, "leg_r": [-6, 0, 4], "knee_r": -4, "leg_l": [8, 0, -3], "knee_l": -8},
+    {"at": 50, "body": [-1.5, 8, 0], "arm_r": [6, 0, -4], "arm_l": [32, 0, 20], "elbow_r": 61, "elbow_l": 61}
+  ]
+}

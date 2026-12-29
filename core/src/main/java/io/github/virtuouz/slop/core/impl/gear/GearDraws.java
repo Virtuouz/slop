@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.api.gear.GearDraw;
 import io.github.virtuouz.slop.core.api.gear.GearMod;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
+import io.github.virtuouz.slop.core.api.mob.Occupations;
 import io.github.virtuouz.slop.core.impl.Guard;
 import io.github.virtuouz.slop.core.mixin.LootContextAccessor;
 import java.util.List;
@@ -165,6 +166,10 @@ public final class GearDraws {
 
     /** What a mob carried since it came, falling from it. */
     public static void dropped(Mob mob, ItemStack stack) {
+        if (Occupations.of(mob).isPresent()) {
+            // Drawn when it got the occupation, and it drops what everybody has seen on it.
+            return;
+        }
         draw(stack, GearSource.of(mob), mob.registryAccess(), mob.getRandom());
     }
 
