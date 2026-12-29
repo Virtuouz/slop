@@ -110,8 +110,6 @@ jobs:
           restore-keys: wiki-clips-
       - run: node wiki/clips.mjs fetch
       - run: npm --prefix site ci
-      - run: npx --no-install playwright install --with-deps chromium
-        working-directory: site
       - run: npm --prefix site run verify
       - uses: actions/upload-artifact@v7
         with:

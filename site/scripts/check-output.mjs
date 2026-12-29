@@ -6,7 +6,7 @@ import { leaks } from '../../wiki/lib/spoilers.mjs';
 import { privateDir, report, site, url } from './prepare.mjs';
 
 export function checkOutput({ dist, base, secrets, expected = [], problems = new Problems() }) {
-  const paths = new Set(), pages = new Map(), references = [], scripts = {};
+  const paths = new Set(), pages = new Map(), references = [], scripts = {}, pictures = { count: 0, bytes: 0, largest: 0 };
   const check = (file, content) => {
     for (const word of leaks(content, secrets)) problems.add(file, `gives away "${word}", use a veil`);
   };
@@ -18,6 +18,13 @@ export function checkOutput({ dist, base, secrets, expected = [], problems = new
     if (paths.has(normalized)) problems.add(rel, 'duplicate path, rename the route');
     paths.add(normalized);
     check(rel, rel);
+    if (/\.(png|webp|avif|jpe?g|gif|svg)$/i.test(rel)) {
+      const { size } = fs.statSync(file);
+      if (!size) problems.add(rel, 'replace the empty picture');
+      pictures.count++;
+      pictures.bytes += size;
+      pictures.largest = Math.max(pictures.largest, size);
+    }
     if (/(^|\/)(\.private|catalog\.json|issues\.json|secrets\.json|.*\.map)$/.test(rel)) problems.add(rel, 'remove private build data');
     if (!/\.(html|js|mjs|json|xml|svg|css|txt|webmanifest|pagefind|pf_index|pf_fragment)$/.test(rel)) continue;
     const bytes = fs.readFileSync(file);
@@ -76,7 +83,7 @@ export function checkOutput({ dist, base, secrets, expected = [], problems = new
     else if (fragment && pages.has(file) && !pages.get(file).has(fragment)) problems.add(from, `missing anchor in ${to}, correct the fragment`);
   }
   problems.stop();
-  return { pages: pages.size, files: paths.size, scripts };
+  return { pages: pages.size, files: paths.size, scripts, pictures };
 }
 
 export async function validate() {

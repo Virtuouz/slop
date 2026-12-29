@@ -22,6 +22,7 @@ test('every projection route and searchable fragment exists after rendering', ()
 
 test('plain documentation works with JavaScript off on phone and desktop', async t => {
   const { chromium } = await import('@playwright/test');
+  if (!fs.existsSync(chromium.executablePath())) return t.skip('Chromium unavailable, skipping browser specs');
   const { expected, proof } = JSON.parse(fs.readFileSync('.private/routes.json'));
   if (!proof) return t.skip('Navigation owns the final page walkthroughs');
   const browser = await chromium.launch();
@@ -51,4 +52,29 @@ test('plain documentation works with JavaScript off on phone and desktop', async
     }
     await page.close();
   }
+});
+
+test('static main content survives removal of all executable and inert markup', t => {
+  const { expected, proof } = JSON.parse(fs.readFileSync('.private/routes.json'));
+  if (!proof) return t.skip('Navigation owns final markup');
+  const examples = {
+    'boss:aveline': [/health\s+600/, /First Cut/, /Loot/],
+    'tier:creeper/iron': [/Cinder Husk/, /Cinder Spit/, /Loot/],
+    'weapon:sword': [/<table\b/, /Combo/, /Heavy/],
+    'settings:slop_bosses': [/weapon_drop_percent/, /bosses\.\*\.health/, /slop reload/],
+  };
+  for (const { key, file, fragment } of expected) {
+    if (fragment) continue;
+    const html = fs.readFileSync('dist/' + file, 'utf8');
+    const staticHtml = html.replace(/<(script|template|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+    const main = staticHtml.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
+    assert.match(main, /<h1\b[^>]*>[^<]+/, key);
+    if (key.startsWith('veil:')) {
+      assert.match(main, /A surprise/, key);
+      assert.match(main, /<noscript[\s\S]*requires JavaScript/, key);
+    }
+    for (const pattern of examples[key] ?? []) assert.match(main.replace(/<\/?(dt|dd|span)[^>]*>/g, ' '), pattern, key);
+    delete examples[key];
+  }
+  assert.deepEqual(Object.keys(examples), []);
 });

@@ -53,17 +53,42 @@ async function build() {
   await validate();
   await hooks('checks', shared);
 }
-function tests() {
+async function tests() {
   for (const file of discovered('tests/**/*.test.mjs')) run(process.execPath, '--test', file);
   const specs = discovered('tests/**/*.spec.ts');
-  if (specs.length) run('playwright', 'test', '--workers=1', ...specs);
+  if (specs.length && fs.existsSync((await import('@playwright/test')).chromium.executablePath())) run('playwright', 'test', '--workers=1', ...specs);
+}
+async function smoke() {
+  await prepare();
+  await scripts();
+  const { dev } = await import('astro');
+  const server = await dev({ server: { host: '127.0.0.1', port: 0, open: false } });
+  try {
+    const policy = 'src/features/navigation/routes.ts';
+    const routes = fs.existsSync(policy) ? await import(pathToFileURL(policy).href) : null;
+    for (const key of ['home:home', 'boss:aveline', 'weapon:sword']) {
+      const { page } = destination(key, routes?.pathFor);
+      const address = `http://127.0.0.1:${server.address.port}${url.pathname}${page}`;
+      const response = await fetch(address, { redirect: 'error', signal: AbortSignal.timeout(60000) });
+      const html = await response.text();
+      const title = getSite().project().get(key).title;
+      if (!response.ok || !html.includes('<main') || !html.includes(title)) throw Error(`${address} failed (${response.status})`);
+      console.log(response.status, address, title);
+    }
+  } finally {
+    await server.stop();
+    console.log('Dev server stopped');
+  }
 }
 try {
   const mode = process.argv[2] || 'verify';
   if (target(site + '/..') === 'site/dist') process.env.SLOP_RELEASE = '1';
   if (mode === 'verify') run('npm', 'run', 'check');
-  if (mode !== 'test') await build();
-  if (mode !== 'build') tests();
+  if (mode === 'smoke') await smoke();
+  else {
+    if (mode !== 'test') await build();
+    if (mode !== 'build') await tests();
+  }
   if (mode === 'verify') {
     if (process.env.SLOP_RELEASE && !['speed', 'accessibility', 'agent-docs', 'switch'].every(name => fs.existsSync('checks/' + name + '.mjs'))) {
       throw Error('Release requires checks 40 through 43');

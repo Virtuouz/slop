@@ -2,7 +2,7 @@
 import type { Attack, Block, Clip, Encounter, Entry, Gate, Issue, Kind, Media, Model, Snapshot, Theme } from './data.ts';
 import { kinds, tiers } from './data.ts';
 import type { Changes, Lease, Viewer } from './events.ts';
-import type { Feature, Inputs, Slot, Props } from './features.ts';
+import type { Context, Feature, Inputs, Slot, Props } from './features.ts';
 import { defaults } from './preferences.ts';
 
 export const gates = [
@@ -102,7 +102,7 @@ export const mock = {
   issue: 7, requires: [boss.key], providers: [
     { slot: 'stage', view: ({ record }) => record.detail.models },
     { slot: 'stage', key: boss.key, view: ({ theme }) => theme.id, client: { file: 'launch.ts', when: 'click' } },
-    { route: 'boss', view: ({ projection }) => projection.all('tier').map(t => t.detail.family) },
+    { route: 'boss', view: ({ projection }: Context) => projection.all('tier').map(t => t.detail.family) },
   ],
 } satisfies Feature;
 export function consume<S extends Slot>(slot: S, input: Props<S>) { return { slot, input }; }
