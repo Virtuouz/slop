@@ -1,13 +1,16 @@
 package io.github.virtuouz.slop.graves.impl;
 
 import com.mojang.serialization.DynamicOps;
+import io.github.virtuouz.slop.core.api.event.LastCamp;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -27,7 +30,23 @@ public final class Clocks extends SavedData {
     private static final String NAME = "slop_graves";
 
     /** Of the last grave that popped. */
-    private record Last(UUID grave, List<ItemStack> lost) {}
+    private record Last(UUID grave, List<Lost> lost) {}
+
+    private record Lost(UUID drop, ItemStack stack) {}
+
+    Optional<LastCamp.Offer> offer(UUID owner, UUID grave) {
+        Last of = last.get(owner);
+        if (of == null || !of.grave.equals(grave)) return Optional.empty();
+        return of.lost.stream()
+                .filter(l -> !l.drop.equals(Util.NIL_UUID))
+                .findFirst()
+                .map(l -> new LastCamp.Offer(grave, l.drop, l.stack.copyWithCount(1)));
+    }
+
+    void returned(UUID owner, UUID drop) {
+        Last of = last.get(owner);
+        if (of != null && of.lost.removeIf(l -> l.drop.equals(drop))) setDirty();
+    }
 
     private final Map<UUID, Integer> left = new HashMap<>();
     private final Map<UUID, Last> last = new HashMap<>();
@@ -84,17 +103,17 @@ public final class Clocks extends SavedData {
         setDirty();
     }
 
-    void addLost(UUID owner, UUID grave, ItemStack stack) {
+    void addLost(UUID owner, UUID grave, UUID drop, ItemStack stack) {
         Last of = last.get(owner);
         if (of != null && of.grave.equals(grave)) {
-            of.lost.add(stack.copy());
+            of.lost.add(new Lost(drop, stack.copy()));
             setDirty();
         }
     }
 
     public List<ItemStack> lost(UUID owner) {
         Last of = last.get(owner);
-        return of == null ? List.of() : of.lost.stream().map(ItemStack::copy).toList();
+        return of == null ? List.of() : of.lost.stream().map(l -> l.stack.copy()).toList();
     }
 
     public ItemStack takeLost(UUID owner, int index) {
@@ -102,7 +121,7 @@ public final class Clocks extends SavedData {
         if (of == null) {
             throw new IndexOutOfBoundsException(index);
         }
-        ItemStack stack = of.lost.remove(index);
+        ItemStack stack = of.lost.remove(index).stack;
         setDirty();
         return stack;
     }
@@ -118,14 +137,15 @@ public final class Clocks extends SavedData {
             CompoundTag one = new CompoundTag();
             one.putUUID("owner", owner);
             one.putUUID("grave", of.grave);
-            one.put(
-                    "lost",
-                    Kept.save(
-                            of.lost.stream()
-                                    .filter(stack -> Kept.canBeSaved(stack, ops))
-                                    .map(stack -> new Kept(Kept.NO_SLOT, stack))
-                                    .toList(),
-                            ops));
+            ListTag lost = new ListTag();
+            for (Lost item : of.lost) {
+                if (!Kept.canBeSaved(item.stack, ops)) continue;
+                var saved =
+                        Kept.save(List.of(new Kept(Kept.NO_SLOT, item.stack)), ops).getCompound(0);
+                saved.putUUID("drop", item.drop);
+                lost.add(saved);
+            }
+            one.put("lost", lost);
             owners.add(one);
         });
         tag.put("last", owners);
@@ -144,10 +164,18 @@ public final class Clocks extends SavedData {
         }
         for (Tag entry : tag.getList("last", Tag.TAG_COMPOUND)) {
             CompoundTag one = (CompoundTag) entry;
-            List<ItemStack> lost = new ArrayList<>();
-            Kept.load(one.getList("lost", Tag.TAG_COMPOUND), ops).stream()
-                    .filter(Kept::known)
-                    .forEach(kept -> lost.add(kept.stack()));
+            List<Lost> lost = new ArrayList<>();
+            var saved = one.getList("lost", Tag.TAG_COMPOUND);
+            var items = Kept.load(saved, ops);
+            for (int i = 0; i < items.size(); i++) {
+                var item = items.get(i);
+                var data = saved.getCompound(i);
+                if (item.known())
+                    lost.add(
+                            new Lost(
+                                    data.hasUUID("drop") ? data.getUUID("drop") : Util.NIL_UUID,
+                                    item.stack()));
+            }
             clocks.last.put(one.getUUID("owner"), new Last(one.getUUID("grave"), lost));
         }
         tag.getList("compasses", Tag.TAG_STRING)

@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let Slop Events show the keeper of a player's last fire without making a travel point.
+
 - The vigil, a campfire watched over by a hooded figure of stone. Its hands say whose fire it is: open for
   everybody, closed for its owner alone.
 - Rest at a fire and it knows you. From then on you can travel to it from any other fire, also between

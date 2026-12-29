@@ -5,6 +5,7 @@
   "mixins": [
     "EntityManagerAccessor",
     "IngredientMixin",
+    "ItemEntityAccessor",
     "ItemCostMixin",
     "LivingEntityMixin",
     "PlayerListInvoker",

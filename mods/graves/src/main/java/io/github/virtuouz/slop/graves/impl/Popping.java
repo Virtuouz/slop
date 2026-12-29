@@ -226,6 +226,8 @@ final class Popping {
             return;
         }
         GraveStore store = GraveStore.of(level.getServer());
+        store.clocks().returned(mark.owner, entity.getUUID());
+        if (LostItems.loaded((ItemEntity) entity, level, mark.grave)) entity.removeAttached(MARK);
         GraveRecord grave = store.find(mark.grave);
         if (grave != null && store.isDoubtful(grave)) {
             popped(store, grave, store.view(grave));
@@ -241,7 +243,11 @@ final class Popping {
                 && !((ItemEntity) entity).getItem().isEmpty()) {
             GraveStore.of(level.getServer())
                     .clocks()
-                    .addLost(mark.owner, mark.grave, ((ItemEntity) entity).getItem());
+                    .addLost(
+                            mark.owner,
+                            mark.grave,
+                            LostItems.source((ItemEntity) entity),
+                            ((ItemEntity) entity).getItem());
         }
     }
 }

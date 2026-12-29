@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.vigils.test;
 
+import io.github.virtuouz.slop.core.api.event.LastCamp;
 import io.github.virtuouz.slop.vigils.SlopVigils;
 import io.github.virtuouz.slop.vigils.fire.Fire;
 import io.github.virtuouz.slop.vigils.fire.Fires;
@@ -142,6 +143,33 @@ public final class FiresGameTest implements FabricGameTest {
                 recipes.byKey(SlopVigils.id("campfire")).isEmpty()
                         && recipes.byKey(SlopVigils.id("campfire_from_gold")).isPresent(),
                 "Not the recipe with gold alone");
+        helper.succeed();
+    }
+
+    @GameTest(template = Stage.EMPTY)
+    public void onlyPicturesOfTheOwnersLastFire(GameTestHelper helper) {
+        Stage stage = new Stage(helper);
+        var player = stage.join(1.5, 1.5);
+        var guest = stage.join(5.5, 5.5);
+        helper.assertTrue(LastCamp.look(player).isEmpty(), "Invented a keeper");
+        stage.place(player, 1, 3);
+        var last = stage.place(player, 4, 3);
+        Known.teach(guest, last);
+        Visits.change(player, last.id(), "Still", false);
+        var at = last.at().pos();
+        var level = helper.getLevel();
+        level.setBlockAndUpdate(
+                at.south(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+        var look = LastCamp.look(player).orElseThrow();
+        helper.assertTrue(
+                look.fire().is(Vigil.BLOCK)
+                        && look.fire().getValue(Vigil.STANCE) == Stance.CLOSED
+                        && look.fire().getValue(Vigil.FACING)
+                                == level.getBlockState(at).getValue(Vigil.FACING)
+                        && look.chest().equals(new BlockPos(0, 0, 1)),
+                "Lost the stance or arrangement");
+        helper.assertTrue(LastCamp.look(guest).isEmpty(), "Copied somebody else's vigil");
+        stage.close();
         helper.succeed();
     }
 }

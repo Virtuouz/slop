@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.graves.impl;
 
+import io.github.virtuouz.slop.core.api.event.LastCamp;
 import io.github.virtuouz.slop.graves.api.Grave;
 import io.github.virtuouz.slop.graves.api.GraveEvents;
 import io.github.virtuouz.slop.graves.api.Graves;
@@ -241,6 +242,87 @@ public final class TimeGameTest implements FabricGameTest {
                     "Lost: " + lost);
             party.is(Graves.takeLost(server, player.getUUID(), 0).getCount(), 10, "Emeralds back");
             party.is(Graves.lost(server, player.getUUID()).size(), 0, "Lost after that");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theLastDeathCanOnlyPayOnce(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            var owner = dead(party);
+            var guest = party.join(1, 1);
+            helper.assertTrue(LastCamp.lost(owner).isEmpty(), "Offered a standing grave");
+            Popping.pop(party.store(), party.level, party.grave(owner));
+            helper.assertTrue(LastCamp.lost(owner).isEmpty(), "Offered something on the ground");
+            for (var item : party.items()) {
+                if (item.getItem().is(Items.DIAMOND)) {
+                    item.setNoPickUpDelay();
+                    item.playerTouch(guest);
+                } else {
+                    item.makeFakeItem();
+                    item.tick();
+                }
+            }
+            party.is(Party.on(guest, Items.DIAMOND), 40, "Picked up");
+            var offer = LastCamp.lost(owner).orElseThrow();
+            helper.assertTrue(
+                    offer.picture().is(Items.EMERALD) && offer.picture().getCount() == 1,
+                    "Wrong share");
+            helper.assertFalse(LastCamp.claim(guest, offer), "Guest could claim");
+            var registries = party.level.registryAccess();
+            var old = party.store().clocks().save(new CompoundTag(), registries);
+            var bag = owner.getInventory();
+            for (int i = 0; i < 36; i++) bag.setItem(i, new ItemStack(Items.STONE, 64));
+            helper.assertFalse(LastCamp.claim(owner, offer), "Full inventory");
+            bag.setItem(0, ItemStack.EMPTY);
+            helper.assertTrue(LastCamp.claim(owner, offer), "Owner could not claim");
+            helper.assertFalse(LastCamp.claim(owner, offer), "Two clicks paid twice");
+            party.is(Party.on(owner, Items.EMERALD), 1, "In hand");
+            party.leave(owner);
+            GraveStore.forget();
+            // Simulate a crash with the pre-claim world file and the saved player.
+            party.level
+                    .getServer()
+                    .overworld()
+                    .getDataStorage()
+                    .set("slop_graves", Clocks.load(old, registries));
+            var back = party.join(owner.getGameProfile());
+            party.is(Party.on(back, Items.EMERALD), 1, "On disk");
+            helper.assertTrue(
+                    LastCamp.lost(back).isEmpty() && !LastCamp.claim(back, offer),
+                    "Paid again after restart");
+            var rolledBack = new ItemEntity(party.level, 0, 0, 0, new ItemStack(Items.EMERALD, 10));
+            rolledBack.setUUID(offer.drop());
+            helper.assertTrue(
+                    LostItems.loaded(rolledBack, party.level, offer.grave()), "Missed old chunk");
+            party.is(rolledBack.getItem().getCount(), 9, "Old chunk plus hand");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sorrowAndEarlierDeathsNeverSupplyTheCamp(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            var player = dead(party);
+            Popping.pop(party.store(), party.level, party.grave(player));
+            for (var item : party.items()) item.hurt(party.level.damageSources().lava(), 10);
+            var offer = LastCamp.lost(player).orElseThrow();
+            player.setPos(party.at(4, 2, 4));
+            player.getInventory().setItem(3, new ItemStack(Items.GOLD_INGOT));
+            Party.die(player);
+            var next = party.respawn(player);
+            helper.assertTrue(LastCamp.lost(next).isEmpty(), "Offered the previous death");
+            SAVED.add(next.getUUID());
+            var grave = party.grave(next);
+            Popping.timeUp(party.store(), grave);
+            helper.assertTrue(
+                    party.grave(next).state() == State.SAVED && LastCamp.lost(next).isEmpty(),
+                    "Offered Sorrow's stock");
+            Graves.redeem(next, grave.id(), () -> {});
+            party.is(Party.on(next, Items.GOLD_INGOT), 1, "Bought back");
+            helper.assertTrue(
+                    LastCamp.lost(next).isEmpty() && !LastCamp.claim(next, offer),
+                    "Offered a sale or a stale claim");
         }
         helper.succeed();
     }

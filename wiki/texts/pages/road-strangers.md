@@ -3,7 +3,7 @@ spoiler: Met out in the wild
 state: work
 issues: 226
 
-Three things can cross your way in the Overworld. Chat never says so: you see or hear them first, and you can leave each of them alone. None comes near a home or a village, beside a boss, or on a night when the sky has changed. They are rare. Walk away and each of them ends, leaving nothing behind.
+Four things can cross your way in the Overworld. Chat never says so: you see or hear them first, and you can leave each of them alone. None comes near a home or a village, beside a boss, or on a night when the sky has changed. They are rare. Walk away and each of them ends, leaving nothing behind.
 
 ### The Lantern Line
 Late at night seven lights cross the land in a row, without a sound. One place in the row is empty.
@@ -25,3 +25,10 @@ By day somebody stands far off and waves. The skin is that of another player, or
 {{clip events/borrowed_face It tries to copy a roll}}
 
 Block or roll. It can't do either, and the skin slides off while it tries. What is left crouches and leaps at you. Step aside in the last moment, or block it, and it staggers. Turn your back on it for ten seconds instead, and it is gone.
+
+### The Second Campfire
+Smoke in daylight, a small flame at night. The bedroll is warm. If you have a fire of your own in [Slop Vigils](/mods/vigils/), you may know the figure watching over this one. You can't rest or travel here.
+
+The server must switch this encounter on. It comes only when you have at least three quarters of your health and something from your last [grave](/mods/graves/) has disappeared for good. Nothing kept by Sorrow can turn up here.
+
+Only you can open the chest. Look inside and walk away, or take one item back. Watch the sleeper when you do. You have time to step back before the blade comes out. Leave the item or run from the fire and the wanderer gives up.
