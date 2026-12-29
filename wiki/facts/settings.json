@@ -402,7 +402,8 @@
     "shake": 0.55,
     "sparks": 1.0,
     "stop": 1.0,
-    "trail": 1.0
+    "trail": 1.0,
+    "turn_look": true
   },
   "slop_core": {
     "armor_gems": 2,
