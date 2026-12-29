@@ -3,6 +3,8 @@
   "package": "io.github.virtuouz.slop.metals.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AnvilBlockMixin",
+    "AnvilMenuMixin",
     "BlockStateBaseMixin",
     "FurnaceEntityAccessor",
     "FurnaceMenuAccessor",

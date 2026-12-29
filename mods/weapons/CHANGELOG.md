@@ -1,8 +1,31 @@
 # Unreleased
 
-- Great blades cost twice the usual material at the workbench. The Coulter fits both hammer
-  handles. Find a Ploughshare for slower, harder blows or a Tine for quicker, lighter ones.
-  The bench can change their material while they are fitted.
+- Shape a Coulter for twice the ingredients of a Straight Blade. Join it to either long handle
+  at the weapon workbench. The preview now fits the full name of the ultra greatsword.
+  Find a Ploughshare for slower, harder blows or a Tine for quicker, lighter ones.
+- Short bows of a metal with a trait follow it like other weapons.
+- A material file can name a `trait` that changes how one plays, as cobalt and bloodiron of Slop Metals do. Needs Slop Core 0.72.0.
+- A material file can name a `trait` that changes how one plays. None does yet. Needs Slop Core 0.71.0.
+- Craft a longbow in any weapon material. It draws slowly, shoots flat, and its arrows do more damage
+  the further they fly. Let go early it is weak.
+- Find the Lockjaw, a short bow whose jaw closes on whatever it hits twice in a row and slows it.
+- Packs can add shapes of bows with files alone: `bow` and `effect` in a part. Needs Slop Core 0.70.0.
+
+- You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond or
+  netherite at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
+  workbench. The handle is free if it is of the same metal.
+- Such a weapon has exactly the numbers of its materials. As you take it, it may roll a rarity once, with the chance and up to the
+  rarity of everything crafted (`crafted_chance`, `crafted_max_rarity`).
+- **Gone:** the weapon workbench no longer swaps the blade or head of a weapon, only its handle. The blade is what a weapon
+  is made around, and all but the four plain ones are found. Weapons you have stay as they are, also those whose blade
+  was swapped before.
+- With Slop Combat, draw the string with the main hand and brace the bow
+  with the other hand. The bow stays in its slot.
+
+- Give the nocked arrow a thicker point so it shows past the grip.
+- Craft a short bow in any weapon material. Found ones can have effects, gems and
+  lesser spells. Time the release for extra damage. Keeping the string drawn too
+  long spoils your aim. The limbs keep their shape, material and rolls.
 
 - Mobs with an occupation of Slop Occupations can carry our swords, daggers and hammers, never a named weapon or one
   of boss bone. Weapons that a loot table makes for ordinary mobs aren't of boss bone either.

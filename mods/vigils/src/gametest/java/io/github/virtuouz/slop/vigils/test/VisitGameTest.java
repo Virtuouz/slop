@@ -30,6 +30,60 @@ public final class VisitGameTest implements FabricGameTest {
     // As long as a journey takes in peace, and a little more.
     private static final int THERE = 170;
 
+    @GameTest(template = Stage.EMPTY, timeoutTicks = 270)
+    public void lastLandingAlreadyTaken(GameTestHelper helper) {
+        Stage stage = new Stage(helper);
+        ServerPlayer host = stage.join(4.5, 4.5);
+        ServerPlayer guard = stage.join(4.5, 6.5);
+        ServerPlayer bob = withCoin(stage, 1.5, 1.5);
+        // Above the floor there is only one landing, and someone stands on it.
+        helper.setBlock(4, 6, 4, Blocks.STONE);
+        helper.setBlock(4, 6, 6, Blocks.STONE);
+        host.setPos(host.position().add(0, 5, 0));
+        guard.setPos(guard.position().add(0, 5, 0));
+        Asks.ask(bob, host.getUUID());
+        Asks.answer(host, bob.getUUID(), true);
+        helper.runAfterDelay(
+                THERE,
+                () -> {
+                    helper.assertTrue(Journeys.isOn(bob), "Arrived on top of another player");
+                    stage.put(guard, 2.5, 2.5);
+                });
+        helper.runAfterDelay(
+                THERE + 30,
+                () -> {
+                    arrived(helper, bob, host);
+                    stage.close();
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = Stage.EMPTY, timeoutTicks = 250)
+    public void aHostOutsideAFightCannotBringSomeoneIntoIt(GameTestHelper helper) {
+        Stage stage = new Stage(helper);
+        ServerPlayer host = stage.join(4.5, 2.5);
+        host.setYRot(0);
+        ServerPlayer bob = withCoin(stage, 1.5, 6.5);
+        Vec3 stood = bob.position();
+        Fight fight =
+                new Fight(
+                        Level.OVERWORLD,
+                        new BossFights.Running(host.position().add(0, 0, 2), 1, List.of()));
+        Staged.FIGHTS.add(fight);
+        Asks.ask(bob, host.getUUID());
+        Asks.answer(host, bob.getUUID(), true);
+        helper.runAfterDelay(
+                THERE,
+                () -> {
+                    Staged.FIGHTS.remove(fight);
+                    try (stage) {
+                        stayed(helper, bob, stood);
+                        stage.told(bob, "why.boss_there");
+                    }
+                    helper.succeed();
+                });
+    }
+
     private static ServerPlayer withCoin(Stage stage, double x, double z) {
         ServerPlayer player = stage.join(x, z);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Obol.ITEM));

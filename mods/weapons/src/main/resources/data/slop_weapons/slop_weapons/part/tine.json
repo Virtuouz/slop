@@ -2,7 +2,6 @@
   "slot": "blade",
   "class": "slop_weapons:great_blade",
   "speed_factor": 1.1,
-  "material_cost_factor": 2,
   "weight": 10,
   "found_only": true
 }

@@ -203,7 +203,7 @@ public final class FoundBaseGameTest implements FabricGameTest {
             helper.assertTrue(Gear.identity(stack).crafted(), "Crafted: " + Weapons.data(stack));
         }
         // It stays so when parts change, and when the weapon is saved.
-        swap(helper, crafted, Items.DIAMOND, "straight_blade");
+        swap(helper, crafted, Items.DIAMOND, "short_grip");
         var context = registries.createSerializationContext(NbtOps.INSTANCE);
         ItemStack loaded =
                 ItemStack.CODEC
@@ -283,10 +283,8 @@ public final class FoundBaseGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void aRefitKeepsThePercentagesAndGainsNothing(GameTestHelper helper) {
         RegistryAccess registries = helper.getLevel().registryAccess();
-        ItemStack sword = sword(registries, "iron", "iron", GOOD);
+        ItemStack sword = sword(registries, "netherite", "iron", GOOD);
         ItemStack start = sword.copy();
-        near(helper, 6 * 1.15, damage(sword), "Iron");
-        swap(helper, sword, Items.NETHERITE_INGOT, "straight_blade");
         near(helper, (8 * 2 + 6) / 3.0 * 1.15, damage(sword), "Netherite blade");
         swap(helper, sword, Items.NETHERITE_INGOT, "short_grip");
         near(helper, 8 * 1.15, damage(sword), "Netherite");
@@ -296,19 +294,17 @@ public final class FoundBaseGameTest implements FabricGameTest {
                 Weapons.data(sword).base().equals(Optional.of(GOOD)), "" + Weapons.data(sword));
 
         // There and back is the same weapon.
-        swap(helper, sword, Items.IRON_INGOT, "straight_blade");
         swap(helper, sword, Items.IRON_INGOT, "short_grip");
         helper.assertTrue(ItemStack.matches(start, sword), start + " became " + sword);
 
         // A crafted one stays crafted, however often its parts change.
         ItemStack crafted = sword(registries, "iron", "iron", Base.CRAFTED);
         for (Item item : List.of(Items.DIAMOND, Items.BONE, Items.NETHERITE_INGOT)) {
-            swap(helper, crafted, item, "straight_blade");
             swap(helper, crafted, item, "short_grip");
             helper.assertTrue(
                     Weapons.data(crafted).base().equals(Optional.of(Base.CRAFTED)), "Raised");
         }
-        near(helper, 8, damage(crafted), "Crafted netherite");
+        near(helper, (6 * 2 + 8) / 3.0, damage(crafted), "Crafted with a netherite handle");
         helper.succeed();
     }
 
@@ -322,7 +318,7 @@ public final class FoundBaseGameTest implements FabricGameTest {
                 WeaponComponent.of(data("iron", "iron", "straight_blade", List.of())));
         Weapons.refresh(old, registries);
         near(helper, 8, damage(old), "Old");
-        swap(helper, old, Items.NETHERITE_INGOT, "straight_blade");
+        swap(helper, old, Items.NETHERITE_INGOT, "short_grip");
         near(helper, 8, damage(old), "Old with netherite");
         helper.assertTrue(Weapons.data(old).base().isEmpty(), "Got a base");
         helper.succeed();

@@ -1,0 +1,41 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:not",
+      "value": {
+        "condition": "fabric:all_mods_loaded",
+        "values": [
+          "slop_metals"
+        ]
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_weapons:coulter",
+  "key": {
+    "M": {
+      "tag": "c:gems/diamond"
+    },
+    "S": {
+      "tag": "c:ingots/iron"
+    }
+  },
+  "pattern": [
+    "MMM",
+    "MS ",
+    "S  "
+  ],
+  "result": {
+    "id": "slop_weapons:blade",
+    "components": {
+      "slop_weapons:weapon": {
+        "base": {
+          "crafted": true
+        },
+        "material": "slop_weapons:diamond",
+        "blade": "slop_weapons:coulter"
+      }
+    }
+  }
+}

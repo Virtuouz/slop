@@ -1,3 +1,6 @@
 {
-  "values": [{ "id": "slop_weapons:effect", "required": false }]
+  "values": [
+    { "id": "slop_weapons:effect", "required": false },
+    "slop_core:trait_blow"
+  ]
 }

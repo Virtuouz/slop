@@ -1,0 +1,49 @@
+{
+  "color": "#3C6FE0",
+  "items": [
+    "#slop_metals:cobalt_tools"
+  ],
+  "weapon": {
+    "rule": {
+      "charge": {
+        "most": 1,
+        "seconds": 2,
+        "on": [
+          "roll"
+        ],
+        "spent": [
+          "hit"
+        ]
+      },
+      "dealt": {
+        "always": -0.1,
+        "charged": 0.5
+      }
+    },
+    "alone": {
+      "charge": {
+        "most": 1,
+        "seconds": 10,
+        "on": [
+          "rest"
+        ],
+        "spent": [
+          "hit"
+        ]
+      },
+      "dealt": {
+        "always": -0.1,
+        "charged": 0.4
+      }
+    }
+  },
+  "armor": {
+    "rule": {
+      "roll_cost": -0.2,
+      "taken": {
+        "always": 0.05
+      }
+    },
+    "alone": {}
+  }
+}

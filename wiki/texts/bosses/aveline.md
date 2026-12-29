@@ -21,7 +21,8 @@ In her second stage she fights in another way. The claw does not obey her: it ho
 when she doesn't mean it to. Hit the claw while her scythe is stuck, and for some seconds her arm is her own again. Then she
 fights with the scythe alone.
 
-Moves of her own for the last stage are still to come. Until then she keeps those of the second.
+In her last stage the scythe does not need her hands any more. It flies, circles and falls where she wants it. You can fight her
+without a bow: when the scythe is stuck in the floor, she is low and stays where she is.
 
 ## first: First Cut
 animation: fight_first
@@ -130,3 +131,51 @@ Second stage, only while her arm is her own. The cut back the other way.
 ## own_measure: Her Own Measure
 animation: fight_own_measure
 Second stage, only while her arm is her own. Level half circles while she strides on.
+
+## row: Rowing Cuts
+animation: fight_row
+Last stage. Two wide cuts from the same side with a turn between them, as she flies at you. Roll through the first and keep a roll for the second.
+
+## throw: Thrown Scythe
+animation: fight_throw
+Last stage. The scythe flies at you, whirls where you stood and comes back to her. Step to the side, and stay off the way it takes back.
+
+## ring: Ring
+animation: fight_ring
+Last stage. The scythe circles her twice, close to the floor, the second time farther out. Jump over it each time.
+
+## shears: Shears
+animation: fight_shears
+Last stage. The scythe cuts across from one side, turns in the air and cuts across from the other. Move towards her or away, not sideways.
+
+## fall: Falling Scythe
+animation: fight_fall
+Last stage. She throws the scythe high up. A light on the floor shows where it comes down. Leave it.
+
+## hang: Hanging On
+animation: fight_hang
+Last stage. The same throw, but the scythe is stuck and she pulls at it for more than a second. That is your chance: she hangs low. Do not stand between the two when it tears free.
+
+## hook: Far Hook
+animation: fight_hook
+Last stage. The scythe lands behind you, and she drags it back to herself along the floor. Get off the line between it and her.
+
+## plunge: Plunge
+animation: fight_plunge
+Last stage. She rises and comes down with the blade, which sticks. Step aside, then strike: she kneels on the floor.
+
+## pass: Low Pass
+animation: fight_pass
+Last stage. She sweeps through low, turns in the air and comes back whirling. Leave her path, and not towards where she crosses it again.
+
+## pendulum: Pendulum
+animation: fight_pendulum
+Last stage. Against one player. The scythe swings below her on its tether, once out wide and once back.
+
+## bows: Two Bows
+animation: fight_bows
+Last stage. Against two or more. The first swing is for whoever stands farthest away, the second for those near her.
+
+## halo: Halo
+animation: fight_halo
+Last stage. Scythe and claw go round her from opposite sides, then once more at whoever stands behind her. Get out of reach.

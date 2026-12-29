@@ -15,6 +15,8 @@ import net.minecraft.util.StringRepresentable;
  * @param length a handle's {@link HandleLength}, the same
  * @param share of the budget that the part costs
  * @param reach added to the player's reach
+ * @param bow how limbs shoot, or empty for those of a plain short bow
+ * @param effect a free effect that every weapon with this part has
  */
 public record Part(
         Slot slot,
@@ -25,10 +27,17 @@ public record Part(
         double share,
         int weight,
         boolean foundOnly,
-        int materialCostFactor) {
+        Optional<Limbs> bow,
+        Optional<ResourceLocation> effect) {
     public enum Slot implements StringRepresentable {
         BLADE("blade"),
-        HANDLE("handle");
+        HANDLE("handle"),
+        LIMBS("limbs"),
+        GRIP("grip");
+
+        public boolean core() {
+            return this == BLADE || this == LIMBS;
+        }
 
         private final String name;
 
@@ -70,10 +79,12 @@ public record Part(
                                                     Codec.BOOL
                                                             .optionalFieldOf("found_only", false)
                                                             .forGetter(Part::foundOnly),
-                                                    Codec.intRange(1, 64)
-                                                            .optionalFieldOf(
-                                                                    "material_cost_factor", 1)
-                                                            .forGetter(Part::materialCostFactor))
+                                                    Limbs.CODEC
+                                                            .optionalFieldOf("bow")
+                                                            .forGetter(Part::bow),
+                                                    ResourceLocation.CODEC
+                                                            .optionalFieldOf("effect")
+                                                            .forGetter(Part::effect))
                                             .apply(i, Part::new))
                             .validate(Part::check),
                     "slot",
@@ -84,16 +95,17 @@ public record Part(
                     "share",
                     "weight",
                     "found_only",
-                    "material_cost_factor");
+                    "bow",
+                    "effect");
 
     private static DataResult<Part> check(Part part) {
-        return (part.slot == Slot.BLADE ? part.length : part.headClass).isPresent()
+        return (part.slot.core() ? part.length : part.headClass).isPresent()
                 ? DataResult.error(() -> "a blade has a class, a handle a length")
                 : DataResult.success(part);
     }
 
     /** What decides which kinds it is for. */
     Optional<ResourceLocation> fits() {
-        return slot == Slot.BLADE ? headClass : length;
+        return slot.core() ? headClass : length;
     }
 }

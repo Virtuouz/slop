@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.gear.DataCodecs;
 import java.util.Optional;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Ingredient;
 
@@ -19,9 +20,18 @@ import net.minecraft.world.item.crafting.Ingredient;
  * @param level the crafted level if the material sets one, otherwise the piece keeps its own
  * @param trade what one piece gains and pays
  * @param onlyWithSpells whether the trade waits until there are spells for armor
+ * @param trait how it changes the way one plays: the ID of a file in {@code
+ *     data/<pack>/slop_core/trait}
+ * @param color tints the picture of the cut, for a material without a look of its own
  */
 public record ShellMaterial(
-        Ingredient repair, int found, Optional<Double> level, Trade trade, boolean onlyWithSpells) {
+        Ingredient repair,
+        int found,
+        Optional<Double> level,
+        Trade trade,
+        boolean onlyWithSpells,
+        Optional<ResourceLocation> trait,
+        Optional<TextColor> color) {
     /**
      * What pieces gain and pay. All of it adds up over the pieces, so 0.98 on each of four is 0.92.
      *
@@ -99,7 +109,13 @@ public record ShellMaterial(
                                             Trade.CODEC.forGetter(ShellMaterial::trade),
                                             Codec.BOOL
                                                     .optionalFieldOf("only_with_spells", false)
-                                                    .forGetter(ShellMaterial::onlyWithSpells))
+                                                    .forGetter(ShellMaterial::onlyWithSpells),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("trait")
+                                                    .forGetter(ShellMaterial::trait),
+                                            TextColor.CODEC
+                                                    .optionalFieldOf("color")
+                                                    .forGetter(ShellMaterial::color))
                                     .apply(i, ShellMaterial::new)),
                     "repair",
                     "found",
@@ -111,7 +127,9 @@ public record ShellMaterial(
                     "block_cost",
                     "damage",
                     "spell_chance",
-                    "only_with_spells");
+                    "only_with_spells",
+                    "trait",
+                    "color");
 
     /**
      * What acts now.

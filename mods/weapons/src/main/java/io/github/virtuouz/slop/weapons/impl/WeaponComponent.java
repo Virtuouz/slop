@@ -75,6 +75,10 @@ public record WeaponComponent(Optional<WeaponData> data, Optional<Tag> broken, S
                 BuiltInRegistries.DATA_COMPONENT_TYPE,
                 ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "size"),
                 SIZE);
+        Registry.register(
+                BuiltInRegistries.DATA_COMPONENT_TYPE,
+                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "undrawn"),
+                Joined.UNDRAWN);
     }
 
     private static WeaponComponent read(Dynamic<?> dynamic) {

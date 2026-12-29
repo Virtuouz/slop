@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.lives.BetweenLives;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.reset.ResetMode;
+import io.github.virtuouz.slop.bosses.shatter.IslandBreaks;
 import io.github.virtuouz.slop.core.api.gate.Gates;
 import java.util.List;
 import java.util.Optional;
@@ -188,7 +189,7 @@ public final class SkyShard implements Callee {
             saved.setDirty();
         }
         // One for all, whoever fought, and also if the game rules let mobs drop nothing.
-        boss.spawnAtLocation(new ItemStack(item));
+        boss.leave(new ItemStack(item));
     }
 
     /** Whether she is the one who came to the End's island, and not one of an operator's. */
@@ -220,7 +221,8 @@ public final class SkyShard implements Callee {
             saved.given = true;
             owe(saved, 1);
         }
-        if (saved.owed > 0) {
+        // It would fall into the void, or lie where the ground is about to grow.
+        if (saved.owed > 0 && !IslandBreaks.isOpen(end)) {
             Callings.of(BOSS).ifPresent(calling -> lay(end, saved, calling));
         }
     }

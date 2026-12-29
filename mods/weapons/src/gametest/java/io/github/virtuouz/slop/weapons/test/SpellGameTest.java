@@ -157,10 +157,10 @@ public final class SpellGameTest implements FabricGameTest, ModInitializer, Gear
                                     registries,
                                     stack,
                                     new ItemStack(Items.LAPIS_LAZULI, 4),
-                                    id("straight_blade"))
+                                    id("long_grip"))
                             .isEmpty(),
-                    "Fit arcane blade");
-            helper.assertTrue(awake(helper, stack) != name.equals("gone"), "Arcane blade " + name);
+                    "Fit arcane handle");
+            helper.assertTrue(awake(helper, stack) != name.equals("gone"), "Arcane again " + name);
             stack.setDamageValue(stack.getMaxDamage());
             helper.assertFalse(awake(helper, stack), "Broken " + name);
         }
@@ -175,9 +175,9 @@ public final class SpellGameTest implements FabricGameTest, ModInitializer, Gear
                                 registries,
                                 old,
                                 new ItemStack(Items.LAPIS_LAZULI, 4),
-                                id("straight_blade"))
+                                id("long_grip"))
                         .isEmpty(),
-                "Replace old blade");
+                "Replace old handle");
         helper.assertTrue(Weapons.data(old).spell().isEmpty(), "A refit rolled a spell");
         helper.succeed();
     }

@@ -90,7 +90,14 @@ const noise = (x, y) => {
 };
 
 /** Which shape each pixel shows, 32 or 16 pixels wide, or 64 for a great blade on its larger field. */
-export const cells = (shapes, size = N, field = N) => raster(shapes, size, size === field ? 7 : 6, field);
+export function cells(shapes, size = N, field = N) {
+    // The picture and its thickness ask for the same ones, and a draw has hundreds of them.
+    if (!known.has(shapes)) known.set(shapes, new Map());
+    const sizes = known.get(shapes), key = `${size}/${field}`;
+    if (!sizes.has(key)) sizes.set(key, raster(shapes, size, size === field ? 7 : 6, field));
+    return sizes.get(key);
+}
+const known = new WeakMap();
 
 /** RGBA. Gray stands for the material's color as in pix.mjs, and gray without green for its light. */
 export function paint(shapes, size = N, field = N) {

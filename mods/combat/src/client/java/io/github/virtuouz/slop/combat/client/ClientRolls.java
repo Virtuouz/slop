@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.impl.net.RollMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
 import io.github.virtuouz.slop.core.api.combat.Downed;
+import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -59,6 +60,8 @@ public final class ClientRolls {
     private int number;
     // The running roll.
     private long start = -1000;
+    // Whether it followed another one at once.
+    private boolean second;
     private int moved;
     private boolean moving;
     private boolean sprinted;
@@ -67,7 +70,7 @@ public final class ClientRolls {
     private double factor;
 
     private static RollSettingsMessage defaults() {
-        return new RollSettingsMessage(25, 8, 8, 3.5F);
+        return new RollSettingsMessage(25, 8, 8, 3.5F, false);
     }
 
     private ClientRolls(StaminaBar stamina, ClientSwings swings) {
@@ -174,14 +177,21 @@ public final class ClientRolls {
                 && !player.isFallFlying()
                 && !player.isAutoSpinAttack()
                 && !player.getAbilities().flying
-                && (!player.isUsingItem() || player.getUseItem().getUseAnimation() == UseAnim.BLOCK)
+                && (!player.isUsingItem()
+                        || player.getUseItem().getItem() instanceof DrawnBow
+                        || player.getUseItem().getUseAnimation() == UseAnim.BLOCK)
                 && ticks - groundedAt <= GROUND_GRACE
                 // A tick more than the server asks, so that an uneven line doesn't get refusals.
-                && ticks - start > settings.ticks() + settings.restTicks()
+                && (rested() || settings.second() && !second && ticks - start > settings.ticks())
                 && swings.mayRoll();
     }
 
+    private boolean rested() {
+        return ticks - start > settings.ticks() + settings.restTicks() * (second ? 2 : 1);
+    }
+
     private void start(Minecraft client) {
+        second = !rested();
         float forward = player.input.forwardImpulse;
         float left = player.input.leftImpulse;
         if (forward == 0 && left == 0) {
@@ -198,7 +208,9 @@ public final class ClientRolls {
         swings.roll(settings.ticks());
         OwnMove.roll(settings.ticks());
         ClientBlocks.lower();
-        if (player.isUsingItem()) {
+        if (player.getUseItem().getItem() instanceof DrawnBow) {
+            player.stopUsingItem();
+        } else if (player.isUsingItem()) {
             client.gameMode.releaseUsingItem(player);
         }
         sprinted = player.isSprinting();
@@ -259,6 +271,7 @@ public final class ClientRolls {
         }
         moving = false;
         start = -1000;
+        second = false;
         OwnMove.rollRefused();
         PlayerPoses.stopRoll(player);
     }

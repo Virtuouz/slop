@@ -160,12 +160,12 @@ public final class WeaponRoller {
         double maxShare = WeaponConfig.file().get().maxShare();
         boolean crafted = request.source().equals(Optional.of(GearSource.CRAFTED));
         Optional<Entry<Part>> blade =
-                part(registries, type.get(), Part.Slot.BLADE, maxShare, crafted, random);
+                part(registries, type.get(), weapon.core(), maxShare, crafted, random);
         Optional<Entry<Part>> handle =
                 part(
                         registries,
                         type.get(),
-                        Part.Slot.HANDLE,
+                        weapon.mount(),
                         maxShare - share(blade),
                         crafted,
                         random);
@@ -188,7 +188,7 @@ public final class WeaponRoller {
                         List.of(),
                         Optional.empty(),
                         WeaponData.VERSION);
-        WeaponData data = made(bare, materials, request, registries, random);
+        WeaponData data = made(bare, materials, request, registries, random, !weapon.ranged());
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(weapon.item()));
         if (!crafted) {
             data = LesserSpells.roll(registries, data, stack.getItem(), random);
@@ -209,7 +209,8 @@ public final class WeaponRoller {
             List<Entry<Material>> materials,
             LootRequest request,
             HolderLookup.Provider registries,
-            RandomSource random) {
+            RandomSource random,
+            boolean mix) {
         List<WeaponData> pure =
                 materials.stream().map(material -> of(bare, material.id(), material.id())).toList();
         GearSource source =
@@ -228,7 +229,8 @@ public final class WeaponRoller {
                 fitting(registries, with(pure, rest), weights, score, found, random)
                         .orElseGet(() -> closest(registries, with(pure, rest), score, found));
         // Now and then the handle is of another material than the blade.
-        if (made.handle().isPresent()
+        if (mix
+                && made.handle().isPresent()
                 && random.nextDouble() < WeaponConfig.file().get().mixedMaterials()) {
             ResourceLocation blade = made.material().orElseThrow();
             List<Entry<Material>> others =
@@ -466,6 +468,24 @@ public final class WeaponRoller {
         if (stack.isDamaged()) {
             stack.setDamageValue(Math.min(stack.getDamageValue(), stack.getMaxDamage() - 1));
         }
+    }
+
+    /**
+     * The same weapon of ours with the rarity and effects of a crafted one, or empty if the data
+     * has no rarity to roll. Its base stays that of its materials.
+     *
+     * @param best the name of the best rarity it may get, of this mod's
+     */
+    static Optional<WeaponData> crafted(
+            ItemStack stack, HolderLookup.Provider registries, RandomSource random, String best) {
+        List<Entry<Rarity>> rarities =
+                GearRolls.rarities(
+                        registries,
+                        WeaponRegistries.RARITIES,
+                        Optional.of(
+                                ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, best)));
+        return rerollAs(stack, registries, random, pick(rarities, e -> e.value().weight(), random))
+                .map(data -> LesserSpells.roll(registries, data, stack.getItem(), random));
     }
 
     /** The fewest gem slots a re-roll can end with, or empty if no rarity can be rolled. */

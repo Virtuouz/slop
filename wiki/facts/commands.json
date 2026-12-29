@@ -939,6 +939,129 @@
         ]
       },
       {
+        "name": "giant",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "away",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "death",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "hurt",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "raise",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "east",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              },
+              {
+                "name": "west",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "rest",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "rise",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "shatter",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "slam",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "east",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              },
+              {
+                "name": "west",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "sweep",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "east",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              },
+              {
+                "name": "west",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          },
+          {
+            "name": "weak",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
         "name": "hide",
         "argument": false,
         "level": 2,

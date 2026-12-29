@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.armor.client.shell.ShellModel.Limb;
 import io.github.virtuouz.slop.armor.impl.Armor;
 import io.github.virtuouz.slop.armor.impl.shell.Fit;
 import io.github.virtuouz.slop.armor.impl.shell.ShellArmor;
+import io.github.virtuouz.slop.armor.impl.shell.ShellMaterial;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.client.look.LookClock;
@@ -79,7 +80,10 @@ public final class ShellRenderer implements ArmorRenderer {
 
     private ShellRenderer() {}
 
-    private record Known(long tick, ShellModels.Look look) {}
+    /**
+     * @param tint of a metal without a look of its own, else white
+     */
+    private record Known(long tick, @Nullable ShellModels.Look look, int tint) {}
 
     public static void register() {
         ShellModels.register();
@@ -120,6 +124,10 @@ public final class ShellRenderer implements ArmorRenderer {
 
     @Nullable
     static ShellModels.Look look(ItemStack stack) {
+        return known(stack).look;
+    }
+
+    private static Known known(ItemStack stack) {
         var level = Minecraft.getInstance().level;
         long now = level == null ? 0 : level.getGameTime();
         Known known = KNOWN.get(stack);
@@ -130,10 +138,20 @@ public final class ShellRenderer implements ArmorRenderer {
                             ? fit.shell().orElse(Fit.DEFAULT.shell().orElseThrow())
                             : Shells.look(level.registryAccess(), fit);
             int form = level == null ? Rarity.PLAINEST : Armor.form(stack, level.registryAccess());
-            known = new Known(now, ShellModels.get(look, form));
+            int tint =
+                    level == null
+                            ? -1
+                            : fit.parts()
+                                    .flatMap(parts ->
+                                            Shells.material(
+                                                    level.registryAccess(), parts.material()))
+                                    .flatMap(ShellMaterial::color)
+                                    .map(color -> FastColor.ARGB32.opaque(color.getValue()))
+                                    .orElse(-1);
+            known = new Known(now, ShellModels.get(look, form), tint);
             KNOWN.put(stack, known);
         }
-        return known.look;
+        return known;
     }
 
     @Override
@@ -241,6 +259,7 @@ public final class ShellRenderer implements ArmorRenderer {
                     piece,
                     buffers.getBuffer(whole),
                     light,
+                    known(stack).tint,
                     shine);
             ArmorTrim trim = stack.get(DataComponents.TRIM);
             if (trim != null && look.model().has(Layer.TRIM, piece)) {
@@ -254,12 +273,19 @@ public final class ShellRenderer implements ArmorRenderer {
                                         ? trim.innerTexture(item.getMaterial())
                                         : trim.outerTexture(item.getMaterial()));
                 RenderType type = Sheets.armorTrimsSheet(trim.pattern().value().decal());
-                layer(look, Layer.TRIM, piece, picture.wrap(buffers.getBuffer(type)), light, -1);
+                layer(
+                        look,
+                        Layer.TRIM,
+                        piece,
+                        picture.wrap(buffers.getBuffer(type)),
+                        light,
+                        -1,
+                        -1);
             }
             if (stack.hasFoil()) {
                 // Only on the large parts: on every splinter it is no more than noise.
                 RenderType type = RenderType.armorEntityGlint();
-                layer(look, Layer.FAR, piece, buffers.getBuffer(type), light, -1);
+                layer(look, Layer.FAR, piece, buffers.getBuffer(type), light, -1, -1);
             }
             if (look.model().has(Layer.GLOW, piece)) {
                 glows.add(new Glow(look, piece));
@@ -270,7 +296,7 @@ public final class ShellRenderer implements ArmorRenderer {
             for (Glow glow : glows) {
                 RenderType type = RenderType.eyes(glow.look.glow());
                 int color = glow.look.model().pulses() ? pulse() : -1;
-                layer(glow.look, Layer.GLOW, glow.piece, buffers.getBuffer(type), light, color);
+                layer(glow.look, Layer.GLOW, glow.piece, buffers.getBuffer(type), light, -1, color);
             }
         }
 
@@ -280,6 +306,7 @@ public final class ShellRenderer implements ArmorRenderer {
                 int piece,
                 VertexConsumer out,
                 int light,
+                int metal,
                 int color) {
             Embers.of(wearer == null ? 0 : wearer.getId());
             for (Limb limb : LIMBS.get(piece)) {
@@ -294,6 +321,7 @@ public final class ShellRenderer implements ArmorRenderer {
                                 levels,
                                 out,
                                 light,
+                                metal,
                                 color,
                                 fromCamera);
                 if (!cape) {
@@ -307,6 +335,7 @@ public final class ShellRenderer implements ArmorRenderer {
                                     levels,
                                     out,
                                     light,
+                                    metal,
                                     color,
                                     fromCamera);
                 }
