@@ -136,9 +136,11 @@ The sheet is pixel art on purpose, like everything else in the game.
 |---|---|---|
 | `shape` | `fan`: around the attachment, in the plane left/up, flames blow outward. `wall`: along left, flames blow up. `plumes`: single flames that fan out from the attachment, each a strip that bends, trails and sways by itself | `fan` |
 | `from`, `to` | Fan and plumes: degrees from the top, clockwise seen from the front; numbers. Wall: blocks to the left and right | needed |
-| `plumes`, `broad` | Plumes: how many (1 to 16), and how broad the strip of each is in blocks. The flame fills about two thirds of it | 7, 1 |
+| `plumes`, `broad` | Plumes: how many (1 to 16), and how broad the strip of each is in blocks. The tongue fills up to four fifths of it | 7, 1 |
+| `lengths`, `curls` | Plumes: a list with a number for each. How long it is as a share of the longest (0.05 to 1), and what its `curl` is multiplied by (-4 to 4) | the engine varies them |
+| `bow` | Plumes: blocks by which the belly bows aside, clockwise seen from the front. With `curl` the other way a tongue is an S | 0 |
 | `inner`, `outer` | Where the fire starts and how far the longest tongue reaches, in blocks; numbers | needed |
-| `pixels` | `[along, outward]`, the size of the picture; of each plume | `[96, 40]`, plumes `[24, 64]` |
+| `pixels` | `[along, outward]`, the size of the picture; of each plume | `[96, 40]`, plumes `[32, 72]` |
 | `grain` | `[along, outward]`: how many tongues stand side by side, and how many swirls fit between root and tip. Plumes use only the second | `[9, 2.2]` |
 | `speed` | Share of the sheet the fire travels outward in a tick, a number | 0.02 |
 | `churn` | How fast the turbulence itself changes | 0.02 |
@@ -146,9 +148,9 @@ The sheet is pixel art on purpose, like everything else in the game.
 | `tongues` | 0 all the same length, 1 very different | 0.5 |
 | `curl` | How far the tips bend along the sheet, clockwise seen from the front: in widths of a tongue, for plumes in blocks | 0 |
 | `seams` | 0 to 1: how much a dull line of embers shows where one tongue lies over the next | 0 |
-| `inside`, `inside_tip` | Color at the root and at the tips of the body | black |
+| `inside`, `inside_tip` | Color at the root and at the tips of the body. Plumes: of the body, and of the slow folds in it | black |
 | `inside_alpha` | How much the body covers, a number | 0.95 |
-| `edge`, `edge_hot` | Color of the rim, and where the fire is youngest | orange, white-gold |
+| `edge`, `edge_hot` | Color of the rim, and where the fire is youngest. Plumes: the rim is heat, broad at the root and the leading side, thin or gone behind and at the tip, with `edge` as a soft red around it; it never shows where one plume lies over another | orange, white-gold |
 | `glow` | Light added around the rim, 0 for none; a number | 0.5 |
 | `alpha` | How much of all of it is there, a number | 1 |
 | `sheets` | Fan and wall: so many behind each other, each with a fire of its own | 1 |
@@ -184,10 +186,11 @@ halo.end();                // softly: the file's `end`
 halo.stop();               // at once
 
 Fx.play(level, effect, place, yaw, 200);      // at a spot, remembered 200 ticks for who comes late
+Fx.once(holder, effect, 40);                  // on a holder; the server forgets it after 40 ticks
 Fx.between(first, second, effect);            // on two targets (later: for beams)
 ```
 
-An effect is on a holder only once: attaching it again gives the handle of the one that plays.
+Each call is an effect of its own, also with a file that plays on the holder already.
 
 - **Message.** `slop_core:fx`, server to client only: begin (number, effect, targets, age, strength,
   values), change (strength, values), end (softly or at once). Only players whose game has the core
@@ -325,7 +328,6 @@ light, the place where it strikes and a growing width are each a layer or a numb
 
 **States of weapon abilities** (Slop Combat's `States.show(Look)`). `begin` is `Fx.attach(holder,
 effect)` and keeps the handle, `tell` sets the values `count` and `ticks` on it, `end` is
-`Handle.end()`. A file reads them as any value: `{ "by": "count", "points": [[1, 0.4], [5, 1]] }`.
-Two things are missing for it: an effect that plays once on a holder and is forgotten by the server
-after a given time, as `Fx.play` has it for places; and two states that name the same effect on
-one holder would share one handle.
+`Handle.end()`, `once` is `Fx.once(holder, effect, ticks)`. A file reads the values as any other:
+`{ "by": "count", "points": [[1, 0.4], [5, 1]] }`. Two states that name the same effect on one
+holder are two effects.

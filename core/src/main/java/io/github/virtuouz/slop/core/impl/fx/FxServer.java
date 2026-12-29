@@ -71,7 +71,8 @@ public final class FxServer {
             this.at = at == null ? Vec3.ZERO : at;
             this.yaw = yaw;
             since = level.getGameTime();
-            forgetAt = since + remembered;
+            // On a holder it stays until that is gone, unless it was given a time.
+            forgetAt = first != null && remembered <= 0 ? Long.MAX_VALUE : since + remembered;
         }
 
         FxMessage begin() {
@@ -188,14 +189,6 @@ public final class FxServer {
             @Nullable Entity second,
             float yaw,
             int remembered) {
-        if (first != null && second == null) {
-            // Once on a holder: whoever forgot its handle gets it again instead of a second fire.
-            for (Playing there : HELD.getOrDefault(first, List.of())) {
-                if (there.live && there.second == null && there.effect.equals(effect)) {
-                    return there;
-                }
-            }
-        }
         Playing playing = new Playing(level, effect, first, at, second, yaw, remembered);
         if (first != null && (first.isRemoved() || second != null && second.isRemoved())) {
             playing.live = false;
@@ -248,12 +241,15 @@ public final class FxServer {
         }
     }
 
-    /** Effects at places: who has come near is told, what is over is forgotten. */
+    /** Who has come near an effect at a place is told; what has had its time is forgotten. */
     private static void look() {
         Iterator<Playing> all = List.copyOf(PLAYING.values()).iterator();
         while (all.hasNext()) {
             Playing playing = all.next();
             if (playing.first != null) {
+                if (playing.level.getGameTime() >= playing.forgetAt) {
+                    forget(playing);
+                }
                 continue;
             }
             if (playing.level.getGameTime() >= playing.forgetAt) {

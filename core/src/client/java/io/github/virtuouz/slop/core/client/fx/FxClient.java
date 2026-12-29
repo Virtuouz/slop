@@ -57,6 +57,10 @@ public final class FxClient {
 
     private FxClient() {}
 
+    /** One layer that is drawn in this picture. */
+    private record Piece(
+            Live live, int layer, FxDraw d, Frame at, @Nullable Frame far, double distance) {}
+
     /** One effect and what it hangs on. */
     private static final class Live {
         final int number;
@@ -442,7 +446,9 @@ public final class FxClient {
                 (amount == ParticleStatus.DECREASED ? 1 : amount == ParticleStatus.MINIMAL ? 2 : 0)
                         + (SceneSkies.shaderPack() ? 1 : 0);
         int vertices = 0;
-        // The farthest first, so that the nearer paints over it.
+        // Layer by layer, the farthest first, so that the nearer paints over it: a halo before her
+        // flames seen from the front, behind them seen from behind.
+        List<Piece> pieces = new ArrayList<>();
         for (int n = shown.size() - 1; n >= 0; n--) {
             Live live = shown.get(n);
             FxFile file = live.playing.file();
@@ -461,15 +467,24 @@ public final class FxClient {
                 if (live.layers[i] == null || live.broken[i] || layer.until() < live.level) {
                     continue;
                 }
-                d.at = frame(live, layer.at(), partialTick);
-                d.to = layer.far() == null ? null : frame(live, layer.far(), partialTick);
-                try {
-                    live.layers[i].draw(d);
-                } catch (RuntimeException failed) {
-                    broke(live, i, failed);
-                }
+                Frame at = frame(live, layer.at(), partialTick);
+                Frame far = layer.far() == null ? null : frame(live, layer.far(), partialTick);
+                pieces.add(new Piece(live, i, d, at, far, at.at().distanceToSqr(eye)));
             }
-            vertices += d.vertices;
+        }
+        // Layers that hang at one place keep the order of their file.
+        pieces.sort((a, b) -> Double.compare(b.distance, a.distance));
+        for (Piece piece : pieces) {
+            FxDraw d = piece.d;
+            d.at = piece.at;
+            d.to = piece.far;
+            int before = d.vertices;
+            try {
+                piece.live.layers[piece.layer].draw(d);
+            } catch (RuntimeException failed) {
+                broke(piece.live, piece.layer, failed);
+            }
+            vertices += d.vertices - before;
         }
         FxStats.drawNanos += System.nanoTime() - began;
         FxStats.vertices += vertices;

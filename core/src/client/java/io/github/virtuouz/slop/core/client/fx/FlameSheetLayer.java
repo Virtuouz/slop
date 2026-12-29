@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.core.impl.fx.FlameField;
 import io.github.virtuouz.slop.core.impl.fx.FlamePlan;
 import io.github.virtuouz.slop.core.impl.fx.Noise;
+import io.github.virtuouz.slop.core.impl.fx.PlumeField;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -24,6 +25,7 @@ final class FlameSheetLayer implements FxLayer {
 
     private final FlamePlan plan;
     private final FlameField[] fields;
+    private final PlumeField[] plumes;
     private final FlamePictures.Picture[] pictures;
     // Ticks since each sheet's fire was last worked out.
     private final int[] due;
@@ -39,13 +41,18 @@ final class FlameSheetLayer implements FxLayer {
     private final float[] own;
     private int[] all = new int[0];
     private int[] allLight = new int[0];
+    private int[] body = new int[0];
     private int ticks;
 
     FlameSheetLayer(FlamePlan plan) {
         this.plan = plan;
         // Plumes are one picture with a flame of its own for each, side by side.
         int sheets = plan.plumes() > 0 ? 1 : plan.sheets();
-        fields = new FlameField[plan.plumes() > 0 ? plan.plumes() : sheets];
+        fields = new FlameField[plan.plumes() > 0 ? 0 : sheets];
+        plumes = new PlumeField[plan.plumes()];
+        for (int k = 0; k < plumes.length; k++) {
+            plumes[k] = new PlumeField(plan.wide(), plan.high(), SEEDS.getAndAdd(7919));
+        }
         pictures = new FlamePictures.Picture[sheets];
         due = new int[sheets];
         for (int k = 0; k < fields.length; k++) {
@@ -157,23 +164,34 @@ final class FlameSheetLayer implements FxLayer {
                 plan.seams());
     }
 
-    /** All plumes into the one picture, side by side. */
+    /**
+     * All plumes into the one picture: their heat side by side, then their bodies; their light
+     * beside the heat.
+     */
     private void paintPlumes(FxDraw d) {
         long began = System.nanoTime();
         int steps = Math.max(1, due[0]);
-        int wide = plan.wide(), high = plan.high(), count = fields.length;
-        if (all.length != wide * count * high) {
-            all = new int[wide * count * high];
-            allLight = new int[wide * count * high];
+        int wide = plan.wide(), high = plan.high(), count = plumes.length, row = wide * count * 2;
+        if (all.length != row * high) {
+            all = new int[row * high];
+            allLight = new int[row * high];
+            body = new int[wide * high];
         }
-        FlameField.Paint colors = colors(d);
+        PlumeField.Paint colors =
+                new PlumeField.Paint(
+                        plan.inside().colorAt(d.in),
+                        plan.insideTip().colorAt(d.in),
+                        plan.edge().colorAt(d.in),
+                        plan.edgeHot().colorAt(d.in),
+                        plan.glow().at(d.in));
         float speed = plan.speed().at(d.in) * steps, ragged = plan.ragged().at(d.in);
         for (int i = 0; i < count; i++) {
-            fields[i].step(speed, plan.churn() * steps, 1, plan.grainOut(), ragged, 0, 0, 1, 0);
-            fields[i].paint(colors, cover, light);
+            plumes[i].step(speed, plan.churn() * steps, plan.grainOut(), ragged);
+            plumes[i].paint(colors, cover, body, light);
             for (int y = 0; y < high; y++) {
-                System.arraycopy(cover, y * wide, all, y * wide * count + i * wide, wide);
-                System.arraycopy(light, y * wide, allLight, y * wide * count + i * wide, wide);
+                System.arraycopy(cover, y * wide, all, y * row + i * wide, wide);
+                System.arraycopy(body, y * wide, all, y * row + (count + i) * wide, wide);
+                System.arraycopy(light, y * wide, allLight, y * row + i * wide, wide);
             }
         }
         pictures[0].paint(all, allLight);
@@ -279,80 +297,96 @@ final class FlameSheetLayer implements FxLayer {
     }
 
     /**
-     * Each plume is a strip of its own from the root outward: bent, swept back and trailing by
-     * itself, so that the wing has depth from every side.
+     * Each plume is a strip of its own from the root outward: bowed one way and curled the other at
+     * its tip, swept back and trailing by itself, so that the wing has depth from every side. First
+     * the heat of all, then their light, then their dark bodies: so the rim of one never shows on
+     * another.
      */
     private void plumes(FxDraw d, float alpha) {
         int count = plan.plumes(), wide = plan.wide(), high = plan.high();
         if (pictures[0] == null) {
-            pictures[0] = FlamePictures.lend(wide * count, high);
+            pictures[0] = FlamePictures.lend(wide * count * 2, high);
         }
         if (due[0] < 0 || due[0] >= 1 << d.level && FlamePictures.mayPaint()) {
             paintPlumes(d);
         }
         float inner = plan.inner().at(d.in), outer = plan.outer().at(d.in);
         float from = plan.from().at(d.in), to = plan.to().at(d.in);
-        int rows = d.level == 0 ? 8 : 5;
+        int rows = d.level == 0 ? 10 : 6;
         Vector3f forward = d.at.turn().transform(new Vector3f(0, 0, 1));
         Vec3 toEye = d.eye.subtract(d.at.at());
         boolean front = toEye.x * forward.x + toEye.y * forward.y + toEye.z * forward.z > 0;
-        Frame[] frames = new Frame[rows + 1];
-        Vec3[] left = new Vec3[rows + 1], middle = new Vec3[rows + 1], right = new Vec3[rows + 1];
-        // Three depths; the farthest first, so that the nearer paints over it.
-        for (int n = 0; n < 3; n++) {
-            int depth = front ? 2 - n : n;
+        // The hot side of each is the one towards the top of the fan.
+        boolean mirrored = to < from;
+        Vec3[][] left = new Vec3[count][rows + 1], right = new Vec3[count][rows + 1];
+        Vec3[][] middle = new Vec3[count][rows + 1];
+        for (int i = 0; i < count; i++) {
+            int depth = i * 2 % 3;
+            float share = (i + 0.5F) / count;
+            double angle = Math.toRadians(from + (to - from) * share);
+            float sin = (float) Math.sin(angle), cos = (float) Math.cos(angle);
+            float longest =
+                    plan.lengths().length > 0
+                            ? plan.lengths()[i]
+                            : 1
+                                    - plan.tongues()
+                                            * (0.55F * Math.abs(share - 0.45F) * 2
+                                                    + 0.45F * own[i]);
+            // It breathes: longer and shorter, each at its own pace.
+            float breath = 0.94F + 0.12F * Noise.at(d.time * 0.031F + own[i] * 91, i * 1.9F);
+            float length = (outer - inner) * longest * breath * foldAt(share, d.partialTick);
+            float back = -plan.apart() * depth;
+            // A slow swaying, each by itself: the air is never still around a fire.
+            float sway =
+                    0.5F
+                            * plan.broad()
+                            * (Noise.at(d.time * 0.021F + own[i] * 37, i * 3.7F) - 0.5F);
+            float curl =
+                    plan.curl()
+                                    * (plan.curls().length > 0
+                                            ? plan.curls()[i]
+                                            : 0.75F + 0.5F * own[i])
+                            + sway;
+            float bow = plan.bow() * (0.8F + 0.4F * own[i]);
+            // Each trails by itself, so a turn of hers makes them whip after one another.
+            float late = plan.lag() * (0.65F + 0.7F * own[i]) * (1 + 0.25F * depth);
             for (int j = 0; j <= rows; j++) {
-                float out = j / (float) rows;
-                frames[j] =
-                        ago(d, plan.lag() * (float) Math.pow(out, 1.3F) * (1 + 0.3F * depth))
-                                .facing(d.eye, plan.face());
+                float t = j / (float) rows;
+                Frame frame = ago(d, late * (float) Math.pow(t, 1.3F)).facing(d.eye, plan.face());
+                // Along the plume, and sideways where it bends: clockwise seen from the front.
+                float root = (float) Math.sqrt(t);
+                float far = inner + length * t;
+                float aside = bow * 6.75F * t * (1 - t) * (1 - t) + curl * t * t * root;
+                float turn = bow * 6.75F * (1 - t) * (1 - 3 * t) + 2.5F * curl * t * root;
+                float x = sin * far + cos * aside, y = cos * far - sin * aside;
+                // Across it, square to the way it runs there.
+                float tx = sin * length + cos * turn, ty = cos * length - sin * turn;
+                float norm = plan.broad() / 2 / (float) Math.sqrt(tx * tx + ty * ty);
+                float ax = ty * norm, ay = -tx * norm;
+                if (mirrored) {
+                    ax = -ax;
+                    ay = -ay;
+                }
+                float z = back - plan.sweep() * t * t * (0.6F + 0.4F * depth + 0.5F * own[i]);
+                Vec3 up = new Vec3(0, plan.rise() * t * t, 0);
+                left[i][j] = frame.point(x - ax, y - ay, z).add(up);
+                middle[i][j] = frame.point(x, y, z).add(up);
+                right[i][j] = frame.point(x + ax, y + ay, z).add(up);
             }
-            for (int pass = 0; pass < 2; pass++) {
-                VertexConsumer out = pass == 0 ? d.cover(pictures[0].id) : d.light(pictures[0].id);
+        }
+        float whole = 4F * wide * count;
+        for (int pass = 0; pass < 3; pass++) {
+            VertexConsumer out = pass == 1 ? d.light(pictures[0].id) : d.cover(pictures[0].id);
+            // Heat in the first columns, bodies after them; light in the other half.
+            float first = pass == 0 ? 0 : pass == 1 ? 2 * count * wide : count * wide;
+            // The farthest first, so that the nearer paints over it.
+            for (int n = 0; n < 3; n++) {
                 for (int i = 0; i < count; i++) {
-                    // Neighbors stand at different depths.
-                    if (i * 2 % 3 != depth) {
+                    if (i * 2 % 3 != (front ? 2 - n : n)) {
                         continue;
                     }
-                    float share = (i + 0.5F) / count;
-                    double angle = Math.toRadians(from + (to - from) * share);
-                    float sin = (float) Math.sin(angle), cos = (float) Math.cos(angle);
-                    // Long in the middle of the wing, shorter at both ends, and none like the next.
-                    float length =
-                            (outer - inner)
-                                    * (1
-                                            - plan.tongues()
-                                                    * (0.55F * Math.abs(share - 0.45F) * 2
-                                                            + 0.45F * own[i]))
-                                    * foldAt(share, d.partialTick);
-                    float back = -plan.apart() * depth;
-                    // A slow swaying, each by itself: the air is never still around a fire.
-                    float sway =
-                            0.45F
-                                    * plan.broad()
-                                    * (Noise.at(d.time * 0.021F + own[i] * 37, i * 3.7F) - 0.5F);
-                    float bend = plan.curl() * (0.7F + 0.6F * own[i]) + sway;
-                    for (int j = 0; j <= rows; j++) {
-                        float t = j / (float) rows;
-                        // Along the plume, and sideways where it bends: clockwise seen from the
-                        // front.
-                        float far = inner + length * t, aside = bend * t * t * (float) Math.sqrt(t);
-                        float turn = 2.5F * bend * t * (float) Math.sqrt(t);
-                        float x = sin * far + cos * aside, y = cos * far - sin * aside;
-                        // Across it, square to the way it runs there.
-                        float tx = sin * length + cos * turn, ty = cos * length - sin * turn;
-                        float norm = plan.broad() / 2 / (float) Math.sqrt(tx * tx + ty * ty);
-                        float ax = ty * norm, ay = -tx * norm;
-                        float z =
-                                back - plan.sweep() * t * t * (0.6F + 0.4F * depth + 0.5F * own[i]);
-                        Vec3 up = new Vec3(0, plan.rise() * t * t, 0);
-                        left[j] = frames[j].point(x - ax, y - ay, z).add(up);
-                        middle[j] = frames[j].point(x, y, z).add(up);
-                        right[j] = frames[j].point(x + ax, y + ay, z).add(up);
-                    }
-                    float shift = pass * 0.5F;
-                    float u0 = shift + (i * wide + 0.5F) / (2F * wide * count);
-                    float u2 = shift + ((i + 1) * wide - 0.5F) / (2F * wide * count);
+                    float u0 = (first + i * wide + 0.5F) / whole;
+                    float u2 = (first + (i + 1) * wide - 0.5F) / whole;
                     float u1 = (u0 + u2) / 2;
                     for (int j = 0; j < rows; j++) {
                         float v0 = (0.5F + j / (float) rows * (high - 1)) / high;
@@ -360,11 +394,11 @@ final class FlameSheetLayer implements FxLayer {
                         quad(
                                 d,
                                 out,
-                                pass,
-                                left[j],
-                                middle[j],
-                                middle[j + 1],
-                                left[j + 1],
+                                pass == 1 ? 1 : 0,
+                                left[i][j],
+                                middle[i][j],
+                                middle[i][j + 1],
+                                left[i][j + 1],
                                 u0,
                                 u1,
                                 v0,
@@ -373,11 +407,11 @@ final class FlameSheetLayer implements FxLayer {
                         quad(
                                 d,
                                 out,
-                                pass,
-                                middle[j],
-                                right[j],
-                                right[j + 1],
-                                middle[j + 1],
+                                pass == 1 ? 1 : 0,
+                                middle[i][j],
+                                right[i][j],
+                                right[i][j + 1],
+                                middle[i][j + 1],
                                 u1,
                                 u2,
                                 v0,

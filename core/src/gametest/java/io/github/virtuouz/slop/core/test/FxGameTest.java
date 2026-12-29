@@ -17,15 +17,15 @@ public final class FxGameTest implements FabricGameTest {
             ResourceLocation.fromNamespaceAndPath("slop_core", "test/none");
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void anEffectIsOnItsHolderOnceAndEndsWithIt(GameTestHelper helper) {
+    public void effectsOnAHolderEndWithItOrAfterTheirTime(GameTestHelper helper) {
         Pig pig = helper.spawn(EntityType.PIG, new BlockPos(1, 2, 1));
         Fx.Handle handle = Fx.attach(pig, EFFECT);
         helper.assertTrue(handle.live(), "plays");
-        helper.assertTrue(Fx.attach(pig, EFFECT) == handle, "the same again, not a second one");
-        handle.stop();
-        helper.assertTrue(!handle.live(), "stopped");
+        // Two of one file on one holder don't end each other.
         Fx.Handle next = Fx.attach(pig, EFFECT);
-        helper.assertTrue(next != handle && next.live(), "a new one after the old is over");
+        helper.assertTrue(next != handle, "an effect of its own");
+        handle.stop();
+        helper.assertTrue(!handle.live() && next.live(), "only the one that was stopped");
         // Changing one that is over is no mistake.
         handle.strength(0.5F).set("open", 1);
 
@@ -35,9 +35,14 @@ public final class FxGameTest implements FabricGameTest {
         Pig other = helper.spawn(EntityType.PIG, new BlockPos(1, 2, 1));
         Fx.Handle held = Fx.attach(other, EFFECT);
         other.discard();
+        Pig third = helper.spawn(EntityType.PIG, new BlockPos(1, 2, 1));
+        Fx.Handle once = Fx.once(third, EFFECT, 5);
+        helper.assertTrue(once.live(), "once plays");
         helper.runAfterDelay(
-                2,
+                30,
                 () -> {
+                    helper.assertTrue(!once.live(), "once is forgotten after its time");
+                    helper.assertTrue(third.isAlive(), "though its holder is there");
                     helper.assertTrue(!held.live(), "over when the holder leaves the world");
                     helper.succeed();
                 });

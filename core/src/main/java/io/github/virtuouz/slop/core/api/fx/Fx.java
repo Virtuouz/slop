@@ -37,11 +37,22 @@ public final class Fx {
     private Fx() {}
 
     /**
-     * On a mob or anything else that is in the world, for as long as that is there. An effect is on
-     * a holder only once: attaching it again gives the handle of the one that plays.
+     * On a mob or anything else that is in the world, for as long as that is there. Each call is an
+     * effect of its own, also with a file that plays on the holder already.
      */
     public static Handle attach(Entity holder, ResourceLocation effect) {
         return FxServer.begin((ServerLevel) holder.level(), effect, holder, null, null, 0, 0);
+    }
+
+    /**
+     * Once on a holder, for an effect whose file ends by itself.
+     *
+     * @param ticks after which the server forgets it; give at least as long as its file lasts.
+     *     Players who come near later are told of it until then
+     */
+    public static Handle once(Entity holder, ResourceLocation effect, int ticks) {
+        return FxServer.begin(
+                (ServerLevel) holder.level(), effect, holder, null, null, 0, Math.max(1, ticks));
     }
 
     /**

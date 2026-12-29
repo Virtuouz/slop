@@ -21,8 +21,8 @@
       "kind": "slop_core:flame_sheet",
       "until": 2,
       "shape": "plumes",
-      "plumes": 13,
-      "broad": 2.3,
+      "plumes": 7,
+      "broad": 1.6,
       "at": {
         "bone": "flame_left",
         "offset": [
@@ -41,9 +41,9 @@
           "late": 9
         }
       },
-      "from": 8,
-      "to": 150,
-      "inner": 0.15,
+      "from": 17,
+      "to": 128,
+      "inner": 0.1,
       "outer": {
         "by": "start",
         "points": [
@@ -53,7 +53,7 @@
           ],
           [
             1,
-            5.3
+            5.0
           ]
         ],
         "ease": "smooth",
@@ -66,29 +66,47 @@
             ],
             [
               1,
-              1.12
+              1.1
             ]
           ]
         }
       },
+      "lengths": [
+        0.94,
+        1.0,
+        0.95,
+        0.86,
+        0.8,
+        0.7,
+        0.6
+      ],
+      "curls": [
+        1.1,
+        1.0,
+        0.9,
+        0.75,
+        0.55,
+        0.3,
+        0.1
+      ],
       "pixels": [
-        24,
-        64
+        32,
+        72
       ],
       "grain": [
         1,
-        1.5
+        1.6
       ],
       "speed": {
         "by": "open",
         "points": [
           [
             0,
-            0.02
+            0.03
           ],
           [
             1,
-            0.045
+            0.06
           ]
         ]
       },
@@ -98,7 +116,7 @@
         "points": [
           [
             0,
-            0.45
+            0.4
           ],
           [
             1,
@@ -106,23 +124,22 @@
           ]
         ]
       },
-      "tongues": 0.35,
-      "curl": -2.4,
-      "inside": "#060203",
-      "inside_tip": "#1e0505",
-      "inside_alpha": 0.96,
-      "edge": "#e8431a",
-      "edge_hot": "#ffa23a",
+      "bow": 0.6,
+      "curl": -2.3,
+      "inside": "#080304",
+      "inside_tip": "#4a0b0b",
+      "edge": "#d0261c",
+      "edge_hot": "#ffd9a0",
       "glow": {
         "by": "day",
         "points": [
           [
             0,
-            0.5
+            0.6
           ],
           [
             1,
-            0.1
+            0.15
           ]
         ],
         "times": {
@@ -139,10 +156,10 @@
           ]
         }
       },
-      "apart": 0.25,
-      "lag": 8,
-      "rise": 0.4,
-      "sweep": 0.9,
+      "apart": 0.22,
+      "lag": 9,
+      "rise": 0.3,
+      "sweep": 0.8,
       "fold": true,
       "face": 0.15
     },
@@ -150,8 +167,8 @@
       "kind": "slop_core:flame_sheet",
       "until": 2,
       "shape": "plumes",
-      "plumes": 13,
-      "broad": 2.3,
+      "plumes": 7,
+      "broad": 1.6,
       "at": {
         "bone": "flame_right",
         "offset": [
@@ -170,9 +187,9 @@
           "late": 9
         }
       },
-      "from": -8,
-      "to": -150,
-      "inner": 0.15,
+      "from": -17,
+      "to": -128,
+      "inner": 0.1,
       "outer": {
         "by": "start",
         "points": [
@@ -182,7 +199,7 @@
           ],
           [
             1,
-            5.3
+            5.0
           ]
         ],
         "ease": "smooth",
@@ -195,29 +212,47 @@
             ],
             [
               1,
-              1.12
+              1.1
             ]
           ]
         }
       },
+      "lengths": [
+        0.94,
+        1.0,
+        0.95,
+        0.86,
+        0.8,
+        0.7,
+        0.6
+      ],
+      "curls": [
+        1.1,
+        1.0,
+        0.9,
+        0.75,
+        0.55,
+        0.3,
+        0.1
+      ],
       "pixels": [
-        24,
-        64
+        32,
+        72
       ],
       "grain": [
         1,
-        1.5
+        1.6
       ],
       "speed": {
         "by": "open",
         "points": [
           [
             0,
-            0.02
+            0.03
           ],
           [
             1,
-            0.045
+            0.06
           ]
         ]
       },
@@ -227,7 +262,7 @@
         "points": [
           [
             0,
-            0.45
+            0.4
           ],
           [
             1,
@@ -235,23 +270,22 @@
           ]
         ]
       },
-      "tongues": 0.35,
-      "curl": 2.4,
-      "inside": "#060203",
-      "inside_tip": "#1e0505",
-      "inside_alpha": 0.96,
-      "edge": "#e8431a",
-      "edge_hot": "#ffa23a",
+      "bow": -0.6,
+      "curl": 2.3,
+      "inside": "#080304",
+      "inside_tip": "#4a0b0b",
+      "edge": "#d0261c",
+      "edge_hot": "#ffd9a0",
       "glow": {
         "by": "day",
         "points": [
           [
             0,
-            0.5
+            0.6
           ],
           [
             1,
-            0.1
+            0.15
           ]
         ],
         "times": {
@@ -268,10 +302,10 @@
           ]
         }
       },
-      "apart": 0.25,
-      "lag": 8,
-      "rise": 0.4,
-      "sweep": 0.9,
+      "apart": 0.22,
+      "lag": 9,
+      "rise": 0.3,
+      "sweep": 0.8,
       "fold": true,
       "face": 0.15
     }

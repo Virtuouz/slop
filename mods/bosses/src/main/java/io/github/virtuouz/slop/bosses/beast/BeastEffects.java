@@ -10,12 +10,16 @@ import org.jetbrains.annotations.Nullable;
  * breaks open when she strikes.
  */
 final class BeastEffects {
-    // So long the halo is told to stay open after a strike began; it closes slowly by its file.
-    private static final int OPEN_TICKS = 14;
+    // The halo breaks open this long before a blow lands and is told to stay open this long after;
+    // it closes slowly by its file.
+    private static final int BEFORE = 3;
+    private static final int AFTER = 6;
 
     @Nullable private Fx.Handle halo;
     @Nullable private Fx.Handle flames;
     private int serial = -1;
+    // Ticks until the halo opens for the blow that is coming, and until it may close again.
+    private int opens = -1;
     private int open;
     private boolean gone;
 
@@ -39,9 +43,13 @@ final class BeastEffects {
         if (serial != boss.animationSerial()) {
             serial = boss.animationSerial();
             String name = boss.animation();
-            if (name.contains("swipe") || name.contains("uppercut")) {
-                open = OPEN_TICKS;
-            }
+            int blow = BeastClips.blow(name);
+            // A clip played faster lands sooner.
+            float pace = Math.max(0.1F, boss.animationPace());
+            opens = blow < 0 ? -1 : Math.max(0, Math.round(blow / pace) - BEFORE);
+        }
+        if (opens >= 0 && opens-- == 0) {
+            open = BEFORE + AFTER;
         }
         float now = open-- > 0 ? 1 : 0;
         halo.set("open", now);

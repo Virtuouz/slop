@@ -10,6 +10,9 @@ public record FlamePlan(
         boolean wall,
         int plumes,
         float broad,
+        float bow,
+        float[] lengths,
+        float[] curls,
         Curve from,
         Curve to,
         Curve inner,
@@ -59,7 +62,7 @@ public record FlamePlan(
         String shape = p.word("shape", "fan", "fan", "wall", "plumes");
         boolean plumes = shape.equals("plumes");
         if (plumes) {
-            pixels = p.has("pixels") ? pixels : new float[] {24, 64};
+            pixels = p.has("pixels") ? pixels : new float[] {32, 72};
             if (pixels[0] * p.whole("plumes", 7, 1, 16) > 512) {
                 throw p.mistake("pixels", "all plumes side by side must fit into 512 pixels");
             }
@@ -68,6 +71,9 @@ public record FlamePlan(
                 shape.equals("wall"),
                 plumes ? p.whole("plumes", 7, 1, 16) : 0,
                 p.number("broad", 1, 0.05F, 16),
+                p.number("bow", 0, -16, 16),
+                lengths(p, "lengths", 0.05F, 1, plumes ? p.whole("plumes", 7, 1, 16) : 0),
+                lengths(p, "curls", -4, 4, plumes ? p.whole("plumes", 7, 1, 16) : 0),
                 p.curve("from"),
                 p.curve("to"),
                 p.curve("inner"),
@@ -97,5 +103,20 @@ public record FlamePlan(
                 p.flag("fold", false),
                 p.number("face", 0, 0, 1),
                 p.whole("pieces", 24, 4, 128));
+    }
+
+    /** A number for each plume; none given means the engine chooses. */
+    private static float[] lengths(FxParams p, String key, float least, float most, int plumes)
+            throws FxMistake {
+        if (!p.has(key)) {
+            return new float[0];
+        }
+        float[] numbers = p.numbers(key, new float[plumes]);
+        for (float number : numbers) {
+            if (number < least || number > most) {
+                throw p.mistake(key, "numbers from " + least + " to " + most);
+            }
+        }
+        return numbers;
     }
 }
