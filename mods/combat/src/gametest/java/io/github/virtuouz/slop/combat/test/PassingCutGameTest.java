@@ -43,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Passing Cut, the first ability of every sword: 22 ticks, past whoever stands ahead, a cut worth
- * 1.7 on the way and turned to them at the end. Here on the server, with the real swords; {@code
+ * 3.5 on the way and turned to them at the end. Here on the server, with the real swords; {@code
  * PassGameTest} has the step itself over slow lines.
  */
 public final class PassingCutGameTest implements FabricGameTest {
@@ -53,7 +53,7 @@ public final class PassingCutGameTest implements FabricGameTest {
     private static final double NEAR = 1.4;
     private static final int LASTS = 22;
     // A diamond sword does 7.
-    private static final double CUT = 7 * 1.7;
+    private static final double CUT = 7 * 3.5;
 
     /** A player with a diamond sword on a floor of stone, and whoever the test puts there. */
     private static final class Fight {
