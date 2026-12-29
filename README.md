@@ -16,6 +16,7 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Slop Occupations](mods/occupations/README.md): guards and marksmen among illagers and piglins, from files
 - [Slop Metals](mods/metals/README.md): new ores and metals, and a pickaxe for each step on the way to diamond (in preparation)
 - [Slop Packs](mods/packs/README.md): six backpacks, worn beside armor or an elytra
+- [Slop Vigils](mods/vigils/README.md): campfires to rest at, and to travel between as ash, and a coin that leads to other players
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
 - [Slop Biomes](mods/biomes/README.md): Rustwood, Sleepers' Heath and the parts to make more lands
 - [Slop Events](mods/events/README.md) runs world events and encounters from data packs
@@ -64,6 +65,11 @@ It turns on the pre-push hook, which runs `./gradlew build` before anything is p
 
 The server commands stop the first time until you accept Minecraft's EULA in the `eula.txt`
 they create.
+
+A test server that hangs is stopped and fails: if it doesn't end within 10 minutes of "Stopping
+server", or writes nothing to its log for 20 minutes. Its threads are then in the build log and in
+`build/reports/gameTestHang/threads.txt`. On a slow machine widen the limits with
+`-PgameTestStopMinutes=30` and `-PgameTestQuietMinutes=60`.
 
 Some parts have not been tried yet, including the settings screen in the game and `prodServer`.
 See [What was tested](project-setup.md#what-was-tested).

@@ -52,7 +52,7 @@ public final class WalkingCataclysmGameTest implements FabricGameTest {
     private static final String BURNT = "burnt_out";
     private static final String RAIN = "burnt_out_rain";
     // Places of its own, clear of those of GiantsGameTest.
-    private static final int ARENAS = 300;
+    private static final int ARENAS = 500;
     private static final BlockPos ROOM_BOSS = new BlockPos(4, 2, 4);
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)

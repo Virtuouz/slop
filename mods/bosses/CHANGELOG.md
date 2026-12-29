@@ -1,5 +1,6 @@
 # Unreleased
 
+- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.60.0.
 - What only bosses give is marked as special in the tags `slop_core:special`, so no other mob carries it by chance.
 - A `force_field` or `possession` file with a mistake is left out whole and named in the log. Before, the part that
   could be read counted, with the usual numbers for the rest.
@@ -38,6 +39,9 @@
   past and settle with each blow, turn and stop. Only the picture changes, no hit. `trailing` in
   `config/slop_bosses_client.json` switches it off.
 - Aveline's title card, boss bar and loot bag show her scythe and her red banner.
+- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.60.0.
+- A boss's fight locks the order of choices supplied by other mods until the player is out of
+  the fight. Needs Slop Core 0.56.0.
 - Draw sky breaks over scene backgrounds and share cloud fading with Slop Core 0.51.0.
 
 - With Slop Combat, a hit bends the head, chest and arms of the bosses' followers. Bosses keep
