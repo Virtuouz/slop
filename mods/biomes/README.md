@@ -54,7 +54,8 @@ Existing chunks keep their biomes.
 
 - [Red Steppe](src/main/resources/data/slop_biomes/slop_biomes/biome/red_steppe.json) takes
   17.5% of Nether wastes and crimson forest, about 10% of the Nether. Look across the open
-  ground for hoglin herds and fallen crimson stems. Watch for ghasts.
+  ground for hoglin herds and fallen crimson stems. With client effects on, the fog
+  is thinner here than in crimson forest. Watch for ghasts.
 - [Lamplight Grove](src/main/resources/data/slop_biomes/slop_biomes/biome/lamplight_grove.json)
   takes 10.4% of the same two lands, about 6% of the Nether. Shroomlights hang under red
   crowns on bent mushroom stems. Look for mushrooms and room for a base. Piglins live here.
@@ -464,7 +465,7 @@ Here are all four fields together, inside `mood`:
 
 | Field | Default | What it does |
 |---|---|---|
-| `fog` | `0` | 0 to 1. At 1, fog starts at a tenth of its usual distance and hides the land at 45 % of its usual distance |
+| `fog` | `0` | −1 to 1. Negative values push the fog back. At −1 it starts 40 % of the way through the usual fog and ends at 90 % of view distance if that is farther. At 1, fog starts at a tenth of its usual distance and hides the land at 45 % of its usual distance |
 | `fog_top` | none | Height of the camera at which the extra fog is gone. It thins over the last 16 blocks below this. Without a top it reaches every height |
 | `darken` | `0` | How much of the sky color to take away, from 0 to 1 |
 | `pulse` | `0` | 0 to 1. At 1 the daylight dims by up to 12 % and returns over eight seconds. Packs can't speed it up |
@@ -872,7 +873,8 @@ rounds and writes the rounds, median and separate block estimates to
 
 They can join and see the sky, colors, particles and sounds of each biome, as the server sends all
 of that at login, in full. The mod adds nothing to any list that the game compares with the player's.
-Only a client that accepts `slop_biomes:atmosphere` gets the extra settings. Without the mod or
+The client receives extra settings through `slop_biomes:atmosphere_v2`. Older clients
+using `slop_biomes:atmosphere` skip additions for biomes with negative fog. Without the mod or
 a translation pack the player also gets only the biome's id as its name.
 
 ## First visits

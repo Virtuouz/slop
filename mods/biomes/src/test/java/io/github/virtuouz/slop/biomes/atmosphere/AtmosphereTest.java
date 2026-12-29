@@ -27,10 +27,29 @@ class AtmosphereTest {
     void oldFilesHaveNoExtraEffects() {
         assertEquals(Atmosphere.NONE, read("{fog:'#223344'}"));
         assertEquals(Atmosphere.NONE, read("{client:{}}"));
-        for (String bad : new String[] {"fog:1.01", "pulse:-1", "darken:2", "period:0.1"}) {
+        for (String bad :
+                new String[] {"fog:1.01", "fog:-1.01", "pulse:-1", "darken:2", "period:0.1"}) {
             Mistake mistake = assertThrows(Mistake.class, () -> read("{client:{" + bad + "}}"));
             assertTrue(mistake.getMessage().contains("client"));
         }
+    }
+
+    @Test
+    void thinFogFadesOutAndStaysWithinView() {
+        Atmosphere thin = read("{client:{fog:-0.75}}");
+        Blend view = new Blend();
+        for (int i = 0; i < 100; i++) {
+            view.tick(thin, 64, false, 0.1);
+        }
+        float strength = view.fog(1);
+        assertEquals(-0.75F, strength);
+        assertEquals(29.6F, Blend.fogStart(strength, 8, 80), 0.001F);
+        assertEquals(128, Blend.fogEnd(strength, 80, 160));
+        assertEquals(160, Blend.fogEnd(strength, 160, 160));
+        view.tick(Atmosphere.NONE, 64, false, 0.05);
+        assertTrue(view.fog(1) > strength && view.fog(1) < 0);
+        assertEquals(36, Blend.fogEnd(1, 80, 160));
+        assertEquals(80, Blend.fogEnd(0, 80, 160));
     }
 
     @Test

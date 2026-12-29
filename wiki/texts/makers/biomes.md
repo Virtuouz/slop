@@ -41,7 +41,7 @@ The `mood` of Grey Wood gives it grey skies, falling ash and sounds from a soul 
 
 The `client` part adds three effects for players who also install Slop Biomes. Each strength goes from 0 to 1 and starts at 0.
 
-- `fog` brings the fog closer. Set `fog_top` to a height, as in the moor below, to let players climb out of it. It thins over the last 16 blocks.
+- Positive `fog` brings the fog closer. Negative values down to -1 push it farther away. Red Steppe uses -0.75. Set `fog_top` to a height, as in the moor below, to let players climb out of it. It thins over the last 16 blocks.
 - `darken` takes away a share of the sky's brightness.
 - `pulse` dims the daylight and brings it back over eight seconds. At full strength the dip is 12 %. This only changes the picture.
 

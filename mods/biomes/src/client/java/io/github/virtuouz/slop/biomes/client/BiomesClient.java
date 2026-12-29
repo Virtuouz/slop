@@ -35,6 +35,8 @@ public final class BiomesClient implements ClientModInitializer {
         shaders = iris();
         ClientPlayNetworking.registerGlobalReceiver(
                 AtmosphereMessage.TYPE, (message, context) -> biomes = message.biomes());
+        ClientPlayNetworking.registerGlobalReceiver(
+                AtmosphereMessage.LEGACY, (message, context) -> biomes = message.biomes());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             biomes = Map.of();
             level = null;

@@ -2,6 +2,8 @@
 
 - New Nether land can have Red Steppe, open ground with fallen stems and hoglin herds,
   or Lamplight Grove, a wood lit by shroomlights where piglins spawn and ghasts don't.
+- With client effects on, you can see farther across Red Steppe than in crimson forest.
+  Pack makers can use negative `mood.client.fog` down to -1 to thin the fog.
 - Under a ceiling, trees with a reach of up to 16 blocks check the roof and fluid level
   across their whole shape, including hanging strands.
 

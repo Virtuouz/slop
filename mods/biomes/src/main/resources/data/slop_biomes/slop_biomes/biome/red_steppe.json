@@ -30,6 +30,9 @@
     "downfall": 0,
     "sky": "#321820",
     "fog": "#723636",
+    "client": {
+      "fog": -0.75
+    },
     "sounds": {
       "loop": "minecraft:ambient.nether_wastes.loop"
     }

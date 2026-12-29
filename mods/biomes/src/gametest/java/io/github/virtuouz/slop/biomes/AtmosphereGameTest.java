@@ -31,7 +31,8 @@ public final class AtmosphereGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void theOptionalMessageCarriesOnlyTheAdditions(GameTestHelper helper) {
-        AtmosphereMessage message = AtmosphereMessage.of(helper.getLevel().registryAccess());
+        AtmosphereMessage message =
+                AtmosphereMessage.of(helper.getLevel().registryAccess(), AtmosphereMessage.TYPE);
         ByteBuf bytes = Unpooled.buffer();
         try {
             AtmosphereMessage.CODEC.encode(bytes, message);
@@ -44,7 +45,15 @@ public final class AtmosphereGameTest implements FabricGameTest {
                             new Atmosphere(0.75F, Optional.empty(), 0.45F, 0.7F),
                             MOOR,
                             new Atmosphere(0.75F, Optional.of(90), 0.45F, 0.7F));
-            helper.assertTrue(read.biomes().equals(expected), "Sent " + read);
+            var legacy =
+                    AtmosphereMessage.of(
+                            helper.getLevel().registryAccess(), AtmosphereMessage.LEGACY);
+            helper.assertTrue(legacy.biomes().equals(expected), "Sent to older client " + legacy);
+            var current = new java.util.HashMap<>(expected);
+            current.put(
+                    ResourceLocation.parse("slop_biomes:red_steppe"),
+                    new Atmosphere(-0.75F, Optional.empty(), 0, 0));
+            helper.assertTrue(read.biomes().equals(current), "Sent " + read);
         } finally {
             bytes.release();
         }
