@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.client.render;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.virtuouz.slop.bosses.entity.Glide;
 import java.util.Random;
 import java.util.function.DoubleUnaryOperator;
 import org.joml.Quaterniond;

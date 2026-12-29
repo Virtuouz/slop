@@ -33,6 +33,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,8 +44,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.SpectralArrow;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -668,6 +671,35 @@ public final class BowGameTest implements FabricGameTest {
         h.assertTrue(lost(far) - before > 0 && lost(far) - before < 5, "One hits: " + lost(far));
         clear(player, far);
         h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void powerCountsOnceInTheShotTooltip(GameTestHelper h) {
+        var power =
+                h.getLevel()
+                        .registryAccess()
+                        .lookupOrThrow(Registries.ENCHANTMENT)
+                        .getOrThrow(Enchantments.POWER);
+        for (String limbs : List.of("short_limbs", "harp_limbs", "ribcage_limbs")) {
+            var stack = bow(limbs, "iron", false);
+            double before = shownShot(h, stack);
+            stack.enchant(power, 4);
+            double bonus = shownShot(h, stack) - before;
+            h.assertTrue(Math.abs(bonus - 6) < 0.01, limbs + " Power IV added " + bonus);
+        }
+        h.succeed();
+    }
+
+    private static double shownShot(GameTestHelper h, ItemStack stack) {
+        for (var line :
+                stack.getTooltipLines(
+                        Item.TooltipContext.of(h.getLevel()), null, TooltipFlag.NORMAL)) {
+            if (line.getContents() instanceof TranslatableContents text
+                    && text.getKey().equals("tooltip.slop_weapons.base.shot")) {
+                return Double.parseDouble(text.getArgs()[0].toString());
+            }
+        }
+        throw new AssertionError("No shot damage");
     }
 
     /** Power says what a shot is worth more, however many arrows it has. */

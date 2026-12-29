@@ -1,0 +1,7 @@
+{
+  "slot": "blade",
+  "class": "slop_weapons:great_blade",
+  "speed_factor": 0.9,
+  "weight": 10,
+  "found_only": true
+}

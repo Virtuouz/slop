@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.occupations.client.body;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -46,6 +47,18 @@ final class WorkerRenderer extends HumanoidMobRenderer<Mob, WorkerModel> {
         model.show(depths.of(mob), look.body(), look.load());
         super.render(mob, yaw, partialTick, pose, buffers, light);
         model.straighten();
+    }
+
+    @Override
+    protected void setupRotations(
+            Mob mob, PoseStack pose, float age, float yaw, float partialTick, float scale) {
+        super.setupRotations(mob, pose, age, yaw, partialTick, scale);
+        if (mob.isFallFlying()) {
+            float lean = Math.min(1, (mob.getFallFlyingTicks() + partialTick) / 5);
+            pose.translate(0, 0.9, 0);
+            pose.mulPose(Axis.XP.rotationDegrees(-68 * lean));
+            pose.translate(0, -0.9, 0);
+        }
     }
 
     @Override

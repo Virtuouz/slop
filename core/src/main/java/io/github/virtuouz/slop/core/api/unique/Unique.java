@@ -47,7 +47,17 @@ public record Unique(
                                 .apply(i, Look::new));
     }
 
-    public record Source(Kind kind, ResourceLocation id, double chance, int level, int emeralds) {
+    public record Source(
+            Kind kind,
+            ResourceLocation id,
+            double chance,
+            int level,
+            int emeralds,
+            Optional<ResourceLocation> exclusive) {
+        public Source(Kind kind, ResourceLocation id, double chance, int level, int emeralds) {
+            this(kind, id, chance, level, emeralds, Optional.empty());
+        }
+
         private static final Codec<Double> CHANCE =
                 Codec.DOUBLE.validate(n ->
                         n > 0 && n < 1
@@ -70,13 +80,17 @@ public record Unique(
                                                         .forGetter(Source::level),
                                                 Codec.intRange(1, 64)
                                                         .optionalFieldOf("emeralds", 32)
-                                                        .forGetter(Source::emeralds))
+                                                        .forGetter(Source::emeralds),
+                                                ResourceLocation.CODEC
+                                                        .optionalFieldOf("exclusive")
+                                                        .forGetter(Source::exclusive))
                                         .apply(i, Source::new)),
                         "kind",
                         "id",
                         "chance",
                         "level",
-                        "emeralds");
+                        "emeralds",
+                        "exclusive");
     }
 
     public static final MapCodec<Unique> FIELDS =

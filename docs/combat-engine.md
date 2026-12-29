@@ -49,6 +49,8 @@ A way in that stands for the second click is a node of its own whose link leads 
 | `roll_until` | Until when a roll may call it off. Left out: always. 0: never |
 | `step` | `[tick, x, y, z]`, how far from the start. Several stages and steps back are fine |
 | `distance` | How near a player's step comes to whoever stands ahead, 0 to 8 blocks from the middle of the body to their edge. Left out: 0.7 of how far ahead the blade reaches in the node's blows, the shortest of them. See below |
+| `pass` | `reach`, `behind`, `wide` and maybe `side`: a player's step goes past whoever stands ahead and ends behind them. See below |
+| `face` | `[first, end, degrees a tick]`: when and how fast the move turns to whom it passed. Only with `pass`. See below |
 | `steer` | Other steps for `forward`, `back`, `left`, `right`, by the key held at the press. No key, or one that isn't there: `step` |
 | `links` | `on` (`light`, `heavy`), `if` (`hurt`: this action hurt somebody), `to` |
 | `flight` | `launch`, `land` (first and last tick), `to`: the node that a landing leads into. See below |
@@ -70,6 +72,31 @@ A way in that stands for the second click is a node of its own whose link leads 
 - The default grows with the weapon's length. A thrown weapon doesn't count for it. Without a blow, and in a leap, the step stops only right before them.
 - `0` does the same, for a dash. A step still doesn't go through anybody.
 - Nothing is sent for it: both games reckon it from the move and the bodies around. Theirs shows an enemy who comes a little later, so there it may end a little nearer, and that counts.
+
+**Passing.** A node with a `pass` looks once, before its step first moves the body, whether it can go past the first one ahead. An example is [pass.json](../mods/combat/src/gametest/resources/data/slop_combat_test/slop_combat/graph/pass.json):
+
+```json
+"step": [[2, 0, 0, 0], [9, 0, 0, 3]],
+"pass": {"reach": 3.5, "behind": 1.1, "wide": 1.6},
+"face": [3, 19, 30]
+```
+
+- **Whom.** The first body that the step would run into, straight along the facing of the move, whose near edge is within `reach` blocks of the body's middle. Nobody is picked by the look, and a player's game names nobody. It is passed only if the player may hurt it (no ally, no player whom teams or the server's rules protect, no pet of their own) and it is no wider than `wide`. A large boss is too wide.
+- **Which way.** Out to their side, along it and back in behind them, 0.15 blocks clear of them all the way, ending straight behind them with the body's middle `behind` blocks from their far edge. Their left as the body sees it is tried first, then their right; `"side": "right"` and a left-handed body turn that round.
+- **Only a way the body can walk whole:** ground under every part of it, no more than a walking step up or down at a time (slabs and stairs are fine), room for the body, nobody else in it, no water and no lava, and a free place to stand at the end. So it never goes through a wall, off a ledge, through a doorway that the enemy fills or into a closed crowd, and it never pushes anybody.
+- **Otherwise the step is the node's own,** with its `distance`: with nobody ahead, somebody who can't be passed, or no way on either side. The node's blows are the same either way. That is the cut on the spot, and the gliding cut with nobody there.
+- **How fast.** The way takes as long as the node's `step`: at any moment the body has gone as much of its way as the step has gone of its own. A longer way is a faster glide. `steer` and a way in's own step don't count in a pass. No `flight` in such a node.
+- **While it passes** the step keeps no `distance`, but still stops before anybody who walks into its way, at ledges and at lava, as every step does.
+- **Both sides reckon it** (`Pass.find`), the server as the truth. The server tells what it found for every such node, with `RunMessage` once more; a player's game that saw it differently, because it shows others a little late or doesn't know the server's rules for players, takes the server's way and walks the difference off (`Run.passed`, `Prediction.agree`).
+- Only players pass. A creature's node with `pass` runs its own step.
+
+**Facing.** While a node's `face` lasts and it has passed somebody, the move turns to them by itself, the shortest way, by at most so many degrees a tick. It takes 3 ticks to get up to that speed and slows down toward the end, so nothing jerks. The pitch stays.
+
+- **The look adds nothing to the facing meanwhile.** Both sides reckon the turn from where the body and the passed one are (`Travel.turned`), so no player's game can gain a wider or a longer turn than the file gives. `turn` doesn't count in those ticks. Without somebody passed, `face` does nothing and `turn` counts as ever.
+- **The view goes with it** in the player's own game, if they want that: `turn_look` in `slop_combat_client.json`, on if left out. `LookTurn` adds what the move turned in the last tick to the look, a part with every picture, and never reads or holds the mouse: what the player turns comes on top. With the setting off the view stays, and the move, its step and its blows are the same.
+- **The server is told nothing new.** What follows the node faces where the body looks then (rules 13 and 17), which the server knows from the game's own words about the look, as for any turn of the mouse; they wait with the presses after a hitch. So with `turn_look` off the next blow follows the real look by itself.
+- **One question for whoever else turns the look,** such as the camera's lock (#485): `LookTurn.turns()` says whether a move turns this player's look now. It waits meanwhile.
+- End `face` a few ticks before the node does, so the turn has come to rest when the next blow begins.
 
 **From move to move.** A creature begins its next move in `Doer.over`. After a move that ran its course the new one begins at that very moment, also in the middle of a tick, and players hear of both as one. `MoveDriver.Entry` says how it gets there: by how many degrees it turns, how far it steps the new way (`approach`), and how long that takes.
 
@@ -125,6 +152,7 @@ In `impl.move`, all immutable:
 | `End` | Why it is over |
 | `Beat` | What happens by the clock alone: a node or a blow begins, a weapon leaves or comes back |
 | `Seen` | A run as a player's game sees it, with the last 10 ticks for trails |
+| `Run.Passed` | The way of a step past somebody: whom, and the corners in the world. `NONE` if the step is the node's own, null until it was looked at |
 
 `impl.move.net`: `InputMessage` to the server; `RunMessage`, `EndMessage`, `ContactMessage` back. `impl.clip.Clip`: the drawn body and the own view. In the core: `MoveDriver` for bosses and creatures, `MoveView` for their picture, `HitShare` for effects.
 
@@ -166,10 +194,11 @@ Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSetting
 - **Keys** go from `MoveKeys` to `OwnMove.send`, which numbers, predicts and sends them. `Wish` makes the same `Ask` there as on the server. A roll ends the move in their own game at once; if the server lets it wait for a blow, its answer only comes later, and if it refuses the roll, the move goes on.
 - **Others** see a run on their own clock. `RunClock` keeps nodes joined although messages come unevenly.
 - A knockback or a teleport ends the step of that node, on both sides. The move goes on.
+- **Lava is no ground.** A step, and a way past somebody, stops before lava as before a ledge, also where it lies on the floor. Who stands in it already steps out freely.
 
 ## Abilities
 
-An addition for #522, on which #523 to #528 build. It is built, in `impl.ability` and `impl.move.engine.Weaving`; no shipped weapon has an ability yet. Rules 1 to 14 stay as they are; where an ability differs, it says so here.
+An addition for #522, on which #523 to #528 build. It is built, in `impl.ability` and `impl.move.engine.Weaving`. The sword ships with Passing Cut. Rules 1 to 14 stay as they are; where an ability differs, it says so here.
 
 - An **ability** is a file, named by a kind of weapon or by an item, and set off by a key with a number.
 - It may have a **move**, which is an ordinary graph, and it may **do** things: give a state, run an action, play an effect. Either part can be left out.
@@ -299,7 +328,8 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 
 - A cooldown begins as the ability begins, not at the press. If it can't begin (no way in, no room for a leap), nothing is spent.
 - It belongs to the **ability's ID**, so to the kind of weapon: a second sword isn't a second Passing Cut. It is kept on the player as the game time (`getGameTime` of the overworld) at which it is over, through swapping, leaving, dying and a restart. `/time set` and sleeping don't change that time. It runs on while they are away, as long as the world runs. A stored time further ahead than the ability's own cooldown, as after a world was restored, counts as that cooldown from now.
-- **The lock.** When an ability ends (at its press, without a move), abilities of every other kind of weapon are shut for `ability_swap_lock` seconds, 3 in the settings, 0 for never. Those of the same kind aren't, so abilities of one weapon chain freely. A press during the lock does nothing and isn't kept.
+- **Chaining.** By default, changing weapons adds no wait. Ready abilities can follow one another directly out of a combo, including across weapon kinds. Each still follows its sort and move timing. Every cooldown keeps running when its weapon is put away.
+- **Optional lock.** Set `lock_abilities_on_swap` to `true` on the server to restore the lock. When an ability ends (at its press without a move), other weapon kinds wait for `ability_swap_lock` seconds (default 3). A press during this wait is refused. Only a positive lock sent by the server draws a padlock. Turning the setting off and running `/slop reload` clears it for connected players.
 - Swapping in the middle of an ability's move stops it as any move, and the next weapon waits out its time as ever. A thrown weapon is home at once.
 - Death stops the move and ends states. Cooldowns and the lock go on.
 
@@ -308,11 +338,11 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 | Message | Way | Says |
 |---|---|---|
 | `InputMessage`, new kind `ABILITY` | To the server | Its number, the slot (1 to 9), the movement keys. No ability, no weapon, no victim |
-| `AbilityMessage` | To the player alone | For each cooldown that runs: the ability, ticks left, ticks in all. The ticks the lock still lasts and the kind it spares. Sent on joining, after death, and when an ability begins or ends |
+| `AbilityMessage` | To the player alone | For each cooldown that runs: the ability, ticks left, ticks in all. The ticks the lock still lasts and the kind it spares. Sent on joining, after death, on settings reload, when an ability begins and when a lock starts |
 
 The press shares the numbers of the other presses, so it keeps its place among them over a slow line, waits with them after a hitch, and falls under the same limit of 40 a second.
 
-The message changed, so the join check asks for `engine_14`.
+`RunMessage` has since got the way of a step past somebody (`Run.passed`: not looked at yet, the node's own step, or up to 8 corners and whom), so the join check asks for `engine_16`.
 
 **The server checks**, in this order, and believes nothing else: the number; that the player may act; that the slot has an ability for what is in the main hand **now**, and still the same item when it begins; the cooldown; the lock; the sort against what runs; the move's ways in. A press that fails is answered as any refused press, with `EndMessage` `REFUSED`; so is one that counted and can't begin when its turn comes.
 
@@ -328,7 +358,6 @@ Until #527, V and `GemBehavior.skill` work as today, beside all this: no number,
 
 ### Left out on purpose
 
-- **Keys, signs by the hotbar, tooltips** (#523). #522 ends at `OwnMove.ability(slot, keys)`, `AbilityData.slots` and `ClientAbilities`, which says how long an ability still rests and the lock still lasts.
 - **Drawing.** States and abilities only name effects. Until the effects engine is in `main`, a state has no picture.
 - **Targets by the look.** Every victim comes from a blow. An ability that needs somebody far off throws something.
 - **Abilities with several presses, held or charged.** Planted Blade's cover is a node of its move, not a held key.
@@ -347,4 +376,5 @@ Until #527, V and `GemBehavior.skill` work as today, beside all this: no number,
 5. **Effects and reactions.** Trails follow `Seen.at` between frames. Sparks and the short hold come only from a `ContactMessage` that hurt. All of it has settings. Under 1 ms a frame with 30 fighters, measured.
 6. **Camera and lock.** Optional, first person stays complete. The lock picks, keeps and lets go of an enemy, never works through walls, and turns a blow no further than `turn` allows.
 7. **Bosses and creatures.** Aveline's flight runs as a move, hurts out and back at most once each, shows its way in time and cleans up after death, a restart and a player leaving. Without Slop Combat she does her own attack.
-8. **Abilities.** Game tests cover each sort out of every blow of a combo with the full combo still earned, early and late presses, an ability without a move in the middle of a node, two weapons of different kinds and two of the same, death and rejoining with a running cooldown, 200 ms of delay, and forged, repeated and flooding messages. A state changes damage dealt and taken, doesn't multiply, is weaker on a boss, and ends on its own player when another kind of weapon is taken, but not with a second one of the same kind. A weapon without an ability behaves to the bit as before: every existing trace and test passes unchanged.
+8. **Abilities.** Game tests cover each sort out of every blow of a combo with the full combo still earned, early and late presses, an ability without a move in the middle of a node, three abilities over two weapons, the optional lock, two weapons of different kinds and two of the same, death and rejoining with a running cooldown, 200 ms of delay, and forged, repeated and flooding messages. A state changes damage dealt and taken, doesn't multiply, is weaker on a boss, and ends on its own player when another kind of weapon is taken, but not with a second one of the same kind. A weapon without an ability behaves to the bit as before: every existing trace and test passes unchanged.
+9. **Passing and facing.** Graphs without `pass` and `face` run as before: every existing trace and test passes unchanged. A player's step passes enemies of every width up to `wide`, on the left or else on the right, and ends behind them, turned to them; it stays in front of one who is too wide, before a wall, a drop, water, lava, in a doorway and in a crowd without room behind the first. It climbs slabs and stairs. At 0, 100 and 200 ms, also on an uneven line, both ends come to the same place and facing with nothing put right, and against one who walks meanwhile with nothing put back. Two players pass each other. The join check asks for `engine_16`.

@@ -56,7 +56,9 @@ public final class VanillaLifeGameTest implements FabricGameTest {
                             0,
                             100,
                             4,
-                            GearRules.DEFAULT));
+                            GearRules.DEFAULT,
+                            Spawns.DEFAULT,
+                            Mining.DEFAULT));
             raid.joinRaid(1, vindicator, pos, false);
             captain.setPatrolLeader(true);
             raid.setLeader(1, captain);

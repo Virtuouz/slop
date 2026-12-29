@@ -3,7 +3,6 @@ package io.github.virtuouz.slop.bosses.celophane;
 import io.github.virtuouz.slop.bosses.attack.Targets;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.util.List;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Her two hands: the boxes that are shot at, and the bones of her model that show what the shots
@@ -23,15 +22,8 @@ final class DoomHands {
     /** The star on her ring that goes out as the hole opens. */
     static final String STAR = "doom_star";
 
-    // Where the raised hands are: right, up and ahead of her feet, as parts are placed. With one
-    // hand down she leans, and the other is elsewhere.
-    private static final Vec3[] BOTH = {new Vec3(-8.6, 35.5, 5.5), new Vec3(9, 35.5, 6)};
-    private static final Vec3[] ALONE = {new Vec3(-10.3, 34.5, 6), new Vec3(10.6, 34.5, 6.5)};
     private static final float WIDTH = 6;
     private static final float HEIGHT = 7;
-
-    /** As fast as they rise in the animation. */
-    private static final double SPEED = 0.45;
 
     private DoomHands() {}
 
@@ -39,15 +31,13 @@ final class DoomHands {
         return "hand_" + SIDES[side];
     }
 
-    /** Moves the boxes to where the hands are now. A hand that is down has its own box again. */
+    /** A raised hand is a larger target until it breaks. */
     static void place(Boss boss, Targets hands) {
         for (int side = LEFT; side <= RIGHT; side++) {
             if (hands.isDown(side)) {
                 boss.sizePart(part(side), 0, 0);
-                boss.resetPart(part(side), SPEED);
             } else {
                 boss.sizePart(part(side), WIDTH, HEIGHT);
-                boss.movePart(part(side), hands.isDown(1 - side) ? ALONE[side] : BOTH[side], SPEED);
             }
         }
     }
@@ -55,7 +45,6 @@ final class DoomHands {
     static void release(Boss boss) {
         for (int side = LEFT; side <= RIGHT; side++) {
             boss.sizePart(part(side), 0, 0);
-            boss.resetPart(part(side), SPEED);
         }
     }
 

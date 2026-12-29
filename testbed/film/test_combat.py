@@ -6,6 +6,7 @@ import unittest
 
 import combat
 import combat_measure as measure
+import passing_cut
 
 P = measure.PIXEL
 
@@ -40,6 +41,20 @@ def trace(frames, hits=(20,)):
 
 
 TIMES = [i / 5 for i in range(200)]
+
+
+class PassingCut(unittest.TestCase):
+    def test_second_press_waits_for_the_first_cuts_window(self):
+        attacks, ability, start, _ = passing_cut.presses(3)
+        # The first tap releases at 3. Wrath opens after 6.5 ticks, middle after 9.
+        self.assertGreaterEqual(attacks[1] + 1, 3 + 6.5)
+        self.assertGreaterEqual(attacks[2] + 1, 3 + 8 + 9)
+        self.assertTrue(attacks[2] + 3 < ability < start)
+        self.assertEqual(start, 3 + 40)
+
+    def test_saved_pictures_include_repeats_and_skip_unused_renders(self):
+        frames = passing_cut.pictures([frame(0), frame(0.1), {"hurt": 7}, frame(0.35), frame(1.01)])
+        self.assertEqual([p["t"] for p in frames], [0, 0.35, 1.01, 1.01])
 
 
 class Measures(unittest.TestCase):

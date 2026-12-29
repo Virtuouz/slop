@@ -204,7 +204,12 @@ public final class Seen implements MoveView.Shown {
     @Override
     @Nullable
     public Vec3 at(String track, Vec3 fixed, double time) {
-        Run run = run(time);
+        return at(run(time), track, fixed, time);
+    }
+
+    /** A packet can change the latest run between frames. Keep the hand on the clip being drawn. */
+    @Nullable
+    public Vec3 at(@Nullable Run run, String track, Vec3 fixed, double time) {
         Stand stand = stand(time);
         return run == null || stand == null || run.track(track) == null
                 ? null

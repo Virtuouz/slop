@@ -4,9 +4,12 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BehaviorUtilsMixin",
+    "CrossbowItemMixin",
+    "EntityAccessor",
     "MobAccessor",
     "MobMixin",
     "PersistentEntitySectionManagerMixin",
+    "ProjectileMixin",
     "PiglinMixin"
   ],
   "injectors": {

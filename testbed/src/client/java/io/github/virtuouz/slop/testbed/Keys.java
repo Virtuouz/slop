@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.testbed;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,6 +22,16 @@ final class Keys {
 
     /** Whether the step was one of this class's. */
     static boolean run(Minecraft game, String line) {
+        if (line.startsWith("bind ")) {
+            String[] binding = line.split(" ");
+            Arrays.stream(game.options.keyMappings)
+                    .filter(key -> key.getName().equals(binding[1]))
+                    .findFirst()
+                    .orElseThrow()
+                    .setKey(InputConstants.getKey(binding[2]));
+            KeyMapping.resetMapping();
+            return true;
+        }
         if (!line.startsWith("press ")) {
             return false;
         }

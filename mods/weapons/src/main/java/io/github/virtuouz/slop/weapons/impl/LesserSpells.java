@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.MaterialFamily;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
@@ -108,7 +109,9 @@ public final class LesserSpells {
         Optional<GearEffect> found = of(registries, stack, Network.shown().engine());
         if (found.isEmpty()) {
             if (arcane(registries, stack)) {
-                lines.add(
+                TooltipLines.title(
+                        lines,
+                        Kind.EFFECT,
                         Component.translatable("tooltip.slop_weapons.spell.empty")
                                 .withStyle(ChatFormatting.DARK_GRAY));
             }
@@ -124,7 +127,9 @@ public final class LesserSpells {
         if (spell.data().isEmpty()) {
             name.append(" - ").append(Component.translatable("tooltip.slop_weapons.spell.missing"));
         }
-        lines.add(
+        TooltipLines.title(
+                lines,
+                Kind.EFFECT,
                 name.withStyle(
                         spell.data().isPresent() && spell.asleep().isEmpty()
                                 ? ChatFormatting.LIGHT_PURPLE
@@ -140,7 +145,7 @@ public final class LesserSpells {
                                         "tooltip.slop_weapons.spell.rest",
                                         SpellActions.shown(data.cooldown())));
                     }
-                    TooltipLines.add(lines, detail.withStyle(ChatFormatting.GRAY));
+                    TooltipLines.detail(lines, Kind.EFFECT, detail.withStyle(ChatFormatting.GRAY));
                 });
     }
 }

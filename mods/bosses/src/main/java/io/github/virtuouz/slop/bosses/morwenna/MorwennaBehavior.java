@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossBehavior;
 import io.github.virtuouz.slop.bosses.entity.BossProp;
 import io.github.virtuouz.slop.bosses.fight.Fight;
+import io.github.virtuouz.slop.core.api.fx.Fx;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
@@ -40,6 +41,7 @@ public final class MorwennaBehavior extends BossBehavior {
     // In so long, the damage done to her up close is forgotten.
     private static final int FORGET_TICKS = 100;
 
+    @Nullable private Fx.Handle sun;
     private boolean dancing;
     // Of the last dance.
     private int beat = MADE_BEAT;
@@ -199,10 +201,28 @@ public final class MorwennaBehavior extends BossBehavior {
             change.accept(boss);
             change = null;
         }
+        updateSun(boss);
         follow(fighters(boss));
         if (!boss.isArriving()) {
             pool.tick(boss);
         }
+    }
+
+    // Only the two study looks have an empty eclipse bone.
+    private void updateSun(Boss boss) {
+        boolean broken = boss.look().equals("refusal");
+        if (!broken && !boss.look().equals("bride")) {
+            if (sun != null) {
+                sun.stop();
+                sun = null;
+            }
+            return;
+        }
+        if (sun == null || !sun.live()) {
+            sun = Fx.attach(boss, SlopBosses.id("black_sun"));
+        }
+        sun.set("broken", broken ? 1 : 0);
+        sun.strength(boss.isGone() ? 0 : 1);
     }
 
     private void follow(List<ServerPlayer> fighters) {
