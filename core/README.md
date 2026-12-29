@@ -429,6 +429,15 @@ A player whose game lacks the core gets at most `vanilla_effect_packets` particl
 (16, in the settings file and screen). Decoration is left out first. Warnings are thinned evenly
 along their whole shape and are never left out, even if that takes more packets than the setting.
 
+## Effects from files
+
+A resource pack can hang an effect made of rings and fire on a bone, a mob or a place.
+`Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set
+its strength and values and to end it softly or at once. The root of a plume follows a moving
+bone. Its tip follows late and swings a little past the stopping point. The client draws the
+effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
+and how to add a kind of layer. Try one with `/slop effect play <id> on <entity>`.
+
 ## The world's memory
 
 Mods send **signals** about what happened. Data files say which signal is remembered as which

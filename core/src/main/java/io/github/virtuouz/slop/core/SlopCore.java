@@ -14,6 +14,7 @@ import io.github.virtuouz.slop.core.impl.combat.RollDashes;
 import io.github.virtuouz.slop.core.impl.combat.VanillaFights;
 import io.github.virtuouz.slop.core.impl.effect.EffectQueue;
 import io.github.virtuouz.slop.core.impl.fortune.SpawnReasons;
+import io.github.virtuouz.slop.core.impl.fx.FxServer;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.core.impl.jobs.ServerJobs;
 import io.github.virtuouz.slop.core.impl.loot.BagKinds;
@@ -41,6 +42,7 @@ public final class SlopCore implements ModInitializer {
     public void onInitialize() {
         Recorder.register();
         EffectQueue.register();
+        FxServer.register();
         ServerJobs.register();
         ChoiceServer.register();
         InCombat.register();
