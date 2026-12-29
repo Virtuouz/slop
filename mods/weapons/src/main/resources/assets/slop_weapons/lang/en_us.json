@@ -1,4 +1,8 @@
 {
+  "item.slop_weapons.short_bow": "Short Bow",
+  "part.slop_weapons.short_limbs": "Short Limbs",
+  "part.slop_weapons.bow_grip": "Bow Grip",
+  "tooltip.slop_weapons.base.shot": "Shot damage %s · Draw %s s",
   "item.slop_weapons.sword": "Sword",
   "item.slop_weapons.dagger": "Dagger",
   "item.slop_weapons.hammer": "Hammer",

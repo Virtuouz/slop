@@ -54,7 +54,8 @@ public final class AnvilReroll {
             WeaponComponent component = weapon.get(WeaponComponent.TYPE);
             boolean own = weapon.getItem() instanceof WeaponItem;
             // Another weapon's first roll is this one, or a roll it already has.
-            return (own
+            return !(weapon.getItem() instanceof BowWeapon)
+                    && (own
                             ? WeaponRegistries.typeOf(registries, weapon.getItem()).isPresent()
                             : settings.rollsAtAnvil(weapon))
                     && paid(material, settings.rerollMaterials())

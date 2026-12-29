@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.impl.net.StaminaMessage;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
+import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -60,6 +61,12 @@ public final class Staminas {
     }
 
     private static void sync(ServerPlayer player) {
+        var stack = player.getUseItem();
+        if (stack.getItem() instanceof DrawnBow bow
+                && player.getTicksUsingItem() > bow.drawTicks(stack, player.registryAccess())
+                && !spend(player, 1)) {
+            player.stopUsingItem();
+        }
         CombatConfig config = CombatConfig.get();
         StaminaMessage now =
                 new StaminaMessage(
