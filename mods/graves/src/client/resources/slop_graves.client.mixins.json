@@ -2,7 +2,7 @@
   "required": true,
   "package": "io.github.virtuouz.slop.graves.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["InteractionMixin", "MinecraftMixin"],
+  "client": ["EntityRenderDispatcherMixin", "HorseMixin", "InteractionMixin", "MinecraftMixin"],
   "injectors": {
     "defaultRequire": 1
   }

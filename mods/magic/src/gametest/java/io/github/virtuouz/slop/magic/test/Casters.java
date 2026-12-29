@@ -17,6 +17,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -72,9 +73,23 @@ final class Casters {
         }
     }
 
-    /** One that stands still, but can be thrown. */
+    /**
+     * One that stands still, but can be thrown.
+     *
+     * <p>"No free will" takes a mob's goals, but leaves those that choose its target. A husk beside
+     * a player then turns to them at a moment its own dice choose, in the middle of a test. These
+     * are after nobody but whom a test gives them.
+     */
     static Mob enemy(GameTestHelper helper, EntityType<? extends Mob> type, Vec3 at) {
-        return helper.spawnWithNoFreeWill(type, at);
+        Mob mob = helper.spawnWithNoFreeWill(type, at);
+        try {
+            var field = Mob.class.getDeclaredField("targetSelector");
+            field.setAccessible(true);
+            ((GoalSelector) field.get(mob)).removeAllGoals(goal -> true);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        return mob;
     }
 
     static ResourceLocation spell(String name) {

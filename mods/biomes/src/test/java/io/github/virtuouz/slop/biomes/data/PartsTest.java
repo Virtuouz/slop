@@ -79,19 +79,25 @@ class PartsTest {
     }
 
     @Test
-    void onlyAnExplicitRaiseMovesLand() {
-        Parts shapes = new Parts(Map.of(PartKind.SHAPE, Map.of("a:high", json("{raise: 8}"))));
-        assertEquals(0.0, PartKind.SHAPE.read(json("{}").getAsJsonObject()).raise());
-        assertEquals(
-                -3.5,
-                PartKind.SHAPE
-                        .read(
-                                shapes.resolve(
-                                        PartKind.SHAPE,
-                                        json("{base: 'a:high', raise: -3.5}"),
-                                        hints))
-                        .raise());
-        for (String bad : List.of("{raise: -9}", "{raise: 8.1}", "{raise: true}", "{hill: 1}")) {
+    void aShapeHasToEndAtTheLandAround() {
+        assertTrue(PartKind.SHAPE.read(json("{}").getAsJsonObject()).isNone());
+        String basin = "profile: [{at: 0, height: -20}, {at: 50, height: 0}]";
+        Parts shapes = new Parts(Map.of(PartKind.SHAPE, Map.of("a:low", json("{" + basin + "}"))));
+        Shape shape =
+                PartKind.SHAPE.read(
+                        shapes.resolve(
+                                PartKind.SHAPE, json("{base: 'a:low', terraces: 5}"), hints));
+        assertEquals(50, shape.radius());
+        assertEquals(5, shape.terraces());
+        for (String bad :
+                List.of(
+                        "{raise: 8}",
+                        "{profile: [{at: 0, height: -20}]}",
+                        "{profile: [{at: 5, height: -20}, {at: 50, height: 0}]}",
+                        "{profile: [{at: 0, height: -20}, {at: 50, height: 3}]}",
+                        "{profile: [{at: 0, height: -20}, {at: 0, height: 0}]}",
+                        "{profile: [{at: 0, height: -90}, {at: 50, height: 0}]}",
+                        "{" + basin + ", stretch: 0.5}")) {
             assertThrows(Mistake.class, () -> PartKind.SHAPE.read(json(bad).getAsJsonObject()));
         }
     }
