@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.magic.impl.spell;
 
+import io.github.virtuouz.slop.core.api.fx.Fx;
 import io.github.virtuouz.slop.core.api.gear.Volley;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.magic.SlopMagic;
@@ -8,6 +9,7 @@ import io.github.virtuouz.slop.magic.api.SpellAction;
 import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.impl.Focus;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
+import io.github.virtuouz.slop.weapons.impl.Enchanting;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
@@ -62,8 +64,10 @@ public record Basic(ItemStack weapon, Volley volley, ResourceLocation head, doub
 
     @Override
     public void run(Cast cast) {
-        if (fire()) wave(cast, cast.place().subtract(cast.look().scale(.05)), 2.5, "flare");
-        else cast.target().ifPresent(target -> hit(cast, target));
+        if (fire()) {
+            Fx.play(cast.level(), SlopMagic.id("brazier_burst"), cast.place(), 0, 12);
+            wave(cast, cast.place().subtract(cast.look().scale(.05)), 2.5, "flare");
+        } else cast.target().ifPresent(target -> hit(cast, target));
     }
 
     private void wave(Cast cast, Vec3 center, double radius, String painter) {
@@ -109,8 +113,13 @@ public record Basic(ItemStack weapon, Volley volley, ResourceLocation head, doub
     private void hit(Cast cast, LivingEntity target) {
         var source = target.damageSources().source(BuiltIn.DAMAGE, cast.caster());
         float amount =
-                EnchantmentHelper.modifyDamage(
-                        cast.level(), weapon, target, source, (float) damage);
+                Enchanting.damage(
+                        cast.level().registryAccess(),
+                        weapon,
+                        (float) damage,
+                        base ->
+                                EnchantmentHelper.modifyDamage(
+                                        cast.level(), weapon, target, source, base));
         float before = target.getHealth();
         Effects.damage(cast.caster(), target, cast.damage(amount), BuiltIn.DAMAGE);
         float lost = before - target.getHealth();

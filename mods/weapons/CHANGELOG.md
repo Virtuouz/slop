@@ -1,5 +1,7 @@
 # Unreleased
 
+- Support casting weapons at the bench and anvil, including magic sockets and grip stones.
+
 - Add Zergit, a dagger grown from the Host’s Hungerseed after 250 kills. A second dagger helps its biters spread.
   Overrun spends the brood in combat ability slot 2.
   Hungerseed follows the shared gem limits and only feeds while awake. Requires Slop Core 0.88.0.

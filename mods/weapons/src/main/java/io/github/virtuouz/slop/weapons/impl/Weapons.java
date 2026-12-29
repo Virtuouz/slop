@@ -284,7 +284,10 @@ public final class Weapons {
      * a re-roll or a gem taken out ends it at once. Without Slop Combat nothing does.
      */
     public static boolean oneHanded(HolderLookup.Provider registries, ItemStack stack) {
-        if (!CombatSignals.isActive() || stack.isEmpty() || isBroken(stack)) {
+        if (stack.getItem() instanceof CastingWeapon
+                || !CombatSignals.isActive()
+                || stack.isEmpty()
+                || isBroken(stack)) {
             return false;
         }
         WeaponData data = data(stack);

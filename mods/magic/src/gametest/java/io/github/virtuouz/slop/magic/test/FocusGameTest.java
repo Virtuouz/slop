@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.magic.test;
 import static io.github.virtuouz.slop.magic.SlopMagic.id;
 
 import io.github.virtuouz.slop.core.api.gear.GearSource;
+import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
@@ -13,12 +14,21 @@ import io.github.virtuouz.slop.magic.impl.Focus;
 import io.github.virtuouz.slop.magic.impl.FocusTab;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
-import io.github.virtuouz.slop.weapons.impl.*;
+import io.github.virtuouz.slop.weapons.impl.Rework;
+import io.github.virtuouz.slop.weapons.impl.TwoHanded;
+import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
+import io.github.virtuouz.slop.weapons.impl.WeaponData;
+import io.github.virtuouz.slop.weapons.impl.WeaponGear;
+import io.github.virtuouz.slop.weapons.impl.WeaponItems;
+import io.github.virtuouz.slop.weapons.impl.WeaponRoller;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.Workbench;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.gem.Shade;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -27,6 +37,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 
 public final class FocusGameTest implements FabricGameTest {
@@ -209,6 +220,77 @@ public final class FocusGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void changingLengthKeepsThePageAndMaterialTrade(GameTestHelper h) {
+        var player = Casters.player(h, START);
+        try {
+            var level = h.getLevel();
+            var access = level.registryAccess();
+            var menu =
+                    new BenchMenu(
+                            Workbench.MENU, 1, player.getInventory(), ContainerLevelAccess.NULL);
+            var staff = epic(join(h, ornament(h, "taloned_orb"), true));
+            var shade = weapon("left_behind_shade");
+            staff.set(
+                    WeaponComponent.TYPE,
+                    WeaponComponent.of(Weapons.data(staff).withGems(List.of(shade))));
+            staff.set(MagicItems.PAGES, List.of(id("long_look")));
+            staff.setDamageValue(7);
+            menu.getSlot(BenchMenu.ITEM).set(staff);
+            menu.getSlot(BenchMenu.MATERIAL).set(new ItemStack(Items.BONE, 8));
+            h.assertTrue(
+                    menu.rework(
+                            Workbench.HANDLE_TAB,
+                            id("wand_grip").toString(),
+                            Optional.of(id("gnarled_branch"))),
+                    "No shorter handle");
+            var wand = menu.view().item();
+            h.assertTrue(
+                    wand.is(MagicItems.PART_WAND)
+                            && Weapons.data(wand)
+                                    .handleMaterial()
+                                    .equals(Optional.of(weapon("bone")))
+                            && menu.view().material().getCount() == 4,
+                    "Wrong grip or cost");
+            var iron = join(h, ornament(h, "taloned_orb"), false);
+            h.assertTrue(
+                    Focus.stats(wand, level).damage() < Focus.stats(iron, level).damage(),
+                    "No trade for bone");
+            h.assertTrue(
+                    menu.rework(
+                            Workbench.HANDLE_TAB,
+                            id("gnarled_branch").toString(),
+                            Optional.of(id("wand_grip"))),
+                    "No longer handle");
+            var changed = menu.view().item();
+            h.assertTrue(
+                    changed.is(MagicItems.STAFF)
+                            && changed.getDamageValue() == 7
+                            && Weapons.data(changed).gems().equals(List.of(shade))
+                            && Focus.charge(access, changed) == 40,
+                    "Lost wear, gem or charge time");
+        } finally {
+            Casters.remove(player);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void chargingUsesTheMainHand(GameTestHelper h) {
+        Casters.floor(h);
+        var player = Casters.player(h, START);
+        var stack = new ItemStack(MagicItems.STAFF);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        stack.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        h.assertTrue(player.isUsingItem() && !Casting.attack(player), "Shot during charge");
+        // Advance item use explicitly for the embedded player.
+        for (int i = 0; i < 20; i++) player.doTick();
+        h.assertTrue(player.getTicksUsingItem() >= 20, "Charge interrupted");
+        player.releaseUsingItem();
+        h.assertTrue(Spells.rest(player, id("long_nail")) > 0, "Staff did not release");
+        Casters.end(h, player);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void onePage(GameTestHelper h) {
         var player = Casters.player(h, START);
         try {
@@ -233,7 +315,8 @@ public final class FocusGameTest implements FabricGameTest {
             player.setItemInHand(InteractionHand.MAIN_HAND, staff);
             h.assertTrue(MagicItems.pages(player).isEmpty(), "Staff traces with book");
             var level = h.getLevel();
-            int charged = staff.getUseDuration(player) - Focus.CHARGE;
+            int charged =
+                    staff.getUseDuration(player) - Focus.charge(level.registryAccess(), staff);
             staff.releaseUsing(level, player, charged + 1);
             h.assertTrue(Spells.rest(player, page) == 0, "Early release");
             staff.releaseUsing(level, player, charged);
@@ -264,6 +347,74 @@ public final class FocusGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void ring(GameTestHelper h) {
         shot(h, 3);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theFiringWeaponOwnsTheHit(GameTestHelper h) {
+        Casters.floor(h);
+        var player = Casters.player(h, new Vec3(3.5, 2, .5));
+        var level = h.getLevel();
+        var stack = join(h, ornament(h, "pronged_crystal"), false);
+        var data =
+                Weapons.data(stack)
+                        .withMaterial(weapon("lapis"))
+                        .withSpell(Optional.of(weapon("gathering_light")));
+        stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
+        stack.enchant(
+                level.registryAccess()
+                        .registryOrThrow(Registries.ENCHANTMENT)
+                        .getHolderOrThrow(Enchantments.SHARPNESS),
+                5);
+        double plain = Focus.stats(stack, level).damage();
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var front = SpellGameTest.dummy(h, new Vec3(3.5, 2, 5.5));
+        h.assertTrue(Casting.attack(player), "No shot");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        h.runAfterDelay(
+                4,
+                () -> {
+                    h.assertTrue(500 - front.getHealth() > plain + .5, "Lost Sharpness");
+                    h.assertTrue(
+                            front.getZ() - h.absoluteVec(new Vec3(3.5, 2, 5.5)).z > .7,
+                            "Lost Gathering Light");
+                    Casters.end(h, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theKillingShotTriggersLastBreath(GameTestHelper h) {
+        Casters.floor(h);
+        var player = Casters.player(h, START);
+        try {
+            var stack = join(h, ornament(h, "halo"), true);
+            var d = Weapons.data(stack);
+            stack.set(
+                    WeaponComponent.TYPE,
+                    WeaponComponent.of(
+                            new WeaponData(
+                                    d.score(),
+                                    d.base(),
+                                    Optional.of(weapon("epic")),
+                                    d.material(),
+                                    d.handleMaterial(),
+                                    d.blade(),
+                                    d.handle(),
+                                    List.of(new RolledEffect(weapon("last_breath"), .06)),
+                                    d.gems(),
+                                    d.spell(),
+                                    d.named(),
+                                    d.version())));
+            player.setHealth(5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            var target = SpellGameTest.dummy(h, START.add(0, 0, 2));
+            target.setHealth(1);
+            h.assertTrue(
+                    Casting.attack(player) && target.isDeadOrDying() && player.getHealth() > 5,
+                    "No heal on a ring kill");
+        } finally {
+            Casters.remove(player);
+        }
+        h.succeed();
     }
 
     private void shot(GameTestHelper h, int index) {

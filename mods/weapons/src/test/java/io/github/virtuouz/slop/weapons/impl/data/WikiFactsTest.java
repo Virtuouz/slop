@@ -66,6 +66,14 @@ class WikiFactsTest {
         PowerCurve curve = read("power_curve", CurveData.CODEC).get("default");
         ScoreSettings settings = new ScoreSettings(curve, config.powerScale(), config.maxShare());
         Map<String, WeaponType> types = read("weapon_type", WeaponType.CODEC);
+        // The wiki lists casting gear alongside the weapons that supply its rolls.
+        Path casting =
+                Path.of(
+                        "../../../../magic/src/main/resources/data/slop_magic/slop_weapons/weapon_type");
+        files(casting)
+                .forEach((name, json) ->
+                        types.put(
+                                name, WeaponType.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow()));
         Map<String, WeaponSize> sizes = read("size", WeaponSize.CODEC);
 
         Map<String, Material> materials = read("material", Material.CODEC);
@@ -196,8 +204,12 @@ class WikiFactsTest {
     }
 
     private static Map<String, JsonObject> files(String folder) throws IOException {
+        return files(DATA.resolve(folder));
+    }
+
+    private static Map<String, JsonObject> files(Path folder) throws IOException {
         Map<String, JsonObject> found = new TreeMap<>();
-        try (Stream<Path> files = Files.list(DATA.resolve(folder))) {
+        try (Stream<Path> files = Files.list(folder)) {
             for (Path file : files.toList()) {
                 found.put(
                         file.getFileName().toString().replace(".json", ""),

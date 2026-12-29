@@ -1,7 +1,7 @@
 # Slop Magic
 
 Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. There are nine
-spells. The default book still has its original five. Staffs, wands and books from parts come next. New spells are
+spells. The default book still has its original five. Wands and staffs are made from parts. New spells are
 [data files](#a-spell-of-your-own).
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Slop Weapons and Fabric API. A
@@ -12,6 +12,8 @@ Combat; with it, rolls call a sigil off.
 
 ```
 /give @s slop_magic:wand
+/give @s slop_magic:part_wand
+/give @s slop_magic:staff
 /give @s slop_magic:spell_book
 /give @s slop_magic:spell_book[slop_magic:pages=["slop_magic:second_mouth","slop_magic:corpse_candle","slop_magic:rain_of_teeth","slop_magic:long_look"]]
 ```
@@ -24,18 +26,45 @@ The prototype wand still comes from the creative tab or a command.
 
 | Key | What it does |
 |---|---|
-| Attack | Shoots a bolt, 4 damage every 0.6 seconds |
+| Attack | Fires the ornament. The prototype shoots a bolt for 4 damage every 0.6 seconds |
 | Use, held | Traces the sigil of the chosen spell |
 | Attack, with a spell in the hand | Releases it where you look |
 | G ("Next choice") | Chooses the next of the book's spells. J goes back, and so does Left Alt with the mouse wheel, either way |
 | K ("Arrange choices") | Puts the book's spells in order. Not during a fight |
 
+## Ornaments and handles
+
+Craft an ornament with one amethyst shard (A) and a single material (M) throughout.
+Use copper or iron ingots, diamonds, bones or lapis lazuli. Read each pattern from top to bottom.
+
+| Ornament | Rows | Attack |
+|---|---|---|
+| Pronged Crystal | `MAM` / ` M ` | Fast, light bolt in a straight line |
+| Taloned Orb | ` A ` / `M M` / ` M ` | Spirits sweep a short cone up to 5 blocks ahead |
+| Brazier | `MAM` / `MMM` | Slow, heavy fireball that bursts within 2.5 blocks of impact |
+| Halo | ` M ` / `MAM` / ` M ` | Quicker ring in every direction, only 3 blocks out |
+
+At the [weapon workbench](../weapons/README.md#weapon-workbench), put the ornament at
+the top and join it to a Wand Grip or a Gnarled Branch. The latter makes a two-handed staff.
+The wand hits less hard, but leaves a hand for a book. Each attack costs one wear.
+The first damaging hit of the whole shot counts for weapon effects and lesser spells.
+The usual rules for materials, base rolls, changing handles and re-rolling at an anvil apply.
+
+To replace the head, put the finished weapon at the top and a plain ornament in the bottom
+slot. Choose Ornament and Swap. The old ornament breaks. The handle keeps its own material.
+
+A staff starts with Long Nail. Put a spell book in the bottom slot instead, choose Ornament,
+pick a page and press Copy. The staff forgets its old spell and the book stays whole.
+Hold Use for the time in the tooltip, aim and release. Letting go early costs nothing.
+A staff needs no trace. Its spell has the same cooldown as the book's and starts at 75% strength.
+
 ## Gems
 
 The prototype wand and spell books, including found books, start at Epic with one gem slot.
-At the weapon workbench, put the wand or book at the top, choose Gems and put Left-Behind Shade
+Wands made from parts and staffs have one slot at Epic and two at Legendary, subject to the weapon limit.
+At the weapon workbench, put the wand, staff or book at the top, choose Gems and put Left-Behind Shade
 at the bottom. Choose the slot and press Set. The pages stay in order. The stone appears on the
-cover or wand tip. Press the weapon skill key (V) on solid ground to leave a shade and again to return.
+cover, prototype tip or handle. Swapping parts and upgrading the material keep the stones. Press the weapon skill key (V) on solid ground to leave a shade and again to return.
 
 The two hands share the [weapon limits](../weapons/README.md#gems). A second Shade sleeps.
 Gems must name `magic` in `slots`. Giant's Grip is for melee weapons, and bolts and spells
@@ -69,7 +98,7 @@ A spell that is aimed at the ground shows its place as a line there while it wai
 
 ## The spells
 
-Damage counts in **blows**: one light hit of a crafted sword of the same material, 6 damage for iron. The one wand
+Damage counts in **blows**: one light hit of a crafted sword of the same material, 6 damage for iron. A modular weapon counts its ornament twice and its handle once. The prototype
 and book count as iron (`blow` in the settings). Strength changes one thing for each spell.
 
 | Spell | What it does | Strength changes | Cooldown |
@@ -158,9 +187,9 @@ cooldown or puts a spell into the hand.
 | `cooldown_factor` | Multiplies all cooldowns. 0 is good for practice | `1` |
 | `walk_speed` | Speed while tracing, where 1 is normal | `0.4` |
 | `rough_strength`, `clean_strength`, `flawless_strength` | What the results are worth | `0.7`, `1`, `1.25` |
-| `staff_strength` | What a spell from a staff is worth (staffs come later) | `0.75` |
-| `blow` | The damage of one blow for the one wand and book. 6 is iron, 8 netherite | `6` |
-| `bolt` | The wand's own bolt: `damage`, `seconds` between two, `speed` and `range` in blocks | `4`, `0.6`, `40`, `24` |
+| `staff_strength` | What a spell from a staff is worth | `0.75` |
+| `blow` | The damage of one blow for the prototype and book. 6 is iron, 8 netherite | `6` |
+| `bolt` | Prototype bolt (the Crystal and Brazier also use its speed and range) `damage`, `seconds` between two, `speed` and `range` in blocks | `4`, `0.6`, `40`, `24` |
 
 `config/slop_magic_client.json` is each player's own:
 

@@ -17,7 +17,7 @@ and pushes the bow out from a string held by the ear.
 
 Make one server-side `Volley` per release, with the stack itself, and attach every arrow once its base damage
 is set and before spawning it: the [traits](../docs/metals.md#traits-a-metal-that-changes-how-one-plays) of the shooter's metals change that damage.
-Report health lost to `Volley.hit`. The first damaging impact raises `CombatSignals.HIT`
+Report health lost to `Volley.hit`. For a spell without arrow entities, call `volley.hit(shooter, target, damage)` on the same release for each target. The first damaging impact raises `CombatSignals.HIT`
 even without Slop Combat. `Volley.flown(arrow, target)` is how far it came. During its callbacks use `Volley.weapon(player)` for the
 weapon that fired. The live link ends when the shooter dies or leaves or the arrow
 unloads. Vanilla saves the weapon and damage separately on the arrow.

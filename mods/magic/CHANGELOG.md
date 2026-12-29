@@ -1,5 +1,7 @@
 # Unreleased
 
+- Craft and swap four ornaments on wands and two-handed staffs. Copy one page onto a staff and charge it with Use. The original wand keeps its bolt and stones.
+
 - Slop Tooltips marks the wand controls with the ability symbol.
 - Set Left-Behind Shade on a spell book or the prototype wand at the weapon workbench. Both start at Epic. Existing books keep their pages. Requires Slop Core 0.77.0.
 

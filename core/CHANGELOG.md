@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let a release without arrow entities report its first damaging hit through Volley.
+
 - In 0.90.0 the new `slop_core:fire` layer leaves heat, sparks and smoke along a moving path. Packs choose the colors, the pixel size in blocks and how fast it rises and cools. Existing plumes still follow their holder. `/slop effect stress` now measures free fire alone and alongside plumes.
 - New in 0.89.0, `EnemyHitboxes.preventLockWhen` lets a boss keep invulnerable parts out of camera targeting.
 - In 0.88.0, let unique sources share an optional `exclusive` group for rewards that can't appear together in a bag.

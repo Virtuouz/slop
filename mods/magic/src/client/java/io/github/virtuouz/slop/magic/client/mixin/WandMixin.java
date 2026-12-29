@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.magic.client.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.core.client.look.Facets;
 import io.github.virtuouz.slop.magic.client.SpellPainters;
+import io.github.virtuouz.slop.magic.impl.Focus;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -30,8 +31,7 @@ abstract class WandMixin {
             MultiBufferSource buffers,
             int light,
             CallbackInfo info) {
-        if (!stack.is(MagicItems.WAND)
-                && !(stack.getItem() instanceof io.github.virtuouz.slop.magic.impl.Focus)) return;
+        if (!stack.is(MagicItems.WAND) && !(stack.getItem() instanceof Focus)) return;
         var frame = SpellPainters.onWand(holder);
         if (frame == null) return;
         var model =

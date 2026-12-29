@@ -1,9 +1,11 @@
 package io.github.virtuouz.slop.magic.impl;
 
+import io.github.virtuouz.slop.core.api.gear.bench.Benches;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Source;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.weapons.impl.MagicWeaponItem;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
 import java.util.List;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
@@ -56,7 +58,7 @@ public final class MagicItems {
     private MagicItems() {}
 
     public static void register() {
-        io.github.virtuouz.slop.core.api.gear.bench.Benches.register(FocusTab.ID, new FocusTab());
+        Benches.register(FocusTab.ID, new FocusTab());
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SlopMagic.id("pages"), PAGES);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("part_wand"), PART_WAND);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("staff"), STAFF);
@@ -82,9 +84,7 @@ public final class MagicItems {
 
     public static boolean holdsWand(Player player) {
         var stack = player.getMainHandItem();
-        return stack.is(WAND)
-                || (stack.getItem() instanceof Focus
-                        && !io.github.virtuouz.slop.weapons.impl.Weapons.isBroken(stack));
+        return stack.is(WAND) || (stack.getItem() instanceof Focus && !Weapons.isBroken(stack));
     }
 
     /**

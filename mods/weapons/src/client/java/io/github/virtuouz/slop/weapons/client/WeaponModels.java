@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.CastingWeapon;
 import io.github.virtuouz.slop.weapons.impl.LooseBlade;
 import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
@@ -84,7 +85,8 @@ public final class WeaponModels {
             OptionalDouble size,
             float first,
             int draw,
-            List<Integer> gems) {}
+            List<Integer> gems,
+            boolean casting) {}
 
     private WeaponModels() {}
 
@@ -172,9 +174,7 @@ public final class WeaponModels {
         List<Integer> gems =
                 level != null
                                 && (stack.getItem() instanceof DrawnBow
-                                        || stack.getItem()
-                                                instanceof
-                                                io.github.virtuouz.slop.weapons.impl.CastingWeapon)
+                                        || stack.getItem() instanceof CastingWeapon)
                         ? data.gems().stream()
                                 .limit(2)
                                 .map(id ->
@@ -184,7 +184,16 @@ public final class WeaponModels {
                                 .toList()
                         : List.of();
         return MODELS.computeIfAbsent(
-                new Key(request, blade, handle, size, first, draw, gems), key -> build(key, base));
+                new Key(
+                        request,
+                        blade,
+                        handle,
+                        size,
+                        first,
+                        draw,
+                        gems,
+                        stack.getItem() instanceof CastingWeapon),
+                key -> build(key, base));
     }
 
     private static Stuff stuff(ClientLevel level, Optional<ResourceLocation> material) {
@@ -210,7 +219,7 @@ public final class WeaponModels {
                         made(files, key.blade()),
                         made(files, key.handle()),
                         key.draw());
-        BowGems.set(look, key.gems(), !key.request().item().endsWith("_bow"));
+        BowGems.set(look, key.gems(), key.casting());
         return WeaponModel.of(
                 look,
                 key.blade().family(),

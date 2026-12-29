@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Source;
 import io.github.virtuouz.slop.magic.api.Spells;
 import io.github.virtuouz.slop.magic.impl.cast.Channel;
+import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.data.Spell;
 import io.github.virtuouz.slop.weapons.impl.CastingWeapon;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -16,6 +17,7 @@ import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +32,12 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
 public final class Focus extends CastingWeapon {
-    public static final int CHARGE = 20;
+    public static int charge(HolderLookup.Provider registries, ItemStack stack) {
+        return MagicData.spell(registries, page(stack))
+                .map(k -> MagicConfig.ticks(k.spell().charge()))
+                .orElse(20);
+    }
+
     private static final int DURATION = 72000;
     private final boolean staff;
 
@@ -125,7 +132,7 @@ public final class Focus extends CastingWeapon {
         if (staff
                 && user instanceof ServerPlayer player
                 && stack == player.getMainHandItem()
-                && DURATION - remaining >= CHARGE
+                && DURATION - remaining >= charge(level.registryAccess(), stack)
                 && !Weapons.isBroken(stack)
                 && !Rolling.is(player)
                 && Spells.cast(player, page(stack), Source.staff(base(player), blow(player))))
@@ -136,9 +143,16 @@ public final class Focus extends CastingWeapon {
     public void appendHoverText(
             ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
-        if (staff)
+        Weapons.data(stack)
+                .blade()
+                .filter(id -> id.getNamespace().equals(SlopMagic.MOD_ID))
+                .ifPresent(id ->
+                        lines.add(Component.translatable(id.toLanguageKey("part") + ".basic")));
+        if (staff && context.registries() != null)
             lines.add(
                     Component.translatable(
-                            "item.slop_magic.staff.charge", Spell.name(page(stack))));
+                            "item.slop_magic.staff.charge",
+                            charge(context.registries(), stack) / 20.0,
+                            Spell.name(page(stack))));
     }
 }

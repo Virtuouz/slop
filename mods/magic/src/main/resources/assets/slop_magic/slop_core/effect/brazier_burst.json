@@ -1,0 +1,17 @@
+{
+  "life": { "hold": 3, "end": 9 },
+  "range": 48,
+  "layers": [
+    {
+      "kind": "slop_core:fire",
+      "radius": 0.68,
+      "pixel": 0.065,
+      "burn": 6,
+      "rise": 0.11,
+      "smoke": 0.04,
+      "gold": "#ffba4a",
+      "flame": "#ff5919",
+      "coal": "#611527"
+    }
+  ]
+}

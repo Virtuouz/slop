@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.weapons.api.score.WeaponStats;
 import java.util.List;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
 import net.minecraft.core.Holder;
@@ -16,8 +17,7 @@ public class CastingWeapon extends MagicWeaponItem implements WeaponItem {
         super(properties.durability(DURABILITY));
     }
 
-    public static io.github.virtuouz.slop.weapons.api.score.WeaponStats stats(
-            ItemStack stack, Level level) {
+    public static WeaponStats stats(ItemStack stack, Level level) {
         return Weapons.shot(
                 stack,
                 level.registryAccess(),

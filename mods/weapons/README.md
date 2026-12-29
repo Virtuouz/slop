@@ -6,6 +6,10 @@ kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' wea
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and Slop Core 0.88.0 is included.
 
+With [Slop Magic](../magic/README.md), an ornament joins a wand grip or a gnarled branch.
+The weapon workbench can change either part. Wands and staffs use the same rolls, wear,
+anvil and gem limits as other weapons. Their sockets take magic gems.
+
 ## Bows
 
 A short bow or longbow of copper, iron, diamond, cobalt or bloodiron is made of loose limbs, which are shaped like [blades](#blades): at an anvil of
@@ -424,7 +428,7 @@ planks under them, two planks as legs). An axe mines it quickest.
 ### Blades
 
 The blade or head is what a weapon is made around. You can make four plain ones: the Straight Blade, the Shiv Blade, the
-Maul Head and the Coulter, of copper, iron or diamond, and with Slop Metals also of cobalt or bloodiron. **All others are found**, as part of a weapon. A blade that is on a weapon
+Maul Head and the Coulter, of copper, iron or diamond, and with Slop Metals also of cobalt or bloodiron. **All others are found**, as part of a weapon. A melee blade that is on a weapon
 stays there; no bench gives it another shape, and only an upgrade at the smithing table a better metal.
 
 With [Slop Metals](../metals/README.md#anvils) they are shaped at an anvil:

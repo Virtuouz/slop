@@ -6,6 +6,21 @@ Spells from a book, cast by tracing their sigils with the mouse in the middle of
 
 Spell books and the prototype wand start at Epic. Set [Left-Behind Shade](/gear/gems/) at the weapon workbench to mark a place you can return to in a fight. It works once across both hands. Setting it keeps your pages in order.
 
+### Ornaments
+Craft an ornament with an amethyst shard and copper, iron, diamond, bone or lapis. Put it in the [weapon workbench](/mods/weapons/) and join it to a Wand Grip for a wand or a Gnarled Branch for a two-handed staff. Attack to fire. A wand hits less hard and leaves your other hand free for a book.
+
+| Ornament | Attack |
+|---|---|
+| Pronged Crystal | Quick, light bolt in a straight line |
+| Taloned Orb | Spirits in a cone up to 5 blocks ahead |
+| Brazier | Slow fireball that bursts on impact |
+| Halo | Ring reaching 3 blocks in every direction |
+
+Put a plain ornament below the weapon and choose Ornament to replace the old head. The old one breaks. Your roll and stones stay. Epic gives one gem slot and Legendary two.
+
+### Staffs
+A staff starts with Long Nail. To change its one page, put the staff above a book at the bench. Choose Ornament, pick the spell and press Copy. Keep the book. Hold Use for the time on the staff, aim and release. The spell has {slop_magic.staff_strength%} of a clean trace's strength before rolls. It rests for the same time whichever way you cast it.
+
 ### Casting
 Hold the use key, trace the sigil, let it end in the ring. The spell then waits in your hand until you attack. A rough trace is worth {slop_magic.rough_strength%}, a clean one {slop_magic.clean_strength%} and a flawless one {slop_magic.flawless_strength%}. A roll calls the sigil off, a hit doesn't. After you release a spell it has to rest, whatever you hold, and even if you die or leave.
 

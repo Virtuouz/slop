@@ -127,6 +127,24 @@ public final class MagicGemGameTest implements FabricGameTest {
                 stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
                 var view = new BenchView(access, stack, ItemStack.EMPTY, ItemStack.EMPTY, false);
                 h.assertTrue(
+                        Gems.slots(access, stack, 1) == (rarity.equals("rare") ? 0 : 1),
+                        "Weapon cap ignored");
+                if (rarity.equals("rare")) {
+                    var requested =
+                            new BenchView(
+                                    access,
+                                    stack,
+                                    ItemStack.EMPTY,
+                                    GemItem.of(
+                                            ResourceLocation.parse(
+                                                    "slop_weapons:left_behind_shade")),
+                                    false);
+                    h.assertTrue(
+                            BenchTabs.all().get(Workbench.GEM_TAB).offer(requested, "0")
+                                    instanceof BenchOffer.Refused,
+                            "Set above rarity");
+                }
+                h.assertTrue(
                         BenchTabs.all().get(Workbench.GEM_TAB).rows(view).size()
                                 == (rarity.equals("rare") ? 0 : 2),
                         "Wrong slots for " + rarity);

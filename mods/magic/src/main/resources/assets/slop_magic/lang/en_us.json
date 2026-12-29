@@ -1,5 +1,9 @@
 {
-  "item.slop_magic.staff.charge": "Hold Use for 1 s, release for %s",
+  "part.slop_magic.pronged_crystal.basic": "Quick, light bolt",
+  "part.slop_magic.taloned_orb.basic": "Cone of spirits up to 5 blocks",
+  "part.slop_magic.brazier.basic": "Slow fireball that bursts on impact",
+  "part.slop_magic.halo.basic": "Ring within 3 blocks",
+  "item.slop_magic.staff.charge": "Hold Use for %s s, release for %s",
   "item.slop_magic.wand.basic": "%s: fire the ornament",
   "bench.slop_magic.focus": "Ornament",
   "bench.slop_magic.gear": "a wand or staff",
