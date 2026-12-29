@@ -136,6 +136,12 @@
   "tooltip.slop_weapons.gem_use": "Set it at a weapon workbench",
   "death.attack.slop_weapons.blood_debt": "%1$s couldn't pay their Blood Debt",
   "workbench.slop_weapons.named": "A named weapon keeps its shape.",
+  "named.slop_weapons.zergit": "Zergit",
+  "named.slop_weapons.zergit.lore": "One is a nuisance. Nobody has ever counted the rest.",
+  "effect.slop_weapons.zergit": "Feeder",
+  "action.slop_weapons.plant": "Plant biters. A full brood weakens its host. Pair with a dagger to spread them.",
+  "ability.slop_weapons.overrun": "Overrun",
+  "ability.slop_weapons.overrun.does": "All your biters bite at once, then fall away.",
   "named.slop_weapons.gravemaker": "Gravemaker",
   "named.slop_weapons.gravemaker.lore": "It has dug more graves than any spade, and never asked if they were empty.",
   "effect.slop_weapons.gravemaker": "Shallow Grave"

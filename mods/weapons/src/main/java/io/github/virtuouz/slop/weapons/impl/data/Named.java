@@ -35,7 +35,8 @@ public record Named(
         Component name,
         Optional<Component> lore,
         Optional<String> size,
-        Unique unique) {
+        Unique unique,
+        Optional<Brood> biters) {
     /** Rolled evenly between the two. */
     public record Score(double min, double max) {
         static final Codec<Score> CODEC =
@@ -91,7 +92,10 @@ public record Named(
                                             Codec.STRING
                                                     .optionalFieldOf("size")
                                                     .forGetter(Named::size),
-                                            Unique.FIELDS.forGetter(Named::unique))
+                                            Unique.FIELDS.forGetter(Named::unique),
+                                            Brood.CODEC
+                                                    .optionalFieldOf("biters")
+                                                    .forGetter(Named::biters))
                                     .apply(i, Named::new)),
                     "type",
                     "score",
@@ -107,5 +111,6 @@ public record Named(
                     "ability",
                     "frame",
                     "looks",
-                    "sources");
+                    "sources",
+                    "biters");
 }

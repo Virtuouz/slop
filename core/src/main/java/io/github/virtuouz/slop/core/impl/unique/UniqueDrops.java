@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.core.api.unique.Uniques;
 import io.github.virtuouz.slop.core.impl.Guard;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -93,9 +94,15 @@ public final class UniqueDrops {
 
     public static Stream<ItemStack> draw(
             ServerLevel level, Kind kind, ResourceLocation id, RandomSource random) {
+        var claimed = new HashSet<ResourceLocation>();
         return entries(kind, id).stream()
                 .filter(entry -> entry.won(random))
-                .flatMap(entry -> entry.make(level, random).stream());
+                .flatMap(entry ->
+                        entry
+                                .make(level, random)
+                                .filter(stack ->
+                                        entry.source.exclusive().map(claimed::add).orElse(true))
+                                .stream());
     }
 
     public static void trades(Villager villager) {

@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.look.MaterialColors;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
+import io.github.virtuouz.slop.weapons.impl.zergit.Zergit;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
@@ -34,6 +35,7 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -99,7 +101,7 @@ public final class WeaponModels {
     }
 
     /** {@code base} is the item's model file. */
-    public static BakedModel of(ItemStack stack, BakedModel base) {
+    public static BakedModel of(ItemStack stack, BakedModel base, LivingEntity holder) {
         ClientLevel level = Minecraft.getInstance().level;
         WeaponData data = Weapons.data(stack);
         WeaponLook.Request request =
@@ -107,7 +109,8 @@ public final class WeaponModels {
                         BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(),
                         data.blade(),
                         data.handle(),
-                        data.named(),
+                        data.named()
+                                .map(id -> id.equals(Zergit.ID) ? BiterView.fill(id, holder) : id),
                         level == null
                                 ? Rarity.PLAINEST
                                 : Weapons.form(stack, level.registryAccess()));

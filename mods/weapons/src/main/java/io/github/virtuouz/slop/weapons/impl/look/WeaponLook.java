@@ -179,7 +179,11 @@ public final class WeaponLook {
                         : blank(files, item, "missing_blade");
         Optional<Drawing> named = request.named().flatMap(id -> find(files, item, "", id, NAMED));
 
-        JsonObject at = json(files, handle.file("", ".json"));
+        // A complete named drawing includes its own grip and replaces both parts.
+        var complete = named.filter(d -> files.text(d.file(NAMED, ".json")).isPresent());
+        JsonObject at =
+                complete.map(d -> json(files, d.file(NAMED, ".json")))
+                        .orElseGet(() -> json(files, handle.file("", ".json")));
         double[] grip = pair(at, "grip", 7, field - 7);
         double[] offset = pair(at, "blade_offset", 0, 0);
 
@@ -191,13 +195,15 @@ public final class WeaponLook {
             int dx = (int) Math.round(offset[0] * size / field);
             int dy = (int) Math.round(offset[1] * size / field);
             int form = Math.clamp(request.form(), 1, FORMS);
-            canvas.draw(growth, GROWTH, ofBlade, form, 0, dx, dy);
-            // Few handles grow. One without such a file stays as it is.
-            canvas.draw(handle, GROWTH, ofHandle, form, 0, 0, 0);
-            canvas.draw(handle, "", ofHandle, form, 0, 0, 0);
-            canvas.draw(handle, GROWTH, ofHandle, form, 1, 0, 0);
-            canvas.draw(blade, "", ofBlade, form, 0, dx, dy);
-            canvas.draw(growth, GROWTH, ofBlade, form, 1, dx, dy);
+            if (complete.isEmpty()) {
+                canvas.draw(growth, GROWTH, ofBlade, form, 0, dx, dy);
+                // Few handles grow. One without such a file stays as it is.
+                canvas.draw(handle, GROWTH, ofHandle, form, 0, 0, 0);
+                canvas.draw(handle, "", ofHandle, form, 0, 0, 0);
+                canvas.draw(handle, GROWTH, ofHandle, form, 1, 0, 0);
+                canvas.draw(blade, "", ofBlade, form, 0, dx, dy);
+                canvas.draw(growth, GROWTH, ofBlade, form, 1, dx, dy);
+            }
             named.ifPresent(found -> canvas.draw(found, NAMED, ofBlade, 1, 0, dx, dy));
             pictures[i] = new Picture(size, canvas.colors, canvas.depths, canvas.glow);
         }
