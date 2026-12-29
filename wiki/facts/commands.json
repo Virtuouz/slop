@@ -159,6 +159,128 @@
     "runs": false,
     "then": [
       {
+        "name": "effect",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "end",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "play",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "effect",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": [
+                  {
+                    "name": "at",
+                    "argument": false,
+                    "level": 2,
+                    "runs": false,
+                    "then": [
+                      {
+                        "name": "place",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": [
+                          {
+                            "name": "strength",
+                            "argument": true,
+                            "level": 2,
+                            "runs": true,
+                            "then": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "on",
+                    "argument": false,
+                    "level": 2,
+                    "runs": false,
+                    "then": [
+                      {
+                        "name": "holder",
+                        "argument": true,
+                        "level": 2,
+                        "runs": true,
+                        "then": [
+                          {
+                            "name": "strength",
+                            "argument": true,
+                            "level": 2,
+                            "runs": true,
+                            "then": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "set",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "value",
+                "argument": true,
+                "level": 2,
+                "runs": false,
+                "then": [
+                  {
+                    "name": "number",
+                    "argument": true,
+                    "level": 2,
+                    "runs": true,
+                    "then": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "stop",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": []
+          },
+          {
+            "name": "strength",
+            "argument": false,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "strength",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
         "name": "facts",
         "argument": false,
         "level": 2,
