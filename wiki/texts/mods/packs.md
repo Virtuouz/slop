@@ -21,7 +21,7 @@ Beside the slots you see yourself from behind. Choose there how your pack looks:
 
 ### Good to know
 - Packs and shulker boxes don't go into a pack, and packs don't go into shulker boxes or bundles.
-- When you die, your pack drops with all that is in it, like the rest of your things.
+- When you die, your pack drops with all that is in it, like the rest of your things. With `keepInventory` it stays on your back.
 - With [Slop Graves](/mods/graves/) it waits in your grave, and comes back onto your back filled as it was. If you wear another pack by then, it goes into your inventory.
 - A pack that burns spills what is in it.
 

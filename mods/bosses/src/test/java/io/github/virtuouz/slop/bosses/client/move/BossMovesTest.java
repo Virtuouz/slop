@@ -61,7 +61,21 @@ class BossMovesTest {
                     "harvest",
                     "own_first",
                     "own_answer",
-                    "own_measure");
+                    "own_measure",
+                    "row",
+                    "throw",
+                    "ring",
+                    "shears",
+                    "fall",
+                    "hang",
+                    "hook",
+                    "plunge",
+                    "pass",
+                    "cross",
+                    "pendulum",
+                    "bows",
+                    "halo",
+                    "halo_again");
 
     private static final double BLOCKS = 0.06;
 

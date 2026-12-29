@@ -23,6 +23,23 @@ import net.minecraft.world.phys.AABB;
 
 /** Placing, changing, taking and losing fires. */
 public final class FiresGameTest implements FabricGameTest {
+    @GameTest(template = Stage.EMPTY, batch = "slop_vigils_dusk")
+    public void cannotSetOutAtDusk(GameTestHelper helper) {
+        try (Stage stage = new Stage(helper)) {
+            ServerPlayer alice = stage.join(3.5, 5.5);
+            Fire here = stage.place(alice, 3, 3);
+            Fire there = stage.far(alice);
+            // The event has started, but the blocks haven't refreshed yet.
+            Staged.bloodMoon = true;
+            stage.travel(alice, here, there);
+            helper.assertTrue(!Journeys.isOn(alice), "Set out under the blood moon");
+            stage.told(alice, "why.out_here");
+        } finally {
+            Staged.bloodMoon = false;
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = Stage.EMPTY)
     public void onlyTheOwnerTakesItAlong(GameTestHelper helper) {
         Stage stage = new Stage(helper);

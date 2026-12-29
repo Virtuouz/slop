@@ -3,6 +3,7 @@
   "package": "io.github.virtuouz.slop.biomes.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AquiferMixin",
     "AskingBiomeSourceMixin",
     "BiomeMixin",
     "BiomeSourceMixin",
@@ -25,6 +26,7 @@
     "ServerLevelMixin",
     "SpawnListMixin",
     "SpawnStateMixin",
+    "SpringMixin",
     "WorldCarverMixin"
   ],
   "injectors": {
