@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.core.client.fx;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.virtuouz.slop.core.impl.fx.Lens;
 import io.github.virtuouz.slop.core.impl.fx.Noise;
 import io.github.virtuouz.slop.core.impl.fx.RingPlan;
 import io.github.virtuouz.slop.core.impl.fx.Trail;
@@ -44,7 +45,12 @@ final class RingLayer implements FxLayer {
         Frame late = trail.late(d.at, d.partialTick, plan.lag(), plan.sway());
         Frame frame = new Frame(d.at.at(), late.turn()).facing(d.eye, plan.face());
         VertexConsumer out = plan.light() ? d.light(texture) : d.cover(texture);
-        Vec3 lastIn = null, lastOut = null;
+        Lens lens =
+                plan.depth() > 0
+                        ? frame.lens(d.eye, plan.depth(), inner == 0 ? outer : inner)
+                        : null;
+        int bands = lens != null && inner == 0 ? 6 >> d.level : 1;
+        Vec3[] last = new Vec3[bands + 1];
         float lastU = 0, lastA = 0;
         for (int i = 0; i <= pieces; i++) {
             float along = span * i / pieces;
@@ -62,33 +68,41 @@ final class RingLayer implements FxLayer {
                                                         d.time / plan.wobbleTicks())
                                         - 1);
             }
-            Vec3 a = frame.point(sin * inner, cos * inner, 0);
-            Vec3 b = frame.point(sin * far, cos * far, 0);
             float u = (start + along) / 360 * plan.repeat() + turned;
             float soft =
                     plan.gapSoft() <= 0 || gap <= 0
                             ? 1
                             : Math.clamp(Math.min(along, span - along) / plan.gapSoft(), 0, 1);
             float here = alpha * soft;
-            if (lastIn != null) {
-                if (plan.light()) {
-                    d.light(out, lastIn, color, lastA, lastU, 0);
-                    d.light(out, lastOut, color, lastA, lastU, 1);
-                    d.light(out, b, color, here, u, 1);
-                    d.light(out, a, color, here, u, 0);
-                    d.light(out, a, color, here, u, 0);
-                    d.light(out, b, color, here, u, 1);
-                    d.light(out, lastOut, color, lastA, lastU, 1);
-                    d.light(out, lastIn, color, lastA, lastU, 0);
-                } else {
-                    d.cover(out, lastIn, color, lastA, lastU, 0);
-                    d.cover(out, lastOut, color, lastA, lastU, 1);
-                    d.cover(out, b, color, here, u, 1);
-                    d.cover(out, a, color, here, u, 0);
+            Vec3 a = null, lastIn = null;
+            for (int j = 0; j <= bands; j++) {
+                float v = j / (float) bands, prev = (j - 1) / (float) bands;
+                float radius = j == 0 ? inner : far;
+                Vec3 b;
+                if (lens == null) b = frame.point(sin * radius, cos * radius, 0);
+                else if (inner == 0) b = frame.point(lens.surface(sin * far, cos * far, far, v));
+                else b = frame.point(lens.rim(sin * radius, cos * radius, inner, 0));
+                Vec3 lastOut = last[j];
+                if (j > 0 && i > 0) {
+                    if (plan.light()) {
+                        d.light(out, lastIn, color, lastA, lastU, prev);
+                        d.light(out, lastOut, color, lastA, lastU, v);
+                        d.light(out, b, color, here, u, v);
+                        d.light(out, a, color, here, u, prev);
+                        d.light(out, a, color, here, u, prev);
+                        d.light(out, b, color, here, u, v);
+                        d.light(out, lastOut, color, lastA, lastU, v);
+                        d.light(out, lastIn, color, lastA, lastU, prev);
+                    } else {
+                        d.cover(out, lastIn, color, lastA, lastU, prev);
+                        d.cover(out, lastOut, color, lastA, lastU, v);
+                        d.cover(out, b, color, here, u, v);
+                        d.cover(out, a, color, here, u, prev);
+                    }
                 }
+                lastIn = lastOut;
+                last[j] = a = b;
             }
-            lastIn = a;
-            lastOut = b;
             lastU = u;
             lastA = here;
         }

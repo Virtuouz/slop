@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
 /**
@@ -55,7 +56,8 @@ public final class Travel {
                         run,
                         before,
                         new Stand(body.position(), body.getYRot(), body.getXRot()),
-                        tick);
+                        tick,
+                        faces(run, tick) ? mark(run, body, Crowd.of(body)) : null);
         Footing footing = new Footing(tick, before, look, body.onGround());
         Sync.stood(body, run, footing);
         return footing;
@@ -69,8 +71,20 @@ public final class Travel {
 
     /** Which way the step goes in this tick, in the world and before anything stops it. */
     public static Vec3 wanted(Run run, Stand before, long tick) {
-        Vec3 part = run.stepped(tick).subtract(run.stepped(since(run, tick)));
-        return level(part, before.yaw());
+        return gone(run, since(run, tick), tick, before.yaw());
+    }
+
+    /**
+     * How far a run's step takes the body between two moments, in the world. A way past somebody
+     * was laid out there as it began, and no longer follows the facing.
+     *
+     * @param yaw which way the move faces
+     */
+    static Vec3 gone(Run run, double from, double to, double yaw) {
+        if (run.passes()) {
+            return run.passedBy(to).subtract(run.passedBy(from));
+        }
+        return level(run.stepped(to).subtract(run.stepped(from)), yaw);
     }
 
     /**
@@ -87,8 +101,66 @@ public final class Travel {
         return new Stand(Vec3.ZERO, yaw, 0).world(new Vector3d(step.x, step.y, step.z), 0, 0);
     }
 
+    /** As far from the body as somebody it passed is looked for, to turn to them. */
+    private static final double SIGHT = 12;
+
+    // A turn to somebody takes so many ticks to get up to its speed, and slows down by this share
+    // of what is left of it, but never below so many degrees a tick.
+    private static final double GATHERS = 3;
+    private static final double SLOWS = 0.35;
+    private static final double LEAST = 2;
+
+    /** Whether a tick of the run turns it to whom it passed, and not toward the look. */
+    public static boolean faces(Run run, long tick) {
+        double at = run.tick(tick - 1);
+        return run.passes()
+                && run.part().face().filter(f -> at >= f.first() && at < f.end()).isPresent();
+    }
+
+    /** Where the one it passed is now, or null if they are gone. */
+    @Nullable
+    public static Vec3 mark(Run run, LivingEntity body, Crowd crowd) {
+        int id = run.passed().body();
+        for (Crowd.Body other : crowd.bodies(body.getBoundingBox().inflate(SIGHT))) {
+            if (other.id() == id) {
+                return other.box().getCenter();
+            }
+        }
+        return null;
+    }
+
     /** Toward where the body looks, as far as the move lets it turn in this tick. */
     public static Stand turned(Run run, Stand before, Stand wanted, long tick) {
+        return turned(run, before, wanted, tick, null);
+    }
+
+    /**
+     * The same, but while the node faces whom it passed, the move turns to them by itself, the
+     * shortest way, and the look adds nothing. So no player's game can gain a wider turn than the
+     * file gives, or a longer one.
+     *
+     * @param mark where they are, or null
+     */
+    public static Stand turned(
+            Run run, Stand before, Stand wanted, long tick, @Nullable Vec3 mark) {
+        if (faces(run, tick)) {
+            Vec3 to = mark == null ? Vec3.ZERO : mark.subtract(wanted.feet()).multiply(1, 0, 1);
+            if (to.lengthSqr() < 0.01) {
+                return new Stand(wanted.feet(), before.yaw(), before.pitch());
+            }
+            Graph.Turn face = run.part().face().orElseThrow();
+            double left = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-to.x, to.z)) - before.yaw());
+            double since = run.tick(tick - 1) - face.first() + 1;
+            double most = face.degrees() * Math.clamp(since / GATHERS, 0.0, 1.0);
+            // A late change of bearing still needs to fit in the ticks left for the turn.
+            double remaining = Math.max(1, Math.ceil(run.time(face.end())) - tick + 1);
+            double share = Math.max(SLOWS, 1 / remaining);
+            double by =
+                    Math.min(
+                            Math.min(most, Math.abs(left)),
+                            Math.max(LEAST, Math.abs(left) * share));
+            return new Stand(wanted.feet(), before.yaw() + Math.copySign(by, left), before.pitch());
+        }
         double at = run.tick(tick - 1);
         // The tick of a take-off still begins before it, but the way was looked at already.
         boolean leaps = Stride.leaps(run, tick);

@@ -129,6 +129,7 @@ export function paint(shapes, size = N, field = N) {
             const n = noise(x, y);
             if (n < s.worn) { rust = noise(y, x) < 0.45; level = Math.max(1, level - 1); }
         }
+        if (!icon && s.tones) level = s.tones[level];
         const color = c.k === 'm' ? Array(3).fill(rust ? FLECK : GRAYS[level])
             : c.k === 'light' ? [GRAYS[level], 0, GRAYS[level]] : colors[c.k][level];
         px.set([...color, 255], i);

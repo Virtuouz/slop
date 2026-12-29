@@ -30,6 +30,21 @@ public record WorldRoom(LivingEntity body, Crowd crowd) implements Room {
         return body.level().noBlockCollision(body, box(feet.add(0, 2 * EPSILON, 0)));
     }
 
+    @Override
+    public boolean dry(Vec3 feet) {
+        AABB box = box(feet);
+        // Also the block below: lava level with the floor stops a step.
+        for (BlockPos at :
+                BlockPos.betweenClosed(
+                        BlockPos.containing(box.minX, box.minY - 0.5, box.minZ),
+                        BlockPos.containing(box.maxX, box.minY + 0.05, box.maxZ))) {
+            if (!body.level().getFluidState(at).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Whether a body that comes down here would stand in somebody. */
     boolean taken(Vec3 feet) {
         Vec3 way = feet.subtract(body.position());

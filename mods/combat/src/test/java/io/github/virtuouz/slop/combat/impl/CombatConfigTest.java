@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
@@ -12,6 +13,17 @@ import org.junit.jupiter.api.io.TempDir;
 
 class CombatConfigTest {
     @TempDir Path folder;
+
+    @Test
+    void aDurationAloneDoesNotEnableTheSwapLock() throws IOException {
+        assertFalse(CombatConfig.DEFAULT.lockAbilitiesOnSwap());
+        CombatConfig old = load("{\"ability_swap_lock\": 7}");
+        assertFalse(old.lockAbilitiesOnSwap());
+        assertEquals(7, old.abilitySwapLock());
+        CombatConfig enabled = load("{\"lock_abilities_on_swap\": true}");
+        assertTrue(enabled.lockAbilitiesOnSwap());
+        assertEquals(3, enabled.abilitySwapLock());
+    }
 
     private CombatConfig load(String json) throws IOException {
         Path path = folder.resolve("slop_combat.json");

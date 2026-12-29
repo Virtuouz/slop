@@ -77,6 +77,10 @@ ordinary inventory, or into its own slot if that mod says how: a pack of Slop Pa
 Mods can list graves, hand them over, hear of them and save one instead of letting it pop. See
 [how it works](../../docs/graves.md).
 
+With Slop Events, an encounter can return one stack that disappeared after your last grave
+popped. It cannot take anything still lying there or anything saved for sale. Only new deaths
+record the information needed for this.
+
 ## If a server crashed
 
 Graves are files in `data/slop_graves` of the world. If a player was last saved before a death, they

@@ -4,11 +4,13 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractClientPlayerMixin",
+    "AbilityKeyMixin",
     "ArmSwingMixin",
     "BossHealthOverlayMixin",
     "MinecraftMixin",
     "MultiPlayerGameModeAccessor",
     "MultiPlayerGameModeMixin",
+    "LookTurnMixin",
     "RollCameraMixin",
     "RollInputMixin",
     "RollInterruptMixin",

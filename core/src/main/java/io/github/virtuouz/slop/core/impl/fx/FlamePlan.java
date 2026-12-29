@@ -42,6 +42,7 @@ public record FlamePlan(
         float sweep,
         boolean fold,
         float face,
+        float depth,
         int pieces)
         implements FxKinds.Plan {
     @Override
@@ -104,6 +105,7 @@ public record FlamePlan(
                 p.number("sweep", 0, -16, 16),
                 p.flag("fold", false),
                 p.number("face", 0, 0, 1),
+                shape.equals("fan") ? p.number("depth", 0, 0, 1) : 0,
                 p.whole("pieces", 24, 4, 128));
     }
 

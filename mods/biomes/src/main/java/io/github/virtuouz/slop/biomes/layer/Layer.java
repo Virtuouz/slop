@@ -7,7 +7,6 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.core.Holder;
@@ -184,7 +183,7 @@ public final class Layer {
         Placed one = find(biome);
         return one.rare()
                 ? "one every " + Math.round(one.every()) + " blocks"
-                : String.format(Locale.ROOT, "%.1f %%", 100 * one.spot().share().orElseThrow());
+                : one.spot().amounts();
     }
 
     /** Whether one of ours may take the place of what the game has there. */

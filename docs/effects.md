@@ -112,7 +112,14 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 | `slop_core:mesh` | *(later)* | A small model |
 | `slop_core:flicker` | *(later)* | Light on what is around |
 
-**`ring`** lies in the plane left/up of its attachment and is seen from both sides.
+**`ring`** lies in the plane left/up of its attachment by default and is seen from both sides.
+
+Since Core 0.83.0, a ring with positive `depth` and zero `inner` draws the visible surface of a
+flattened ball. For example, a radius of 2 and depth of 0.3 give a width of 4
+blocks and thickness of 1.2 along the forward axis. The texture runs from the
+nearest pole to the apparent edge. A ring with a positive `inner` or a fire fan
+with the same `depth` wraps around that edge. Match its `inner` to the body's
+`outer` and use the same attachment. Leave `face` at zero for a fixed tilt.
 
 | Key | Meaning | Default |
 |---|---|---|
@@ -125,6 +132,7 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 | `gap` | `{ "at": degrees from the top, clockwise seen from the front, "width": number of degrees, "soft": degrees over which the ends fade }` | none |
 | `wobble` | `[blocks, ticks]`: the outer edge breathes, each part by itself | none |
 | `face` | 0 to 1: how far it turns towards the eye | 0 |
+| `depth` | Thickness divided by width, 0 (flat) to 1 (sphere). Rings and fans only | 0 |
 | `lag` | Ticks the ring's turning is behind what holds it; its middle stays where it hangs | 0 |
 | `sway` | 0 to 1: how far it swings on past where the holder stopped turning | 0 |
 | `pieces` | Around the whole ring at level 0 | 48 |
@@ -170,6 +178,7 @@ from the chest as a fallback.
 | `sweep` | Blocks the tips are bent backward, more for the sheets behind | 0 |
 | `fold` | true: where blocks are in the way, the sheet is drawn in to fit | false |
 | `face` | 0 to 1: how far it turns towards the eye | 0 |
+| `depth` | Thickness divided by width, 0 (flat) to 1 (sphere). Rings and fans only | 0 |
 | `round` | *(later)* Wall: blocks of the circle it is bent around, a number. For a ring of fire | straight |
 | `pieces` | Fan and wall: along the sheet at level 0 | 24 |
 

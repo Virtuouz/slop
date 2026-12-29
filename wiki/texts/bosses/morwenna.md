@@ -36,3 +36,9 @@ One of the hands that reach out of the dark water around her.
 
 ## look_pool: Her Pool
 The dark water she stands in, and out of which she rises.
+
+## look_bride: The Bride
+An operator can preview her with `/slop_bosses look bride`. The gown ends at her feet. Little black suns circle the hem at the back. In the game a black disc rimmed with fire hangs above her crown. The viewer here shows only the model.
+
+## look_refusal: The Refusal
+With `/slop_bosses look refusal` the dead hold the train high and the sun cracks. Both previews have standing and walking poses. Use `/slop_bosses look usual` to see her fight.

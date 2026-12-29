@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
@@ -101,20 +102,21 @@ import org.slf4j.LoggerFactory;
  * players in rows of five around 0, 0, who wear what the player wears, every other one with slim
  * arms; {@code inventory} opens the player's inventory, {@code pause} pauses the game and {@code
  * close} closes any screen. {@code pack <name> <on|off>} adds or removes a resource pack. {@code
- * hold <forward|back|sprint|sneak|jump> <0|1>} presses or lets go of a key. {@code other <x> <z>
- * <yaw> <wide|slim> [cape] [left]} adds one more who holds and wears what the player does at that
- * moment, and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code act
- * <kind> <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its message,
- * and {@code body <movement> <other movement> <0 to 1>} puts them into body movements, two and two
- * with each other, until {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player
- * join the server, who stands still, and {@code helps <name> <ticks>} has them hold the use key on
- * the player. {@code shoots <name>} has them attack with a wand of Slop Magic. {@code smiths <name>
- * <shape>} has them shape what the player has in the hotbar's first slot on the anvil that the
- * player looks at, with a setting that strikes for them. {@code vigil} and {@code friend_vigil
- * <name>} begin the steps of {@link Vigils}. {@code save graves} saves every grave from then on
- * instead of letting it pop. {@code walk}, {@code hunt} and {@code halt} are those of {@link Walk},
- * {@code wears} and {@code stance} those of {@link PackSteps}. {@code choices <active>} gives the
- * player five trinkets to choose from and {@code wheel <steps>} scrolls the mouse wheel.
+ * hold <forward|back|sprint|sneak|jump> <0|1>} presses or lets go of a key. {@code ability <slot>}
+ * presses the ability key of the held weapon. {@code other <x> <z> <yaw> <wide|slim> [cape] [left]}
+ * adds one more who holds and wears what the player does at that moment, and {@code pose
+ * <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind> <step> <ticks>} has
+ * them all do one of Slop Combat's moves, by the numbers of its message, and {@code body <movement>
+ * <other movement> <0 to 1>} puts them into body movements, two and two with each other, until
+ * {@code body none}. {@code friend <name> <x> <y> <z>} lets a second player join the server, who
+ * stands still, and {@code helps <name> <ticks>} has them hold the use key on the player. {@code
+ * shoots <name>} has them attack with a wand of Slop Magic. {@code smiths <name> <shape>} has them
+ * shape what the player has in the hotbar's first slot on the anvil that the player looks at, with
+ * a setting that strikes for them. {@code vigil} and {@code friend_vigil <name>} begin the steps of
+ * {@link Vigils}. {@code save graves} saves every grave from then on instead of letting it pop.
+ * {@code walk}, {@code hunt} and {@code halt} are those of {@link Walk}, {@code wears} and {@code
+ * stance} those of {@link PackSteps}. {@code choices <active>} gives the player five trinkets to
+ * choose from and {@code wheel <steps>} scrolls the mouse wheel.
  *
  * <p>{@code daylight <from> <to> <ticks>} moves the Overworld clock between two times of day. Use
  * it in a shots world with the daylight cycle off.
@@ -465,6 +467,11 @@ public final class BossShots implements ClientModInitializer {
             game.options.bobView().set(false);
             game.options.fovEffectScale().set(0.0);
             game.options.gamma().set(1.0);
+        } else if (line.startsWith("ability ")) {
+            // As its key would, which another part of the game reads.
+            if (!OwnMove.ability(Integer.parseInt(line.substring(8)), Steering.NONE)) {
+                LOGGER.warn("error: no ability began for {}", line);
+            }
         } else if (line.startsWith("config ")) {
             configure(line.split(" ", 3));
         } else if (line.startsWith("shot ")) {
