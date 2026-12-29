@@ -1,5 +1,6 @@
 # Unreleased
 
+- A material file can name a `trait` that changes how one plays. None does yet. Needs Slop Core 0.71.0.
 - Craft a longbow in any weapon material. It draws slowly, shoots flat, and its arrows do more damage
   the further they fly. Let go early it is weak.
 - Find the Lockjaw, a short bow whose jaw closes on whatever it hits twice in a row and slows it.

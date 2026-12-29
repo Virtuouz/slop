@@ -1,5 +1,8 @@
 # Unreleased
 
+- The engine tells other mods when a light combo ends, and a metal can allow a second roll right after the first.
+  It protects half as long, and the rest after it is that of both. No metal does yet. Server and players need the
+  same version. Needs Slop Core 0.71.0.
 - Draw a longbow with feet wide and the string by the ear, and push the bow away from it. Needs Slop
   Core 0.70.0.
 

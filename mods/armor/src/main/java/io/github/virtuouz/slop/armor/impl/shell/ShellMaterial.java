@@ -19,9 +19,16 @@ import net.minecraft.world.item.crafting.Ingredient;
  * @param level the crafted level if the material sets one, otherwise the piece keeps its own
  * @param trade what one piece gains and pays
  * @param onlyWithSpells whether the trade waits until there are spells for armor
+ * @param trait how it changes the way one plays: the ID of a file in {@code
+ *     data/<pack>/slop_core/trait}
  */
 public record ShellMaterial(
-        Ingredient repair, int found, Optional<Double> level, Trade trade, boolean onlyWithSpells) {
+        Ingredient repair,
+        int found,
+        Optional<Double> level,
+        Trade trade,
+        boolean onlyWithSpells,
+        Optional<ResourceLocation> trait) {
     /**
      * What pieces gain and pay. All of it adds up over the pieces, so 0.98 on each of four is 0.92.
      *
@@ -99,7 +106,10 @@ public record ShellMaterial(
                                             Trade.CODEC.forGetter(ShellMaterial::trade),
                                             Codec.BOOL
                                                     .optionalFieldOf("only_with_spells", false)
-                                                    .forGetter(ShellMaterial::onlyWithSpells))
+                                                    .forGetter(ShellMaterial::onlyWithSpells),
+                                            ResourceLocation.CODEC
+                                                    .optionalFieldOf("trait")
+                                                    .forGetter(ShellMaterial::trait))
                                     .apply(i, ShellMaterial::new)),
                     "repair",
                     "found",
@@ -111,7 +121,8 @@ public record ShellMaterial(
                     "block_cost",
                     "damage",
                     "spell_chance",
-                    "only_with_spells");
+                    "only_with_spells",
+                    "trait");
 
     /**
      * What acts now.

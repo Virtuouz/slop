@@ -60,6 +60,8 @@ public final class ClientRolls {
     private int number;
     // The running roll.
     private long start = -1000;
+    // Whether it followed another one at once.
+    private boolean second;
     private int moved;
     private boolean moving;
     private boolean sprinted;
@@ -68,7 +70,7 @@ public final class ClientRolls {
     private double factor;
 
     private static RollSettingsMessage defaults() {
-        return new RollSettingsMessage(25, 8, 8, 3.5F);
+        return new RollSettingsMessage(25, 8, 8, 3.5F, false);
     }
 
     private ClientRolls(StaminaBar stamina, ClientSwings swings) {
@@ -180,11 +182,16 @@ public final class ClientRolls {
                         || player.getUseItem().getUseAnimation() == UseAnim.BLOCK)
                 && ticks - groundedAt <= GROUND_GRACE
                 // A tick more than the server asks, so that an uneven line doesn't get refusals.
-                && ticks - start > settings.ticks() + settings.restTicks()
+                && (rested() || settings.second() && !second && ticks - start > settings.ticks())
                 && swings.mayRoll();
     }
 
+    private boolean rested() {
+        return ticks - start > settings.ticks() + settings.restTicks() * (second ? 2 : 1);
+    }
+
     private void start(Minecraft client) {
+        second = !rested();
         float forward = player.input.forwardImpulse;
         float left = player.input.leftImpulse;
         if (forward == 0 && left == 0) {
@@ -264,6 +271,7 @@ public final class ClientRolls {
         }
         moving = false;
         start = -1000;
+        second = false;
         OwnMove.rollRefused();
         PlayerPoses.stopRoll(player);
     }

@@ -21,7 +21,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 /** What sets effects off. */
 public final class EffectHooks {
     /** How ready a swing must be, as for vanilla's critical and sweeping hits. */
-    static final float FULL_SWING = 0.9F;
+    public static final float FULL_SWING = 0.9F;
 
     /** How far away a player hears that a boss entered its weak state. */
     private static final double EXPOSED_RANGE = 32;
