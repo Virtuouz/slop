@@ -20,6 +20,33 @@ class PlumeFieldTest {
         plume.step(0.04F, 0.02F, 1.3F, 0.6F);
     }
 
+    @Test
+    void tipsNeverBurnIntoTheTopRow() {
+        for (int seed = 0; seed < 16; seed++) {
+            PlumeField plume = new PlumeField(WIDE, HIGH, seed);
+            for (int tick = 0; tick < 200; tick++) {
+                step(plume);
+                for (int x = 0; x < WIDE; x++) {
+                    assertFalse(plume.burns(x, HIGH - 1));
+                }
+            }
+        }
+    }
+
+    @Test
+    void puffsNeverBurnIntoTheSideColumns() {
+        for (int seed = 0; seed < 16; seed++) {
+            PlumeField plume = new PlumeField(WIDE, HIGH, seed);
+            for (int tick = 0; tick < 200; tick++) {
+                step(plume);
+                for (int y = 0; y < HIGH; y++) {
+                    assertFalse(plume.burns(0, y));
+                    assertFalse(plume.burns(WIDE - 1, y));
+                }
+            }
+        }
+    }
+
     /** House rule: never a still fire. */
     @Test
     void neverStandsStillAndNeverRepeats() {

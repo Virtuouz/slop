@@ -55,7 +55,9 @@ public final class PlumeField {
         churned += churn;
         float up = climbed * grain;
         // It flares up and sinks.
-        float reach = 0.8F + 0.2F * Noise.at(churned * 2.3F + seed, 1.7F);
+        // Leave room for a spark to finish its flight and an empty texel at each edge.
+        float reach = (1 - 1F / high) * (0.76F + 0.15F * Noise.at(churned * 2.3F + seed, 1.7F));
+        float room = 0.5F - 1F / wide;
         for (int y = 0; y < high; y++) {
             float v = (y + 0.5F) / high;
             float a = v / reach;
@@ -65,14 +67,16 @@ public final class PlumeField {
             }
             // Swirls climb the tongue and bend it, the more the farther from the root.
             float swirl = Noise.at(v * grain * 1.4F - up * 1.4F + seed, churned + seed) - 0.5F;
-            middle[y] = 0.5F + swirl * 0.3F * a;
+
             float body =
                     a < 0.33F
                             ? 0.5F + 0.5F * (float) Math.sin(a / 0.33F * Math.PI / 2)
                             : 1 - (float) Math.pow((a - 0.33F) / 0.67F, 1.55F);
             // Puffs climb along its sides.
             float puff = Noise.at(v * grain * 2.6F - up * 2.6F + seed * 1.7F, churned * 0.7F);
-            half[y] = BELLY * body * (0.8F + 0.4F * puff * Math.min(1, a * 3));
+            half[y] = room * 2 * BELLY * body * (0.8F + 0.4F * puff * Math.min(1, a * 3));
+            // A wide puff has less room to wander.
+            middle[y] = 0.5F + swirl * Math.min(0.3F * a, 2 * (room - half[y]));
         }
         for (int y = 0; y < high; y++) {
             float v = (y + 0.5F) / high;
@@ -102,7 +106,7 @@ public final class PlumeField {
             float across = 0.5F + (Noise.at(round * 3.3F + seed, k * 5.5F) - 0.5F) * 0.3F;
             // Short and round, or it would be a stick in the air.
             float long_ = 0.045F * size + 0.012F, broad = 0.13F * size;
-            if (at + long_ > 1 || broad * wide < 0.8F) {
+            if (broad * wide < 0.8F) {
                 continue;
             }
             for (int y = Math.max(0, (int) ((at - long_) * high)); y < high; y++) {
@@ -111,7 +115,8 @@ public final class PlumeField {
                     break;
                 }
                 // A drop with its point upward.
-                float here = broad * (dy < 0 ? (float) Math.sqrt(1 - dy * dy) : 1 - dy);
+                float here =
+                        broad * (dy < 0 ? (float) Math.sqrt(Math.max(0, 1 - dy * dy)) : 1 - dy);
                 for (int x = 0; x < wide; x++) {
                     float d = (here - Math.abs((x + 0.5F) / wide - across)) * wide;
                     int i = x + y * wide;
