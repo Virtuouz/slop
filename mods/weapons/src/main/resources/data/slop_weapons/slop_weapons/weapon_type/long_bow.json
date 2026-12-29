@@ -1,0 +1,8 @@
+{
+  "item": "slop_weapons:long_bow",
+  "head": "slop_weapons:long_bow",
+  "handle": "slop_weapons:bow_grip",
+  "ranged": true,
+  "attack_speed": 0.8,
+  "damage_factor": 0.75
+}

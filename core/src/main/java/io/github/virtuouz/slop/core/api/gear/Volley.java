@@ -7,12 +7,15 @@ import io.github.virtuouz.slop.core.impl.gear.EffectTypes;
 import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * One release on the server. The arrows save their own physical damage and enchantments. Only this
@@ -24,17 +27,30 @@ public final class Volley {
     private final WeakReference<ServerPlayer> owner;
     private final ItemStack weapon;
     private final boolean heavy;
+    private final Vec3 from;
     private boolean spent;
 
     public Volley(ServerPlayer player, ItemStack stack, boolean heavy) {
         owner = new WeakReference<>(player);
         weapon = stack.copy();
         this.heavy = heavy;
+        from = player.getEyePosition();
         withWeapon(() -> ActiveGems.attacked(player));
     }
 
     public void attach(AbstractArrow arrow) {
         FLIGHT.put(arrow, this);
+    }
+
+    /**
+     * How far a target is from where this arrow was let go, in blocks. Nothing for an arrow that
+     * was saved and loaded again, or that no volley let go.
+     */
+    public static OptionalDouble flown(AbstractArrow arrow, Entity target) {
+        Volley volley = FLIGHT.get(arrow);
+        return volley == null
+                ? OptionalDouble.empty()
+                : OptionalDouble.of(volley.from.distanceTo(target.position()));
     }
 
     /** During the callbacks only. No inventory slot is touched. */

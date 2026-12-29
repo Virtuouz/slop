@@ -93,6 +93,8 @@ class WikiFactsTest {
 
         JsonObject strengths = new JsonObject();
         for (Map.Entry<String, JsonObject> effect : files("effect").entrySet()) {
+            // What comes with a shape for free never rolls, so it has no strengths.
+            if (!effect.getValue().has("price")) continue;
             JsonObject ofTypes = new JsonObject();
             types.forEach((name, type) ->
                     ofTypes.add(
