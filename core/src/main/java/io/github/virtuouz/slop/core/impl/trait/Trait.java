@@ -15,7 +15,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * How a metal changes the way one plays: {@code data/<pack>/slop_core/trait/<metal>.json}. Its gain
- * and its price are the texts {@code trait.<pack>.<metal>.gain} and {@code .price}.
+ * and its price are the texts {@code trait.<pack>.<metal>.gain} and {@code .price}. Armor may have
+ * its own under {@code .armor.gain}, and either side under {@code .alone.gain} for a game without
+ * Slop Combat. An empty text is no line.
  *
  * @param items items or, with {@code #}, item tags that are wholly of this metal. For those that no
  *     gear mod knows, such as tools

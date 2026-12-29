@@ -1,6 +1,8 @@
 {
   "values": [
     "slop_metals:copper_hoe",
-    "slop_metals:steel_hoe"
+    "slop_metals:steel_hoe",
+    "slop_metals:cobalt_hoe",
+    "slop_metals:bloodiron_hoe"
   ]
 }

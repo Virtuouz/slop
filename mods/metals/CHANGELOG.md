@@ -1,5 +1,9 @@
 # Unreleased
 
+- New metals beside diamond: **cobalt**, high in frozen mountains, and **bloodiron**, deep on the shores of lava. Both need a
+  steel pickaxe and a blast furnace, and only new land has them.
+- Cobalt hits hardest right after a roll, bloodiron harder with each hit in a row until you are hit. Both begin weaker than diamond.
+- Tools, swords, blades, short bows, plate, mail and wrap, and trims of both. Needs Slop Core 0.72.0.
 - Each pickaxe opens the next material: iron ore needs a copper pickaxe, and diamond ore one of steel.
 - An ore doesn't break under too weak a pickaxe. Sparks, a dull sound and a short text say what it takes.
 - New ores: tin everywhere in the Overworld, silver deep below cold mountains. Only new land has them.

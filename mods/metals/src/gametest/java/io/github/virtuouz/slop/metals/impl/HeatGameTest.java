@@ -213,6 +213,16 @@ public final class HeatGameTest implements FabricGameTest {
             expected.put(
                     "slop_metals:silver_ingot_from_smelting_" + from, "minecraft:smelting 200");
         }
+        for (String from :
+                List.of(
+                        "cobalt raw_cobalt",
+                        "cobalt cobalt_ore",
+                        "bloodiron raw_bloodiron",
+                        "bloodiron deepslate_bloodiron_ore")) {
+            expected.put(
+                    "slop_metals:" + from.replace(" ", "_ingot_from_smelting_"),
+                    "minecraft:smelting 200");
+        }
         helper.assertValueEqual(back, expected, "what is different without the gates");
         helper.assertTrue(without.keySet().containsAll(with.keySet()), "Something went missing");
         // The two of the game are written anew here, so they have to say the same.

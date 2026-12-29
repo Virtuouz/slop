@@ -66,6 +66,8 @@ public final class ChainGameTest implements FabricGameTest {
         level(helper, "minecraft:iron_pickaxe", 3);
         level(helper, "slop_metals:steel_pickaxe", 4);
         level(helper, "minecraft:diamond_pickaxe", 5);
+        level(helper, "slop_metals:cobalt_pickaxe", 5);
+        level(helper, "slop_metals:bloodiron_pickaxe", 5);
         level(helper, "minecraft:netherite_pickaxe", 6);
         level(helper, "slop_metals_test:stone_level_pickaxe", 1);
         level(helper, "slop_metals_test:own_tag_pickaxe", 3);
@@ -85,6 +87,8 @@ public final class ChainGameTest implements FabricGameTest {
                         "minecraft:iron_pickaxe",
                         "slop_metals:steel_pickaxe",
                         "minecraft:diamond_pickaxe",
+                        "slop_metals:cobalt_pickaxe",
+                        "slop_metals:bloodiron_pickaxe",
                         "minecraft:netherite_pickaxe",
                         "slop_metals_test:stone_level_pickaxe",
                         "slop_metals_test:own_tag_pickaxe",
@@ -134,7 +138,13 @@ public final class ChainGameTest implements FabricGameTest {
                 "slop_metals:silver_ore",
                 "slop_metals:deepslate_silver_ore",
                 "slop_metals_test:iron_level_ore");
-        needs(helper, 4, "minecraft:diamond_ore", "minecraft:deepslate_diamond_ore");
+        needs(
+                helper,
+                4,
+                "minecraft:diamond_ore",
+                "minecraft:deepslate_diamond_ore",
+                "slop_metals:cobalt_ore",
+                "slop_metals:deepslate_bloodiron_ore");
         needs(helper, 5, "minecraft:ancient_debris");
         helper.succeed();
     }
@@ -257,6 +267,11 @@ public final class ChainGameTest implements FabricGameTest {
         helper.assertTrue(grows(helper, "frozen_peaks", "ore_silver"), "Silver in frozen peaks");
         helper.assertFalse(grows(helper, "plains", "ore_silver"), "Silver in plains");
         helper.assertFalse(grows(helper, "nether_wastes", "ore_tin"), "Tin in the Nether");
+        helper.assertTrue(grows(helper, "jagged_peaks", "ore_cobalt"), "Cobalt in jagged peaks");
+        helper.assertFalse(grows(helper, "stony_peaks", "ore_cobalt"), "Cobalt in warm mountains");
+        helper.assertTrue(grows(helper, "plains", "ore_bloodiron"), "Bloodiron under plains");
+        helper.assertFalse(
+                grows(helper, "nether_wastes", "ore_bloodiron"), "Bloodiron in the Nether");
         helper.succeed();
     }
 

@@ -1,8 +1,10 @@
 # Unreleased
 
+- New in 0.72.0: with a metal's trait, shots of a `Volley` follow the same rules as blows, and armor may have texts of
+  its own.
 - New in 0.71.0:
   - Metals can change how one plays: traits are files in `data/<pack>/slop_core/trait`, described in
-    `docs/metals.md`. `GearMod.metals` says which of them an item is made of. No metal has one yet.
+    `docs/metals.md`. `GearMod.metals` says which of them an item is made of.
   - `CombatSignals.COMBO` tells of the end of each light combo, full or broken.
   - `RollChange` (`api.combat`) says how a player's gear changes their rolls.
 - New in 0.70.0: `DrawnBow.Shape` names how the archer stands, short or long, and `shape` takes the

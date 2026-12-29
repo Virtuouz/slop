@@ -1,5 +1,7 @@
 # Unreleased
 
+- Short bows of a metal with a trait follow it like other weapons.
+- A material file can name a `trait` that changes how one plays, as cobalt and bloodiron of Slop Metals do. Needs Slop Core 0.72.0.
 - A material file can name a `trait` that changes how one plays. None does yet. Needs Slop Core 0.71.0.
 - Craft a longbow in any weapon material. It draws slowly, shoots flat, and its arrows do more damage
   the further they fly. Let go early it is weak.

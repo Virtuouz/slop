@@ -16,8 +16,8 @@ How it is built, and what comes next, is in [docs/metals.md](../../docs/metals.m
 | Stone | Copper, tin, lapis |
 | **Copper** | Iron, also the blocks of raw iron in large veins |
 | Iron | Gold, redstone, emerald, silver |
-| **Steel** | Diamond |
-| Diamond | Ancient debris, obsidian |
+| **Steel** | Diamond, cobalt, bloodiron |
+| Diamond, cobalt, bloodiron | Ancient debris, obsidian |
 
 Copper before iron and steel before diamond are new; the rest is as in the game. Only the pickaxe counts, and only for
 mining: what is found, traded or dropped by a mob can be used at once. An iron pickaxe from a chest mines iron without a copper one.
@@ -30,7 +30,7 @@ also where the game would have let it break for nothing.
 
 - Iron ore, deepslate iron ore and blocks of raw iron no longer give anything to a stone pickaxe.
 - Diamond ore and deepslate diamond ore no longer give anything to an iron pickaxe.
-- Copper, iron, gold, redstone, lapis, emerald, diamond, tin and silver ore, ancient debris and the blocks of raw copper and raw iron can't be
+- Copper, iron, gold, redstone, lapis, emerald, diamond, tin, silver, cobalt and bloodiron ore, ancient debris and the blocks of raw copper and raw iron can't be
   broken with a tool that is too weak, or with a bare hand. To clear one away, take the right pickaxe, a piston or TNT.
 - **Nothing else.** Iron blocks, hoppers, lanterns, obsidian, diamond blocks and all others break and drop as they always did.
 - Creative players break everything. Explosions and pistons treat ores as they always did, so TNT still gets iron without a copper
@@ -45,8 +45,10 @@ also where the game would have let it break for nothing.
 | Bronze | 3 copper and 1 tin ingot make 4 blends, then a blast furnace | Workshops: [in place of iron](#in-old-recipes) |
 | Silver | Ore, only below cold mountains, and at most a chunk beside them, from y -56 to 40, most around -8 | [Clocks and powered rails](#in-old-recipes), magic with a later update |
 | Steel | 1 iron ingot and 2 coal or charcoal make a blend, then a blast furnace | Pickaxe, axe, shovel and hoe |
+| **Cobalt** | Ore, high in frozen mountains, from y 96 up | As good as diamond, for the [quick](#cobalt-and-bloodiron) |
+| **Bloodiron** | Ore, deep on the shores of lava, around y -56 | As good as diamond, for the [reckless](#cobalt-and-bloodiron) |
 
-All of them have ingots, nuggets and blocks, tin and silver also raw metal and its blocks. Cold mountains are groves, snowy slopes, frozen and
+All of them have ingots, nuggets and blocks, and those with an ore also raw metal and its blocks. Frozen mountains are groves, snowy slopes, frozen and jagged peaks. Cold mountains are groves, snowy slopes, frozen and
 jagged peaks, and the windswept hills, gravelly hills and forests.
 
 | Tools | Durability | Speed | Enchantability | Blow |
@@ -56,13 +58,37 @@ jagged peaks, and the windswept hills, gravelly hills and forests.
 | Iron | 250 | 6 | 14 | |
 | **Steel** | 700 | 7 | 12 | as iron |
 | Diamond | 1561 | 8 | 10 | |
+| **Cobalt** | 1250 | 9 | 10 | as diamond, with its trait |
+| **Bloodiron** | 1400 | 7.5 | 16 | as diamond, with its trait |
+
+Cobalt digs quicker and wears out sooner, bloodiron digs slower and takes better enchantments. Over its whole life neither digs
+as much as diamond.
+
+## Cobalt and bloodiron
+
+Both stand beside diamond: a steel pickaxe, a blast furnace, a steel anvil for blades, and a steel ingot in each tool and piece of armor.
+
+| | Weapons and tools | Each piece of armor |
+|---|---|---|
+| **Cobalt** | The first hit within 2 seconds of a roll deals 40% more damage, all others 10% less | Rolls cost 5% less stamina, and you take 1.25% more damage |
+| **Bloodiron** | The first hit deals 10% less damage, and each in a row a little more, up to 25% more from the ninth on. Being hit or 5 seconds without a hit ends the row | The same up to 2% more damage, and you take 0.75% more |
+
+- Of a weapon the blade counts two thirds and the handle one. A sweep through a crowd is one hit.
+- **A short bow follows the same rules.** What an arrow does is settled as you let go. A volley of several arrows is one hit, the arrow has
+  to come from the bow in your main hand, and it counts only while you still hold that bow.
+- Without Slop Combat there are no rolls: a cobalt weapon then deals 30% more after 3 seconds without a hit, and its armor does nothing special.
+- With [Slop Weapons](../weapons/README.md) there are four blades and a short bow of each, with [Slop Armor](../armor/README.md) plate, mail and
+  wrap: mail takes iron chains beside the metal, wrap takes leather.
+- **Trims** of both can be made on any armor. In Slop Armor cobalt helps for 10 seconds after a roll, bloodiron at half health or less.
+- Chests, mobs and bosses give such weapons and armor where they give those of diamond.
+- An ore on a shore may drop into the lava when you mine it. Cover the lava first.
 
 ## Furnaces
 
 | Furnace | Melts |
 |---|---|
 | Furnace | Copper, tin, iron, gold |
-| **Blast furnace** | The same twice as fast, and as the first one **bronze, silver and steel** |
+| **Blast furnace** | The same twice as fast, and as the first one **bronze, silver, steel, cobalt and bloodiron** |
 | **Nether-fired furnace** | All a blast furnace does, and as the only one **ancient debris** |
 
 - **Steel** melts for 40 seconds an ingot, which takes a whole coal. Everything else is as fast as in the game.
@@ -115,7 +141,7 @@ the Nether-fired furnace melts. What you find or trade for skips all of it.
 
 ## New land only
 
-Tin and silver appear in land that is made after the mod was added. **An old world has them only where nobody has been yet.** Copper, iron and
+Our ores appear in land that is made after the mod was added. **An old world has them only where nobody has been yet.** Copper, iron and
 coal are everywhere, so nobody needs new land to reach diamonds. The game's own ores stay as they are.
 
 Measured on seed 532, ores in a chunk on average over squares of 256 chunks:
@@ -157,7 +183,7 @@ where veins of two chunks meet, one of ours may already be there. A chunk took 6
 
 `level` is its step, and its ores need a pickaxe of the level below. The others may be left out: `ores` is a block tag, `pickaxe` the one that
 players are told to get, and `tools` the tags that say what its tools can't mine, by which they are recognized. The game's and our metals have the levels wood 0,
-stone 1, copper and tin 2, iron 3, steel and silver 4, diamond 5 and netherite 6. A file with a mistake is left out, and the log names it.
+stone 1, copper and tin 2, iron 3, steel and silver 4, diamond, cobalt and bloodiron 5 and netherite 6. A file with a mistake is left out, and the log names it.
 
 **Tags** are read again by `/reload`:
 
@@ -211,6 +237,7 @@ All of them are drawn by `node mods/metals/art/draw.mjs`, with `armor` behind it
 | Where an ore lies in its rock, and in which rock | `ores.mjs` |
 | Raw metal, ingots, nuggets, blends | `items.mjs` |
 | Tools and swords | `tools.mjs`, `swords.mjs` |
+| Trims | their eight colors come from `metals.mjs` |
 | Furnace, anvils, the furnace's screen | `workshops.mjs`, `screen.mjs` |
 | Smithing hammer, sparks (placeholders) | `smithy.mjs` |
 | Armor: surfaces, the three cuts, Legendary plate | `matter.mjs`, `cuts.mjs`, `armor.mjs` |
@@ -218,7 +245,7 @@ All of them are drawn by `node mods/metals/art/draw.mjs`, with `armor` behind it
 **An ore is only what lies in the rock.** The rock below it is the game's own block, or a resource pack's. The model's second cube shows the ore with
 the tint index 1, and the mod lets its half-transparent pixels shine through. Each ore has three variants.
 
-**Not in the game yet, but drawn:** cobalt, wraithsteel, Skyiron, bloodiron, wrathsteel, eclipse ore and Riftsteel, with ores, items, blocks and tools, the rock
+**Not in the game yet, but drawn:** wraithsteel, Skyiron, wrathsteel, eclipse ore and Riftsteel, with ores, items, blocks and tools, the rock
 of craters, and armor of these metals. Its shells are Common in all three cuts, and Legendary plate of the last three metals. The
 models wait under the names that the items will have.
 
