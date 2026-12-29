@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  input:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -30,7 +30,41 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: node --test wiki/test/*.test.mjs
+      - if: github.event_name != 'pull_request'
+        run: node site/scripts/prepare.mjs --issues build/input/issues.json
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: issues-${{ github.sha }}
+          path: build/input/issues.json
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: input
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - if: github.event_name != 'pull_request'
+        uses: actions/download-artifact@v8
+        with:
+          name: issues-${{ github.sha }}
+          path: build/input
+      - if: github.event_name != 'pull_request'
+        run: echo "WIKI_ISSUES=$GITHUB_WORKSPACE/build/input/issues.json" >> "$GITHUB_ENV"
+      - run: |
+          for suite in wiki/test/*.test.mjs; do node --test "$suite"; done
       # The videos are in a release. Those that didn't change come from the last run.
       - uses: actions/cache@v6
         with:
@@ -38,21 +72,125 @@ jobs:
           key: wiki-clips-${{ hashFiles('wiki/clips/**/*.json') }}
           restore-keys: wiki-clips-
       - run: node wiki/clips.mjs fetch
-      # A pull request gets no token and is built with the saved issues.
-      - if: github.event_name == 'pull_request'
-        run: node wiki/build.mjs
-      - if: github.event_name != 'pull_request'
-        run: node wiki/build.mjs
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      - run: node wiki/build.mjs
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
+          name: wiki-${{ github.sha }}
           path: build/wiki
+          if-no-files-found: error
+          retention-days: 1
+
+  astro:
+    needs: input
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - if: github.event_name != 'pull_request'
+        uses: actions/download-artifact@v8
+        with:
+          name: issues-${{ github.sha }}
+          path: build/input
+      - if: github.event_name != 'pull_request'
+        run: echo "WIKI_ISSUES=$GITHUB_WORKSPACE/build/input/issues.json" >> "$GITHUB_ENV"
+      # The videos are in a release. Those that didn't change come from the last run.
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/wiki-clips
+          key: wiki-clips-${{ hashFiles('wiki/clips/**/*.json') }}
+          restore-keys: wiki-clips-
+      - run: node wiki/clips.mjs fetch
+      - run: npm --prefix site ci
+      - run: npm --prefix site run ci-browser
+      - run: npm --prefix site run verify
+      - uses: actions/upload-artifact@v7
+        with:
+          name: preview-${{ github.sha }}
+          path: site/dist
+          if-no-files-found: error
+          retention-days: 5
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: verification-${{ github.sha }}
+          path: site/.private/verified.json
+          include-hidden-files: true
+          if-no-files-found: error
+
+  writers:
+    needs: [build, astro]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "$WIKI_RESULT" = success && test "$ASTRO_RESULT" = success
+        env:
+          WIKI_RESULT: ${{ needs.build.result }}
+          ASTRO_RESULT: ${{ needs.astro.result }}
+
+  select:
+    needs: [build, astro]
+    # A broken preview cannot block a good live wiki while the switch is absent.
+    if: >-
+      always() && !cancelled() && needs.build.result == 'success' &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: target
+        run: |
+          directory=$(node site/scripts/select-target.mjs --target)
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      - if: steps.target.outputs.directory == 'build/wiki'
+        uses: actions/download-artifact@v8
+        with:
+          name: wiki-${{ github.sha }}
+          path: build/wiki
+      - if: steps.target.outputs.directory == 'site/dist' && needs.astro.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: preview-${{ github.sha }}
+          path: site/dist
+      - if: steps.target.outputs.directory == 'site/dist' && needs.astro.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: verification-${{ github.sha }}
+          path: site/.private
+      - id: verified
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WIKI_RESULT: ${{ needs.build.result }}
+          ASTRO_RESULT: ${{ needs.astro.result }}
+        run: |
+          MAIN_SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          export MAIN_SHA
+          unset GH_TOKEN
+          directory=$(node site/scripts/select-target.mjs)
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ steps.verified.outputs.directory }}
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: select
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

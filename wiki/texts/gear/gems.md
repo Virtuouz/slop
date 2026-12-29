@@ -5,6 +5,10 @@ A gem changes how you fight and costs the piece nothing. Epic gear holds one and
 
 You set it at a [workbench](/mods/weapons/). A gem that is replaced breaks, so think twice. Nothing can hold the same gem twice, and at most {weapons.active_gems} work for you at a time on your weapons, and two on your armor. Any others sleep, and the tooltip says why.
 
+Bows take Blood Debt and Left-Behind Shade. You can also set them on rolled metal limbs before stringing. The finished bow shows them at the grip and keeps them through an upgrade. Giant's Grip fits melee weapons only.
+
+Spell books and the prototype wand take Left-Behind Shade. Bolts and spells can't pay Blood Debt.
+
 Each gem is a cut stone in dark metal with a shape, a color and a sign of its own. Everyone sees those on your armor; one that sleeps is dark.
 
 ## blood_debt

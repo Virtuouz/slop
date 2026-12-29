@@ -12,6 +12,7 @@
       "io.github.virtuouz.slop.weapons.test.SpellGameTest"],
     "fabric-gametest": ["io.github.virtuouz.slop.weapons.test.AloneGameTest",
       "io.github.virtuouz.slop.weapons.test.BowGameTest",
+      "io.github.virtuouz.slop.weapons.test.BowGemGameTest",
       "io.github.virtuouz.slop.weapons.test.FormGameTest",
       "io.github.virtuouz.slop.weapons.test.SavedWeaponsGameTest",
       "io.github.virtuouz.slop.weapons.test.WeaponItemGameTest",

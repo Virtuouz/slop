@@ -4,7 +4,7 @@ Weapons with random effects whose total power is still known, which only loot go
 kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' weapons roll too.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
-and gets better with it. Fabric API is required, and Slop Core 0.75.0 is included.
+and gets better with it. Fabric API is required, and Slop Core 0.77.0 is included.
 
 ## Bows
 
@@ -47,7 +47,9 @@ Longbows can be the **Ribcage** (three arrows in a fan), the **Harp** (four, one
 Each pays for it with damage or speed. [docs/bows.md](../../docs/bows.md)
 has the table of all shapes, what they may do, and how to add one.
 
-A found bow can roll effects, a rarity and an arcane spell. Socket gems as usual.
+A found bow can roll effects, a rarity and an arcane spell. Set Blood Debt or Left-Behind Shade at
+the weapon workbench. Rolled metal limbs can take gems before stringing, too. The gems start
+working on the finished bow and stay through a smithing upgrade. Freshly made limbs have no roll.
 The first damaging hit of the whole shot can trigger them once, even with piercing
 and multishot. Switching weapons in flight changes nothing. After the shooter
 leaves or dies or the arrow reloads, it keeps its physical damage and enchantments
@@ -655,7 +657,8 @@ The price is the item tag `slop_weapons:reroll_material` and two settings below.
 ## Gems
 
 Gems change how you fight. They cost the weapon nothing. Epic weapons have one gem slot and
-Legendary weapons two.
+Legendary weapons two. Giant's Grip fits melee weapons only. One already set on a bow stays
+there asleep until replaced. The two bands on the bow grip show the stones.
 
 | Gem | What it does |
 |---|---|
@@ -682,9 +685,13 @@ Legendary weapons two.
 A gem is a file, `data/<pack>/slop_weapons/gem/<name>.json`:
 
 ```json
-{ "behavior": { "type": "slop_weapons:blood_debt", "seconds": 4, "repaid": 0.5 },
+{ "slots": ["weapon", "ranged"],
+  "behavior": { "type": "slop_weapons:blood_debt", "seconds": 4, "repaid": 0.5 },
   "color": "#C4343A", "weight": 10, "model": 1 }
 ```
+
+A gem's `slots` can include `weapon` (melee, the default), `ranged` (bows) and `magic` (casting
+items). A gem outside its kinds sleeps and the bench refuses to set it there.
 
 `blood_debt` takes `seconds` and `repaid` (the part of a hit's damage that pays), and
 `left_behind_shade` takes `seconds`, `range` and `rest`, and

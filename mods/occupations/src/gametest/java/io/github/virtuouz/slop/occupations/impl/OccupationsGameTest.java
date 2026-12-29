@@ -31,6 +31,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -120,7 +121,15 @@ public final class OccupationsGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void onlyEligibleNewMobsShareTheTierRoll(GameTestHelper helper) {
-        Mob added = TestMobs.create(helper, EntityType.ZOMBIE, MobSpawnType.NATURAL, MIDDLE);
+        // Growing up a chicken jockey leaves it riding, so it can't draw a tier.
+        ServerLevel level = helper.getLevel();
+        Zombie added = EntityType.ZOMBIE.create(level);
+        added.moveTo(helper.absoluteVec(MIDDLE));
+        added.finalizeSpawn(
+                level,
+                level.getCurrentDifficultyAt(added.blockPosition()),
+                MobSpawnType.NATURAL,
+                new Zombie.ZombieGroupData(false, false));
         var lineup = Occupations.lineup(added).orElseThrow();
         helper.assertTrue(lineup.tiered().get() == added, "Missing file changed the kind");
         added.discard();

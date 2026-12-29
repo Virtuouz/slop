@@ -4,7 +4,7 @@ Hostile mobs can spawn with prefixes and suffixes that change how they fight, su
 Zombie of Blinking". The rarest are minibosses with their own titles, attacks and rewards.
 
 For Fabric on Minecraft 1.21.1. Only the server needs it, so players can join without installing
-anything. It also works in single player. You need Fabric API. The mod includes the required Slop Core 0.75.0.
+anything. It also works in single player. You need Fabric API. The mod includes the required Slop Core 0.76.0.
 
 With Slop Core 0.51.0 a [swarm](../events/README.md#swarms-for-pack-makers) can
 request a `slop_mob_affixes:netherite` leader. Eligible creatures get Netherite rank
@@ -265,6 +265,8 @@ with the bags, and `reward_min_damage_percent` goes. In one from before version 
 players gets the new number if it was still off, and the damage for weak states if it was still 60.
 
 ## Farms
+
+With [Slop Factions](../factions/README.md) enabled, fights between enemy sides also need enough damage from players together for loot, tier rewards and experience. Ordinary tiers join by type. Minibosses and mobs named by players stay out.
 
 The rewards of ordinary mobs run dry at a mob farm. What counts is how many hostile mobs one player has killed
 lately at one spot, with or without a tier:

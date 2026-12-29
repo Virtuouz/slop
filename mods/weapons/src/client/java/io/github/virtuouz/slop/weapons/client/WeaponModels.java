@@ -5,6 +5,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.virtuouz.slop.core.api.combat.DrawnBow;
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.LooseBlade;
@@ -24,6 +25,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -81,7 +83,8 @@ public final class WeaponModels {
             Stuff handle,
             OptionalDouble size,
             float first,
-            int draw) {}
+            int draw,
+            List<Integer> gems) {}
 
     private WeaponModels() {}
 
@@ -166,8 +169,18 @@ public final class WeaponModels {
                                                     ticks,
                                                     bow.drawTicks(stack, user.registryAccess())));
         }
+        List<Integer> gems =
+                level != null && stack.getItem() instanceof DrawnBow
+                        ? data.gems().stream()
+                                .limit(2)
+                                .map(id ->
+                                        Gear.gem(level.registryAccess(), id)
+                                                .map(gem -> gem.color().getValue())
+                                                .orElse(UNKNOWN_COLOR))
+                                .toList()
+                        : List.of();
         return MODELS.computeIfAbsent(
-                new Key(request, blade, handle, size, first, draw), key -> build(key, base));
+                new Key(request, blade, handle, size, first, draw, gems), key -> build(key, base));
     }
 
     private static Stuff stuff(ClientLevel level, Optional<ResourceLocation> material) {
@@ -193,6 +206,7 @@ public final class WeaponModels {
                         made(files, key.blade()),
                         made(files, key.handle()),
                         key.draw());
+        BowGems.set(look, key.gems());
         return WeaponModel.of(
                 look,
                 key.blade().family(),

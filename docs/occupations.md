@@ -58,6 +58,10 @@ What the mob already holds stays if it is of a kind in the kit, so an axe enchan
 banner always stay; only empty slots are filled. What it once picked up from a player and holds is dropped, not deleted. Only mobs of the
 tag `slop_occupations:shows_armor` get armor, because a player must see what makes a mob tough.
 
+Only the final armor draw gets a chance at a trim and a separate chance per free gem slot. The chances
+scale with Fortune’s nearby score relative to iron. The core’s workbench tabs supply slot counts and write
+the gems. Kept items and signatures skip this step. Drops use the same stacks and chances as before.
+
 ## How it keeps and loses it
 
 - Only the ID is saved with the mob. Gear is drawn once and saved by the game. Skills start whenever the mob enters

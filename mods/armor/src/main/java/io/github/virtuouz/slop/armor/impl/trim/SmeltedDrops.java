@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -85,7 +86,7 @@ public record SmeltedDrops(List<Integer> oneMoreEvery) implements TrimRule {
     /** Where what a killed mob drops goes. */
     public static Consumer<ItemStack> killed(
             Consumer<ItemStack> drops, ServerLevel level, Entity killer) {
-        return killer instanceof ServerPlayer player
+        return killer instanceof LivingEntity player
                         && Trims.rule(player, SmeltedDrops.class).isPresent()
                 ? drop -> drops.accept(cooked(drop, level, RecipeType.SMOKING))
                 : drops;

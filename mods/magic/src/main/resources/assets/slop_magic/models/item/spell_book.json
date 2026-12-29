@@ -38,5 +38,13 @@
         0.45
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "slop_magic:set": 1
+      },
+      "model": "slop_magic:item/spell_book_set"
+    }
+  ]
 }

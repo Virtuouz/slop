@@ -1,0 +1,21 @@
+---
+import Display from './wordmark.svg';
+import Compact from './compact.svg';
+import { getSite } from '../../data/index.ts';
+import './marks.css';
+
+interface Props {
+  variant?: 'display' | 'compact';
+  size?: number;
+  decorative?: boolean;
+  label?: string;
+}
+const { variant = 'display', decorative, label, size } = Astro.props;
+const small = variant === 'compact';
+const Mark = small ? Compact : Display;
+const height = size ?? (small ? 24 : 112);
+const name = decorative ? undefined : label?.trim() || getSite().project().get('home:home')!.title.toUpperCase();
+---
+<Mark class="slop-wordmark" data-variant={variant} height={height}
+  width={height * (small ? 54 / 16 : 360 / 112)} focusable="false"
+  role={name ? 'img' : undefined} aria-label={name} aria-hidden={name ? undefined : 'true'} />
