@@ -376,6 +376,7 @@
     },
     "heavy_cost": 20.0,
     "heavy_hold_seconds": 0.3,
+    "lock_abilities_on_swap": false,
     "roll_cost": 25.0,
     "roll_distance": 3.5,
     "roll_protection_seconds": 0.3,
