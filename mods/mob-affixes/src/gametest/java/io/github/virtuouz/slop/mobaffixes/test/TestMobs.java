@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -80,16 +81,27 @@ final class TestMobs {
      */
     static void keepTicking(ServerLevel level, List<ChunkPos> chunks) {
         chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
+        await(
+                level,
+                () -> chunks.stream().allMatch(chunk -> isTicking(level, chunk)),
+                "the chunks around the test don't tick");
+    }
+
+    /**
+     * Waits in real time until chunks are as a test needs them. Counting ticks for that is wrong: a
+     * tick of the test server takes next to no time, and a chunk takes as long as the disk and the
+     * other threads need.
+     */
+    static void await(ServerLevel level, BooleanSupplier there, String otherwise) {
         // The server itself stops loading chunks when it is behind, so this does it here.
         long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(45);
-        while (!chunks.stream().allMatch(chunk -> isTicking(level, chunk))
-                && System.nanoTime() < giveUp) {
+        while (!there.getAsBoolean() && System.nanoTime() < giveUp) {
             if (!level.getChunkSource().pollTask()) {
                 LockSupport.parkNanos(100_000);
             }
         }
-        if (!chunks.stream().allMatch(chunk -> isTicking(level, chunk))) {
-            throw new GameTestAssertException("the chunks around the test don't tick");
+        if (!there.getAsBoolean()) {
+            throw new GameTestAssertException(otherwise);
         }
     }
 
