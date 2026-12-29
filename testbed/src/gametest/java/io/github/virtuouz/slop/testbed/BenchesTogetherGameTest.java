@@ -59,7 +59,7 @@ public final class BenchesTogetherGameTest implements FabricGameTest {
             for (int i = 0; i < 3; i++) {
                 menu.clicked(BenchMenu.OWN_SLOTS + 27 + i, 0, ClickType.QUICK_MOVE, player);
             }
-            tabs(helper, menu, Workbench.BLADE_TAB, Workbench.HANDLE_TAB, Workbench.GEM_TAB);
+            tabs(helper, menu, Workbench.HANDLE_TAB, Workbench.GEM_TAB);
             press(helper, menu, Workbench.HANDLE_TAB, id("long_grip").toString());
             press(helper, menu, Workbench.GEM_TAB, "0");
             WeaponData after = Weapons.data(menu.getSlot(BenchMenu.ITEM).getItem());

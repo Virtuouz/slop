@@ -182,6 +182,18 @@ public final class LateGameTest implements FabricGameTest {
     private static void sameLuck(
             GameTestHelper helper, String name, double blocks, int first, int last, int over) {
         floor(helper);
+        // For throws that go beyond it.
+        List<BlockPos> beyond =
+                BlockPos.betweenClosedStream(0, 1, 8, 7, 1, (int) blocks + 6)
+                        .map(BlockPos::immutable)
+                        .filter(pos -> blocks > 6)
+                        .toList();
+        beyond.forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+        if (!beyond.isEmpty()) {
+            // The invisible wall round each test would shield them.
+            BlockPos.betweenClosed(0, 2, 8, 7, 7, 8)
+                    .forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+        }
         record Case(int acts, int delay, Line line) {}
         List<Case> cases = new ArrayList<>();
         for (int delay : new int[] {0, 2, 4}) {
@@ -222,6 +234,7 @@ public final class LateGameTest implements FabricGameTest {
                                     lines.forEach(Line::close);
                                     board.removePlayerTeam(team);
                                     chopper.mob.discard();
+                                    beyond.forEach(pos -> helper.setBlock(pos, Blocks.AIR));
                                     helper.assertTrue(
                                             seen.values().stream()
                                                     .allMatch(hits ->
@@ -247,6 +260,17 @@ public final class LateGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "late_phrase")
     public void theCutInHerPhrase(GameTestHelper helper) {
         sameLuck(helper, "phrase", 4, 34, 52, 76);
+    }
+
+    /** The scythe on its own: both rounds of the ring, and both shears. */
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "late_ring")
+    public void theRingRoundHer(GameTestHelper helper) {
+        sameLuck(helper, "ring", 5.2, 14, 42, 47);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "late_shears")
+    public void herShears(GameTestHelper helper) {
+        sameLuck(helper, "shears", 11.4, 14, 40, 46);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "late_raked")

@@ -13,10 +13,18 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  *     the next time those are read
  * @param steelSeconds how long an ingot of steel melts, also from the next time recipes are read
  * @param netherFuelSeconds how long a nether fuel burns in a Nether-fired furnace
+ * @param anvilGates whether each anvil shapes metals only up to its level, and the game's diamond
+ *     gear takes steel; the recipes count from the next time they are read
+ * @param anvilHeat whether shaping needs a fire near the anvil
  */
 public record MetalsConfig(
-        boolean pickaxeGates, boolean heatGates, int steelSeconds, int netherFuelSeconds) {
-    public static final MetalsConfig DEFAULT = new MetalsConfig(true, true, 40, 240);
+        boolean pickaxeGates,
+        boolean heatGates,
+        int steelSeconds,
+        int netherFuelSeconds,
+        boolean anvilGates,
+        boolean anvilHeat) {
+    public static final MetalsConfig DEFAULT = new MetalsConfig(true, true, 40, 240, true, true);
 
     // Furnaces save their ticks as a short.
     private static final Codec<Integer> FURNACE_SECONDS = Codec.intRange(1, Short.MAX_VALUE / 20);
@@ -40,6 +48,13 @@ public record MetalsConfig(
                                                     "nether_fuel_seconds",
                                                     FURNACE_SECONDS,
                                                     DEFAULT.netherFuelSeconds)
-                                            .forGetter(MetalsConfig::netherFuelSeconds))
+                                            .forGetter(MetalsConfig::netherFuelSeconds),
+                                    Settings.setting("anvil_gates", Codec.BOOL, DEFAULT.anvilGates)
+                                            .forGetter(MetalsConfig::anvilGates),
+                                    Settings.setting(
+                                                    "anvil_needs_heat",
+                                                    Codec.BOOL,
+                                                    DEFAULT.anvilHeat)
+                                            .forGetter(MetalsConfig::anvilHeat))
                             .apply(i, MetalsConfig::new));
 }

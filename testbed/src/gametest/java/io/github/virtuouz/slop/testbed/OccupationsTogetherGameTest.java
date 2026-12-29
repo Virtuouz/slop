@@ -33,7 +33,8 @@ public final class OccupationsTogetherGameTest implements FabricGameTest {
     }
 
     /** First tiers, then occupations for some of those who are left. */
-    @GameTest(template = EMPTY_STRUCTURE)
+    // Alone, as the gear of other tests' players changes how many get a tier.
+    @GameTest(template = EMPTY_STRUCTURE, batch = "occupations_tiers")
     public void nobodyHasATierAndAnOccupation(GameTestHelper helper) {
         var seeds = net.minecraft.util.RandomSource.create(551);
         int tiers = 0;

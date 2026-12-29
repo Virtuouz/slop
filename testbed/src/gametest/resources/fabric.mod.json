@@ -6,6 +6,7 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": ["io.github.virtuouz.slop.testbed.VanillaClientGameTest",
+      "io.github.virtuouz.slop.testbed.BowCombatGameTest",
       "io.github.virtuouz.slop.testbed.WeaponMovesetGameTest",
       "io.github.virtuouz.slop.testbed.HitDelayGameTest",
       "io.github.virtuouz.slop.testbed.SwingEffectGameTest",
@@ -41,6 +42,7 @@
       "io.github.virtuouz.slop.testbed.MagicRollGameTest",
       "io.github.virtuouz.slop.testbed.CalledTogetherGameTest",
       "io.github.virtuouz.slop.testbed.LifeTogetherGameTest",
+      "io.github.virtuouz.slop.testbed.MetalsTogetherGameTest",
       "io.github.virtuouz.slop.testbed.PlacesTogetherGameTest",
       "io.github.virtuouz.slop.testbed.NoGearTierGameTest",
       "io.github.virtuouz.slop.testbed.SavedGearGameTest",
