@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.08
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "slop_vigils:ember",
+          "functions": [
+            {
+              "function": "slop_vigils:distant_fire",
+              "away": 500
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

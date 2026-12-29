@@ -1,9 +1,11 @@
 package io.github.virtuouz.slop.downed.test;
 
 import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.core.api.combat.MoveView;
 import io.github.virtuouz.slop.downed.impl.DownMoves;
 import io.github.virtuouz.slop.downed.impl.SeenDown;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -154,6 +156,72 @@ public final class DownMovesGameTest implements FabricGameTest {
             does(helper, player, 58, null);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void anAttackEndsGettingUp(GameTestHelper helper) {
+        try (Players players = new Players(helper)) {
+            ServerPlayer player = join(helper, players, 1, 1);
+            DownMoves.told(player.getUUID(), player, lies(24, 0), 0);
+            DownMoves.told(player.getUUID(), player, null, 50);
+            does(helper, player, 60, DownMoves.RISE_ALONE);
+            MoveView.provide(one -> one == player ? Optional.of(new Attack()) : Optional.empty());
+            try {
+                does(helper, player, 61, null);
+            } finally {
+                MoveView.provide(one -> Optional.empty());
+            }
+            does(helper, player, 62, null);
+        }
+        helper.succeed();
+    }
+
+    /** Any move of a combat engine. */
+    private record Attack() implements MoveView.Shown {
+        @Override
+        public ResourceLocation move() {
+            return ResourceLocation.withDefaultNamespace("attack");
+        }
+
+        @Override
+        public int action() {
+            return 0;
+        }
+
+        @Override
+        public String node() {
+            return "";
+        }
+
+        @Override
+        public double now(float partialTick) {
+            return 0;
+        }
+
+        @Override
+        public double tick(double time) {
+            return 0;
+        }
+
+        @Override
+        public double passage(double time) {
+            return 1;
+        }
+
+        @Override
+        public List<MoveView.Blow> blows() {
+            return List.of();
+        }
+
+        @Override
+        public Optional<MoveView.Throw> thrown() {
+            return Optional.empty();
+        }
+
+        @Override
+        public Vec3 at(String track, Vec3 fixed, double time) {
+            return Vec3.ZERO;
+        }
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
