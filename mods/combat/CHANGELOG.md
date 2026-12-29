@@ -12,6 +12,11 @@
 - Keep the forearms apart as the archer draws the string to the cheek.
 - Aim the arrow at the crosshair as the bow rises. Other players see the arrow
   follow the archer’s look, including when aiming straight up or down.
+- Groundwork for weapon abilities: an ability is a data file with a sort (woven into a combo, a finisher, or alone), a
+  cooldown, a move and what it does; a state is a data file too. A woven one begins as the current blow ends and hands
+  the combo back where it left it. Cooldowns survive death and leaving. After an ability those of other kinds of weapon
+  are shut for `ability_swap_lock` seconds (3). No weapon has an ability yet and no key begins one. Needs Slop Core
+  0.68.0, and server and players need the same version of the mod.
 - **Swords fight with a drawn combo:** a wrath cut, a middle cut and a high cut, and a heavy cut from
   the shoulder. This goes for vanilla's swords, other mods' swords, Slop Weapons' sword and any item
   with attack damage that nothing else names. Body, arm and blade follow one path, and the blade
