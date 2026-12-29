@@ -93,3 +93,42 @@ for name, dmg in (('wooden', 4), ('stone', 5), ('iron', 6), ('diamond', 7), ('ne
     o = sum(a['damage'] for a in old['light'])*dmg/(sum(a['duration'] for a in old['light'])*SWING)*20
     n = total*dmg/t*20
     print(f"  {name}: swings {o:.3f}, moves {n:.3f}; hits swings {[round(a['damage']*dmg, 2) for a in old['light']]}, moves {[round(b['damage']*dmg, 2) for nd in light['nodes'].values() for b in nd['blows']]}; heavy swings {h['damage']*dmg:.2f} moves {next(iter(heavy['nodes'].values()))['blows'][0]['damage']*dmg:.2f}")
+
+
+def sustained(hits, ability=None):
+    """Repeat until the next light and cooldown match an earlier boundary."""
+    name = light['ways'][0]['to']
+    ready = ticks = uses = 0
+    damage = 0
+    seen = {}
+    if ability:
+        assert ability['sort'] == 'woven' and not ability.get('does')
+        move = graph(ability['move'])
+        cut, = move['nodes'].values()
+        cooldown = round(20 * ability['cooldown'])
+    while True:
+        state = name, max(0, ready - ticks)
+        if state in seen:
+            start, before, count = seen[state]
+            return (damage - before) * 20 / (ticks - start), ticks - start, uses - count
+        seen[state] = ticks, damage, uses
+        if ability and ticks >= ready:
+            node = cut
+            ready = ticks + cooldown
+            uses += 1
+        else:
+            node = light['nodes'][name]
+            name, = (link['to'] for link in node['links'] if link['on'] == 'light')
+        damage += sum(b['damage'] * hits.get(b['id'], 0) for b in node['blows'])
+        ticks += node['ticks']
+
+
+# AbilityBalanceTest checks the hit counts at the drawn speed.
+scenes = ROOT/f'mods/combat/src/test/resources/{KIND}-balance.json'
+if scenes.exists() and SWING == light['clock']['swing']:
+    ability = json.loads((D/f"ability/{old['ability'].split(':')[1]}.json").read_text())
+    print(f"{old['ability']} in swings of damage per second, fixed feet")
+    for scene in json.loads(scenes.read_text()):
+        plain, _, _ = sustained(scene['hits'])
+        woven, ticks, uses = sustained(scene['hits'], ability)
+        print(f"  {scene['name']}: {plain:.3f} -> {woven:.3f} ({woven/plain-1:+.2%}), {uses} uses in {ticks} ticks")

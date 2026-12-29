@@ -1,5 +1,8 @@
 # Unreleased
 
+- A Slop Metals advancement tab leads from the wooden pickaxe to the three Nether upgrades, with side paths for workshops, bronze and silver.
+- Furnace recipe books show the furnace and cooking time. Anvil shapes show the minimum anvil, hammer blows and heat guidance.
+
 - Cobalt and bloodiron bows of both lengths take two ingots of their metal and two of steel at a steel or better anvil. String the limbs at the weapon workbench.
 - Armor trims now show cobalt blue, pale blue-grey wraithsteel, red bloodiron and dark red wrathsteel.
 - New metals beside netherite: **wraithsteel**, an upgrade of cobalt, gives a second roll right after the first. **Wrathsteel**, an upgrade of

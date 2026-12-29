@@ -1,5 +1,7 @@
 # Unreleased
 
+- Keep the armor skill key available with Slop Weapons installed. It only triggers worn gems.
+
 - Slop Tooltips groups set bonuses, trim, effects, gems and enchantments under the armor totals.
 - Ward, Tide and Rib work on mobs with an occupation. Their gems show and stay set when the armor drops. Needs Slop Core 0.78.0.
 

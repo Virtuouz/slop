@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:wooden_pickaxe"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.root"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.root.description"
+    },
+    "announce_to_chat": false,
+    "background": "slop_metals:textures/block/steel_block.png"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:wooden_pickaxe"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

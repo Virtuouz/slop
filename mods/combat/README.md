@@ -56,8 +56,9 @@ and swings as soon as it is ready.
 
 ## Weapon abilities
 
-Swords come with [Passing Cut](#passing-cut). A pack can give the main hand up to three playable abilities.
-**1** is the weapon kind's ability. **2** and **3** are the item's own. An empty place
+Swords come with [Passing Cut](#passing-cut). The main hand can have up to nine abilities.
+**1** is the weapon kind's ability. **2** through **9** are the item's own, in order of
+named ability, keyed spell, other use effects and gem skills. An empty place
 leaves its number to the hotbar. Rebind a key under Controls → Slop Combat to free its
 number. The wheel, offhand swap and creative hotbar shortcuts still work.
 
@@ -116,7 +117,7 @@ the way and ends behind them, facing their back. The combo goes on from there wi
 |---|---|
 | Time | 22 ticks |
 | The blade passes | tick 6.6 to 9.2 |
-| Damage | 1.7 of a swing, about what the phrase does in that time |
+| Damage | 3.5 swings, a little more than the three taps together |
 | Cooldown | 8 seconds |
 | Passes | the first enemy in line within 2.5 blocks, if it is at most 1.5 wide, and ends 1 block behind it |
 | Without that | a cut with a step of 3.2 blocks straight on, which ends before whoever stands there |
@@ -135,6 +136,10 @@ the way and ends behind them, facing their back. The combo goes on from there wi
 - **A roll calls it off;** its cooldown stays.
 - **With a sword in each hand** the main hand's ability counts and looks the same, while the pair's own
   attacks still swing the old way.
+
+At normal sword speed, weaving the cut in whenever ready adds about 13% damage against one
+enemy in the [fixed-position test](../../docs/combat-moves/abilities.md). The glide can change
+who is in reach.
 
 The files are `slop_combat/ability/passing_cut.json`, `graph/passing_cut.json`, the path and clip
 `passing_cut`, and the drawing [art/clips/passing_cut.py](art/clips/passing_cut.py).
@@ -163,8 +168,8 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
 - **Blocking** prevents 40% instead of 60% (`dual.block_reduction`). If the weapons themselves block
   better, such as those of bone, the average of both counts.
 - **Gems:** a hit sets off only the gems in the weapon that lands it. What gems and effects do on
-  other occasions (a block, a roll, being hurt, the skill key, Blood Debt holding damage back) stays
-  as with one weapon: effects act from the main hand, gems from both.
+  other occasions (a block, a roll, being hurt, Blood Debt holding damage back) stays
+  as with one weapon: effects act from the main hand, gems from both. Numbered abilities always belong to the main hand.
 
 Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
 main hand's third attack with both. The heavy attack is the main hand's.

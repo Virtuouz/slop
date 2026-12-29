@@ -36,7 +36,7 @@ public interface GemBehavior {
      */
     default void attacked(GemContext gem) {}
 
-    /** The owner pressed the weapon skill key. */
+    /** The owner pressed this gem’s numbered key or the armor skill key. */
     default void skill(GemContext gem) {}
 
     /**

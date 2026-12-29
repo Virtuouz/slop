@@ -1,0 +1,31 @@
+{
+  "parent": "slop_metals:path/fire",
+  "display": {
+    "icon": {
+      "id": "minecraft:netherite_ingot"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.upgrade"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.upgrade.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:netherite_ingot",
+              "slop_metals:wraithsteel_ingot",
+              "slop_metals:wrathsteel_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

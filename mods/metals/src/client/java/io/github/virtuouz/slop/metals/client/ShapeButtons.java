@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.metals.client;
 
 import io.github.virtuouz.slop.metals.impl.MetalsSettings;
+import io.github.virtuouz.slop.metals.impl.anvil.Anvils;
 import io.github.virtuouz.slop.metals.impl.anvil.ShapingMenu;
 import io.github.virtuouz.slop.metals.impl.anvil.Smithing;
 import java.util.ArrayList;
@@ -175,6 +176,21 @@ final class ShapeButtons {
                                                             part.count(),
                                                             name(part.ingredient().getItems()))
                                                     .withStyle(ChatFormatting.GRAY)));
+            var config = MetalsSettings.synced().shown().config();
+            var anvil = Anvils.minimum(now.shaping().metal(), config, game.level.registryAccess());
+            says.append("\n")
+                    .append(
+                            Component.translatable(
+                                            "tooltip.slop_metals.shaping",
+                                            anvil.getName(),
+                                            now.shaping().blows())
+                                    .withStyle(ChatFormatting.GOLD));
+            if (config.anvilHeat() && now.refusal().isEmpty()) {
+                says.append("\n")
+                        .append(
+                                Component.translatable("tooltip.slop_metals.heat")
+                                        .withStyle(ChatFormatting.GRAY));
+            }
             now.refusal()
                     .ifPresent(why ->
                             says.append("\n").append(why.copy().withStyle(ChatFormatting.RED)));

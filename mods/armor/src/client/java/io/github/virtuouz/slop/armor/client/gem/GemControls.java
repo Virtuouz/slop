@@ -13,7 +13,6 @@ import io.github.virtuouz.slop.armor.impl.gem.Leap;
 import io.github.virtuouz.slop.armor.impl.gem.Patience;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -71,18 +70,15 @@ public final class GemControls {
                     }
                 });
         ClientPreAttackCallback.EVENT.register((client, player, clicks) -> Asleep.is(player));
-        Optional<KeyMapping> skill =
-                ArmorGems.hasSkillKey()
-                        ? Optional.empty()
-                        : Optional.of(
-                                KeyBindingHelper.registerKeyBinding(
-                                        new KeyMapping(
-                                                "key.slop_armor.skill",
-                                                InputConstants.Type.KEYSYM,
-                                                GLFW.GLFW_KEY_V,
-                                                "key.categories.slop_armor")));
+        KeyMapping skill =
+                KeyBindingHelper.registerKeyBinding(
+                        new KeyMapping(
+                                "key.slop_armor.skill",
+                                InputConstants.Type.KEYSYM,
+                                GLFW.GLFW_KEY_V,
+                                "key.categories.slop_armor"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (skill.isPresent() && skill.get().consumeClick()) {
+            while (skill.consumeClick()) {
                 TOLD.add(GemMove.Kind.SKILL);
             }
             if (client.player != null) {

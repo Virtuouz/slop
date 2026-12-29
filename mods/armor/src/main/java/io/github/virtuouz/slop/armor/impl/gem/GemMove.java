@@ -22,7 +22,7 @@ public record GemMove(Kind kind) implements CustomPacketPayload {
         SLEEP,
         CLING,
         LET_GO,
-        /** The skill key, where Slop Weapons with its own isn't there. */
+        /** The armor skill key. */
         SKILL
     }
 
@@ -62,7 +62,7 @@ public record GemMove(Kind kind) implements CustomPacketPayload {
                 Integer last = PRESSED.get(player);
                 if (last == null || now - last >= SKILL_TICKS || now < last) {
                     PRESSED.put(player, now);
-                    ActiveGems.skill(player);
+                    ActiveGems.wornSkill(player);
                 }
             }
         }
