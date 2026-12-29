@@ -1,0 +1,78 @@
+{
+  "ground": {
+    "top": "minecraft:crimson_nylium",
+    "patches": {
+      "minecraft:netherrack": {
+        "share": 0.12,
+        "size": 10,
+        "edge": "frayed"
+      }
+    }
+  },
+  "growth": {
+    "base": "slop_biomes:red_ground",
+    "things": {
+      "slop_biomes:fallen_stem": {
+        "apart": 11.5
+      },
+      "slop_biomes:root_drift": {
+        "apart": 3.8,
+        "slope": {
+          "min": 0,
+          "max": 7
+        }
+      }
+    }
+  },
+  "mood": {
+    "temperature": 2,
+    "precipitation": false,
+    "downfall": 0,
+    "sky": "#321820",
+    "fog": "#723636",
+    "sounds": {
+      "loop": "minecraft:ambient.nether_wastes.loop"
+    }
+  },
+  "life": {
+    "mobs": {
+      "minecraft:strider": {
+        "weight": 60,
+        "group": {
+          "min": 1,
+          "max": 2
+        }
+      },
+      "minecraft:zombified_piglin": {
+        "weight": 9,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      },
+      "minecraft:hoglin": {
+        "weight": 8,
+        "group": {
+          "min": 3,
+          "max": 5
+        }
+      },
+      "minecraft:ghast": {
+        "weight": 1,
+        "group": {
+          "min": 1,
+          "max": 1
+        }
+      }
+    }
+  },
+  "location": {
+    "minecraft:the_nether": {
+      "instead_of": {
+        "minecraft:nether_wastes": true,
+        "minecraft:crimson_forest": true
+      },
+      "share": 0.175
+    }
+  }
+}

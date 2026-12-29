@@ -1,0 +1,33 @@
+{
+  "base": "slop_biomes:lamp_tree",
+  "trunk": {
+    "width": {
+      "min": 1,
+      "max": 2
+    },
+    "height": {
+      "min": 8,
+      "max": 13
+    }
+  },
+  "crown": {
+    "size": {
+      "min": 3,
+      "max": 4
+    },
+    "full": 0.92
+  },
+  "hanging": {
+    "block": "minecraft:weeping_vines",
+    "length": {
+      "min": 2,
+      "max": 5
+    },
+    "share": 0.14
+  },
+  "cover": {
+    "block": "minecraft:shroomlight",
+    "instead": true,
+    "share": 0.54
+  }
+}

@@ -34,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
@@ -64,6 +65,75 @@ public final class GrowthGameTest implements FabricGameTest {
                 .registryOrThrow(Registries.BIOME)
                 .getHolder(ResourceLocation.parse(TEST + id))
                 .orElseThrow();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void growthUnderTheRoof(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        for (String id : List.of("slop_biomes:red_steppe", "slop_biomes:lamplight_grove")) {
+            Holder<Biome> biome =
+                    nether.registryAccess()
+                            .registryOrThrow(Registries.BIOME)
+                            .getHolder(ResourceLocation.parse(id))
+                            .orElseThrow();
+            var things = OwnBiome.of(biome.value()).orElseThrow().things();
+            helper.assertTrue(Budget.estimate(things).blocks() <= Budget.MOST, id + " too dense");
+            GrownLand land = new GrownLand(GrownLand.Plan.of(nether, biome, biome));
+            land.grow();
+            var grown = land.grown();
+            var required =
+                    id.endsWith("red_steppe")
+                            ? List.of(Blocks.CRIMSON_STEM, Blocks.CRIMSON_ROOTS)
+                            : List.of(
+                                    Blocks.MUSHROOM_STEM, Blocks.SHROOMLIGHT, Blocks.WEEPING_VINES);
+            for (var block : required) {
+                helper.assertTrue(
+                        grown.values().stream().anyMatch(state -> state.is(block)),
+                        "Missing " + block);
+            }
+            land.bare();
+            int vines = 0;
+            for (var entry : grown.entrySet()) {
+                BlockPos pos = entry.getKey();
+                BlockState was = land.at(pos);
+                helper.assertTrue(
+                        pos.getY() < 127 && !was.is(Blocks.BEDROCK) && !was.is(Blocks.LAVA),
+                        id + " at " + pos + " replaced " + was);
+                BlockState state = entry.getValue();
+                if (state.is(Blocks.WEEPING_VINES) || state.is(Blocks.WEEPING_VINES_PLANT)) {
+                    vines++;
+                    helper.assertTrue(
+                            was.isAir() && grown.containsKey(pos.above()), "Loose vine at " + pos);
+                }
+                if (!was.isAir()) {
+                    helper.assertTrue(
+                            land.at(pos.above()).isAir() || land.at(pos.above(2)).isAir(),
+                            "Inside roof at " + pos);
+                }
+            }
+            SlopBiomes.LOGGER.info(
+                    "{} checked {} blocks including {} vines under roof", id, grown.size(), vines);
+            if (vines > 0) {
+                // Raise a pool beneath a hanging tip. Check that the whole strand stays away.
+                BlockPos tip =
+                        grown.entrySet().stream()
+                                .filter(entry -> entry.getValue().is(Blocks.WEEPING_VINES))
+                                .map(Map.Entry::getKey)
+                                .min(BlockPos::compareTo)
+                                .orElseThrow();
+                ProtoChunk chunk = land.chunks().get(new ChunkPos(tip));
+                for (BlockPos pos = tip; land.at(pos).isAir(); pos = pos.below()) {
+                    chunk.setBlockState(pos, Blocks.LAVA.defaultBlockState(), false);
+                }
+                ((BareLand.Carrier) chunk).slopBiomes$bareLand(BareLand.look(chunk, true));
+                land.grow();
+                helper.assertTrue(land.at(tip).is(Blocks.LAVA), "Vine in lava at " + tip);
+                helper.assertTrue(
+                        !land.at(tip.above()).is(Blocks.WEEPING_VINES_PLANT),
+                        "Cut strand over lava");
+            }
+        }
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)

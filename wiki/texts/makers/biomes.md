@@ -53,6 +53,10 @@ A file in `thing/<name>.json` can describe a tree, rock, pool, patch of plants o
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/thing/grey_oak.json}}
 
+Under a ceiling, keep trees within a reach of 16 blocks from the trunk so the game can check the entire crown against the roof. A short tree may fit where a tall one would be left out. Lamplight Grove uses a crooked trunk, a round crown and hanging fruit.
+
+{{example mods/biomes/src/main/resources/data/slop_biomes/slop_biomes/thing/lamp_tree.json}}
+
 In `growth.things`, raise `apart` to spread trees out or lower `share` to leave gaps. You can also grow things in groves or rows, on slopes or near water. Here the ferns favor the same spots as the boulders.
 
 {{example mods/biomes/src/main/resources/resourcepacks/example/data/slop_biomes_example/slop_biomes/growth/old_trees.json#things}}

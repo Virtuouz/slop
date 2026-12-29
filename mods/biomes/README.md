@@ -6,7 +6,7 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. Two ordinary lands appear in new Overworld terrain by default. The two
+dimensions. New terrain gets two ordinary lands each in the Overworld and the Nether by default. The two
 [examples](#trying-it-out) still need their data pack switched on.
 
 ## In the Overworld
@@ -27,6 +27,21 @@ Leaves carried home take the color of their new biome.
 With commands enabled, use `/slop_biomes nearest slop_biomes:rustwood` or
 `/slop_biomes nearest slop_biomes:sleepers_heath` and click the teleport link.
 Existing chunks keep their biomes.
+
+## In the Nether
+
+- [Red Steppe](src/main/resources/data/slop_biomes/slop_biomes/biome/red_steppe.json) takes
+  17.5% of Nether wastes and crimson forest, about 10% of the Nether. Look across the open
+  ground for hoglin herds and fallen crimson stems. Watch for ghasts.
+- [Lamplight Grove](src/main/resources/data/slop_biomes/slop_biomes/biome/lamplight_grove.json)
+  takes 10.4% of the same two lands, about 6% of the Nether. Shroomlights hang under red
+  crowns on bent mushroom stems. Look for mushrooms and room for a base. Piglins live here.
+  Ghasts can fly in from next door but don't spawn here.
+
+In the Nether, try `/slop_biomes nearest slop_biomes:red_steppe` or
+`/slop_biomes nearest slop_biomes:lamplight_grove`. Both share
+[growth/red_ground](src/main/resources/data/slop_biomes/slop_biomes/growth/red_ground.json),
+which adds gold and quartz to the Nether part and leaves out its patches of fire.
 
 ## Settings
 
@@ -357,6 +372,12 @@ and four across.
 
 The mod turns logs and waterlogs blocks where possible. For leaves that decay after felling,
 use logs for both the trunk and roots. Bushes and trees with other trunk materials keep their leaves.
+
+Under a ceiling, each spot chooses a floor in a space at least four blocks high. Trees can
+shorten to fit. For trunks with a reach of up to 16 blocks, the chunk also checks the whole
+shape against the recorded roof and fluid surface in each column. Where a branch would go
+through the roof or a vine dip into lava, the tree stays out. The `grow` command can make
+this check for larger trees too, since the nearby chunks are already there.
 
 A thing can reach up to 32 blocks to each side. `/slop_biomes check` reports larger shapes.
 During generation the mod checks for unsupported feet and nearby structures. For very large

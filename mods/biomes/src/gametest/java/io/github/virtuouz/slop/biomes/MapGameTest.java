@@ -104,6 +104,49 @@ public final class MapGameTest implements FabricGameTest {
         }
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void everydayNether(GameTestHelper helper) {
+        Registry<Biome> registry =
+                helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        Holder<Biome> steppe =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:red_steppe")).orElseThrow();
+        Holder<Biome> grove =
+                registry.getHolder(ResourceLocation.parse("slop_biomes:lamplight_grove"))
+                        .orElseThrow();
+        List<Holder<Biome>> both = List.of(steppe, grove);
+        Map<Holder<Biome>, Integer> counts = new HashMap<>();
+        int land = 0;
+        for (long seed : List.of(1L, 382L, 419L)) {
+            Layer layer = new World(helper, Level.NETHER, seed).layer(both);
+            Survey map = Survey.of(layer, 0, 0, 384, 256);
+            land += map.now().length;
+            for (int i = 0; i < map.now().length; i++) {
+                Holder<Biome> before = map.usual()[i];
+                Holder<Biome> after = map.now()[i];
+                if (before != after) {
+                    helper.assertTrue(
+                            before.is(Biomes.NETHER_WASTES) || before.is(Biomes.CRIMSON_FOREST),
+                            "Unexpected replacement of " + name(before));
+                    counts.merge(after, 1, Integer::sum);
+                }
+            }
+            for (Survey.Found part : map.found()) {
+                SlopBiomes.LOGGER.info(
+                        "Seed {} {} of Nether {}, eligible {}",
+                        seed,
+                        name(part.biome()),
+                        part.ofAll(),
+                        part.ofItsLand());
+            }
+        }
+        for (Holder<Biome> biome : both) {
+            int found = counts.getOrDefault(biome, 0);
+            SlopBiomes.LOGGER.info("{} takes {} of {} Nether points", name(biome), found, land);
+            near(helper, name(biome), (double) found / land, biome == steppe ? 0.10 : 0.06, 0.005);
+        }
+        helper.succeed();
+    }
+
     /** The list gives shares of dry land, while a file gives a share of eligible biomes. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void everydayLand(GameTestHelper helper) {
