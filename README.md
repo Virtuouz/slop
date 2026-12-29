@@ -86,7 +86,12 @@ several jobs beside each other ([`.github/workflows/build.yml`](.github/workflow
   path the script doesn't know gets everything. Text and wiki pages alone get no in-game tests.
 - **`main`** always gets everything, and its run is never stopped by the next merge.
 - **`tests`** is the one check to wait for. It is green only if every chosen part succeeded, and
-  its summary says what was chosen and why.
+  its summary says what was chosen and why. On a rerun it uses the newest status and test reports
+  for each part, keeping the results of parts that did not run again.
+
+Before the parts start, one job fills the shared Gradle cache on a miss, including the Java
+formatter. The parts restore that cache. If a download hits HTTP 429, the job retries after
+30 seconds and once more after 90 seconds.
 
 The slowest mods run their in-game tests in two halves. [`tools/ci/halves.json`](tools/ci/halves.json)
 lists the test classes of the first half; every other class, and so every new one, is in the
@@ -95,7 +100,7 @@ if one is missing. Tests of one batch must stay in one half, which is checked to
 
 | Command | What it does |
 |---|---|
-| `python3 -m unittest discover -s tools/ci` | The tests of the choosing script |
+| `python3 -m unittest discover -s tools/ci` | Tests of job selection, results and download retries |
 | `python3 tools/ci/affected.py history 60` | What it would have chosen for the last 60 merges |
 | `python3 tools/ci/affected.py check` | Whether the halves are sound |
 | `python3 tools/ci/affected.py balance :mods:<name> <files>` | Proposes halves from a run of all its tests: `build/reports/gametest/tests.xml` and `build/run/gameTestPassed/logs/latest.log` |

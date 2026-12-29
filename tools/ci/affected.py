@@ -446,7 +446,17 @@ def collect(root, part, status, target):
     (out / 'status').write_text(status + '\n', encoding='utf-8')
 
 
-def lost_tests(repo, plan, ran):
+def latest_attempt(ran, part):
+    """Keep the status and reports together, even when the latest upload is incomplete."""
+    attempts = {}
+    for folder in Path(ran).glob(f'ci-*-{part}'):
+        match = re.fullmatch(r'ci-([1-9][0-9]*)-' + re.escape(part), folder.name)
+        if match:
+            attempts[int(match[1])] = folder
+    return attempts[max(attempts)] if attempts else None
+
+
+def lost_tests(repo, plan, attempts):
     """Problems with the tests of modules that ran in halves."""
     problems = []
     notes = []
@@ -456,8 +466,9 @@ def lost_tests(repo, plan, ran):
         short = module.rsplit(':', 1)[-1]
         sides = []
         for half in ('1', '2'):
-            file = Path(ran) / f'{short}-{half}' / folder_name(module) / f'tests-{half}.xml'
-            if not file.exists():
+            folder = attempts.get(f'{short}-{half}')
+            file = folder and folder / folder_name(module) / f'tests-{half}.xml'
+            if not file or not file.is_file():
                 problems.append(f'{module}: half {half} left no list of the tests it ran')
                 continue
             sides.append(set(report_tests(file)))
@@ -499,13 +510,14 @@ def verdict(root, needs, ran):
     if chosen:
         if result != 'success':
             problems.append(f'the chosen parts ended with `{result}`')
-        for part in chosen:
-            file = Path(ran) / part / 'status'
-            status = file.read_text(encoding='utf-8').strip() if file.exists() else 'nothing'
+        attempts = {part: latest_attempt(ran, part) for part in chosen}
+        for part, folder in attempts.items():
+            file = folder and folder / 'status'
+            status = file.read_text(encoding='utf-8').strip() if file and file.is_file() else 'nothing'
             if status != 'success':
                 problems.append(f'`{part}` reported {clean(status)}')
         try:
-            lost, notes = lost_tests(Repo(root), plan, ran)
+            lost, notes = lost_tests(Repo(root), plan, attempts)
         except Exception as error:  # noqa: BLE001
             lost, notes = [f'the tests of the halves could not be compared ({type(error).__name__}: {error})'], []
         problems += [clean(p) for p in lost]
