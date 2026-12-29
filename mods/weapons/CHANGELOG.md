@@ -1,5 +1,7 @@
 # Unreleased
 
+- Use the numbered keys in the tooltip for main-hand spells, use effects and gem skills. Existing items and packs keep their data. The weapon skill key V is retired.
+
 - Add Zergit, a dagger grown from the Host’s Hungerseed after 250 kills. A second dagger helps its biters spread.
   Overrun spends the brood in combat ability slot 2.
   Hungerseed follows the shared gem limits and only feeds while awake. Requires Slop Core 0.88.0.

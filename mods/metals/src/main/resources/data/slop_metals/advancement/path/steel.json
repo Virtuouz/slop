@@ -1,0 +1,29 @@
+{
+  "parent": "slop_metals:path/blast",
+  "display": {
+    "icon": {
+      "id": "slop_metals:steel_pickaxe"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.steel"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.steel.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "slop_metals:steel_pickaxe"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -8,6 +8,16 @@ none of our other mods.
 
 How it is built, and what comes next, is in [docs/metals.md](../../docs/metals.md).
 
+## Finding the way
+
+Make a wooden pickaxe and open **Advancements** (L by default). On the Slop Metals tab, hover over the next step
+for where to dig, what to build and why. The hints describe the default settings. Finding a later tool earns
+its own step without requiring the earlier ones. The iron pickaxe is optional on the way to steel.
+
+- Hover over a recipe in a furnace book for its furnace and cooking time. A blast furnace recipe also works in the Nether-fired furnace.
+- At an anvil, put in the ingredients and hover over a shape to see the minimum anvil, number of blows and heat hint. Slop Weapons supplies shapes.
+- The [cost table](../../docs/metals.md#from-a-new-world-to-a-diamond-pickaxe) gives ore and fuel budgets and rough time estimates.
+
 ## The chain
 
 | Pickaxe | Opens |
@@ -189,6 +199,8 @@ where veins of two chunks meet, one of ours may already be there. A chunk took 6
 | `heat_gates` | `true` | Whether bronze, silver, steel and debris need their furnace. Off, all of it melts in a furnace and a blast furnace as in the game. Needs `/reload` or a restart as well |
 | `steel_melting_seconds` | `40` | How long an ingot of steel melts, from 1 to 1638. 5 is as fast as iron. Needs `/reload` or a restart as well. Without `heat_gates` it doesn't count |
 | `nether_fuel_seconds` | `240` | How long a blaze rod burns in a Nether-fired furnace, from 1 to 1638 |
+| `anvil_gates` | `true` | Require a strong enough anvil and steel in the game's diamond gear. Recipe changes need `/reload` or a restart as well |
+| `anvil_needs_heat` | `true` | Require fire near the anvil for shaping |
 | `metal_recipes` | `true` | Whether there are recipes of bronze, steel and silver for the game's things. Needs `/reload` or a restart as well |
 
 ## Data packs

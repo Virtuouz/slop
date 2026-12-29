@@ -4,7 +4,7 @@ label: mod:magic
 
 Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. The default book has five spells. Look in dungeons and stronghold libraries for four more. Each found book has one spell, and none of the four can be crafted.
 
-Spell books and the prototype wand start at Epic. Set [Left-Behind Shade](/gear/gems/) at the weapon workbench to mark a place you can return to in a fight. It works once across both hands. Setting it keeps your pages in order.
+Spell books and the prototype wand start at Epic. Set [Left-Behind Shade](/gear/gems/) at the weapon workbench to mark a place you can return to in a fight. Hold the item with Shade in your main hand and press the number shown on its tooltip. Setting it keeps your pages in order.
 
 ### Casting
 Hold the use key, trace the sigil, let it end in the ring. The spell then waits in your hand until you attack. A rough trace is worth {slop_magic.rough_strength%}, a clean one {slop_magic.clean_strength%} and a flawless one {slop_magic.flawless_strength%}. A roll calls the sigil off, a hit doesn't. After you release a spell it has to rest, whatever you hold, and even if you die or leave.

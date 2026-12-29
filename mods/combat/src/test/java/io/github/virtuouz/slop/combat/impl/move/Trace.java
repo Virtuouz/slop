@@ -33,7 +33,7 @@ final class Trace {
 
     private final JsonObject file;
 
-    private Trace(JsonObject file) {
+    Trace(JsonObject file) {
         this.file = file;
     }
 
@@ -56,15 +56,19 @@ final class Trace {
     }
 
     static Plan plan(String name) {
+        return plan("trace", "/trace/", name);
+    }
+
+    private static Plan plan(String namespace, String root, String name) {
         try {
             return Plan.of(
-                            ResourceLocation.fromNamespaceAndPath("trace", name),
-                            parse(Graph.CODEC, "/trace/graph/" + name + ".json"),
+                            ResourceLocation.fromNamespaceAndPath(namespace, name),
+                            parse(Graph.CODEC, root + "graph/" + name + ".json"),
                             path -> {
                                 try {
                                     return parse(
                                             BladePath.CODEC,
-                                            "/trace/path/" + path.getPath() + ".json");
+                                            root + "path/" + path.getPath() + ".json");
                                 } catch (IOException e) {
                                     return null;
                                 }
@@ -115,9 +119,17 @@ final class Trace {
                         from.add(Graph.From.valueOf(f.getAsString().toUpperCase(Locale.ROOT))));
         double length = number("length", 1);
         String move = file.get("move").getAsString();
+        boolean fixed = file.has("fixedFeet") && file.get("fixedFeet").getAsBoolean();
+        Plan plan =
+                move.startsWith("slop_combat:")
+                        ? plan(
+                                "slop_combat",
+                                "/data/slop_combat/slop_combat/",
+                                ResourceLocation.parse(move).getPath())
+                        : plan(move);
         Ask ask =
                 new Ask(
-                        ResourceLocation.fromNamespaceAndPath("trace", move),
+                        plan.id(),
                         number("speed", 2),
                         length,
                         length,
@@ -126,8 +138,7 @@ final class Trace {
                         held(list("held")));
         double start = number("start", 0);
         Run begun =
-                Run.begin(1, plan(move), ask, start, run -> Leap.room(run, stand(), room()))
-                        .orElse(null);
+                Run.begin(1, plan, ask, start, run -> Leap.room(run, stand(), room())).orElse(null);
         JsonObject result = new JsonObject();
         JsonArray nodes = new JsonArray();
         JsonArray presses = new JsonArray();
@@ -169,7 +180,7 @@ final class Trace {
             }
             course.look(stand, room(), tick);
             Run run = course.run();
-            Vec3 feet = stand.feet().add(Travel.wanted(run, stand, tick));
+            Vec3 feet = fixed ? stand.feet() : stand.feet().add(Travel.wanted(run, stand, tick));
             if (run.part().flight().isPresent()
                     && tick > run.time(run.part().flight().get().launch())) {
                 floor = number("drop", 0);

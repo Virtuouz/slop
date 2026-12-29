@@ -1,35 +1,46 @@
-package io.github.virtuouz.slop.combat.client.ability;
+package io.github.virtuouz.slop.core.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.github.virtuouz.slop.combat.api.Steering;
-import io.github.virtuouz.slop.combat.client.move.OwnMove;
-import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
+import io.github.virtuouz.slop.core.api.combat.Abilities;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntPredicate;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import org.lwjgl.glfw.GLFW;
 
 public final class AbilityKeys {
-    static final List<KeyMapping> KEYS = new ArrayList<>();
+    private static final List<KeyMapping> KEYS = new ArrayList<>();
     private static final String PREFIX = "key.slop_combat.ability.";
 
     private AbilityKeys() {}
 
-    public static void register() {
-        for (int slot = 1; slot <= 3; slot++) {
+    private static IntPredicate press = slot -> false;
+
+    public static MutableComponent label(int slot) {
+        var binding = key(slot);
+        var label = Component.literal("[" + slot);
+        if (!binding.isDefault()) label.append(" · ").append(binding.getTranslatedKeyMessage());
+        return label.append("] ");
+    }
+
+    public static KeyMapping key(int slot) {
+        return KEYS.get(slot - 1);
+    }
+
+    /** The handler returns false to leave this key to the hotbar. */
+    public static void register(String category, IntPredicate handler) {
+        press = handler;
+        for (int slot = 1; slot <= Abilities.SLOTS; slot++) {
             KEYS.add(
                     KeyBindingHelper.registerKeyBinding(
-                            new KeyMapping(
-                                    PREFIX + slot,
-                                    GLFW.GLFW_KEY_0 + slot,
-                                    "key.categories.slop_combat")));
+                            new KeyMapping(PREFIX + slot, GLFW.GLFW_KEY_0 + slot, category)));
         }
         // The constructors also put themselves in the single-key lookup.
         KeyMapping.resetMapping();
-        AbilitySigns.register();
     }
 
     public static boolean ability(KeyMapping key) {
@@ -48,8 +59,7 @@ public final class AbilityKeys {
         if (player == null || game.gameMode == null || key.equals(InputConstants.UNKNOWN))
             return false;
         var options = game.options;
-        int slot =
-                route(
+        return route(
                         key,
                         KEYS,
                         game.screen != null || game.getOverlay() != null,
@@ -57,17 +67,12 @@ public final class AbilityKeys {
                         player.isCreative(),
                         options.keySaveHotbarActivator.isDown()
                                 || options.keyLoadHotbarActivator.isDown(),
-                        number -> AbilityData.slot(player, number).isPresent());
-        if (slot == 0) return false;
-        if (!OwnMove.ability(
-                slot, Steering.of(player.input.forwardImpulse, player.input.leftImpulse))) {
-            AbilitySigns.refused(slot);
-        }
-        return true;
+                        press)
+                != 0;
     }
 
     /** Zero leaves this click in vanilla's hands, including its click count. */
-    static int route(
+    public static int route(
             InputConstants.Key key,
             List<KeyMapping> bindings,
             boolean screen,

@@ -158,6 +158,28 @@ With steel like any other ingot the whole way would be 140 s, most of it for the
 get than iron in a furnace. At 40 s an ingot it is 245 s, and each further ingot costs a coal of fuel and 40 s, so a second
 blast furnace is worth it. It never takes more than waiting, and mining goes on meanwhile. How long a player digs for the 8 iron and 9 coal wasn't measured.
 
+### From a new world to a diamond pickaxe
+
+**Estimates only.** No play session was timed. These are extra costs per row at default settings, starting empty in an ordinary Overworld. Assume one player who knows the recipes, walks to exposed stone and a cave, brings food, mines without Fortune, finds no gear and makes no spare tools. Use one furnace, then turn it into the blast furnace. Allow the full cooking time without doing other work during it. The minutes include a guess for travel, searching and crafting.
+
+| Step | What to mine or gather | What it pays for | Cooking | Estimated minutes |
+|---|---|---|---|---|
+| Wood | 4 logs | Table, wooden pickaxe, 12 sticks in three batches, 3 planks left | — | 3–5 |
+| Stone | 14 cobblestone, 2 coal | Stone pickaxe, furnace, 3 cobblestone for smooth stone and fuel for the next two rows | — | 4–8 |
+| Copper | 1–2 copper ore (2–5 raw each) | 3 copper ingots for a pickaxe | 30 s | 5–10 |
+| Blast furnace | 5 iron ore | 5 iron ingots, furnace and 3 stone smelted a second time | 110 s | 8–15 |
+| Steel pickaxe | 3 iron ore, 10 coal | 3 iron ingots, 6 coal in blends, 1 fuel for iron and 3 for steel | 135 s | 8–15 |
+| First diamond | 1 diamond ore | A loose gem needs no further steel | — | 15–40 |
+| Diamond pickaxe | 2 more diamond ore, 1 iron ore, 4 coal | 3 gems, 1 steel (2 coal in the blend, 2 for fuel) and 1 stick | 45 s | 5–20 |
+
+Budget 8 cooks per coal for the ordinary furnace, with the 14 cooks in two batches (copper, 3 stone and 2 smooth stone first, then the last smooth stone and 5 iron). In the blast furnace allow a fresh coal for each new batch, losing unused burn time. Four pickaxes before diamond take two sticks each. Torches, shelter, combat, deaths and detours are outside the budget.
+
+- **Steel pickaxe** in an estimated 28–53 minutes with 1–2 copper ore, 8 iron ore and 12 coal.
+- **First diamond** in 43–93 minutes. **Diamond pickaxe** in 48–113 minutes with 9 iron ore, 16 coal and 3 diamond ore in total, plus the same copper.
+- An optional iron pickaxe adds 3 iron and two sticks. Neither an anvil (31 iron) nor its steel upgrade (6 more steel) is needed to mine diamonds. Those costs matter for shaped weapons.
+
+A long search for a deep cave or a second vein could dominate the trip. These estimates cannot establish a two-evening pace. Record the first steel pickaxe, diamond and diamond pickaxe separately in fresh survival runs before deciding whether to change costs or ore counts.
+
 ## Anvils
 
 **The level of a metal says which anvil it takes.** So its file has no field for that:

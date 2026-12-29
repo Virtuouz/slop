@@ -5,16 +5,18 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.virtuouz.slop.core.client.AbilityKeys;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
 import org.junit.jupiter.api.Test;
 
 class AbilityKeysTest {
-    private static final KeyMapping FIRST = new KeyMapping("key.slop_combat.ability.1", 49, "test");
-    private static final KeyMapping SECOND =
-            new KeyMapping("key.slop_combat.ability.2", 50, "test");
-    private static final KeyMapping THIRD = new KeyMapping("key.slop_combat.ability.3", 51, "test");
-    private static final List<KeyMapping> KEYS = List.of(FIRST, SECOND, THIRD);
+    private static final List<KeyMapping> KEYS =
+            java.util.stream.IntStream.rangeClosed(1, 9)
+                    .mapToObj(slot ->
+                            new KeyMapping("key.slop_combat.ability." + slot, 48 + slot, "test"))
+                    .toList();
+    private static final KeyMapping FIRST = KEYS.getFirst();
 
     private static int press(int key, int available) {
         return AbilityKeys.route(
@@ -29,7 +31,7 @@ class AbilityKeysTest {
 
     @Test
     void eachPressUsesTheCurrentHandIncludingHoles() {
-        for (int mask = 0; mask < 8; mask++) {
+        for (int mask = 0; mask < (1 << KEYS.size()); mask++) {
             for (int slot = 1; slot <= 9; slot++) {
                 assertEquals((mask & (1 << (slot - 1))) == 0 ? 0 : slot, press(48 + slot, mask));
             }

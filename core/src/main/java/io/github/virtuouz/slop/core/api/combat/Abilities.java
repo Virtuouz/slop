@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.core.api.combat;
 
+import io.github.virtuouz.slop.core.api.gear.effect.Action;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -7,14 +8,15 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiFunction;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * The abilities that an item brings of its own, beside the one of its kind of weapon. Mods say here
- * what theirs are, and the combat engine puts them on the numbers from 2 on. Each is the ID of a
- * file in {@code slop_combat/ability}. Asked on the server and in a player's game alike, so a
- * source may only go by what both know of a stack.
+ * what theirs are, and the combat engine puts them on the numbers from 2 on. An ID names a file in
+ * {@code slop_combat/ability} or an implicit skill. Both sides ask, so a source may only go by what
+ * both know of a stack.
  */
 public final class Abilities {
     /** The ranks our own mods use. Lower ones come first. */
@@ -29,6 +31,27 @@ public final class Abilities {
     private static final List<Source> OWN = new CopyOnWriteArrayList<>();
     private static final List<BiFunction<RegistryAccess, ItemStack, Optional<ResourceLocation>>>
             BASE = new CopyOnWriteArrayList<>();
+
+    public static final int SLOTS = 9;
+
+    /** A keyed item effect that predates ability files. Its action runs only on the server. */
+    public record Skill(Component name, double cooldown, Action action) {}
+
+    private static final List<BiFunction<RegistryAccess, ResourceLocation, Optional<Skill>>>
+            SKILLS = new CopyOnWriteArrayList<>();
+
+    public static void skills(
+            BiFunction<RegistryAccess, ResourceLocation, Optional<Skill>> source) {
+        SKILLS.add(source);
+    }
+
+    public static Optional<Skill> skill(RegistryAccess registries, ResourceLocation id) {
+        for (var source : SKILLS) {
+            var skill = source.apply(registries, id);
+            if (skill.isPresent()) return skill;
+        }
+        return Optional.empty();
+    }
 
     private Abilities() {}
 
