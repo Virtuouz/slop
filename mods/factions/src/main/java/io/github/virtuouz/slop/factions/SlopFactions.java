@@ -19,6 +19,8 @@ public final class SlopFactions implements ModInitializer, Factions.Provider {
     public static final String MOD_ID = "slop_factions";
     public static final ConfigFile<Rules> CONFIG =
             ConfigFile.register(MOD_ID, Rules.CODEC, Rules.DEFAULT);
+    static final AttachmentType<java.util.UUID> LEADER =
+            AttachmentRegistry.createPersistent(id("leader"), net.minecraft.core.UUIDUtil.CODEC);
     private static final AttachmentType<Map<ResourceLocation, Integer>> STANDING =
             AttachmentRegistry.create(
                     id("standing"),
@@ -34,6 +36,9 @@ public final class SlopFactions implements ModInitializer, Factions.Provider {
     @Override
     public void onInitialize() {
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new Sides());
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new SquadFiles());
+        Squads.register();
+        Deployment.register();
         Factions.provide(this);
     }
 

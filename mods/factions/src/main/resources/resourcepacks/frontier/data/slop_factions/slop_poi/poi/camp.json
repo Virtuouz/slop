@@ -1,0 +1,13 @@
+{
+  "purpose":"slop_factions:camp",
+  "styles":[{"id":"slop_factions:camp"}],
+  "histories":[{"id":"slop_factions:camp"}],
+  "site":{"kind":"slop_poi:surface","dimensions":["minecraft:overworld"],"spawn_distance":256},
+  "size":{
+    "width":{"min":15,"max":19},
+    "length":{"min":15,"max":19},
+    "height":{"min":7,"max":10}
+  },
+  "floors":{"up":{"min":0,"max":0}},
+  "rarity":4
+}

@@ -4,9 +4,12 @@
   "height": 540,
   "from": [
     "mods/factions/src/main/java/io/github/virtuouz/slop/factions/Clash.java",
+    "mods/factions/src/main/java/io/github/virtuouz/slop/factions/Deployment.java",
+    "mods/factions/src/main/resources/data/slop_factions/slop_squad/illagers.json",
+    "mods/factions/src/main/resources/data/slop_factions/slop_squad/night.json",
     "mods/factions/src/main/resources/data/slop_factions/slop_faction/illagers.json",
     "mods/factions/src/main/resources/data/slop_factions/slop_faction/night.json"
   ],
   "filmed": "2026-12-29",
-  "fingerprint": "4be2222dbf42acab"
+  "fingerprint": "65021f9e7522ac7a"
 }
