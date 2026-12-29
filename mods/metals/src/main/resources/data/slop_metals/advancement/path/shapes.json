@@ -1,0 +1,29 @@
+{
+  "parent": "slop_metals:path/anvil",
+  "display": {
+    "icon": {
+      "id": "slop_metals:steel_anvil"
+    },
+    "title": {
+      "translate": "advancement.slop_metals.shapes"
+    },
+    "description": {
+      "translate": "advancement.slop_metals.shapes.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "slop_metals:steel_anvil"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

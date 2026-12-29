@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.metals.impl;
 
+import io.github.virtuouz.slop.metals.SlopMetals;
 import io.github.virtuouz.slop.metals.impl.anvil.AnvilGameTest;
 import io.github.virtuouz.slop.metals.impl.anvil.Shaping;
 import java.util.HashSet;
@@ -194,5 +195,64 @@ public final class WayGameTest implements FabricGameTest {
     private static void skips(GameTestHelper helper, String without, String next) {
         helper.assertFalse(
                 reachable(helper, LAND, without).contains(next), next + " without " + without);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void workshopAdvancements(GameTestHelper helper) {
+        try (var miner = new MiningGameTest.Miner(helper, "")) {
+            step(helper, miner, "root", "minecraft:wooden_pickaxe");
+            step(helper, miner, "stone", "minecraft:stone_pickaxe");
+            step(helper, miner, "copper", "slop_metals:copper_pickaxe");
+            step(helper, miner, "blast", "minecraft:blast_furnace");
+            step(helper, miner, "bronze", "slop_metals:bronze_ingot");
+            step(helper, miner, "silver", "slop_metals:silver_ingot");
+            step(helper, miner, "anvil", "minecraft:anvil");
+            step(helper, miner, "steel", "slop_metals:steel_pickaxe");
+            step(helper, miner, "shapes", "slop_metals:steel_anvil");
+            step(helper, miner, "deep", "minecraft:diamond_pickaxe");
+            step(helper, miner, "fire", "slop_metals:nether_fired_furnace");
+            step(helper, miner, "upgrade", "minecraft:netherite_ingot");
+            step(helper, miner, "netherite", "slop_metals:netherite_anvil");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foundToolsSkipSteps(GameTestHelper helper) {
+        for (String line : List.of("cobalt", "bloodiron")) {
+            try (var miner = new MiningGameTest.Miner(helper, "minecraft:iron_pickaxe")) {
+                miner.player().inventoryMenu.broadcastChanges();
+                step(helper, miner, "deep", "slop_metals:" + line + "_pickaxe");
+                step(
+                        helper,
+                        miner,
+                        "upgrade",
+                        line.equals("cobalt")
+                                ? "slop_metals:wraithsteel_ingot"
+                                : "slop_metals:wrathsteel_ingot");
+                var steel =
+                        helper.getLevel()
+                                .getServer()
+                                .getAdvancements()
+                                .get(SlopMetals.id("path/steel"));
+                helper.assertFalse(
+                        miner.player().getAdvancements().getOrStartProgress(steel).isDone(),
+                        "Skipped steel was awarded");
+            }
+        }
+        helper.succeed();
+    }
+
+    private static void step(
+            GameTestHelper helper, MiningGameTest.Miner miner, String name, String item) {
+        var node =
+                helper.getLevel().getServer().getAdvancements().get(SlopMetals.id("path/" + name));
+        helper.assertTrue(node != null && node.value().display().isPresent(), "Missing " + name);
+        var player = miner.player();
+        var progress = player.getAdvancements().getOrStartProgress(node);
+        helper.assertFalse(progress.isDone(), "Early " + name);
+        player.getInventory().setItem(0, ChainGameTest.stack(item));
+        player.inventoryMenu.broadcastChanges();
+        helper.assertTrue(progress.isDone(), "Missing " + name + " for " + item);
     }
 }

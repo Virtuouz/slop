@@ -21,7 +21,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The skill key leaves a shade where the player stands, and again takes them back to it.
+ * The numbered key leaves a shade where the player stands, and again takes them back to it.
  *
  * <p>The shade and the rest after it belong to the player, so swapping weapons resets neither.
  *
@@ -92,9 +92,7 @@ public record Shade(double seconds, double range, double rest) implements GemBeh
     @Override
     public List<Component> describe() {
         return List.of(
-                Component.translatable(
-                        "gem.slop_weapons.left_behind_shade.1",
-                        Component.keybind("key.slop_weapons.skill")),
+                Component.translatable("gem.slop_weapons.left_behind_shade.1"),
                 Component.translatable(
                         "gem.slop_weapons.left_behind_shade.2",
                         BloodDebt.text(seconds),
