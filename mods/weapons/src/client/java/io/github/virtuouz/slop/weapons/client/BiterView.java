@@ -33,7 +33,7 @@ final class BiterView {
     private BiterView() {}
 
     private static RenderType texture(String name) {
-        return RenderType.entityCutoutNoCull(
+        return RenderType.entityTranslucentEmissive(
                 ResourceLocation.parse("slop_weapons:textures/entity/" + name + ".png"));
     }
 
@@ -95,9 +95,9 @@ final class BiterView {
             if (center.lengthSqr() > 48 * 48) continue;
             double height = body.getBbHeight();
             double width = body.getBbWidth();
-            double size = Math.min(.43, Math.max(.18, height * .165));
+            double size = Math.min(.43, Math.max(.18, height * .136));
             var left = new Vec3(camera.getLeftVector());
-            var toward = center.add(0, height * .5, 0).normalize().scale(-width * .62 - .05);
+            var toward = center.add(0, height * .5, 0).normalize().scale(-width * .77 - .13);
             boolean burst = nest.burst() > 0 && age < 10;
             var origin = nest.from() != 0 && age < 9 ? world.getEntity(nest.from()) : null;
             int count = burst ? nest.burst() : nest.count();
@@ -108,8 +108,8 @@ final class BiterView {
             double phase = (body.tickCount + part) * .43;
             for (int i = 0; i < count; i++) {
                 int side = i % 2 == 0 ? 1 : -1;
-                double x = side * Math.min(width * .34, size * .59);
-                double y = height * (.79 - .135 * (i / 2) - .035 * (i % 2));
+                double x = side * Math.min(width * .26, size * .54);
+                double y = height * (.76 - .127 * (i / 2) - .049 * (i % 2));
                 double scale = marks ? .43 : 1 + .06 * Math.sin(phase + i);
                 if (burst) {
                     double t = age / 10;

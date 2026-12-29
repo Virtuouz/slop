@@ -126,13 +126,13 @@ public final class Zergit {
         });
     }
 
-    private static boolean held(ItemStack stack) {
+    public static boolean held(ItemStack stack) {
         return stack.is(WeaponItems.DAGGER)
                 && !Weapons.isBroken(stack)
                 && Weapons.data(stack).named().filter(ID::equals).isPresent();
     }
 
-    private static boolean dagger(ServerPlayer player, ItemStack stack) {
+    public static boolean dagger(LivingEntity player, ItemStack stack) {
         return !stack.isEmpty()
                 && !Weapons.isBroken(stack)
                 && (stack.is(WeaponItems.DAGGER)
