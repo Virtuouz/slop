@@ -10,7 +10,7 @@ gems, rolling and re-rolling (`api.gear`).
 
 ## Drawn weapons
 
-From 0.57.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and
+From 0.69.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and
 string positions on its picture. Slop Combat can then animate it and interrupt a draw.
 From 0.70.0 the `Shape` also has a `Stance`: `SHORT` brings the string to the cheek, `LONG` stands wide
 and pushes the bow out from a string held by the ear.

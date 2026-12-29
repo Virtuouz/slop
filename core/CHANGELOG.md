@@ -4,6 +4,7 @@
   registries. `Volley.flown` says how far an arrow came. The action `slop_weapons:slow` takes
   `quiet`, for a slow without snow.
 - New in 0.57.0: `DrawnBow` gives the combat engine the draw time and string position.
+- New in 0.69.0: `DrawnBow` gives the combat engine the draw time and string position.
   `Volley` shares one hit and one weapon copy across all arrows from a release.
 - New in 0.60.0, for whatever may not help a player out of a fight:
   - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
