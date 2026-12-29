@@ -120,7 +120,7 @@ record HandleTab() implements BenchTab {
         Rework.becomes(view.registries(), view.item(), fitting.id())
                 .map(Kinds.Kind::item)
                 .filter(item -> !view.item().is(item))
-                .ifPresent(item -> lines.add(Rework.line("becomes", item.getDescription())));
+                .ifPresent(item -> lines.add(Rework.becomesText(item)));
         lines.addAll(Rework.changes(view, fitting.id(), of));
         if (lines.isEmpty() && of.isPresent()) {
             lines.add(Rework.line("unchanged"));
