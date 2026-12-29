@@ -1,5 +1,7 @@
 # Unreleased
 
+- Show the number and any rebound key for each ability on item tooltips. All nine slots can be used, including spells and gem skills.
+
 - The camera keeps its lock while Passing Cut turns your view and eases back to the target afterwards.
 
 - Lock onto individual boss parts. Hold a movement key with M to switch in that direction on screen.

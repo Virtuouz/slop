@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -90,13 +89,8 @@ public final class ArmorGems {
         return gems.stream().filter(kind::isInstance).map(kind::cast).findFirst();
     }
 
-    /** Whether Slop Weapons brings the skill key. */
-    public static boolean hasSkillKey() {
-        return FabricLoader.getInstance().isModLoaded("slop_weapons");
-    }
-
     /** The key's name, as each player has set it. */
     static Component skillKey() {
-        return Component.keybind(hasSkillKey() ? "key.slop_weapons.skill" : "key.slop_armor.skill");
+        return Component.keybind("key.slop_armor.skill");
     }
 }

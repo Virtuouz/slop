@@ -354,7 +354,12 @@ The press shares the numbers of the other presses, so it keeps its place among t
 
 ### The old skill key
 
-Until #527, V and `GemBehavior.skill` work as today, beside all this: no number, no lock. In #527 a gem with a skill, such as Left-Behind Shade, becomes an ability of its item on the next number after the base ability and a spell, as a file whose one action calls the same `skill`. So the shade behaves as before, and its own rest stays the gem's; the ability's cooldown is 0. A gem of another mod or pack that only answers `skill` gets the same file by itself. The lock counts for it as for any ability. V and its message go away then. Slop Armor's own key isn't touched.
+The weapon V binding and its packet are gone. Slop Weapons supplies implicit woven abilities
+for keyed spells, other `slop_weapons:use` effects and then awake gem skills, in socket order.
+A gem that overrides `GemBehavior.skill` needs no new file. Its one begin action calls that
+method only on the chosen main-hand gem. Its ability cooldown is zero, so Left-Behind Shade
+keeps its own return window and rest. The optional swap lock applies as usual.
+Slop Armor keeps its separate key for worn gems.
 
 ### Left out on purpose
 

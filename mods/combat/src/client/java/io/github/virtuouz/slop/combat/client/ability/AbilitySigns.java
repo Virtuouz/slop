@@ -1,9 +1,13 @@
 package io.github.virtuouz.slop.combat.client.ability;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
+import io.github.virtuouz.slop.core.api.combat.Abilities;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.client.AbilityKeys;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -17,12 +21,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-final class AbilitySigns {
+public final class AbilitySigns {
     private static final int INK = 0xED151117;
     private static final int BONE = 0xFFE4D6BB;
-    private static final AbilitySigns[] SIGNS = {
-        new AbilitySigns(), new AbilitySigns(), new AbilitySigns()
-    };
+    private static final AbilitySigns[] SIGNS =
+            java.util.stream.Stream.generate(AbilitySigns::new)
+                    .limit(AbilityData.SLOTS)
+                    .toArray(AbilitySigns[]::new);
     private static int ticks;
     private ResourceLocation last;
     private ResourceLocation texture;
@@ -34,7 +39,19 @@ final class AbilitySigns {
 
     private AbilitySigns() {}
 
-    static void register() {
+    public static void register() {
+        AbilityKeys.register(
+                "key.categories.slop_combat",
+                slot -> {
+                    var player = Minecraft.getInstance().player;
+                    if (AbilityData.slot(player, slot).isEmpty()) return false;
+                    if (!OwnMove.ability(
+                            slot,
+                            Steering.of(player.input.forwardImpulse, player.input.leftImpulse))) {
+                        refused(slot);
+                    }
+                    return true;
+                });
         ClientTickEvents.END_CLIENT_TICK.register(AbilitySigns::tick);
         HudRenderCallback.EVENT.register((graphics, delta) -> draw(graphics));
         ItemTooltipCallback.EVENT.register((stack, context, flags, lines) -> tooltip(stack, lines));
@@ -42,22 +59,36 @@ final class AbilitySigns {
 
     private static void tooltip(ItemStack stack, List<Component> lines) {
         var player = Minecraft.getInstance().player;
-        if (player == null || !ItemStack.matches(stack, player.getMainHandItem())) return;
-        for (var slot : AbilityData.slots(player)) {
+        if (player == null) return;
+        int number = 0;
+        for (var slot : AbilityData.slots(player.registryAccess(), stack)) {
+            number++;
             if (slot.isEmpty()) continue;
             var id = slot.get();
+            var prefix = AbilityKeys.label(number).withStyle(ChatFormatting.GOLD);
+            var skill = Abilities.skill(player.registryAccess(), id);
+            if (skill.isPresent()) {
+                // The item already describes this effect or gem, including its own rest.
+                TooltipLines.title(
+                        lines, TooltipLines.Kind.ABILITY, prefix.append(skill.get().name()));
+                continue;
+            }
             var ability = AbilityData.ability(player.registryAccess(), id).orElseThrow();
             String name = id.toLanguageKey("ability");
             String seconds =
                     BigDecimal.valueOf(ability.cooldown()).stripTrailingZeros().toPlainString();
-            lines.add(
-                    Component.translatable(
-                                    "tooltip.slop_combat.ability",
-                                    Component.translatableWithFallback(name, id.getPath()),
-                                    seconds)
-                            .withStyle(ChatFormatting.GOLD));
-            TooltipLines.add(
+            TooltipLines.title(
                     lines,
+                    TooltipLines.Kind.ABILITY,
+                    prefix.append(
+                                    Component.translatable(
+                                            "tooltip.slop_combat.ability",
+                                            Component.translatableWithFallback(name, id.getPath()),
+                                            seconds))
+                            .withStyle(ChatFormatting.GOLD));
+            TooltipLines.detail(
+                    lines,
+                    TooltipLines.Kind.ABILITY,
                     Component.translatableWithFallback(
                                     name + ".does", ability.sort().getSerializedName())
                             .withStyle(ChatFormatting.GRAY));
@@ -158,7 +189,7 @@ final class AbilitySigns {
         }
         if (ticks < flashUntil && !waiting)
             g.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0x52FFE5AA);
-        var binding = AbilityKeys.KEYS.get(index);
+        var binding = AbilityKeys.key(index + 1);
         String label = binding.isUnbound() ? "-" : binding.getTranslatedKeyMessage().getString();
         int width = game.font.width(label);
         float scale = Math.min(1f, (size - 3f) / Math.max(1, width));
