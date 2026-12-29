@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -27,7 +28,9 @@ import org.slf4j.LoggerFactory;
  * <facing> <open|closed> <name>} puts one there that belongs to the player, with _ for spaces.
  * {@code vigil use} and the place uses it, {@code vigil know} teaches the player every fire, {@code
  * vigil go} and the places of two fires sets out from one to the other. {@code vigil moon <on|off>}
- * says whether a blood moon is over the player.
+ * says whether a blood moon is over the player. {@code vigil ember <x> <y> <z>} holds what is in
+ * the player's hand to a fire, {@code vigil breathe} uses it, and {@code vigil hand <name>} throws
+ * it to another player.
  */
 final class Vigils {
     private static final Logger LOGGER = LoggerFactory.getLogger("vigil-shots");
@@ -67,6 +70,31 @@ final class Vigils {
                                     Direction.UP,
                                     at(parts, 2),
                                     false));
+            case "ember" ->
+                    player.gameMode.useItemOn(
+                            player,
+                            level,
+                            player.getMainHandItem(),
+                            InteractionHand.MAIN_HAND,
+                            new BlockHitResult(
+                                    Vec3.atCenterOf(at(parts, 2)),
+                                    Direction.UP,
+                                    at(parts, 2),
+                                    false));
+            case "breathe" ->
+                    player.gameMode.useItem(
+                            player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND);
+            case "hand" -> {
+                ServerPlayer to = player.server.getPlayerList().getPlayerByName(parts[2]);
+                ItemEntity thrown = player.drop(player.getMainHandItem().split(1), false, true);
+                if (thrown != null) {
+                    Vec3 way = to.position().subtract(player.position());
+                    thrown.setDeltaMovement(way.x * 0.09, 0.2, way.z * 0.09);
+                    thrown.setPickUpDelay(9);
+                    // Not back into the hand it came from.
+                    thrown.setTarget(to.getUUID());
+                }
+            }
             case "know" -> Fires.of(player.server).all().forEach(fire -> Known.teach(player, fire));
             case "go" -> {
                 // Else only the player's own game says so.
