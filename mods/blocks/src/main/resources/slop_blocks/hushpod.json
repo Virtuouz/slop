@@ -1,0 +1,9 @@
+{
+  "kind": "ceiling",
+  "support": "slop_blocks:pod_support",
+  "width": 12,
+  "height": 16,
+  "sound": "roots",
+  "light": 3,
+  "compost": 0.65
+}

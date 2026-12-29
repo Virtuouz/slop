@@ -1,0 +1,22 @@
+{
+  "parent": "slop_blocks:block/hushpod",
+  "display": {
+    "gui": {
+      "rotation": [
+        32,
+        30,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    }
+  }
+}

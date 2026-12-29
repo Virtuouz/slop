@@ -1,0 +1,22 @@
+{
+  "parent": "slop_blocks:block/lidwort",
+  "display": {
+    "gui": {
+      "rotation": [
+        32,
+        30,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    }
+  }
+}

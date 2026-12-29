@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "slop_blocks:mothshelf"
+    }
+  ],
+  "result": {
+    "id": "minecraft:brown_dye"
+  }
+}

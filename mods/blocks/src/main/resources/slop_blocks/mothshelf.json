@@ -1,0 +1,9 @@
+{
+  "kind": "wall",
+  "support": "minecraft:logs",
+  "width": 10,
+  "height": 16,
+  "sound": "fungus",
+  "light": 2,
+  "compost": 0.65
+}

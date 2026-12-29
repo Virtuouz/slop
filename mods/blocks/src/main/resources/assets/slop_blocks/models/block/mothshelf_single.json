@@ -1,0 +1,13 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "top": "slop_blocks:block/mothshelf",
+    "under": "slop_blocks:block/mothshelf_under",
+    "particle": "slop_blocks:block/mothshelf",
+    "top_glow": "slop_blocks:block/mothshelf_glow"
+  },
+  "elements": [
+    {"from": [0.5, 13, 2], "to": [15.5, 13, 16], "shade": false, "faces": {"up": {"uv": [16, 16, 0, 0], "texture": "#top"}, "down": {"uv": [16, 0, 0, 16], "texture": "#under"}}, "rotation": {"origin": [8, 13, 16], "axis": "x", "angle": -45}},
+    {"from": [0.5, 13, 2], "to": [15.5, 13, 16], "shade": false, "faces": {"up": {"uv": [16, 16, 0, 0], "texture": "#top_glow", "tintindex": 1}}, "rotation": {"origin": [8, 13, 16], "axis": "x", "angle": -45}}
+  ]
+}
