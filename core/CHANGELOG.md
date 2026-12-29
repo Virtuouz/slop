@@ -1,6 +1,6 @@
 # Unreleased
 
-- New in 0.77.0, loot can fill empty gem slots through `Benches.fillGems` using registered workbench tabs. `Occupations.active` checks whether a mob still acts on its occupation.
+- New in 0.78.0, loot can fill empty gem slots through `Benches.fillGems` using registered workbench tabs. `Occupations.active` checks whether a mob still acts on its occupation.
 
 - New in 0.77.0, gem files can name `ranged` and `magic`. Gear can choose a gem slot separately from its effect slot.
 

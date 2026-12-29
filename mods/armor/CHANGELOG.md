@@ -1,6 +1,6 @@
 # Unreleased
 
-- Ward, Tide and Rib work on mobs with an occupation. Their gems show and stay set when the armor drops. Needs Slop Core 0.77.0.
+- Ward, Tide and Rib work on mobs with an occupation. Their gems show and stay set when the armor drops. Needs Slop Core 0.78.0.
 
 - Shells of cobalt and bloodiron can be upgraded to wraithsteel and wrathsteel of Slop Metals at the smithing table and keep all that is on them.
   A material file can say `only_upgraded`, so that the workbench makes none of it. Needs Slop Core 0.73.0.

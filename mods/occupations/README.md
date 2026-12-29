@@ -4,7 +4,7 @@ Some mobs do something for a living. A guard fights hand to hand and comes to he
 distance and shoots from further away. For now pillagers, vindicators and piglins.
 
 For Fabric on Minecraft 1.21.1. The server needs it; players who have it too see the bodies below, all others the
-game's own mobs, whose armor doesn't show on illagers. You need Fabric API. The mod includes the required Slop Core 0.77.0. It works
+game's own mobs, whose armor doesn't show on illagers. You need Fabric API. The mod includes the required Slop Core 0.78.0. It works
 alone and next to every other mod of ours:
 
 - With [Mob Affixes](../mob-affixes/README.md) a mob has a tier or an occupation, never both. In the wild both are equally common.

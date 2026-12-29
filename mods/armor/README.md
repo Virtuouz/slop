@@ -4,7 +4,7 @@ Rarity, effects and gems for armor, vanilla's and other mods', and a workbench t
 gems. **It is in development.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
-mods. Fabric API is required, and the Slop core is included.
+mods. It requires Fabric API and includes Slop Core 0.78.0.
 
 It adds [two named sets](#named-sets), [gems](#gems) and one block, the [armor workbench](#armor-workbench).
 Armor that never rolled stays as it was, except that [trims](#trims) do something. A roll on vanilla

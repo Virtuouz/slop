@@ -1,6 +1,6 @@
 # Unreleased
 
-- New armor can roll a trim and gems. Both chances scale with nearby gear. Drops keep both. Needs Slop Core 0.77.0.
+- New armor can roll a trim and gems. Both chances scale with nearby gear. Drops keep both. Needs Slop Core 0.78.0.
 
 - Structures keep at least their old share of trades, up to half of all eligible spawns.
 - A guard can draw a Legendary weapon. The old `gear.best_score` default of 150 becomes 0 (no limit).
