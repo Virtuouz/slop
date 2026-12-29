@@ -22,7 +22,7 @@ import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 
-/** One wand and one book. Their parts come later (issues #366 and #367). */
+/** The original wand keeps its ID and default components. */
 public final class MagicItems {
     private static final int MOST_PAGES = 16;
 
@@ -50,10 +50,16 @@ public final class MagicItems {
                                             SlopMagic.id("many_hands"))),
                     EPIC);
 
+    public static final Focus PART_WAND = new Focus(false);
+    public static final Focus STAFF = new Focus(true);
+
     private MagicItems() {}
 
     public static void register() {
+        io.github.virtuouz.slop.core.api.gear.bench.Benches.register(FocusTab.ID, new FocusTab());
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SlopMagic.id("pages"), PAGES);
+        Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("part_wand"), PART_WAND);
+        Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("staff"), STAFF);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("wand"), WAND);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("spell_book"), SPELL_BOOK);
         ResourceKey<LootTable> found =
@@ -68,22 +74,26 @@ public final class MagicItems {
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries -> {
                     entries.accept(WAND);
+                    entries.accept(PART_WAND);
+                    entries.accept(STAFF);
                     entries.accept(SPELL_BOOK);
                 });
     }
 
     public static boolean holdsWand(Player player) {
-        return player.getMainHandItem().is(WAND);
+        var stack = player.getMainHandItem();
+        return stack.is(WAND)
+                || (stack.getItem() instanceof Focus
+                        && !io.github.virtuouz.slop.weapons.impl.Weapons.isBroken(stack));
     }
 
     /**
-     * What a traced spell is cast with. The one wand and book count as crafted ones of the material
-     * that the settings say, until they are made of parts.
+     * What a traced spell is cast with. The book counts as crafted.
      *
      * @param trace what the trace was worth
      */
     public static Source source(Player player, double trace) {
-        return Source.book(trace, 1, MagicConfig.get().blow());
+        return Source.book(trace, (1 + Focus.base(player)) / 2, Focus.blow(player));
     }
 
     /**
@@ -91,7 +101,9 @@ public final class MagicItems {
      * page whose spell no data pack has any more stays in the book, but doesn't count.
      */
     public static List<ResourceLocation> pages(Player player) {
-        if (!holdsWand(player) || !player.getOffhandItem().is(SPELL_BOOK)) {
+        if (!holdsWand(player)
+                || player.getMainHandItem().is(STAFF)
+                || !player.getOffhandItem().is(SPELL_BOOK)) {
             return List.of();
         }
         List<ResourceLocation> pages = player.getOffhandItem().getOrDefault(PAGES, List.of());

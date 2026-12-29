@@ -30,7 +30,8 @@ abstract class WandMixin {
             MultiBufferSource buffers,
             int light,
             CallbackInfo info) {
-        if (!stack.is(MagicItems.WAND)) return;
+        if (!stack.is(MagicItems.WAND)
+                && !(stack.getItem() instanceof io.github.virtuouz.slop.magic.impl.Focus)) return;
         var frame = SpellPainters.onWand(holder);
         if (frame == null) return;
         var model =

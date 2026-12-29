@@ -1,0 +1,10 @@
+{
+  "item": "slop_magic:staff",
+  "head": "slop_magic:ornament",
+  "handle": "slop_magic:casting_long",
+  "attack_speed": 1.45,
+  "damage_factor": 0.63,
+  "two_handed": true,
+  "weight": 5,
+  "held_size": 1.32
+}

@@ -1,0 +1,10 @@
+{
+  "item": "slop_magic:part_wand",
+  "head": "slop_magic:ornament",
+  "handle": "slop_magic:casting_short",
+  "attack_speed": 1.65,
+  "damage_factor": 0.5,
+  "two_handed": false,
+  "weight": 5,
+  "held_size": 0.87
+}

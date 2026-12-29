@@ -186,7 +186,7 @@ public final class Weapons {
     }
 
     /** The same with these settings, for a preview in the player's game. */
-    static void refresh(
+    public static void refresh(
             ItemStack stack, HolderLookup.Provider registries, Network.Settings settings) {
         // Nothing of another item is ever rewritten.
         if (!(stack.getItem() instanceof WeaponItem)) {
@@ -224,7 +224,12 @@ public final class Weapons {
             modifiers = known.modifiers();
         } else {
             Loadout loadout = loadout(stack, registries, kind.get(), settings);
-            modifiers = modifiers(loadout, broken, !kind.get().type().ranged());
+            modifiers =
+                    modifiers(
+                            loadout,
+                            broken,
+                            !kind.get().type().ranged()
+                                    && !(stack.getItem() instanceof CastingWeapon));
             // Whether one such effect works is up to the combat engine's settings.
             if (component != null
                     && loadout.effects().stream()

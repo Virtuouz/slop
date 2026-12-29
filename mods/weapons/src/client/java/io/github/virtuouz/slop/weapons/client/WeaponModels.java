@@ -170,7 +170,11 @@ public final class WeaponModels {
                                                     bow.drawTicks(stack, user.registryAccess())));
         }
         List<Integer> gems =
-                level != null && stack.getItem() instanceof DrawnBow
+                level != null
+                                && (stack.getItem() instanceof DrawnBow
+                                        || stack.getItem()
+                                                instanceof
+                                                io.github.virtuouz.slop.weapons.impl.CastingWeapon)
                         ? data.gems().stream()
                                 .limit(2)
                                 .map(id ->
@@ -206,7 +210,7 @@ public final class WeaponModels {
                         made(files, key.blade()),
                         made(files, key.handle()),
                         key.draw());
-        BowGems.set(look, key.gems());
+        BowGems.set(look, key.gems(), !key.request().item().endsWith("_bow"));
         return WeaponModel.of(
                 look,
                 key.blade().family(),

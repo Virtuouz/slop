@@ -43,7 +43,9 @@ public final class MagicGemGameTest implements FabricGameTest {
                     List.of(
                             found,
                             new ItemStack(MagicItems.SPELL_BOOK),
-                            new ItemStack(MagicItems.WAND))) {
+                            new ItemStack(MagicItems.WAND),
+                            FocusGameTest.epic(new ItemStack(MagicItems.PART_WAND)),
+                            FocusGameTest.epic(new ItemStack(MagicItems.STAFF)))) {
                 var gem = GemItem.of(ResourceLocation.parse("slop_weapons:left_behind_shade"));
                 var view = new BenchView(access, stack, ItemStack.EMPTY, gem, false);
                 h.assertTrue(
@@ -74,7 +76,7 @@ public final class MagicGemGameTest implements FabricGameTest {
                                         set.get(MagicItems.PAGES), stack.get(MagicItems.PAGES)),
                         "Lost pages or roll");
                 var hand =
-                        stack.is(MagicItems.WAND)
+                        !stack.is(MagicItems.SPELL_BOOK)
                                 ? InteractionHand.MAIN_HAND
                                 : InteractionHand.OFF_HAND;
                 player.setItemInHand(hand, set);
@@ -103,7 +105,12 @@ public final class MagicGemGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void explicitRaritySetsTheLimit(GameTestHelper h) {
         var access = h.getLevel().registryAccess();
-        for (var item : List.of(MagicItems.WAND, MagicItems.SPELL_BOOK)) {
+        for (var item :
+                List.of(
+                        MagicItems.WAND,
+                        MagicItems.SPELL_BOOK,
+                        MagicItems.PART_WAND,
+                        MagicItems.STAFF)) {
             for (var rarity : List.of("rare", "legendary")) {
                 var stack = new ItemStack(item);
                 var data =
