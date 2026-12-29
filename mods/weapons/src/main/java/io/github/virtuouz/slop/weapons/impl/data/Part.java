@@ -26,6 +26,7 @@ public record Part(
         double reach,
         double share,
         int weight,
+        boolean foundOnly,
         Optional<Limbs> bow,
         Optional<ResourceLocation> effect) {
     public enum Slot implements StringRepresentable {
@@ -75,6 +76,9 @@ public record Part(
                                                     Codec.intRange(0, 1_000_000)
                                                             .optionalFieldOf("weight", 10)
                                                             .forGetter(Part::weight),
+                                                    Codec.BOOL
+                                                            .optionalFieldOf("found_only", false)
+                                                            .forGetter(Part::foundOnly),
                                                     Limbs.CODEC
                                                             .optionalFieldOf("bow")
                                                             .forGetter(Part::bow),
@@ -90,6 +94,7 @@ public record Part(
                     "reach",
                     "share",
                     "weight",
+                    "found_only",
                     "bow",
                     "effect");
 

@@ -1,5 +1,8 @@
 # Unreleased
 
+- Tell the Second Campfire about one whole stack lost for good from the last death.
+  Remember the claim on disk before giving it back. Earlier deaths and sales stay out of it.
+
 - What you lose at death waits for you in a grave for 30 minutes of played time. Only you can open it, and
   everything goes back where it was.
 - A pale flame that pours downward marks a grave, and grows more restless the less time is left. If the grave pops,

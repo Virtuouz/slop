@@ -15,6 +15,48 @@ public final class TooltipLines {
 
     private static Function<Component, List<Component>> wrap = List::of;
 
+    public enum Kind {
+        RARITY,
+        STATS,
+        PARTS,
+        EFFECT,
+        GEM,
+        ENCHANTMENT,
+        ABILITY,
+        SET,
+        TRIM,
+        FLAVOR
+    }
+
+    @FunctionalInterface
+    public interface Grouping {
+        Component line(Kind kind, Component text, boolean detail);
+    }
+
+    private static final Grouping PLAIN = (kind, text, detail) -> detail ? mark.apply(text) : text;
+
+    private static Grouping grouping = PLAIN;
+
+    public static boolean grouped() {
+        return grouping != PLAIN;
+    }
+
+    public static void groupWith(Grouping provider) {
+        grouping = provider;
+    }
+
+    public static void title(List<Component> lines, Kind kind, Component line) {
+        if (kind == Kind.FLAVOR) {
+            wrap.apply(line).forEach(part -> lines.add(grouping.line(kind, part, false)));
+        } else {
+            lines.add(grouping.line(kind, line, false));
+        }
+    }
+
+    public static void detail(List<Component> lines, Kind kind, Component line) {
+        wrap.apply(line).forEach(part -> lines.add(grouping.line(kind, part, true)));
+    }
+
     private TooltipLines() {}
 
     public static void markWith(UnaryOperator<Component> newMark) {

@@ -268,6 +268,8 @@ public final class HitboxGameTest implements FabricGameTest {
     public void partsMoveFollowTheSizeAndGoWithTheBoss(GameTestHelper helper) {
         Scene scene = new Scene(helper, 24);
         Boss boss = scene.still("celophane", 0, 0);
+        // Pin it to the old standing position first. Otherwise it follows the arrival.
+        boss.movePart("hand_right", new Vec3(6.7, 17.8, 4.5), 2);
         List<BossPart> parts = new ArrayList<>();
         scene.after(
                 5,

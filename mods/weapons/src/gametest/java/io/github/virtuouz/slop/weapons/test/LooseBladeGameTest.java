@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItem;
+import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
@@ -58,6 +59,35 @@ public final class LooseBladeGameTest implements FabricGameTest {
                 helper.assertTrue(
                         made.is(LooseBlade.ITEM) && Weapons.data(made).equals(plain(metal, shape)),
                         metal + " " + shape + " gave " + made + " " + Weapons.data(made));
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void onlyThePlainGreatBladeHasARecipe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var recipes = level.getRecipeManager();
+        for (var holder : recipes.getRecipes()) {
+            var result = holder.value().getResultItem(level.registryAccess());
+            if (result.is(LooseBlade.ITEM) || result.is(WeaponItems.ULTRA_GREATSWORD)) {
+                var blade = Weapons.data(result).blade();
+                helper.assertFalse(
+                        blade.equals(Optional.of(id("ploughshare")))
+                                || blade.equals(Optional.of(id("tine"))),
+                        "Recipe for a find: " + holder.id());
+            }
+        }
+        for (String metal : METALS.keySet()) {
+            var straight = recipes.byKey(id(metal + "_straight_blade")).orElseThrow().value();
+            var coulter = recipes.byKey(id(metal + "_coulter")).orElseThrow().value();
+            for (var ingredient : straight.getIngredients()) {
+                if (ingredient.isEmpty()) continue;
+                ItemStack sample = ingredient.getItems()[0];
+                helper.assertValueEqual(
+                        coulter.getIngredients().stream().filter(i -> i.test(sample)).count(),
+                        2 * straight.getIngredients().stream().filter(i -> i.test(sample)).count(),
+                        metal + " cost of " + sample);
             }
         }
         helper.succeed();

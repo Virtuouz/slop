@@ -3,7 +3,7 @@
 - The camera keeps its lock while Passing Cut turns your view and eases back to the target afterwards.
 
 - Lock onto individual boss parts. Hold a movement key with M to switch in that direction on screen.
-  Losing a part picks another visible target or shows a message. Needs Slop Core 0.85.0.
+  Losing a part picks another visible target or shows a message. Needs Slop Core 0.89.0.
 - **Passing Cut, the sword's ability:** the player glides past the enemy ahead with a cut and ends behind them, turned
   to their back, and the combo goes on with the blow that would have come next. 22 ticks, 1.7 of a swing's damage, 8
   seconds of cooldown, on the first ability slot of everything that fights with the sword's moveset. It passes the first

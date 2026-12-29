@@ -101,6 +101,7 @@ public final class TooltipViewsGameTest implements FabricGameTest {
             for (String part :
                     List.of(
                             "rarity.slop_weapons.legendary",
+                            "named.slop_weapons.gravemaker.lore",
                             "effect.slop_weapons.gravemaker",
                             "gem.slop_weapons.blood_debt",
                             "tooltip.slop_weapons.empty_slot",
@@ -112,7 +113,6 @@ public final class TooltipViewsGameTest implements FabricGameTest {
             }
             for (String part :
                     List.of(
-                            "named.slop_weapons.gravemaker.lore",
                             "part.slop_weapons.grave_slab",
                             "part.slop_weapons.long_handle",
                             "material.slop_weapons.bone",

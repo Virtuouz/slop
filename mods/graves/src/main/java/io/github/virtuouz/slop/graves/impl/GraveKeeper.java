@@ -30,6 +30,7 @@ public final class GraveKeeper {
         Moves.register();
         Ground.register();
         Popping.register();
+        LostItems.register();
         ServerLifecycleEvents.SERVER_STARTED.register(GraveStore::of);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             GraveStore.forget();

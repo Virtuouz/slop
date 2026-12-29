@@ -1,4 +1,4 @@
-package io.github.virtuouz.slop.bosses.client.render;
+package io.github.virtuouz.slop.bosses.entity;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniond;
@@ -11,7 +11,17 @@ import org.joml.Vector3d;
  *
  * @param <V> the kind of value
  */
-abstract class Glide<V> {
+public abstract class Glide<V> {
+    /** The shortest and longest way into an animation, in ticks, and how much an angle adds. */
+    private static final double SHORTEST = 6;
+
+    private static final double LONGEST = 24;
+    private static final double TICKS_PER_RADIAN = 11;
+
+    public static double duration(double widest) {
+        return Math.clamp(widest * TICKS_PER_RADIAN, SHORTEST, LONGEST);
+    }
+
     /** Older than this, in ticks, what was drawn last says nothing about now. */
     private static final double MEMORY = 10;
 
@@ -36,15 +46,15 @@ abstract class Glide<V> {
     private boolean coasts;
 
     /** The step that leads from one value to another. */
-    abstract Vector3d step(V from, V to);
+    public abstract Vector3d step(V from, V to);
 
-    abstract V add(V value, Vector3d step);
+    public abstract V add(V value, Vector3d step);
 
     /** Turns, by the shortest way. A step is an axis as long as the angle, in radians. */
-    static Glide<Quaterniond> turning() {
+    public static Glide<Quaterniond> turning() {
         return new Glide<>() {
             @Override
-            Vector3d step(Quaterniond from, Quaterniond to) {
+            public Vector3d step(Quaterniond from, Quaterniond to) {
                 Quaterniond way = new Quaterniond(to).mul(new Quaterniond(from).conjugate());
                 if (way.w < 0) {
                     way.set(-way.x, -way.y, -way.z, -way.w);
@@ -55,7 +65,7 @@ abstract class Glide<V> {
             }
 
             @Override
-            Quaterniond add(Quaterniond value, Vector3d step) {
+            public Quaterniond add(Quaterniond value, Vector3d step) {
                 double angle = step.length();
                 return angle < 1.0E-9
                         ? new Quaterniond(value)
@@ -67,22 +77,22 @@ abstract class Glide<V> {
     }
 
     /** Places and sizes. */
-    static Glide<Vector3d> moving() {
+    public static Glide<Vector3d> moving() {
         return new Glide<>() {
             @Override
-            Vector3d step(Vector3d from, Vector3d to) {
+            public Vector3d step(Vector3d from, Vector3d to) {
                 return new Vector3d(to).sub(from);
             }
 
             @Override
-            Vector3d add(Vector3d value, Vector3d step) {
+            public Vector3d add(Vector3d value, Vector3d step) {
                 return new Vector3d(value).add(step);
             }
         };
     }
 
     /** How far the new animation is from what was drawn last, or 0 if that is too long ago. */
-    double gap(double tick, V made) {
+    public double gap(double tick, V made) {
         return remembers(tick) ? step(made, last).length() : 0;
     }
 
@@ -91,7 +101,7 @@ abstract class Glide<V> {
     }
 
     /** Another animation begins with this frame, to be reached after so many ticks. */
-    void join(double tick, V made, double ticks) {
+    public void join(double tick, V made, double ticks) {
         if (!remembers(tick)) {
             return;
         }
@@ -114,7 +124,7 @@ abstract class Glide<V> {
      *
      * @param made what the animation says
      */
-    V show(double tick, V made) {
+    public V show(double tick, V made) {
         if (!remembers(tick)) {
             last = null;
             earlier = null;

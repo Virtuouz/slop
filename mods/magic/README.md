@@ -5,7 +5,7 @@ spells. The default book still has its original five. Staffs, wands and books fr
 [data files](#a-spell-of-your-own).
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Slop Weapons and Fabric API. A
-player without it is told what to install when joining. Slop Core 0.77.0 is required and included. It works without Slop
+player without it is told what to install when joining. Slop Core 0.84.0 is required and included. It works without Slop
 Combat; with it, rolls call a sigil off.
 
 ## Trying it
@@ -19,6 +19,7 @@ Combat; with it, rolls call a sigil off.
 Take the wand in the main hand and a book in the other (F). The last command gives a practice book
 with all four found spells. In the world, dungeon and stronghold library chests each have a 20% chance
 of a book with one of the four, equally likely. The loot table is `slop_magic:found`. None has a recipe.
+With [Slop Tooltips](../tooltips/README.md), a bolt marks each wand control.
 The prototype wand still comes from the creative tab or a command.
 
 | Key | What it does |

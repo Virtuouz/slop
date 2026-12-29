@@ -10,6 +10,8 @@ Elytra, heads, shields and the armor of animals don't roll. Armor you already ha
 ## found
 Compare a find with the same piece made by hand. Armor from chests, fishing, trades and ordinary mobs can be a little weaker or stronger. Strong mobs give better pieces, and bosses give the best. Protection, toughness and durability change together. A piece that was a little better as diamond stays better when you upgrade it to netherite.
 
+With [Slop Tooltips](/mods/tooltips/), look for the tunic beside set bonuses and the knot beside the trim. Hold Shift to read the details.
+
 The armor bar fills up at netherite. For a closer look, read the numbers on the piece. Each shows the total after paying for effects. Enchanted netherite and potions are enough for our bosses.
 
 ## rarity
