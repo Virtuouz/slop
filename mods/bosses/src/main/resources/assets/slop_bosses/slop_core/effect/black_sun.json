@@ -33,7 +33,6 @@
       "kind": "slop_core:ring",
       "texture": "slop_bosses:effect/black_sun",
       "blend": "cover",
-      "face": 0.33,
       "pieces": 80,
       "inner": 0,
       "outer": {
@@ -54,7 +53,6 @@
       "kind": "slop_core:ring",
       "texture": "slop_bosses:effect/sun_fracture",
       "blend": "light",
-      "face": 0.33,
       "pieces": 80,
       "inner": 0,
       "outer": 1.38,
@@ -76,7 +74,6 @@
       "kind": "slop_core:ring",
       "texture": "slop_bosses:effect/sun_needles",
       "blend": "cover",
-      "face": 0.33,
       "pieces": 80,
       "inner": {
         "by": "broken",
@@ -113,7 +110,6 @@
     {
       "kind": "slop_core:flame_sheet",
       "shape": "fan",
-      "face": 0.33,
       "from": -2,
       "to": 362,
       "inner": {

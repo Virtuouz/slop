@@ -1,5 +1,5 @@
 // She steps as if leading a dance. The waist turns first, the chest counters,
-// then the offered hand, veil, lanterns and the light follow.
+// then the offered hand, hair, lanterns and the light follow.
 export function motion(m, refusal) {
   function cycle(walk) {
     const length = walk ? 2 : 6;
@@ -32,9 +32,9 @@ export function motion(m, refusal) {
       turn('sleeve_' + side, w => [-s * 12 * weight * w(.66), 0, -4 * w(.8)]);
       turn('hair_' + side + '_2', w => [1.5 * w(1.35), 0, 3 * weight * w(1.45)]);
     }
+    turn('hair_back_2', w => [1.2 * w(1.4), 0, 2 * weight * w(1.5)]);
     for (let i = 0; i < 6; i++) {
       turn('lantern_' + i, w => [3 * w(i * .48, 2), 0, 5 * w(i * .3 + 1)]);
-      if (i && !(refusal && i === 5)) turn('veil_' + (i + 1), w => [-1 * w(i * .35, 2), 0, 1.3 * weight * w(i * .32)]);
     }
     shift('eclipse', w => [1.8 * weight * w(1.3), 1.1 * w(1, 2), 0]);
     turn('eclipse', w => [0, 8 * weight * w(.4), 0]);

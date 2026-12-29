@@ -29,7 +29,6 @@ const {
   drowned,
   hair,
   thorn,
-  lace,
   rays,
   curve,
   BLACK,
@@ -99,6 +98,9 @@ export function build(form = 1, {
     C('neck', [0, 84.4, .7], [5, .5, 5], metal(.1), {
       px: 2
     });
+    // A row of fastenings down the nape.
+    for (const y of [81.8, 82.8, 83.8])
+      C('neck', [0, y, 3], [1, .5, .5], metal(.1));
     // the sash, a clasp like a small eclipse
     for (const [w, d] of [[12.5, 5.5], [9.5, 7.5]]) {
       C('body', [0, 61, -.2], [w, 2.5, d], sleeve({
@@ -188,8 +190,8 @@ export function build(form = 1, {
     });
   }
   {
-    const Y = plain ? [[92, 5], [88, 5.6], [84, 6], [80, 6.4], [75, 6.6]] : two ? [[92, 5], [82, 10], [72, 16], [64, 23], [60, 31]] : [[92, 5], [80, 6.8], [66, 8.4], [52, 9.6], [40, 11.4]];
-    net(m, Y.map(([y, z], i) => [-1, -.34, .34, 1].map(k => [k * (4.4 + i * (plain ? .1 : two ? 4.4 : 1.5)), y, z - Math.abs(k) * 1.4])), i => i < 2 ? 'hair_back' : 'hair_back_2', (i, j) => hair({
+    const Y = plain ? [[92, 5], [88, 5.6], [84, 6], [80, 6.4], [75, 6.6]] : two ? [[92, 5], [82, 10], [72, 16], [64, 23], [60, 31]] : [[92, 5], [80, 7.6], [66, 9], [52, 14], [40, 19]];
+    net(m, Y.map(([y, z], i) => [-1, -.34, .34, 1].map(k => [k * (4.4 + i * (plain ? .1 : two ? 4.4 : 1.5)), y + (plain ? 0 : i * i * .6 * Math.abs(k)), z - Math.abs(k) * 1.4])), i => i < 2 ? 'hair_back' : 'hair_back_2', (i, j) => hair({
       seed: j * 3 + 1,
       s0: i / 4,
       s1: (i + 1) / 4,
@@ -209,6 +211,17 @@ export function build(form = 1, {
     ring.slice(1).forEach((p, i) => bar('crown', ring[i], p, 1, thorn(.1, .5), {
       px: 2
     }));
+    // Close the wreath over two swept locks with a garnet pin.
+    const pin = [0, CHIN + 10.5, 6.4];
+    for (const s of [-1, 1]) {
+      bar('crown', s < 0 ? ring[0] : ring.at(-1), pin, 1, metal());
+      span(m, 'hair_back', [s * 4.5, 94, 5.2], [0, 87, 6.6],
+        [1, 0, 0], [2, 1], hair({seed: 4 + s}));
+      bar('crown', pin, [s * 3, CHIN + 14, 5.4], .5, metal(.1));
+    }
+    C('crown', pin, [2.5, 2.5, 1], metal(), {rot: [0, 0, 45]});
+    C('crown', add(pin, [0, 0, .6]), [1.5, 1.5, .5],
+      () => (x, y) => [...RED[4 - y], 0], {rot: [0, 0, 45], px: 2});
     for (const [x, h, z] of [[0, 8, -5.6], [2, 5, -5.3], [-2, 5.5, -5.3], [3.9, 3.5, -4.2], [-3.9, 3, -4.2]]) {
       span(m, 'crown', [x * 1.25, CHIN + 13 + h, z + 1], [x, CHIN + 12.8 - Math.abs(x) * .15, z], [1, 0, 0], [1, .5], metal(.12), {
         px: 2
@@ -263,35 +276,6 @@ export function build(form = 1, {
         px: 2
       });
     });
-    // ---------------------------------------------------------------- veil: pale lace under the crown, smoked dark where it nears the water
-    {
-      const R = two ? [[97, 4.4, 4.4], [91, 10, 8.6], [82, 18, 14], [74, 26, 22], [70, 33, 32], [74, 38, 42]] : [[97, 4.4, 4.4], [90, 9.5, 7.6], [79, 17, 9.6], [64, 21.5, 12.5], [47, 25, 17], [29, 28, 23], [12, 31, 31]],
-        len_ = [0];
-      R.slice(1).forEach((r, i) => len_.push(len_[i] + Math.hypot(r[0] - R[i][0], r[2] - R[i][2])));
-      const L = len_.at(-1);
-      const P = R.map(([y, hw, z], i) => [-1, -.5, 0, .5, 1].map(k => [k * hw + (two ? i * i * .9 : 0), y - Math.abs(k) * .6 * i + (two ? k * i * 1.1 : 0), z - Math.abs(k) ** 2 * (2 + i * 1.1)]));
-      const half = T => {
-        let i = len_.findIndex(l => l >= T);
-        i = Math.max(1, i < 0 ? R.length - 1 : i);
-        const t = (T - len_[i - 1]) / (len_[i] - len_[i - 1]);
-        return R[i - 1][1] + (R[i][1] - R[i - 1][1]) * t + .3;
-      };
-      if (two) R.length = 6;
-      R.slice(1).forEach((_, i) => B(i ? 'veil_' + (i + 1) : 'veil', i ? i > 1 ? 'veil_' + i : 'veil' : H, P[i][2]));
-      net(m, P, i => i ? 'veil_' + (i + 1) : 'veil', (i, j, w) => lace((u, v) => {
-        const a = R[i][1] * (1 - v) + R[i + 1][1] * v;
-        return [(j - 2) * a * .5 + (u - .5) * w + a * .25, len_[i] + (len_[i + 1] - len_[i]) * v];
-      }, {
-        len: L,
-        half,
-        burn: two ? .42 : 0,
-        torn: two ? (S, T) => T - L * .74 + Math.max(0, Math.abs(S) - 14) * .9 + wob(S * .22, 1, 4) * 9 + wob(S * .7, 2, 5) * 6 - (T > L * .45 && wob(S * .2, T * .13, 9) > .74 ? -99 : 0) : () => -9
-      }), {
-        t: 0,
-        over: .6,
-        wide: .2
-      });
-    }
   }
   // ---------------------------------------------------------------- arms
   const ARMS = plain ? {
@@ -589,6 +573,12 @@ export function build(form = 1, {
         x = (u - .5) * w_,
         vine = Math.abs(x - Math.sin(y * .42) * 1.7),
         tw = Math.abs(y % 7.5 - 3.7 - Math.abs(x) * .8);
+      if (i === 5) {
+        // Gilt chevrons on the centre panel, with a drop at each point.
+        const stitch = (y + Math.abs(x) * 1.25) % 6;
+        if (stitch < .5) return [...ramp(GOLD, .72 - .09 * Math.abs(x)), 0];
+        if (Math.abs(x) < .5 && stitch < 2) return [...RED[4], 0];
+      }
       let b = .44 + .2 * Math.cos((u - .4) * 3) - .08 * t;
       if (vine < .32) b += .24;else if (tw < .3 && Math.abs(x) > 1.2 && Math.abs(x) < 4.2) b += .17;
       return [...ramp(BLACK, b), 0];

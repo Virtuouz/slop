@@ -42,7 +42,6 @@ export const BLACK = [[15, 12, 13], [26, 22, 23], [41, 35, 36], [60, 51, 51], [8
   RED = [[40, 8, 13], [76, 15, 21], [116, 26, 29], [158, 42, 38], [196, 72, 50]],
   SUN = [[92, 18, 24], [168, 38, 34], [226, 92, 46], [248, 174, 88], [255, 226, 164], [255, 246, 220]],
   GOLD = [[88, 58, 38], [146, 106, 64], [204, 166, 104], [240, 214, 160], [255, 242, 212]],
-  LACE = [[92, 82, 76], [138, 126, 114], [182, 168, 150], [214, 202, 182], [238, 230, 212]],
   SKIN = [164, 149, 141];
 // ---- shapes
 /** Angles (applied x, y, z) of three columns. */
@@ -265,39 +264,6 @@ export const thorn = (a = 0, b = 1) => (f, w, h) => (x, y) => {
   if (f == 'down') c = sh(c, .7);
   return [...c, 0];
 };
-/** Lace: a drawn net of fine threads with small suns in it. (S, T) in units on the whole veil, len its length, half its half width. */
-export const lace = (at, {
-  len: L,
-  half,
-  burn = 0,
-  torn = () => 0
-}) => cloth((u, v) => {
-  const [S, T] = at(u, v),
-    H = half(T),
-    e = H - Math.abs(S);
-  if (e < 0) return null;
-  const q = torn(S, T);
-  if (q > 0) return null;
-  const x = Math.floor(S * 2 + 400),
-    y = Math.floor(T * 2),
-    t = T / L;
-  const fold = .62 + .2 * Math.sin(S * .8) + .1 * Math.sin(S * .31 + 1);
-  let c = ramp(LACE, fold + .12 - t * .25);
-  c = mix(c, [52, 41, 38], cl(t * 1.15 - .42 + burn) * .8);
-  const edge = e < .5 ? 1 : e < 1 ? .55 : 0,
-    sc = e < 2.6 && (y + (x >> 1)) % 6 < 1;
-  if (edge == 1 || q > -.6 && burn) return [...(burn && q > -.6 ? ramp(SUN, .2) : sh(c, 1.15)), 0];
-  if (edge || sc) return [...sh(c, .85), 0];
-  const X = (S + 300) % 11 - 5.5,
-    Y = (T + Math.floor((S + 300) / 11) % 2 * 7) % 14 - 7,
-    d = Math.hypot(X, Y),
-    an = Math.atan2(Y, X);
-  if (d < 1.3) return [...sh(c, .62), 0];
-  if (d < 2.1) return [...sh(c, 1.12), 0];
-  if (d < 3.8 && Math.abs(Math.sin(an * 4)) < .34) return [...c, 0];
-  if (t < .09 || Math.abs(x % 6 - 3) + Math.abs((y + Math.floor(x / 6) % 2 * 3) % 6 - 3) > 2) return [...sh(c, .92), 0];
-  return null;
-}, true);
 /** Corona rays in thread: e units from the edge, X units along it. Null where there is only cloth. Long and short, thinning. */
 export const rays = (e, X, {
   k = 1,

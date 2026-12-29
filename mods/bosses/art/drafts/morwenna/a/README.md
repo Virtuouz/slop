@@ -26,7 +26,7 @@ On the Refusal, keep grips attached to the long chain instead of turning only it
 
 | Clip | What it needs |
 | --- | --- |
-| idle, walk | Replace the short train sway with alternating folds and veil sway. Keep the slow sun bob and breathing fire. |
+| idle, walk | Replace the short train sway with alternating folds and trailing hair. Keep the slow sun bob and breathing fire. |
 | spawn | Bring the hem up with her. Grow the dark disc first and flare its rim at 2.05 s. Lift the Refusal's whole arc clear of the floor. |
 | sink, rise | Submerge and restore every attached part, including the higher pivot and raised cloth. Keep the sun over the real pool for the teleport tell. |
 | hurt | Keep the quick jolt on the pivot and let the fire catch up. No train keys. |
@@ -36,4 +36,4 @@ On the Refusal, keep grips attached to the long chain instead of turning only it
 | phase | Shrink and extinguish, then surge and flash with the rise. No old train keys. The new cloth needs its own release if the looks are joined. |
 | death | Quench the rim by 0.8 s. Sink the pivot, hands and the full height of the crescent before the pool closes. |
 
-`shut` moves only the neck and veil. No shipped clip targets the draft's eight flare bones.
+`shut` needs only the neck on these looks. No shipped clip targets the draft's eight flare bones.

@@ -1,7 +1,8 @@
 # Unreleased
 
 - Two command previews for Morwenna, `bride` and `refusal`. The Bride's gown ends at her
-  feet. A moving rim of fire surrounds the black sun in both looks.
+  feet. Her loose hair falls over a gold-stitched gown. The burning sun keeps its tilt
+  as you walk around either form.
 
 - Morwenna, Eclipsed has a halo, an eclipse that breaks open when she strikes, and black flames behind her like
   wings. The fire trails a turn and sheds sparks even at rest. A resource pack can replace either effect

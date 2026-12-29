@@ -5,6 +5,8 @@ import fs from 'node:fs';
 const read = file => JSON.parse(fs.readFileSync('mods/bosses/src/main/resources/assets/slop_bosses/'+file+'.json'));
 const sun = read('slop_core/effect/black_sun');
 assert(sun.at.late > 0);
+// Any partial camera turn changes sign when the eye crosses the disc.
+assert(sun.layers.every(layer => !layer.face));
 assert(sun.layers.some(l => l.kind === 'slop_core:ring' && l.inner === 0 && l.blend === 'cover'));
 assert(sun.layers.some(l => l.kind === 'slop_core:flame_sheet'));
 
