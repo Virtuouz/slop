@@ -68,7 +68,7 @@ which `AvelineBoxesTest` makes from the model: after a change of a clip, run it 
 In stage 2 the claw swings far while she walks. Its box is then where the claw is on average.
 
 **Her fight.** Moves of the combat engine, in `data/slop_bosses/boss_fight/aveline.json`: twelve in her first
-stage, fourteen in her second. Her last stage gets its own; until then it has those of the second.
+stage, fourteen in her second, fourteen in her last.
 - Every blow is the scythe where it really is. Its path, her body and the light come from one source,
   `art/scripts/aveline_fight`. `node mods/bosses/art/scripts/aveline.mjs` bakes them, and
   `aveline_fight/check.mjs` measures picture against path.
@@ -80,9 +80,13 @@ stage, fourteen in her second. Her last stage gets its own; until then it has th
   `phrase` and `harvest` hauls people in: over the floor, not through walls or over edges, and never who is down.
 - Whoever hits the claw while the scythe is stuck in `split`, `anchor` or `harvest` keeps every attack of the sort `claw`
   away for seven seconds. `own_first`, `own_answer` and `own_measure` only come then.
+- In her last stage she flies, and most of the time the scythe does too, without a hand on it. In the engine's eyes that is the
+  same: the scythe's path, only far from her. Her clip has it at the same place. `art/scripts/aveline_fight/third_*.mjs`
+  makes these moves. Whoever has no bow gets to her in `hang` and `plunge`, when the scythe is stuck and she is low;
+  `AvelineBoxesTest` checks that a sword reaches. Against one player `pendulum` comes, against more `bows`, whose second swing is closer in.
 - Without Slop Combat the same file gives her plain hits.
 
-To see one: `/slop_bosses spawn aveline`, then `/slop_bosses move waltz`. For the second stage, `/slop_bosses stage 2` comes first.
+To see one: `/slop_bosses spawn aveline`, then `/slop_bosses move waltz`. For the later stages, `/slop_bosses stage 2` or `stage 3` comes first.
 
 Her dash and turning cut are animation studies.
 

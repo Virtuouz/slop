@@ -84,6 +84,10 @@ public final class BiomeTimes implements ModInitializer {
                 asked.equals("slop_biomes_test:giants")
                         ? giants(level(server, "slop_biomes_time", "giants"))
                         : compare(server, asked);
+        if (SHAPE && asked.equals("all")) {
+            table = new ArrayList<>(table);
+            LandformSurvey.add(server, table);
+        }
         table.forEach(line -> SlopBiomes.LOGGER.info("{}", line));
         Path file =
                 FabricLoader.getInstance()
@@ -100,7 +104,7 @@ public final class BiomeTimes implements ModInitializer {
     private static List<String> compare(MinecraftServer server, String asked) {
         List<String> table = new ArrayList<>();
         if (SHAPE) {
-            table.add("Overworld with and without shape.raise, same biomes and ground");
+            table.add("Overworld with and without its landforms, same biomes and ground");
         }
         table.add(
                 String.format(
@@ -128,7 +132,7 @@ public final class BiomeTimes implements ModInitializer {
             make(without, -3000, -3000, 2 * SIDE);
             layer.biomes().stream()
                     .filter(biome ->
-                            !SHAPE || OwnBiome.of(biome.value()).orElseThrow().raise() != 0)
+                            !SHAPE || !OwnBiome.of(biome.value()).orElseThrow().shape().isNone())
                     .filter(biome -> asked.equals("all") || asked.equals(id(biome)))
                     .forEach(biome -> table.add(line(with, without, layer, biome)));
         }
@@ -229,7 +233,14 @@ public final class BiomeTimes implements ModInitializer {
                 continue;
             }
             Search.Is is = (x, z) -> isAt(layer, biome, x, found.y(), z);
-            Search.Point middle = Spots.of(is, new Search.Point(found.x(), found.z())).middle();
+            Search.Point middle =
+                    square(
+                            with,
+                            biome,
+                            Spots.of(is, new Search.Point(found.x(), found.z())).middle());
+            if (middle == null) {
+                continue;
+            }
             int chunkX = (middle.x() >> 4) - SIDE / 2;
             int chunkZ = (middle.z() >> 4) - SIDE / 2;
             // Land is only made once, so no two squares may touch.
@@ -267,11 +278,28 @@ public final class BiomeTimes implements ModInitializer {
                 100.0 * ours / chunks,
                 String.format(Locale.ROOT, "%.1f", there.clock / chunks),
                 String.format(Locale.ROOT, "%.1f", there.processor / chunks),
-                SHAPE ? "  same biome without raise" : "  the same land without it",
+                SHAPE ? "  the same without it" : "  the same land without it",
                 "",
                 "",
                 String.format(Locale.ROOT, "%.1f", gone.clock / chunks),
                 String.format(Locale.ROOT, "%.1f", gone.processor / chunks));
+    }
+
+    /** In turn the middle and the slope of a landform, or null if there is none. */
+    private static Search.Point square(ServerLevel level, Holder<Biome> biome, Search.Point land) {
+        if (!SHAPE || OwnBiome.of(biome.value()).orElseThrow().shape().isNone()) {
+            return land;
+        }
+        var sites =
+                Terrain.of(level.getChunkSource().randomState())
+                        .landforms()
+                        .near(land.x(), land.z(), 700);
+        if (sites.isEmpty()) {
+            return null;
+        }
+        var site = sites.getFirst();
+        int aside = ((int) site.x() >> 5 & 1) * 80;
+        return new Search.Point((int) site.x() + aside, (int) site.z());
     }
 
     private static boolean isAt(Layer layer, Holder<Biome> biome, int x, int y, int z) {
@@ -299,7 +327,7 @@ public final class BiomeTimes implements ModInitializer {
     }
 
     /** The game saves and unloads what nobody needs, which it only does between ticks. */
-    private static void forget(ServerLevel level) {
+    static void forget(ServerLevel level) {
         level.getChunkSource().tick(() -> true, false);
     }
 

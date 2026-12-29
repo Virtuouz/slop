@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.bosses.client.move;
 import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import java.util.List;
 import java.util.function.IntFunction;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -29,6 +30,8 @@ final class ScytheLight {
     private static final float LIFE = 7;
     // No strand is longer than this, in turns.
     private static final float WHOLE = .78F;
+    // The shaft is so far behind the middle of the weapon.
+    private static final float SHAFT = 9;
 
     // Up and back from the middle of the weapon. Along the blade from its point to its heel, each
     // place farther out than the last: every ring of the ribbon has one place it comes from.
@@ -92,12 +95,16 @@ final class ScytheLight {
     private final float day;
     private final float life;
     private final float split;
+    private final float whole;
+    private final float fray;
     // Null for the weapon.
     @Nullable private final Edge edge;
 
     /**
      * @param past from this moment backwards, close enough together to look round
      * @param split how much of the light has run into where the blade struck, from 0 to 1
+     * @param open no strand is longer than this, in turns, or 0 for less than one circle
+     * @param fray how far the light flies apart, from 0 to 1
      * @param edge what it comes from, or null for the weapon
      * @param day 0 in the dark, 1 in full light, where added light soon goes white
      */
@@ -110,6 +117,8 @@ final class ScytheLight {
             float day,
             float since,
             float split,
+            float open,
+            float fray,
             @Nullable Edge edge) {
         this.buffers = buffers;
         this.past = past;
@@ -118,8 +127,25 @@ final class ScytheLight {
         this.effects = effects;
         this.day = day;
         this.split = split;
+        whole = open > 0 ? open : WHOLE;
+        this.fray = fray;
         this.edge = edge;
         life = since > 0 ? Math.min(since, LIFE) : LIFE;
+    }
+
+    /**
+     * Older light falls in towards the way the weapon's middle went, so that a circle comes out as
+     * a ribbon that runs after it.
+     *
+     * @param past from this moment backwards
+     */
+    static void unwind(List<Moment> past, float amount) {
+        if (amount < .001F) return;
+        for (int i = 1; i < past.size(); i++) {
+            Moment m = past.get(i);
+            float k = 1 - amount * smooth((past.getFirst().time - m.time) / 5);
+            past.set(i, new Moment(new Matrix4f(m.pose).scale(1, k, k), m.turned, m.time));
+        }
     }
 
     private static float hash(float n) {
@@ -219,8 +245,8 @@ final class ScytheLight {
                 p.y *= 1 + .1F * tear;
                 p.z *= 1 + .1F * tear;
                 if (j > 0) {
-                    row[j * 2 - 2] = new Vector3f(edge);
-                    row[j * 2 - 1] = new Vector3f(p);
+                    row[j * 2 - 2] = burst(edge, p, gone, j + s.row);
+                    row[j * 2 - 1] = burst(p, edge, gone, j + s.row);
                 }
                 edge = p;
             }
@@ -232,8 +258,10 @@ final class ScytheLight {
                         .4F
                                 + .5F * noise(m.turned * 5.3F, j + s.row)
                                 + .45F * noise(m.turned * 1.7F + j * .22F, s.row + 9);
+                // Frayed: some are gone at once, some last.
+                torn *= 1 + fray * (1.5F * hash(j * 3.7F + s.row) - 1);
                 // Never all the way round: some of the circle is always open.
-                float reach = Math.min(tail * length.of(v) * torn, WHOLE);
+                float reach = Math.min(tail * length.of(v) * torn, whole);
                 float left = reach < .001F ? 0 : 1 - gone / reach;
                 float old = fresh(age);
                 alpha[j] = s.opacity * heat * smooth(left * 2.6F) * old;
@@ -263,6 +291,22 @@ final class ScytheLight {
     }
 
     /**
+     * After a hard stop the strands fly apart: away from the shaft, and each up or down by an
+     * amount of its own, so that they don't stack up to a barrel. They run out to a point.
+     *
+     * @param other the strand's other edge
+     */
+    private Vector3f burst(Vector3f at, Vector3f other, float gone, float lane) {
+        Vector3f p = new Vector3f(at);
+        if (fray < .01F) return p;
+        float k = fray * smooth(gone * 3);
+        p.lerp(other, .5F * Math.min(1, k * (.4F + 1.2F * smooth(gone * 2.2F))));
+        p.z = SHAFT + (p.z - SHAFT) * (1 + k * (.1F + .45F * hash(lane + 5)));
+        p.y += k * 26 * (hash(lane * 1.7F + 23) - .35F);
+        return p;
+    }
+
+    /**
      * The same light as single strands, for a cut that comes straight at the eye, where even lanes
      * would hang there like a curtain. Each has a width, a length and a place of its own, fades
      * from the point of the blade to its heel and ends in a tip.
@@ -284,7 +328,7 @@ final class ScytheLight {
                             * (blade ? 1.15F - .6F * v : 1.6F)
                             * (edge == null ? 1 : 1.7F);
             float reach =
-                    Math.min(tail * length.of(v) * (.18F + 1.15F * hash(id + 403)), WHOLE)
+                    Math.min(tail * length.of(v) * (.18F + 1.15F * hash(id + 403)), whole)
                             * (blade ? 1.1F - .45F * v : 1);
             float shine = s.opacity * heat * (blade ? 1.1F - .8F * v : 1);
             float drift = (hash(id + 404) - .5F) * .1F;
@@ -438,6 +482,7 @@ final class ScytheLight {
         float before = 0;
         for (Moment m : past) {
             Vector3f p = new Vector3f(0, at[0], at[1]);
+            p = burst(p, p, past[0].turned - m.turned, at[0]);
             m.pose.transformPosition(p);
             if (spot != null) {
                 Vector3f way = new Vector3f(p).sub(spot);
@@ -933,4 +978,27 @@ final class ScytheLight {
     }
 
     private static final float SOLID_U = 255.5F / 512, SOLID_V = 62.5F / 64;
+
+    /** Between the claw and the weapon, only while she tugs. */
+    void strands(Matrix4f stage, Vector3f claw, float time, float pull) {
+        if (pull < .02F) return;
+        VertexConsumer out = light(GLOW);
+        Vector3f start = stage.transformPosition(new Vector3f(claw));
+        // The shaft, not the middle of the turn.
+        Vector3f end = past[0].pose.transformPosition(new Vector3f(0, 0, 9));
+        for (int i = 0; i < 4; i++) {
+            Vector3f a = null, b = null;
+            for (int j = 0; j <= 24; j++) {
+                float t = j / 24F, loose = t * (1 - t) * (1.9F - 1.3F * pull);
+                Vector3f p = new Vector3f(start).lerp(end, t);
+                p.x += loose * (float) Math.sin(time * 19 + i * 2.1F + t * 8);
+                p.y += loose * (float) Math.sin(time * 15 + i * 1.7F + t * 10);
+                Vector3f q = new Vector3f(p).add(0, .035F, 0);
+                if (a != null)
+                    both(out, i % 2 == 0 ? EMBER : TEAL, a, b, q, p, pull, pull, .75F, .2F, .8F);
+                a = p;
+                b = q;
+            }
+        }
+    }
 }
