@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.effect.Action;
 import io.github.virtuouz.slop.core.api.gear.effect.Condition;
 import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -52,7 +53,9 @@ public final class GearTooltip {
         if (unrolled) {
             line.append(rarity.isPresent() ? " - ???" : "???");
         }
-        lines.add(
+        TooltipLines.title(
+                lines,
+                Kind.RARITY,
                 data.map(found -> line.withStyle(style -> style.withColor(found.color())))
                         .orElseGet(() -> line.withStyle(ChatFormatting.GRAY)));
     }
@@ -86,7 +89,9 @@ public final class GearTooltip {
     /** An effect's name, and under it what it does with its numbers. */
     public static void effect(List<Component> lines, GearEffect effect) {
         if (effect.data().isEmpty()) {
-            lines.add(
+            TooltipLines.title(
+                    lines,
+                    Kind.EFFECT,
                     Component.translatable(
                                     "tooltip.slop_weapons.unknown.effect", effect.id().toString())
                             .withStyle(ChatFormatting.GRAY));
@@ -97,9 +102,13 @@ public final class GearTooltip {
                 Component.translatableWithFallback(
                         effect.id().toLanguageKey("effect"), effect.id().getPath());
         effect.asleep().ifPresent(reason -> name.append(" - ").append(reason));
-        lines.add(name.withStyle(awake ? ChatFormatting.GOLD : ChatFormatting.GRAY));
-        TooltipLines.add(
+        TooltipLines.title(
                 lines,
+                Kind.EFFECT,
+                name.withStyle(awake ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+        TooltipLines.detail(
+                lines,
+                Kind.EFFECT,
                 Component.literal(" ")
                         .append(describe(effect.data().get(), effect.strength()))
                         .withStyle(awake ? ChatFormatting.GRAY : ChatFormatting.DARK_GRAY));
@@ -115,7 +124,9 @@ public final class GearTooltip {
             MutableComponent name = gemName(socket.id());
             socket.asleep().ifPresent(reason -> name.append(" - ").append(reason));
             boolean awake = socket.asleep().isEmpty();
-            lines.add(
+            TooltipLines.title(
+                    lines,
+                    Kind.GEM,
                     awake
                             ? name.withStyle(
                                     style -> style.withColor(socket.data().orElseThrow().color()))
@@ -125,8 +136,9 @@ public final class GearTooltip {
                             gem.behavior()
                                     .describe()
                                     .forEach(line ->
-                                            TooltipLines.add(
+                                            TooltipLines.detail(
                                                     lines,
+                                                    Kind.GEM,
                                                     Component.literal(" ")
                                                             .append(line)
                                                             .withStyle(
@@ -136,7 +148,9 @@ public final class GearTooltip {
                                                                                     .DARK_GRAY))));
         }
         for (int i = 0; i < empty; i++) {
-            lines.add(
+            TooltipLines.title(
+                    lines,
+                    Kind.GEM,
                     Component.translatable("tooltip.slop_weapons.empty_slot")
                             .withStyle(ChatFormatting.DARK_GRAY));
         }

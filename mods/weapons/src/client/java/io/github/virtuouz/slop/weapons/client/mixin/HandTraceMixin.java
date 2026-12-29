@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.weapons.client.FeederCord;
 import io.github.virtuouz.slop.weapons.client.HandTrace;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -24,6 +25,7 @@ abstract class HandTraceMixin {
             MultiBufferSource buffers,
             int light,
             CallbackInfo info) {
+        FeederCord.hand(holder, stack, context, left, poses, buffers);
         HandTrace.sample(holder, stack, context, left, poses);
     }
 }

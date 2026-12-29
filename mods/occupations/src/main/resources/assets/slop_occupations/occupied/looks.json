@@ -10,8 +10,8 @@
   "items": {
     "slop_occupations:guard": "slop_occupations:door",
     "slop_occupations:marksman": "slop_occupations:quiver",
+    "slop_occupations:fireworker": "slop_occupations:quiver",
     "slop_occupations:miner": "slop_occupations:lamp",
-    "slop_occupations:flier": "slop_occupations:wings",
     "slop_occupations:brewer": "slop_occupations:yoke",
     "slop_occupations:butcher": "slop_occupations:apron",
     "slop_occupations:royal_guard": "slop_occupations:standard"

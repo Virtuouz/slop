@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.WeaponGuard;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -45,7 +46,9 @@ record Numbers(
         if (stack.getItem() instanceof BowWeapon bow) {
             var stats = Weapons.shot(stack, registries, Network.shown());
             return new Numbers(
-                    Weapons.isBroken(stack) ? 0 : stats.damage(),
+                    Weapons.isBroken(stack)
+                            ? 0
+                            : Enchanting.shot(stack, registries, stats.damage()),
                     20.0 / bow.drawTicks(stack, registries),
                     0,
                     0,
@@ -80,7 +83,15 @@ record Numbers(
 
     /** What vanilla's own lines leave out: reach, block and durability. */
     void describe(List<Component> lines) {
-        if (reach == 0) add(lines, "shot", number(damage), number(1 / speed));
+        if (reach == 0)
+            TooltipLines.title(
+                    lines,
+                    Kind.STATS,
+                    Component.translatable(
+                                    "tooltip.slop_weapons.base.shot",
+                                    number(damage),
+                                    number(1 / speed))
+                            .withColor(0x91c89e));
         else add(lines, "reach", number(reach));
         if (blocked > 0) {
             add(lines, "block", rough(blocked), rough(stamina));
@@ -91,8 +102,9 @@ record Numbers(
     }
 
     private static void add(List<Component> lines, String what, Object... numbers) {
-        TooltipLines.add(
+        TooltipLines.detail(
                 lines,
+                Kind.PARTS,
                 Component.translatable("tooltip.slop_weapons.base." + what, numbers)
                         .withStyle(ChatFormatting.GRAY));
     }

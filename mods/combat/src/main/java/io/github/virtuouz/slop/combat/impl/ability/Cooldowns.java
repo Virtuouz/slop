@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
+import io.github.virtuouz.slop.core.api.config.ConfigReload;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -61,9 +62,20 @@ public final class Cooldowns {
                         ResourceLocation.fromNamespaceAndPath(
                                 SlopCombat.MOD_ID, "ability_cooldowns"),
                         builder -> builder.persistent(Kept.CODEC).copyOnDeath());
-        // Both run on the server's thread.
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> tell(handler.player));
+        // Refresh the HUD even if a lock ends early on reload.
+        ServerPlayConnectionEvents.JOIN.register(
+                (handler, sender, server) -> refresh(handler.player));
+        ConfigReload.EVENT.register(source ->
+                source.getServer().getPlayerList().getPlayers().forEach(Cooldowns::refresh));
         ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> tell(player));
+    }
+
+    private static void refresh(ServerPlayer player) {
+        Kept was = of(player);
+        if (lockTicks() == 0 && was.lockUntil() != 0) {
+            player.setAttached(kept, new Kept(was.ready(), 0, Optional.empty()));
+        }
+        tell(player);
     }
 
     private static long now(ServerPlayer player) {
@@ -99,7 +111,10 @@ public final class Cooldowns {
     }
 
     private static int lockTicks() {
-        return (int) Math.round(CombatConfig.get().abilitySwapLock() * 20);
+        CombatConfig settings = CombatConfig.get();
+        return settings.lockAbilitiesOnSwap()
+                ? (int) Math.round(settings.abilitySwapLock() * 20)
+                : 0;
     }
 
     /** The ability began: its cooldown runs from now. */
@@ -123,9 +138,10 @@ public final class Cooldowns {
 
     /** An ability of this kind of weapon ended: the others are shut for a while. */
     public static void shut(ServerPlayer player, ResourceLocation kind) {
+        int duration = lockTicks();
+        if (duration == 0) return;
         Kept was = of(player);
-        player.setAttached(
-                kept, new Kept(was.ready(), now(player) + lockTicks(), Optional.of(kind)));
+        player.setAttached(kept, new Kept(was.ready(), now(player) + duration, Optional.of(kind)));
         tell(player);
     }
 

@@ -36,6 +36,7 @@ class OccupationConfigTest {
         assertEquals(0, read.alonePercent());
         assertEquals(63, read.placePercent());
         assertTrue(read.matchTiers());
+        assertEquals(Spawns.DEFAULT, read.spawns());
         file.addProperty("match_tiers", false);
         assertEquals(
                 false,

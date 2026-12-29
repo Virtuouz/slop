@@ -1,0 +1,18 @@
+{
+  "clock": {"swing": 12.5},
+  "ways": [{"to": "pass"}],
+  "edges": {"blade": [[0, 0, 0.2], [0, 0, 0.55], [0, 0, 0.9]]},
+  "nodes": {
+    "pass": {
+      "ticks": 22,
+      "clip": "slop_combat:passing_cut",
+      "rest": [22, 28],
+      "turn": [[0, 4, 20]],
+      "distance": 0.9,
+      "step": [[4, 0, 0, 0], [5, 0, 0, 0.3], [10.5, 0, 0, 3.2]],
+      "pass": {"reach": 2.5, "behind": 1.0, "wide": 1.5},
+      "face": [4.5, 20, 20],
+      "blows": [{"id": "passing_cut", "at": [6.6, 9.2], "track": "main", "edge": "blade", "radius": 0.05, "damage": 1.7}]
+    }
+  }
+}

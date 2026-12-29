@@ -197,6 +197,17 @@ public final class StateGameTest implements FabricGameTest {
         helper.assertTrue(
                 Cooldowns.left(player, id, brace) == 280,
                 "Far ahead: " + Cooldowns.left(player, id, brace));
+        helper.assertTrue(
+                Cooldowns.lock(player) == 0, "A stored lock survived with the setting off");
+        helper.assertTrue(Cooldowns.message(player).lock() == 0, "Client would show a padlock");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "ability_swap_lock")
+    public void restoredLockIsCappedAtTheConfiguredDuration(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Cooldowns.keep(player, id("brace"), 0, helper.getLevel().getGameTime() + 5_000_000);
+        helper.assertTrue(Cooldowns.message(player).lock() == 60, "Client lock");
         helper.assertTrue(Cooldowns.lock(player) == 60, "Lock: " + Cooldowns.lock(player));
         helper.succeed();
     }

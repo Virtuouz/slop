@@ -11,7 +11,7 @@ Slop is a set of mods for Fabric on Minecraft 1.21.1. Each can be used by itself
 - [Slop Downed](/mods/downed/) lets you fall and bleed out instead of dying at once.
 - [Slop Graves](/mods/graves/) keeps what you lose at death in a grave until you come back for it.
 - [Slop Fortune](/mods/fortune/) lets better gear draw stronger mobs and better finds.
-- [Slop Occupations](/mods/occupations/) makes some illagers and piglins guards and marksmen.
+- [Slop Occupations](/mods/occupations/) gives illagers and piglins trades. Listen for a miner’s pick or a flier’s horn.
 - [Slop Factions](/mods/factions/) lets illagers and witches fight the monsters of the night when enabled.
 - [Slop Metals](/mods/metals/) makes the way to diamond longer, with copper and steel pickaxes, and puts two more metals beside diamond and beside netherite.
 - [Slop Packs](/mods/packs/) gives you backpacks.

@@ -54,7 +54,9 @@ public final class OccupationsGameTest implements FabricGameTest {
                         100,
                         100,
                         4,
-                        GearRules.DEFAULT),
+                        GearRules.DEFAULT,
+                        Spawns.DEFAULT,
+                        Mining.DEFAULT),
                 run);
     }
 
@@ -156,7 +158,9 @@ public final class OccupationsGameTest implements FabricGameTest {
                             35,
                             25,
                             4,
-                            GearRules.DEFAULT),
+                            GearRules.DEFAULT,
+                            Spawns.DEFAULT,
+                            Mining.DEFAULT),
                     () -> helper.assertTrue(Occupations.lineup(wild).isEmpty(), "Switch ignored"));
         }
         wild.setCustomName(Component.literal("watch"));
@@ -249,7 +253,9 @@ public final class OccupationsGameTest implements FabricGameTest {
                         100,
                         100,
                         4,
-                        GearRules.DEFAULT),
+                        GearRules.DEFAULT,
+                        Spawns.DEFAULT,
+                        Mining.DEFAULT),
                 () -> {
                     Mob mob =
                             TestMobs.spawn(
@@ -311,7 +317,9 @@ public final class OccupationsGameTest implements FabricGameTest {
                         0,
                         0,
                         4,
-                        GearRules.DEFAULT),
+                        GearRules.DEFAULT,
+                        Spawns.DEFAULT,
+                        Mining.DEFAULT),
                 () -> {
                     ConfigReload.EVENT.invoker().reloaded(source);
                     helper.assertTrue(

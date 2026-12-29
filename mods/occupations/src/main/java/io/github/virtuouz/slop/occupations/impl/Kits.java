@@ -15,6 +15,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -80,6 +81,23 @@ final class Kits {
                         draw(level, mob, slot, kinds, rules, pool);
                     }
                 });
+        // Keep the normal rolls, but never send a specialist out with just its tool.
+        if (occupation.requireArmor()
+                && mayWear(mob, EquipmentSlot.LEGS)
+                && occupation.kit().containsKey(EquipmentSlot.LEGS)
+                && mob.getItemBySlot(EquipmentSlot.LEGS).isEmpty()
+                && occupation.kit().keySet().stream()
+                        .filter(EquipmentSlot::isArmor)
+                        .map(mob::getItemBySlot)
+                        .allMatch(stack -> stack.isEmpty() || stack.is(ItemTags.BANNERS))) {
+            draw(
+                    level,
+                    mob,
+                    EquipmentSlot.LEGS,
+                    occupation.kit().get(EquipmentSlot.LEGS),
+                    rules,
+                    pool);
+        }
         signature.ifPresent(
                 own -> replace(mob, own.slot(), made(level, mob, own.loot()), own.dropPercent()));
     }

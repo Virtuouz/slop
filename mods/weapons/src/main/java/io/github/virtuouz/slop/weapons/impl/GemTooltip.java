@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.combat.DualWield;
 import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
+import io.github.virtuouz.slop.weapons.impl.gem.Seed;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
@@ -23,6 +24,15 @@ public final class GemTooltip {
             ItemStack stack,
             HolderLookup.Provider registries,
             Player viewer) {
+        if (Weapons.data(stack).gems().contains(Seed.ID)) {
+            lines.add(
+                    Component.translatable(
+                                    "tooltip.slop_weapons.feeding",
+                                    List.of("●○○", "●●○", "●●●").get(Seed.stage(registries, stack)),
+                                    stack.getOrDefault(Seed.FED, 0),
+                                    Seed.goal(registries))
+                            .withStyle(net.minecraft.ChatFormatting.RED));
+        }
         Network.Settings settings = Network.shown();
         List<ItemStack> places = List.of(stack);
         int place = 0;

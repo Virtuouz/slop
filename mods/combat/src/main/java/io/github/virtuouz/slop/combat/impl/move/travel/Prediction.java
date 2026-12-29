@@ -20,6 +20,7 @@ import java.util.OptionalDouble;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -57,6 +58,8 @@ public final class Prediction {
         final int input;
         boolean confirmed;
         double far;
+        // What the server said of its way past somebody, or null.
+        @Nullable Run.Passed passed;
 
         Known(Run run, int input) {
             action = run.action();
@@ -112,6 +115,8 @@ public final class Prediction {
     @Nullable private Stride stride;
     private long carriedAt = Long.MIN_VALUE / 2;
     private boolean looked;
+    private boolean passLooked;
+    private double faced;
     private double pushed = Double.NaN;
     // How far this tick's step went, which isn't the player's own walking.
     private Vec3 stepped = Vec3.ZERO;
@@ -273,6 +278,7 @@ public final class Prediction {
         over = null;
         action = next.action();
         looked = false;
+        passLooked = next.passed() != null;
         pressed = null;
         rollAt = Double.POSITIVE_INFINITY;
         current = new Known(next, input);
@@ -370,6 +376,11 @@ public final class Prediction {
     }
 
     private void look(long tick) {
+        if (!passLooked && run.part().pass().isPresent()) {
+            passLooked = true;
+            Stand from = new Stand(body.position(), stand.yaw(), stand.pitch());
+            run = run.passing(Pass.find(run, from, body, crowd, new WorldRoom(body, crowd)));
+        }
         Graph.Flight flight = run.part().flight().orElse(null);
         if (!looked && flight != null && run.time(flight.launch()) < tick) {
             looked = true;
@@ -438,7 +449,29 @@ public final class Prediction {
     }
 
     private Stand turned(long tick) {
-        return Travel.turned(run, stand, Travel.stand(body), tick);
+        boolean faces = Travel.faces(run, tick);
+        Stand to =
+                Travel.turned(
+                        run,
+                        stand,
+                        Travel.stand(body),
+                        tick,
+                        faces ? Travel.mark(run, body, crowd) : null);
+        faced = faces ? Mth.wrapDegrees(to.yaw() - stand.yaw()) : 0;
+        return to;
+    }
+
+    /**
+     * By how many degrees the move turned to whom it passed in the last tick. The look may go with
+     * it, see {@code LookTurn}; nothing here asks whether it does.
+     */
+    public double faced() {
+        return run == null ? 0 : faced;
+    }
+
+    /** Whether the tick to come turns the move to whom it passed. */
+    public boolean faces() {
+        return run != null && Travel.faces(run, now + 1);
     }
 
     private void goOn(Footing footing) {
@@ -535,7 +568,8 @@ public final class Prediction {
                             run.lock(),
                             run.held(),
                             run.far(),
-                            run.hurt());
+                            run.hurt(),
+                            run.passed());
             same = current;
         }
         if (same != null) {
@@ -577,6 +611,17 @@ public final class Prediction {
             if (shows && run.far() != message.far()) {
                 looked = true;
                 run = run.reaching(message.far());
+                place(message, same.start + message.age(), true);
+            }
+            return;
+        }
+        Run.Passed said = message.passed();
+        if (said != null && !said.same(same.passed)) {
+            same.passed = said;
+            if (shows && run.part().pass().isPresent() && !said.same(run.passed())) {
+                // The server saw the way differently, and its way counts.
+                passLooked = true;
+                run = run.passing(said);
                 place(message, same.start + message.age(), true);
             }
             return;
@@ -623,12 +668,8 @@ public final class Prediction {
         }
         Vec3 off = message.at().feet().subtract(was.feet).subtract(mended.subtract(was.mended));
         if (anew) {
-            Vec3 way = run.stepped(now).subtract(run.stepped(Math.max(then, run.start())));
-            Vec3 should =
-                    message.at()
-                            .feet()
-                            .add(Travel.level(way, message.at().yaw()))
-                            .add(walked.subtract(was.walked));
+            Vec3 way = Travel.gone(run, Math.max(then, run.start()), now, message.at().yaw());
+            Vec3 should = message.at().feet().add(way).add(walked.subtract(was.walked));
             off = should.subtract(body.position());
         }
         // Up and down is for the ground and for gravity.

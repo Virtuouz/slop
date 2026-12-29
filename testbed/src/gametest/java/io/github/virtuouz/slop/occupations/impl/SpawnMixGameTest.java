@@ -17,9 +17,11 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.DoubleUnaryOperator;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +38,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Count the same rolls with one or four survival players at each saved score. */
@@ -48,7 +51,7 @@ public final class SpawnMixGameTest implements FabricGameTest {
         try {
             for (int size : List.of(1, 4)) {
                 while (players.size() < size) players.add(join(helper, players.size()));
-                for (int score : List.of(60, 100, 200, 300)) {
+                for (int score : List.of(0, 60, 100, 200, 300)) {
                     for (ServerPlayer player : players) {
                         CompoundTag saved = player.saveWithoutId(new CompoundTag());
                         CompoundTag attachments = saved.getCompound("fabric:attachments");
@@ -100,8 +103,12 @@ public final class SpawnMixGameTest implements FabricGameTest {
             GameTestHelper helper, EntityType<? extends Mob> type, int size, int score, int seed) {
         var level = helper.getLevel();
         for (var reason : List.of(MobSpawnType.NATURAL, MobSpawnType.STRUCTURE)) {
+            boolean sample =
+                    size == 1 && reason == MobSpawnType.NATURAL && type == EntityType.PILLAGER;
+            var floor = new BlockPos(4, 15, 4);
+            if (sample) helper.setBlock(floor, Blocks.STONE);
             Mob mob = type.create(level);
-            mob.moveTo(helper.absoluteVec(new Vec3(4, 2, 4)));
+            mob.moveTo(helper.absoluteVec(new Vec3(4, sample ? 16 : 2, 4)));
             mob.getRandom().setSeed(seed);
             mob.finalizeSpawn(
                     level, level.getCurrentDifficultyAt(mob.blockPosition()), reason, null);
@@ -112,7 +119,8 @@ public final class SpawnMixGameTest implements FabricGameTest {
             var plan = Occupations.lineup(mob);
             boolean supported = type != EntityType.ZOMBIE;
             helper.assertTrue(plan.isPresent() == supported, "Eligibility " + type);
-            var jobs = Chances.suitable(mob);
+            var jobs = Chances.suitable(mob, Set.of());
+            if (sample) helper.setBlock(floor, Blocks.AIR);
             int[] before = new int[8];
             int[] after = new int[8];
             for (boolean now : List.of(false, true)) {
@@ -122,6 +130,8 @@ public final class SpawnMixGameTest implements FabricGameTest {
                 var choices = RandomSource.create(seed + 1000);
                 double placeShare = plan.map(Occupations.Lineup::placeShare).orElse(0.0);
                 int guards = 0;
+                var roles = List.of("guard", "marksman", "miner", "flier", "brewer", "fireworker");
+                int[] shares = new int[roles.size()];
                 for (int i = 0; i < DRAWS; i++) {
                     var draw =
                             roller.draw(
@@ -138,10 +148,26 @@ public final class SpawnMixGameTest implements FabricGameTest {
                                             && draw.tier() == Tier.NONE
                                             && Chances.happens(level, mob, reason, random);
                     counts[occupied ? 7 : draw.tier().ordinal()]++;
-                    if (occupied
-                            && jobs.getRandomValue(choices)
-                                    .orElseThrow()
-                                    .equals(SlopOccupations.id("guard"))) guards++;
+                    if (occupied) {
+                        var id = jobs.getRandomValue(choices).orElseThrow();
+                        if (id.equals(SlopOccupations.id("guard"))) guards++;
+                        if (sample) shares[roles.indexOf(id.getPath())]++;
+                    }
+                }
+                if (sample && now) {
+                    SlopOccupations.LOGGER.info(
+                            "shares725 score={} plain={} tier={} {} {}",
+                            score,
+                            counts[0],
+                            DRAWS - counts[0] - counts[7],
+                            roles,
+                            Arrays.toString(shares));
+                    for (int j = 0; j < shares.length; j++) {
+                        double expected = (j < 2 ? 10 : 4) / 36.0;
+                        helper.assertTrue(
+                                Math.abs((double) shares[j] / counts[7] - expected) < 0.012,
+                                "Wrong weight for " + roles.get(j));
+                    }
                 }
                 SlopOccupations.LOGGER.info(
                         "shares551 {} {} {} {} {} {} {}",
@@ -158,7 +184,7 @@ public final class SpawnMixGameTest implements FabricGameTest {
                 Chances.onFirstSpawn(level, mob);
                 helper.assertTrue(Occupations.of(mob).isEmpty(), "Unexpected occupation");
             } else {
-                double expected = score == 60 ? 18 : score == 100 ? 28 : 50;
+                double expected = score <= 60 ? 18 : score == 100 ? 28 : 50;
                 double trades =
                         reason == MobSpawnType.STRUCTURE
                                 ? Math.max(expected, (100 - expected) * 0.4)
@@ -170,7 +196,7 @@ public final class SpawnMixGameTest implements FabricGameTest {
                         "Wrong shares at " + score);
                 if (score >= 200) helper.assertTrue(after[0] == 0, "Plain mob at high score");
                 if (reason == MobSpawnType.NATURAL) {
-                    if (size == 1) {
+                    if (size == 1 && score != 0) {
                         equipment(helper, type, score, seed);
                         if (score == 300) highScore(helper, type, seed);
                     }
@@ -192,10 +218,13 @@ public final class SpawnMixGameTest implements FabricGameTest {
     private static void highScore(GameTestHelper helper, EntityType<? extends Mob> type, int seed) {
         var level = helper.getLevel();
         var random = RandomSource.create(seed);
-        int tiers = 0, guards = 0;
+        int tiers = 0, guards = 0, marksmen = 0, miners = 0, fliers = 0;
+        // Start a fresh group beyond the earlier structure spawns.
+        var floor = new BlockPos(4, 39, 4);
+        helper.setBlock(floor, Blocks.STONE);
         for (int i = 0; i < 100; i++) {
             Mob mob = type.create(level);
-            mob.moveTo(helper.absoluteVec(new Vec3(4, 2, 4)));
+            mob.moveTo(helper.absoluteVec(new Vec3(4, 40, 4)));
             mob.setPersistenceRequired();
             mob.restrictTo(mob.blockPosition(), 16);
             mob.addTag("watch");
@@ -222,19 +251,28 @@ public final class SpawnMixGameTest implements FabricGameTest {
                         "Wrong tier holder");
             } else {
                 helper.assertTrue(actual == mob, "Replaced a worker");
-                if (Occupations.of(actual).orElseThrow().equals(SlopOccupations.id("guard")))
-                    guards++;
+                switch (Occupations.of(actual).orElseThrow().getPath()) {
+                    case "guard" -> guards++;
+                    case "marksman" -> marksmen++;
+                    case "miner" -> miners++;
+                    case "flier" -> fliers++;
+                    default -> {}
+                }
             }
             actual.discard();
         }
+        helper.setBlock(floor, Blocks.AIR);
+        if (type == EntityType.PILLAGER)
+            helper.assertTrue(miners == 1 && fliers == 1, "Group limits " + miners + " " + fliers);
         helper.assertTrue(tiers >= 30 && tiers <= 70, "Wrong split " + tiers);
         helper.assertTrue(
                 type == EntityType.VINDICATOR
                         ? guards == 100 - tiers
-                        : Math.abs(guards * 2 - (100 - tiers)) <= 1,
+                        : guards > 0
+                                && Math.abs(guards - marksmen) <= 1
+                                && (type != EntityType.PIGLIN || guards + marksmen == 100 - tiers),
                 "Unmixed jobs");
-        SlopOccupations.LOGGER.info(
-                "high551 {} {} {} {}", seed, tiers, guards, 100 - tiers - guards);
+        SlopOccupations.LOGGER.info("high551 {} {} {} {}", seed, tiers, guards, marksmen);
     }
 
     private static void rewards(GameTestHelper helper) {

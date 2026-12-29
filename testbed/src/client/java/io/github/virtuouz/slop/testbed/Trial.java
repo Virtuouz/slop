@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.testbed;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
@@ -11,12 +12,19 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
+import io.github.virtuouz.slop.combat.impl.net.StacksMessage;
+import io.github.virtuouz.slop.core.api.combat.Abilities;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -41,6 +49,35 @@ final class Trial {
 
     /** Whether the step was this class's. */
     static boolean run(Minecraft game, String line) {
+        if (line.startsWith("ability ")) {
+            OwnMove.ability(Integer.parseInt(line.substring(8)), Steering.NONE);
+            return true;
+        }
+        if (line.equals("abilitytrial")) {
+            var chop = ResourceLocation.parse("slop_testbed:chop");
+            Abilities.base((registries, stack) ->
+                    stack.is(Items.IRON_AXE) ? Optional.of(chop) : Optional.empty());
+            Abilities.own(
+                    Abilities.NAMED,
+                    (registries, stack) ->
+                            stack.is(Items.IRON_SWORD)
+                                    ? List.of(ResourceLocation.parse("slop_testbed:cleave"), chop)
+                                    : List.of());
+            var server = game.getSingleplayerServer();
+            server.execute(() ->
+                    ServerPlayNetworking.send(
+                            server.getPlayerList().getPlayers().getFirst(),
+                            new StacksMessage(
+                                    ResourceLocation.parse("slop_testbed:abilities"), 2, 5, 600)));
+            game.options.attackIndicator().set(AttackIndicatorStatus.HOTBAR);
+            return run(game, "trial minecraft:iron_sword slop_testbed:abilities");
+        }
+        if (line.startsWith("mainhand ")) {
+            game.options
+                    .mainHand()
+                    .set(line.endsWith("left") ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
+            return true;
+        }
         if (!line.startsWith("trial ")) {
             return false;
         }
