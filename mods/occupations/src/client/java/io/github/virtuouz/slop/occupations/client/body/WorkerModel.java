@@ -95,6 +95,10 @@ final class WorkerModel extends HumanoidModel<Mob> {
     public void setupAnim(
             Mob mob, float walked, float speed, float age, float headYaw, float headPitch) {
         Stance stance = Motion.of(mob, walked, speed, age, riding);
+        // Keep looking ahead as the renderer tips the whole body forward.
+        if (mob.isFallFlying()) {
+            headPitch -= 60 * Math.min(1, (mob.getFallFlyingTicks() + age - mob.tickCount) / 5);
+        }
         pose(stance, headYaw, headPitch);
         float steps = Math.min(1, speed);
         sway =

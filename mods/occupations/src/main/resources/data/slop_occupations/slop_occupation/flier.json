@@ -1,0 +1,10 @@
+{
+  "mobs": ["minecraft:pillager"],
+  "weight": 0,
+  "kit": { "mainhand": ["slop_occupations:sword"] },
+  "signature": { "slot": "chest", "loot": "slop_occupations:signature/elytra", "carry_percent": 100, "drop_percent": 0 },
+  "skills": [
+    { "type": "slop_occupations:melee" },
+    { "type": "slop_occupations:glide", "horn_ticks": 20 }
+  ]
+}

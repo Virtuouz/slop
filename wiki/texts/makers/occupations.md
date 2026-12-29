@@ -31,3 +31,15 @@ With `signature` some of them carry one item that nobody gets by chance:
 
 ### Mods
 `Occupations.give(mob, id)` in the core gives a mob an occupation, `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells of changes. The [design](https://github.com/Virtuouz/slop/blob/main/docs/occupations.md) explains the rest.
+
+### Utilities
+Any occupation can include these in its `skills`. Here is a brewer with all the defaults.
+
+{{example mods/occupations/src/main/resources/data/slop_occupations/slop_occupation/brewer.json}}
+
+- `slop_occupations:brew` throws within `range` blocks after `windup_ticks`, then waits `cooldown_ticks`. Only `heals` throws per fight can heal allies.
+- `slop_occupations:glide` waits `horn_ticks` after sounding the horn, then glides once. Equip a working elytra in the chest slot.
+- `slop_occupations:fireworks` loads rockets in a crossbow. Give the mob a crossbow and use `ranged` to set the distance.
+- `slop_occupations:dig` works under the server's [mining limits](/settings/occupations/). The block tag `slop_occupations:diggable` lists candidates. Even a pack cannot let miners break block entities, doors, beds, obsidian, spawners, portals or bedrock.
+
+{{example mods/occupations/src/main/resources/data/slop_occupations/tags/block/diggable.json}}

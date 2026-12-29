@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.api.config.ConfigReload;
 import io.github.virtuouz.slop.core.api.mob.Mobs;
 import io.github.virtuouz.slop.core.api.mob.Occupations;
 import io.github.virtuouz.slop.occupations.SlopOccupations;
+import io.github.virtuouz.slop.occupations.skill.Skill;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -154,6 +155,13 @@ public final class Occupied {
         return id == null || !SlopOccupations.CONFIG.get().enabled()
                 ? Optional.empty()
                 : OccupationFiles.get(id);
+    }
+
+    /** Live data, even if a command has re-read the mob's NBT. */
+    public static boolean hasSkill(Mob mob, Skill.Type type) {
+        return active(mob).stream()
+                .flatMap(o -> o.skills().stream())
+                .anyMatch(skill -> skill.type() == type);
     }
 
     /** Whether a mob would trade the weapon of its occupation for something else. */

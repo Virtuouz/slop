@@ -1,0 +1,8 @@
+{
+  "mobs": ["minecraft:pillager"],
+  "weight": 0,
+  "signature": { "loot": "slop_occupations:signature/bottle", "carry_percent": 100, "drop_percent": 5 },
+  "skills": [
+    { "type": "slop_occupations:brew", "range": 10, "windup_ticks": 18, "cooldown_ticks": 50, "heals": 2 }
+  ]
+}

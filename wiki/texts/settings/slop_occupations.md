@@ -13,3 +13,7 @@ for: server
 - `gear.bare_percent`: How many places for armor stay empty.
 - `gear.best_score`: No piece is better than this. A crafted one of iron counts 100, of diamond 117, of netherite 133.
 - `gear.usual_odds`: How good their gear is without Slop Fortune. Each step has a `chance` next to the others, and gives a score between `from` and `to`.
+- `mining.enabled`: Turn off to stop all occupations from digging, including ones added by packs.
+- `mining.blocks_per_fight`: How many blocks each miner can break in one fight.
+- `mining.break_ticks`: Ticks of blows and cracks before a block breaks.
+- `mining.pause_ticks`: Minimum rest in ticks after a block breaks.

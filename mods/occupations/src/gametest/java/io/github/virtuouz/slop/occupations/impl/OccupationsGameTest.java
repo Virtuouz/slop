@@ -43,7 +43,10 @@ import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiec
 public final class OccupationsGameTest implements FabricGameTest {
     /** Everybody who can gets one. Only for what happens within this call. */
     private static void always(Runnable run) {
-        settings(new OccupationConfig(true, 100, 100, 100, 100, 4, GearRules.DEFAULT), run);
+        settings(
+                new OccupationConfig(
+                        true, 100, 100, 100, 100, 4, GearRules.DEFAULT, Mining.DEFAULT),
+                run);
     }
 
     static void settings(OccupationConfig settings, Runnable run) {
@@ -182,7 +185,8 @@ public final class OccupationsGameTest implements FabricGameTest {
             List.of(baby, vindicator, named, chosen).forEach(Mob::discard);
         });
         settings(
-                new OccupationConfig(false, 100, 100, 100, 100, 4, GearRules.DEFAULT),
+                new OccupationConfig(
+                        false, 100, 100, 100, 100, 4, GearRules.DEFAULT, Mining.DEFAULT),
                 () -> {
                     Mob mob =
                             TestMobs.spawn(
@@ -235,7 +239,7 @@ public final class OccupationsGameTest implements FabricGameTest {
         // The switch and changed files count at once.
         var source = helper.getLevel().getServer().createCommandSourceStack();
         settings(
-                new OccupationConfig(false, 0, 0, 0, 0, 4, GearRules.DEFAULT),
+                new OccupationConfig(false, 0, 0, 0, 0, 4, GearRules.DEFAULT, Mining.DEFAULT),
                 () -> {
                     ConfigReload.EVENT.invoker().reloaded(source);
                     helper.assertTrue(

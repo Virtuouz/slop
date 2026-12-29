@@ -2386,6 +2386,12 @@
         }
       ]
     },
+    "mining": {
+      "blocks_per_fight": 4,
+      "break_ticks": 36,
+      "enabled": true,
+      "pause_ticks": 16
+    },
     "patrol_percent": 35.0,
     "place_percent": 40.0,
     "raid_percent": 25.0,

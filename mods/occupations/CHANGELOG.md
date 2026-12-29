@@ -1,5 +1,9 @@
 # Unreleased
 
+- Added four pillagers for commands and packs, all with weight zero. Miners dig with a warning, fliers glide in after
+  a horn, brewers throw splash potions and fireworkers shoot rockets. Each skill works in other occupations too.
+- Server owners can switch digging off or limit it under `mining`. The block tag `slop_occupations:diggable` lists candidates.
+
 - Some pillagers, vindicators and piglins have an occupation. Guards fight hand to hand and help their friends, marksmen
   shoot from 15 blocks and back off when you come close.
 - They are mostly in outposts, mansions, bastions, patrols and raids, and seldom anywhere else.
