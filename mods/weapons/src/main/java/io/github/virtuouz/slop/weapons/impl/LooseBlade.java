@@ -75,6 +75,11 @@ public final class LooseBlade extends Item {
                                         .isPresent())
                         .isPresent();
         boolean limbs = kind(registries, stack).map(of -> of.type().ranged()).orElse(false);
+        if (limbs && Weapons.data(stack).rarity().isPresent()) {
+            // Preview the finished bow without activating gems on a loose part.
+            var bow = stack.transmuteCopy(kind(registries, stack).orElseThrow().item());
+            GemTooltip.add(lines, bow, registries, null);
+        }
         lines.add(
                 Component.translatable(
                                 getDescriptionId()

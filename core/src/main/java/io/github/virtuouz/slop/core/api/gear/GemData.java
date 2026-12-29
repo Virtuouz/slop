@@ -34,7 +34,7 @@ public record GemData(
                                                     .optionalFieldOf("model", 0)
                                                     .forGetter(GemData::model),
                                             GearSlot.CODEC
-                                                    .listOf(1, 8)
+                                                    .listOf(1, GearSlot.values().length)
                                                     .optionalFieldOf(
                                                             "slots", List.of(GearSlot.WEAPON))
                                                     .forGetter(GemData::slots))

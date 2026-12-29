@@ -25,6 +25,8 @@ Every armor trim does something, on any armor. The more pieces share a pattern, 
 
 The tooltip of a smithing template says what its pattern would do.
 
+On a [guard](/mods/occupations/), Ward shortens harmful effects, Tide helps it swim and breathe and Rib cooks meat from its kills. Other patterns and gems show on the armor. You can use them if the piece drops.
+
 Our bosses have trims of their own, with smithing templates that you can copy for six diamonds and a netherite ingot. A template is in one of four [bags](/loot/) that its boss gives.
 
 Flow, Vex and Spire do nothing while you are in the fight of one of our bosses.
