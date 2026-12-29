@@ -68,8 +68,7 @@ public final class Zergit {
                                 .apply(i, Nest::new));
 
         BiterMessage message(LivingEntity host, int from, int burst) {
-            return new BiterMessage(
-                    host.getId(), giver.hashCode(), count, weakUntil > 0, from, burst);
+            return new BiterMessage(host.getId(), giver, count, weakUntil > 0, from, burst);
         }
     }
 
