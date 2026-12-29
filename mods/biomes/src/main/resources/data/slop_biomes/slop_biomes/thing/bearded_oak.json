@@ -1,0 +1,34 @@
+{
+  "base": [
+    "slop_biomes:trunk/crooked",
+    "slop_biomes:crown/flat",
+    "slop_biomes:roots/flare",
+    "slop_biomes:strands"
+  ],
+  "trunk": {
+    "block": "minecraft:dark_oak_log",
+    "width": {
+      "min": 2,
+      "max": 3
+    },
+    "height": {
+      "min": 12,
+      "max": 18
+    },
+    "lean": 0.42
+  },
+  "crown": {
+    "block": "minecraft:dark_oak_leaves",
+    "size": {
+      "min": 5,
+      "max": 7
+    }
+  },
+  "hanging": {
+    "length": {
+      "min": 5,
+      "max": 11
+    },
+    "share": 0.24
+  }
+}

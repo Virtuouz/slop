@@ -2,7 +2,7 @@ title: Slop Biomes
 state: work
 label: mod:biomes
 
-Look for the rust-red crowns of Rustwood or the low violet hills of Sleepers' Heath in new Overworld land. Both use the game's blocks. Most of the world stays as the game makes it.
+Look for the rust-red crowns of Rustwood or the low violet hills of Sleepers' Heath in new Overworld land. Follow the rows of Straight Orchard, walk under the vines in Greybeard Wood or make a home in a hollow acacia on Barrel Plain. All use the game's blocks. Most of the world stays as the game makes it.
 
 {{biomes}}
 

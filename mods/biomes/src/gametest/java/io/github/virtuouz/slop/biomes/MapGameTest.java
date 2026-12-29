@@ -154,6 +154,52 @@ public final class MapGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void orchardWoodAndPlainShares(GameTestHelper helper) {
+        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var lands =
+                List.of(
+                                "straight_orchard",
+                                "greybeard_wood",
+                                "barrel_plain",
+                                "rustwood",
+                                "sleepers_heath")
+                        .stream()
+                        .<Holder<Biome>>map(id ->
+                                registry.getHolder(ResourceLocation.parse("slop_biomes:" + id))
+                                        .orElseThrow())
+                        .toList();
+        for (long seed : List.of(1L, 382L, 418L)) {
+            Layer layer = new World(helper, Level.OVERWORLD, seed).layer(lands);
+            Survey map = Survey.of(layer, 0, 0, 384, 256);
+            long dry =
+                    java.util.Arrays.stream(map.usual())
+                            .filter(b -> !b.is(BiomeTags.IS_OCEAN) && !b.is(BiomeTags.IS_RIVER))
+                            .count();
+            for (Survey.Found part : map.found()) {
+                double fraction = part.ofAll() * map.now().length / dry;
+                SlopBiomes.LOGGER.info(
+                        "Survey {} {} dry {} eligible {}",
+                        seed,
+                        name(part.biome()),
+                        fraction,
+                        part.ofItsLand());
+                // The one-third limit wins wherever the source land is scarce.
+                double eligible = fraction / part.ofItsLand();
+                double target =
+                        switch (name(part.biome())) {
+                            case "slop_biomes:straight_orchard" -> 0.025;
+                            case "slop_biomes:greybeard_wood", "slop_biomes:barrel_plain" ->
+                                    Math.min(0.025, eligible / 3);
+                            default -> 0.04;
+                        };
+                near(helper, name(part.biome()), fraction, target, 0.005);
+                helper.assertTrue(part.ofItsLand() < 0.35, "Too much " + name(part.biome()));
+            }
+        }
+        helper.succeed();
+    }
+
     /** Shares are of the land that a biome may have, in every dimension. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void sharesAreAsTheFilesAsk(GameTestHelper helper) {

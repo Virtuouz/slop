@@ -6,7 +6,7 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. Two ordinary lands appear in new Overworld terrain by default. The two
+dimensions. Five ordinary lands appear in new Overworld terrain by default. The two
 [examples](#trying-it-out) still need their data pack switched on.
 
 ## In the Overworld
@@ -20,7 +20,20 @@ dimensions. Two ordinary lands appear in new Overworld terrain by default. The t
   Sheep, horses and plains villages share the open ground. Bring wood. The low leaf cushions
   have no trunks, though a village can bring its own trees.
 
-Each share aims at about 4% of **land**, excluding oceans and rivers. A small map can differ
+Both aim at about 4% of **land**, excluding oceans and rivers.
+
+- [Straight Orchard](src/main/resources/data/slop_biomes/slop_biomes/biome/straight_orchard.json)
+  takes 6.7% of plains and forest. Look down the straight lanes between old oaks for broken
+  walls, berry bushes, pumpkins and bees. Plains villages can start here.
+- [Greybeard Wood](src/main/resources/data/slop_biomes/slop_biomes/biome/greybeard_wood.json)
+  takes 33% of dark forest and old growth pine and spruce taiga. Long vines hang from dark
+  oaks above mossy stones and ferns. The optional client draws the mist closer.
+- [Barrel Plain](src/main/resources/data/slop_biomes/slop_biomes/biome/barrel_plain.json)
+  takes 33% of savanna. Horses and armadillos roam the yellow grass between hollow acacias.
+  Look for a way into the trunk between the roots. Savanna villages can start here.
+
+These three aim at 2.5% each. Greybeard Wood and Barrel Plain usually have less because
+their source biomes are scarce and each takes at most a third by default. A small map can differ
 quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
 Leaves carried home take the color of their new biome.
 
@@ -354,6 +367,9 @@ so some ridges lie almost straight and some bend either way. See the
 Both ridges and narrow patches take an `angle` or range between −360 and 360.
 A patch with `"size": 10, "breadth": 0.2, "angle": 0` runs roughly twenty blocks east to west
 and four across.
+
+A hanging `minecraft:bee_nest` starts with two bees. Give it a short length, room to fly out
+and flowers nearby. See the [orchard oak](src/main/resources/data/slop_biomes/slop_biomes/thing/fruit_oak.json).
 
 The mod turns logs and waterlogs blocks where possible. For leaves that decay after felling,
 use logs for both the trunk and roots. Bushes and trees with other trunk materials keep their leaves.

@@ -1,5 +1,9 @@
 # Unreleased
 
+- Straight Orchard, Greybeard Wood and Barrel Plain grow in new Overworld terrain. Plains
+  villages can start in the Orchard and savanna villages on the Plain. Hanging bee nests
+  now start with two bees.
+
 - `mood.particles` with a mistake are left out, as the log says, even if a part of them could be read.
 - Optional `shape.raise` in the normal Overworld. The example pack tries higher ground in Grey
   Wood and lower ground in Grey Moor, fading back inside their borders. Use

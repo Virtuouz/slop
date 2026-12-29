@@ -14,7 +14,7 @@ Slop is a set of mods for Fabric on Minecraft 1.21.1. Each can be used by itself
 - [Slop Occupations](/mods/occupations/) makes some illagers and piglins guards and marksmen.
 - [Slop Metals](/mods/metals/) makes the way to diamond longer, with copper and steel pickaxes.
 - [Slop Packs](/mods/packs/) gives you backpacks.
-- [Slop POI](/mods/poi/) builds places, [Slop Biomes](/mods/biomes/) adds Rustwood and Sleepers' Heath, and [Slop Tooltips](/mods/tooltips/) makes tooltips readable. [Slop Titles](/mods/titles/) announces places and bosses and gives them bars of their own.
+- [Slop POI](/mods/poi/) builds places, [Slop Biomes](/mods/biomes/) adds lands such as Rustwood, Straight Orchard and Barrel Plain, and [Slop Tooltips](/mods/tooltips/) makes tooltips readable. [Slop Titles](/mods/titles/) announces places and bosses and gives them bars of their own.
 
 New to the fighting? [Combat](/combat/) shows every move. Servers can change nearly everything in the [settings](/settings/).
 

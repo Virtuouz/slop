@@ -1,0 +1,12 @@
+{
+  "still": "night.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/biomes/src/main/resources/data/slop_biomes/slop_biomes/biome/greybeard_wood.json",
+    "mods/biomes/src/main/resources/data/slop_biomes/slop_biomes/growth/overworld.json",
+    "mods/biomes/src/main/resources/data/slop_biomes/slop_biomes/life/overworld_night.json"
+  ],
+  "fingerprint": "528ab05ad070f36b"
+}

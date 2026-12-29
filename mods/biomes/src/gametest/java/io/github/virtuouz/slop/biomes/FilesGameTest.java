@@ -43,6 +43,36 @@ public final class FilesGameTest implements FabricGameTest {
     private static final String TEST = "slop_biomes_test:";
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void openLandsHaveVillages(GameTestHelper helper) {
+        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var plains =
+                TagKey.create(Registries.BIOME, ResourceLocation.parse(TEST + "village_plains"));
+        var savanna =
+                TagKey.create(Registries.BIOME, ResourceLocation.parse(TEST + "village_savanna"));
+        for (String id : List.of("straight_orchard", "greybeard_wood", "barrel_plain")) {
+            var land =
+                    registry.getHolder(ResourceLocation.parse("slop_biomes:" + id)).orElseThrow();
+            helper.assertTrue(land.is(BiomeTags.IS_OVERWORLD), id);
+            equal(helper, id + " plains villages", land.is(plains), id.equals("straight_orchard"));
+            equal(helper, id + " savanna villages", land.is(savanna), id.equals("barrel_plain"));
+            helper.assertTrue(
+                    grows(helper, land.value(), "minecraft:ore_diamond"), id + " diamonds");
+            helper.assertTrue(
+                    mobs(land.value(), MobCategory.MONSTER).containsKey(EntityType.ZOMBIE), id);
+            var animals = mobs(land.value(), MobCategory.CREATURE);
+            helper.assertTrue(
+                    animals.containsKey(
+                            switch (id) {
+                                case "straight_orchard" -> EntityType.CHICKEN;
+                                case "barrel_plain" -> EntityType.ARMADILLO;
+                                default -> EntityType.WOLF;
+                            }),
+                    id + " animals");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void everydayOverworldBiomes(GameTestHelper helper) {
         Registry<Biome> registry =
                 helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
@@ -194,6 +224,9 @@ public final class FilesGameTest implements FabricGameTest {
                 Set.of(
                         WOOD,
                         MOOR,
+                        "slop_biomes:straight_orchard",
+                        "slop_biomes:greybeard_wood",
+                        "slop_biomes:barrel_plain",
                         "slop_biomes:rustwood",
                         "slop_biomes:sleepers_heath",
                         TEST + "ash",

@@ -3,6 +3,10 @@
     {
       "id": "slop_biomes:sleepers_heath",
       "required": false
+    },
+    {
+      "id": "slop_biomes:straight_orchard",
+      "required": false
     }
   ]
 }
