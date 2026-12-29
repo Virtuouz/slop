@@ -11,7 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
-/** What happens in a fight. The combat engine fires these on the server, other mods listen. */
+/** What happens in a fight. Server events for melee and ranged hits. */
 public final class CombatSignals {
     public static final Event<Hit> HIT =
             EventFactory.createArrayBacked(
@@ -72,7 +72,7 @@ public final class CombatSignals {
      * An enemy fell as if it had died, but it will be back: a boss between two of its lives. For
      * what should happen as after a death, such as the effects of weapons. It is no kill: whatever
      * gives loot or counts the defeated goes by Fabric's {@code AFTER_DEATH}, which isn't told of
-     * it. Unlike the others, this fires without a combat engine too.
+     * it. Like a volley hit, this fires without a combat engine too.
      */
     public static final Event<Felled> FELLED =
             EventFactory.createArrayBacked(
@@ -111,7 +111,7 @@ public final class CombatSignals {
 
     private CombatSignals() {}
 
-    /** True when the combat engine is installed. Without it nothing fires these events. */
+    /** True when the combat engine is installed. A volley can signal a hit either way. */
     public static boolean isActive() {
         return FabricLoader.getInstance().isModLoaded("slop_combat");
     }
@@ -133,8 +133,8 @@ public final class CombatSignals {
     public interface Hit {
         /**
          * @param damage the damage dealt
-         * @param heavy a heavy attack, not a light one
-         * @param swing the swing's number in its combo
+         * @param heavy a heavy attack or a perfect release
+         * @param swing the swing number in its combo or zero for a volley
          */
         void onHit(
                 LivingEntity attacker, LivingEntity target, float damage, boolean heavy, int swing);

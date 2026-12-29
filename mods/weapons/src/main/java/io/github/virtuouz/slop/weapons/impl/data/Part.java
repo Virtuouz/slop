@@ -26,7 +26,13 @@ public record Part(
         int weight) {
     public enum Slot implements StringRepresentable {
         BLADE("blade"),
-        HANDLE("handle");
+        HANDLE("handle"),
+        LIMBS("limbs"),
+        GRIP("grip");
+
+        public boolean core() {
+            return this == BLADE || this == LIMBS;
+        }
 
         private final String name;
 
@@ -76,13 +82,13 @@ public record Part(
                     "weight");
 
     private static DataResult<Part> check(Part part) {
-        return (part.slot == Slot.BLADE ? part.length : part.headClass).isPresent()
+        return (part.slot.core() ? part.length : part.headClass).isPresent()
                 ? DataResult.error(() -> "a blade has a class, a handle a length")
                 : DataResult.success(part);
     }
 
     /** What decides which kinds it is for. */
     Optional<ResourceLocation> fits() {
-        return slot == Slot.BLADE ? headClass : length;
+        return slot.core() ? headClass : length;
     }
 }

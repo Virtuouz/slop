@@ -102,8 +102,9 @@ public final class NamedWeapons {
             }
         }
         double shares = 0;
-        for (Part.Slot slot : Part.Slot.values()) {
-            ResourceLocation wanted = slot == Part.Slot.BLADE ? named.blade() : named.handle();
+        var shape = type.get().type();
+        for (Part.Slot slot : List.of(shape.core(), shape.mount())) {
+            ResourceLocation wanted = slot == shape.core() ? named.blade() : named.handle();
             Optional<WeaponRegistries.Fitting> part =
                     type.get().parts(slot).stream()
                             .filter(fitting -> fitting.id().equals(wanted))

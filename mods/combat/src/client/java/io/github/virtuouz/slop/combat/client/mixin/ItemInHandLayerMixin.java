@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.combat.client.pose.BowMotion;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.ThirdPerson;
 import net.minecraft.client.Minecraft;
@@ -20,9 +21,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandLayer.class)
 abstract class ItemInHandLayerMixin {
-    /** A weapon that is out of the hand is drawn where it is. */
+    /**
+     * A weapon that is out of the hand is drawn where it is, and a bow that is drawn where its
+     * archer holds it.
+     */
     @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
-    private void slop_combat$loose(
+    private void slop_combat$elsewhere(
             LivingEntity entity,
             ItemStack stack,
             ItemDisplayContext context,
@@ -33,6 +37,8 @@ abstract class ItemInHandLayerMixin {
             CallbackInfo info) {
         if (entity instanceof Player player
                 && MovePoses.isLoose(player, arm == player.getMainArm())) {
+            info.cancel();
+        } else if (BowMotion.held(entity, stack, arm, poseStack, buffers, light)) {
             info.cancel();
         }
     }

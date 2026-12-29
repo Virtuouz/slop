@@ -18,6 +18,7 @@ import io.github.virtuouz.slop.weapons.api.score.ScoreSettings;
 import io.github.virtuouz.slop.weapons.api.score.Scores;
 import io.github.virtuouz.slop.weapons.api.score.WeaponBase;
 import io.github.virtuouz.slop.weapons.api.score.WeaponStats;
+import io.github.virtuouz.slop.weapons.impl.BowWeapon;
 import io.github.virtuouz.slop.weapons.impl.LesserSpells;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import java.io.IOException;
@@ -108,6 +109,18 @@ class WikiFactsTest {
         facts.add("config", WeaponConfig.CODEC.encodeStart(JsonOps.INSTANCE, config).getOrThrow());
         // Arcane materials gain and pay only once this is true.
         facts.addProperty("spells", LesserSpells.exist());
+        JsonObject draws = new JsonObject();
+        types.forEach((name, type) -> {
+            if (!type.ranged()) return;
+            JsonObject draw = new JsonObject();
+            draw.addProperty("full", BowWeapon.drawTicks(type.attackSpeed(), false, 1));
+            draw.addProperty("bone", BowWeapon.drawTicks(type.attackSpeed(), true, 1));
+            draw.addProperty("bonus", BowWeapon.BONUS);
+            draw.addProperty("margin", BowWeapon.MARGIN);
+            draw.addProperty("stagger", BowWeapon.STAGGER);
+            draws.add(name, draw);
+        });
+        facts.add("draws", draws);
         facts.add("damage", damage);
         facts.add("held", held);
         facts.add("held_named", heldNamed);

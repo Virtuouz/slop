@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.core.impl.gear;
 
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -34,6 +35,9 @@ public final class EffectHooks {
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             // One that was saved in flight or in the ground doesn't move yet or any more.
             if ((entity instanceof AbstractArrow || entity instanceof AbstractHurtingProjectile)
+                    && !(entity instanceof AbstractArrow arrow
+                            && arrow.getWeaponItem() != null
+                            && arrow.getWeaponItem().getItem() instanceof DrawnBow)
                     && entity.tickCount == 0
                     && entity.getDeltaMovement().lengthSqr() > 0.01
                     && ((Projectile) entity).getOwner() instanceof ServerPlayer player) {
