@@ -7,8 +7,7 @@ and nothing else, no Slop core and none of the other Slop mods.
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
 dimensions. Seven ordinary lands and one rare forest appear in the Overworld by default, and two
-lands in the Nether. The two
-[examples](#trying-it-out) still need their data pack switched on.
+lands in the Nether. The two [examples](#trying-it-out) still need their data pack switched on.
 
 ## In the Overworld
 
@@ -857,7 +856,9 @@ time.
 They also compare the Wingwood basins alone and among the seven. Use
 `./gradlew :mods:biomes:runGameTest -PwideBiomeSurvey` to double the width of that
 comparison from 192 to 384 points at 256-block intervals. Looking for a basin in each
-square takes time. The ordinary climate survey always uses 384 points per side.
+square takes time. The wide test checks that the Wingwood takes 0.8% to 1.2% of dry land
+on each seed. All seven ordinary lands still had over 1% each on every map. The ordinary
+climate survey always uses 384 points per side.
 
 **Time for a whole biome.** How long a chunk takes with and without each biome, for all of them or for one:
 
@@ -893,23 +894,23 @@ computer that does nothing else, and run it twice.
 
 Run `./gradlew :mods:biomes:runBiomeTimes -PwingwoodSurvey` to include Slop Blocks for this
 survey alone. Read `mods/biomes/build/run/times/biome_times.txt`. With the seven ordinary
-locations from #418, the Wingwood covered 1.07%, 1.15% and 1.16% of dry land on seeds 1,
+Overworld biomes, the Wingwood covered 1.07%, 1.15% and 1.16% of dry land on seeds 1,
 382 and 418. The survey takes 384 by 384 points at 256-block intervals, excluding oceans
 and rivers from the denominator. All 323 basin sites within reach of 60,000 blocks matched
 the sites with the Wingwood alone. For each of the 139 centers within 40,000 blocks the
 survey measures the distance to the nearest other center.
 
-With seed 380, the central 96 by 96 squares of six basins held 7,069 plant blocks across all
+With seed 380, the central 96 by 96 squares of six basins held 6,916 plant blocks across all
 six species. From starts near the middle the search reached all eight sectors of the rim in
 each basin. It requires two blocks of headroom and allows one block up and up to three down.
 
-Of 276,544 reachable positions inside those rims, 163,311 (59.1%) had zero block light and passed
+Of 274,423 reachable positions inside those rims, 164,352 (59.9%) had zero block light and passed
 the game's zombie placement check. That measures possible sites. Sky light, random rolls and
 the number of monsters already nearby still matter.
 
 The same run timed decoration in two fixed biomes at matching coordinates, using the method
-below. Cherry grove ran first. Its five rounds took 5.34, 4.83, 3.56, 3.25 and 2.81 ms per chunk.
-The Wingwood took 13.81, 23.51, 4.38, 2.72 and 2.72. The medians were 3.6 and 4.4 ms per chunk.
+below. Cherry grove ran first. Its five rounds took 4.12, 3.74, 2.91, 2.38 and 2.62 ms per chunk.
+The Wingwood took 11.07, 16.80, 2.92, 1.85 and 1.89. Both medians were 2.9 ms per chunk.
 The wide spread makes a speed ranking unreliable. This excludes shaping the basin.
 
 For the border and overhead views at night too, use the picture step

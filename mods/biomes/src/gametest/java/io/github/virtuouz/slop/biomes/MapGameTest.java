@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.biomes;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import io.github.virtuouz.slop.biomes.data.Atmosphere;
 import io.github.virtuouz.slop.biomes.data.PartKind;
 import io.github.virtuouz.slop.biomes.data.Places;
 import io.github.virtuouz.slop.biomes.layer.Layer;
@@ -277,7 +276,8 @@ public final class MapGameTest implements FabricGameTest {
         var together = new ArrayList<>(lands);
         together.add(wing);
         // Each square searches for a basin. Use the wider survey for release measurements.
-        int side = Boolean.getBoolean("slop.biomes.wideSurvey") ? 384 : 192;
+        boolean wide = Boolean.getBoolean("slop.biomes.wideSurvey");
+        int side = wide ? 384 : 192;
         for (long seed : List.of(1L, 382L, 418L)) {
             World world = new World(helper, Level.OVERWORLD, seed);
             Layer ordinaryLayer = world.layer(lands);
@@ -319,6 +319,13 @@ public final class MapGameTest implements FabricGameTest {
                     sites.size());
             helper.assertTrue(
                     original > 0 && retained >= 0.95 * original, "Wingwood lost land on " + seed);
+            // Only the full grid has enough basins to check the dry-land budget.
+            if (wide) {
+                double share = (double) withWing.getOrDefault(wing, 0) / dry;
+                helper.assertTrue(
+                        share >= 0.008 && share <= 0.012,
+                        "Wingwood share on " + seed + " was " + share);
+            }
             for (var land : lands) {
                 int before = counts.getOrDefault(land, 0), after = withWing.getOrDefault(land, 0);
                 // Rare sites have first pick. Check the ordinary land outside those sites too.
@@ -336,7 +343,7 @@ public final class MapGameTest implements FabricGameTest {
                         before > dry / 100 && after > dry / 100 && same >= 0.9 * (before - taken),
                         "Starved " + name(land) + " on " + seed);
             }
-            Survey climate = side == 384 ? ordinary : Survey.of(ordinaryLayer, 0, 0, 384, 256);
+            Survey climate = wide ? ordinary : Survey.of(ordinaryLayer, 0, 0, 384, 256);
             climate.lost()
                     .forEach((source, share) -> {
                         if (source.is(Biomes.TAIGA)
