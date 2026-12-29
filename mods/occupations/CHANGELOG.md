@@ -1,5 +1,9 @@
 # Unreleased
 
+- A placed piglin or pillager scout runs to an assigned floor lever and blows a horn.
+  Use the `alarm` skill in other trades and wire the lever to gates or lamps.
+  The scout remembers a sighting across saves. It never appears by chance.
+
 - Four more pillagers appear with armor in the usual trade roll, each with weight 4 and its own switch under `spawns`.
   A group gets at most one miner and one flier. Miners need a block they can dig nearby, fliers need open sky
   and fireworkers need room to shoot. Packs can use `require_armor` to give leggings when all armor rolls miss.

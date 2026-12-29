@@ -15,6 +15,7 @@ public interface Skill {
     /** The names in the files. A new skill is one more line here. */
     enum Type implements StringRepresentable {
         MELEE("melee", Melee.CODEC),
+        ALARM("alarm", Alarm.CODEC),
         DIG("dig", Dig.CODEC),
         GLIDE("glide", Glide.CODEC),
         BREW("brew", Brew.CODEC),

@@ -85,7 +85,18 @@ and the next allowed time. After 200 ticks without an enemy the allowance can re
 and server permissions on each tick. A zero mining limit leaves the pause and target checks in force. Fireworks change crossbow ammunition and aim for the shooter. A marker on
 the rocket keeps a direct hit from breaking fragile blocks even if the shooter has gone.
 
-Raids, bartering, fear of zombified piglins and the calm that gold brings are untouched. That a castle attacks in spite of gold
+The `alarm` skill reserves movement and looking for the scout. On piglins it suspends the
+brain tick, including fighting and barter, while leaving conversion alone. Gold armor still
+works outside. The server saves the dimension and position of one explicitly assigned floor
+lever and whether the scout has seen an enemy. Reloading restarts the warning at the lever.
+Changing occupation clears the assignment. After the horn the scout stays put.
+
+The lever is the interface to the place. Wire it to gates, lamps or another redstone circuit.
+The skill neither searches for switches nor spawns mobs. The [gate example](../mods/occupations/README.md#try-a-gate)
+uses hoglins already in a pen. The POI engine has gate markers but does not yet assign
+occupations or alarms (#487). The Nether castle and its actual wiring await #488.
+
+Other trades leave raids, bartering, fear of zombified piglins and the calm that gold brings untouched. That a castle attacks in spite of gold
 is up to the place (#487).
 
 ## Two mods that don't know each other

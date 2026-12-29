@@ -1955,6 +1955,29 @@
     "runs": false,
     "then": [
       {
+        "name": "alarm",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "mobs",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "lever",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
+      {
         "name": "give",
         "argument": false,
         "level": 2,
