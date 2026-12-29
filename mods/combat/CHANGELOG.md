@@ -1,9 +1,13 @@
 # Unreleased
 
+- Weapon abilities use rebindable keys 1, 2 and 3 while the main hand has the matching ability.
+  The held weapon lists its abilities. Signs by the hotbar show their keys, cooldowns and swap lock.
+  Change their size or hide them in the client settings.
+
 - Groundwork for weapon abilities: an ability is a data file with a sort (woven into a combo, a finisher, or alone), a
   cooldown, a move and what it does; a state is a data file too. A woven one begins as the current blow ends and hands
   the combo back where it left it. Cooldowns survive death and leaving. After an ability those of other kinds of weapon
-  are shut for `ability_swap_lock` seconds (3). No weapon has an ability yet and no key begins one. Needs Slop Core
+  are shut for `ability_swap_lock` seconds (3). No shipped weapon has an ability yet. Needs Slop Core
   0.68.0, and server and players need the same version of the mod.
 - Fixed: a very long movement could make the server stand still. After an attack's step, the
   server looked at the ground every 0.05 blocks between the player and the place their game

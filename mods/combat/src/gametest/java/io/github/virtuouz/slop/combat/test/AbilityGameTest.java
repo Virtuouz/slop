@@ -723,6 +723,26 @@ public final class AbilityGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void onlyTheMainHandOwnsTheThreeKeys(GameTestHelper helper) {
+        Fight fight = new Fight(helper, Items.GOLDEN_HOE);
+        fight.player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.WOODEN_HOE));
+        for (int slot = 1; slot <= 3; slot++) {
+            fight.expect(AbilityData.slot(fight.player, slot).isEmpty(), "offhand slot " + slot);
+            fight.expect(!fight.ability(slot), "offhand press " + slot);
+        }
+        fight.player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
+        fight.expect(AbilityData.slot(fight.player, 1).isEmpty(), "borrowed the offhand base");
+        fight.expect(
+                AbilityData.slot(fight.player, 2).equals(Optional.of(id("brace"))),
+                "wrong second key");
+        fight.expect(
+                AbilityData.slot(fight.player, 3).equals(Optional.of(id("finisher_cut"))),
+                "wrong third key");
+        fight.expect(fight.ability(2) && !fight.ability(2), "repeat while resting");
+        fight.end();
+    }
+
     /** A weapon without an ability, a key without one, and files with mistakes. */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
     public void withoutAnAbilityNothingHappens(GameTestHelper helper) {

@@ -53,6 +53,24 @@ and swings as soon as it is ready.
 - **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
 - Batting back a ghast's fireball happens at once, as in vanilla.
 
+## Weapon abilities
+
+No shipped weapon has one yet. A pack can give the main hand up to three playable abilities.
+**1** is the weapon kind's ability. **2** and **3** are the item's own. An empty place
+leaves its number to the hotbar. Rebind a key under Controls → Slop Combat to free its
+number. The wheel, offhand swap and creative hotbar shortcuts still work.
+
+Look to the right of the hotbar for the keys. The shade drains during a cooldown and the
+edge lights up when ready. A padlock means a different kind of weapon just used an ability.
+A short red edge means you pressed too soon. Check the held item's tooltip for each ability's
+effect and cooldown. In `config/slop_combat_client.json`, set `show_abilities` to `false`
+to hide the signs or change `ability_size` (14 to 20 interface pixels, default 18).
+
+For an ability named `mypack:thrust`, supply a square icon at
+`assets/mypack/textures/ability/thrust.png` and translations for `ability.mypack.thrust`
+and `ability.mypack.thrust.does`. A missing picture gives a plain diamond.
+See [Abilities](../../docs/combat-engine.md#abilities) for the data files.
+
 ## A weapon in each hand
 
 Put a weapon with a moveset into the off hand and both fight. Nothing to switch on.
