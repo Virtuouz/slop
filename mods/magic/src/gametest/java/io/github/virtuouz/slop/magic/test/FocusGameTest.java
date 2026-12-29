@@ -2,11 +2,13 @@ package io.github.virtuouz.slop.magic.test;
 
 import static io.github.virtuouz.slop.magic.SlopMagic.id;
 
+import io.github.virtuouz.slop.core.api.combat.Abilities;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.magic.api.Spells;
@@ -14,6 +16,7 @@ import io.github.virtuouz.slop.magic.impl.Focus;
 import io.github.virtuouz.slop.magic.impl.FocusTab;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
+import io.github.virtuouz.slop.weapons.impl.Network;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.TwoHanded;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -32,6 +35,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -73,6 +77,10 @@ public final class FocusGameTest implements FabricGameTest {
     }
 
     static ItemStack epic(ItemStack stack) {
+        return epic(stack, Weapons.data(stack).effects());
+    }
+
+    private static ItemStack epic(ItemStack stack, List<RolledEffect> effects) {
         var d = Weapons.data(stack);
         stack.set(
                 WeaponComponent.TYPE,
@@ -85,12 +93,56 @@ public final class FocusGameTest implements FabricGameTest {
                                 d.handleMaterial(),
                                 d.blade(),
                                 d.handle(),
-                                d.effects(),
+                                effects,
                                 d.gems(),
                                 d.spell(),
                                 d.named(),
                                 d.version())));
         return stack;
+    }
+
+    private static void press(ServerPlayer player, int number) {
+        var key = Network.standalone(player, player.getMainHandItem(), number).orElseThrow();
+        var skill = Abilities.skill(player.registryAccess(), key).orElseThrow();
+        var action = skill.action();
+        action.run(new EffectContext(player, Optional.empty(), key, action.type(), 1, 0));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void keyedEffectBeforeShade(GameTestHelper h) {
+        Casters.floor(h);
+        var mend = ResourceLocation.parse("slop_magic_test:mend");
+        for (boolean staff : List.of(false, true)) {
+            var player = Casters.player(h, START);
+            try {
+                var stack =
+                        epic(
+                                join(h, ornament(h, "halo"), staff),
+                                List.of(new RolledEffect(mend, .1)));
+                stack.set(
+                        WeaponComponent.TYPE,
+                        WeaponComponent.of(
+                                Weapons.data(stack)
+                                        .withGems(List.of(weapon("left_behind_shade")))));
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                player.setOnGround(true);
+                player.setHealth(6);
+                h.assertTrue(
+                        Abilities.own(player.registryAccess(), stack).size() == 2,
+                        "Wrong tooltip ability count");
+                press(player, 2);
+                h.assertTrue(
+                        player.getHealth() == 8 && Shade.state(player).isEmpty(),
+                        "Expected only Mend on 2");
+                press(player, 3);
+                h.assertTrue(
+                        player.getHealth() == 8 && Shade.state(player).isPresent(),
+                        "Expected only Shade on 3");
+            } finally {
+                Casters.remove(player);
+            }
+        }
+        h.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -205,7 +257,8 @@ public final class FocusGameTest implements FabricGameTest {
                 player.setItemInHand(InteractionHand.OFF_HAND, book);
                 h.assertTrue(ActiveGems.of(player).size() == 1, "Two shades");
                 player.setOnGround(true);
-                ActiveGems.skill(player);
+                press(player, 2);
+                h.assertTrue(Network.standalone(player, set, 3).isEmpty(), "Extra ability");
                 h.assertTrue(Shade.state(player).isPresent(), "Shade did not activate");
                 player.setItemInHand(
                         InteractionHand.MAIN_HAND,

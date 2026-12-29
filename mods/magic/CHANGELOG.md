@@ -1,5 +1,7 @@
 # Unreleased
 
+- Casting gear uses the numbered weapon abilities. A keyed effect takes 2 before Left-Behind Shade on 3. Requires Slop Core 0.92.0.
+
 - Craft and swap four ornaments on wands and two-handed staffs. Copy one page onto a staff and charge it with Use. The original wand keeps its bolt and stones.
 
 - Slop Tooltips marks the wand controls with the ability symbol.

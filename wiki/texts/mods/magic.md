@@ -4,7 +4,7 @@ label: mod:magic
 
 Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. The default book has five spells. Look in dungeons and stronghold libraries for four more. Each found book has one spell, and none of the four can be crafted.
 
-Spell books and the prototype wand start at Epic. Set [Left-Behind Shade](/gear/gems/) at the weapon workbench to mark a place you can return to in a fight. Hold the item with Shade in your main hand and press the number shown on its tooltip. Setting it keeps your pages in order.
+Spell books and the prototype wand start at Epic. Set [Left-Behind Shade](/gear/gems/) at the weapon workbench to mark a place you can return to in a fight. Hold the item with Shade in your main hand and press the number shown on its tooltip. Shade uses **2** alone or **3** after one keyed effect. A staff page still charges with Use. Setting it keeps your pages in order.
 
 ### Ornaments
 Craft an ornament with an amethyst shard and copper, iron, diamond, bone or lapis. Put it in the [weapon workbench](/mods/weapons/) and join it to a Wand Grip for a wand or a Gnarled Branch for a two-handed staff. Attack to fire. A wand hits less hard and leaves your other hand free for a book.

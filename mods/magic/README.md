@@ -5,7 +5,7 @@ spells. The default book still has its original five. Wands and staffs are made 
 [data files](#a-spell-of-your-own).
 
 For Fabric on Minecraft 1.21.1. The server and every player need it, with Slop Weapons and Fabric API. A
-player without it is told what to install when joining. Slop Core 0.84.0 is required and included. It works without Slop
+player without it is told what to install when joining. Slop Core 0.92.0 is required and included. It works without Slop
 Combat; with it, rolls call a sigil off.
 
 ## Trying it
@@ -65,7 +65,9 @@ Wands made from parts and staffs have one slot at Epic and two at Legendary, sub
 At the weapon workbench, put the wand, staff or book at the top, choose Gems and put Left-Behind Shade
 at the bottom. Choose the slot and press Set. The pages stay in order. The stone appears on the
 cover, prototype tip or handle. Swapping parts and upgrading the material keep the stones. Hold that item in your main hand on solid ground.
-Press the number shown for Shade in its tooltip to leave a shade and again to return.
+Hold the item in the main hand. Press the number shown for Shade on solid ground and again to return.
+Shade alone uses **2**. With one keyed effect, that effect uses **2** and Shade uses **3**.
+Charging a staff page still uses Use and takes no numbered key.
 
 The two hands share the [weapon limits](../weapons/README.md#gems). A second Shade sleeps.
 Gems must name `magic` in `slots`. Giant's Grip is for melee weapons, and bolts and spells
