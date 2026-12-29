@@ -1,0 +1,6 @@
+{
+  "trunk": { "block": "minecraft:cherry_log", "height": 8, "lean": 0 },
+  "crown": { "block": "minecraft:cherry_leaves", "size": 4 },
+  "sides": { "block": "slop_blocks:mothshelf", "share": 1 },
+  "underside": { "block": "slop_blocks:hushpod", "share": 1 }
+}

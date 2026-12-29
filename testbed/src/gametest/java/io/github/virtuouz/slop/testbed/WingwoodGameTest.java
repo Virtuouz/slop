@@ -4,8 +4,10 @@ import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.growth.Grower;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -16,6 +18,32 @@ import net.minecraft.world.level.block.Blocks;
 import org.slf4j.LoggerFactory;
 
 public final class WingwoodGameTest implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE, batch = "plant_support")
+    public void barkAndBranches(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var center = helper.absolutePos(new BlockPos(4, 20, 4));
+        for (BlockPos p :
+                BlockPos.betweenClosed(center.offset(-6, -1, -6), center.offset(6, -1, 6))) {
+            level.setBlock(p, Blocks.MOSS_BLOCK.defaultBlockState(), 2);
+        }
+        var tree = Assembler.thing(level.getServer().getResourceManager(), "slop_blocks_test:host");
+        helper.assertTrue(Grower.place(level, tree, center, 626), "host needs room");
+        var pod = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("slop_blocks:hushpod"));
+        var shelf = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("slop_blocks:mothshelf"));
+        int hanging = 0, shelves = 0;
+        for (BlockPos p :
+                BlockPos.betweenClosed(center.offset(-6, 0, -6), center.offset(6, 14, 6))) {
+            var state = level.getBlockState(p);
+            if (state.is(pod) || state.is(shelf)) {
+                helper.assertTrue(state.canSurvive(level, p), "unsupported " + state);
+                if (state.is(pod)) hanging++;
+                else shelves++;
+            }
+        }
+        helper.assertTrue(hanging > 0 && shelves > 0, "pods=" + hanging + " shelves=" + shelves);
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "wingwood", timeoutTicks = 300)
     public void darkBetweenPlants(GameTestHelper helper) {
         var level = helper.getLevel();
