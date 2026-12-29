@@ -19,7 +19,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -170,6 +172,10 @@ public final class Vigil extends BaseEntityBlock {
         if (state.getValue(MOVING)) {
             level.setBlock(pos, state.setValue(MOVING, false), Block.UPDATE_ALL);
         }
+        if (level.getBlockEntity(pos) instanceof VigilEntity vigil) {
+            // One that the world built is known from now on, and embers may lead to it.
+            vigil.fire(level);
+        }
         // Something may have changed while it moved, or while nobody was here.
         refresh(level, pos);
     }
@@ -221,6 +227,30 @@ public final class Vigil extends BaseEntityBlock {
             Visits.use(visitor, vigil);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** A coal held to a fire one knows carries an ember away. */
+    @Override
+    protected ItemInteractionResult useItemOn(
+            ItemStack stack,
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            InteractionHand hand,
+            BlockHitResult hit) {
+        if (EmberItem.carries(stack, level)) {
+            if (level.isClientSide) {
+                // The server knows whether they take one or sit down.
+                return ItemInteractionResult.CONSUME;
+            }
+            if (player instanceof ServerPlayer visitor
+                    && level.getBlockEntity(pos) instanceof VigilEntity vigil
+                    && Visits.takeEmber(visitor, hand, vigil)) {
+                return ItemInteractionResult.SUCCESS;
+            }
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     /** Nobody sees it crack under a hand that can't take it. */

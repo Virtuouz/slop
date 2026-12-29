@@ -2440,6 +2440,21 @@
     "arrive_within": 3,
     "combat_seconds": 10.0,
     "combat_travel_seconds": 16.0,
+    "embers": {
+      "chests": [
+        "minecraft:chests/simple_dungeon",
+        "minecraft:chests/abandoned_mineshaft",
+        "minecraft:chests/stronghold_corridor",
+        "minecraft:chests/pillager_outpost",
+        "minecraft:chests/nether_bridge",
+        "minecraft:chests/end_city_treasure",
+        "slop_poi:chests/chapel",
+        "slop_poi:chests/study",
+        "slop_poi:chests/valuables"
+      ],
+      "invite": true,
+      "minutes": 60.0
+    },
     "hit_setback_seconds": 2.0,
     "land_seconds": 20.0,
     "needs_resting": true,

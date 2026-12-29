@@ -9,6 +9,7 @@
       "io.github.virtuouz.slop.vigils.test.Staged"
     ],
     "fabric-gametest": [
+      "io.github.virtuouz.slop.vigils.test.EmberGameTest",
       "io.github.virtuouz.slop.vigils.test.FiresGameTest",
       "io.github.virtuouz.slop.vigils.test.InterruptedGameTest",
       "io.github.virtuouz.slop.vigils.test.JourneyGameTest"

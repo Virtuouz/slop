@@ -15,3 +15,6 @@ for: server
 - `land_seconds`: How long you wait at most for land that is still loading.
 - `only_owner_breaks`: Off, anybody can take a fire down.
 - `out_during` (surprise): The events during which the fires of their dimension are out.
+- `embers.minutes`: How long an ember glows, while the server runs. 0 for ever.
+- `embers.invite`: Whether an ember from its owner lets a friend use a private fire. Off, a private fire is for its owner alone, and the ember only shows where it is.
+- `embers.chests`: The loot tables that may hold an ember of a distant fire. None is found until a place of the world has a fire.

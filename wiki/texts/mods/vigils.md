@@ -20,11 +20,20 @@ Choose a fire from the list. Stone climbs up your body for {slop_vigils.travel_s
 - You can't walk meanwhile. Sneak, strike or use something to let go. That costs nothing.
 - Afterwards you have to rest for {slop_vigils.rest_minutes} minutes before the next journey.
 
+### Embers
+Hold a coal to a fire you know, and it becomes an ember of that fire. Give it to a friend. They breathe on it for two seconds, and know the fire without ever having been there. That uses it up.
+
+- The coal glows less and less, and is cold after {slop_vigils.embers.minutes} minutes. Hold a cold one to a fire you know to light it again.
+- If the fire is gone, the ember says so. It isn't used up, but it leads nowhere any more.
+- Only the owner can take an ember from a private fire. Whoever uses it first becomes a guest, and may use the fire while it is private. So be careful whom you hand it to.
+- At your own fire you see how many guests it has, and can send them all away. Embers you gave away before then invite nobody.
+- Guests can't take embers from a private fire themselves.
+
 ### What to know
 - Nobody leaves the fight of a boss this way, or arrives in one.
 - You come out beside the fire, on safe ground. If it is walled in or stands in lava you stay where you are, and read why.
 - Only you go, with what you carry. Leads drop beside the animal, and your pets sit down and wait.
-- A fire that was moved is a new one. Everybody who knew it is told, and has to rest at it again.
+- A fire that was moved is a new one. Everybody who knew it is told, and has to rest at it again, or needs a new ember. Its guests are gone too.
 - There are nights on which every fire of a dimension goes out. You will know them.
 
 ### What you need

@@ -22,6 +22,17 @@ jar brings along, and none of the other Slop mods. Server and players both need 
   is loaded.
 - **Only you go**, with all you carry and parrots on your shoulders. Get down from what you ride first. Leads
   fall to the ground beside the animal, and your tamed animals within 24 blocks sit down and wait.
+- **Embers.** Hold a coal to a fire you know: the coal becomes an ember of it, in broken fingers of stone.
+  Breathe on an ember for 2 seconds and you know its fire without having rested there, which uses it up. It
+  glows less with time and is cold after 60 minutes; a cold one is lit again at any fire you know. If its fire
+  is gone, or you know it already, it says so and stays.
+- **Guests.** Only the owner takes embers from a private fire, and whoever uses one of the owner's embers
+  first becomes a guest: they may use the fire while it is private, but take no ember from it. The window
+  shows the owner how many there are and sends them all away with a click. Then embers from before invite
+  nobody either. A fire that was moved has no guests.
+- **Distant fires.** Chests may hold an ember of a fire that no player placed, such as one in a place of Slop
+  POI, in the same dimension and at least 500 blocks away. Such a fire counts once somebody has been near it.
+  **No place has one yet, so for now no chest gives an ember.**
 - **Moving a fire** makes it a new one. Everybody who knew the old one is told, at once or when they are
   back, and strikes it from their list themselves.
 - **Blood moon.** While an event listed in `out_during` runs, the fires of its dimension are out: nobody
@@ -36,8 +47,16 @@ once and is for operators. Not in the settings: the light (15 open, 9 closed, 0 
 ## How it is built
 
 - `fire/`: the block, the list of all fires (`data/slop_vigils_fires.dat`, written within 5 seconds of a
-  change), what each player knows (saved with the player). Block and list both know everything about a fire. If a killed server
-  leaves them apart, the block puts the list right once it is loaded, and a traveler who finds no fire strikes it.
+  change), what each player knows (saved with the player). Block and list both know everything about a fire.
+  If a killed server leaves them apart, the block puts the list right once it is loaded, and a traveler who
+  finds no fire strikes it.
+- An `Ember` on the item only holds the ID of its fire, the times and whether the owner took it. All else is
+  asked of the list when it is used. Guests are kept in the list alone, as they are invited from afar. Whether
+  embers invite is the setting `embers.invite`, read in `Guests` and nowhere else: off, a private fire is its
+  owner's alone, and an ember only shows the way there.
+- For distant fires put the block into a piece of a place, without an owner. The loot table
+  `slop_vigils:distant_ember` has the chance, its function `slop_vigils:distant_fire` the distance (`away`),
+  and the setting `embers.chests` names the chests.
 - `journey/`: a `Trip` is anything a player does with the whole body until it is done or broken off.
   `Journeys` counts the time, sets back and breaks off, for any of them. Another way to travel is one more
   `Trip` with its own destination, and one more `JourneyPicture` under the name it gives.
@@ -45,4 +64,5 @@ once and is for operators. Not in the settings: the light (15 open, 9 closed, 0 
   there at the end the traveler waits, seeing, for at most 20 seconds.
 - The keeper at rest is a part of the land like any block. Only flames, coals, sparks and smoke are drawn
   anew each frame, from one small picture that all fires share.
-- The figure comes from `art/scripts/keepers.mjs`. After changing it run `node export.mjs` there.
+- The figure comes from `art/scripts/keepers.mjs`. After changing it run `node export.mjs` there. The ember comes
+  from `items.mjs`, and `node ember_item.mjs` writes its pictures and models.
