@@ -16,6 +16,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
@@ -150,5 +151,12 @@ public final class Gear {
     public static List<List<GemSocket>> sockets(
             HolderLookup.Provider registries, List<GearPiece> pieces) {
         return ActiveGems.sockets(registries, pieces);
+    }
+
+    /** Whether this exact equipped stack has the named gem at work for the player. */
+    public static boolean activeGem(ServerPlayer player, ItemStack stack, ResourceLocation id) {
+        return ActiveGems.of(player).stream()
+                .map(ActiveGems.Active::context)
+                .anyMatch(context -> context.weapon() == stack && context.gem().equals(id));
     }
 }

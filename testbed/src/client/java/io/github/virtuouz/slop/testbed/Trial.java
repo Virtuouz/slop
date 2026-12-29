@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.testbed;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
@@ -48,6 +49,10 @@ final class Trial {
 
     /** Whether the step was this class's. */
     static boolean run(Minecraft game, String line) {
+        if (line.startsWith("ability ")) {
+            OwnMove.ability(Integer.parseInt(line.substring(8)), Steering.NONE);
+            return true;
+        }
         if (line.equals("abilitytrial")) {
             var chop = ResourceLocation.parse("slop_testbed:chop");
             Abilities.base((registries, stack) ->

@@ -46,6 +46,7 @@ final class FlamePictures {
                 }
             }
             texture.upload();
+            FxStress.uploaded();
         }
 
         private static int abgr(int argb) {

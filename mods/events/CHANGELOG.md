@@ -1,5 +1,6 @@
 # Unreleased
 
+- Add the Host, a disabled wandering husk encounter. Slop Weapons supplies its biters and Hungerseed. Requires Slop Core 0.88.0.
 - Add the Second Campfire, a quiet encounter with Slop Graves. It starts disabled,
   including on existing servers. With Slop Vigils the fire can look familiar.
   Take a whole lost stack to wake the wanderer. The client poses the sleeping husk,

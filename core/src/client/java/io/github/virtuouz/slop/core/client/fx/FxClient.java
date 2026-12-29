@@ -71,6 +71,7 @@ public final class FxClient {
         Playing playing;
         FxLayer[] layers;
         boolean[] broken;
+        StressScenes.Holder sample;
         boolean seen;
         boolean dying;
         // Where each attachment was last, for when the holder is gone or its turning is late.
@@ -133,19 +134,52 @@ public final class FxClient {
     }
 
     public static void register() {
+        FxStress.register();
         BuiltInKinds.register();
         FxLayers.register(RingPlan.class, RingLayer::new);
         FxLayers.register(FlamePlan.class, FlameSheetLayer::new);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new FxFiles());
         ClientPlayNetworking.registerGlobalReceiver(
                 FxMessage.TYPE, (message, context) -> receive(message, context.client().level));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        // A local disconnect can arrive on Netty. VSync and textures belong to the render thread.
+        ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> client.execute(FxClient::clear));
         ClientTickEvents.END_CLIENT_TICK.register(FxClient::tick);
         WorldRenderEvents.START.register(context -> {
+            FxStress.frame(context);
             FxBones.nextPicture();
             FlamePictures.nextPicture();
         });
         WorldRenderEvents.AFTER_ENTITIES.register(FxClient::draw);
+    }
+
+    static void addSample(ClientLevel world, FxFile file, StressScenes.Holder holder) {
+        int number = -1 - LIVE.size();
+        while (LIVE.containsKey(number)) number--;
+        var target = new FxMessage.Target(-1, holder.origin().at(), 0);
+        var message =
+                new FxMessage(
+                        FxMessage.BEGIN,
+                        number,
+                        ResourceLocation.fromNamespaceAndPath(SlopCore.MOD_ID, "stress"),
+                        target,
+                        null,
+                        0,
+                        1,
+                        Map.of(),
+                        false);
+        Live live = new Live(message, file, world);
+        live.sample = holder;
+        LIVE.put(number, live);
+    }
+
+    static void removeSamples() {
+        LIVE.values()
+                .removeIf(live -> {
+                    if (live.sample == null) return false;
+                    live.close();
+                    return true;
+                });
     }
 
     /** How many are playing. */
@@ -154,6 +188,7 @@ public final class FxClient {
     }
 
     private static void clear() {
+        FxStress.cancel();
         LIVE.values().forEach(Live::close);
         LIVE.clear();
         FxBones.clear();
@@ -198,6 +233,7 @@ public final class FxClient {
 
     /** The files were read again: what plays goes on with the new ones. */
     static void filesChanged() {
+        FxStress.cancel();
         Iterator<Live> all = LIVE.values().iterator();
         while (all.hasNext()) {
             Live live = all.next();
@@ -217,6 +253,7 @@ public final class FxClient {
     }
 
     private static void tick(Minecraft game) {
+        FxStress.check(game);
         if (game.level == null) {
             if (!LIVE.isEmpty()) {
                 clear();
@@ -226,6 +263,7 @@ public final class FxClient {
         if (game.isPaused()) {
             return;
         }
+        long cpu = FxStress.cpuTime();
         long began = System.nanoTime();
         ticks++;
         boolean soft = soft();
@@ -266,6 +304,7 @@ public final class FxClient {
                 all.remove();
             }
         }
+        FxStress.spent(cpu);
         FxStats.tickNanos += System.nanoTime() - began;
         FxStats.ticks++;
     }
@@ -296,6 +335,7 @@ public final class FxClient {
     }
 
     private static void broke(Live live, int layer, RuntimeException failed) {
+        if (live.sample != null) FxStress.failed();
         live.broken[layer] = true;
         SlopCore.LOGGER.error("Effect {}: layer {} failed and is left out", live.id, layer, failed);
     }
@@ -339,6 +379,10 @@ public final class FxClient {
             if (!target.isPlace()) {
                 return null;
             }
+            if (live.sample != null)
+                return live.sample
+                        .pose(ticks + partialTick)
+                        .moved(attach.offset(), attach.turn(), 1);
             return Frame.of(target.place(), target.yaw()).moved(attach.offset(), attach.turn(), 1);
         }
         float scale = holder instanceof LivingEntity living ? living.getScale() : 1;
@@ -425,6 +469,7 @@ public final class FxClient {
         if (LIVE.isEmpty() || context.consumers() == null) {
             return;
         }
+        long cpu = FxStress.cpuTime();
         long began = System.nanoTime();
         Minecraft game = Minecraft.getInstance();
         float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(false);
@@ -441,7 +486,7 @@ public final class FxClient {
             }
         }
         shown.sort((a, b) -> Double.compare(a.distance, b.distance));
-        ParticleStatus amount = game.options.particles().get();
+        ParticleStatus amount = FxStress.detail(game.options.particles().get());
         int plainer =
                 (amount == ParticleStatus.DECREASED ? 1 : amount == ParticleStatus.MINIMAL ? 2 : 0)
                         + (SceneSkies.shaderPack() ? 1 : 0);
@@ -486,6 +531,7 @@ public final class FxClient {
             }
             vertices += d.vertices - before;
         }
+        FxStress.spent(cpu);
         FxStats.drawNanos += System.nanoTime() - began;
         FxStats.vertices += vertices;
         FxStats.pictures++;

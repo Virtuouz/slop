@@ -158,6 +158,7 @@ public final class FxServer {
 
     public static void register() {
         PayloadTypeRegistry.playS2C().register(FxMessage.TYPE, FxMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(StressRequest.TYPE, StressRequest.CODEC);
         // Who starts to see a mob is told what plays on it.
         EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
             for (Playing playing : HELD.getOrDefault(entity, List.of())) {

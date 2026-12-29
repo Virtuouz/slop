@@ -407,6 +407,21 @@
                 "then": []
               }
             ]
+          },
+          {
+            "name": "stress",
+            "argument": false,
+            "level": 2,
+            "runs": true,
+            "then": [
+              {
+                "name": "stop",
+                "argument": false,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
           }
         ]
       },

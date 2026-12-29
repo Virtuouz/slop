@@ -1,5 +1,8 @@
 # Filming the game
 
+Use `ability 2` in a BossShots script to press the second ability slot through the
+combat client with no direction held. The server checks the weapon and cooldown.
+
 Three tools film moves in the real game, with their effects. The game starts by itself, runs slowly while it
 is filmed (a few ticks a second), and the pictures are put together at full speed, 60 a second. So a slow
 computer, or one without a graphics card, makes no difference.

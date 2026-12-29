@@ -1,10 +1,10 @@
 # Slop Events
 
 World events and small encounters for Minecraft 1.21.1 with Fabric API. The server needs
-Slop Events, which includes Slop Core 0.80.0. Players with the core see scene titles and hear
+Slop Events, which includes Slop Core 0.88.0. Players with the core see scene titles and hear
 scene sounds. Everyone nearby gets the event name, phase and time remaining in chat.
 
-The spider wave, siege and Blood Moon are **disabled**. Automatic starts are off too.
+The spider wave, siege, Blood Moon, Host and Second Campfire are **disabled**. Automatic starts are off too.
 Three [small encounters](../../docs/encounters.md) are in the draw as soon as the director is on.
 Players who install Slop Events themselves see their figures; others see husks in disguise.
 An operator or a signal can start an event around a living player. Different events can run
@@ -31,6 +31,15 @@ the center. From the console use `execute as <player> run slop_events start <id>
 | `skip <id>` | Goes to the next phase, or finishes the last one under the event’s success rule |
 | `stop <id>` | Cancels without rewards |
 
+## The Host
+
+With Slop Weapons installed, remove `slop_events:host` from `disabled` and use
+`/slop_events start slop_events:host` on natural ground away from homes. The director
+can draw it as a small encounter with weight 1 and a four-hour pause. Its file
+sets health (44) and touch damage (2). Watch the free hand. Sidestep its reach.
+Weapons supplies the biters and the single Hungerseed it leaves on death.
+Without Weapons the figure can still be staged but carries no reward.
+
 ## The Second Campfire
 
 Install Slop Graves on the server. Remove only `slop_events:second_campfire` from
@@ -50,7 +59,7 @@ uses Slop Vigils if present. Neither the director nor a client installation of E
 
 In a test world, keep the other examples off. Remove only `slop_events:blood_moon`
 from `disabled` and run `/slop reload`. Upgrading an old file adds the night to that
-list once. Leave `config_version` at 2. Breaches can change blocks.
+list once. Leave `config_version` at 3. Breaches can change blocks.
 
 1. Stand at a surface house in the Overworld. Use `/time set 11000` for a full moon.
    Run `/slop_events why slop_events:blood_moon`. With Mob Affixes, defeat a Netherite
@@ -91,8 +100,8 @@ survive a reload, so a change in pace affects the next gap drawn.
 
 ```json
 {
-  "config_version": 2,
-  "disabled": ["slop_events:swarm", "slop_events:blood_moon", "slop_events:second_campfire"],
+  "config_version": 3,
+  "disabled": ["slop_events:swarm", "slop_events:blood_moon", "slop_events:second_campfire", "slop_events:host"],
   "blood_moon_sky": "wound",
   "director": {
     "enabled": true,

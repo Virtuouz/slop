@@ -128,7 +128,8 @@
     "ultra_greatsword": 2.685
   },
   "held_named": {
-    "gravemaker": 1.451
+    "gravemaker": 1.451,
+    "zergit": 1.0
   },
   "effects": {
     "bleeding": {
@@ -337,6 +338,32 @@
       "ultra_greatsword": [
         1.829,
         3.657
+      ]
+    },
+    "zergit": {
+      "dagger": [
+        1.92,
+        1.92
+      ],
+      "hammer": [
+        1.92,
+        1.92
+      ],
+      "long_bow": [
+        1.92,
+        1.92
+      ],
+      "short_bow": [
+        1.92,
+        1.92
+      ],
+      "sword": [
+        1.92,
+        1.92
+      ],
+      "ultra_greatsword": [
+        1.92,
+        1.92
       ]
     }
   }

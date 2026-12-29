@@ -45,6 +45,40 @@ import net.minecraft.world.phys.Vec3;
 
 /** Each test runs its whole encounter within one tick of the world, clock and all. */
 public final class EncountersGameTest implements FabricGameTest {
+    @net.minecraft.gametest.framework.GameTest(template = EMPTY_STRUCTURE)
+    public void wanderingHost(GameTestHelper h) {
+        var config = SlopEvents.CONFIG;
+        var id = SlopEvents.id("host");
+        try (var stage = new Stage(h, 5000)) {
+            h.assertTrue(EventSettings.DEFAULTS.disabled().contains(id), "Host active by default");
+            SlopEvents.CONFIG =
+                    new io.github.virtuouz.slop.core.api.config.ConfigFile<>(
+                            "test",
+                            java.nio.file.Path.of("unused"),
+                            EventSettings.CODEC,
+                            new EventSettings(List.of(), 16, 100));
+            stage.move(stage.arena());
+            stage.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            stage.start(id);
+            var host = stage.figures().getFirst();
+            h.assertTrue(
+                    host.getTags().contains("slop_events.host")
+                            && host.getType() == net.minecraft.world.entity.EntityType.HUSK,
+                    "Missing Host");
+            var start = host.position();
+            stage.ticks(6);
+            h.assertTrue(!host.position().equals(start), "Standing still");
+            stage.move(host.position().add(1, 0, 0));
+            stage.ticks(1);
+            h.assertTrue(host.state().equals("reach"), "No windup");
+            host.hurt(stage.player.damageSources().playerAttack(stage.player), 100);
+            h.assertTrue(!host.isAlive(), "Host cannot be killed");
+        } finally {
+            SlopEvents.CONFIG = config;
+        }
+        h.succeed();
+    }
+
     private static final ResourceLocation LINE = SlopEvents.id("lantern_line");
     private static final ResourceLocation BELL = SlopEvents.id("buried_bell");
     private static final ResourceLocation FACE = SlopEvents.id("borrowed_face");
@@ -575,6 +609,56 @@ public final class EncountersGameTest implements FabricGameTest {
             LastCamp.provideLosses(null);
             SlopEvents.CONFIG = original;
         }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void hostAndCampShareTheSmallDraw(GameTestHelper h) {
+        var host = SlopEvents.id("host");
+        for (var first : List.of(host, CAMP)) {
+            var other = first.equals(host) ? CAMP : host;
+            try (var s = new Stage(h, 18000);
+                    var loss = new Loss(s)) {
+                s.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                s.bring(host);
+                s.start(first);
+                h.assertTrue(loss.claims == 0, "Claimed on start");
+                var director = s.book.director;
+                var entry = s.book.definitions.get(first).director();
+                h.assertTrue(entry.kind() == Director.Kind.SMALL, "Outside the small draw");
+                h.assertTrue(
+                        director.report().stream()
+                                .anyMatch(line ->
+                                        line.startsWith(other + " / ")
+                                                && line.contains("Overlaps " + first)),
+                        "Overlapping encounter allowed: " + director.report());
+                var owner = s.player.getUUID();
+                var settings = DirectorSettings.DEFAULTS;
+                var pace = settings.pace();
+                director.clock.started(
+                        new Director.Choice(first.toString(), entry, owner),
+                        List.of(List.of(owner)),
+                        pace);
+                h.assertTrue(
+                        director.report().stream()
+                                .anyMatch(line ->
+                                        line.startsWith(other + " / ")
+                                                && line.contains("Group resting")),
+                        "Same player eligible again");
+                // Shortest default gap, even at maximum pressure and minimum jitter.
+                int gap =
+                        pace.gap(
+                                Director.Kind.SMALL,
+                                new java.util.Random(1) {
+                                    @Override
+                                    public double nextDouble() {
+                                        return 0;
+                                    }
+                                },
+                                settings.ceiling());
+                h.assertTrue(gap >= 600, "Two small dates in one normal night");
+            }
+        }
+        h.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
+import io.github.virtuouz.slop.weapons.impl.gem.Seed;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -392,6 +393,8 @@ public final class Rework {
      */
     public static Optional<Component> setGem(
             HolderLookup.Provider registries, ItemStack weapon, ItemStack gem, int slot) {
+        if (Gear.gemOf(gem).filter(Seed.ID::equals).isPresent() && !Seed.fits(registries, weapon))
+            return Optional.of(Component.translatable("tooltip.slop_weapons.seed_fit"));
         WeaponData data = Weapons.data(weapon);
         Optional<Component> refusal =
                 damaged(weapon)
@@ -409,6 +412,7 @@ public final class Rework {
         if (refusal.isEmpty()) {
             ResourceLocation id = Gear.gemOf(gem).orElseThrow();
             Weapons.write(weapon, data.withGems(GemRules.set(data.gems(), id, slot)));
+            if (!Weapons.data(weapon).gems().contains(Seed.ID)) weapon.remove(Seed.FED);
             gem.shrink(1);
         }
         return refusal;

@@ -39,7 +39,7 @@ record EventSettings(
     // An existing server may already have automatic starts enabled.
     static final ConfigFile.Upgrade UPGRADE =
             new ConfigFile.Upgrade(
-                    2,
+                    3,
                     Set.of(),
                     1,
                     file -> {
@@ -51,7 +51,11 @@ record EventSettings(
                                     && !disabled.contains(moon)) disabled.add(moon);
                             var camp =
                                     new JsonPrimitive(SlopEvents.id("second_campfire").toString());
-                            if (!disabled.contains(camp)) disabled.add(camp);
+                            if ((!file.has("config_version")
+                                            || file.get("config_version").getAsInt() < 2)
+                                    && !disabled.contains(camp)) disabled.add(camp);
+                            var host = new JsonPrimitive(SlopEvents.id("host").toString());
+                            if (!disabled.contains(host)) disabled.add(host);
                         }
                     });
 
@@ -66,6 +70,7 @@ record EventSettings(
     static final EventSettings DEFAULTS =
             new EventSettings(
                     List.of(
+                            SlopEvents.id("host"),
                             SlopEvents.id("example"),
                             SlopEvents.id("swarm"),
                             SlopEvents.id("blood_moon"),
