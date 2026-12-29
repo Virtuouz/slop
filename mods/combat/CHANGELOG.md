@@ -2,7 +2,7 @@
 
 - The engine tells other mods when a light combo ends, and a metal can allow a second roll right after the first.
   It protects half as long, and the rest after it is that of both. No metal does yet. Server and players need the
-  same version. Needs Slop Core 0.66.0.
+  same version. Needs Slop Core 0.71.0.
 
 - Show the short bow at full thickness. Carry it in the opposite hand and
   draw the string with the main hand. Lower a shield or torch to take the grip.

@@ -10,7 +10,7 @@ gems, rolling and re-rolling (`api.gear`).
 
 ## Drawn weapons
 
-From 0.57.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and
+From 0.69.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and
 string positions on its picture. Slop Combat can then animate it and interrupt a draw.
 
 Make one server-side `Volley` per release, with the stack itself, and attach every arrow once its base damage

@@ -21,7 +21,7 @@
     "minecraft": "~${minecraft}",
     "java": ">=${java}",
     "fabric-api": "*",
-    "slop_core": ">=0.66.0"
+    "slop_core": ">=0.71.0"
   },
   "suggests": {
     "slop_titles": "*"
