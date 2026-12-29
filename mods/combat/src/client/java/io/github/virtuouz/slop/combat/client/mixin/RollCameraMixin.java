@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.combat.client.mixin;
 
 import io.github.virtuouz.slop.combat.client.ClientImpacts;
 import io.github.virtuouz.slop.combat.client.ClientRolls;
+import io.github.virtuouz.slop.combat.client.camera.CombatCamera;
+import io.github.virtuouz.slop.combat.client.camera.Shoulder;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -9,14 +11,35 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The view sinks a little while rolling, in first person. Off with view bobbing off. */
+/** The optional shoulder view and the first-person dip while rolling. */
 @Mixin(Camera.class)
 abstract class RollCameraMixin {
     @Shadow private Vec3 position;
+    @Unique private final Shoulder slop_combat$shoulder = new Shoulder();
+
+    @Inject(
+            method = "setup",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom(F)F"),
+            cancellable = true)
+    private void slop_combat$shoulderView(
+            BlockGetter level,
+            Entity entity,
+            boolean detached,
+            boolean mirrored,
+            float partial,
+            CallbackInfo info) {
+        Minecraft game = Minecraft.getInstance();
+        if (!mirrored && entity == game.player && CombatCamera.shoulder(game)) {
+            setPosition(
+                    slop_combat$shoulder.position(game.player, (Camera) (Object) this, partial));
+            info.cancel();
+        }
+    }
 
     @Shadow
     protected abstract void setPosition(Vec3 position);

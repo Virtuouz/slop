@@ -14,6 +14,9 @@
 - A hit that does damage throws sparks, holds the striker's pose for a moment, nudges their view and
   bends the enemy. Each player can turn each of these down or off in
   `config/slop_combat_client.json`. Old files keep working. Needs Slop Core 0.48.0.
+- An optional combat camera. Turn on `combat_camera` in `config/slop_combat_client.json`
+  for a view over the shoulder. In that view or in first person, Z follows an enemy or
+  lets go and M picks another. Looking away also lets go.
 - Enemies that only flinch, stagger or duck keep their feet on the ground. They are pushed as far as
   before. Strong level and rising hits still lift, and so do Knockback and sprinting. The legs of a
   struck enemy no longer fly apart.

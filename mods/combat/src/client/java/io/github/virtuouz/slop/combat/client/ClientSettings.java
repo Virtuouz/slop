@@ -18,10 +18,11 @@ public record ClientSettings(
         double stop,
         double sparks,
         double shake,
-        double reactions) {
-    private static final ClientSettings DEFAULT = new ClientSettings(true, 1, 1, 1, .55, 1);
+        double reactions,
+        boolean combatCamera) {
+    private static final ClientSettings DEFAULT = new ClientSettings(true, 1, 1, 1, .55, 1, false);
 
-    private static final Codec<ClientSettings> CODEC =
+    static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(
                                     Settings.setting(
@@ -46,7 +47,12 @@ public record ClientSettings(
                                                     "reactions",
                                                     Codec.doubleRange(0, 1),
                                                     DEFAULT.reactions)
-                                            .forGetter(ClientSettings::reactions))
+                                            .forGetter(ClientSettings::reactions),
+                                    Settings.setting(
+                                                    "combat_camera",
+                                                    Codec.BOOL,
+                                                    DEFAULT.combatCamera)
+                                            .forGetter(ClientSettings::combatCamera))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

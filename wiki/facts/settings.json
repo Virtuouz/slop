@@ -396,6 +396,7 @@
     "stamina_per_second": 20.0
   },
   "slop_combat_client": {
+    "combat_camera": false,
     "drawn_animations": true,
     "reactions": 1.0,
     "shake": 0.55,

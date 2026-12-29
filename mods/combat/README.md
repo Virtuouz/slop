@@ -119,6 +119,25 @@ hand's moveset says.
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
 
+## Combat camera
+
+Set `"combat_camera": true` in `config/slop_combat_client.json` to try it. It starts off, also
+with older files. F5 still changes view. From behind you look over your right shoulder. Walls
+bring the view closer. The small cross shows the first thing along your aim, out to 64 blocks.
+Arrows still fall and spells keep their own paths.
+
+- **Z** follows the enemy closest to your aim in either first person or the rear view. Look
+  within 45 degrees of a visible enemy up to 32 blocks away. Distance counts from your eyes to
+  the edge of its body. Other players are left out.
+- **M** cycles through other enemies in that cone. Two gold marks show which one you follow.
+  Change both keys under Controls, Slop Combat.
+- **Z again** or turning the mouse a few degrees lets go. A wall stops the turn and hides
+  the marks at once. After six ticks without sight, or beyond 40 blocks, the lock ends.
+  It also ends when the enemy dies or stops being an enemy, when you die, go down, sleep,
+  mount up, open a screen, change worlds, spectate or switch to the front view.
+
+Only your look turns. How far a blow can turn and what it hits stay up to the server.
+
 ## Rolling
 
 Press **R** (changeable under Controls, "Slop Combat") to roll the way you are moving, or backward if

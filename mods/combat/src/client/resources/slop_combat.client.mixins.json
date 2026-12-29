@@ -6,6 +6,8 @@
     "AbstractClientPlayerMixin",
     "ArmSwingMixin",
     "BossHealthOverlayMixin",
+    "CombatSightMixin",
+    "CombatViewMixin",
     "MinecraftMixin",
     "MultiPlayerGameModeAccessor",
     "MultiPlayerGameModeMixin",
