@@ -1,5 +1,9 @@
 # Unreleased
 
+- Six piglin occupations for commands and places. Butchers chop at their blocks, royal guards wear full
+  armor, marksmen shoot rockets, fliers glide after a horn, brewers can heal witches and miners open
+  paths through rock. None spawns at random. Packs can use `duty`, `full_armor` and a brewer’s `patients` tag.
+
 - Four more pillagers appear with armor in the usual trade roll, each with weight 4 and its own switch under `spawns`.
   A group gets at most one miner and one flier. Miners need a block they can dig nearby, fliers need open sky
   and fireworkers need room to shoot. Packs can use `require_armor` to give leggings when all armor rolls miss.

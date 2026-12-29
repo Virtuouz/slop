@@ -174,7 +174,7 @@ public final class Occupied {
                 .anyMatch(skill -> skill.type() == type);
     }
 
-    /** Whether a mob would trade the weapon of its occupation for something else. */
+    /** Protect its weapon and the signature in its own slot. */
     public static boolean wouldGiveUpWeapon(Mob mob, ItemStack found, ItemStack current) {
         Optional<Occupation> occupation = active(mob);
         List<ResourceLocation> kinds =
@@ -182,11 +182,11 @@ public final class Occupied {
         if (Kits.fits(current, kinds)) {
             return !Kits.fits(found, kinds);
         }
-        // What belongs to no kind is its signature, if it has one there.
+        // Piglins would even trade their wings for a gold chestplate.
         return !current.isEmpty()
                 && occupation
                         .flatMap(Occupation::signature)
-                        .filter(own -> own.slot() == EquipmentSlot.MAINHAND)
+                        .filter(own -> mob.getItemBySlot(own.slot()) == current)
                         .isPresent();
     }
 }

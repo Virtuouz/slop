@@ -39,6 +39,15 @@ The four rarer trades have weight 4 each alongside guard and marksman at 10 each
 
 Set `require_armor` to `true` and include `legs` in the kit to draw leggings when all armor rolls miss. Leave it out for the usual independent rolls.
 
+### Castle piglins
+Try `/slop_occupation spawn minecraft:piglin slop_occupations:butcher` in the Nether. The other names are `royal_guard`, `castle_marksman`, `castle_flier`, `castle_brewer` and `castle_miner`. All have weight zero. Place witches separately.
+
+{{example mods/occupations/src/main/resources/data/slop_occupations/slop_occupation/butcher.json}}
+
+- `slop_occupations:duty` keeps piglins from despawning at a distance. While idle they swing at an adjacent block in the `station` block tag at foot height. The swing leaves the block intact. Without a station they scan from side to side at `pitch` degrees down. Set `period_ticks` for the interval between swings or turns.
+- `full_armor` fills each empty armor slot listed in the kit, as on a royal guard. It leaves existing armor in place.
+- A brewer’s optional `patients` entity type tag adds healing targets when both mobs are off teams and neither targets the other. `slop_occupations:apothecary` includes piglins and witches.
+
 ### Utilities
 Any occupation can include these in its `skills`. Here is a brewer with all the defaults.
 
