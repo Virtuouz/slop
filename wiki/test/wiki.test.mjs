@@ -106,13 +106,15 @@ const biomeTexts = t => {
   for (const [id, text] of [['grey_wood', 'Old trees under a grey sky.'], ['grey_moor', 'Bare and wet.'], ['ash', 'Nothing grows.']]) fs.writeFileSync(path.join(t, `biomes/${id}.md`), `${text}\n`);
 };
 
-test('only an Overworld height request adds a line about shape', () => {
-  const height = (raise, dimension = 'minecraft:overworld') =>
-    Object.fromEntries(biomeFacts({ location: { [dimension]: { share: 1 } }, shape: { raise } }))['Height in the normal Overworld'];
-  assert.deepEqual(height(8), ['About 8 blocks higher inland']);
-  assert.deepEqual(height(-1), ['About 1 block lower inland']);
-  assert.equal(height(0), undefined);
-  assert.equal(height(8, 'minecraft:the_nether'), undefined);
+test('only a rare Overworld land has a line about its shape', () => {
+  const shape = (profile, spot = { every: 5000 }, dimension = 'minecraft:overworld', stretch) =>
+    Object.fromEntries(biomeFacts({ location: { [dimension]: spot }, shape: { profile, stretch } }))['Shape in the normal Overworld'];
+  const basin = [{ at: 0, height: -28 }, { at: 127, height: 0 }];
+  assert.deepEqual(shape(basin), ['Up to 28 blocks lower than the land around', 'Up to 254 blocks across, smaller where there is little room']);
+  assert.deepEqual(shape([{ at: 0, height: 9 }, { at: 30, height: 0 }], { every: 5000 }, 'minecraft:overworld', 3), ['Up to 9 blocks higher than the land around', 'Up to 60 blocks across and 180 long, smaller where there is little room']);
+  assert.equal(shape([]), undefined);
+  assert.equal(shape(basin, { share: 1 }), undefined);
+  assert.equal(shape(basin, { every: 5000 }, 'minecraft:the_nether'), undefined);
 });
 
 test('a missing mob list has the life of its dimension and an empty one stays empty', () => {
