@@ -174,7 +174,7 @@ public final class IslandBreakGameTest implements FabricGameTest {
      * waits for too long first puts the island back as it was, as the next one needs it.
      */
     @SuppressWarnings("deprecation") // the dragon fight is only ever set by tests
-    private static final class Island {
+    static final class Island {
         final GameTestHelper helper;
         final ServerLevel end;
         final Scene scene;

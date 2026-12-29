@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "N": {
+      "tag": "c:ingots/netherite"
+    },
+    "S": {
+      "tag": "c:ingots/steel"
+    },
+    "A": {
+      "item": "slop_metals:steel_anvil"
+    }
+  },
+  "pattern": [
+    "NNN",
+    " A ",
+    "SSS"
+  ],
+  "result": {
+    "id": "slop_metals:netherite_anvil"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "repair": {
+    "tag": "c:ingots/wrathsteel"
+  },
+  "found": 30,
+  "level": 3,
+  "trait": "slop_metals:wrathsteel",
+  "color": "#8C4A4E",
+  "only_upgraded": true
+}

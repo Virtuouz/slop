@@ -5,6 +5,7 @@ import static io.github.virtuouz.slop.armor.test.TestArmor.near;
 import io.github.virtuouz.slop.armor.SlopArmor;
 import io.github.virtuouz.slop.armor.impl.Armor;
 import io.github.virtuouz.slop.armor.impl.ArmorConfig;
+import io.github.virtuouz.slop.armor.impl.ArmorGear;
 import io.github.virtuouz.slop.armor.impl.ArmorRegistries;
 import io.github.virtuouz.slop.armor.impl.ArmorRoll;
 import io.github.virtuouz.slop.armor.impl.ArmorRoller;
@@ -154,6 +155,9 @@ public final class PiecesGameTest implements FabricGameTest {
                 Shells.HELMET.isValidRepairItem(made, new ItemStack(Items.BRAIN_CORAL))
                         && !Shells.HELMET.isValidRepairItem(made, new ItemStack(Items.BONE)),
                 "What repairs it");
+        helper.assertTrue(
+                new ArmorGear().metals(made, registries).equals(Map.of(test("living"), 1.0)),
+                "Trait of " + new ArmorGear().metals(made, registries));
         // Neither pair has a file: one has a look of its own, the other the cut's.
         helper.assertTrue(
                 Shells.look(registries, ShellArmor.fit(made)).equals(test("coral_coat"))

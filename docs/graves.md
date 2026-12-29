@@ -123,7 +123,7 @@ dropping it, a broken chest or frame, another player dying with it and leaving w
 compass with the same serial, as after a crash or from creative mode, goes while the owner has one on them.
 
 A compass counts as handed out wherever its owner puts it. If it is lost in a way the server doesn't see,
-such as `/clear` or the creative inventory's bin, `Graves.compass` gives a new one (the menu of #512).
+such as `/clear` or the creative inventory's bin, `Graves.compass` gives a new one (the menu of deaths).
 
 No recipe and no villager takes it, and a lodestone doesn't change it.
 
@@ -178,11 +178,27 @@ the ground that is there, in pieces on stairs and slopes.
 
 Players without the mod get particles instead (`Look`), and only they do.
 
+## The menu of deaths
+
+A screen for players with the mod (`DeathsScreen`), and `/graves` for everybody (`GravesCommand`). Both only
+ask; the server (`Menu`) answers from `Graves.of` with the asker's own graves and nothing of their worth.
+
+| Message | What it says |
+|---|---|
+| `menu_ask`, to the server | Send me my graves |
+| `menu_compass`, to the server | The compass of this grave again: `Graves.compass` |
+| `menu_list`, to the player | Up to 100 graves, the newest first, and what became of the last wish |
+
+A foreign, unknown, emptied or saved grave is refused with the same answer, so that nothing is learned from
+it. Each kind of wish is heard once in ten ticks; what comes sooner is dropped before anything is looked up.
+The command's compass counts with the menu's. Operators have `/graves list <player>` and
+`/graves give <player> <grave>`, which hands over a saved grave without a payment.
+
 ## The merchant
 
 `Sorrow` is a war horse that looks for its dead rider. It is built like the graves: on the server one of the game's own
 horses, never saved, so that players without the mod can join and see a black horse. What it sells is up to whoever
-calls it (#515):
+calls it:
 
 | | |
 |---|---|
@@ -200,7 +216,60 @@ The server names the clip (`Clip`, `Messages.Merchant`), before the horse itself
 for a moment before it arrives. `SeenSorrows` keeps that, and `SorrowRenderer` draws it in place of the horse. This needs
 GeckoLib in the player's game. Without it they see the black horse as well.
 
-`/slop_graves sorrow <come|deal|trade|done|leave>` shows all of it, for operators.
+`/slop_graves sorrow <come|deal|trade|done|leave>` shows all of it, for operators. One that is called so sells too.
+
+### When it comes
+
+`Visits` expects a player after a death, on joining and when a grave of theirs is saved while they play, as long as they
+have saved graves. Once a second it looks whether
+
+- they are within 48 blocks of where they wake (their bed or campfire, else the world's spawn), alive and not `Held`,
+- **nobody fights:** within 32 blocks no player struck or was struck in the last 10 seconds (`InCombat`), no mob is after a
+  player, and there is no fight of a boss (`BossFights`), blood moon (`WorldEvents`) or raid,
+- there is **room** (`Stand`): level, solid ground from 3 blocks behind it to 1 before it, without water or fire. First within sight
+  of the place they wake, up to 12 blocks away, else under the open sky up to 24 away. If nothing is found three times,
+  the player is told.
+
+Players who wake within 24 blocks of each other share one. It waits 10 minutes of their time for each, not counting the time
+they deal with it, and goes when nobody is left. A boss, a blood moon or a raid that begins drives it away, and it comes again
+afterwards. None of this is saved: whoever joins again is expected again, for the whole time.
+
+### Buying
+
+`Deals` keeps only who is dealing with which Sorrow. A purchase is **one call on the server's thread**, `Graves.redeem`, so there
+is no moment in which payment has left the player and the items haven't come. A crash inside it is a move like any other,
+see above. So it needs nothing for leaving, dying or a restart, and customers can't get into each other's way.
+
+The game asks with the grave and the price it showed. The server checks that the grave is saved and theirs, that a Sorrow that is open
+is within 10 blocks, that they are alive and not held, that the price is still the same, and works out the payment (`Purse`:
+single emeralds, then blocks, with change; none that has a name) before it takes anything. What doesn't fit stays in the grave, paid for.
+
+Games with the mod get the screen (`DealMessages`, `DealScreen`). The others get a line in the chat for each grave with
+`/slop_graves buy <grave> <price>` behind it, which is the same call. The chat needs no menu whose slots could be emptied, and shows any number of graves.
+
+### Prices
+
+`price × worth ^ price_growth`, at most `highest_price`: 24 × worth². A player sees the price, never the worth.
+
+| What was in it | Worth | Emeralds |
+|---|---|---|
+| Crafted diamond | 1.00 | 24 |
+| Crafted netherite | 1.14 | 31 |
+| The best a chest holds (score 165) | 1.41 | 48 |
+| The best a boss drops (score 265) | 2.27 | 124 |
+
+It is worked out, not measured in play, from what the game's 1.21.1 trades and our loot give:
+
+- **What it saves.** The same five pieces of diamond from villagers cost 79 to 149 emeralds, and need an armorer and a weaponsmith at
+  their highest levels. New ones take 26 diamonds and lose the enchantments. So 24 is clearly the better deal, but not nothing.
+- **Villagers.** One pays an emerald for 15 coal, 4 iron, 32 sticks or 20 wheat, up to 12 or 16 times before it restocks,
+  twice a day. So one villager of the lowest level gives 16 emeralds at once, two give more than 24. That is nothing
+  rare: 360 coal, or 96 iron, which somebody in diamond has mined on the way.
+- **Loot.** A roll in our chests is emeralds in one of 5 to 16, 1 to 6 of them. `valuables` gives 1.4 a chest on average, `hoard`
+  3.0. The bag of a blood moon can hold 4 to 9. So loot alone pays for diamond after 8 to 18 chests: a help, not the way.
+- **Mining** emeralds only works in mountains, and isn't counted on.
+- **Later gear** costs more than its worth, as whoever wears a boss's gear trades with many villagers: 124 is one round with eight of them.
+- It is never lost for want of emeralds: the grave is kept until it is bought.
 
 ## For other mods
 
@@ -208,9 +277,9 @@ In `io.github.virtuouz.slop.graves.api`, on the server's thread:
 
 | | For |
 |---|---|
-| `Graves.of(server, owner)`, `Graves.get(server, id)` | The menu (#512) and the compass (#511). A `Grave` is a copy of how it is now |
-| `Graves.compass(player, id)` | A new compass for a grave, in place of the old one: the menu (#512) |
-| `Graves.give(player, id)` | Handing over a grave from anywhere, such as by operators (#512). It doesn't ask whose it is |
+| `Graves.of(server, owner)`, `Graves.get(server, id)` | The menu and the compass. A `Grave` is a copy of how it is now |
+| `Graves.compass(player, id)` | A new compass for a grave, in place of the old one: the menu |
+| `Graves.give(player, id)` | Handing over a grave from anywhere, such as by operators. It doesn't ask whose it is |
 | `Graves.addPlace(id, place)` | A place of the mod's own that players wear one item in, such as the back (Slop Packs) or a ring (#212) |
 | `GraveEvents.BEGUN`, `GraveEvents.ENDED` | A grave stands. It was emptied, has popped or is saved |
 | `GraveEvents.TIME_UP` | Saving a grave that wasn't worth enough |

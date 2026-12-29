@@ -1,10 +1,13 @@
 # Unreleased
 
 - Let Slop Events show the keeper of a player's last fire without making a travel point.
+- Travel checks both fires and stops at blood moon dusk, even before the flames go out on screen.
+- Both ways of traveling check the landing spot for a boss fight. A visitor waits if all safe spots are taken.
+- A coin you already carry counts at your first fire and at the anvil, even in a pack on your back.
 
 - The vigil, a campfire watched over by a hooded figure of stone. Its hands say whose fire it is: open for
-  everybody, closed for its owner alone.
-- Rest at a fire and it knows you. From then on you can travel to it from any other fire, also between
+  everybody, closed for its owner and invited guests.
+- Rest at a fire and it knows you. From then on you can travel to it from any other fire you know, also between
   dimensions: you turn to ash within 8 seconds, or 16 in a fight, and every blow sets you back by 2. Afterwards
   you rest for 5 minutes. Nobody travels into the fight of a boss or out of one.
 - The owner names a fire, opens or closes it, and can take it along. Everybody who knew it hears that it

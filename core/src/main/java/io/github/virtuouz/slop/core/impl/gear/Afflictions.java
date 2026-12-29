@@ -84,10 +84,12 @@ final class Afflictions {
 
     private static final class Chill {
         private final double amount;
+        private final boolean quiet;
         private int left;
 
-        private Chill(double amount, int ticks) {
+        private Chill(double amount, int ticks, boolean quiet) {
             this.amount = amount;
+            this.quiet = quiet;
             this.left = ticks;
         }
     }
@@ -127,7 +129,7 @@ final class Afflictions {
     }
 
     /** A weaker slow doesn't replace a stronger one that is still running. */
-    static void slow(LivingEntity target, double amount, int ticks) {
+    static void slow(LivingEntity target, double amount, int ticks, boolean quiet) {
         AttributeInstance speed = target.getAttribute(Attributes.MOVEMENT_SPEED);
         Chill old = CHILLS.get(target);
         if (speed == null || ticks < 1 || !(amount > 0) || old != null && old.amount > amount) {
@@ -136,8 +138,8 @@ final class Afflictions {
         speed.addOrUpdateTransientModifier(
                 new AttributeModifier(
                         CHILL, -amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        CHILLS.put(target, new Chill(amount, ticks));
-        particles(target, ParticleTypes.SNOWFLAKE);
+        CHILLS.put(target, new Chill(amount, ticks, quiet));
+        if (!quiet) particles(target, ParticleTypes.SNOWFLAKE);
     }
 
     /** No walking, jumping or being knocked away. */
@@ -264,7 +266,7 @@ final class Afflictions {
                     speed.removeModifier(CHILL);
                 }
                 it.remove();
-            } else if (chill.left % INTERVAL == 0) {
+            } else if (!chill.quiet && chill.left % INTERVAL == 0) {
                 particles(target, ParticleTypes.SNOWFLAKE);
             }
         }

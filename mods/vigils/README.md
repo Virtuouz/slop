@@ -5,21 +5,21 @@ players. It needs Slop Core, which its
 jar brings along, and none of the other Slop mods. Server and players both need it.
 
 - **The vigil** is a hooded figure of stone that bends over a flame. Open hands: the fire is public. Closed
-  hands: only its owner may use it. Head raised and no flame: it is out.
+  hands: the owner and invited guests may use it. Head raised and no flame: it is out.
 - **Making one** takes a campfire, five stones and two ingots of silver. Without any mod that has silver
   (the tag `c:ingots/silver` is empty) it is gold.
 - **Placing.** Whoever places it owns it, names it and says who may use it, then and later. There is no limit, and
   no dimension is closed. Only the owner can take it down, or an operator in creative mode. It drops itself, with
   its name and whether it is private. Explosions, pistons, the wither and the dragon don't move it.
 - **Resting.** Use a fire and sit for 3 seconds: now it knows you, and its window opens. After that it
-  opens at once.
+  opens at once. You must know both fires unless the server turns off `needs_resting`.
 - **Traveling.** Choose a fire in the window. You turn to stone from the feet up for 8 seconds, or 16 if you
   exchanged a blow within the last 10, then break into ash that flies into the fire. Each hit takes back
   2 seconds. Sneaking, attacking, using something and rolling break it off, and so does anything that takes
   you from where you stand. That costs nothing. After a journey you rest for 5 minutes.
 - **Arriving.** Beside the fire, on dry, firm ground with no wall between, within 3 blocks. If there is no
   such place you stay where you are and read why.
-- **Bosses.** Nobody travels out of the fight of a boss or to a fire within one. A boss only counts where it
+- **Bosses.** Nobody travels out of the fight of a boss or to a fire or landing spot within one. A boss only counts where it
   is loaded.
 - **Only you go**, with all you carry and parrots on your shoulders. Get down from what you ride first. Leads
   fall to the ground beside the animal, and your tamed animals within 24 blocks sit down and wait.
@@ -40,13 +40,13 @@ jar brings along, and none of the other Slop mods. Server and players both need 
 - **Moving a fire** makes it a new one. Everybody who knew the old one is told, at once or when they are
   back, and strikes it from their list themselves.
 - **Blood moon.** While an event listed in `out_during` runs, the fires of its dimension are out: nobody
-  can rest or travel there.
+  can rest or travel by fire there, starting at dusk for a blood moon.
 
 ## The Ferryman's Obol
 
-- **Getting one.** The first is free, once per player, at the first fire that knows them. Another costs four ingots of
+- **Getting one.** At the first fire that knows you, you get a coin if you carry none. A replacement costs four ingots of
   silver (gold without silver) and an ender pearl at an anvil, no levels, and only for whoever carries none, not even
-  in a bundle or box. It is never used up.
+  in a worn or carried pack, bundle or box. It is never used up.
 - **Asking.** Use it and choose anybody who is online, in any dimension. They get a card at the edge of their screen
   and two keys (Y and N), or `/obol accept` and `/obol refuse`. No answer within 30 seconds means no.
 - **No pestering.** One question at a time per player. Without a yes the same one can't be asked again for 2 minutes,
@@ -56,7 +56,7 @@ jar brings along, and none of the other Slop mods. Server and players both need 
 - **Traveling** is as from fire to fire: 8 or 16 seconds, a hit takes back 2, one rest for both ways. Black water opens
   below the traveler, who sinks into it. Whoever is visited can still send them back until the end.
 - **Arriving.** Within 3 blocks of where the other is by then, on the same safe ground as beside a fire, not where
-  somebody stands. If they fly or swim, the traveler waits just before the end for up to 20 seconds, then stays.
+  somebody stands. If no safe, free spot is nearby, the traveler waits for up to 20 seconds, then stays.
 - A blood moon puts out fires, not the coin. Bosses hold it back as they do the ash, at both ends.
 
 ## Settings and commands

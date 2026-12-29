@@ -15,6 +15,9 @@ which its jar brings along, and none of the other Slop mods.
   dimension, the place and what killed you; in another dimension it says where to go instead. There is one
   for each grave. It can't be dropped, goes into no grave and no recipe, and vanishes when the grave is emptied,
   pops or is saved, wherever it lies. With a full inventory it waits for room.
+- **The menu of deaths.** Press H, or the small flame button in the inventory: every grave of yours, the newest
+  first, with what killed you, where it is, how far and how long it has left, and a button that gives its
+  compass again. Saved graves are listed apart. `/graves` shows the same in the chat.
 - **Experience** that would have dropped is in it too.
 - **Time.** It stands for 30 minutes of your played time. While you are offline the clock stands still.
   Then it pops as soon as somebody is near, and the items lie there for anybody, as after an ordinary death.
@@ -28,11 +31,27 @@ The server. Players who have it too see the real flame. Without it they can join
 death message above it, and messages in English. In their games it has a small box at the ground, half a
 block wide, which still catches a blow aimed right at it.
 
+## Commands
+
+| Command | Who | What it does |
+|---|---|---|
+| `/graves`, `/graves page <n>` | Everybody | Lists your graves |
+| `/graves compass <grave>` | Everybody | A new compass, by the number in the list |
+| `/graves list <player>` | Operators | Lists a player's graves, also while they are away |
+| `/graves give <player> <grave>` | Operators | Hands a player what is in a grave of theirs, saved ones too |
+
 ## The merchant
 
-Sorrow, a war horse that wears its dead rider's mask, will sell saved graves back. It doesn't come by itself yet.
-Operators can look at it with `/slop_graves sorrow come`. To see it as it is, your game needs the mod and GeckoLib.
-Without them it is a black horse.
+A grave with gear as good as crafted diamond is saved when its time is up. Sorrow, a war horse that wears its dead rider's
+mask, sells it back.
+
+- **It comes** to where you wake, after a death, on joining or when a grave was just saved, and waits 10 minutes. Never into a fight, the
+  fight of a boss, a blood moon or a raid. It needs level, open ground, also behind it.
+- **Use it** and you see your own saved graves, what is in them, and the price in emeralds. Blocks of emerald count as nine, with change.
+- **What doesn't fit** stays in the grave, paid for. Take it later, for nothing.
+- **Several players** can deal with it at once. If you don't buy, the grave is kept, and Sorrow comes again.
+- **By keyboard:** up and down choose the grave, left and right go through what is in it, Enter buys.
+- **Without the mod in your game** it is a black horse, and you buy in the chat. To see it as it is, you also need GeckoLib.
 
 ## Settings
 
@@ -43,6 +62,12 @@ Without them it is a black horse.
 | `enabled` | `true` | Off, items drop as in vanilla. Graves that stand already stay |
 | `minutes` | `30` | How long a new grave stands, in played time of its owner |
 | `open_to_all` | `false` | Whether everybody can open every grave |
+| `save_mark` | `1` | How good the gear in a grave has to be to be saved. 1 is crafted diamond |
+| `merchant.minutes` | `10` | How long Sorrow waits for a player, in their played time. 0: it never comes by itself |
+| `merchant.calm_seconds` | `10` | How long nobody near may have fought before it comes |
+| `merchant.price` | `24` | Emeralds for a grave with crafted diamond gear |
+| `merchant.price_growth` | `2` | How fast better gear gets more expensive: twice as good costs 2 to the power of this as much. 0: all cost the same |
+| `merchant.highest_price` | `192` | The most it asks for |
 
 ## Other mods
 

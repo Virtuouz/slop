@@ -1,5 +1,7 @@
 # Unreleased
 
+- Set Left-Behind Shade on a spell book or the prototype wand at the weapon workbench. Both start at Epic. Existing books keep their pages. Requires Slop Core 0.77.0.
+
 - The book uses the choices of Slop Core 0.56.0. G still goes to the next spell. New: J goes back, Left Alt with
   the mouse wheel goes both ways, and K puts the pages in order outside of fights. The chosen spell is
   remembered when you leave or die. If you had changed the key for the next spell, set it again

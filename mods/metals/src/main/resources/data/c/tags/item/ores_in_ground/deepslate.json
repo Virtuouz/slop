@@ -1,6 +1,7 @@
 {
   "values": [
     "slop_metals:deepslate_tin_ore",
-    "slop_metals:deepslate_silver_ore"
+    "slop_metals:deepslate_silver_ore",
+    "slop_metals:deepslate_bloodiron_ore"
   ]
 }

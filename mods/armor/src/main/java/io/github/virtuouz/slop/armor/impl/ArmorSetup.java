@@ -17,7 +17,9 @@ public final class ArmorSetup {
         ArmorGems.register();
         Shells.register();
         ArmorReroll.register();
-        Gear.register(SlopArmor.id("armor"), new ArmorGear());
+        ArmorGear gear = new ArmorGear();
+        Gear.register(SlopArmor.id("armor"), gear);
+        Gear.registerUpgrades(SlopArmor.id("material_upgrade"), gear);
         ArmorWorkbench.register();
         ArmorEffects.register();
         TrimSetup.register();

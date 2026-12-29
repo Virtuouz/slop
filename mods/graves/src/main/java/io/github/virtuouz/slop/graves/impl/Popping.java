@@ -81,6 +81,7 @@ final class Popping {
         ServerPlayer owner = store.server().getPlayerList().getPlayer(grave.owner());
         if (owner != null) {
             tellSaved(store, owner);
+            Visits.expect(owner);
         }
         Words.guarded(() ->
                 GraveEvents.ENDED.invoker().ended(store.server(), view, GraveEvents.Ending.SAVED));

@@ -12,7 +12,7 @@ The director waits after you join, die or respawn. It avoids nearby bosses and o
 ### Joining in
 When you arrive, chat tells you which phase is running and how much time it has left. Stay nearby for {slop_events.participation_ticks} ticks in all and be there during the final phase, or hurt one of the event's creatures. Spectators sit out.
 
-If the event finishes with a reward, everyone who took part gets a [loot bag](/makers/loot-bags/) of their own. Open it by hand. If you left or died, it waits for your return.
+If the event finishes with a reward, everyone who took part gets a [loot bag](/makers/loot-bags/) of their own. Open it by hand. If you left or died, it waits for your return. Bags earned in different events stay in separate stacks, even when they look alike.
 
 Creatures prefer cover. On open ground, watch the horizon and look behind you. A creature that strays outside can come back with the health it had left. If a whole wave cannot appear, the event ends without a reward.
 

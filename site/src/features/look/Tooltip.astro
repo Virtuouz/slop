@@ -1,0 +1,8 @@
+---
+import type { Tooltip as Props } from './parts.ts';
+const { trigger, description, id } = Astro.props;
+---
+<details class="folio-tip">
+  <summary aria-describedby={id}>{trigger}</summary>
+  <div id={id}>{description}</div>
+</details>

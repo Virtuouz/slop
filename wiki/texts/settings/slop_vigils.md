@@ -12,9 +12,9 @@ for: server
 - `needs_resting`: Off, everybody can travel to every public fire without having been there.
 - `stay_within`: How many blocks you may be pushed until the journey breaks off.
 - `arrive_within`: How many blocks from the fire, or the other player, safe ground is looked for.
-- `land_seconds`: How long you wait at most for land that is still loading, or for the other player to stand on firm ground.
+- `land_seconds`: How long you wait at most for land that is still loading, or for a safe landing beside the other player to open up.
 - `only_owner_breaks`: Off, anybody can take a fire down.
-- `coin.free`: Whether everybody gets a coin at their first rest.
+- `coin.free`: Whether the first fire that knows you gives you a coin if you carry none.
 - `coin.ingots`: How much silver a coin costs at an anvil, next to an ender pearl. 0 for no recipe.
 - `coin.ask_seconds`: How long somebody has to answer.
 - `coin.ask_again_seconds`: How long you can't ask the same player again without a yes.

@@ -102,6 +102,9 @@ final class Kits {
         }
         RandomSource random = mob.getRandom();
         ItemStack drawn = pool.draw(Util.getRandom(there, random), random);
+        if (slot.isArmor()) {
+            drawn = pool.adorn(drawn, random);
+        }
         DifficultyInstance difficulty = level.getCurrentDifficultyAt(mob.blockPosition());
         float enchanted = slot.isArmor() ? ENCHANTED_ARMOR : ENCHANTED_WEAPONS;
         if (!drawn.isEmpty()

@@ -1,0 +1,20 @@
+---
+import type { Props as SlotProps } from '../../contracts/features.ts';
+import { base } from '../../data/links.ts';
+import { buildSync } from 'esbuild';
+import './timing.css';
+import './motion.css';
+type Props = SlotProps<'preferences'>;
+const { record } = Astro.props;
+// A deferred module can miss pagereveal on a fast navigation.
+const hook = buildSync({
+  entryPoints: ['src/features/motion/transition.ts'], format: 'iife', minify: true, write: false,
+}).outputFiles[0].text;
+---
+<!-- Fetch the header control with the page. The dispatcher still mounts it on view. -->
+<script is:inline type="module" src={base + 'clients/motion/effects.js'}></script>
+<button class="effects-switch" type="button" role="switch" aria-checked="false" disabled
+  data-subject={record.kind !== 'veil' && record.visibility === 'blind' ? record.share : undefined}>
+  Visual effects
+</button>
+<script is:inline data-portrait-hook set:html={hook}></script>

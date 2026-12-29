@@ -3,6 +3,10 @@ package io.github.virtuouz.slop.testbed;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.core.api.combat.Downed;
+import io.github.virtuouz.slop.packs.impl.PackItems;
+import io.github.virtuouz.slop.packs.impl.PackKind;
+import io.github.virtuouz.slop.packs.impl.PackMenu;
+import io.github.virtuouz.slop.packs.impl.WornPacks;
 import io.github.virtuouz.slop.vigils.fire.Fire;
 import io.github.virtuouz.slop.vigils.fire.Fires;
 import io.github.virtuouz.slop.vigils.fire.Vigil;
@@ -30,8 +34,38 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Slop Vigils next to the other mods, which only know it through the core. */
+/** Slop Vigils with the other mods installed. */
 public final class VigilsTogetherGameTest implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aPackedCoinStillCounts(GameTestHelper helper) {
+        ServerPlayer player = join(helper);
+        try {
+            WornPacks.wear(player, new ItemStack(PackItems.item(PackKind.LEATHER)));
+            player.getInventory().setItem(9, new ItemStack(Obol.ITEM));
+            PackMenu.openWorn(player);
+            player.containerMenu.quickMoveStack(player, 9);
+            player.closeContainer();
+            helper.assertTrue(player.getInventory().countItem(Obol.ITEM) == 0, "Still loose");
+            var metal =
+                    new ItemStack(
+                            BuiltInRegistries.ITEM.get(
+                                    ResourceLocation.parse("slop_metals:silver_ingot")),
+                            4);
+            var pearl = new ItemStack(Items.ENDER_PEARL);
+            helper.assertTrue(
+                    !Obol.isOffered(player, metal, pearl), "Another with one on the back");
+            WornPacks.takeOff(player);
+            helper.assertTrue(
+                    !Obol.isOffered(player, metal, pearl), "Another with one in the pack");
+            player.getInventory().clearContent();
+            helper.assertTrue(
+                    Obol.isOffered(player, metal, pearl), "No replacement after losing it");
+        } finally {
+            player.server.getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void whoeverGoesDownStays(GameTestHelper helper) {
         ends(

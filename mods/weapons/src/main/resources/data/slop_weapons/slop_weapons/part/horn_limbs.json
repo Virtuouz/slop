@@ -1,0 +1,9 @@
+{
+  "slot": "limbs",
+  "class": "slop_weapons:short_bow",
+  "speed_factor": 0.889,
+  "share": 0.1,
+  "bow": {
+    "brace": 11, "travel": 15, "after_roll": 0.667
+  }
+}
