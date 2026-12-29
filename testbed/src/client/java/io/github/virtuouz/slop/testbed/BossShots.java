@@ -100,7 +100,7 @@ import org.slf4j.LoggerFactory;
  * in rows of five around 0, 0, who wear what the player wears, every other one with slim arms;
  * {@code inventory} opens the player's inventory, {@code pause} pauses the game and {@code close}
  * closes any screen. {@code pack <name> <on|off>} adds or removes a resource pack. {@code hold
- * <forward|sprint|sneak|jump> <0|1>} presses or lets go of a key. {@code other <x> <z> <yaw>
+ * <forward|back|sprint|sneak|jump> <0|1>} presses or lets go of a key. {@code other <x> <z> <yaw>
  * <wide|slim> [cape] [left]} adds one more who holds and wears what the player does at that moment,
  * and {@code pose <stand|walk|sneak|swing>} is what they all do from then on. {@code act <kind>
  * <step> <ticks>} has them all do one of Slop Combat's moves, by the numbers of its message, and
@@ -388,6 +388,7 @@ public final class BossShots implements ClientModInitializer {
                 case "sneak" -> game.options.keyShift.setDown(down);
                 case "sprint" -> game.options.keySprint.setDown(down);
                 case "jump" -> game.options.keyJump.setDown(down);
+                case "back" -> game.options.keyDown.setDown(down);
                 default -> game.options.keyUp.setDown(down);
             }
         } else if (line.startsWith("act ")) {

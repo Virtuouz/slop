@@ -10,6 +10,13 @@ import sys
 BOWS = {
     'long': ('long_bow', 'long_limbs', 25, 3.8, 27),
     'jaw': ('short_bow', 'jaw_limbs', 16, 3.0, 11),
+    'horn': ('short_bow', 'horn_limbs', 18, 3.0, 11),
+    'sickle': ('short_bow', 'sickle_limbs', 16, 3.0, 11),
+    'wish': ('short_bow', 'wishbone_limbs', 16, 3.0, 11),
+    'ribs': ('long_bow', 'ribcage_limbs', 26, 3.0, 8),
+    'harp': ('long_bow', 'harp_limbs', 32, 3.0, 11),
+    'spine': ('long_bow', 'spine_limbs', 28, 3.6, 11),
+    'gallows': ('long_bow', 'gallows_limbs', 38, 3.4, 11),
 }
 FOUND = [('bone', 'rare'), ('amethyst', 'epic')]
 
@@ -67,9 +74,68 @@ def walker(z, side=1):
        % (6.5 * side, z), 2)
 
 
+# What each of the found shapes is for: who stands where, and when the string is held for how long.
+SHOW = 180
+ROOTED = ('PersistenceRequired:1b,Health:300f,attributes:[{id:"minecraft:generic.max_health",base:300},'
+          '{id:"minecraft:generic.movement_speed",base:0},'
+          '{id:"minecraft:generic.knockback_resistance",base:1},{id:"minecraft:generic.follow_range",base:1}]')
+STAGE = {
+    'horn': [('husk', 0.5, 9.5)],
+    'sickle': [('husk', 0.5, 8.5)],
+    'wish': [('husk', -0.15, 9.5), ('husk', 1.15, 9.5)],
+    'ribs': [('husk', -0.35, 6.5), ('husk', 0.5, 6.5), ('husk', 1.35, 6.5)],
+    'spine': [('husk', 0.5, z) for z in (5.5, 7.5, 9.5, 11.5)],
+    'gallows': [('iron_golem', 0.5, 6.5)],
+}
+
+
+def show(bow):
+    global now
+    full, speed = BOWS[bow][2:4]
+    for name, view in (('own', 'view own'), ('out', 'view -6.2 -56.6 3.6 0.6 -59.2 4.9')):
+        if not wanted(f'{bow}_show_{name}'):
+            continue
+        reset()
+        do('tp @e[type=iron_golem] 0 -300 0')
+        do('tag @e[tag=walker] remove walker')
+        do('hud on' if name == 'own' else 'hud off')
+        do(view)
+        if bow == 'harp':
+            walker(10.5)
+            do(f'aim {speed}', 2)
+            do('walk -7 -60 10.5 0.4', 2)
+        for who, x, z in STAGE.get(bow, []):
+            tags = 'Tags:["walker"],' if bow == 'horn' else ''
+            do('summon %s %s -60 %s {Rotation:[180f,0f],%s%s}' % (who, x, z, tags, ROOTED), 1)
+        do('tp @a 0.5 -60 0.5 0 1.5', 2)
+        if bow == 'horn':
+            # From wherever the roll ends.
+            do(f'aim {speed}')
+            do(f'film {bow}_show_{name} {SHOW}', 10)
+            start = now
+            # First without a roll, then out of one to each side.
+            now = start + 6
+            do(f'press key.use {full}')
+            for at, side in ((40, 'left'), (86, 'right'), (132, 'left')):
+                now = start + at
+                do(f'press key.{side} 6')
+                now += 2
+                do('press key.slop_combat.roll 1')
+                now += 4
+                do('press key.use 19')
+            now = start + SHOW + 8
+        else:
+            again = full + 18
+            # While it films, the server counts a little fewer ticks of the draw.
+            take(f'{bow}_show_{name}', SHOW, [(8 + i * again, full + 2) for i in range((SHOW - 20) // again)])
+        do('aim off')
+
+
 def film(bow):
     full, speed, far = BOWS[bow][2:]
     hold(bow)
+    if bow not in ('long', 'jaw'):
+        show(bow)
     for name, (view, hud) in CAMERAS.items():
         if not wanted(f'{bow}_{name}'):
             continue

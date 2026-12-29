@@ -49,7 +49,13 @@ public final class MetalRecipesGameTest implements FabricGameTest {
 
     /** Which metals may become which other one. Never the other way round. */
     private static final Set<String> ALLOYS =
-            Set.of("iron>steel", "copper>bronze", "tin>bronze", "gold>netherite");
+            Set.of(
+                    "iron>steel",
+                    "copper>bronze",
+                    "tin>bronze",
+                    "gold>netherite",
+                    "cobalt>wraithsteel",
+                    "bloodiron>wrathsteel");
 
     /** What is made of the new recipes, and how many the game's own recipe gives. */
     private static final Map<String, Integer> WORKSHOP = new LinkedHashMap<>();
@@ -328,7 +334,14 @@ public final class MetalRecipesGameTest implements FabricGameTest {
     private static boolean isNew(Item item) {
         Amount amount = Metals.ALL.get(item);
         return amount != null
-                && Set.of("bronze", "steel", "silver", "cobalt", "bloodiron")
+                && Set.of(
+                                "bronze",
+                                "steel",
+                                "silver",
+                                "cobalt",
+                                "bloodiron",
+                                "wraithsteel",
+                                "wrathsteel")
                         .contains(amount.metal());
     }
 
@@ -345,7 +358,16 @@ public final class MetalRecipesGameTest implements FabricGameTest {
         put(metals, "minecraft:iron_nugget", "iron", 1);
         put(metals, "minecraft:gold_nugget", "gold", 1);
         for (String metal :
-                new String[] {"tin", "bronze", "silver", "steel", "cobalt", "bloodiron"}) {
+                new String[] {
+                    "tin",
+                    "bronze",
+                    "silver",
+                    "steel",
+                    "cobalt",
+                    "bloodiron",
+                    "wraithsteel",
+                    "wrathsteel"
+                }) {
             put(metals, "slop_metals:" + metal + "_ingot", metal, 9);
             put(metals, "slop_metals:" + metal + "_nugget", metal, 1);
             put(metals, "slop_metals:" + metal + "_block", metal, 81);

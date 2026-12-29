@@ -3,6 +3,8 @@
     "slop_metals:copper_axe",
     "slop_metals:steel_axe",
     "slop_metals:cobalt_axe",
-    "slop_metals:bloodiron_axe"
+    "slop_metals:bloodiron_axe",
+    "slop_metals:wraithsteel_axe",
+    "slop_metals:wrathsteel_axe"
   ]
 }

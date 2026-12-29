@@ -9,6 +9,8 @@
     "#c:storage_blocks/cobalt",
     "#c:storage_blocks/raw_cobalt",
     "#c:storage_blocks/bloodiron",
-    "#c:storage_blocks/raw_bloodiron"
+    "#c:storage_blocks/raw_bloodiron",
+    "#c:storage_blocks/wraithsteel",
+    "#c:storage_blocks/wrathsteel"
   ]
 }

@@ -254,6 +254,19 @@ public final class Shells {
         refit(registries, plain, stack);
     }
 
+    /** The same piece of another material, for an upgrade. */
+    public static Optional<ItemStack> withMaterial(
+            HolderLookup.Provider registries, ItemStack armor, ResourceLocation id) {
+        Fit fit = ShellArmor.fit(armor);
+        if (fit.parts().isEmpty() || material(registries, id).isEmpty()) {
+            return Optional.empty();
+        }
+        ItemStack result = armor.copy();
+        result.set(Fit.TYPE, fit.withParts(new Fit.Parts(fit.parts().get().cut(), id)));
+        refit(registries, armor, result);
+        return Optional.of(result);
+    }
+
     /** A new material can set a level or change how long a piece lasts. */
     static void refit(HolderLookup.Provider registries, ItemStack before, ItemStack after) {
         double was = trade(registries, ShellArmor.fit(before)).durability();

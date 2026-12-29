@@ -1,5 +1,7 @@
 # Unreleased
 
+- New in 0.73.0: `Gear.registerUpgrades` gives a mod recipes that upgrade gear at the smithing table whose material is data.
+  `GearMod.material` and `withMaterial` make the change.
 - New in 0.72.0: with a metal's trait, shots of a `Volley` follow the same rules as blows, and armor may have texts of
   its own.
 - New in 0.71.0:

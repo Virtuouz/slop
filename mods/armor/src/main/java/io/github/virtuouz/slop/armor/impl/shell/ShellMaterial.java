@@ -23,6 +23,7 @@ import net.minecraft.world.item.crafting.Ingredient;
  * @param trait how it changes the way one plays: the ID of a file in {@code
  *     data/<pack>/slop_core/trait}
  * @param color tints the picture of the cut, for a material without a look of its own
+ * @param onlyUpgraded whether no workbench makes a shell of it, only an upgrade
  */
 public record ShellMaterial(
         Ingredient repair,
@@ -31,7 +32,8 @@ public record ShellMaterial(
         Trade trade,
         boolean onlyWithSpells,
         Optional<ResourceLocation> trait,
-        Optional<TextColor> color) {
+        Optional<TextColor> color,
+        boolean onlyUpgraded) {
     /**
      * What pieces gain and pay. All of it adds up over the pieces, so 0.98 on each of four is 0.92.
      *
@@ -115,7 +117,10 @@ public record ShellMaterial(
                                                     .forGetter(ShellMaterial::trait),
                                             TextColor.CODEC
                                                     .optionalFieldOf("color")
-                                                    .forGetter(ShellMaterial::color))
+                                                    .forGetter(ShellMaterial::color),
+                                            Codec.BOOL
+                                                    .optionalFieldOf("only_upgraded", false)
+                                                    .forGetter(ShellMaterial::onlyUpgraded))
                                     .apply(i, ShellMaterial::new)),
                     "repair",
                     "found",
@@ -129,7 +134,8 @@ public record ShellMaterial(
                     "spell_chance",
                     "only_with_spells",
                     "trait",
-                    "color");
+                    "color",
+                    "only_upgraded");
 
     /**
      * What acts now.

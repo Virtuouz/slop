@@ -1,0 +1,10 @@
+{
+  "slot": "limbs",
+  "class": "slop_weapons:long_bow",
+  "speed_factor": 0.781,
+  "share": 0.08,
+  "bow": {
+    "stance": "long", "grip_x": 24, "brace": 17, "travel": 13,
+    "arrows": { "count": 4, "apart": 3, "note": "minecraft:block.note_block.harp" }
+  }
+}

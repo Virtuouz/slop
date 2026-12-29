@@ -8,9 +8,20 @@ and gets better with it. Fabric API is required, and the Slop core is included.
 
 ## Bows
 
-Use the crafting table. Put three strings down the right, two pieces of the same
-weapon material at top and bottom center, and leather at middle left. Any of the
-twelve materials works, cobalt and bloodiron with Slop Metals. Use the game's arrows and bow enchantments. A plain
+A short bow or longbow of copper, iron, diamond, cobalt or bloodiron is made of loose limbs, which are shaped like [blades](#blades): at an anvil of
+[Slop Metals](../metals/README.md#anvils), or without it at the crafting table. Put them into the upper slot of the
+[weapon workbench](#weapon-workbench), 3 string under them and a leather at the bottom, pick the grip and press Join.
+The bow is exactly its metal's, and like a joined sword it has its one chance to roll as you take it.
+
+| Loose limbs | Copper or iron | Diamond, cobalt or bloodiron | Blows |
+|---|---|---|---|
+| At the anvil | 3 | 2 steel, 2 diamonds or ingots | 4 |
+| At the table without Slop Metals | 3 | 2 iron and 2 diamonds, diamond only | |
+
+Bows of bone, wither bone, boss bone, lapis, amethyst and echo are crafted whole. For a short bow use three strings down the right, two pieces of
+the material at top and bottom center, and leather at middle left.
+
+Use the game's arrows and bow enchantments. A plain
 `/give @s slop_weapons:short_bow` gives the iron one.
 
 Hold use for at least four ticks. An iron bow draws in 16 ticks, bone in 14.
@@ -21,16 +32,20 @@ roll cancel and 10 stagger on a perfect shot. Keep the bow in the main
 slot. Slop Combat shows the main hand drawing the string and the other
 hand holding the bow. Without Slop Combat the usual bow pose works.
 
-The longbow takes three pieces of the material, at the top, the left and the bottom, with leather in
+A bone or arcane longbow takes three pieces of the material, at the top, the left and the bottom, with leather in
 the middle and three strings down the right. `/give @s slop_weapons:long_bow` gives the iron one. It
 draws in 25 ticks (bone 23). Its arrows leave at 3.8 blocks a tick instead of 3 and do more damage from
 10 blocks on, up to 20 % at 30, measured from where the arrow was let go. The drawn part counts squared,
 so an early shot is weak.
 
-The limbs decide how a bow plays, and each shape has a name. Found short bows have plain limbs or, as
-often, those of the **Lockjaw**: every second hit on the same enemy closes a jaw on it that slows it by
-60 % for two seconds, half as long for bosses. It pays with 12 % of its damage. [docs/bows.md](../../docs/bows.md)
-has the table of all shapes, planned ones too, what they may do, and how to add one.
+The limbs decide how a bow plays, and each shape has a name. The plain ones can be made or found. Found bows
+have five equally likely shapes of each length, including the plain one. Short bows can be the **Lockjaw** (every second hit on the same
+enemy slows it by 60 % for two seconds, half as long for bosses), the **Black Horn** (a quicker draw after a roll),
+the **Sickle** (a perfect release cuts a wound) and the **Wishbone** (the arrow splits before it hits).
+Longbows can be the **Ribcage** (three arrows in a fan), the **Harp** (four, one after another), the **Spine**
+(a full draw goes through three enemies) and the **Gallows** (one heavy shot that throws even large enemies back).
+Each pays for it with damage or speed. [docs/bows.md](../../docs/bows.md)
+has the table of all shapes, what they may do, and how to add one.
 
 A found bow can roll effects, a rarity and an arcane spell. Socket gems as usual.
 The first damaging hit of the whole shot can trigger them once, even with piercing
@@ -42,7 +57,13 @@ A weapon type with `ranged: true` takes `limbs` by class and a `grip` by length.
 The weapon component stores their IDs in the existing `blade` and `handle` fields.
 The limbs own the material and rolls. The grip adds no second material. Neither
 part can be swapped and the bow cannot be rolled again at the anvil. Repair it
-with the limbs' material.
+with the limbs' material. Only a smithing upgrade can change the metal.
+
+A ranged type whose limbs can be loose says what strings them, the middle slot's `cord` and the bottom slot's `wrap`:
+`"stringing": { "cord": { "ingredient": { "item": "minecraft:string" }, "count": 3 }, "wrap": { "ingredient": { "item":
+"minecraft:leather" }, "count": 1 } }`. The loose limbs are a `slop_weapons:blade` item whose `blade` is a limbs part.
+Their picture is `weapon_looks/<item>/loose/<part>.png` in a resource pack, with its `_depth`, `_icon` and a `.json`
+with the `grip`; without them they show the bow's own limbs.
 
 ## How strong a weapon is
 
@@ -357,19 +378,22 @@ planks under them, two planks as legs). An axe mines it quickest.
 ### Blades
 
 The blade or head is what a weapon is made around. You can make four plain ones: the Straight Blade, the Shiv Blade, the
-Maul Head and the Coulter, of copper, iron, diamond or netherite, and with Slop Metals also of cobalt or bloodiron. **All others are found**, as part of a weapon. A blade that is on a weapon
-stays there; no bench gives it another shape or metal.
+Maul Head and the Coulter, of copper, iron or diamond, and with Slop Metals also of cobalt or bloodiron. **All others are found**, as part of a weapon. A blade that is on a weapon
+stays there; no bench gives it another shape, and only an upgrade at the smithing table a better metal.
 
 With [Slop Metals](../metals/README.md#anvils) they are shaped at an anvil:
 
-| | Copper or iron | Diamond, cobalt or bloodiron | Netherite | Blows |
-|---|---|---|---|---|
-| Shiv Blade | 2 | 1 steel, 1 of it | 1 steel, 1 ingot | 3 |
-| Straight Blade | 3 | 2 steel, 2 of it | 2 steel, 1 ingot | 4 |
-| Maul Head | 5 | 3 steel, 3 of it | 3 steel, 2 ingots | 5 |
-| Coulter | 7 | 4 steel, 4 of it | 4 steel, 2 ingots | 5 |
+| | Copper or iron | Diamond, cobalt or bloodiron | Blows |
+|---|---|---|---|
+| Shiv Blade | 2 | 1 steel, 1 of it | 3 |
+| Straight Blade | 3 | 2 steel, 2 of it | 4 |
+| Maul Head | 5 | 3 steel, 3 of it | 5 |
+| Coulter | 7 | 4 steel, 4 of it | 5 |
 
-Without it the crafting table makes them, with iron in the place of steel. The recipe book shows how.
+Without Slop Metals the crafting table makes the plain blades, with iron in place of steel. The recipe book shows how.
+
+Upgrades need Slop Core 0.73.0. Blades, limbs and whole weapons of **netherite come only from an upgrade** of a diamond one at the smithing table, with the game's template and one ingot, and those of
+wraithsteel and wrathsteel [in the same way](../metals/README.md#wraithsteel-and-wrathsteel) of cobalt and bloodiron. Everything else on the weapon stays.
 
 Put the loose blade into the upper slot, pick a handle and press Join. Of the blade's own metal the handle is free. Put
 another material into the lower slot for a handle of that, which takes 4. The weapon has exactly the numbers of its materials.
