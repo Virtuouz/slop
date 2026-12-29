@@ -236,6 +236,14 @@ test('Bula and his fight are in the open, with only his worn model', () => {
   }
 });
 
+test('plants are named only behind the veil', () => {
+  const page = site.read('mods/blocks/index.html');
+  const plants = ['Lidwort', 'Stillwing', 'Coiltongue', 'Hushpod', 'Mothshelf', 'Broodreed'];
+  assert.deepEqual(leaks(page, plants), []);
+  assert.deepEqual(leaks(site.read('search.json'), plants), []);
+  assert.deepEqual(leaks(behindVeils(page), plants), plants);
+});
+
 test('nothing gives a surprise away', () => {
   const spoilers = readSpoilers(path.join(root, 'wiki/spoilers.json'));
   for (const word of ['celophane_veil', 'celophane_cosmos', 'arm_veil', 'arm_cosmos', 'Blood Moon', 'blood_moon']) assert.ok(spoilers.words.includes(word), word);

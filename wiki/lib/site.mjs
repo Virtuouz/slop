@@ -42,6 +42,13 @@ export function buildSite(options) {
   // Rare biomes are a find, so their names are kept like the words of spoilers.json, also in issues.
   const biomes = readBiomes(root, problems);
   spoilers.words.push(...biomes.filter(b => b.rare).map(b => b.name));
+  const plants = path.join(root, 'mods/blocks/src/main/resources');
+  const plantFile = file => JSON.parse(fs.readFileSync(path.join(plants, file), 'utf8'));
+  const names = plantFile('assets/slop_blocks/lang/en_us.json');
+  const flowers = plantFile('fabric.mod.json').custom['slop_blocks:blocks']
+    .map(id => ({ id, name: names['block.slop_blocks.' + id], ...plantFile('slop_blocks/' + id + '.json') }))
+    .filter(b => b.kind !== 'cube');
+  spoilers.words.push(...flowers.map(b => b.name));
   const clips = readClips(root, options.clips || path.join(root, 'wiki/clips'), options.media, problems);
   const usedClips = new Set();
   const byNumber = new Map(issues.map(i => [i.number, i]));
@@ -631,6 +638,10 @@ ${coming(b.open, b.secret)}`,
     return [p];
   });
   if (biomePages.length) page({ to: 'biomes/', title: 'Biomes', about: 'The lands of Slop Biomes.', state: 'work', body: `<section class="part"><h1>Biomes</h1><p>The lands that Slop Biomes adds. A rare one is a surprise.</p><div class="cards">${biomePages.map(p => cardOf(p)).join('')}</div></section>` });
+  TABLES.plants = () => veil(table(['Plant', 'Where to put it', 'Dye', 'Light'], flowers.map(b => {
+    const dye = plantFile('data/slop_blocks/recipe/' + b.id + '.json').result.id;
+    return [escape(b.name), { floor: 'On soil', tall: 'On soil with room above', wall: 'On bark', ceiling: 'Hanging' }[b.kind], escape(words(dye.split(':')[1].replace(/_dye$/, ''))), b.light];
+  })), { teaser: 'The plants of a rare forest' });
   TABLES.biomes = () => (biomePages.length ? `<p><a href="${link('biomes/')}">All the lands, one by one</a></p>` : '');
 
   const modTexts = readFolder(texts, 'mods', problems);

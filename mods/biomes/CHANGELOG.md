@@ -1,5 +1,8 @@
 # Unreleased
 
+- The Wingwood can use the six plants of Slop Blocks when installed. Files in `with_blocks`
+  can change patches and add plants to the bark and underside of a tree when their blocks exist.
+
 - A rare land can have a `shape` in the normal Overworld: a basin, crater, plateau or short canyon,
   with terraces if you like. It stays dry below sea level. Grey Moor of the example pack lies in a
   basin of 28 blocks.

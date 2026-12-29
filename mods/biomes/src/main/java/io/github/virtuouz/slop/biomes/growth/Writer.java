@@ -1,12 +1,14 @@
 package io.github.virtuouz.slop.biomes.growth;
 
 import io.github.virtuouz.slop.biomes.growth.shape.Cells;
+import io.github.virtuouz.slop.biomes.growth.shape.Dice;
 import io.github.virtuouz.slop.biomes.growth.shape.Land;
 import io.github.virtuouz.slop.biomes.growth.shape.Noise;
 import io.github.virtuouz.slop.biomes.growth.shape.Role;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.LevelAccessor;
@@ -85,7 +87,15 @@ final class Writer {
             Role role = Cells.role(cell);
             if (role == Role.PLANT || role == Role.COVER) {
                 one(kind, noise, x, y, z, cell);
-            } else if (piece && where.has(x >> 4, z >> 4)) {
+            } else if ((role == Role.WOOD || role == Role.ROOT) && kind.palette().sides != null) {
+                for (Direction face : Direction.Plane.HORIZONTAL) {
+                    attach(kind.palette().sides, face, seed, x, y, z);
+                }
+            }
+            if (kind.palette().underside != null) {
+                attach(kind.palette().underside, Direction.DOWN, seed, x, y, z);
+            }
+            if (piece && where.has(x >> 4, z >> 4)) {
                 // Walls and fences hold on to each other.
                 BlockState state = level.getBlockState(pos.set(x, y, z));
                 BlockState joined = Block.updateFromNeighbourShapes(state, level, pos);
@@ -94,6 +104,20 @@ final class Writer {
                 }
             }
         });
+    }
+
+    private void attach(Palette.Attachment plant, Direction face, long seed, int x, int y, int z) {
+        int toX = x + face.getStepX();
+        int toZ = z + face.getStepZ();
+        // Both blocks must be in the chunk being written, whichever neighbor grows first.
+        if ((x >> 4) != (toX >> 4) || (z >> 4) != (toZ >> 4) || !where.has(x >> 4, z >> 4)) return;
+        if (Dice.fraction(Dice.mix(seed ^ BlockPos.asLong(x, y, z) ^ Dice.mix(face.ordinal())))
+                >= plant.share()) return;
+        BlockState state = plant.state();
+        if (face.getAxis().isHorizontal()
+                && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
+            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, face);
+        plant(toX, y + face.getStepY(), toZ, state);
     }
 
     private void one(Kind kind, Noise noise, int x, int y, int z, int cell) {

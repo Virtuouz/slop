@@ -1,0 +1,17 @@
+{
+  "requires": [
+    "slop_blocks:lidwort"
+  ],
+  "patch": {
+    "block": {
+      "minecraft:pink_petals": 4,
+      "slop_blocks:lidwort": 1
+    },
+    "size": {
+      "min": 5,
+      "max": 9
+    },
+    "share": 0.32,
+    "breadth": 0.6
+  }
+}
