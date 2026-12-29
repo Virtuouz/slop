@@ -4,19 +4,22 @@ import io.github.virtuouz.slop.combat.api.Step;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** What holds for an attack's step on the server and in the player's game alike. */
 public final class Steps {
     /** The room left to whoever is in the way. */
-    private static final double GAP = 0.1;
+    public static final double GAP = 0.1;
 
     // How finely a movement is cut short at an edge, as the game does it for sneaking.
     private static final double FINE = 0.05;
@@ -126,16 +129,24 @@ public final class Steps {
 
     private static boolean stands(Entity entity, AABB box, double x, double z, double lowest) {
         double top = Math.max(box.minY, lowest + FINE);
-        return !entity.level()
-                .noCollision(
-                        entity,
-                        new AABB(
-                                box.minX + x,
-                                lowest,
-                                box.minZ + z,
-                                box.maxX + x,
-                                top,
-                                box.maxZ + z));
+        AABB under = new AABB(box.minX + x, lowest, box.minZ + z, box.maxX + x, top, box.maxZ + z);
+        return !entity.level().noCollision(entity, under) && !lava(entity, under);
+    }
+
+    /** Lava on the ground, or in a hollow no deeper than a step, is nothing to stand on. */
+    private static boolean lava(Entity entity, AABB under) {
+        AABB feet = under.setMaxY(under.maxY + FINE).deflate(HAIR, 0, HAIR);
+        for (BlockPos at :
+                BlockPos.betweenClosed(
+                        BlockPos.containing(feet.minX, feet.minY, feet.minZ),
+                        BlockPos.containing(feet.maxX, feet.maxY, feet.maxZ))) {
+            FluidState fluid = entity.level().getFluidState(at);
+            if (fluid.is(FluidTags.LAVA)
+                    && at.getY() + fluid.getHeight(entity.level(), at) > feet.minY) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Cuts a movement short in front of whoever stands in the way. */

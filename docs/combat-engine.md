@@ -166,6 +166,7 @@ Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSetting
 - **Keys** go from `MoveKeys` to `OwnMove.send`, which numbers, predicts and sends them. `Wish` makes the same `Ask` there as on the server. A roll ends the move in their own game at once; if the server lets it wait for a blow, its answer only comes later, and if it refuses the roll, the move goes on.
 - **Others** see a run on their own clock. `RunClock` keeps nodes joined although messages come unevenly.
 - A knockback or a teleport ends the step of that node, on both sides. The move goes on.
+- **Lava is no ground.** A step, and a way past somebody, stops before lava as before a ledge, also where it lies on the floor. Who stands in it already steps out freely.
 
 ## Abilities
 

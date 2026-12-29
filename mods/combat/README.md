@@ -687,8 +687,8 @@ If there are none, those held at the click do, which may come a moment before.
   holds for every weapon, drawn or not, and for all who watch. What makes it look like a push is
   still up to you: a short time from `from` to `to`, such as 5 ticks for 2 blocks, and drawn poses
   that lean into it.
-- **It stops** at walls, right before mobs, hitboxes and other players, and where the ground ends by
-  more than a step, unless the keys are held that way. It climbs what walking climbs.
+- **It stops** at walls, right before mobs, hitboxes and other players, before lava, and where the
+  ground ends by more than a step, unless the keys are held that way. It climbs what walking climbs.
 - It protects from nothing. A knockback ends it, and so does a roll, as it ends any swing.
 - It needs the ground. There is none in the air, or while riding, gliding, swimming, climbing or
   flying, or if something else holds the player. The attack itself is the same then.
