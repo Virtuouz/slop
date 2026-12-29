@@ -4,6 +4,8 @@ import io.github.virtuouz.slop.core.api.mob.Mobs;
 import io.github.virtuouz.slop.occupations.SlopOccupations;
 import java.util.Map;
 import java.util.Optional;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -22,13 +24,17 @@ public final class Chances {
     private static final TagKey<Structure> MANNED =
             TagKey.create(Registries.STRUCTURE, SlopOccupations.id("manned"));
 
+    static final AttachmentType<Boolean> DECIDED =
+            AttachmentRegistry.create(SlopOccupations.id("decided"));
+
     private Chances() {}
 
     /** Called once for every mob, when it enters the world for the first time. */
     public static void onFirstSpawn(ServerLevel level, Mob mob) {
         Optional<MobSpawnType> reason = Mobs.spawnReason(mob);
         // Somebody chose a named one, or gave it an occupation already.
-        if (reason.isEmpty()
+        if (mob.removeAttached(DECIDED) != null
+                || reason.isEmpty()
                 || !SlopOccupations.CONFIG.get().enabled()
                 || mob.hasCustomName()
                 || Occupied.of(mob).isPresent()) {
@@ -43,7 +49,7 @@ public final class Chances {
         suitable.getRandomValue(mob.getRandom()).ifPresent(id -> Occupied.give(mob, id));
     }
 
-    private static SimpleWeightedRandomList<ResourceLocation> suitable(Mob mob) {
+    static SimpleWeightedRandomList<ResourceLocation> suitable(Mob mob) {
         SimpleWeightedRandomList.Builder<ResourceLocation> list =
                 SimpleWeightedRandomList.builder();
         for (Map.Entry<ResourceLocation, Occupation> entry : OccupationFiles.all().entrySet()) {
@@ -71,7 +77,7 @@ public final class Chances {
         };
     }
 
-    private static boolean inPlace(ServerLevel level, Mob mob) {
+    static boolean inPlace(ServerLevel level, Mob mob) {
         Registry<Structure> structures =
                 level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         // All of it, not only its walls: an outpost's pillagers stand around the tower.

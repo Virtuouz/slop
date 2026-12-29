@@ -1,0 +1,16 @@
+{
+  "still": "devourer.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_netherite.animation.json#animations/cleave",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/MinibossEndingKeywords.java#Devourer"
+  ],
+  "fingerprint": "64d2170d4d3b457b",
+  "video": "devourer.mp4",
+  "asset": "keywords-devourer-1ee32f05.mp4",
+  "sha256": "1ee32f05690aa9eb8532392f6c12250c4c0ef681d79b091ca5a9b083cdb0f8f8"
+}

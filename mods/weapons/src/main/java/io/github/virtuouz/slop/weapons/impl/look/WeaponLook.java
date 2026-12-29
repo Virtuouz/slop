@@ -40,10 +40,14 @@ public final class WeaponLook {
 
     private static final String GROWTH = "growth/";
     private static final String NAMED = "named/";
+    // A core that has no mount yet may look unlike itself on the weapon, as unstrung limbs do.
+    private static final String LOOSE = "loose/";
 
     // What a weapon without parts shows, such as one from a plain /give.
     private static final Map<String, String[]> PLAIN =
             Map.of(
+                    "short_bow", new String[] {"short_limbs", "bow_grip"},
+                    "long_bow", new String[] {"long_limbs", "bow_grip"},
                     "sword", new String[] {"straight_blade", "short_grip"},
                     "dagger", new String[] {"shiv_blade", "short_grip"},
                     "hammer", new String[] {"maul_head", "long_handle"},
@@ -62,13 +66,25 @@ public final class WeaponLook {
     /**
      * @param item the item's name, such as {@code sword}
      * @param form how ornate it is, from 1 to 5, as its rarity says
+     * @param loose only the blade, without a handle
      */
     public record Request(
             String item,
             Optional<ResourceLocation> blade,
             Optional<ResourceLocation> handle,
             Optional<ResourceLocation> named,
-            int form) {}
+            int form,
+            boolean loose) {
+        /** A whole weapon. */
+        public Request(
+                String item,
+                Optional<ResourceLocation> blade,
+                Optional<ResourceLocation> handle,
+                Optional<ResourceLocation> named,
+                int form) {
+            this(item, blade, handle, named, form, false);
+        }
+    }
 
     /**
      * @param gripX where the hand takes it, in pixels of the big picture from the left
@@ -149,6 +165,11 @@ public final class WeaponLook {
      * @param madeBlade what the blade is made of, and what grows on it
      */
     public static Result compose(Files files, Request request, Made madeBlade, Made madeHandle) {
+        return compose(files, request, madeBlade, madeHandle, 0);
+    }
+
+    public static Result compose(
+            Files files, Request request, Made madeBlade, Made madeHandle, int draw) {
         MaterialColors ofBlade = madeBlade.colors();
         MaterialColors ofHandle = madeHandle.colors();
         String item = request.item();
@@ -179,11 +200,24 @@ public final class WeaponLook {
                         : blank(files, item, "missing_blade");
         Optional<Drawing> named = request.named().flatMap(id -> find(files, item, "", id, NAMED));
 
-        // A complete named drawing includes its own grip and replaces both parts.
-        var complete = named.filter(d -> files.text(d.file(NAMED, ".json")).isPresent());
+        var complete =
+                named.filter(
+                        d -> !request.loose() && files.text(d.file(NAMED, ".json")).isPresent());
+        Optional<Drawing> loose =
+                request.loose()
+                        ? find(
+                                files,
+                                item,
+                                madeBlade.family(),
+                                request.blade().orElse(own(plain[0])),
+                                LOOSE)
+                        : Optional.empty();
         JsonObject at =
-                complete.map(d -> json(files, d.file(NAMED, ".json")))
-                        .orElseGet(() -> json(files, handle.file("", ".json")));
+                json(
+                        files,
+                        complete.map(d -> d.file(NAMED, ".json"))
+                                .or(() -> loose.map(own -> own.file(LOOSE, ".json")))
+                                .orElseGet(() -> handle.file("", ".json")));
         double[] grip = pair(at, "grip", 7, field - 7);
         double[] offset = pair(at, "blade_offset", 0, 0);
 
@@ -197,14 +231,24 @@ public final class WeaponLook {
             int form = Math.clamp(request.form(), 1, FORMS);
             if (complete.isEmpty()) {
                 canvas.draw(growth, GROWTH, ofBlade, form, 0, dx, dy);
-                // Few handles grow. One without such a file stays as it is.
-                canvas.draw(handle, GROWTH, ofHandle, form, 0, 0, 0);
-                canvas.draw(handle, "", ofHandle, form, 0, 0, 0);
-                canvas.draw(handle, GROWTH, ofHandle, form, 1, 0, 0);
-                canvas.draw(blade, "", ofBlade, form, 0, dx, dy);
+                if (!request.loose()) {
+                    // Few handles grow. One without such a file stays as it is.
+                    canvas.draw(handle, GROWTH, ofHandle, form, 0, 0, 0);
+                    canvas.draw(handle, "", ofHandle, form, 0, 0, 0);
+                    canvas.draw(handle, GROWTH, ofHandle, form, 1, 0, 0);
+                }
+                if (loose.isPresent()) {
+                    canvas.draw(loose.get(), LOOSE, ofBlade, form, 0, dx, dy);
+                } else {
+                    canvas.draw(blade, "", ofBlade, form, i == 0 ? draw : 0, dx, dy);
+                }
                 canvas.draw(growth, GROWTH, ofBlade, form, 1, dx, dy);
             }
             named.ifPresent(found -> canvas.draw(found, NAMED, ofBlade, 1, 0, dx, dy));
+            // A drawing of the loose core lies where it should and names its own grip.
+            if (request.loose() && loose.isEmpty()) {
+                canvas.moveEnd(grip[0] * size / field, grip[1] * size / field);
+            }
             pictures[i] = new Picture(size, canvas.colors, canvas.depths, canvas.glow);
         }
         return new Result(pictures[0], pictures[1], grip[0], grip[1]);
@@ -275,6 +319,33 @@ public final class WeaponLook {
             glow = new boolean[size * size];
         }
 
+        /** Moves all of it so that its lower left end is here, where a hand holds it. */
+        private void moveEnd(double x, double y) {
+            int end = -1;
+            for (int i = 0; i < colors.length; i++) {
+                if (colors[i] != 0 && (end < 0 || i % size - i / size < end % size - end / size)) {
+                    end = i;
+                }
+            }
+            if (end < 0) {
+                return;
+            }
+            int dx = (int) Math.round(x) - end % size;
+            int dy = (int) Math.round(y) - end / size;
+            int[] oldColors = colors.clone();
+            int[] oldDepths = depths.clone();
+            boolean[] oldGlow = glow.clone();
+            for (int i = 0; i < colors.length; i++) {
+                int fromX = i % size - dx;
+                int fromY = i / size - dy;
+                boolean inside = fromX >= 0 && fromY >= 0 && fromX < size && fromY < size;
+                int from = fromY * size + fromX;
+                colors[i] = inside ? oldColors[from] : 0;
+                depths[i] = inside ? oldDepths[from] : 0;
+                glow[i] = inside && oldGlow[from];
+            }
+        }
+
         /**
          * Lays one picture on top, moved by dx and dy. A file may hold one for each form side by
          * side; a single one is for all forms. What grows has two rows, behind and in front.
@@ -294,6 +365,10 @@ public final class WeaponLook {
             }
             Image image = found.get();
             int field = image.argb().length / image.width() / (kind.equals(GROWTH) ? 2 : 1);
+            if (kind.isEmpty() && field > LARGE && field % LARGE == 0) {
+                row = Math.min(row, field / LARGE - 1);
+                field = LARGE;
+            } else if (kind.isEmpty()) row = 0;
             if (field != LARGE && field != SIZE && field != ICON) {
                 return;
             }

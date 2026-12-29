@@ -321,8 +321,11 @@ public final class EffectTypes {
         }
     }
 
-    /** {@code amount} is the part of the speed that is lost. Bosses are slowed half as long. */
-    record Slow(Amount amount, double seconds) implements Action {
+    /**
+     * {@code amount} is the part of the speed that is lost. Bosses are slowed half as long. With
+     * {@code quiet} there is no snow, for what shows itself in another way.
+     */
+    record Slow(Amount amount, double seconds, boolean quiet) implements Action {
         /** However strong, a slowed enemy still moves. */
         static final double MOST = 0.6;
 
@@ -332,7 +335,10 @@ public final class EffectTypes {
                                         Amount.CODEC.fieldOf("amount").forGetter(Slow::amount),
                                         number("seconds", 0.05, 600)
                                                 .fieldOf("seconds")
-                                                .forGetter(Slow::seconds))
+                                                .forGetter(Slow::seconds),
+                                        Codec.BOOL
+                                                .optionalFieldOf("quiet", false)
+                                                .forGetter(Slow::quiet))
                                 .apply(i, Slow::new));
 
         @Override
@@ -349,7 +355,8 @@ public final class EffectTypes {
                         Afflictions.slow(
                                 target,
                                 Math.min(amount.get(context.strength()), MOST),
-                                (int) Math.round(length * context.share() * 20));
+                                (int) Math.round(length * context.share() * 20),
+                                quiet);
                     });
         }
 
@@ -459,7 +466,7 @@ public final class EffectTypes {
 
     private static void hold(LivingEntity target, double seconds) {
         if (Immovable.is(target)) {
-            Afflictions.slow(target, Slow.MOST, (int) Math.round(seconds * 10));
+            Afflictions.slow(target, Slow.MOST, (int) Math.round(seconds * 10), false);
         } else {
             Afflictions.pin(target, (int) Math.round(seconds * 20));
         }

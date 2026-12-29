@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 final class WeaponGemTab extends GemTab {
     @Override
     public Component gear() {
-        return PartTab.GEAR;
+        return HandleTab.GEAR;
     }
 
     @Override

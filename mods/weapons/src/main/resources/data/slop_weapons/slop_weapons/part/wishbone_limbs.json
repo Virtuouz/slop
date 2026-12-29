@@ -1,0 +1,8 @@
+{
+  "slot": "limbs",
+  "class": "slop_weapons:short_bow",
+  "share": 0.08,
+  "bow": {
+    "brace": 12, "travel": 14, "split": { "before": 5, "width": 0.9 }
+  }
+}

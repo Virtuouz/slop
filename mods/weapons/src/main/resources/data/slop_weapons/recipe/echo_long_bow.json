@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_weapons:long_bow",
+  "pattern": [
+    " MS",
+    "MLS",
+    " MS"
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:echo_shard"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "id": "slop_weapons:long_bow",
+    "components": {
+      "slop_weapons:weapon": {
+        "base": {"crafted": true},
+        "material": "slop_weapons:echo",
+        "blade": "slop_weapons:long_limbs",
+        "handle": "slop_weapons:bow_grip"
+      }
+    }
+  }
+}

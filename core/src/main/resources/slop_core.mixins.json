@@ -16,6 +16,7 @@
     "PlayerAttackMixin",
     "PlayerDamageMixin",
     "PlayerJumpMixin",
+    "HealMixin",
     "AnvilRerollMixin",
     "AnvilQuickMoveMixin",
     "AbstractContainerMenuMixin",

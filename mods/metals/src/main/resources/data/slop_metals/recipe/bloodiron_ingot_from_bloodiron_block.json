@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "slop_metals:bloodiron_block"
+    }
+  ],
+  "result": {
+    "id": "slop_metals:bloodiron_ingot",
+    "count": 9
+  }
+}

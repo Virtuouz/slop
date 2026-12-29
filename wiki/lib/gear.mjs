@@ -192,16 +192,18 @@ export function gearPages(site) {
     const intro = say(t.intro, t.file, inside(type.data));
     const select = (label, name, all, chosen) => `<label>${label} <select data-choice="${name}">${all.map(([v, n]) => `<option value="${escape(v)}"${v === chosen ? ' selected' : ''}>${escape(n)}</option>`).join('')}</select></label>`;
     const of = id => [id, gear.parts.get(id).name];
+    const ranged = type.data.ranged;
     const controls = [
-      select('Blade', 'blade', type.blades.map(of), first.blade), select('Handle', 'handle', type.handles.map(of), first.handle),
+      select(ranged ? 'Limbs' : 'Blade', 'blade', type.blades.map(of), first.blade), select(ranged ? 'Grip' : 'Handle', 'handle', type.handles.map(of), first.handle),
       select('Material', 'material', [...gear.materials.values()].map(m => [m.id, m.name]), first.material),
-      select('Handle of', 'handleMaterial', [['', 'The same'], ...[...gear.materials.values()].map(m => [m.id, m.name])], ''),
+      ranged ? '' : select('Handle of', 'handleMaterial', [['', 'The same'], ...[...gear.materials.values()].map(m => [m.id, m.name])], ''),
       select('Rarity', 'form', forms.map(([form, names]) => [form, names]), first.form),
       open.length ? select('Named', 'named', [['', 'None'], ...open.map(n => [n.id, n.name])], '') : '',
       '<label class="check"><input type="checkbox" data-set="turn"> Turn slowly</label>', '<label class="check"><input type="checkbox" data-set="person"> Player for scale</label>', '<label class="check"><input type="checkbox" data-set="night"> Night</label>',
     ].join('\n  ');
     const data = { models: [{ name: type.name, file: link(file), choice: first, named: Object.fromEntries(open.map(n => [n.id, recipe(n)])) }] };
-    const line = `${type.data.two_handed ? 'Two-handed' : 'One-handed'}, ${number(type.data.attack_speed)} attacks a second`;
+    const draw = seconds(1 / type.data.attack_speed);
+    const line = ranged ? `Two-handed, a full draw takes ${draw}` : `${type.data.two_handed ? 'Two-handed' : 'One-handed'}, ${number(type.data.attack_speed)} attacks a second`;
     const moves = type.moves;
     const lineups = looks.map(m => ({
       family: words(bare(m.data.family || 'metal')),
@@ -224,11 +226,11 @@ ${secret(n.id) ? '' : show('named', n.id)}</div>`;
       to: type.to, title: type.name, about: intro, color: t.head.color, image: type.picture, state: weaponPage.head.state,
       body: `${stage({ heading: type.name, about: escape(line), name: type.name, still, data, controls })}
 <div class="plain">${headLine(weaponPage.head.state, `<a href="${link(PAGES.weapons)}">All weapons</a>`)}${blocks(intro, link)}
-<h2>In numbers</h2>${list([['Hands', type.data.two_handed ? 'Both' : 'One'], ['Attack speed', `${number(type.data.attack_speed)} a second`], moves?.block && ['Blocks', `${percent(moves.block.reduction)} of a hit from the front, with Slop Combat`]])}
-${table(['Made of', 'Damage per hit'], usual(type).map(([m, d]) => [escape(m.name), number(+d.toFixed(1))]))}
-<p class="soft">Made by hand, without effects and with parts that cost nothing. Both take a little of the damage. Found ones differ.</p></div>
-${section('Blades and heads', entries(type.blades.map(id => partEntry(gear.parts.get(id), type, kit, 'blade'))))}
-${section('Handles', entries(type.handles.map(id => partEntry(gear.parts.get(id), type, kit, 'handle'))))}
+<h2>In numbers</h2>${list([['Hands', type.data.two_handed ? 'Both' : 'One'], ranged ? ['Full draw', draw] : ['Attack speed', `${number(type.data.attack_speed)} a second`], moves?.block && ['Blocks', `${percent(moves.block.reduction)} of a hit from the front, with Slop Combat`]])}
+${table(['Made of', ranged ? 'Base arrow damage' : 'Damage per hit'], usual(type).map(([m, d]) => [escape(m.name), number(+d.toFixed(1))]))}
+<p class="soft">${ranged ? 'A full draw with a plain arrow, before rounding. The arrow loses speed over distance.' : 'Made by hand, without effects and with parts that cost nothing. Both take a little of the damage. Found ones differ.'}</p></div>
+${section(ranged ? 'Limbs' : 'Blades and heads', entries(type.blades.map(id => partEntry(gear.parts.get(id), type, kit, 'blade'))))}
+${section(ranged ? 'Grip' : 'Handles', entries(type.handles.map(id => partEntry(gear.parts.get(id), type, kit, 'handle'))))}
 ${moves ? section('How it fights', `<p>With <a href="${link('mods/combat/')}">Slop Combat</a>. Damage is compared with a plain hit, and the time is that of a weapon without a slower blade.</p>${[
     ability({ id: 'combo', name: 'The combo', text: part(t, 'combo', inside(moves)) + attacks(moves.light, type, false), clip: [`${type.id}/combo`] }),
     moves.heavy ? ability({ id: 'heavy', name: 'Heavy attack', text: part(t, 'heavy') + attacks([moves.heavy], type, true), chips: moves.heavy.stagger ? [['Stagger', number(moves.heavy.stagger)]] : [], clip: [`${type.id}/heavy`] }) : '',

@@ -1,0 +1,13 @@
+{
+  "still": "talons.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/RaiderKeywords.java#RaiderKeywords"
+  ],
+  "fingerprint": "cfdf8af25be4448c",
+  "video": "talons.mp4",
+  "asset": "keywords-talons-8770706f.mp4",
+  "sha256": "8770706ffd04f988282b4986be155ece86d0fa9017ad5a3dbdb3dddc7ec7477a"
+}

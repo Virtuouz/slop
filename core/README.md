@@ -8,6 +8,20 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Drawn weapons
+
+From 0.69.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and
+string positions on its picture. Slop Combat can then animate it and interrupt a draw.
+From 0.70.0 the `Shape` also has a `Stance`: `SHORT` brings the string to the cheek, `LONG` stands wide
+and pushes the bow out from a string held by the ear.
+
+Make one server-side `Volley` per release, with the stack itself, and attach every arrow once its base damage
+is set and before spawning it: the [traits](../docs/metals.md#traits-a-metal-that-changes-how-one-plays) of the shooter's metals change that damage.
+Report health lost to `Volley.hit`. The first damaging impact raises `CombatSignals.HIT`
+even without Slop Combat. `Volley.flown(arrow, target)` is how far it came. During its callbacks use `Volley.weapon(player)` for the
+weapon that fired. The live link ends when the shooter dies or leaves or the arrow
+unloads. Vanilla saves the weapon and damage separately on the arrow.
+
 ## Choosing during a fight
 
 Since 0.56.0, mods can share a short row of choices through `api.choice`. Register a
@@ -141,6 +155,9 @@ From 0.55.0 a place or a squad can give a mob an occupation, if [Slop Occupation
   `finalizeSpawn` first. It says whether the mob has it now, which is never the case without that mod.
 - `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells when a mob got, changed or lost one.
 - `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
+- From 0.74.0, `Occupations.lineup(mob)` asks once about a new mob before its tier roll. A provider can
+  reserve the patrol captain, spread the rolls of its followers and supply the mob for a tier or equip the
+  original with a trade. `placeShare` gives the fraction of untiered mobs that a place would equip. An empty answer keeps the two independent rolls.
 - Whatever hands out gear by chance leaves out what `Gear.isSpecial(stack)` (`api.gear`): named weapons, and what is in the tag
   `slop_core:special` of items or of trim patterns. Put what only your boss gives there.
 - `Mobs.earnsLoot(killer, mob)` says whether a kill still earns something special, or the player has farmed too many here. Ask as
@@ -290,7 +307,7 @@ isn't found, as it isn't there.
 
 ## Unique items
 
-Since 0.71.0, [unique recipes](../docs/uniques.md) can name bosses, events,
+Since 0.75.0, [unique recipes](../docs/uniques.md) can name bosses, events,
 occupations, chest tables and villager professions. Use `api.unique.Uniques`
 for a gear mod's own recipes. Weapons enables the shared durable item recipe at
 `data/<namespace>/slop_weapons/unique/<path>.json`. A source can set
@@ -599,6 +616,8 @@ For items that are vanilla's or another mod's, there is more:
   chest, a fishing rod, a trade, a crafting grid or a mob. `GearChances` is a set of settings for it.
 - `StoredRoll` keeps the roll in the item's custom data and `GearMod.hasRoll` protects it: a grid
   repair or the grindstone then refuses to lose it.
+- Since Slop Core 0.73.0, `Gear.registerUpgrades` gives a mod a type of recipe for the smithing table that changes the metal of a piece, by `GearMod.material` and
+  `withMaterial`, and [nothing else](../docs/metals.md#upgrades-three-lines).
 - `GearMod.score` says how good a piece is, for [loot](#the-gear-score). `GearCommands` has what the
   commands for it share.
 - `LootRequests.addTo` adds items to what other mods ask for, such as a boss's reward.

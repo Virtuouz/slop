@@ -11,7 +11,7 @@
   "seed": 3952,
   "blow": 58,
   "blow_length": 180,
-  "warning_seconds": 15,
+  "warning_seconds": 18,
   "break_blocks_per_second": 10,
   "restore_blocks_per_second": 22,
   "spares": [

@@ -226,6 +226,7 @@ public final class PlayerPoses {
             if (client.player != null && !client.isPaused()) {
                 ticks++;
                 Bodies.tick(client.level);
+                client.level.players().forEach(BowMotion::tick);
                 client.level.players().forEach(PlayerPoses::tick);
             }
         });

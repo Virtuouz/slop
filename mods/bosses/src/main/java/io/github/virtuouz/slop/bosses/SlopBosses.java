@@ -25,6 +25,7 @@ import io.github.virtuouz.slop.bosses.fight.BossMemory;
 import io.github.virtuouz.slop.bosses.fight.HoldGround;
 import io.github.virtuouz.slop.bosses.fight.Loot;
 import io.github.virtuouz.slop.bosses.follower.FollowerKinds;
+import io.github.virtuouz.slop.bosses.giant.GiantBehavior;
 import io.github.virtuouz.slop.bosses.hole.BlackHoles;
 import io.github.virtuouz.slop.bosses.lives.BetweenLives;
 import io.github.virtuouz.slop.bosses.lives.LivesFiles;
@@ -100,6 +101,7 @@ public final class SlopBosses implements ModInitializer {
         SkyBreaks.register();
         Callings.register();
         CelophaneArrival.register();
+        GiantBehavior.registerAll();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> BossCommand.register(dispatcher));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> LargeEntities.add(entity));
