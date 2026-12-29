@@ -24,13 +24,18 @@ import org.joml.Vector3f;
 /** All scenery belongs to the run. Even the chest is only a picture. */
 final class Camp {
     static final LastCamp.Look PLAIN =
-            new LastCamp.Look(Blocks.CAMPFIRE.defaultBlockState(), BlockPos.ZERO, BlockPos.ZERO);
+            new LastCamp.Look(
+                    Blocks.CAMPFIRE.defaultBlockState(),
+                    BlockPos.ZERO,
+                    Direction.SOUTH,
+                    BlockPos.ZERO);
     private final Encounter.Context context;
     private final ServerLevel level;
     private final List<Entity> parts = new ArrayList<>();
     final BlockPos site;
     final Vec3 fire;
     final Vec3 pillow;
+    final Direction foot;
     final Vec3 chest;
     private final boolean plain;
 
@@ -40,18 +45,19 @@ final class Camp {
         this.site = site;
         plain = look.fire().is(Blocks.CAMPFIRE);
         fire = site.getBottomCenter();
-        var bed = look.bed().equals(BlockPos.ZERO) ? new BlockPos(-2, 0, 1) : look.bed();
+        var bed = look.bed().equals(BlockPos.ZERO) ? new BlockPos(-3, 0, 0) : look.bed();
         var box = look.chest().equals(BlockPos.ZERO) ? new BlockPos(-1, 0, -1) : look.chest();
-        if (bed.equals(box) || bed.south().equals(box) || bed.south().equals(BlockPos.ZERO)) {
-            bed = new BlockPos(-2, 0, 1);
-            box = new BlockPos(-1, 0, -1);
+        foot = look.bed().equals(BlockPos.ZERO) ? Direction.EAST : look.foot();
+        if (bed.equals(box) || bed.relative(foot).equals(box)) {
+            if (look.bed().equals(BlockPos.ZERO)) bed = new BlockPos(2, 0, 1);
+            else box = new BlockPos(1, 0, -1);
         }
         pillow = site.offset(bed).getBottomCenter();
         chest = site.offset(box).getBottomCenter();
     }
 
     boolean clear() {
-        for (var at : List.of(fire, pillow, pillow.add(0, 0, 1), chest)) {
+        for (var at : List.of(fire, pillow, pillow.relative(foot, 1), chest)) {
             var pos = BlockPos.containing(at);
             if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null)
                 return false;
@@ -90,8 +96,8 @@ final class Camp {
     void pitch(LastCamp.Look look, Entity lid) {
         var flame = block(look.fire(), fire.add(-.5, 0, -.5));
         flame.setBrightnessOverride(Brightness.FULL_BRIGHT);
-        cloth(Blocks.BROWN_WOOL, -.46, 0, -.48, .92f, .12f, 1.96f);
-        cloth(Blocks.LIGHT_GRAY_WOOL, -.39, .12, -.41, .78f, .14f, .42f);
+        cloth(Blocks.BROWN_WOOL, -.46, 0, -.93, .92f, .12f, 2.41f);
+        cloth(Blocks.LIGHT_GRAY_WOOL, -.39, .12, -.88, .78f, .14f, .65f);
         cloth(Blocks.RED_WOOL, -.47, .12, .27, .94f, .07f, 1.16f);
         cloth(Blocks.BROWN_WOOL, -.48, .19, .27, .96f, .06f, .17f);
         var box = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
@@ -103,7 +109,20 @@ final class Camp {
 
     private void cloth(
             Block block, double x, double y, double z, float width, float height, float length) {
-        var layer = block(block.defaultBlockState(), pillow.add(x, y, z));
+        var corner = pillow.relative(foot, z).relative(foot.getCounterClockWise(), x).add(0, y, 0);
+        var opposite = corner.relative(foot, length).relative(foot.getCounterClockWise(), width);
+        var layer =
+                block(
+                        block.defaultBlockState(),
+                        new Vec3(
+                                Math.min(corner.x, opposite.x),
+                                corner.y,
+                                Math.min(corner.z, opposite.z)));
+        if (foot.getAxis() == Direction.Axis.X) {
+            float swap = width;
+            width = length;
+            length = swap;
+        }
         layer.setTransformation(
                 new Transformation(null, null, new Vector3f(width, height, length), null));
     }
@@ -129,19 +148,20 @@ final class Camp {
 
     void burn(int age) {
         double y = fire.y + (plain ? .45 : .58);
-        if (age % 5 == 0)
+        // A count of zero sends the upward velocity unchanged.
+        if (age % (level.isDay() ? 5 : 14) == 0)
             level.sendParticles(
                     level.isDay()
                             ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE
                             : ParticleTypes.CAMPFIRE_COSY_SMOKE,
                     fire.x,
-                    y,
+                    y + .55,
                     fire.z,
-                    1,
-                    .09,
-                    .04,
-                    .09,
-                    .003);
+                    0,
+                    .003,
+                    .07,
+                    0,
+                    1);
         if (age % 2 == 0)
             level.sendParticles(
                     ParticleTypes.FLAME, fire.x, y, fire.z, plain ? 1 : 3, .08, .1, .08, .009);

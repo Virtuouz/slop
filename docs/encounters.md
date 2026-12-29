@@ -113,8 +113,8 @@ By day somebody stands 18 to 28 blocks away, in plain sight, and waves until the
 
 Smoke by day and a small fire by night, 22 to 28 blocks away. The chest gives a low chime
 as you approach. The bedroll still steams. With Vigils the keeper looks like the last
-fire you know that belongs to you. A loaded fire also gives its facing and nearby bed and
-chest positions. Otherwise a plain fire or the usual arrangement fills the gaps.
+fire you know that belongs to you. A loaded fire also gives its facing, the position and direction
+of a nearby bed and the position of a nearby chest. Otherwise a plain fire or the usual arrangement fills the gaps.
 
 - **When.** Disabled until [enabled](../mods/events/README.md#the-second-campfire).
   Weight 3, three hours between draws at least. Any time on the Overworld surface outside
@@ -134,13 +134,13 @@ chest positions. Otherwise a plain fire or the usual arrangement fills the gaps.
 
 ## Numbers
 
-| | Lantern Line | Bell | Borrowed Face |
-|---|---|---|---|
-| Rests after it was drawn | 3 h played | 2 h 40 | 4 h |
-| Weight | 3 | 3 | 2 |
-| Time of day | about 23:00 to 2:30 | any | sunrise to sunset |
-| Health | can't be hurt | 60 | 45 |
-| A hit | none | 9 | 8 |
+| | Lantern Line | Bell | Borrowed Face | Second Campfire |
+|---|---|---|---|---|
+| Rests after it was drawn | 3 h played | 2 h 40 | 4 h | 3 h |
+| Weight | 3 | 3 | 2 | 3 |
+| Time of day | about 23:00 to 2:30 | any | sunrise to sunset | any |
+| Health | can't be hurt | 60 | 45 | 21 to 41 |
+| A hit | none | 9 | 8 | 5.6 to 10.8 |
 
 With the Second Campfire disabled, calculated with the director's defaults (a small date every 1½ days on average) for a player who spends
 30 to 60 % of the time at home: one encounter in 1½ to 2¼ hours of play. The Bell every 3 to 4 hours, the

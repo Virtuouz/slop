@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
@@ -71,6 +72,7 @@ public record Known(UUID id, String name, String ownerName, GlobalPos at, boolea
         var level = Fires.level(player.server, fire);
         var at = fire.at().pos();
         var bed = BlockPos.ZERO;
+        var foot = Direction.SOUTH;
         var chest = BlockPos.ZERO;
         if (level != null) {
             for (var pos : BlockPos.withinManhattan(at, 3, 0, 3)) {
@@ -81,12 +83,15 @@ public record Known(UUID id, String name, String ownerName, GlobalPos at, boolea
                     state = state.setValue(Vigil.FACING, block.getValue(Vigil.FACING));
                 if (bed.equals(BlockPos.ZERO)
                         && block.getBlock() instanceof BedBlock
-                        && block.getValue(BedBlock.PART) == BedPart.HEAD) bed = pos.subtract(at);
+                        && block.getValue(BedBlock.PART) == BedPart.HEAD) {
+                    bed = pos.subtract(at);
+                    foot = block.getValue(BedBlock.FACING).getOpposite();
+                }
                 if (chest.equals(BlockPos.ZERO) && block.getBlock() instanceof ChestBlock)
                     chest = pos.subtract(at);
             }
         }
-        return new LastCamp.Look(state, bed, chest);
+        return new LastCamp.Look(state, bed, foot, chest);
     }
 
     public static List<Known> of(ServerPlayer player) {

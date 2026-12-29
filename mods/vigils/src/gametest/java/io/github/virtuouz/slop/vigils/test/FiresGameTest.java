@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.vigils.fire.Visits;
 import io.github.virtuouz.slop.vigils.journey.Journeys;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -20,6 +21,9 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.AABB;
 
 /** Placing, changing, taking and losing fires. */
@@ -158,14 +162,18 @@ public final class FiresGameTest implements FabricGameTest {
         Visits.change(player, last.id(), "Still", false);
         var at = last.at().pos();
         var level = helper.getLevel();
-        level.setBlockAndUpdate(
-                at.south(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+        level.setBlockAndUpdate(at.south(), Blocks.CHEST.defaultBlockState());
+        var bed = Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.WEST);
+        level.setBlock(at.north(), bed.setValue(BedBlock.PART, BedPart.HEAD), 2);
+        level.setBlock(at.north().east(), bed, 2);
         var look = LastCamp.look(player).orElseThrow();
         helper.assertTrue(
                 look.fire().is(Vigil.BLOCK)
                         && look.fire().getValue(Vigil.STANCE) == Stance.CLOSED
                         && look.fire().getValue(Vigil.FACING)
                                 == level.getBlockState(at).getValue(Vigil.FACING)
+                        && look.bed().equals(new BlockPos(0, 0, -1))
+                        && look.foot() == Direction.EAST
                         && look.chest().equals(new BlockPos(0, 0, 1)),
                 "Lost the stance or arrangement");
         helper.assertTrue(LastCamp.look(guest).isEmpty(), "Copied somebody else's vigil");

@@ -144,7 +144,10 @@ final class SecondCampfire extends Encounter {
         wanderer.setNoGravity(true);
         wanderer.hurtSound = SoundEvents.HUSK_HURT;
         wanderer.struck = (p, amount) -> taken >= 0 && age - taken >= wake / 2;
-        add(wanderer, camp.pillow.add(0, .5, 1.27), 90);
+        add(
+                wanderer,
+                camp.pillow.relative(camp.foot, 1.27).add(0, .5, 0),
+                270 - camp.foot.toYRot());
     }
 
     private void wear(EquipmentSlot slot, Item item) {
@@ -192,7 +195,7 @@ final class SecondCampfire extends Encounter {
         if (since == wake / 4) {
             wanderer.setPose(Pose.STANDING);
             wanderer.setNoGravity(false);
-            wanderer.setPos(camp.pillow.add(0, 0, 1));
+            wanderer.setPos(camp.pillow.relative(camp.foot, 1));
             wanderer.setSilent(false);
             sound(wanderer.position(), SoundEvents.HUSK_AMBIENT, .8, .8);
         }
@@ -230,16 +233,22 @@ final class SecondCampfire extends Encounter {
                 .isPresent();
     }
 
+    private boolean matches(ItemStack stack) {
+        // Using a recovered blade changes its damage, but it is still being carried.
+        return offer.picture().isDamageableItem()
+                ? ItemStack.isSameItem(stack, offer.picture())
+                : ItemStack.isSameItemSameComponents(stack, offer.picture());
+    }
+
     private int count() {
         int total = 0;
         var bag = owner.getInventory();
         for (int i = 0; i < bag.getContainerSize(); i++) {
             var stack = bag.getItem(i);
-            if (ItemStack.isSameItemSameComponents(stack, offer.picture()))
-                total += stack.getCount();
+            if (matches(stack)) total += stack.getCount();
         }
         var cursor = owner.containerMenu.getCarried();
-        if (ItemStack.isSameItemSameComponents(cursor, offer.picture())) total += cursor.getCount();
+        if (matches(cursor)) total += cursor.getCount();
         return total;
     }
 

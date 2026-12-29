@@ -254,11 +254,13 @@ public final class TimeGameTest implements FabricGameTest {
             helper.assertTrue(LastCamp.lost(owner).isEmpty(), "Offered a standing grave");
             Popping.pop(party.store(), party.level, party.grave(owner));
             helper.assertTrue(LastCamp.lost(owner).isEmpty(), "Offered something on the ground");
+            var chunkItem = new CompoundTag();
             for (var item : party.items()) {
                 if (item.getItem().is(Items.DIAMOND)) {
                     item.setNoPickUpDelay();
                     item.playerTouch(guest);
                 } else {
+                    helper.assertTrue(item.saveAsPassenger(chunkItem), "Drop not saved");
                     item.makeFakeItem();
                     item.tick();
                 }
@@ -271,6 +273,11 @@ public final class TimeGameTest implements FabricGameTest {
             helper.assertFalse(LastCamp.claim(guest, offer), "Guest could claim");
             var registries = party.level.registryAccess();
             var old = party.store().clocks().save(new CompoundTag(), registries);
+            var storage = party.level.getServer().overworld().getDataStorage();
+            storage.set("slop_graves", Clocks.load(old, registries));
+            helper.assertTrue(
+                    LastCamp.lost(owner).orElseThrow().drop().equals(offer.drop()),
+                    "Lost the offer on reload");
             var bag = owner.getInventory();
             for (int i = 0; i < 36; i++) bag.setItem(i, new ItemStack(Items.STONE, 64));
             helper.assertFalse(LastCamp.claim(owner, offer), "Full inventory");
@@ -291,11 +298,12 @@ public final class TimeGameTest implements FabricGameTest {
             helper.assertTrue(
                     LastCamp.lost(back).isEmpty() && !LastCamp.claim(back, offer),
                     "Paid again after restart");
-            var rolledBack = new ItemEntity(party.level, 0, 0, 0, new ItemStack(Items.EMERALD, 10));
-            rolledBack.setUUID(offer.drop());
-            helper.assertTrue(
-                    LostItems.loaded(rolledBack, party.level, offer.grave()), "Missed old chunk");
+            var rolledBack =
+                    new ItemEntity(net.minecraft.world.entity.EntityType.ITEM, party.level);
+            rolledBack.load(chunkItem);
+            helper.assertTrue(party.level.addFreshEntity(rolledBack), "Unable to load old drop");
             party.is(rolledBack.getItem().getCount(), 9, "Old chunk plus hand");
+            party.is(party.count(back, Items.EMERALD), 10, "Total after old chunk loads");
         }
         helper.succeed();
     }
@@ -323,6 +331,22 @@ public final class TimeGameTest implements FabricGameTest {
             helper.assertTrue(
                     LastCamp.lost(next).isEmpty() && !LastCamp.claim(next, offer),
                     "Offered a sale or a stale claim");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nothingToClaimWhenEveryDropWasPickedUp(GameTestHelper helper) {
+        try (Party party = new Party(helper)) {
+            var player = dead(party);
+            Popping.pop(party.store(), party.level, party.grave(player));
+            for (var item : party.items()) {
+                item.setNoPickUpDelay();
+                item.playerTouch(player);
+            }
+            party.is(Party.on(player, Items.DIAMOND), 40, "Collected diamonds");
+            party.is(Party.on(player, Items.EMERALD), 10, "Collected emeralds");
+            helper.assertTrue(LastCamp.lost(player).isEmpty(), "Offered a pickup");
         }
         helper.succeed();
     }

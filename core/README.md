@@ -116,6 +116,7 @@ Since 0.70.0, `api.event.LastCamp` connects two optional providers to events on 
   `claim(player, offer)` once. The provider checks the offer again and delivers to inventory.
   Slop Graves registers with `provideLosses`. Without a provider the answer is empty and claims fail.
 - `look(player)` returns an optional block state and relative bed and chest positions for display.
+  The foot direction runs from the pillow to the foot of the bed.
   Zero offsets mean unknown. Slop Vigils registers with `provideLooks`.
 
 ## Scenes

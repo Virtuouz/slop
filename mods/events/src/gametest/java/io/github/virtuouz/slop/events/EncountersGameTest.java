@@ -535,12 +535,15 @@ public final class EncountersGameTest implements FabricGameTest {
     private static final class Loss implements LastCamp.Losses, AutoCloseable {
         private final ConfigFile<EventSettings> original = SlopEvents.CONFIG;
         private final ServerPlayer owner;
-        private final LastCamp.Offer offer =
-                new LastCamp.Offer(
-                        UUID.randomUUID(), UUID.randomUUID(), new ItemStack(Items.EMERALD));
+        private final LastCamp.Offer offer;
         private int claims;
 
         Loss(Stage stage) {
+            this(stage, new ItemStack(Items.EMERALD));
+        }
+
+        Loss(Stage stage, ItemStack picture) {
+            offer = new LastCamp.Offer(UUID.randomUUID(), UUID.randomUUID(), picture);
             owner = stage.player;
             stage.move(stage.arena());
             stage.bring(CAMP);
@@ -710,6 +713,31 @@ public final class EncountersGameTest implements FabricGameTest {
             } finally {
                 PlacedBlocks.set(s.level, wall, false);
             }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void usingTheBladeDoesNotEndTheFight(GameTestHelper h) {
+        try (var s = new Stage(h, 12000);
+                var loss = new Loss(s, new ItemStack(Items.IRON_SWORD))) {
+            s.start(CAMP);
+            var chest = lid(s);
+            s.move(chest.position().add(0, 0, -2));
+            chest.interact(s.player, InteractionHand.MAIN_HAND);
+            s.player.containerMenu.clicked(4, 0, ClickType.PICKUP, s.player);
+            h.assertTrue(loss.claims == 1, "No blade");
+            var blade = s.player.getInventory().getItem(0);
+            h.assertTrue(blade.is(Items.IRON_SWORD), "Wrong item");
+            blade.setDamageValue(2);
+            s.ticks(55);
+            h.assertTrue(
+                    s.figures().size() == 1 && !s.figures().getFirst().hasPose(Pose.SLEEPING),
+                    "A nick in the blade ended the fight");
+            s.move(chest.position().add(0, 0, -36));
+            s.ticks(1);
+            s.over("Escaped");
+            h.assertTrue(parts(s).isEmpty(), "Left part of the camp");
         }
         h.succeed();
     }
