@@ -7,8 +7,7 @@ For Fabric on Minecraft 1.21.1. The server needs it; players who have it too see
 game's own mobs, whose armor doesn't show on illagers. Fabric API is required, and the Slop core is included. It works
 alone and next to every other mod of ours:
 
-- With [Mob Affixes](../mob-affixes/README.md) a mob has a tier or an occupation, never both. Tiers are rolled first and stay
-  as common as they are.
+- With [Mob Affixes](../mob-affixes/README.md) a mob has a tier or an occupation, never both. Both are equally common for eligible spawns.
 - Our other mods can give a mob an occupation, such as a place its guards.
 
 ## The first two
@@ -20,7 +19,7 @@ alone and next to every other mod of ours:
 | Fights | Hand to hand. Illagers go for whoever hurts another illager within 16 blocks | From 15 blocks instead of 8, and backs off below 7 |
 
 - What a mob already holds stays if it fits, such as an axe enchanted for a raid.
-- Everything else is as before: raids, patrols and captains, bartering, piglins that turn in the Overworld, and gold that
+- Everything else is as before: raids, patrol captains, bartering, piglins that turn in the Overworld, and gold that
   calms them.
 - Babies, bosses and mobs with a name never get one by chance.
 
@@ -74,24 +73,29 @@ shoot, and are given an iron sword here to be comparable.
 
 ## Where they are
 
-Of the mobs that suit an occupation and have no tier, so many get one as they appear:
+With Mob Affixes, as many get a trade as get a tier, up to half each. This counts adult mobs that
+can draw a trade, including any a pack adds. In the wild, in structures without assigned posts and
+among patrol followers, a **tiered evoker** takes the place of a tiered pillager or vindicator.
+Piglins keep their own tiers. Other kinds without trades keep their usual odds.
 
-| Where | Share |
-|---|---|
-| Outposts, mansions, bastions and other places of the structure tag `slop_occupations:manned` | 40% |
-| Patrols | 35% |
-| Raids | 25% |
-| In the wild | 2% |
+Out of 100 eligible spawns with [Slop Fortune](../fortune/README.md) and ordinary biome odds, about
 
-With Mob Affixes, wild guards and marksmen together get at least **1.4% of all suitable mobs** as far as tiers allow.
-At iron, 72 in 100 have no tier and 2% of those already gives about that many. Where only 10 in 100 have
-no tier, 14% of those ten get a trade. If there is even less room, every mob left can get one. Tiers always
-come first. The same gear and drop rules apply.
+| Players’ score | Plain | Tiered | With a trade |
+|---|---:|---:|---:|
+| 60 | 64 | 18 | 18 |
+| 100 | 44 | 28 | 28 |
+| 200 or 300 | 0 | 50 | 50 |
 
-The minimum leaves places, patrols and raids alone. A place can also choose its own guards before they
-spawn. Those get the job directly and skip both rolls.
+The evoker uses the same spot and counts as one mob. It gives the tier’s rewards but no totem.
+If there is no room, the original gets a trade. Patrol captains keep their banners. Followers spread
+their chances across the patrol. Where two trades have equal weight, nearby mobs of the same kind
+spawning together draw them in pairs, in random order. Vindicators can only be guards.
 
-None from spawners, eggs and `/summon`. An occupation stays with its mob, also over a restart.
+A place can still choose its guards directly. Raids keep their waves and their own odds.
+Eggs, commands, named mobs, conversions, spawners and summons skip this rule. Jobs survive a restart.
+
+Without Mob Affixes or with `match_tiers` off, the old percentages below apply to suitable mobs
+without a tier. With Occupations off, Mob Affixes rolls tiers as usual.
 
 ## Settings
 
@@ -100,11 +104,11 @@ None from spawners, eggs and `/summon`. An occupation stays with its mob, also o
 | Setting | Default | What it does |
 |---|---|---|
 | `enabled` | `true` | Off, nobody gets an occupation, and those who have one act like others until it is on again |
-| `alone_percent` | `2` | Share of suitable wild mobs without a tier. Zero disables wild occupations |
-| `wild_minimum_percent` | `1.4` | Minimum share when tiers take some wild mobs, counting all suitable wild mobs. Zero restores the old odds |
-| `place_percent` | `40` | Share of suitable mobs without a tier in a place |
-| `patrol_percent` | `35` | The same in a patrol |
-| `raid_percent` | `25` | The same in a raid |
+| `match_tiers` | `true` | With Mob Affixes, match trades to tiers and use the replacements below. Off restores separate rolls |
+| `alone_percent` | `2` | Chance in the wild with separate rolls |
+| `place_percent` | `40` | With separate rolls, chance in structures or around places tagged `slop_occupations:manned` |
+| `patrol_percent` | `35` | With separate rolls, chance in a patrol |
+| `raid_percent` | `25` | Chance among suitable raiders without a tier |
 | `sewn_face_percent` | `4` | How many illagers with an occupation have the rarer body. Only a look |
 | `gear.drop_percent` | `5` | How often a piece falls when a player kills one. Counts for mobs that get their gear from then on |
 | `gear.bare_percent` | `35` | How many places for armor stay empty |
@@ -112,6 +116,10 @@ None from spawners, eggs and `/summon`. An occupation stays with its mob, also o
 | `gear.usual_odds` | 60–90: 45, 90–108: 45, 108–120: 10 | How good a piece is where nobody makes loot follow the players: with this `chance` next to the others, a score between `from` and `to` |
 
 ## Data packs
+
+For each original mob, `data/<namespace>/slop_rank/<mob>.json` names the mob for a tier.
+For example, `data/minecraft/slop_rank/pillager.json` contains `{"tiered":"minecraft:evoker"}`.
+A missing or unknown entry keeps the original mob. A replacement is chosen only once.
 
 An occupation is a file `data/<namespace>/slop_occupation/<name>.json`, read again by `/reload`, also for mobs that already
 have it:

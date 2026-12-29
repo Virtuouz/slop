@@ -18,10 +18,15 @@ Anything you could find in a chest, from our other mods too. With [Slop Fortune]
 Named weapons and what bosses give are never among it.
 
 ### Where you meet them
-Mostly in outposts, mansions and bastions, where about {slop_occupations.place_percent}% of those without a [tier](/tiers/) have an occupation, and in patrols and raids. In the wild they are rare. Even in your best gear you can still meet them about as often as you did in iron. Where tiers leave too few ordinary mobs, you see fewer. A place can also choose its own guards. A mob has a tier or an occupation, never both.
+With [Mob Affixes](/mods/mob-affixes/) as many get a trade as get a [tier](/tiers/), up to half each.
+In the wild, in places and among patrol followers, a tiered evoker takes a pillager’s or vindicator’s place.
+Piglins keep their own tiers. The better your gear with [Slop Fortune](/mods/fortune/), the fewer plain mobs you meet.
+Patrol captains keep their banners. A place can still choose its own guards.
+
+**An evoker that takes another illager’s place drops no totem.** Its tier still pays out. Other evokers keep their totems.
 
 ### What stays the same
-Piglins still trade, and gold still calms them, guards too. Raids and patrols work as always.
+Piglins still trade, and gold still calms them, guards too. Raid waves stay the same.
 
 ### What you need
 The server needs the mod. Install it yourself too, or you see ordinary pillagers and piglins, and no armor on the pillagers. Servers can change how common they are in the [settings](/settings/occupations/), and [data packs](/makers/occupations/) can add occupations for any mob.

@@ -11,7 +11,7 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  *
  * @param enabled off, nobody gets an occupation, and those who have one don't act on it
  * @param alonePercent share of suitable wild mobs without a tier
- * @param wildMinimumPercent minimum among all suitable wild mobs, as far as tiers allow
+ * @param matchTiers match the occupation share to the tier share when both mods are present
  * @param placePercent share of suitable mobs without a tier in a place such as an outpost
  * @param patrolPercent the same in a patrol
  * @param raidPercent the same in a raid
@@ -21,14 +21,14 @@ import io.github.virtuouz.slop.core.api.config.Settings;
 public record OccupationConfig(
         boolean enabled,
         double alonePercent,
-        double wildMinimumPercent,
+        boolean matchTiers,
         double placePercent,
         double patrolPercent,
         double raidPercent,
         double sewnFacePercent,
         GearRules gear) {
     public static final OccupationConfig DEFAULT =
-            new OccupationConfig(true, 2, 1.4, 40, 35, 25, 4, GearRules.DEFAULT);
+            new OccupationConfig(true, 2, true, 40, 35, 25, 4, GearRules.DEFAULT);
 
     public static final Codec<OccupationConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -37,8 +37,8 @@ public record OccupationConfig(
                                             .forGetter(OccupationConfig::enabled),
                                     percent("alone_percent", DEFAULT.alonePercent)
                                             .forGetter(OccupationConfig::alonePercent),
-                                    percent("wild_minimum_percent", DEFAULT.wildMinimumPercent)
-                                            .forGetter(OccupationConfig::wildMinimumPercent),
+                                    Settings.setting("match_tiers", Codec.BOOL, DEFAULT.matchTiers)
+                                            .forGetter(OccupationConfig::matchTiers),
                                     percent("place_percent", DEFAULT.placePercent)
                                             .forGetter(OccupationConfig::placePercent),
                                     percent("patrol_percent", DEFAULT.patrolPercent)

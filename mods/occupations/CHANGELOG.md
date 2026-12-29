@@ -1,11 +1,10 @@
 # Unreleased
 
-- Wild guards and marksmen stay close to their share at iron even when tiers become common.
-  New setting `wild_minimum_percent` (1.4). Set it to 0 for the old odds. Needs Slop Core 0.68.0.
-
+- With Mob Affixes, match trades to tiers up to half each. Tiered evokers take the place of some illagers
+  and give no totems. Patrol leaders keep their banners. New setting `match_tiers` (on) and data files
+  under `slop_rank`. Needs Slop Core 0.68.0.
 - Some pillagers, vindicators and piglins have an occupation. Guards fight hand to hand and help their friends, marksmen
   shoot from 15 blocks and back off when you come close.
-- They are mostly in outposts, mansions, bastions, patrols and raids, and seldom anywhere else.
 - Every occupation is a file, so a data pack can add its own for any mob.
 - They carry anything that loot can be and suits them, from our other mods too. With Slop Fortune it is as good as what players
   nearby would find. Named weapons and what bosses give stay out, unless an occupation's file has a `signature` item. What

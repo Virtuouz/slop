@@ -144,7 +144,7 @@ public final class GearGameTest implements FabricGameTest {
                 new OccupationConfig(
                         true,
                         2,
-                        0,
+                        true,
                         40,
                         35,
                         25,

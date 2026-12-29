@@ -16,15 +16,12 @@ class OccupationConfigTest {
         OccupationConfig read = OccupationConfig.CODEC.parse(JsonOps.INSTANCE, file).getOrThrow();
         assertEquals(0, read.alonePercent());
         assertEquals(63, read.placePercent());
-        assertEquals(1.4, read.wildMinimumPercent());
-        file.addProperty("wild_minimum_percent", 0);
+        assertTrue(read.matchTiers());
+        file.addProperty("match_tiers", false);
         assertEquals(
-                0,
-                OccupationConfig.CODEC
-                        .parse(JsonOps.INSTANCE, file)
-                        .getOrThrow()
-                        .wildMinimumPercent());
-        file.addProperty("wild_minimum_percent", 101);
+                false,
+                OccupationConfig.CODEC.parse(JsonOps.INSTANCE, file).getOrThrow().matchTiers());
+        file.addProperty("match_tiers", "wrong");
         assertTrue(OccupationConfig.CODEC.parse(JsonOps.INSTANCE, file).isError());
     }
 }

@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.occupations.impl.OccupationCommand;
 import io.github.virtuouz.slop.occupations.impl.OccupationConfig;
 import io.github.virtuouz.slop.occupations.impl.OccupationFiles;
 import io.github.virtuouz.slop.occupations.impl.Occupied;
+import io.github.virtuouz.slop.occupations.impl.Ranks;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -28,6 +29,7 @@ public final class SlopOccupations implements ModInitializer {
     public void onInitialize() {
         ResourceManagerHelper.get(PackType.SERVER_DATA)
                 .registerReloadListener(new OccupationFiles());
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new Ranks());
         Occupied.register();
         LookSettings.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) ->

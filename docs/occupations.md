@@ -48,9 +48,7 @@ The rolls are drawn then and there, and the core doesn't draw again as the piece
 
 ## How a mob gets one
 
-1. **By chance**, once, when it first enters the world. How it came decides the odds, which are settings: alone 2%, in a
-   place 40%, in a patrol 35%, in a raid 25%. A place is a structure of the tag `slop_occupations:manned`. Spawners, eggs, `/summon`, called
-   mobs and everything that doesn't say how it came get none.
+1. **By chance**, once on entering the world. See the [spawn table](../mods/occupations/README.md#where-they-are).
 2. **By another mod**, through the core (below): a place, a squad.
 3. **By command.**
 
@@ -79,23 +77,20 @@ for one that reaches further, as two of them would keep making the mob forget it
 | `ranged` | Crossbow from `to` blocks, backs off below `from` | The same, inside the brain's own fight |
 | `defend` | Goes for whoever hurt a friend within `radius` | Piglins call each other already |
 
-Raids, patrols, bartering, fear of zombified piglins and the calm that gold brings are untouched. That a castle attacks in spite of gold
+Raids, bartering, fear of zombified piglins and the calm that gold brings are untouched. That a castle attacks in spite of gold
 is up to the place (#487).
 
 ## Two mods that don't know each other
 
-Mob Affixes rolls a tier as a new mob enters the world. Slop Occupations comes right after, at a later point of the same
-step, so the order is fixed and doesn't depend on which mod loads first:
+Mob Affixes asks `Occupations.lineup` before adding a new entity to its section. A chosen guard skips the roll.
+For eligible mobs with `match_tiers`, the first part of the roll gives a tier and an equally large part gives a trade.
+Above half, each rolled tier has the same chance of giving way to a trade so the tier proportions stay intact.
+The temporary `decided` attachment prevents a second occupation draw.
 
-1. Whoever was **given** an occupation before it entered the world never rolls a tier.
-2. Else Mob Affixes rolls.
-3. Whoever has no tier then may get an occupation **by chance**.
-
-On a natural spawn without a tier, Mob Affixes passes the fraction left without tiers through
-`Mobs.ordinaryShare`. It includes biome and Fortune factors and lasts only until the mob enters the world.
-When tiers take a share in the wild, `Chances` divides `wild_minimum_percent` by that fraction and uses the higher of the result
-and `alone_percent`. A zero `alone_percent` stays off. A manned place uses its own chance even when lower.
-Only when the two outcomes differ does the game need to look for a structure.
+`Ranks` reads `slop_rank` by original entity ID. It supplies one replacement with the original UUID and
+position. Only one entity enters the section. Mob Affixes checks room for both bodies and rolls keywords for
+the final kind. Its saved `substitute` flag filters the evoker’s own loot table even after a restart.
+With no match the original two rolls apply. A trade and a tier still exclude each other.
 
 ## The shared part in the core
 

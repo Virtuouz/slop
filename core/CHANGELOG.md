@@ -1,6 +1,6 @@
 # Unreleased
 
-- In 0.68.0, `Mobs.ordinaryShare` lets mods share the chance of a wild mob getting no tier during spawn.
+- In 0.68.0, `Occupations.lineup` lets mods choose who holds a tier and who takes a trade at spawn.
 
 - New in 0.68.0, for weapon abilities, all in `api.combat`:
   - `Abilities` lets a mod say which abilities an item has beyond the one of its kind of weapon, and which that one is

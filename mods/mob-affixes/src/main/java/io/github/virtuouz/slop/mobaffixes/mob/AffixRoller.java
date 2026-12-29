@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.DoubleUnaryOperator;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -37,29 +38,40 @@ public final class AffixRoller {
      * nearby. Factors rather than chances, so that a server's own settings keep their proportions.
      */
     public Tier rollTier(Tier highest, double factor, ToDoubleFunction<Tier> each) {
-        return draw(highest, factor, each).tier();
+        return draw(highest, factor, each, false, DoubleUnaryOperator.identity()).tier();
     }
 
-    record Draw(Tier tier, double ordinaryShare) {}
+    public record Draw(Tier tier, boolean occupied) {}
 
-    Draw draw(Tier highest, double factor, ToDoubleFunction<Tier> each) {
-        if (factor == 0) {
-            return new Draw(Tier.NONE, 1);
-        }
+    /** Keep the tier that was rolled. Above half, thin every tier in the same proportion. */
+    public Draw draw(
+            Tier highest,
+            double factor,
+            ToDoubleFunction<Tier> each,
+            boolean paired,
+            DoubleUnaryOperator spread) {
+        if (factor == 0) return new Draw(Tier.NONE, false);
         double total = 0;
         for (Tier tier : Tier.values()) {
             total += config.tiers().chance(tier) * each.applyAsDouble(tier);
         }
         double range = Math.max(100 / factor, total);
-        double ordinary = 1 - total / range;
-        double roll = random.nextDouble() * range;
+        double roll = spread.applyAsDouble(random.nextDouble()) * range;
+        if (paired) {
+            if (total > range / 2) {
+                if (roll >= total || random.nextDouble() * total >= range / 2)
+                    return new Draw(Tier.NONE, true);
+            } else if (roll >= total) {
+                return new Draw(Tier.NONE, roll < 2 * total);
+            }
+        }
         for (Tier tier : Tier.values()) {
             roll -= config.tiers().chance(tier) * each.applyAsDouble(tier);
             if (roll < 0) {
-                return new Draw(tier.compareTo(highest) > 0 ? highest : tier, ordinary);
+                return new Draw(tier.compareTo(highest) > 0 ? highest : tier, false);
             }
         }
-        return new Draw(Tier.NONE, ordinary);
+        return new Draw(Tier.NONE, false);
     }
 
     public List<Keyword> rollKeywords(Tier tier, ResourceLocation mob, boolean summoned) {

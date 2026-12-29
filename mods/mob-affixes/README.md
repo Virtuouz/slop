@@ -55,8 +55,10 @@ rolls too close to world spawn, or to where another one recently appeared, becom
 
 With [Slop Fortune](../fortune/README.md), natural mobs are stronger where players are better equipped. It
 multiplies these chances, so your own settings keep their proportions.
-[Slop Occupations](../occupations/README.md#where-they-are) uses the share left without a tier to keep
-guards and marksmen in the wild. A guard chosen by a place before it spawns skips the tier roll.
+With [Slop Occupations](../occupations/README.md#where-they-are), mobs that can draw a trade get
+equal chances of a trade and a tier, up to half each. In the wild, in structures and among patrol
+followers, evokers take the tiered spots of pillagers and vindicators. These evokers keep the tier
+rewards and drop no Totem of Undying. Other evokers drop theirs as usual. Piglins keep their own tiers.
 
 Every keyword is listed in [SPEC.md](SPEC.md).
 

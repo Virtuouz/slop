@@ -4,11 +4,11 @@ for: server
 `/slop reload` reads it again. These count for mobs without a tier that suit an occupation. The occupations themselves are in data packs.
 
 - `enabled`: Whether mobs have occupations. Off, those who have one act like others until it is on again.
-- `alone_percent`: How many wild mobs without a tier get one, in percent. Zero turns it off in the wild.
-- `wild_minimum_percent`: Minimum percentage in the wild when tiers take a share, counting all suitable mobs including those with tiers. Only mobs left without a tier can get a job. Zero restores the old odds. Places, patrols and raids keep their own chances.
-- `place_percent`: Percentage of those without a tier in outposts, mansions, bastions and other places.
-- `patrol_percent`: The same in patrols.
-- `raid_percent`: The same in raids.
+- `match_tiers`: With Mob Affixes, give trades and tiers equal shares up to half each. Evokers take the tiered spots of pillagers and vindicators. Off uses the separate chances below.
+- `alone_percent`: Wild chance with separate rolls, in percent.
+- `place_percent`: Chance in structures and around outposts, mansions and bastions with separate rolls.
+- `patrol_percent`: Chance for patrols with separate rolls.
+- `raid_percent`: Chance for a raider without a tier.
 - `sewn_face_percent`: How many illagers with an occupation have a rarer body, in percent. Only a look.
 - `gear.drop_percent`: How often a piece of their gear falls when a player kills one. Looting adds to it.
 - `gear.bare_percent`: How many places for armor stay empty.

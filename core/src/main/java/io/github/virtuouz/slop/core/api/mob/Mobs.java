@@ -45,18 +45,6 @@ public final class Mobs {
         return Guard.get(asked, () -> asked.test(killer, mob), true);
     }
 
-    /**
-     * The fraction of spawns left without a tier by this roll. Only until the mob enters the world.
-     */
-    public static void ordinaryShare(Mob mob, double share) {
-        SpawnReasons.ordinaryShare(mob, share);
-    }
-
-    /** One if nobody rolled tiers. */
-    public static double ordinaryShare(Mob mob) {
-        return SpawnReasons.ordinaryShare(mob);
-    }
-
     /** How a mob is coming into the world. Empty once it is there, and if nobody said. */
     public static Optional<MobSpawnType> spawnReason(Mob mob) {
         return Optional.ofNullable(SpawnReasons.of(mob));
