@@ -53,6 +53,7 @@
       "io.github.virtuouz.slop.testbed.LineUpgradeGameTest",
       "io.github.virtuouz.slop.testbed.SecondRollGameTest",
       "io.github.virtuouz.slop.fortune.impl.FortuneTogetherGameTest",
+      "io.github.virtuouz.slop.occupations.impl.SpawnMixGameTest",
       "io.github.virtuouz.slop.occupations.impl.GearTogetherGameTest"]
   }
 }
