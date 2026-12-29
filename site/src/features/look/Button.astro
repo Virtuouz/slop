@@ -1,0 +1,9 @@
+---
+import type { Button as Props } from './parts.ts';
+const { label, href, action, disabled, emphasis = 'secondary' } = Astro.props;
+const Tag = href && !disabled ? 'a' : 'button';
+---
+<Tag class="folio-button" data-emphasis={emphasis} data-action={action}
+  href={disabled ? undefined : href} type={Tag === 'button' ? 'button' : undefined} disabled={disabled}>
+  <slot name="icon" />{label}
+</Tag>
