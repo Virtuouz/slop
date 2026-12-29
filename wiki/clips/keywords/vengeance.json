@@ -1,0 +1,16 @@
+{
+  "still": "vengeance.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_iron.animation.json#animations/attack",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/StatKeywords.java#Vengeance"
+  ],
+  "fingerprint": "eaf2d3266ed53fa6",
+  "video": "vengeance.mp4",
+  "asset": "keywords-vengeance-c35be868.mp4",
+  "sha256": "c35be8689e4cb2d0ee34f26db4a6a1cebb390c6e0d0bc56b5b08a98962c493c1"
+}
