@@ -1,5 +1,7 @@
 # Unreleased
 
+- New in 0.84.0, operators can measure the effects engine with `/slop effect stress`. It reports frame times, CPU time and uploads on their own machine without changing the world or video settings.
+
 - New in 0.81.0: effects from files (`api.fx`, on the client `client.fx`). An effect is a file in a resource pack, built
   from layers, hung on a mob's bone, a mob or a place; the server says which plays and how strong, a player's game
   draws it (`Fx.attach`, `Fx.once`, `Fx.play`). First layers: `ring` and `flame_sheet`; both can follow late and swing over

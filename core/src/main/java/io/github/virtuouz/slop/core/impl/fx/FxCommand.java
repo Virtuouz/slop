@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import io.github.virtuouz.slop.core.api.fx.Fx;
 import java.util.ArrayList;
 import java.util.List;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -70,6 +71,12 @@ public final class FxCommand {
                                                                                 context,
                                                                                 "strength"))))));
         return Commands.literal("effect")
+                .then(
+                        Commands.literal("stress")
+                                .executes(context -> stress(context, false))
+                                .then(
+                                        Commands.literal("stop")
+                                                .executes(context -> stress(context, true))))
                 .then(Commands.literal("play").then(id))
                 .then(
                         Commands.literal("set")
@@ -98,6 +105,20 @@ public final class FxCommand {
                                                                                                 "strength"))))))
                 .then(Commands.literal("end").executes(context -> each(context, Fx.Handle::end)))
                 .then(Commands.literal("stop").executes(context -> each(context, Fx.Handle::stop)));
+    }
+
+    private static int stress(CommandContext<CommandSourceStack> context, boolean stop)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = context.getSource().getPlayerOrException();
+        if (!ServerPlayNetworking.canSend(player, StressRequest.TYPE)) {
+            context.getSource()
+                    .sendFailure(
+                            Component.literal(
+                                    "Effects stress needs Slop Core 0.84.0 or later on the client."));
+            return 0;
+        }
+        ServerPlayNetworking.send(player, new StressRequest(stop));
+        return 1;
     }
 
     private static int on(CommandContext<CommandSourceStack> context, float strength)

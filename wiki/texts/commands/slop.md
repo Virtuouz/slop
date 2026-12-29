@@ -22,3 +22,5 @@ title: Slop Core
 - `slop effect strength`: Makes them stronger or weaker.
 - `slop effect end`: Ends them softly, as their files say.
 - `slop effect stop`: Ends them at once.
+- `slop effect stress`: Measures fire on your own machine at all three Particles settings. Stand still with an open view for about four and a half minutes. A frame cap or VSync can hide the cost. Chat shows FPS in order of All, Decreased and Minimal. Green means no difference, yellow noticeable and red too much. Find the figures in `effects-<time>.csv` in your game folder.
+- `slop effect stress stop`: Stops your measurement early and clears the test fire.
