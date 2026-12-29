@@ -43,7 +43,7 @@ export function checkOutput({ dist, base, secrets, expected = [], problems = new
       try { check(rel, JSON.stringify(JSON.parse(text))); }
       catch { problems.add(rel, 'repair malformed JSON'); }
     }
-    if (rel.endsWith('.css')) for (const [, to] of text.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) references.push([rel, to]);
+    if (rel.endsWith('.css')) for (const [, to] of text.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) references.push([rel, to, true]);
     if (!rel.endsWith('.html')) continue;
     const anchors = new Set();
     for (const [, id] of text.matchAll(/\sid=["']([^"']+)["']/g)) {
@@ -56,20 +56,32 @@ export function checkOutput({ dist, base, secrets, expected = [], problems = new
       const image = /content=["']([^"']+)/i.exec(tag);
       if (image) references.push([rel, image[1]]);
     }
+    for (const [tag] of text.matchAll(/<link\b[^>]+>/gi)) {
+      if (!/\brel=["'](?:stylesheet|icon|preload|modulepreload)["']/i.test(tag)) continue;
+      const href = /\bhref=["']([^"']+)/i.exec(tag);
+      if (href) references.push([rel, href[1], true]);
+    }
     for (const [, attr, target] of text.matchAll(/\s(href|src|srcset|poster|action|data-client)=["']([^"']+)["']/g)) {
       const urls = attr === 'srcset' ? target.split(',').map(item => item.trim().split(/\s+/)[0]) : [target];
-      for (const to of urls) references.push([rel, to]);
+      for (const to of urls) references.push([rel, to, ['src', 'srcset', 'poster', 'data-client'].includes(attr)]);
     }
   }
   for (const { file, anchors } of expected) {
     if (!pages.has(file)) problems.add(file, 'render the registered route');
     else for (const id of anchors) if (!pages.get(file).has(id)) problems.add(file, `render the searchable anchor #${id}`);
   }
-  for (const [from, to] of references) {
+  for (const [from, to, asset] of references) {
     if (/^(data:|mailto:)/.test(to)) continue;
     let target, file, fragment;
     try {
       target = new URL(to, new URL(base + from, url.origin));
+      // A path below the build base must travel with the artifact. Keep
+      // external navigation and separately hosted media independent of it.
+      if (asset && (target.host === url.host || target.host === 'virtuouz.github.io') &&
+          /^(?:[a-z][a-z0-9+.-]*:|[/\\]{2})/i.test(to.trim())) {
+        problems.add(from, `use a local asset path instead of ${to}`);
+        continue;
+      }
       if (target.protocol === 'https:' && target.origin !== url.origin) continue;
       file = decodeURIComponent(target.pathname.slice(base.length));
       fragment = decodeURIComponent(target.hash.slice(1));

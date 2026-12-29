@@ -1,0 +1,44 @@
+---
+import type { Props as Slot } from '../../contracts/features.ts';
+import type { Variant } from './schema.ts';
+import { base } from '../../data/links.ts';
+import Footage from './Footage.astro';
+import './media.css';
+
+type Props = Slot<'media'> & { sizes?: string };
+const {media,role,sizes='100vw'} = Astro.props;
+const hidden = media.state === 'hidden';
+const all: Variant[] = hidden ? [] : media.variants;
+const hero = role === 'hero';
+const requested = hero ? ['mobile','wide','desktop','hero'] : [role];
+const art = all.filter(v => requested.includes(v.role) && !v.attackId && !v.phaseId);
+const themed = !art.length || role === 'model';
+const still = all.find(v => v.role === 'model');
+const list = art.length ? art : still ? [still] : [];
+const layers = [...new Set(list.map(v => v.layerOrder ?? 0))].sort((a,b) => a-b);
+const url = (s:string) => s.startsWith('https:') ? s : base+s;
+const conditions: Record<string,string> = {mobile:'(max-width: 639px)',wide:'(min-width: 640px) and (min-aspect-ratio: 2/1)'};
+const pictures = layers.map(order => {
+  const group = list.filter(v => (v.layerOrder ?? 0) === order);
+  const fallback = group.find(v => v.mime === 'image/webp' && (!hero || v.role === 'desktop')) ?? group[0];
+  const sources = requested.flatMap(crop => ['image/avif','image/webp'].flatMap(type => {
+    const set = group.filter(v => v.role === crop && v.mime === type);
+    return set.length ? [{type,media:hero ? conditions[crop] : undefined,width:set[0].width,height:set[0].height,
+      srcset:set.map(v => url(v.url)+' '+v.width+'w').join(', ')}] : [];
+  }));
+  return {fallback,sources,order};
+});
+---
+{hidden ? <div class="slop-veil" aria-hidden="true"></div> :
+ role === 'video' || role === 'footage' || role === 'poster' ?
+ <Footage media={media} posterOnly={role === 'poster'} /> :
+ pictures.length ? <div class:list={['slop-media',{'slop-model':themed,'slop-thumb':role === 'thumb'}]}>
+  {pictures.map(({fallback:v,sources,order}) => (
+    <picture aria-hidden={order ? 'true' : undefined}>
+      {sources.map(source => <source {...source} sizes={sizes} />)}
+      <img src={url(v.url)} width={v.width} height={v.height} alt={order ? '' : v.alt}
+        loading={hero ? 'eager' : 'lazy'} fetchpriority={hero && !order ? 'high' : 'auto'} />
+    </picture>
+  ))}
+  <span hidden>{pictures[0].fallback.alt}</span>
+ </div> : <div class="slop-ornament" aria-hidden="true"></div>}
