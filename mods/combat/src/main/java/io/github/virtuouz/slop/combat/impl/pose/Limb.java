@@ -74,6 +74,14 @@ public record Limb(Vector3f at, Quaternionf turn, Bend bend) {
                 new Vector3f(at).rotateY(angle), new Quaternionf(turn).rotateLocalY(angle), bend);
     }
 
+    /** Part of the way from this limb to another, bend and all. */
+    public Limb mix(Limb to, float how) {
+        return new Limb(
+                new Vector3f(at).lerp(to.at, how),
+                new Quaternionf(turn).slerp(to.turn, how),
+                bend.mix(to.bend, how));
+    }
+
     /** Where a point of the straight limb is. */
     public Vector3f point(Vector3f p) {
         return turn.transform(bend.move(p)).add(at);

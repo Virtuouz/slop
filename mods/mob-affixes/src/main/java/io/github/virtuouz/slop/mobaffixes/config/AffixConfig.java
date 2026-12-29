@@ -52,7 +52,7 @@ public record AffixConfig(
      * harder.
      */
     public static final ConfigFile.Upgrade UPGRADE =
-            new ConfigFile.Upgrade(17, Set.of("tiers", "rewards"), 2, AffixConfig::change);
+            new ConfigFile.Upgrade(18, Set.of("tiers", "rewards"), 2, AffixConfig::change);
 
     private static void change(JsonObject file) {
         if (!(file.get("config_version") instanceof JsonPrimitive version
@@ -63,6 +63,7 @@ public record AffixConfig(
         OldDefaults.forget(file);
         Reward.askByScore(file);
         Reward.shareWithBags(file);
+        OldDefaults.uniques(file);
     }
 
     public static final AffixConfig DEFAULT =

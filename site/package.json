@@ -1,0 +1,32 @@
+{
+  "name": "slop-site",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "node scripts/prepare.mjs && astro dev",
+    "build": "node scripts/verify.mjs build",
+    "test": "node scripts/verify.mjs test",
+    "verify": "node scripts/verify.mjs",
+    "verify-root": "WIKI_URL=https://example.org/ node scripts/verify.mjs",
+    "ci-browser": "playwright install --with-deps --only-shell chromium",
+    "test-no-browser": "PLAYWRIGHT_BROWSERS_PATH=.private/no-browser node --test tests/groundwork/output.test.mjs",
+    "dev-smoke": "node scripts/verify.mjs smoke",
+    "check": "astro check && tsc --noEmit"
+  },
+  "dependencies": {
+    "astro": "5.16.6",
+    "@tailwindcss/vite": "4.1.13",
+    "tailwindcss": "4.1.13",
+    "gsap": "3.13.0",
+    "pagefind": "1.4.0",
+    "sharp": "0.34.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.4",
+    "@playwright/test": "1.56.1",
+    "@types/node": "24.3.0",
+    "esbuild": "0.25.10",
+    "typescript": "5.9.2"
+  }
+}

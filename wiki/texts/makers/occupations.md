@@ -10,7 +10,9 @@ With [Slop Occupations](/mods/occupations/) one file gives mobs a trade, with ge
 - `kit`: For each slot the kinds of gear. One of them is drawn.
 - `skills`: `slop_occupations:melee` fights hand to hand, `slop_occupations:ranged` keeps its distance, `slop_occupations:defend` helps friends within `radius` blocks.
 
-The files are in `data/<namespace>/slop_occupation/`.
+To choose who gets a tier in a pillager’s place, put `{"tiered":"minecraft:evoker"}` in `data/minecraft/slop_rank/pillager.json`. The path names the original kind. Missing or unknown kinds leave the tier on the original. Only kinds that can draw a trade use this file.
+
+The occupation files are in `data/<namespace>/slop_occupation/`.
 
 ### Kinds of gear
 A kind is an item tag `kind/<name>`. Whatever is in it can be drawn, as good as loot is there, and a mob keeps what is in it:
@@ -22,7 +24,7 @@ With `signature` some of them carry one item that nobody gets by chance:
 
 `"signature": { "slot": "mainhand", "loot": "my_pack:cleaver", "carry_percent": 5, "drop_percent": 20 }`
 
-`loot` is a loot table of the type `minecraft:equipment` that makes the item.
+`loot` is a loot table of the type `minecraft:equipment` that makes the item. The kit adds no trims or gems to a signature item.
 
 ### Tags
 - Structures in `slop_occupations:manned` are places where many mobs have an occupation.

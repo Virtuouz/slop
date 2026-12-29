@@ -14,9 +14,10 @@ Slop is a set of Fabric mods for Minecraft 1.21.1, kept in one repository: a sha
 - [Slop Graves](mods/graves/README.md): what you lose at death waits for you in a grave
 - [Slop Fortune](mods/fortune/README.md): better gear draws stronger mobs and better finds
 - [Slop Occupations](mods/occupations/README.md): guards and marksmen among illagers and piglins, from files
+- [Slop Factions](mods/factions/README.md) lets illagers and witches fight the monsters of the night (off by default)
 - [Slop Metals](mods/metals/README.md): new ores and metals, and a pickaxe for each step on the way to diamond (in preparation)
 - [Slop Packs](mods/packs/README.md): six backpacks, worn beside armor or an elytra
-- [Slop Vigils](mods/vigils/README.md): campfires to rest at, and to travel between as ash
+- [Slop Vigils](mods/vigils/README.md): campfires to rest at, and to travel between as ash, and a coin that leads to other players
 - [Slop POI](mods/poi/README.md): generated places that make sense (in preparation)
 - [Slop Biomes](mods/biomes/README.md): Rustwood, Sleepers' Heath and the parts to make more lands
 - [Slop Events](mods/events/README.md) runs world events and encounters from data packs

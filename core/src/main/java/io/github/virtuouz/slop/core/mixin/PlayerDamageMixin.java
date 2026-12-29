@@ -4,11 +4,13 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
+import io.github.virtuouz.slop.core.impl.trait.Traits;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
  * Where a player loses health, after armor, resistance and absorption: what a gem holds back is
@@ -16,6 +18,14 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(Player.class)
 public abstract class PlayerDamageMixin {
+    /** Before armor, as all other damage. */
+    @ModifyVariable(method = "actuallyHurt", at = @At("HEAD"), argsOnly = true)
+    private float slopCore$traits(float amount, @Local(argsOnly = true) DamageSource source) {
+        return (Object) this instanceof ServerPlayer player
+                ? Traits.taken(player, source, amount)
+                : amount;
+    }
+
     @WrapOperation(
             method = "actuallyHurt",
             at =

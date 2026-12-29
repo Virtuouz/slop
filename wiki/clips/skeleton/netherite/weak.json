@@ -2,15 +2,18 @@
   "still": "weak.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-27",
+  "filmed": "2026-12-29",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_netherite.animation.json#animations/unstrung",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_netherite.png",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_netherite.animation.json#animations/collapse",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_netherite.animation.json#animations/unstrung_rest",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_netherite.animation.json#animations/rebuild",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/BoneSovereignMoves.java#Unstrung"
   ],
-  "fingerprint": "23bde12f54740b86",
+  "fingerprint": "f02e8cd1f058763b",
   "video": "weak.mp4",
-  "asset": "skeleton-netherite-weak-e46aa5be.mp4",
-  "sha256": "e46aa5bea0e9ca1ca204b78075727e67f56aba89cce5ba8945d0a92fa86343c8"
+  "asset": "skeleton-netherite-weak-c8b9f156.mp4",
+  "sha256": "c8b9f1563cfd84f99479158f19e09de33275b15548d0b7e07e2ce750003a8abd"
 }

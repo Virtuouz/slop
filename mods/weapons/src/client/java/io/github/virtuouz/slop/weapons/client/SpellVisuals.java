@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.client;
 
 import static io.github.virtuouz.slop.weapons.client.SpellMesh.UP;
 
+import io.github.virtuouz.slop.core.client.look.Facets;
 import io.github.virtuouz.slop.weapons.impl.SpellRelease;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +39,12 @@ final class SpellVisuals {
                 SpellRelease.TYPE,
                 (cue, context) -> {
                     var level = context.client().level;
-                    if (level != null) ACTIVE.add(new SpellVisuals(level, cue));
+                    if (level == null) return;
+                    // Jaws that are still shut just hold on for longer.
+                    if (cue.kind() == SpellRelease.Kind.BITE)
+                        ACTIVE.removeIf(
+                                v -> v.cue.kind() == cue.kind() && v.cue.target() == cue.target());
+                    ACTIVE.add(new SpellVisuals(level, cue));
                 });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ACTIVE.clear());
         ClientTickEvents.END_WORLD_TICK.register(level ->
@@ -46,8 +52,21 @@ final class SpellVisuals {
                         v.level != level
                                 || level.getGameTime() - v.start
                                         >= v.cue.ticks() + (v.echo == null ? 0 : 5)));
+        // Teeth are solid, so they go among the entities.
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            Facets facets = null;
+            float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
+            for (SpellVisuals v : ACTIVE) {
+                if (v.level != context.world() || v.cue.kind() != SpellRelease.Kind.BITE) continue;
+                Entity victim = v.level.getEntity(v.cue.target());
+                if (victim == null || !victim.isAlive()) continue;
+                if (facets == null) facets = new Facets(context);
+                double age = (v.level.getGameTime() - v.start) + (double) partial;
+                JawBite.draw(facets, v.level, victim, age, v.cue.ticks(), partial);
+            }
+        });
         WorldRenderEvents.LAST.register(context -> {
-            if (ACTIVE.isEmpty()) return;
+            if (ACTIVE.stream().allMatch(v -> v.cue.kind() == SpellRelease.Kind.BITE)) return;
             float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
             try (SpellMesh mesh = new SpellMesh(context)) {
                 for (SpellVisuals v : ACTIVE) {
@@ -69,6 +88,7 @@ final class SpellVisuals {
     }
 
     private void draw(SpellMesh mesh, float partial) {
+        if (cue.kind() == SpellRelease.Kind.BITE) return;
         double age = (level.getGameTime() - start) + (double) partial;
         Entity victim = level.getEntity(cue.target());
         if (echo != null) {

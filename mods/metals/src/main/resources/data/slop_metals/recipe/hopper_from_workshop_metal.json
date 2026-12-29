@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "slop_metals:metal_recipes"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "X X",
+    "XCX",
+    " X "
+  ],
+  "key": {
+    "X": {
+      "tag": "slop_metals:workshop_ingots"
+    },
+    "C": {
+      "tag": "c:chests/wooden"
+    }
+  },
+  "result": {
+    "id": "minecraft:hopper",
+    "count": 1
+  }
+}

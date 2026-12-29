@@ -2,11 +2,15 @@ package io.github.virtuouz.slop.vigils;
 
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.vigils.fire.BloodMoon;
+import io.github.virtuouz.slop.vigils.fire.BossFires;
+import io.github.virtuouz.slop.vigils.fire.EmberItem;
+import io.github.virtuouz.slop.vigils.fire.EmberLoot;
 import io.github.virtuouz.slop.vigils.fire.Fires;
 import io.github.virtuouz.slop.vigils.fire.Known;
 import io.github.virtuouz.slop.vigils.fire.Vigil;
 import io.github.virtuouz.slop.vigils.journey.Journeys;
 import io.github.virtuouz.slop.vigils.net.Messages;
+import io.github.virtuouz.slop.vigils.obol.Obol;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.resources.ResourceLocation;
@@ -26,11 +30,15 @@ public final class SlopVigils implements ModInitializer {
     @Override
     public void onInitialize() {
         Vigil.register();
+        EmberItem.register();
+        EmberLoot.register();
+        BossFires.register();
         Known.register();
         Fires.register();
         BloodMoon.register();
         Messages.register();
         Journeys.register();
+        Obol.register();
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, access, environment) -> VigilsCommand.register(dispatcher));
     }

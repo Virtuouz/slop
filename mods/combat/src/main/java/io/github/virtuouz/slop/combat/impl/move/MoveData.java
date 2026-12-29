@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
 import io.github.virtuouz.slop.combat.impl.data.Loaded;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -100,7 +101,11 @@ public final class MoveData {
         return Plan.of(key.location(), graph, path -> path(registries, path))
                 .error()
                 .map(error -> skipped(key, error.message()))
-                .or(() -> graph.unbalanced().map(what -> file(key) + ": " + what));
+                // What an ability's move is worth is measured, not weighed against its time.
+                .or(() ->
+                        AbilityData.isMove(registries, key.location())
+                                ? Optional.empty()
+                                : graph.unbalanced().map(what -> file(key) + ": " + what));
     }
 
     private static String skipped(ResourceKey<?> key, String why) {

@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "slop_metals:metal_recipes"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "N",
+    "X",
+    "N"
+  ],
+  "key": {
+    "X": {
+      "tag": "slop_metals:workshop_ingots"
+    },
+    "N": {
+      "tag": "slop_metals:workshop_nuggets"
+    }
+  },
+  "result": {
+    "id": "minecraft:chain",
+    "count": 1
+  }
+}

@@ -6,7 +6,7 @@ import io.github.virtuouz.slop.core.api.config.Settings;
 
 /** Server limits for every occupation that digs, including those from packs. */
 public record Mining(boolean enabled, int blocksPerFight, int breakTicks, int pauseTicks) {
-    public static final Mining DEFAULT = new Mining(true, 4, 36, 16);
+    public static final Mining DEFAULT = new Mining(true, 0, 36, 16);
 
     static final Codec<Mining> CODEC =
             RecordCodecBuilder.create(i ->

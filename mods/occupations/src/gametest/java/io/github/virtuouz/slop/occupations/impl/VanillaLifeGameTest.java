@@ -47,7 +47,17 @@ public final class VanillaLifeGameTest implements FabricGameTest {
         Pillager captain = EntityType.PILLAGER.create(level);
         try {
             SlopOccupations.CONFIG.save(
-                    new OccupationConfig(true, 0, 0, 0, 100, 4, GearRules.DEFAULT, Mining.DEFAULT));
+                    new OccupationConfig(
+                            OccupationConfig.DEFAULT.version(),
+                            true,
+                            0,
+                            true,
+                            0,
+                            0,
+                            100,
+                            4,
+                            GearRules.DEFAULT,
+                            Mining.DEFAULT));
             raid.joinRaid(1, vindicator, pos, false);
             captain.setPatrolLeader(true);
             raid.setLeader(1, captain);

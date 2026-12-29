@@ -1,0 +1,5 @@
+{
+  "color": "#9FC4C9",
+  "weapon": { "rule": { "more_rolls": 1, "dealt": { "always": -0.08 } } },
+  "armor": { "rule": { "more_rolls": 1, "taken": { "always": 0.1 } } }
+}

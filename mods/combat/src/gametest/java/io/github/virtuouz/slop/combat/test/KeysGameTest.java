@@ -17,8 +17,10 @@ import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -58,10 +60,14 @@ public final class KeysGameTest implements FabricGameTest {
 
     private static final Set<UUID> HELD = new HashSet<>();
     private static final Set<UUID> DOWNED = new HashSet<>();
+    private static final Map<UUID, List<String>> COMBOS = new HashMap<>();
 
     static {
         Held.when(player -> HELD.contains(player.getUUID()));
         Downed.when(player -> DOWNED.contains(player.getUUID()));
+        CombatSignals.COMBO.register((player, last, full) ->
+                COMBOS.computeIfAbsent(player.getUUID(), id -> new ArrayList<>())
+                        .add(full + (last == null ? " none" : "")));
     }
 
     /** One test's player, a husk in front of them, and what came of the presses. */
@@ -193,6 +199,46 @@ public final class KeysGameTest implements FabricGameTest {
 
     private static Fight fight(GameTestHelper helper) {
         return new Fight(helper, Items.GOLDEN_HOE, HOE + 2);
+    }
+
+    /** Clicks for so long, and then looks how often a light combo ended, and how. */
+    private static void combos(
+            GameTestHelper helper,
+            int clicks,
+            java.util.function.Consumer<Fight> then,
+            String... ends) {
+        Fight fight = fight(helper);
+        for (int tick = 0; tick < clicks; tick++) {
+            fight.after(tick, fight::tap);
+        }
+        fight.after(clicks, () -> then.accept(fight));
+        fight.after(
+                clicks + 50,
+                () -> {
+                    List<String> ended = COMBOS.getOrDefault(fight.player.getUUID(), List.of());
+                    helper.assertTrue(ended.equals(List.of(ends)), "Combos ended: " + ended);
+                    fight.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aFullComboOfMovesIsToldOfOnce(GameTestHelper helper) {
+        combos(helper, 42, fight -> {}, "true");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aComboOfMovesThatIsLeftIsBroken(GameTestHelper helper) {
+        combos(helper, 22, fight -> {}, "false");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aComboOfMovesThatHitsNobodyIsBroken(GameTestHelper helper) {
+        combos(helper, 1, fight -> fight.husk.discard(), "false none");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void anotherWeaponBreaksAComboOfMoves(GameTestHelper helper) {
+        combos(helper, 22, fight -> fight.player.getInventory().selected = 4, "false");
     }
 
     /** Clicking all the time: only the one near a node's end counts, and leads on. */

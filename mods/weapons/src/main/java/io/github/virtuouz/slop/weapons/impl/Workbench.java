@@ -4,7 +4,6 @@ import io.github.virtuouz.slop.core.api.gear.bench.BenchBlock;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
 import io.github.virtuouz.slop.core.api.gear.bench.Benches;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
-import io.github.virtuouz.slop.weapons.impl.data.Part;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -40,9 +39,9 @@ public final class Workbench {
                     Component.translatable("container.slop_weapons.weapon_workbench"));
     public static final Item ITEM = new BlockItem(BLOCK, new Item.Properties());
 
-    public static final ResourceLocation BLADE_TAB = id("blade");
     public static final ResourceLocation HANDLE_TAB = id("handle");
     public static final ResourceLocation GEM_TAB = id("gems");
+    public static final ResourceLocation STRING_TAB = id("string");
 
     private Workbench() {}
 
@@ -57,8 +56,8 @@ public final class Workbench {
         Registry.register(BuiltInRegistries.MENU, id, MENU);
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
                 .register(entries -> entries.accept(ITEM));
-        Benches.register(BLADE_TAB, new PartTab(Part.Slot.BLADE));
-        Benches.register(HANDLE_TAB, new PartTab(Part.Slot.HANDLE));
+        Benches.register(HANDLE_TAB, new HandleTab());
         Benches.register(GEM_TAB, new WeaponGemTab());
+        Benches.register(STRING_TAB, new StringTab());
     }
 }

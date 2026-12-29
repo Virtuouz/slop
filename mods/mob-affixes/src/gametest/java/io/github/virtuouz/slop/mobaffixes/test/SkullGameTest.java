@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 /** The Unstrung skull of a king at his real, giant sizes. */
 public final class SkullGameTest implements FabricGameTest {
     // Arenas of this class start here, clear of the other classes'.
-    private static final int ARENAS = 300;
+    private static final int ARENAS = 400;
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400, batch = "skull_netherite")
     public void aNetheriteSkullIsHitWhereItIsSeen(GameTestHelper helper) {

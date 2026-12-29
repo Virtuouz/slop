@@ -49,10 +49,23 @@ public final class RollBossGameTest implements FabricGameTest {
 
     private static final int[] BEFORE = {0, 5, 6, 7};
 
+    // The same with a second roll as soon as the first is over, which is eight ticks later. The hit
+    // comes in the first, in the gap, in the second and after it.
+    private static final int[] BEFORE_TWO = {0, 6, 7, 9, 11, 12, 15};
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "roll_cleave", timeoutTicks = 1000)
     public void aMeleeHit(GameTestHelper helper) {
         // Three blocks off: the Titan is 3.5 wide, and boxes that overlap push each other apart.
         new Fight(helper, EntityType.ZOMBIE, "cleave", 3, false, "gravelord", "venomous").start();
+    }
+
+    /** With wraithsteel's second roll. Whoever rolls too early and then again at once is hit. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "roll_twice", timeoutTicks = 1800)
+    public void aSecondRollIsNoWayOutOfAnEarlyOne(GameTestHelper helper) {
+        Fight fight =
+                new Fight(helper, EntityType.ZOMBIE, "cleave", 3, false, "gravelord", "venomous");
+        fight.rolls = BEFORE_TWO;
+        fight.start();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "roll_fissure", timeoutTicks = 1000)
@@ -92,6 +105,8 @@ public final class RollBossGameTest implements FabricGameTest {
         // It hurts again and again while you stand in it.
         private final boolean stays;
         private final String[] keywords;
+        private int[] rolls = BEFORE;
+        private int number;
         private ServerPlayer player;
         private ItemStack chestplate;
         private Mob boss;
@@ -131,6 +146,10 @@ public final class RollBossGameTest implements FabricGameTest {
             }
             player = player(helper);
             player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            if (rolls == BEFORE_TWO) {
+                player.setItemSlot(
+                        EquipmentSlot.MAINHAND, new ItemStack(Items.WARPED_FUNGUS_ON_A_STICK));
+            }
             helper.runAfterDelay(SPAWN_PROTECTION, this::begin);
         }
 
@@ -185,8 +204,9 @@ public final class RollBossGameTest implements FabricGameTest {
                         poisoned |= player.hasEffect(net.minecraft.world.effect.MobEffects.POISON);
                         alight |= player.getRemainingFireTicks() > 0;
                         worn |= chestplate.getDamageValue() > 0;
-                        if (BEFORE[run] > 0 && age == arrives - BEFORE[run]) {
-                            helper.assertTrue(Rolls.roll(player, run, 1, 0), "Roll refused");
+                        int since = age - (arrives - rolls[run]);
+                        if (run > 0 && (since == 0 || since == 8 && rolls == BEFORE_TWO)) {
+                            helper.assertTrue(Rolls.roll(player, ++number, 1, 0), "Roll refused");
                         }
                         // Long enough to see the hit and what comes with it, too short for a next
                         // move.
@@ -209,7 +229,7 @@ public final class RollBossGameTest implements FabricGameTest {
         }
 
         private void check() {
-            int before = BEFORE[run];
+            int before = rolls[run];
             String what =
                     move
                             + ", rolled "
@@ -226,6 +246,11 @@ public final class RollBossGameTest implements FabricGameTest {
                             + alight
                             + ", armor worn "
                             + worn;
+            if (rolls == BEFORE_TWO) {
+                boolean safe = before <= 6 || before >= 9 && before <= 11;
+                helper.assertTrue(hurts.contains(arrives) != safe, what);
+                return;
+            }
             if (before == 7) {
                 helper.assertTrue(hurts.contains(arrives), what);
                 return;
@@ -249,7 +274,7 @@ public final class RollBossGameTest implements FabricGameTest {
             int left = Math.max(1, RUN - age);
             boss.discard();
             run++;
-            if (run < BEFORE.length) {
+            if (run < rolls.length) {
                 helper.runAfterDelay(left, this::begin);
             } else {
                 helper.getLevel().getServer().getPlayerList().remove(player);

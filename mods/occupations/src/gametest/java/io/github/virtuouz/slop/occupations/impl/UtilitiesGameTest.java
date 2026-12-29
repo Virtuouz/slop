@@ -89,6 +89,69 @@ public final class UtilitiesGameTest implements FabricGameTest {
         });
     }
 
+    private static OccupationConfig mining(boolean enabled, int limit) {
+        var config = OccupationConfig.DEFAULT;
+        return new OccupationConfig(
+                config.version(),
+                config.enabled(),
+                config.alonePercent(),
+                config.matchTiers(),
+                config.placePercent(),
+                config.patrolPercent(),
+                config.raidPercent(),
+                config.sewnFacePercent(),
+                config.gear(),
+                new Mining(
+                        enabled, limit, Mining.DEFAULT.breakTicks(), Mining.DEFAULT.pauseTicks()));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_unlimited", timeoutTicks = 480)
+    public void unlimitedStillNeedsAnObstructionAndAnEnemy(GameTestHelper helper) {
+        TestMobs.walls(helper, 4);
+        Party party = new Party(helper);
+        ServerPlayer player = party.join(PLAYER);
+        BlockPos wall = new BlockPos(3, 1, 3);
+        helper.setBlock(wall, Blocks.STONE);
+        Mob miner = worker(helper, "miner", START);
+        miner.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        miner.setTarget(player);
+        int[] broken = {0};
+        helper.onEachTick(() -> {
+            if (helper.getBlockState(wall).isAir()) {
+                broken[0]++;
+                helper.assertTrue(
+                        helper.getTick() >= broken[0] * 36 + (broken[0] - 1) * 16 - 1,
+                        "Skipped work or rest");
+                helper.setBlock(wall, broken[0] == 6 ? Blocks.STONE_BRICKS : Blocks.STONE);
+            }
+        });
+        helper.runAtTickTime(
+                350,
+                () -> {
+                    helper.assertTrue(broken[0] == 6, "Broke " + broken[0] + " blocks");
+                    helper.assertBlockPresent(Blocks.STONE_BRICKS, wall);
+                    helper.assertFalse(miner.swinging, "Kept digging into stone bricks");
+                    helper.setBlock(wall, Blocks.STONE);
+                });
+        helper.runAtTickTime(
+                370,
+                () -> {
+                    helper.assertTrue(miner.isAggressive(), "Failed to resume");
+                    party.leave(player);
+                    miner.setTarget(null);
+                });
+        helper.runAtTickTime(
+                440,
+                () -> {
+                    helper.assertTrue(broken[0] == 6, "Kept digging without an enemy");
+                    helper.assertBlockPresent(Blocks.STONE, wall);
+                    helper.assertFalse(miner.swinging, "Still swinging");
+                    miner.discard();
+                    party.close();
+                    helper.succeed();
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_budget", timeoutTicks = 450)
     public void losingTheTargetStopsWorkAndReloadDoesNotBuyMoreBlocks(GameTestHelper helper) {
         TestMobs.walls(helper, 4);
@@ -106,6 +169,8 @@ public final class UtilitiesGameTest implements FabricGameTest {
                     party.leave(player);
                     miner.setTarget(null);
                 });
+        var before = SlopOccupations.CONFIG.get();
+        SlopOccupations.CONFIG.save(mining(true, 4));
         int[] broken = {0};
         Mob[] active = {miner};
         ServerPlayer[] next = {null};
@@ -129,6 +194,7 @@ public final class UtilitiesGameTest implements FabricGameTest {
         helper.runAtTickTime(
                 390,
                 () -> {
+                    SlopOccupations.CONFIG.save(before);
                     helper.assertTrue(active[0].getTarget() == next[0], "Fight ended early");
                     helper.assertTrue(broken[0] == 4, "Broke " + broken[0] + " blocks");
                     helper.assertBlockPresent(Blocks.STONE, wall);
@@ -227,15 +293,7 @@ public final class UtilitiesGameTest implements FabricGameTest {
                 grief.set(before, level.getServer());
             }
             OccupationsGameTest.settings(
-                    new OccupationConfig(
-                            true,
-                            2,
-                            40,
-                            35,
-                            25,
-                            4,
-                            GearRules.DEFAULT,
-                            new Mining(false, 4, 36, 16)),
+                    mining(false, 0),
                     () ->
                             helper.assertFalse(
                                     MiningSite.allowed(level, miner, player, pos),

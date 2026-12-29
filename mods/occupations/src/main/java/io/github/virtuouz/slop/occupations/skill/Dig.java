@@ -74,12 +74,14 @@ record Dig() implements Skill {
 
         private boolean ready() {
             Mining rules = SlopOccupations.CONFIG.get().mining();
+            Fight fight = Fight.of(mob, BLOCKS);
             return rules.enabled()
                     && Fight.fighting(mob, target)
                     && mob.onGround()
                     && mob.closerThan(target, 16)
                     && Math.abs(mob.getY() - target.getY()) <= 1
-                    && Fight.ready(mob, BLOCKS, rules.blocksPerFight());
+                    && (rules.blocksPerFight() == 0 || fight.used() < rules.blocksPerFight())
+                    && level.getGameTime() >= fight.next();
         }
 
         /** Clear the head first so the miner can see again before it forgets its enemy. */

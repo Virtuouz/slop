@@ -3,7 +3,6 @@ package io.github.virtuouz.slop.testbed;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.HitShape;
 import io.github.virtuouz.slop.combat.api.Movesets;
-import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.mobaffixes.body.Bodies;
 import io.github.virtuouz.slop.mobaffixes.body.Body;
@@ -12,7 +11,6 @@ import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.netty.channel.embedded.EmbeddedChannel;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -33,10 +31,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
-/** The combat engine's swings against a mob of several parts. */
+/** A sword's cuts against a mob of several parts. */
 public final class SwingBodyGameTest implements FabricGameTest {
-    // Close enough to a sword's hit moment for the server's window.
-    private static final int HIT = 2;
+    // A sword's first cut has passed the enemy by its fifth tick.
+    private static final int HIT = 5;
 
     /** Parts at fixed places around the mob. */
     private static final class Parts extends Body {
@@ -61,44 +59,31 @@ public final class SwingBodyGameTest implements FabricGameTest {
         Mob plain = husk(helper, new Vec3(3.5, 2, 3.5));
         Mob[] bodied = new Mob[1];
         float[] once = {0};
-        helper.runAfterDelay(
-                1, () -> helper.assertTrue(Swings.attack(player, 1, 0), "Swing refused"));
-        helper.runAfterDelay(
-                1 + HIT,
-                () -> helper.assertTrue(Swings.hits(player, 1, List.of(plain.getId())), "Hits"));
+        helper.runAfterDelay(1, () -> helper.assertTrue(Cuts.tap(player), "Cut refused"));
         helper.runAfterDelay(
                 1 + HIT + 2,
                 () -> {
                     once[0] = plain.getMaxHealth() - plain.getHealth();
-                    helper.assertTrue(once[0] > 0, "The swing hit nothing");
+                    helper.assertTrue(once[0] > 0, "The cut hit nothing");
                     plain.discard();
                     bodied[0] = husk(helper, new Vec3(3.5, 2, 3.5));
                     Bodies.give(
                             bodied[0], new Parts(new Vec3(-0.9, 0, -0.5), new Vec3(0.9, 0, -0.5)));
                 });
-        // Long enough for the next swing to start.
+        // Long after the first cut, so the phrase begins anew with the same cut.
         helper.runAfterDelay(
-                40, () -> helper.assertTrue(Swings.attack(player, 2, 0), "Swing refused"));
-        helper.runAfterDelay(
-                40 + HIT,
+                40,
                 () -> {
-                    List<Integer> ids = new ArrayList<>();
-                    Bodies.parts(bodied[0]).forEach(part -> ids.add(part.getId()));
-                    helper.assertTrue(ids.size() == 2, "Parts: " + ids.size());
-                    ids.add(bodied[0].getId());
-                    helper.assertTrue(Swings.hits(player, 2, ids), "Hits refused");
+                    helper.assertTrue(Bodies.parts(bodied[0]).size() == 2, "Parts");
+                    helper.assertTrue(Cuts.tap(player), "Cut refused");
                 });
         helper.runAfterDelay(
                 40 + HIT + 2,
                 () -> {
                     float lost = bodied[0].getMaxHealth() - bodied[0].getHealth();
-                    // The second attack of a combo may do more or less than the first.
-                    double share =
-                            light(helper, player).get(1).damage()
-                                    / light(helper, player).get(0).damage();
                     helper.assertTrue(
-                            Math.abs(lost - once[0] * share) < 0.5 && lost > 0,
-                            "Lost " + lost + ", a single box " + once[0] + " times " + share);
+                            Math.abs(lost - once[0]) < 0.01 && lost > 0,
+                            "Lost " + lost + ", a single box " + once[0]);
                     bodied[0].discard();
                     end(helper, player);
                 });
@@ -125,13 +110,7 @@ public final class SwingBodyGameTest implements FabricGameTest {
                     helper.assertTrue(taken.equals(List.of(part)), "In the arc: " + taken);
                     // So a click at a block behind it swings instead of mining.
                     helper.assertFalse(Targets.mines(player, shape), "mines");
-                    helper.assertTrue(Swings.attack(player, 1, 0), "Swing refused");
-                });
-        helper.runAfterDelay(
-                2 + HIT,
-                () -> {
-                    int id = Bodies.parts(husk).getFirst().getId();
-                    helper.assertTrue(Swings.hits(player, 1, List.of(id)), "Hits refused");
+                    helper.assertTrue(Cuts.tap(player), "Cut refused");
                 });
         helper.runAfterDelay(
                 2 + HIT + 2,
@@ -179,11 +158,12 @@ public final class SwingBodyGameTest implements FabricGameTest {
                 new ServerPlayer(
                         level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        EmbeddedChannel channel = new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         Vec3 spot = helper.absoluteVec(new Vec3(3.5, 2, 1.5));
         player.teleportTo(level, spot.x, spot.y, spot.z, 0, 0);
+        Cuts.ground(helper, player, channel);
         player.getInventory()
                 .setItem(player.getInventory().selected, new ItemStack(Items.IRON_SWORD));
         player.setOnGround(true);

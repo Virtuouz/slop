@@ -524,6 +524,22 @@ class AffixConfigTest {
         return json;
     }
 
+    @Test
+    void oldNamedDefaultsMoveToFilesButAPersonalChanceStays() throws IOException {
+        var json = versionTwo();
+        json.addProperty("config_version", 17);
+        var rewards = json.getAsJsonObject("rewards");
+        rewards.add("netherite", encode(List.of(OldDefaults.weapon(Reward.GOOD, 0.4, 0.25))));
+        var custom = OldDefaults.weapon(Reward.BEST, 0.4, 0.19);
+        rewards.add("nether_star", encode(List.of(custom)));
+        var file = file(json.toString());
+        assertTrue(file.load());
+        assertEquals(
+                List.of(Reward.WEAPONS.get(Tier.NETHERITE)),
+                file.get().rewards().get(Tier.NETHERITE));
+        assertEquals(List.of(custom), file.get().rewards().get(Tier.NETHER_STAR));
+    }
+
     private static JsonElement encode(List<Reward> rewards) {
         return Reward.CODEC.listOf().encodeStart(JsonOps.INSTANCE, rewards).getOrThrow();
     }

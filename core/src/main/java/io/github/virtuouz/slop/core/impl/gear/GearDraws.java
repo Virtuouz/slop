@@ -6,7 +6,10 @@ import io.github.virtuouz.slop.core.api.gear.GearMod;
 import io.github.virtuouz.slop.core.api.gear.GearSource;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.mob.Occupations;
+import io.github.virtuouz.slop.core.api.unique.PlainUnique;
+import io.github.virtuouz.slop.core.api.unique.Unique.Kind;
 import io.github.virtuouz.slop.core.impl.Guard;
+import io.github.virtuouz.slop.core.impl.unique.UniqueDrops;
 import io.github.virtuouz.slop.core.mixin.LootContextAccessor;
 import java.util.List;
 import java.util.Optional;
@@ -46,6 +49,7 @@ public final class GearDraws {
             GearSource source,
             HolderLookup.Provider registries,
             RandomSource random) {
+        if (PlainUnique.id(stack).isPresent()) return;
         all().forEach(draw -> draw.draw(stack, source, registries, random));
     }
 
@@ -54,6 +58,7 @@ public final class GearDraws {
             GearSource source,
             HolderLookup.Provider registries,
             RandomSource random) {
+        if (PlainUnique.id(stack).isPresent()) return;
         all().forEach(draw -> draw.roll(stack, source, registries, random));
     }
 
@@ -78,8 +83,14 @@ public final class GearDraws {
         LootContextParamSet kind = table.getParamSet();
         GearSource from;
         if (fillsChests(kind)) {
+            var site = site(table, level, param);
+            if (kind == LootContextParamSets.CHEST) {
+                var id = site.table();
+                if (id != null)
+                    UniqueDrops.draw(level, Kind.CHEST, id, level.getRandom()).forEach(consumer);
+            }
             if (Fortune.isProvided()) {
-                return fortunate(consumer, table, level, param);
+                return fortunate(consumer, site);
             }
             from = GearSource.CHEST;
         } else if (kind == LootContextParamSets.FISHING) {
@@ -97,12 +108,9 @@ public final class GearDraws {
         };
     }
 
-    private static Consumer<ItemStack> fortunate(
-            Consumer<ItemStack> consumer,
-            LootTable table,
-            ServerLevel level,
-            Function<LootContextParam<?>, @Nullable Object> param) {
-        Optional<Fortune.Finds> finds = Fortune.finds(site(table, level, param));
+    private static Consumer<ItemStack> fortunate(Consumer<ItemStack> consumer, Fortune.Site site) {
+        ServerLevel level = site.level();
+        Optional<Fortune.Finds> finds = Fortune.finds(site);
         return stack -> {
             ItemStack given = stack;
             if (finds.isEmpty()) {
@@ -205,6 +213,8 @@ public final class GearDraws {
 
     /** Whether combining this item into another would lose what was rolled on it. */
     public static boolean hasRoll(ItemStack stack) {
-        return !stack.isEmpty() && GearMods.all().stream().anyMatch(mod -> mod.hasRoll(stack));
+        return !stack.isEmpty()
+                && (PlainUnique.id(stack).isPresent()
+                        || GearMods.all().stream().anyMatch(mod -> mod.hasRoll(stack)));
     }
 }

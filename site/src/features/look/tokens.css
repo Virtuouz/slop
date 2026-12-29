@@ -1,0 +1,42 @@
+:root {
+  --abyss: #08090B;
+  --charcoal: #111316;
+  --iron: #222429;
+  --bone: #E4DDCB;
+  --gold: #B99B60;
+  --blood: #862E2B;
+  --ash: #96938D;
+
+  --canvas: var(--abyss);
+  --surface: var(--charcoal);
+  --raised: var(--iron);
+  --copy: var(--bone);
+  --support: var(--ash);
+  --accent: var(--gold);
+  --damage: var(--blood);
+  --link: #dfbd82;
+  --link-hover: #ffe1a6;
+  --focus: #ffdb85;
+  --focus-base: var(--abyss);
+  --on-accent: var(--abyss);
+  --border: #918366;
+  --rule: #484237;
+  --error: #ffc1af;
+  --error-base: #391a19;
+  --disabled: #aca89e;
+  --disabled-base: var(--iron);
+
+  --title: "Grenze Gotisch", "Title fallback", Georgia, serif;
+  --story: Georgia, serif;
+  --prose: "Alegreya Sans", "Book fallback", Arial, sans-serif;
+  --mono: ui-monospace, monospace;
+  --display: clamp(2.6rem, 6vw, 5.5rem);
+  --heading: clamp(1.8rem, 3vw, 2.6rem);
+  --body: clamp(1.125rem, 1rem + .3vw, 1.25rem);
+  --small: 1rem;
+  --measure: 68ch;
+  --space: .5rem;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --section: clamp(2rem, 6vw, 5rem);
+  --breakpoint-reading: 44rem;
+}

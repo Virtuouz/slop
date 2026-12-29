@@ -7,7 +7,46 @@
       "moveset": "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/sword.json",
       "animation": "mods/combat/src/main/resources/assets/slop_combat/slop_combat/animation/sword.json",
       "length_out": 15,
-      "length_own": 0.75
+      "length_own": 0.75,
+      "presses": [0, 10, 23],
+      "hits": [7, 17, 35],
+      "length": 48
+    },
+    "sword_heavy": {
+      "class": "light",
+      "main": "minecraft:iron_sword",
+      "speed": 1.6,
+      "hold": 8,
+      "presses": [0],
+      "hits": [10],
+      "length": 30
+    },
+    "sword_common": {
+      "class": "light",
+      "main": "slop_weapons:sword[slop_weapons:weapon={base:{damage:1.0d,durability:1.07d},rarity:\"slop_weapons:common\",material:\"slop_weapons:iron\",blade:\"slop_weapons:straight_blade\",handle:\"slop_weapons:short_grip\"}]",
+      "speed": 1.6,
+      "target": "zombie",
+      "presses": [0, 10, 23],
+      "hits": [7, 17, 35],
+      "length": 48
+    },
+    "sword_rare": {
+      "class": "light",
+      "main": "slop_weapons:sword[slop_weapons:weapon={base:{damage:1.0d,durability:1.07d},rarity:\"slop_weapons:rare\",material:\"slop_weapons:iron\",blade:\"slop_weapons:straight_blade\",handle:\"slop_weapons:short_grip\"}]",
+      "speed": 1.6,
+      "target": "zombie",
+      "presses": [0, 10, 23],
+      "hits": [7, 17, 35],
+      "length": 48
+    },
+    "sword_legendary": {
+      "class": "light",
+      "main": "slop_weapons:sword[slop_weapons:weapon={base:{damage:1.0d,durability:1.07d},rarity:\"slop_weapons:legendary\",material:\"slop_weapons:iron\",blade:\"slop_weapons:straight_blade\",handle:\"slop_weapons:short_grip\"}]",
+      "speed": 1.6,
+      "target": "zombie",
+      "presses": [0, 10, 23],
+      "hits": [7, 17, 35],
+      "length": 48
     },
     "pair": {
       "class": "light",
