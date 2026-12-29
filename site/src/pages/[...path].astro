@@ -1,0 +1,38 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { Key } from '../contracts/data.ts';
+import { getSite } from '../data/index.ts';
+import { base, destination } from '../data/links.ts';
+import { context, registry } from '../registry.ts';
+import Site from '../layouts/Site.astro';
+import Home from '../layouts/Home.astro';
+import Plain from '../layouts/Plain.astro';
+import Encounter from '../layouts/Encounter.astro';
+
+export const getStaticPaths = (() => {
+  const projection = getSite().project();
+  registry(projection);
+  const paths = new Set(['404.html']);
+  return projection.records.filter(r => r.kind !== '404' && !destination(r.key).fragment).map(r => {
+    const { page: path } = destination(r.key);
+    if (paths.has(path)) throw Error(`${r.source}: duplicate route ${path}, choose a distinct address`);
+    paths.add(path);
+    return { params: { path: path.slice(0, -1) || undefined }, props: { route: r.key } };
+  });
+}) satisfies GetStaticPaths;
+interface Props { route: Key }
+const { route } = Astro.props;
+const projection = getSite().project();
+const record = projection.get(route)!;
+const ctx = context(record, projection);
+const { select } = registry(projection);
+const [handler] = select('route', record).concat(select('main', record));
+const View = handler?.View;
+---
+<Site route={route} title={record.title} description={record.summary || record.title} theme={ctx.theme} projection={projection}>
+  {View ? <div data-record={route} data-instance={handler.instance} data-client={handler.client && base + handler.client} data-when={handler.when}>
+    <View {...ctx} />
+  </div> : record.kind === 'home' ? <Home {...ctx} /> :
+    record.kind === 'boss' || record.kind === 'tier' || record.kind === 'follower' ?
+    <Encounter {...ctx} record={record} /> : <Plain {...ctx} />}
+</Site>

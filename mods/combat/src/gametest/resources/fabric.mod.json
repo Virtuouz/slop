@@ -8,7 +8,8 @@
   "entrypoints": {
     "main": [
       "io.github.virtuouz.slop.combat.test.TestSetup",
-      "io.github.virtuouz.slop.combat.test.SwingingSword"
+      "io.github.virtuouz.slop.combat.test.SwingingSword",
+      "io.github.virtuouz.slop.combat.test.TestMetals"
     ],
     "fabric-gametest": [
       "io.github.virtuouz.slop.combat.impl.move.travel.FarGameTest",
@@ -35,7 +36,8 @@
       "io.github.virtuouz.slop.combat.test.StepGameTest",
       "io.github.virtuouz.slop.combat.test.StrikeGameTest",
       "io.github.virtuouz.slop.combat.test.SwingGameTest",
-      "io.github.virtuouz.slop.combat.test.SwordGameTest"
+      "io.github.virtuouz.slop.combat.test.SwordGameTest",
+      "io.github.virtuouz.slop.combat.test.TraitGameTest"
     ]
   }
 }

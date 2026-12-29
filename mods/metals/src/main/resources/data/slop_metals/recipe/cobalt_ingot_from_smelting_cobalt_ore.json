@@ -1,0 +1,21 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:not",
+      "value": {
+        "condition": "slop_metals:heat_gates"
+      }
+    }
+  ],
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "group": "cobalt_ingot",
+  "ingredient": {
+    "item": "slop_metals:cobalt_ore"
+  },
+  "result": {
+    "id": "slop_metals:cobalt_ingot"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

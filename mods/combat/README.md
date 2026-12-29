@@ -100,8 +100,8 @@ the way and ends behind them, facing their back. The combo goes on from there wi
 | Passes | the first enemy in line within 2.5 blocks, if it is at most 1.5 wide, and ends 1 block behind it |
 | Without that | a cut with a step of 3.2 blocks straight on, which ends before whoever stands there |
 
-- **Woven:** pressed during a blow it begins as that blow ends, and is no click of the phrase. From a
-  stand, out of a sprint and after a roll it begins at once.
+- **Woven:** press during a blow or another ability to start as that move ends. The glide takes no
+  click of the phrase. From a stand, out of a sprint and after a roll it begins at once.
 - **On the left** of the enemy, or on the right if the left is shut, for a left-handed player the
   other way round. It never goes through a wall, off a ledge, into water or lava, or through anybody:
   where there is no room beside the enemy or behind it, it cuts from the front.
@@ -188,6 +188,23 @@ hand's moveset says.
 
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
+
+## Drawing a bow
+
+With Slop Weapons, hold use to draw a bow. The arms follow the grip and
+string, also for other players. As the bow rises, the arrow lines up with the
+crosshair at 20 blocks. Keep the bow in the main slot. Your main hand draws
+the string to your cheek while your other hand carries the bow. If that
+hand holds an item, it lowers the item and takes the grip as you start to
+draw. Walking and shaking move the hands around the sight line.
+Arrows still drop in flight. Release at full draw for extra damage and 10 stagger
+on the first hit. Holding past full draw costs one stamina per tick. When you cannot
+pay, the bow lowers without firing. Roll to cancel the draw. Keep holding use to draw
+again as the roll ends. With `drawn_animations` off the game supplies the pose.
+
+A longbow has a stance of its own: feet wide, side on, the string by the ear. The bow goes out from
+there with the weight of the body behind it, and tips forward in the hand once the arrow is gone. Which
+stance a bow has is `DrawnBow.Stance` in the core, which its item tells.
 
 ## Rolling
 

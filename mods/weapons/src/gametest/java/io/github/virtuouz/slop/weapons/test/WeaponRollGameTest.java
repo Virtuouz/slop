@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
+import io.github.virtuouz.slop.weapons.impl.BowWeapon;
 import io.github.virtuouz.slop.weapons.impl.LesserSpells;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
@@ -96,9 +97,11 @@ public final class WeaponRollGameTest implements FabricGameTest {
                                         WeaponItems.SWORD,
                                         WeaponItems.DAGGER,
                                         WeaponItems.HAMMER,
-                                        WeaponItems.ULTRA_GREATSWORD)),
+                                        WeaponItems.ULTRA_GREATSWORD,
+                                        WeaponItems.SHORT_BOW,
+                                        WeaponItems.LONG_BOW)),
                 "Types: " + items);
-        items.values().forEach(count -> near(helper, ROLLS / 4, count, "One type"));
+        items.values().forEach(count -> near(helper, ROLLS / 6, count, "One type"));
         helper.succeed();
     }
 
@@ -135,7 +138,22 @@ public final class WeaponRollGameTest implements FabricGameTest {
             int durability = Weapons.durability(registries, first).orElseThrow();
             helper.assertTrue(first.getMaxDamage() == durability, "Durability");
             helper.assertTrue(
-                    !first.get(DataComponents.ATTRIBUTE_MODIFIERS).modifiers().isEmpty(),
+                    first.getItem() instanceof BowWeapon
+                            ? first
+                                            .getOrDefault(
+                                                    DataComponents.ATTRIBUTE_MODIFIERS,
+                                                    net.minecraft.world.item.component
+                                                            .ItemAttributeModifiers.EMPTY)
+                                            .modifiers()
+                                            .stream()
+                                            .noneMatch(m ->
+                                                    m.attribute()
+                                                            .equals(
+                                                                    net.minecraft.world.entity.ai
+                                                                            .attributes.Attributes
+                                                                            .ATTACK_DAMAGE))
+                                    && Weapons.data(first).base().orElseThrow().damage() > 0
+                            : !first.get(DataComponents.ATTRIBUTE_MODIFIERS).modifiers().isEmpty(),
                     "No damage");
         }
         helper.succeed();
@@ -146,6 +164,7 @@ public final class WeaponRollGameTest implements FabricGameTest {
         var registries = helper.getLevel().registryAccess();
         RandomSource random = RandomSource.create(4);
         int mixed = 0;
+        int melee = 0;
         Set<String> seen = new HashSet<>();
         Set<String> spells = new HashSet<>();
         int arcane = 0;
@@ -168,6 +187,8 @@ public final class WeaponRollGameTest implements FabricGameTest {
                     filled++;
                 }
             }
+            if (!(stack.getItem() instanceof BowWeapon)) melee++;
+            else helper.assertTrue(data.handleMaterial().isEmpty(), "Mixed bow");
             if (data.handleMaterial().isPresent()) {
                 mixed++;
                 double head = durability(registries, data, Part.Slot.BLADE);
@@ -179,7 +200,7 @@ public final class WeaponRollGameTest implements FabricGameTest {
                         "Durability " + stack.getMaxDamage());
             }
         }
-        near(helper, ROLLS / 10, mixed, "Mixed");
+        near(helper, melee / 10, mixed, "Mixed");
         helper.assertTrue(seen.equals(FOUND), "Materials " + seen);
         helper.assertTrue(
                 spells.equals(Set.of("echo", "gathering_light")), "Without Combat " + spells);

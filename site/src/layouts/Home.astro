@@ -1,0 +1,19 @@
+---
+import { home, type Context } from '../contracts/features.ts';
+import { registry } from '../registry.ts';
+import { base, href } from '../data/links.ts';
+type Props = Context;
+const { projection, record } = Astro.props;
+const { select } = registry(projection);
+const sections = home.flatMap(slot => select(slot, record));
+---
+{!select('opening', record).length && <h1>Slop</h1>}
+{sections.map(({ View, instance, client, when }) =>
+  <section data-record={record.key} data-instance={instance} data-client={client && base + client} data-when={when}>
+    <View {...Astro.props} />
+  </section>)}
+{sections.length < home.length && <>
+  <h2>Browse the reference</h2>
+  <ul class="directory">{projection.cards.filter(c => ['index', 'guide', 'comparison', 'progression', 'surprises'].includes(c.kind))
+    .map(c => <li><a href={href(c.key)}>{c.title}</a></li>)}</ul>
+</>}

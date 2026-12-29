@@ -43,12 +43,14 @@ final class Phrase {
         clicks = count;
     }
 
-    /** A click of the combo begins in this node. */
-    void begins(String node) {
-        if (node.equals(first)) {
-            hurt = 0;
-            broken = false;
+    /** A click of the combo begins in this node. Returns whether it is the first. */
+    boolean begins(String node) {
+        if (!node.equals(first)) {
+            return false;
         }
+        hurt = 0;
+        broken = false;
+        return true;
     }
 
     /** It is over. Returns whether that makes the combo full. */

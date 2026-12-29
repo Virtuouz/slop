@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.testbed;
 
 import io.github.virtuouz.slop.core.impl.loot.Bags;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
+import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -69,11 +71,47 @@ public final class WeaponRewardGameTest implements FabricGameTest {
     }
 
     private static List<ItemStack> kill(GameTestHelper helper, long luck) {
-        Mob boss = EntityType.WITCH.create(helper.getLevel());
+        return kill(helper, luck, Tier.NETHER_STAR, List.of());
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theGravelordCanDropItsHammerAtEitherTier(GameTestHelper h) {
+        for (Tier tier : List.of(Tier.NETHERITE, Tier.NETHER_STAR)) {
+            int named = 0;
+            int ordinary = 0;
+            for (int i = 0; i < 80; i++) {
+                var drops = kill(h, i * 7919L, tier, List.of(Keywords.GRAVELORD));
+                h.assertTrue(drops.size() <= 1, "a second weapon");
+                for (var weapon : drops) {
+                    var data = Weapons.data(weapon);
+                    if (data.named().isEmpty()) ordinary++;
+                    else {
+                        h.assertTrue(
+                                data.named()
+                                        .get()
+                                        .equals(ResourceLocation.parse("slop_weapons:gravemaker")),
+                                "wrong weapon");
+                        named++;
+                    }
+                }
+            }
+            h.assertTrue(
+                    named > 0 && ordinary > 0,
+                    tier + " gave " + named + " named and " + ordinary + " ordinary");
+        }
+        h.succeed();
+    }
+
+    private static List<ItemStack> kill(
+            GameTestHelper helper, long luck, Tier tier, List<Keyword> keywords) {
+        Mob boss =
+                keywords.isEmpty()
+                        ? EntityType.WITCH.create(helper.getLevel())
+                        : EntityType.HUSK.create(helper.getLevel());
         Vec3 pos = helper.absoluteVec(new Vec3(1.5, 2, 1.5));
         boss.moveTo(pos.x, pos.y, pos.z, 0, 0);
         boss.setNoAi(true);
-        AffixedMobs.assign(boss, Tier.NETHER_STAR, List.of(), false);
+        AffixedMobs.assign(boss, tier, keywords, false);
         helper.getLevel().addFreshEntity(boss);
 
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);

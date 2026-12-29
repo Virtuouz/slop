@@ -1,1 +1,14 @@
-{ "parent": "minecraft:item/handheld", "textures": { "layer0": "slop_magic:item/wand" } }
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "slop_magic:item/wand"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "slop_magic:set": 1
+      },
+      "model": "slop_magic:item/wand_set"
+    }
+  ]
+}

@@ -15,7 +15,9 @@ public enum GearSlot implements StringRepresentable {
     FEET,
     RING,
     NECKLACE,
-    TRINKET;
+    TRINKET,
+    RANGED,
+    MAGIC;
 
     public static final Codec<GearSlot> CODEC = StringRepresentable.fromEnum(GearSlot::values);
 

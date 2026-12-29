@@ -12,7 +12,7 @@ A [sword](/gear/weapons/) alone cuts where its blade goes: a cut down from the s
 {{clip combat/light Light attacks}}
 
 ### Passing Cut
-The sword's first ability lets you glide past an enemy, cut as you go and turn to face their back. Use it during a sword cut and the glide starts as that cut ends. Your next tap continues the combo. After the first cut, for example, you still cut across.
+The sword's first ability lets you glide past an enemy, cut as you go and turn to face their back. Use it during a sword cut or another ability and the glide starts as that move ends. Your next tap continues the combo. After the first cut, for example, you still cut across.
 
 It takes a little more than a second, hurts as much as a heavy cut and is ready again after 8 seconds. You need room beside the enemy and a place to stand behind them. Against a wall, at a ledge, before water or lava, in a tight crowd or before something very wide, you cut from the front instead. A roll calls it off.
 

@@ -18,7 +18,7 @@ for: server
 - `other_weapons.trade_chance`: The same for one from a trade.
 - `other_weapons.mob_chance`: The same for one a mob came with.
 - `other_weapons.boss_chance`: The same for one from a boss.
-- `other_weapons.crafted_chance`: The same for one that is made.
+- `other_weapons.crafted_chance`: The same for one that is made, also for ours when you take them from the workbench for the first time.
 - `other_weapons.crafted_max_rarity`: The best rarity that a crafted one rolls.
 - `other_weapons.effect_power`: How much of their strength effects have on these weapons.
 - `other_weapons.excluded`: Items or whole mods, by ID, that never roll.

@@ -15,13 +15,21 @@ Look for a quiver of arrows longer than an arm. Pillagers and piglins who shoot 
 ### What they carry
 Anything you could find in a chest, from our other mods too. With [Slop Fortune](/mods/fortune/) it grows with your own gear: the better you and your friends are equipped, the better they are. What you see on them is what they have. When you kill one, each piece falls {slop_occupations.gear.drop_percent}% of the time, worn.
 
-Named weapons and what bosses give are never among it.
+A lucky guard can carry a Legendary weapon. Named weapons and what bosses give stay out.
+
+Look for [trims and gems](/gear/armor/) on a guard’s armor. The better equipped you are with Slop Fortune, the more often they turn up. At iron score each new piece has a {slop_occupations.gear.trim_percent}% chance of a trim and each empty socket a {slop_occupations.gear.gem_percent}% chance of a gem. Both stay on a piece that drops.
 
 ### Where you meet them
-Mostly in outposts, mansions and bastions, where about {slop_occupations.place_percent}% of those without a [tier](/tiers/) have an occupation, and in patrols and raids. Elsewhere they are rare. A mob has a tier or an occupation, never both.
+With [Mob Affixes](/mods/mob-affixes/) as many get a trade as get a [tier](/tiers/) in the wild and in patrols, up to half each.
+At an outpost you can meet more guards and marksmen. Even with basic gear, expect about one in three to have a trade.
+In the wild, in places and among patrol followers, a tiered evoker takes a pillager’s or vindicator’s place.
+Piglins keep their own tiers. The better your gear with [Slop Fortune](/mods/fortune/), the fewer plain mobs you meet.
+Patrol captains keep their banners. A place can still choose its own guards.
+
+**An evoker that takes another illager’s place drops no totem.** Its tier still pays out. Other evokers keep their totems.
 
 ### What stays the same
-Piglins still trade, and gold still calms them, guards too. Raids and patrols work as always.
+Piglins still trade, and gold still calms them, guards too. Raid waves stay the same.
 
 ### What you need
 The server needs the mod. Install it yourself too, or you see ordinary pillagers and piglins, and no armor on the pillagers. Servers can change how common they are in the [settings](/settings/occupations/), and [data packs](/makers/occupations/) can add occupations for any mob.

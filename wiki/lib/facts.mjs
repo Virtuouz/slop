@@ -78,14 +78,18 @@ export function readFacts(root, problems) {
     if (!fs.existsSync(fight)) continue;
     const { attacks, pairs = {}, phases, boss: numbers } = readJson(fight), paired = new Set(Object.values(pairs).flatMap(p => [p.first, p.then]));
     for (const [id, x] of Object.entries(attacks)) if (!x.off && (x.weight || x.first || x.at_latest_after || paired.has(id))) b.abilities.set(id, x.settings);
+    b.rules = attacks;
     b.numbers = { ...numbers, phases };
   }
   for (const b of own.values()) {
     b.settings = bosses.config.bosses[b.id] || bosses.bosses[b.id].settings;
-    b.loot = lootTable(readJson(boss(`src/main/resources/data/slop_bosses/loot_table/entities/${b.id}.json`)));
+    b.party = drops(readJson(boss(`src/main/resources/data/slop_bosses/loot_table/entities/${b.id}.json`)));
+    b.loot = b.party.map(describe);
+    if (b.settings.weapon_score[1]) b.party.push(weapon(bosses.config.weapon_drop_percent / 100));
     // A boss that is still being made has none.
     const data = boss('src/main/resources/data/slop_bosses');
-    b.bag = fs.existsSync(path.join(data, 'slop_loot_bag', `${b.id}.json`)) ? bagLoot(data, b.id) : [];
+    b.personal = fs.existsSync(path.join(data, 'slop_loot_bag', `${b.id}.json`)) ? bagLoot(data, b.id) : [];
+    b.bag = b.personal.map(describe);
     const gate = boss(`src/main/resources/data/slop_bosses/slop_gate/spawn/${b.id}.json`);
     if (fs.existsSync(gate)) b.gate = { ...readJson(gate).opens_when, hint: name(`gate.slop_bosses.${b.id}`) };
   }
@@ -105,31 +109,39 @@ export function readFacts(root, problems) {
   }
 
   // Every tier with a bag has one of its name.
-  const bags = Object.fromEntries(['netherite', 'nether_star'].map(tier => [tier, bagLoot(at('mods/mob-affixes/src/main/resources/data/slop_mob_affixes'), tier)]));
+  const personal = Object.fromEntries(['netherite', 'nether_star'].map(tier => [tier, bagLoot(at('mods/mob-affixes/src/main/resources/data/slop_mob_affixes'), tier)]));
+  const bags = Object.fromEntries(Object.entries(personal).map(([id, entries]) => [id, entries.map(describe)]));
   items.set('sky_shard', { kind: 'Key', name: name('item.slop_bosses.sky_shard') });
 
   const mods = ['core', ...fs.readdirSync(at('mods')).filter(m => fs.existsSync(at('mods', m, 'build.gradle'))).sort()];
-  return { lang, config, keywords, tiers, families, bosses: own, bossConfig: bosses.config, items, bags, armor: readArmor(root, lang), mods };
+  return { lang, config, keywords, tiers, families, bosses: own, bossConfig: bosses.config, items, bags, personal, armor: readArmor(root, lang), mods };
 }
 
-/** What a loot table gives, a sentence for each thing, with its chance if it isn't certain. */
-export function lootTable(json) {
+/** Keep item counts and probabilities separate until the writer chooses a format. */
+function drops(json) {
   return json.pools.flatMap(pool => {
     const drawn = (pool.conditions || []).find(c => c.condition === 'minecraft:random_chance')?.chance ?? 1;
     const all = pool.entries.reduce((sum, e) => sum + (e.weight ?? 1), 0);
     return pool.entries.filter(e => e.type !== 'minecraft:empty').map(e => {
       const does = name => (e.functions || []).find(f => f.function === `minecraft:${name}`);
       const count = does('set_count')?.count ?? 1, level = does('enchant_with_levels')?.levels;
-      const what = `${typeof count === 'number' ? count : `${count.min} to ${count.max}`} ${level ? `Enchanted Book, as from an enchanting table at level ${level}` : words(e.name)}`;
-      return what + often(drawn * (e.weight ?? 1) / all);
+      return { item: e.name, min: count.min ?? count, max: count.max ?? count, level, chance: drawn * (e.weight ?? 1) / all };
     });
   });
 }
+const weapon = chance => ({ item: 'weapon', requires: 'slop_weapons', min: 1, max: 1, chance });
+function describe({ item, min, max, chance, level }) {
+  if (item === 'weapon') return `A weapon, with Slop Weapons${often(chance)}`;
+  const what = level ? `Enchanted Book, as from an enchanting table at level ${level}` : words(item);
+  return `${min === max ? min : `${min} to ${max}`} ${what}${often(chance)}`;
+}
+export const lootTable = json => drops(json).map(describe);
+
 /** What a loot bag holds: its loot table, and the gear that its kind asks for. */
 function bagLoot(data, id) {
   const { gear } = readJson(path.join(data, 'slop_loot_bag', `${id}.json`));
-  const weapon = gear && `A weapon, with Slop Weapons${often(gear.chance)}`;
-  return [...lootTable(readJson(path.join(data, 'loot_table/bags', `${id}.json`))), weapon].filter(Boolean);
+  const extra = gear && weapon(gear.chance);
+  return [...drops(readJson(path.join(data, 'loot_table/bags', `${id}.json`))), extra].filter(Boolean);
 }
 const often = chance => (chance < 1 ? `, ${+(chance * 100).toFixed(2)}% of the time` : '');
 

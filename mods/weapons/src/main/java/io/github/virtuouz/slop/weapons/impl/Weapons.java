@@ -91,7 +91,9 @@ public final class Weapons {
     }
 
     static void write(ItemStack stack, WeaponData data) {
-        if (stack.getItem() instanceof WeaponItem) {
+        if (stack.getItem() instanceof WeaponItem
+                || stack.getItem() instanceof MagicWeaponItem
+                || stack.getItem() instanceof LooseBlade) {
             stack.set(WeaponComponent.TYPE, WeaponComponent.of(data));
         } else {
             new OtherRoll(data.rarity(), data.effects(), data.gems(), data.base()).write(stack);
@@ -222,7 +224,7 @@ public final class Weapons {
             modifiers = known.modifiers();
         } else {
             Loadout loadout = loadout(stack, registries, kind.get(), settings);
-            modifiers = modifiers(loadout, broken);
+            modifiers = modifiers(loadout, broken, !kind.get().type().ranged());
             // Whether one such effect works is up to the combat engine's settings.
             if (component != null
                     && loadout.effects().stream()
@@ -301,6 +303,8 @@ public final class Weapons {
                 .limit(slots)
                 .anyMatch(gem ->
                         Gear.gem(registries, gem)
+                                .filter(found ->
+                                        found.slots().contains(Gems.kind(registries, stack)))
                                 .filter(found -> found.behavior().oneHanded())
                                 .isPresent());
     }
@@ -331,6 +335,28 @@ public final class Weapons {
                 .of(stack.getItem())
                 .map(kind -> loadout(stack, registries, kind, shared).effects())
                 .orElse(List.of());
+    }
+
+    /** What the shapes of its parts do by themselves. They pay for it with their share. */
+    static List<GearEffect> ofParts(
+            ItemStack stack, HolderLookup.Provider registries, boolean engine) {
+        Optional<Component> broken =
+                isBroken(stack)
+                        ? Optional.of(Component.translatable("tooltip.slop_weapons.asleep.broken"))
+                        : Optional.empty();
+        return parts(data(stack), registries).stream()
+                .flatMap(part -> part.effect().stream())
+                .map(id -> {
+                    Optional<EffectData> effect = Gear.effect(registries, id);
+                    return new GearEffect(
+                            id,
+                            effect,
+                            1,
+                            broken.or(() ->
+                                    effect.flatMap(data ->
+                                            GearEffect.unable(data, GearSlot.WEAPON, engine))));
+                })
+                .toList();
     }
 
     private static List<Part> parts(WeaponData data, HolderLookup.Provider registries) {
@@ -498,32 +524,42 @@ public final class Weapons {
                 : Optional.empty();
     }
 
-    private static ItemAttributeModifiers modifiers(Loadout loadout, boolean broken) {
+    static WeaponStats shot(
+            ItemStack stack, HolderLookup.Provider registries, Network.Settings settings) {
+        return Kinds.of(registries)
+                .of(stack.getItem())
+                .map(kind -> loadout(stack, registries, kind, settings).stats())
+                .orElse(new WeaponStats(1, 1, List.of()));
+    }
+
+    private static ItemAttributeModifiers modifiers(
+            Loadout loadout, boolean broken, boolean melee) {
         WeaponStats stats = loadout.stats();
         double reach = loadout.reach();
 
-        ItemAttributeModifiers.Builder builder =
-                ItemAttributeModifiers.builder()
-                        .add(
-                                Attributes.ATTACK_DAMAGE,
-                                new AttributeModifier(
-                                        Item.BASE_ATTACK_DAMAGE_ID,
-                                        broken ? 0 : stats.damage() - PLAYER_DAMAGE,
-                                        AttributeModifier.Operation.ADD_VALUE),
-                                EquipmentSlotGroup.MAINHAND)
-                        .add(
-                                Attributes.ATTACK_SPEED,
-                                new AttributeModifier(
-                                        Item.BASE_ATTACK_SPEED_ID,
-                                        stats.attackSpeed() - PLAYER_ATTACK_SPEED,
-                                        AttributeModifier.Operation.ADD_VALUE),
-                                EquipmentSlotGroup.MAINHAND);
-        // One that is rolled may also be a little shorter.
-        if (reach != 0 && !broken) {
+        ItemAttributeModifiers.Builder builder = ItemAttributeModifiers.builder();
+        if (melee) {
             builder.add(
-                    Attributes.ENTITY_INTERACTION_RANGE,
-                    new AttributeModifier(REACH, reach, AttributeModifier.Operation.ADD_VALUE),
-                    EquipmentSlotGroup.MAINHAND);
+                            Attributes.ATTACK_DAMAGE,
+                            new AttributeModifier(
+                                    Item.BASE_ATTACK_DAMAGE_ID,
+                                    broken ? 0 : stats.damage() - PLAYER_DAMAGE,
+                                    AttributeModifier.Operation.ADD_VALUE),
+                            EquipmentSlotGroup.MAINHAND)
+                    .add(
+                            Attributes.ATTACK_SPEED,
+                            new AttributeModifier(
+                                    Item.BASE_ATTACK_SPEED_ID,
+                                    stats.attackSpeed() - PLAYER_ATTACK_SPEED,
+                                    AttributeModifier.Operation.ADD_VALUE),
+                            EquipmentSlotGroup.MAINHAND);
+            // One that is rolled may also be a little shorter.
+            if (reach != 0 && !broken) {
+                builder.add(
+                        Attributes.ENTITY_INTERACTION_RANGE,
+                        new AttributeModifier(REACH, reach, AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND);
+            }
         }
         // Of the main hand only, so a second weapon in the off hand adds nothing.
         material(builder, Attributes.ARMOR, loadout.trade().armor());

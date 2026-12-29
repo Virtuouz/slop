@@ -1,0 +1,35 @@
+---
+import { getSite } from '../../data/index.ts';
+import { href } from '../../data/links.ts';
+import Wordmark from './Wordmark.astro';
+import Icon from './Icon.astro';
+
+const site = getSite().project();
+const home = site.get('home:home')!;
+const search = site.get('search:search')!;
+const sizes = [16, 24, 32];
+const names = [
+  'bestiary', 'armory', 'world', 'guide', 'development', 'home',
+  'menu', 'close', 'previous', 'next', 'expand', 'scroll',
+  'play', 'pause', 'speed', 'model', 'player-scale', 'light',
+  'fullscreen', 'capture', 'reset', 'recent', 'spoiler-veil', 'effects', 'field-guide', 'search',
+];
+---
+<div class="marks-sheet">
+  <div class="marks-bar">
+    <a href={href(home.key)} aria-label={home.title}><Wordmark variant="compact" decorative /></a>
+    <a href={href(search.key)}><Icon id="base/search" decorative />{search.title}</a>
+  </div>
+  <div class="marks-title"><Wordmark size={448} /></div>
+  <div class="marks-sizes">
+    {sizes.map(size => <Wordmark variant="compact" size={size} />)}
+  </div>
+  <div class="marks-grid">
+    {names.map(name => (
+      <div>
+        <span>{name}</span>
+        {sizes.map(size => <Icon id={`base/${name}`} label={name.replaceAll('-', ' ')} size={size} />)}
+      </div>
+    ))}
+  </div>
+</div>

@@ -32,8 +32,9 @@ import org.slf4j.LoggerFactory;
  * from the player's feet and goes along with them, and {@code track} from the feet of the mob that
  * {@link Walk} moves. {@code beside <x> <y> <z>} looks from there at the middle between the player
  * and the nearest boss and goes along with it, and {@code watch <on|off>} keeps the player's own
- * eyes on that boss. {@code film <name> <ticks>} films into {@code film/<name>} and leaves a {@link
- * Trace} and a list of the sounds there.
+ * eyes on that boss. {@code aim <speed>} turns the player's look to where an arrow of that speed
+ * meets the mob of {@link Walk}, until {@code aim off}. {@code film <name> <ticks>} films into
+ * {@code film/<name>} and leaves a {@link Trace} and a list of the sounds there.
  */
 public final class Film {
     /** Where the camera is and what it looks at. */
@@ -52,6 +53,10 @@ public final class Film {
     private static boolean track;
     // Where the mob was last, for when it is gone.
     private static Vec3 tracked = Vec3.ZERO;
+    // How fast the arrow is that the player aims, or 0.
+    private static double arrow;
+    @Nullable private static Vec3 aimed;
+    private static Vec3 pace = Vec3.ZERO;
     // Between the player and the nearest boss, a tick ago and now.
     private static boolean beside;
     private static boolean watch;
@@ -76,6 +81,7 @@ public final class Film {
     static void tick() {
         ticks++;
         Minecraft game = Minecraft.getInstance();
+        aim(game);
         if (name != null && game.player != null) {
             Trace.tick("client", ticks, game.player);
         }
@@ -115,6 +121,28 @@ public final class Film {
         return nearest;
     }
 
+    private static void aim(Minecraft game) {
+        Vec3 at = arrow == 0 ? null : Walk.at(game);
+        if (at == null || game.player == null) {
+            aimed = null;
+            return;
+        }
+        // A steady hand: single steps are uneven.
+        pace = aimed == null ? Vec3.ZERO : pace.lerp(at.subtract(aimed), 0.25);
+        aimed = at;
+        Vec3 eye = game.player.getEyePosition();
+        double flight = at.distanceTo(eye) / arrow;
+        // The server is ahead of what is seen here, and learns of the look and the shot later.
+        Vec3 to =
+                at.add(pace.scale(flight + 2))
+                        .add(0, 1.1 + 0.025 * flight * flight, 0)
+                        .subtract(eye);
+        float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
+        game.player.setYRot(game.player.getYRot() + Mth.wrapDegrees(yaw - game.player.getYRot()));
+        game.player.setXRot(pitch);
+    }
+
     /** Whether the step was one of this class's. */
     static boolean run(Minecraft game, String line) {
         String[] parts = line.split(" ");
@@ -144,6 +172,8 @@ public final class Film {
             // Any that is not the player's own: this one draws the player too.
             game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             game.options.fov().set(VIEW_FOV);
+        } else if (line.startsWith("aim ")) {
+            arrow = line.equals("aim off") ? 0 : Double.parseDouble(parts[1]);
         } else if (line.startsWith("beside ")) {
             follow = false;
             track = false;

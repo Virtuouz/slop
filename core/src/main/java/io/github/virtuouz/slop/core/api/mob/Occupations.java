@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.core.api.mob;
 
 import io.github.virtuouz.slop.core.impl.Guard;
 import java.util.Optional;
+import java.util.function.DoubleUnaryOperator;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.resources.ResourceLocation;
@@ -18,6 +20,33 @@ public final class Occupations {
         boolean give(Mob mob, ResourceLocation occupation);
 
         Optional<ResourceLocation> of(Mob mob);
+
+        default boolean active(Mob mob) {
+            return of(mob).isPresent();
+        }
+
+        default Optional<Lineup> lineup(Mob mob) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * One new spawn. Keep the captain, spread patrol rolls, then use at most one of the two
+     * outcomes. A place can reserve a fraction of the untiered mobs for trades.
+     */
+    public record Lineup(
+            boolean captain,
+            double placeShare,
+            DoubleUnaryOperator spread,
+            Supplier<Mob> tiered,
+            Runnable equip) {}
+
+    /** Empty when the usual independent rolls apply. Ask once, before assigning any tier. */
+    public static Optional<Lineup> lineup(Mob mob) {
+        Provider asked = provider;
+        return asked == null
+                ? Optional.empty()
+                : Guard.get(asked, () -> asked.lineup(mob), Optional.empty());
     }
 
     @FunctionalInterface
@@ -57,6 +86,12 @@ public final class Occupations {
     public static boolean give(Mob mob, ResourceLocation occupation) {
         Provider asked = provider;
         return asked != null && Guard.get(asked, () -> asked.give(mob, occupation), false);
+    }
+
+    /** Whether the occupation still has a file and is enabled. */
+    public static boolean active(Mob mob) {
+        Provider asked = provider;
+        return asked != null && Guard.get(asked, () -> asked.active(mob), false);
     }
 
     /** A mob keeps it even while nothing knows it, such as after its file is gone. */

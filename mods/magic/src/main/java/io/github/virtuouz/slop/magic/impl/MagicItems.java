@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.magic.impl;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Source;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
+import io.github.virtuouz.slop.weapons.impl.MagicWeaponItem;
 import java.util.List;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
@@ -33,9 +34,10 @@ public final class MagicItems {
                             ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_PAGES)))
                     .build();
 
-    public static final Item WAND = new Item(new Item.Properties().stacksTo(1));
+    private static final ResourceLocation EPIC = ResourceLocation.parse("slop_weapons:epic");
+    public static final Item WAND = new MagicWeaponItem(new Item.Properties().stacksTo(1), EPIC);
     public static final Item SPELL_BOOK =
-            new Item(
+            new MagicWeaponItem(
                     new Item.Properties()
                             .stacksTo(1)
                             .component(
@@ -45,7 +47,8 @@ public final class MagicItems {
                                             SlopMagic.id("shed_skin"),
                                             SlopMagic.id("forked_tongue"),
                                             SlopMagic.id("bone_fence"),
-                                            SlopMagic.id("many_hands"))));
+                                            SlopMagic.id("many_hands"))),
+                    EPIC);
 
     private MagicItems() {}
 

@@ -1,0 +1,9 @@
+{
+  "slot": "limbs",
+  "class": "slop_weapons:short_bow",
+  "share": 0.18,
+  "bow": {
+    "brace": 13, "travel": 13
+  },
+  "effect": "slop_weapons:sickle"
+}

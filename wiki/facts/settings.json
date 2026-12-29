@@ -332,6 +332,7 @@
   },
   "slop_bosses_client": {
     "camera_shake": true,
+    "simple_giant": false,
     "trailing": true,
     "view_turning": true
   },
@@ -452,6 +453,16 @@
     "max_mobs": 16,
     "participation_ticks": 100
   },
+  "slop_factions": {
+    "allow_in_villages": false,
+    "damage_seconds": 10,
+    "enabled": false,
+    "flee_percent": 25,
+    "player_damage_percent": 25,
+    "player_range": 48,
+    "range": 16,
+    "search_ticks": 20
+  },
   "slop_fortune": {
     "config_version": 2,
     "empty_slot": 40.0,
@@ -511,10 +522,16 @@
     "sigil_size": 0.4
   },
   "slop_metals": {
+    "anvil_gates": true,
+    "anvil_needs_heat": true,
     "heat_gates": true,
+    "metal_recipes": true,
     "nether_fuel_seconds": 240,
     "pickaxe_gates": true,
     "steel_melting_seconds": 40
+  },
+  "slop_metals_client": {
+    "hammer_by_itself": false
   },
   "slop_mob_affixes": {
     "aggro": {
@@ -537,7 +554,7 @@
       "stilt_leg_spread": 4.5,
       "stilt_lowered_height": 1.0
     },
-    "config_version": 17,
+    "config_version": 18,
     "cosmetics": {
       "form_names": true,
       "particles": true,
@@ -1974,12 +1991,7 @@
               170.0,
               265.0
             ],
-            "type": "any",
-            "named": {
-              "id": "slop_weapons:gravemaker",
-              "boss": "gravelord",
-              "chance": 0.625
-            }
+            "type": "any"
           },
           "chance": 0.4
         }
@@ -2003,12 +2015,7 @@
               145.0,
               210.0
             ],
-            "type": "any",
-            "named": {
-              "id": "slop_weapons:gravemaker",
-              "boss": "gravelord",
-              "chance": 0.25
-            }
+            "type": "any"
           },
           "chance": 0.4
         }
@@ -2372,11 +2379,14 @@
   },
   "slop_occupations": {
     "alone_percent": 2.0,
+    "config_version": 1,
     "enabled": true,
     "gear": {
       "bare_percent": 35.0,
-      "best_score": 150.0,
+      "best_score": 0.0,
       "drop_percent": 5.0,
+      "gem_percent": 25.0,
+      "trim_percent": 10.0,
       "usual_odds": [
         {
           "from": 60.0,
@@ -2395,6 +2405,7 @@
         }
       ]
     },
+    "match_tiers": true,
     "patrol_percent": 35.0,
     "place_percent": 40.0,
     "raid_percent": 25.0,

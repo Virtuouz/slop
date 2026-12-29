@@ -27,22 +27,23 @@ const { values: args } = parseArgs({
 });
 
 async function build() {
-  const token = process.env.GITHUB_TOKEN;
+  const input = process.env.WIKI_ISSUES;
+  const token = input && !args['refresh-issues'] ? undefined : process.env.GITHUB_TOKEN;
   if (args['refresh-issues']) {
     const issues = await fetchIssues(REPOSITORY, token);
     fs.writeFileSync(sample, JSON.stringify({ saved: new Date().toISOString().slice(0, 10), issues }, null, 1) + '\n');
     console.log(`Saved ${issues.length} issues to wiki/sample/issues.json`);
   }
-  const saved = readSample(sample);
-  const issues = token ? await fetchIssues(REPOSITORY, token) : saved.issues;
+  const saved = readSample(args['refresh-issues'] ? sample : input || sample);
+  const issues = token && !args['refresh-issues'] ? await fetchIssues(REPOSITORY, token) : saved.issues;
   const start = Date.now();
   const { pages, warnings } = buildSite({
     root, out: path.resolve(args.out), media: args.media, cache: path.join(root, 'build/wiki-pictures'), url: process.env.WIKI_URL || URL_USUAL, repository: REPOSITORY, issues,
-    issuesFrom: token ? 'when this page was built' : `as saved on ${saved.saved}`,
+    issuesFrom: token || input ? 'when this page was built' : `as saved on ${saved.saved}`,
     commit: commit(), date: new Date().toISOString().slice(0, 10),
   });
   warnings.forEach(w => console.warn(`Note: ${w}`));
-  console.log(`${pages} pages in ${path.resolve(args.out)}, ${((Date.now() - start) / 1000).toFixed(1)} s${token ? '' : '. Progress comes from the saved sample of the issues'}`);
+  console.log(`${pages} pages in ${path.resolve(args.out)}, ${((Date.now() - start) / 1000).toFixed(1)} s${token || input ? '' : '. Progress comes from the saved sample of the issues'}`);
 }
 
 function commit() {

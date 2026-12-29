@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.core.api.combat.Abilities;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
@@ -254,6 +255,43 @@ public final class PassingCutGameTest implements FabricGameTest {
                             "cooldown " + fight.cooldown());
                     fight.expect(!fight.ability(), "it began again within its cooldown");
                     fight.end("from a stand");
+                });
+    }
+
+    static {
+        // Give one sword a second ability only on the test server.
+        Abilities.own(
+                Abilities.NAMED,
+                (registries, stack) ->
+                        stack.is(Items.NETHERITE_SWORD)
+                                ? List.of(AbilityGameTest.id("other_cut"))
+                                : List.of());
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void passingCutStartsAsThePreviousAbilityEnds(GameTestHelper helper) {
+        Fight fight = new Fight(helper, 9);
+        fight.player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.NETHERITE_SWORD));
+        Mob husk = fight.mob(EntityType.HUSK, 0, NEAR);
+        fight.expect(fight.send(InputMessage.Kind.ABILITY, 2), "first ability refused");
+        fight.expect(fight.node().equals("cut"), "expected the other cut");
+        double end = fight.run().end();
+        int tick = (int) Math.ceil(end - fight.begun);
+        fight.after(3, () -> fight.expect(fight.ability(), "could not queue Passing Cut"));
+        fight.after(
+                tick + 1,
+                () -> {
+                    fight.expect(fight.node().equals("pass"), "expected Passing Cut");
+                    fight.expect(
+                            Math.abs(fight.run().start() - end) < 1.0E-5, "gap between abilities");
+                });
+        fight.after(
+                tick + LASTS + 1,
+                () -> {
+                    fight.expect(fight.gone().z > NEAR + 0.9, "not behind");
+                    fight.expect(fight.off(husk) < 3, "not turned to the husk");
+                    fight.expect(fight.cooldown() > 0, "missing Passing Cut cooldown");
+                    fight.end("after another ability");
                 });
     }
 
