@@ -3,6 +3,7 @@
 - In 0.88.0, let unique sources share an optional `exclusive` group for rewards that can't appear together in a bag.
 
 - Add `Gear.activeGem` so a kill can check the gem on the exact weapon that dealt it.
+- New in 0.86.0, operators can measure the effects engine with `/slop effect stress`. It reports frame times, CPU time and uploads on their own machine with the window uncapped and VSync off. It leaves saved options alone and flags a possible driver cap.
 - Core 0.84.0 lets gear mark titles, descriptions and flavor text through `TooltipLines`.
 - New in 0.83.0, rings and fire fans accept optional `depth` for a rounded body and its burning rim.
 

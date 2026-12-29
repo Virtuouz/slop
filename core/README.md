@@ -441,6 +441,12 @@ bone. Its tip follows late and swings a little past the stopping point. The clie
 effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
 and how to add a kind of layer. Try one with `/slop effect play <id> on <entity>`.
 
+Since 0.86.0, operators can [measure fire](../docs/effects.md#measuring-fire-on-your-machine)
+with `/slop effect stress`. The scenes play only on that client, at all three levels of Particles,
+with an empty scene for each. It lifts the window’s frame limit and VSync for the run and
+reapplies your options when it ends. The result appears in chat and in `effects-<time>.csv` in the game
+folder. Use `/slop effect stress stop` to quit early.
+
 ## The world's memory
 
 Mods send **signals** about what happened. Data files say which signal is remembered as which

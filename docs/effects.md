@@ -245,7 +245,42 @@ draws, for the names `FxBones.wanted(entity)` asks for.
 
 **Command**, for operators: `/slop effect play <id> [on <entity>] [at <x y z>] [strength]`,
 `/slop effect set <value> <number>`, `/slop effect end`, `/slop effect stop`. `set`, `end` and
-`stop` act on everything the command began.
+`stop` act on effects begun with `play`.
+
+### Measuring fire on your machine
+
+In Core 0.86.0 an operator can run `/slop effect stress`. Stand still in safety with an open
+view at least 50 blocks deep. Keep the window in focus. The test switches off VSync and the
+frame limit on the window only. It never writes to the options. Use `/slop effect stress stop`
+to quit early. Finishing, stopping, pausing, leaving the world, disconnecting, reloading packs
+or a test error clears the test and reapplies both options. No mob is spawned and no result is
+sent to the server.
+
+Allow about four and a half minutes. For each of All, Decreased and Minimal, only the effects
+engine uses that Particles setting. Each scene warms up for two seconds and measures for eight.
+The empty scene keeps the ordinary world and any existing effects. Then come 1 and 8 plumes,
+3 groups of 8, 6 and 12 groups of 10, a moving holder with 10, 32 distant holders with 5 each,
+and all these groups together. Holders are poses in front of the camera at the start of the scene.
+Normal budgets and shader detail rules apply. Add a group to `StressScenes.LOADS` to include it
+on its own and in the combined scene.
+
+Chat shows FPS in that order, colored by verdict. In the game folder, `effects-<time>.csv` gives
+the raw figures and their changes from the empty scene at the same setting. Negative FPS change
+means slower. Frame times include display waits. The 95th and 99th percentiles are the times
+within which 95 and 99 percent of frames finished. CPU is client thread CPU time in effect ticks
+and drawing per frame, including painting. Uploads count fire texture uploads during the
+measured interval. The header gives the renderer, window pixels, effective render distance in chunks,
+shader pack if available, window limits and screen refresh rate.
+
+A driver can still hold frames at the screen’s refresh rate. Chat and the file flag a possible cap
+if at least 80% of frame times in any sample are within 5% of one refresh interval. This allows
+for jitter and occasional stalls. Check the `near_refresh` column for affected scenes. If the
+screen reports no rate, this check is unavailable.
+
+An increase in mean or 95th percentile of at least 1.7 ms is noticeable, 5.5 ms is too much.
+Below that the label is “no difference”. These are guides of about a tenth and a third of a
+60 FPS frame. Check the 99th percentile for rare stalls and repeat if the world was busy.
+A driver cap can hide a cost. These labels change no engine limits.
 
 ## 3. How it is drawn
 
