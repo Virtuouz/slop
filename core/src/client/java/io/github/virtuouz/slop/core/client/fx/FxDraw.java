@@ -41,6 +41,7 @@ public final class FxDraw {
 
     public float partialTick;
     int vertices;
+    float width, height;
 
     /** What paints over what is behind it, as bright as painted. Seen from both sides. */
     public VertexConsumer cover(ResourceLocation texture) {

@@ -423,8 +423,10 @@ along their whole shape and are never left out, even if that takes more packets 
 A resource pack can hang an effect made of rings and fire on a bone, a mob or a place.
 `Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set
 its strength and values and to end it softly or at once. The root of a plume follows a moving
-bone. Its tip follows late and swings a little past the stopping point. The client draws the
-effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
+bone. Its tip follows late and swings a little past the stopping point. Since 0.83.0, `slop_core:fire`
+leaves heat behind wherever a point or a line has been. Its sparks and smoke can linger while
+fresh fire rises from the stopped source. A pack sets the colors from hot to cold.
+The client draws the effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
 and how to add a kind of layer. Try one with `/slop effect play <id> on <entity>`.
 
 ## The world's memory

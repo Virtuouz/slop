@@ -5,6 +5,7 @@ public final class FxStats {
     static long drawNanos;
     static long tickNanos;
     static long paintNanos;
+    static long heatNanos;
     static long vertices;
     static int pictures;
     static int ticks;
@@ -15,7 +16,7 @@ public final class FxStats {
     private FxStats() {}
 
     public static void reset() {
-        drawNanos = tickNanos = paintNanos = vertices = 0;
+        drawNanos = tickNanos = paintNanos = heatNanos = vertices = 0;
         pictures = ticks = painted = drawn = most = 0;
     }
 
@@ -26,7 +27,7 @@ public final class FxStats {
                 java.util.Locale.ROOT,
                 "effects: %d at most, %.3f ms a picture drawing (of that %.3f ms painting fire),"
                         + " %.3f ms a tick, %d vertices a picture, %.2f fires painted a tick,"
-                        + " over %d pictures and %d ticks",
+                        + " over %d pictures and %d ticks, %.3f ms a picture computing free fire before upload",
                 most,
                 drawNanos / 1e6 / p,
                 paintNanos / 1e6 / p,
@@ -34,6 +35,7 @@ public final class FxStats {
                 vertices / p,
                 painted / (float) t,
                 pictures,
-                ticks);
+                ticks,
+                heatNanos / 1e6 / p);
     }
 }

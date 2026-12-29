@@ -1,0 +1,33 @@
+{
+  "layers": [
+    {
+      "kind": "slop_core:fire",
+      "at": {
+        "bone": "fire"
+      },
+      "hot": "#fffef2",
+      "gold": "#ffce55",
+      "flame": "#ff540b",
+      "coal": "#781411"
+    },
+    {
+      "kind": "slop_core:flame_sheet",
+      "at": {
+        "bone": "plume"
+      },
+      "shape": "plumes",
+      "plumes": 1,
+      "to": 5,
+      "inner": 0,
+      "outer": 2.25,
+      "broad": 1.25,
+      "inside": "#fffef2",
+      "inside_tip": "#ffce55",
+      "edge": "#781411",
+      "edge_hot": "#ff540b",
+      "lag": 9,
+      "sway": 0.2,
+      "from": -5
+    }
+  ]
+}

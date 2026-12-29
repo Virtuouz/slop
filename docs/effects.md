@@ -7,7 +7,7 @@ Not to be confused with `api.effect.Effects`, the particle shapes the server dra
 `api.gear.effect`, what gear does. This engine is `api.fx` on the server and `client.fx` in the game
 of a player.
 
-**State.** Built: the file format, the two layers `ring` and `flame_sheet`, attachment to bones, to
+**State.** Built: the file format, the layers `ring`, `flame_sheet` and `fire`, attachment to bones, to
 a holder and to a spot, the message, the command, budget and levels of detail. Written down here but
 not built yet is marked *(later)*: the format has its place already, so files don't change when it
 comes.
@@ -105,6 +105,7 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 |---|---|---|
 | `slop_core:ring` | built | A ring or halo in a plane, with a gap that can open |
 | `slop_core:flame_sheet` | built | Fire as a sheet: a fan around a point or a wall along a line. The flame is worked out anew all the time, never a film that repeats |
+| `slop_core:fire` | built | Heat left in the world along a moving path, with optional sparks and smoke |
 | `slop_core:ribbon` | *(later)* | The path a point or an edge has taken |
 | `slop_core:beam` | *(later)* | From `at` to `far`: core, outer light, width as a number |
 | `slop_core:disc` | *(later)* | A mark lying on the ground, following its height |
@@ -181,8 +182,58 @@ client code `FxLayers.register(Plan.class, begin)` gives what draws that plan.
 
 Plumes behave like a tail. The root follows the holder and the rest bends along its recent path.
 When the holder stops, the whole plume settles back into its shape. Even the sparks move on that
-path. Fire that stays where it was released in the world will use a separate layer kind later.
-It will use the same effect file and layer list, leaving existing `flame_sheet` files unchanged.
+path. Use this for a tail that should stay attached.
+
+### Fire left in the world
+
+Since 0.83.0, use `slop_core:fire` to leave heat behind. Try this in
+`assets/example/slop_core/effect/torch.json` with `/slop effect play example:torch on @s`.
+Run, turn on the spot and stop. In third person you can watch the old fire break up behind you
+while the new fire rises. Use `/slop effect end` to stop feeding it and let it die away.
+
+```json
+{
+  "life": { "end": 24 },
+  "at": { "offset": [0.6, 1, 0.35] },
+  "layers": [
+    { "kind": "slop_core:fire", "radius": 0.4,
+      "hot": "#fffef2", "gold": "#ffce55", "flame": "#ff540b", "coal": "#781411" }
+  ]
+}
+```
+
+One layer releases heat at `at`. Add `"far": { "on": "second", "part": "middle" }` to feed
+the whole line between two targets, or give `far` another bone on the same holder. For several
+separate bones use a layer per bone. The denser the path, the more heat overlaps. Samples
+between tick positions fill in fast motion. A jump of more than six blocks leaves the old heat
+to cool without lighting the space between. A soft end stops new births and fades the whole
+layer over the file's `end` ticks. A hard stop clears it at once.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `radius` | Size in blocks before the heat spreads (0.05 to 4) | 0.4 |
+| `burn` | Typical ticks of heat (2 to 40). Sparks and smoke last about twice as long | 12 |
+| `carry` | Share of the source velocity kept at birth | 0.08 |
+| `drag` | Share of velocity retained each tick | 0.78 |
+| `rise` | Upward speed in blocks a tick, greatest for fresh heat from a still source | 0.16 |
+| `swirl` | How hard the shared eddies push, 0 to 1 | 0.045 |
+| `sparks`, `smoke` | Whether to shed embers, and how dense the cloud can get (0 to 1) | true, 0.14 |
+| `hot`, `gold`, `flame`, `coal` | Colors from hottest to coldest | as above |
+| `cover`, `glow`, `alpha` | Numbers for how much it paints over the world, how much light it adds and how much of both shows | 1, 0.65, 1 |
+
+For eclipse fire try `#030105`, `#18050e`, `#ff530d`, `#a51220` in that order. For pale
+essence try `#f8ffff`, `#b7fff9`, `#74c9ee`, `#565198`. See the
+[three comparisons](../testbed/src/main/resources/assets/slop_testbed/slop_core/effect/)
+and [film script](../testbed/film/fire.shots).
+
+The client advances parcels once a tick even when they are out of sight. It projects visible
+heat into one grid for each layer, adds it up before applying the colors and draws it in
+12-pixel tiles. Corners take their depth from nearby parcels and are shared by neighboring
+tiles. This approximates depth where one stretch of a trail crosses another. At levels 0, 1
+and 2 the limits per layer are 192, 96 and 48 parcels including sparks and smoke, in pictures
+of 96, 48 and 24 pixels on a side. A very long line or a very fast source can run out of
+samples. There is no collision with blocks. Level 0 paints at most three times a tick, level 1
+once a tick and level 2 every other tick. The same budget of four pictures per frame applies.
 
 ### Following late
 
@@ -243,7 +294,7 @@ draws, for the names `FxBones.wanted(entity)` asks for.
 The game's own render types for entities with pictures of our own: `entityTranslucentEmissive` for
 what covers, `eyes` for what adds light. No shader of our own. Reasons: every resource pack, Sodium
 and every shader pack already knows how to draw these; a core shader of our own is replaced or
-ignored by a shader pack, and nothing the two first layers need asks for one. The fire's picture is
+ignored by a shader pack. The flame sheet's picture is
 worked out on the processor, 20 times a second, into a small texture; the same would cost nothing on
 a graphics card as a shader, but would not be seen with a shader pack. If a later layer needs what
 only a shader gives (bending what is behind it, for one), it gets a plain form for level 2 first.

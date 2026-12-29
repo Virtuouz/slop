@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.core.api.fx.FxFile;
 import io.github.virtuouz.slop.core.api.fx.Inputs;
 import io.github.virtuouz.slop.core.client.sky.SceneSkies;
 import io.github.virtuouz.slop.core.impl.fx.BuiltInKinds;
+import io.github.virtuouz.slop.core.impl.fx.FirePlan;
 import io.github.virtuouz.slop.core.impl.fx.FlamePlan;
 import io.github.virtuouz.slop.core.impl.fx.FxMessage;
 import io.github.virtuouz.slop.core.impl.fx.Playing;
@@ -100,13 +101,18 @@ public final class FxClient {
             for (int i = 0; i < layers.length; i++) {
                 FxFile.Layer layer = file.layers().get(i);
                 layers[i] = FxLayers.begin(layer.plan());
-                for (Attach a = layer.at(); a != null; a = a.otherwise()) {
-                    if (!a.bone().isEmpty()) {
-                        (a.second() ? secondBones : firstBones).add(a.bone());
-                    }
-                }
+                wantBones(layer.at());
+                wantBones(layer.far());
             }
             want();
+        }
+
+        private void wantBones(@Nullable Attach attachment) {
+            for (Attach a = attachment; a != null; a = a.otherwise()) {
+                if (!a.bone().isEmpty()) {
+                    (a.second() ? secondBones : firstBones).add(a.bone());
+                }
+            }
         }
 
         void want() {
@@ -135,6 +141,7 @@ public final class FxClient {
     public static void register() {
         BuiltInKinds.register();
         FxLayers.register(RingPlan.class, RingLayer::new);
+        FxLayers.register(FirePlan.class, FireLayer::new);
         FxLayers.register(FlamePlan.class, FlameSheetLayer::new);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new FxFiles());
         ClientPlayNetworking.registerGlobalReceiver(
@@ -144,6 +151,7 @@ public final class FxClient {
         WorldRenderEvents.START.register(context -> {
             FxBones.nextPicture();
             FlamePictures.nextPicture();
+            FireLayer.nextPicture();
         });
         WorldRenderEvents.AFTER_ENTITIES.register(FxClient::draw);
     }
@@ -461,6 +469,8 @@ public final class FxClient {
             live.level = Math.min(FxFile.PLAIN, Math.max(byDistance, byCount) + plainer);
             FxDraw d = context(live, eye, partialTick);
             d.buffers = context.consumers();
+            d.width = 1 / context.projectionMatrix().m00();
+            d.height = 1 / context.projectionMatrix().m11();
             d.level = live.level;
             for (int i = 0; i < live.layers.length; i++) {
                 FxFile.Layer layer = file.layers().get(i);

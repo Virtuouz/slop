@@ -16,7 +16,7 @@ title: Slop Core
 - `slop perf stop`: Stops measuring.
 - `slop perf report`: Shows the ticks and the ten most expensive parts, and writes all of it to a file. With the name of an earlier file it shows the change.
 - `slop effect play`: Plays an [effect from a file](https://github.com/Virtuouz/slop/blob/main/docs/effects.md) where you stand, to try it out.
-- `slop effect play on`: Plays it on mobs or players, with a strength if you give one.
+- `slop effect play on`: Plays it on mobs or players, with a strength if you give one. Try running and stopping. A plume curls back toward its holder. With [free fire](https://github.com/Virtuouz/slop/blob/main/docs/effects.md#fire-left-in-the-world), the old flames burn out along the path while fresh ones rise where you stopped.
 - `slop effect play at`: Plays it at a place, with a strength if you give one.
 - `slop effect set`: Sets a value by name in every effect this command began.
 - `slop effect strength`: Makes them stronger or weaker.
