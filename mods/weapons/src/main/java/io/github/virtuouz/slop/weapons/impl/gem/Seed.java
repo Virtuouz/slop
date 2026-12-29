@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl.gem;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehavior;
 import io.github.virtuouz.slop.weapons.impl.NamedWeapons;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
@@ -89,9 +90,9 @@ public record Seed(int kills) implements GemBehavior {
 
     private static void feed(ServerPlayer player, ItemStack stack, Mob mob) {
         if (!stack.is(WeaponItems.DAGGER)
-                || Weapons.isBroken(stack)
                 || !Weapons.data(stack).gems().contains(ID)
-                || !fits(player.registryAccess(), stack)) return;
+                || !fits(player.registryAccess(), stack)
+                || !Gear.activeGem(player, stack, ID)) return;
         // Some mobs roll their XP. Leave unrelated kills alone.
         if (!mob.shouldDropExperience()
                 || mob.getExperienceReward(player.serverLevel(), player) <= 0) return;

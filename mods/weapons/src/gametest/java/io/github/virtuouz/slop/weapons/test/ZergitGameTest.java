@@ -3,8 +3,10 @@ package io.github.virtuouz.slop.weapons.test;
 import io.github.virtuouz.slop.core.api.combat.Abilities;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
+import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.core.api.gear.bench.GemRules;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.weapons.impl.NamedWeapons;
 import io.github.virtuouz.slop.weapons.impl.Rework;
@@ -107,6 +109,29 @@ public final class ZergitGameTest implements FabricGameTest {
                                 .weight()
                         == 0,
                 "Seed in chests");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void seedUsesSharedGemRules(GameTestHelper h) {
+        var regs = h.getLevel().registryAccess();
+        for (var kind : GearSlot.values()) {
+            var refusal = GemRules.refusal(regs, List.of(), 2, kind, GemItem.of(Seed.ID), 0);
+            h.assertTrue(refusal.isEmpty() == (kind == GearSlot.WEAPON), "Wrong fit for " + kind);
+        }
+        var blade = plain(h, "legendary", "diamond");
+        h.assertTrue(socket(h, blade, "hungerseed", 0), "First seed refused");
+        h.assertTrue(!socket(h, blade, "hungerseed", 1), "Duplicate seed accepted");
+
+        // A saved dagger can carry more gems than its current slot limit.
+        var epic = plain(h, "epic", "diamond");
+        var data = Weapons.data(epic).withGems(List.of(own("blood_debt"), Seed.ID));
+        epic.set(WeaponComponent.TYPE, WeaponComponent.of(data));
+        epic.set(Seed.FED, 24);
+        var p = player(h);
+        p.setItemInHand(InteractionHand.MAIN_HAND, epic);
+        host(h, 1).hurt(p.damageSources().playerAttack(p), 500);
+        h.assertTrue(epic.getOrDefault(Seed.FED, 0) == 24, "Sleeping seed fed or lost progress");
         h.succeed();
     }
 

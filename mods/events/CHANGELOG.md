@@ -1,6 +1,6 @@
 # Unreleased
 
-- Add the Host, a disabled wandering husk encounter. Slop Weapons supplies its biters and Hungerseed.
+- Add the Host, a disabled wandering husk encounter. Slop Weapons supplies its biters and Hungerseed. Requires Slop Core 0.82.0.
 - Pass the winning event to each participant’s reward bag. Two events can share a bag and still offer different uniques. Requires Slop Core 0.75.0.
 
 - Show the Blood Moon's sky to everyone in the Overworld, not only within 48 blocks of the

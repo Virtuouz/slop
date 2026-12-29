@@ -4,7 +4,7 @@ Weapons with random effects whose total power is still known, which only loot go
 kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' weapons roll too.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
-and gets better with it. Fabric API is required, and Slop Core 0.77.0 is included.
+and gets better with it. Fabric API is required, and Slop Core 0.82.0 is included.
 
 ## Bows
 
@@ -369,7 +369,7 @@ the solo limit and delay above. Death clears it. Time logged out counts toward d
 Kill the Host to get one **Hungerseed**. The siege no longer awards Zergit.
 
 Set the seed in an ordinary Epic or Legendary dagger with a blade at least as strong
-as diamond. A kill with that dagger feeds it if the mob is worth experience.
+as diamond. A kill with that dagger feeds an awake seed if the mob is worth experience.
 Three stages show on the blade. The exact count stays on it through breakage,
 storage, dropping and changes of owner. Replacing the gem destroys it and the count.
 At [250 kills](src/main/resources/data/slop_weapons/slop_weapons/gem/hungerseed.json)

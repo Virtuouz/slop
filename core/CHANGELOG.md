@@ -1,8 +1,8 @@
 # Unreleased
 
-- Let unique sources share an optional `exclusive` group for rewards that can't appear together in a bag.
+- In 0.82.0, let unique sources share an optional `exclusive` group for rewards that can't appear together in a bag.
 
-- In 0.71.0, add shared unique recipes and sources in `api.unique`. Keep the event that earned a bag through delivery and saving.
+- Add `Gear.activeGem` so a kill can check the gem on the exact weapon that dealt it.
 - New in 0.78.0, loot can fill empty gem slots through `Benches.fillGems` using registered workbench tabs. `Occupations.active` checks whether a mob still acts on its occupation.
 
 - New in 0.77.0, gem files can name `ranged` and `magic`. Gear can choose a gem slot separately from its effect slot.

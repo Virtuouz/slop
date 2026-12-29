@@ -770,6 +770,8 @@ An effect or gem file says in `slots` where it can be: `weapon`, `head`, `chest`
 up across the registries of all gear mods, so one gem file serves every piece it names, and a gem
 needs only one gem item.
 
+Since 0.82.0, `Gear.activeGem(player, stack, id)` checks whether a gem on that exact equipped stack is awake, including slot limits and duplicate rules.
+
 From 0.77.0, `weapon` in gem files means melee. Add `ranged` for bows and `magic` for casting items. For example,
 `"slots": ["weapon", "ranged"]` fits a sword or bow. Override `GearPiece.gemSlot()` to select the
 same kind as the bench. The regular `slot()` still decides effects and the shared weapon gem limit.

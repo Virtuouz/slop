@@ -2,6 +2,7 @@
 
 - Add Zergit, a dagger grown from the Host’s Hungerseed after 250 kills. A second dagger helps its biters spread.
   Overrun spends the brood in combat ability slot 2.
+  Hungerseed follows the shared gem limits and only feeds while awake. Requires Slop Core 0.82.0.
 
 - Let named files choose sources, abilities, looks and frames. Gravemaker keeps its old chances and saved form. Requires Slop Core 0.71.0.
 - Bows take Blood Debt and Left-Behind Shade. Giant’s Grip is for melee weapons. Gems on rolled limbs stay through stringing and upgrades. Requires Slop Core 0.77.0.
