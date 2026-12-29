@@ -56,7 +56,13 @@ async function build() {
 async function tests() {
   for (const file of discovered('tests/**/*.test.mjs')) run(process.execPath, '--test', file);
   const specs = discovered('tests/**/*.spec.ts');
-  if (specs.length && fs.existsSync((await import('@playwright/test')).chromium.executablePath())) run('playwright', 'test', '--workers=1', ...specs);
+  if (specs.length) {
+    const { launchBrowser } = await import('./browser.mjs');
+    const browser = await launchBrowser();
+    if (!browser) return;
+    await browser.close();
+    run('playwright', 'test', '--workers=1', ...specs);
+  }
 }
 async function smoke() {
   await prepare();

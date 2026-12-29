@@ -110,6 +110,7 @@ jobs:
           restore-keys: wiki-clips-
       - run: node wiki/clips.mjs fetch
       - run: npm --prefix site ci
+      - run: npm --prefix site run ci-browser
       - run: npm --prefix site run verify
       - uses: actions/upload-artifact@v7
         with:

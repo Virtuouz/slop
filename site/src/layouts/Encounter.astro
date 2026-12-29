@@ -34,7 +34,7 @@ const inputs = {
       <p>Development · {record.state} · Natural access · {d.natural} · Test access · {d.test}</p>
       {d.access && <p>{d.access}</p>}
       <h2 id="stats">Stats</h2>
-      <dl>{d.stats.map(s => <div><dt>{s.id}</dt><dd>{+s.value.toFixed(3)} {s.unit}</dd></div>)}</dl>
+      <dl>{d.stats.map(s => <div><dt>{s.id}</dt><dd>{`${+s.value.toFixed(3)} ${s.unit}`}</dd></div>)}</dl>
       <h2 id="lore">About this encounter</h2>
       {record.blocks.map(b => 'text' in b && <p>{b.text}</p>)}
       <h2 id="progression">Progression and related entries</h2>

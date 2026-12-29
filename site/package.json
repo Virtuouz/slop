@@ -9,6 +9,8 @@
     "test": "node scripts/verify.mjs test",
     "verify": "node scripts/verify.mjs",
     "verify-root": "WIKI_URL=https://example.org/ node scripts/verify.mjs",
+    "ci-browser": "playwright install --with-deps --only-shell chromium",
+    "test-no-browser": "PLAYWRIGHT_BROWSERS_PATH=.private/no-browser node --test tests/groundwork/output.test.mjs",
     "dev-smoke": "node scripts/verify.mjs smoke",
     "check": "astro check && tsc --noEmit"
   },

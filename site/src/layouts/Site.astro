@@ -50,7 +50,7 @@ const nav = ['index:bosses','index:mobs','index:gear','index:mods','progress:pro
         <div data-record={route} data-instance={instance} data-client={client && base + client} data-when={when}><View {...ctx} /></div>)}
       <slot name="preferences" /><slot name="search" />
     </header>
-    <main id="content">
+    <main id="content" tabindex="-1">
       <slot name="main"><slot /></slot>
     </main>
     <footer>

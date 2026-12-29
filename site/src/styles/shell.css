@@ -18,3 +18,7 @@ dl > div { display: flex; flex-wrap: wrap; gap: .4rem 1rem; justify-content: spa
 .scroll, pre { max-width: 100%; overflow: auto; }
 .directory { columns: 16rem; }
 figure { display: inline-block; max-width: 100%; }
+:focus-visible { outline: 3px solid #ffda92; outline-offset: 3px; }
+.skip:focus { display: inline-block; margin: .5rem; }
+.directory li { break-inside: avoid; }
+@media (scripting: none) { button[data-veil] { display: none; } }

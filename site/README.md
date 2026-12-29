@@ -13,7 +13,7 @@ npm --prefix site run verify
 
 Dev prepares local inputs, starts Astro under /slop/ and refreshes on changes. Build cleans the private snapshot and dist, prepares assets and client modules, renders, runs postbuild hooks and checks the final site. Verify adds strict types, Node tests and Playwright when Chromium is installed. Run `npm --prefix site test` against an existing build. Without npm, `node site/scripts/prepare.mjs --data-only` exercises the catalog and projections alone. Try `npm --prefix site run verify-root` to check a root deployment.
 
-Start with [the shared contracts](contracts.md). Enter through the home page, the directory at `proof/search/search/`, or `proof/boss/aveline/` below the configured base. The proof routes are temporary. No historical address redirects. Inspect the private address map and route report in site/.private after a build. Script-off captures go to build/review.
+Start with [the shared contracts](contracts.md). Enter through the home page, the directory at `proof/search/search/`, or `proof/boss/aveline/` below the configured base. The proof routes are temporary. No historical address redirects. Inspect the private address map and route report in site/.private after a build. Chromium captures go to build/review/shots under root and slop. GitHub provisions the headless shell with ci-browser. Run `npm --prefix site run test-no-browser` against a build to check the missing-browser fallback.
 
 ## Updating information
 
