@@ -3,6 +3,9 @@ import type { Attack, Block, Clip, Encounter, Entry, Gate, Issue, Kind, Media, M
 import { kinds, tiers } from './data.ts';
 import type { Changes, Lease, Viewer } from './events.ts';
 import type { Context, Feature, Inputs, Slot, Props } from './features.ts';
+import { project } from '../data/project.ts';
+import { emit, listen } from './events.ts';
+import type { Island, SiteProps } from './features.ts';
 import { defaults } from './preferences.ts';
 
 export const gates = [
@@ -81,14 +84,20 @@ export const fixture: Snapshot = {
   date: '2026-01-01', saved: '2025-12-31', repository: 'demo/project', minecraft: 'demo', release: { status: 'unknown' },
   records: [...records, protectedRecord], clips, issues, themes: { 'boss:demo': theme }, media: { 'boss:demo': media[0] },
 };
-const boss = example('boss'), family = example('family');
+export const projection = project(fixture);
+const boss = projection.all('boss')[0], family = projection.all('family')[0];
+const home = { record: projection.all('home')[0], theme, projection };
+const encounter = { record: boss, theme, projection };
+export const layout: SiteProps = {
+  route: boss.key, title: boss.title, description: boss.summary, theme, projection,
+};
 export const props: Inputs = {
   stage: { record: boss, media: media[0], theme }, dossier: { record: boss, sections: ['stats'] },
-  observatory: { models: [model], initialPose: { model: model.id }, scale: 1 },
-  phases: { phases: fight.phases, activeId: 'phase-1' }, attacks: { attacks, phaseId: 'phase-1' },
-  loot: { groups: fight.loot, items: [example('item')] },
-  tierExplorer: { families: [family], initialFamily: family.key, initialTier: tiers[0], mode: 'home' },
-  family: { family, selectedTier: 'iron', theme }, preview: { card: boss }, icon: { id: 'base/back' },
+  observatory: { models: boss.detail.models, initialPose: { model: model.id }, scale: 1 },
+  phases: { phases: boss.detail.phases, activeId: 'phase-1' }, attacks: { attacks: boss.detail.attacks, phaseId: 'phase-1' },
+  loot: { groups: boss.detail.loot, items: [example('item')] },
+  tierExplorer: { families: [family], initialFamily: family.key, initialTier: tiers[2], mode: 'home' },
+  family: { family, selectedTier: 'iron', theme }, preview: { card: projection.cards.find(c => c.key === boss.key)!, media: media[0], icon: 'base/back' }, icon: { id: 'base/back' },
   motion: { theme, effect: 'still' }, media: { media: media[0], role: 'hero' },
 };
 export const changes: Changes = {
@@ -107,3 +116,33 @@ export const mock = {
 } satisfies Feature;
 export function consume<S extends Slot>(slot: S, input: Props<S>) { return { slot, input }; }
 export const sample = consume('stage', props.stage);
+
+// Adding a slot must also add a complete invocation here.
+export const slotProps = {
+  ...props, header: home, preferences: home, search: home, main: home, footer: home,
+  opening: home, tiers: home, windows: home, combat: home, armory: home,
+  world: home, development: home, invitation: home,
+  decoration: encounter, interaction: encounter,
+} satisfies { [S in Slot]: Props<S> };
+export const familyExplorer: Inputs['tierExplorer'] = { ...props.tierExplorer, mode: 'family' };
+export const island: Island = {
+  mount(root, scope, signal) {
+    listen('phase', scope, signal, ({ phaseId }) => { root.dataset.phase = phaseId ?? ''; });
+    root.addEventListener('click', () => {
+      emit('phase', { ...scope, source: 'user', ...changes.phase });
+    }, { signal });
+    return () => { delete root.dataset.phase; };
+  },
+};
+export async function useViewer(api: Viewer, host: HTMLElement, signal: AbortSignal) {
+  const handle = await api.acquire(host, props.observatory.models, { record: boss.key, instance: boss.share }, signal);
+  try {
+    if (signal.aborted) return;
+    handle.pose({ model: model.id, animation: 'idle', form: 'First', seconds: 0 });
+    handle.seek(1);
+    handle.compare(props.observatory.models, true);
+    handle.rear(false);
+    handle.inspect(null);
+    await handle.tween({ target: [0, 1, 0], yaw: 0, pitch: 0, zoom: 1 }, 0);
+  } finally { handle.release(); }
+}

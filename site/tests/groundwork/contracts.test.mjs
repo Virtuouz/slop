@@ -63,3 +63,15 @@ test('route fragments are distinct from owning pages and proof URLs never escape
   assert.equal(href('boss:demo', 'swing'), '/proof/boss/demo/#swing');
   assert.throws(() => destination('item:demo', () => '../private/'), /invalid path/);
 });
+
+test('every slot has a public invocation and the sample client releases its lease', async () => {
+  const { slots } = await import('../../src/contracts/features.ts');
+  const { slotProps, useViewer, lease } = await import('../../src/contracts/fixtures.ts');
+  assert.deepEqual(Object.keys(slotProps).sort(), [...slots].sort());
+  assert.doesNotMatch(JSON.stringify(slotProps), /Private event|Secret move|Protected answer/);
+  let releases = 0;
+  const api = { acquire: async () => ({ ...lease, release() { releases++; } }) };
+  await useViewer(api, {}, new AbortController().signal);
+  await useViewer(api, {}, AbortSignal.abort());
+  assert.equal(releases, 2);
+});

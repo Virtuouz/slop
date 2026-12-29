@@ -77,3 +77,72 @@ Client file names in entry.ts are local string literals. Export `mount(root, sco
 `src/contracts/fixtures.ts` exports records, protectedRecord, fixture, gates, fight, attacks, model, clips, issues, theme, media, blocks, props, changes, viewer, lease, mock, consume and sample. They exercise every record kind, the six media states, associations and unknowns. The mock is a strict TypeScript consumer, independent of sibling components. Use the same fixtures in early waves.
 
 A default async export in `postbuild/*.mjs` runs after render and one in `checks/*.mjs` runs after common output validation. The argument provides dist, base, origin, projection, getSite, routes, privateDir and problems. Report independent errors through problems.add. Keep private reports under privateDir. Route entries carry key, output file, optional fragment and required anchors. Put Node tests in tests/**/*.test.mjs and Chromium specs in tests/**/*.spec.ts. Both are discovered automatically. Never edit the shared workflow or lock from a feature.
+
+### Copyable invocations
+
+Import fixtures in tests only. `fixture`, `records` and `fight` include hidden data for negative tests. `projection` and `slotProps` use Blind. `layout` is an example of all five Site props. Every row below has a checked invocation in `slotProps[slot]`. A question mark marks an optional prop.
+
+| Slot | Inputs and example |
+| --- | --- |
+| header, preferences, search, main, footer | Context (record, theme, projection). Try `slotProps.header`. The route handler takes precedence over main. |
+| opening, tiers, windows, combat, armory, world, development, invitation | Context for home, e.g. `slotProps.windows`. |
+| decoration, interaction | Context for a fight, e.g. `slotProps.interaction`. A keyed replacement affects only that record. |
+| stage | record (Fight), media, theme. Try `{ ...props.stage, media: media[4] }` for text alone. |
+| dossier | record (Fight), sections (ordered anchor IDs without #), e.g. `['stats']`. |
+| observatory | models, initialPose? (model ID with optional animation, form, seconds), scale. Try `{ models: [], scale: 1 }`. |
+| phases | phases, activeId? such as `phase-1`. An empty array leaves the prose. |
+| attacks | attacks, phaseId? such as `phase-1`. Omit to show all allowed attacks. |
+| loot | groups (party and player), items (projected item entries). Try `props.loot`. Drop chances are fractions. |
+| tierExplorer | families, initialFamily (family key), initialTier (tier name), mode. Try `props.tierExplorer` for home and `familyExplorer` for family. |
+| family | family (entry), selectedTier? such as iron, theme. |
+| preview | card, media?, icon? such as `base/back`. A card omits detail. |
+| icon | id such as `base/back`, label? for meaningful graphics. |
+| media | media, role such as hero. Select an allowed variant or fall back to text. |
+| motion | effect such as still, theme. The separate Motion runtime input takes enabled, signal and root. |
+
+The last six slots are selected by their parent. A nested client needs the same wrapper as Encounter. Supply a unique instance for repeated previews. Use the page's projection and the parent's selected record. For example, in Astro frontmatter and markup inside a fight view with Context props,
+
+```astro
+---
+import type { Context, Props as SlotProps } from '../../contracts/features.ts';
+import { base } from '../../data/links.ts';
+import { registry } from '../../registry.ts';
+type Props = Context;
+const { record, projection } = Astro.props;
+const [icon] = registry(projection).select('icon', record);
+const input = { id: 'base/back', label: 'Back' } satisfies SlotProps<'icon'>;
+---
+{icon ? <div data-record={record.key} data-instance={icon.instance}
+  data-client={icon.client && base + icon.client} data-when={icon.when}>
+  <icon.View {...input} />
+</div> : 'Back'}
+```
+
+### Event and ID examples
+
+`island` in fixtures.ts implements mount, scoped listening and disposal. `useViewer` exercises all lease operations, including release after cancellation. These are complete payload examples inside mount. Choose the event for the action. A restored preference uses restore, navigation uses url and synchronized state uses sync.
+
+```ts
+import { emit, listen } from '../../contracts/events.ts';
+import { read, write } from '../../contracts/preferences.ts';
+import type { Island } from '../../contracts/features.ts';
+export const mount: Island['mount'] = (root, scope, signal) => {
+  const origin = { ...scope, source: 'user' as const };
+  listen('attack', scope, signal, d => { root.dataset.attack = d.attackId ?? ''; });
+  const actions = {
+    phase: () => emit('phase', { ...origin, phaseId: 'phase-1' }),
+    attack: () => emit('attack', { ...origin, attackId: 'swing' }),
+    tier: () => emit('tier', { ...origin, family: 'family:demo', tier: 'iron' }),
+    reveal: () => emit('reveal', { ...origin, open: true, level: read().level }),
+    effects: () => emit('effects', { ...origin, enabled: false }),
+    fieldGuide: () => {
+      write({ ...read(), fieldGuide: true });
+      emit('fieldGuide', { ...origin, enabled: true });
+    },
+  };
+  for (const [name, action] of Object.entries(actions))
+    root.querySelector('[data-action="' + name + '"]')?.addEventListener('click', action, { signal });
+};
+```
+
+Call `observe(signal)` once per document from the preference owner. Scoped events alone never persist choices. A sample scope is `{ record: 'boss:demo', instance: 'v-boss' }`. Instance is an opaque string shared by all eight encounter positions. Elsewhere the dispatcher uses the share, slot and local index. Never parse it. Model `figure`, animation `idle`, phase `phase-1`, attack `swing` and clip `still` are associated in the fixture. Tier names in order are leather, gold, iron, diamond, netherite and nether_star. Use `projection.all(kind)[0]` to exercise any kind and `projection.get('veil:v-123abc')` for the concealed event.
