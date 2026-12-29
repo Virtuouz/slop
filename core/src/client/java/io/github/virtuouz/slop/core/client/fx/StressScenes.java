@@ -60,6 +60,17 @@ final class StressScenes {
                         .formatted(plumes));
     }
 
+    private static Group freeFire(int holders, int columns, float distance, float travel) {
+        return new Group(
+                holders,
+                columns,
+                distance,
+                travel,
+                """
+                {"kind":"slop_core:fire"}
+                """);
+    }
+
     private static final List<Scene> LOADS =
             List.of(
                     new Scene("One", fire(1, 1, 7, 0, 1)),
@@ -68,7 +79,10 @@ final class StressScenes {
                     new Scene("60 plumes", fire(6, 3, 11, 0, 10)),
                     new Scene("120 plumes", fire(12, 4, 14, 0, 10)),
                     new Scene("Boss", fire(1, 1, 8, 2, 10)),
-                    new Scene("Distant", fire(32, 8, 42, 1, 5)));
+                    new Scene("Distant", fire(32, 8, 42, 1, 5)),
+                    new Scene("Free fire", freeFire(1, 1, 7, 2)),
+                    new Scene("Fire boss", freeFire(8, 4, 9, 2)),
+                    new Scene("Fire cap", freeFire(FxClient.MOST, 8, 16, 1)));
 
     static final List<Scene> ALL = scenes();
 

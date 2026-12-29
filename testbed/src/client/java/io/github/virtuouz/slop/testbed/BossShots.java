@@ -219,6 +219,7 @@ public final class BossShots implements ClientModInitializer {
             tick++;
         }
         Film.tick();
+        FireShots.tick(game.player);
         Keys.tick();
         Hand.tick();
         Guide.tick(game);
@@ -301,6 +302,7 @@ public final class BossShots implements ClientModInitializer {
             return; // read before the world is made
         }
         if (Film.run(game, line)
+                || FireShots.run(line)
                 || Trial.run(game, line)
                 || Keys.run(game, line)
                 || Hand.run(game, line)
