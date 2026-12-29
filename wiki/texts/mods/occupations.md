@@ -20,6 +20,11 @@ These four wear armor and turn up less often than guards and marksmen. A group c
 - **Brewer** (`brewer`). Look for a yoke and a raised bottle. Green sparks mean healing for a friend, purple means harm for you. Move clear of the splash.
 - **Fireworker** (`fireworker`). Watch for a quiver and a raised crossbow with a clear shot. A rocket leaves a trail. Get behind a wall as the rocket flies. The burst leaves the wall standing.
 
+### Scouts
+A piglin or pillager carrying a horn can stand watch in a place set up by an operator. Scouts never appear at random. Gold armor lets you pass a piglin scout. It won’t barter while on watch.
+
+A cry and pounding footsteps mean you’ve been seen. Follow the runner to the lever. When sparks rise over its head you have a second and a half to kill it. The horn switches on the lever, which can open a pen full of hoglins.
+
 ### What they carry
 Anything you could find in a chest, from our other mods too. With [Slop Fortune](/mods/fortune/) it grows with your own gear: the better you and your friends are equipped, the better they are. What you see on them is what they have. When you kill one, ordinary gear falls {slop_occupations.gear.drop_percent}% of the time, worn.
 
