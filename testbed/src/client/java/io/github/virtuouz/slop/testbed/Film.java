@@ -12,8 +12,10 @@ import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -61,7 +63,15 @@ public final class Film {
     private static int frames;
     private static int late;
 
+    @Nullable private static PlayerSkin skin;
+
     private Film() {}
+
+    /** The stand can try both arm widths on the local player. */
+    @Nullable
+    public static PlayerSkin skin() {
+        return skin;
+    }
 
     static void tick() {
         ticks++;
@@ -108,7 +118,16 @@ public final class Film {
     /** Whether the step was one of this class's. */
     static boolean run(Minecraft game, String line) {
         String[] parts = line.split(" ");
-        if (line.equals("view own")) {
+        if (line.startsWith("skin ")) {
+            PlayerSkin.Model arms =
+                    parts[1].equals("slim") ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE;
+            var texture =
+                    ResourceLocation.withDefaultNamespace(
+                            "textures/entity/player/" + parts[1] + "/" + parts[2] + ".png");
+            skin = new PlayerSkin(texture, null, null, null, arms, true);
+        } else if (line.startsWith("mouse ")) {
+            game.player.turn(Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
+        } else if (line.equals("view own")) {
             follow = false;
             track = false;
             beside = false;
@@ -227,12 +246,13 @@ public final class Film {
             return;
         }
         double now = ticks + game.getTimer().getGameTimeDeltaPartialTick(false);
-        Trace.frame(game, now);
+        int before = frame;
         // If the last one took too long, this picture stands in for those missed.
         for (int i = 0; frame < frames && now >= frame / (double) PER_TICK; i++) {
             late += i > 0 ? 1 : 0;
             save(game, new File(folder(name), String.format("%05d.png", frame++)));
         }
+        Trace.frame(game, now, frame - before);
         if (frame >= frames) {
             LOGGER.info("filmed {}: {} pictures, {} of them doubled", name, frames, late);
             name = null;

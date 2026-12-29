@@ -612,16 +612,28 @@ public final class PassGameTest implements FabricGameTest {
                                     at(helper, pair.getFirst()).z > 5.5
                                             && at(helper, pair.getLast()).z < 3.5,
                                     "did not cross");
-                            for (int t = 0; t < a.way.size(); t++) {
-                                Vec3 gap = a.way.get(t).subtract(b.way.get(t));
-                                helper.assertTrue(
-                                        Math.max(Math.abs(gap.x), Math.abs(gap.z))
-                                                >= a.twin.getBbWidth(),
-                                        "predicted overlap at " + t);
-                            }
+                            double width = a.twin.getBbWidth();
+                            separated(helper, "predicted", width, a.way, b.way);
+                            separated(helper, "server", width, a.real, b.real);
                         });
             }
         }
         helper.runAfterDelay(2 + i * (LASTS + 2), helper::succeed);
+    }
+
+    /** Between ticks the models travel along straight lines. Check their relative path too. */
+    private static void separated(
+            GameTestHelper helper, String side, double width, List<Vec3> one, List<Vec3> two) {
+        helper.assertTrue(one.size() == two.size() && !one.isEmpty(), side + " clocks differ");
+        AABB overlap = new AABB(-width, -1, -width, width, 1, width).deflate(1.0E-7);
+        Vec3 last = one.getFirst().subtract(two.getFirst());
+        for (int t = 0; t < one.size(); t++) {
+            Vec3 gap = one.get(t).subtract(two.get(t));
+            helper.assertTrue(
+                    Math.max(Math.abs(gap.x), Math.abs(gap.z)) >= width
+                            && overlap.clip(last, gap).isEmpty(),
+                    side + " overlap at " + t);
+            last = gap;
+        }
     }
 }

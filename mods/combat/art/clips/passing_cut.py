@@ -3,7 +3,7 @@ cut's own swing turns the body round to them.
 
 Ticks and model pixels, drawn in the frame of the move: the engine carries that frame past the enemy and turns it to
 them (pass and face in the graph), so nothing here goes forward or turns round by itself. The feet are in that frame
-too. Until tick 4 both stand. Then the right foot pushes off and both are off the ground for the glide, the left one
+too. Both feet gather before the glide. Then the right foot pushes off and both are off the ground for the glide, the left one
 lands under the body as the step ends, and the body turns on it while the right one swings round and lands. From tick 22
 on it is the way to rest. Edit the tables and run it; README.md beside it says how to compile."""
 from math import exp, hypot, log, pi, radians, sin, cos, sqrt
@@ -64,22 +64,22 @@ LEFT = [
 ]
 # Each foot: tick, to the right, forward, and how high off the ground.
 FEET = [
-    [(0, 3, -1.6, 0), (4.2, 3, -1.6, 0), (5.2, 3.2, -4.5, 1.6), (7.5, 3.4, -7.5, 2.4), (10.5, 4.2, -6.5, 1.8),
-     (13.5, 5.2, -4.4, 1.4), (16.5, 3.4, -2.0, 0), (22, 3, -1.6, 0), (28, 3, -1.6, 0)],
-    [(0, -3, 2.4, 0), (4.6, -3, 2.4, 0), (5.6, -3, 4.5, 1.2), (8, -2.6, 7.0, 1.8), (10.5, -1.2, .6, 0),
-     (17.5, -1.2, .6, 0), (19, -2.2, 1.6, .9), (20.5, -3, 2.4, 0), (28, -3, 2.4, 0)],
+    [(0, 3, -1.6, 0), (3.2, 3, -1.6, 0), (4.7, 3.2, -4.5, 1.8), (7.5, 3.4, -7.5, 2.4), (10.5, 4.2, -6.5, 1.8),
+     (13.5, 5.2, -3.6, 1.7), (17, 3, -1.6, 0), (22, 3, -1.6, 0), (28, 3, -1.6, 0)],
+    [(0, -3, 2.4, 0), (3, -3, 2.4, 0), (4.7, -3, 4.5, 1.6), (8, -2.6, 7.0, 1.8), (10, -1.5, 1.8, 1.4), (11.4, -.65, .25, 0),
+     (17.5, -.65, .25, 0), (19, -2.2, 1.6, .9), (20.5, -3, 2.4, 0), (28, -3, 2.4, 0)],
 ]
 
 # The own view. Tick, the fist to the right, up and ahead of the eyes in blocks, and the blade's heading and elevation.
 OWN = [
     (0, .54,-.42,.78, 6,76),
-    (2.2, .24,-.34,.80, -40,70),
-    (4.5, -.14,-.44,.78, -92,22),
-    (5.6, -.13,-.42,.78, -88,26),
+    (2.2, .28,-.47,.80, -36,50),
+    (4.5, -.10,-.48,.78, -92,22),
+    (5.6, -.10,-.44,.78, -88,24),
     (6.6, .02,-.38,.84, -64,40),
-    (7.4, .20,-.36,.88, -20,54),
+    (7.4, .24,-.35,.88, -20,34),
     (8.3, .44,-.35,.84, 44,44),
-    (9.2, .58,-.33,.80, 70,40),
+    (9.2, .56,-.34,.80, 70,32),
     (10.5, .64,-.32,.76, 76,46),
     (14, .62,-.34,.76, 50,60),
     (18, .56,-.40,.78, 18,72),

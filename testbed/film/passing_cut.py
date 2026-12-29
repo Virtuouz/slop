@@ -24,7 +24,7 @@ GROUND, LEAD, TAIL, LASTS = -60, 6, 14, 22
 # The phrase: when each blow begins, and when the whole is over.
 BLOWS, PHRASE = [0, 8, 21], 40
 # Eye and what it looks at. The player begins at 0 0 and looks along z; left is +x.
-VIEWS = {"left": "5.2 1.5 0.6 0 0.9 1.7", "above": "-2.6 3.9 -3.4 0.3 0.6 2.2", "own": None}
+VIEWS = {"left": "5.2 1.5 0.6 0 0.9 1.7", "above": "0.0 5.7 -0.2 0.0 0.7 1.7", "own": None}
 HUSK = combat.HUSK
 WALL = [f"fill -4 {GROUND} 3 4 {GROUND + 3} 3 stone_bricks"]
 PIT = [f"fill -5 {GROUND - 3} 3 5 {GROUND - 1} 9 air"]
@@ -37,6 +37,9 @@ CASES = {
     "after3": {"targets": [("husk", 0, 2)], "after": 3},
     "three": {"targets": [("husk", 0, 2), ("husk", 1.6, 2.6), ("husk", -1.6, 2.6)], "after": 0},
     "row": {"targets": [("husk", 0, 2), ("husk", 0.7, 2), ("husk", -0.7, 2)], "after": 0},
+    "mouse": {"targets": [("husk", 0, 2)], "after": 0},
+    "fixed": {"targets": [("husk", 0, 2)], "after": 0},
+    "boss": {"targets": [("slop_bosses:morwenna_beast", 0, 2.6)], "after": 0},
     "wide": {"targets": [("ravager", 0, 2.6)], "after": 0},
     "wall": {"targets": [("husk", 0, 2)], "after": 0, "built": WALL},
     "drop": {"targets": [("husk", 0, 2)], "after": 0, "built": PIT},
@@ -77,7 +80,9 @@ def script(names, rate):
                  'config slop_mob_affixes {"enabled":false}', f"gui 1 {combat.WIDE} {combat.HIGH}", "gamemode survival @a",
                  "effect give @a resistance infinite 9 true", f"tp @a 0.0 {GROUND} 0.0 0 0"):
         step(line, 1)
+    skins = ["slim alex", "wide steve", "wide alex", "slim steve"]
     for name in names:
+        step(f"skin {skins[list(CASES).index(name) % len(skins)]}")
         case = CASES[name]
         attack, ability, _, length = presses(case["after"])
         ticks = LEAD + length + TAIL
@@ -87,6 +92,8 @@ def script(names, rate):
             step(line, 1)
         for view, where in VIEWS.items():
             step("tick rate 20", 1)
+            if name == "fixed":
+                step('config slop_combat_client {"turn_look":false}')
             step("tp @e[type=!player] 0 -60 -40", 1)
             step("kill @e[type=!player]", 1)
             step("item replace entity @a weapon.mainhand with air")
@@ -102,7 +109,12 @@ def script(names, rate):
             for at in attack:
                 steps.append(f"{begin + LEAD + at} press key.attack {1 if at == 0 else 0}")
             steps.append(f"{begin + LEAD + ability} ability 1")
+            if name == "mouse":
+                for t in range(9, 15):
+                    steps.append(f"{begin + LEAD + t} mouse -40 0")
             tick = begin + ticks + 2
+            if name == "fixed":
+                step('config slop_combat_client {"turn_look":true}')
             # The cooldown of 8 seconds runs out before the next take.
             step("tick rate 20", 170)
     floor(step)
@@ -114,7 +126,9 @@ def pictures(lines):
     """Film.drawn saves the first render at or after each third of a tick, repeating it if late."""
     frames = []
     for line in lines:
-        if "at" in line:
+        if "pictures" in line:
+            frames.extend([line] * line["pictures"])
+        elif "at" in line:
             while len(frames) / 3 <= line["t"]:
                 frames.append(line)
     return frames
@@ -136,13 +150,22 @@ def table(name, traces):
             if nodes != expected:
                 raise ValueError(f"{name}/{view} {side}: got {nodes}, expected {expected}")
         lines = [json.loads(line) for line in (traces / f"{view}.jsonl").read_text().splitlines()]
-        frames = pictures(lines)[:3 * (LEAD + presses(after)[3] + TAIL)]
+        count = 3 * (LEAD + presses(after)[3] + TAIL)
+        frames = pictures(lines)[:count]
+        if len(frames) != count:
+            raise ValueError(f"{name}/{view}: only {len(frames)} of {count} pictures")
         hurts = [line["age"] for line in lines if "hurt" in line and line.get("node") == "pass"]
+        if len(hurts) != {"nobody": 0, "row": 3}.get(name, 1):
+            raise ValueError(f"{name}/{view}: unexpected number of hits {hurts}")
         if any(not 6 < t <= 10 for t in hurts):
             raise ValueError(f"{name}/{view}: hits outside the cut {hurts}")
         jump, turn, gap = (max(values) for values in zip(*(
             (math.dist(a["at"], b["at"]), abs((b["look"] - a["look"] + 180) % 360 - 180), b["t"] - a["t"])
             for a, b in zip(frames, frames[1:]))))
+        if name in ("mouse", "fixed"):
+            expected_yaw = 144 if name == "mouse" else 0
+            if abs(frames[-1]["look"] - expected_yaw) > 0.1:
+                raise ValueError(f"{name}/{view}: expected {expected_yaw} degrees")
         if gap >= 1:
             raise ValueError(f"{name}/{view}: missed {gap:.2f} ticks between pictures, film again slower")
         out.append(f"| {name} | {view} | {jump:.3f} | {turn:.1f} | {gap:.2f} | {', '.join(f'{t:g}' for t in hurts) or '–'} |")

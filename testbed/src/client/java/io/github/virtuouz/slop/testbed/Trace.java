@@ -238,7 +238,7 @@ public final class Trace {
     }
 
     /** All of a frame has been drawn. */
-    static void frame(Minecraft game, double time) {
+    static void frame(Minecraft game, double time, int pictures) {
         now = time;
         if (file == null || game.player == null || game.level == null) {
             return;
@@ -249,6 +249,7 @@ public final class Trace {
         float partial = game.getTimer().getGameTimeDeltaPartialTick(false);
         JsonObject line = new JsonObject();
         line.addProperty("t", round(time));
+        line.addProperty("pictures", pictures);
         line.add("at", array(game.player.getPosition(partial)));
         line.addProperty("look", round(game.player.getViewYRot(partial)));
         if (body.size() > 0) {
@@ -263,6 +264,7 @@ public final class Trace {
                 JsonObject target = new JsonObject();
                 target.addProperty("id", mob.getId());
                 target.add("at", array(mob.getPosition(partial)));
+                target.addProperty("width", round(mob.getBbWidth()));
                 target.addProperty("height", round(mob.getBbHeight()));
                 target.addProperty("red", mob.hurtTime);
                 targets.add(target);
