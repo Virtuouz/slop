@@ -6,6 +6,7 @@ import static io.github.virtuouz.slop.occupations.impl.TestMobs.MIDDLE;
 
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -128,13 +129,28 @@ public final class FightsGameTest implements FabricGameTest {
         Party party = new Party(helper);
         ServerPlayer target = party.join(new Vec3(1.6, 5.5, 4));
         helper.onEachTick(() -> target.setHealth(20));
-        Mob marksman = TestMobs.with(helper, type, MARKSMAN, new Vec3(2.6, 0, 4));
-        helper.succeedWhen(() -> {
-            double keeps = marksman.distanceTo(target);
-            helper.assertTrue(keeps > 6.7, "The marksman keeps only " + keeps + " blocks");
-            marksman.discard();
-            party.close();
-        });
+        Vec3 start = new Vec3(2.6, 0, 4);
+        Mob marksman = TestMobs.with(helper, type, MARKSMAN, start);
+        helper.startSequence()
+                .thenWaitUntil(() ->
+                        helper.assertTrue(targetOf(marksman) == target, "The marksman saw nobody"))
+                .thenExecute(() -> {
+                    // Before spotting the player it can wander and end up backing into a side wall.
+                    marksman.getNavigation().stop();
+                    marksman.moveTo(helper.absoluteVec(start));
+                    marksman.setDeltaMovement(Vec3.ZERO);
+                    marksman.lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+                    helper.assertTrue(marksman.distanceTo(target) < 6, "Started too far away");
+                })
+                .thenWaitUntil(() -> {
+                    double keeps = marksman.distanceTo(target);
+                    helper.assertTrue(keeps > 6.7, "The marksman keeps only " + keeps + " blocks");
+                })
+                .thenExecute(() -> {
+                    marksman.discard();
+                    party.close();
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "occupation_defend", timeoutTicks = 600)

@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param score its place on the power curve, which isn't the gear score that loot asks for
  * @param handleMaterial the handle's, if it isn't the blade's
  * @param effects each with its share of the budget, which never shrinks
- * @param lore a line under the name in the tooltip
+ * @param lore the flavor text of the weapon
  * @param size the size it is held at, over its type's
  */
 public record Named(
@@ -35,7 +35,8 @@ public record Named(
         Component name,
         Optional<Component> lore,
         Optional<String> size,
-        Unique unique) {
+        Unique unique,
+        Optional<Brood> biters) {
     /** Rolled evenly between the two. */
     public record Score(double min, double max) {
         static final Codec<Score> CODEC =
@@ -91,7 +92,10 @@ public record Named(
                                             Codec.STRING
                                                     .optionalFieldOf("size")
                                                     .forGetter(Named::size),
-                                            Unique.FIELDS.forGetter(Named::unique))
+                                            Unique.FIELDS.forGetter(Named::unique),
+                                            Brood.CODEC
+                                                    .optionalFieldOf("biters")
+                                                    .forGetter(Named::biters))
                                     .apply(i, Named::new)),
                     "type",
                     "score",
@@ -107,5 +111,6 @@ public record Named(
                     "ability",
                     "frame",
                     "looks",
-                    "sources");
+                    "sources",
+                    "biters");
 }

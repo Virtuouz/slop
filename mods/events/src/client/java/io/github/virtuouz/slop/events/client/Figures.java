@@ -23,6 +23,7 @@ public final class Figures {
 
     private static final Map<Integer, Seen> SEEN = new HashMap<>();
     @Nullable private static FigureRenderer renderer;
+    private static WandererRenderer wanderer;
 
     private Figures() {}
 
@@ -54,10 +55,12 @@ public final class Figures {
 
     public static void reload(EntityRendererProvider.Context context) {
         renderer = new FigureRenderer(context);
+        wanderer = new WandererRenderer(context);
     }
 
     @Nullable
-    public static FigureRenderer renderer(Entity entity) {
+    public static net.minecraft.client.renderer.entity.EntityRenderer<?> renderer(Entity entity) {
+        if (of(entity) != null && of(entity).now.look().equals("wanderer")) return wanderer;
         return SEEN.containsKey(entity.getId()) ? renderer : null;
     }
 }

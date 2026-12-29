@@ -7,6 +7,8 @@ import io.github.virtuouz.slop.core.api.unique.Unique;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.gem.Seed;
+import io.github.virtuouz.slop.weapons.impl.zergit.Zergit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -74,7 +76,23 @@ public final class UniqueSourcesGameTest implements FabricGameTest {
             Set<ResourceLocation> ids,
             List<String> errors) {
         if (!ids.add(id)) errors.add("Duplicate unique " + id);
-        if (recipe.sources().isEmpty()) errors.add(id + " has no sources");
+        if (id.equals(Zergit.ID)) {
+            // Transformation is its only route. The gem must be available from a real encounter.
+            if (!recipe.sources().isEmpty()) errors.add(id + " must never roll directly");
+            var host = EventBook.of(server).definitions.get(SlopEvents.id("host"));
+            if (host == null
+                    || host.phases().stream()
+                            .flatMap(phase -> phase.actions().stream())
+                            .noneMatch(action -> action.get() instanceof Host))
+                errors.add(id + " needs the Host encounter");
+            var access = server.registryAccess();
+            var gem = WeaponRegistries.get(access, WeaponRegistries.GEMS, Seed.ID);
+            if (gem.isEmpty() || gem.get().weight() != 0 || Seed.goal(access) != 250)
+                errors.add(id + " needs a Host-only Hungerseed with 250 kills");
+            if (WeaponRegistries.get(access, WeaponRegistries.NAMED, id)
+                    .flatMap(named -> named.biters())
+                    .isEmpty()) errors.add(id + " has no biter rules");
+        } else if (recipe.sources().isEmpty()) errors.add(id + " has no sources");
         for (var source : recipe.sources()) {
             if (!known(server, source))
                 errors.add(id + " cannot be found at " + source.kind() + " " + source.id());

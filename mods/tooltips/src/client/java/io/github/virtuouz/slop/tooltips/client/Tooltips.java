@@ -1,8 +1,10 @@
 package io.github.virtuouz.slop.tooltips.client;
 
+import io.github.virtuouz.slop.tooltips.api.TooltipGroup;
 import io.github.virtuouz.slop.tooltips.client.mixin.ClientTextTooltipAccessor;
 import io.github.virtuouz.slop.tooltips.client.style.StylePainter;
 import io.github.virtuouz.slop.tooltips.client.style.Styles;
+import io.github.virtuouz.slop.tooltips.impl.GroupedLine;
 import io.github.virtuouz.slop.tooltips.impl.Marks;
 import io.github.virtuouz.slop.tooltips.impl.Placement;
 import io.github.virtuouz.slop.tooltips.impl.Scrolling;
@@ -93,18 +95,44 @@ public final class Tooltips {
             shown = new ArrayList<>(shown);
             Styles.addParts(item, shown);
         }
+        boolean grouped = shown.stream().anyMatch(part -> GroupedLine.of(text(part)) != null);
+        int limit = width - 2 * side();
+        int max = Math.min(settings.wrapWidth(width), limit);
         if (settings.wrap()) {
-            int max = Math.min(settings.wrapWidth(width), width - 2 * side());
-            shown = wrap(font, shown, max, max - beside);
+            if (grouped) {
+                // The body wraps later with room for the symbols.
+                var wrapped = new ArrayList<>(shown);
+                wrapped.set(0, wrap(font, shown.subList(0, 1), max, max - beside).getFirst());
+                shown = wrapped;
+            } else {
+                shown = wrap(font, shown, max, max - beside);
+            }
         }
         if (style != null) {
             shown = new ArrayList<>(shown);
+            if (grouped && !picture.isEmpty()) {
+                // Put the rarity into the space beside the item, just under its name.
+                for (int i = 1; i < shown.size(); i++) {
+                    var mark = GroupedLine.of(text(shown.get(i)));
+                    if (mark != null
+                            && mark.group() == TooltipGroup.RARITY
+                            && shown.get(i).getWidth(font) <= max - beside) {
+                        shown.set(0, new NameTooltip(List.of(shown.getFirst(), shown.remove(i))));
+                        break;
+                    }
+                }
+            }
             shown.set(0, new HeaderTooltip(shown.getFirst(), picture, style.minWidth()));
             // A line under the name only where something follows it.
             nameHeight = shown.size() > 1 ? shown.getFirst().getHeight() : 0;
         }
+        int available = height - above() - below();
+        if (grouped) {
+            // Vanilla leaves two pixels after the name.
+            return GroupedTooltip.arrange(font, shown, max, limit, available - 2, settings);
+        }
         if (settings.scroll()) {
-            shown = fit(font, shown, height - above() - below());
+            shown = fit(font, shown, available);
         }
         return shown;
     }
@@ -158,7 +186,7 @@ public final class Tooltips {
     }
 
     /** The text of a plain line, or null for anything that draws its own content. */
-    private static FormattedCharSequence text(ClientTooltipComponent part) {
+    static FormattedCharSequence text(ClientTooltipComponent part) {
         // A subclass may draw more than the text, so it is left whole.
         return part.getClass() == ClientTextTooltip.class
                 ? ((ClientTextTooltipAccessor) part).slop_tooltips$text()
@@ -219,7 +247,7 @@ public final class Tooltips {
         return wrapped;
     }
 
-    private static List<ClientTooltipComponent> fit(
+    static List<ClientTooltipComponent> fit(
             Font font, List<ClientTooltipComponent> parts, int available) {
         List<Integer> heights = parts.stream().map(ClientTooltipComponent::getHeight).toList();
         if (parts.size() < 2 || heights.stream().mapToInt(h -> h).sum() <= available) {

@@ -267,10 +267,10 @@ final class BossAnimatable implements GeoReplacedEntity {
                             && model.animation(this, "farewell", stage) != null;
             return hold(state, farewell ? "farewell" : "death", stage);
         }
-        boolean over = isOver(shown.animation());
+        boolean over = Look.isHandHit(shown.animation());
         if ((over || shown.animation().isEmpty())
                 && shown.loop().startsWith("doom")
-                && endsByItself(body.shown)
+                && Look.finishesDuringDoom(body.shown)
                 && body.getAnimationState() == AnimationController.State.RUNNING) {
             // A hand that falls goes on falling when the other one is hit.
             return state.setAndContinue(held(body.shown));
@@ -317,17 +317,6 @@ final class BossAnimatable implements GeoReplacedEntity {
 
     private RawAnimation held(String name) {
         return once.computeIfAbsent(name, key -> RawAnimation.begin().thenPlayAndHold(key));
-    }
-
-    /** Whether it is laid over what the body does: a shot at a hand that holds Doom. */
-    private static boolean isOver(String animation) {
-        return animation.startsWith("doom_hit_") || animation.startsWith("doom_last_hit_");
-    }
-
-    /** What Celophane finishes while Doom goes on, whatever else happens to her hands. */
-    private static boolean endsByItself(String animation) {
-        return animation.startsWith("doom_down_")
-                || animation.startsWith("doom") && animation.endsWith("_beam_end");
     }
 
     private void blend(AnimationState<BossAnimatable> state, String name) {
@@ -377,7 +366,7 @@ final class BossAnimatable implements GeoReplacedEntity {
 
     private PlayState hurt(AnimationState<BossAnimatable> state, Flinch flinch) {
         if (state.getData(DataTickets.ENTITY) instanceof Animated shown && !shown.isDying()) {
-            if (isOver(shown.animation())) {
+            if (Look.isHandHit(shown.animation())) {
                 String name = model.animation(this, shown.animation(), shown.stage());
                 if (name != null) {
                     if (shown.animationSerial() != flinch.lastSerial) {

@@ -1,0 +1,20 @@
+{
+  "quiet": true,
+  "director": { "kind": "small", "weight": 3, "pause_seconds": 10800 },
+  "conditions": {
+    "dimension": "minecraft:overworld",
+    "surface": true,
+    "floor": "natural",
+    "home_blocks": 48,
+    "lost_items": true
+  },
+  "radius": 48,
+  "grace_seconds": 0,
+  "phases": [
+    {
+      "name": "The Second Campfire",
+      "ticks": 6000,
+      "actions": [{ "id": "slop_events:second_campfire", "wake_ticks": 50, "damage": 8, "health": 30 }]
+    }
+  ]
+}

@@ -3,7 +3,9 @@ package io.github.virtuouz.slop.testbed;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
+import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import java.io.File;
@@ -16,6 +18,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -36,8 +39,9 @@ import org.joml.Vector3f;
  * testbed/film/combat_measure.py} reads it.
  *
  * <p>A line for each frame: {@code t} in ticks since the film began, {@code at} where the player
- * stands, {@code body} with places in the world, {@code own} with those of one's own view (x to the
- * right, y up and z back from the eyes), and the {@code targets}. All in blocks.
+ * stands, {@code look} which way they look in degrees, {@code body} with places in the world,
+ * {@code own} with those of one's own view (x to the right, y up and z back from the eyes), and the
+ * {@code targets}. All in blocks.
  */
 public final class Trace {
     private static final Queue<JsonObject> HURT = new ConcurrentLinkedQueue<>();
@@ -46,15 +50,56 @@ public final class Trace {
     private static JsonObject body = new JsonObject();
     private static JsonObject own = new JsonObject();
     private static volatile double now = -1;
+    private static final Queue<String> TICKS = new ConcurrentLinkedQueue<>();
+    private static int serverStart;
+
+    static void tick(String side, int tick, LivingEntity player) {
+        JsonObject line = new JsonObject();
+        line.addProperty("side", side);
+        line.addProperty("tick", tick);
+        line.add("at", array(player.position()));
+        line.addProperty("look", round(player.getYRot()));
+        line.addProperty("player", player.getId());
+        if (player.level().isClientSide()) {
+            var seen = ClientRuns.of(player.getId());
+            if (seen != null) {
+                line.addProperty("node", seen.run().node());
+                line.addProperty("age", ClientRuns.now() - seen.run().start());
+            }
+        } else {
+            Engine.of(player)
+                    .ifPresent(run -> {
+                        line.addProperty("node", run.node());
+                        line.addProperty("age", player.getServer().getTickCount() - run.start());
+                    });
+        }
+        TICKS.add(line.toString());
+    }
 
     private Trace() {}
 
     static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (now >= 0) {
+                for (var player : server.getPlayerList().getPlayers()) {
+                    tick("server", server.getTickCount() - serverStart, player);
+                }
+            }
+        });
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, asked, taken, blocked) -> {
             if (now >= 0 && entity instanceof Mob) {
                 JsonObject hurt = new JsonObject();
                 hurt.addProperty("hurt", entity.getId());
                 hurt.addProperty("t", round(now));
+                hurt.addProperty("serverTick", entity.getServer().getTickCount() - serverStart);
+                if (source.getEntity() instanceof LivingEntity attacker) {
+                    Engine.of(attacker)
+                            .ifPresent(run -> {
+                                hurt.addProperty("node", run.node());
+                                hurt.addProperty(
+                                        "age", entity.getServer().getTickCount() - run.start());
+                            });
+                }
                 hurt.addProperty("damage", taken);
                 HURT.add(hurt);
             }
@@ -65,6 +110,9 @@ public final class Trace {
         file = to;
         LINES.clear();
         HURT.clear();
+        TICKS.clear();
+        serverStart = Minecraft.getInstance().getSingleplayerServer().getTickCount();
+        now = 0;
         body = new JsonObject();
         own = new JsonObject();
     }
@@ -73,6 +121,7 @@ public final class Trace {
         now = -1;
         if (file != null) {
             try {
+                Files.write(file.toPath().resolveSibling("ticks.jsonl"), TICKS);
                 Files.write(
                         file.toPath(),
                         LINES,
@@ -189,7 +238,7 @@ public final class Trace {
     }
 
     /** All of a frame has been drawn. */
-    static void frame(Minecraft game, double time) {
+    static void frame(Minecraft game, double time, int pictures) {
         now = time;
         if (file == null || game.player == null || game.level == null) {
             return;
@@ -200,7 +249,9 @@ public final class Trace {
         float partial = game.getTimer().getGameTimeDeltaPartialTick(false);
         JsonObject line = new JsonObject();
         line.addProperty("t", round(time));
+        line.addProperty("pictures", pictures);
         line.add("at", array(game.player.getPosition(partial)));
+        line.addProperty("look", round(game.player.getViewYRot(partial)));
         if (body.size() > 0) {
             line.add("body", body);
         }
@@ -213,6 +264,7 @@ public final class Trace {
                 JsonObject target = new JsonObject();
                 target.addProperty("id", mob.getId());
                 target.add("at", array(mob.getPosition(partial)));
+                target.addProperty("width", round(mob.getBbWidth()));
                 target.addProperty("height", round(mob.getBbHeight()));
                 target.addProperty("red", mob.hurtTime);
                 targets.add(target);
