@@ -1,5 +1,7 @@
 # Unreleased
 
+- Core 0.69.0 lets gear mark titles, descriptions and flavor text through `TooltipLines`.
+
 - New in 0.68.0, for weapon abilities, all in `api.combat`:
   - `Abilities` lets a mod say which abilities an item has beyond the one of its kind of weapon, and which that one is
     for an item without a moveset.

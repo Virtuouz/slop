@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.core.api.combat.WeaponGuard;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -78,8 +79,9 @@ record Numbers(
     }
 
     private static void add(List<Component> lines, String what, Object... numbers) {
-        TooltipLines.add(
+        TooltipLines.detail(
                 lines,
+                Kind.PARTS,
                 Component.translatable("tooltip.slop_weapons.base." + what, numbers)
                         .withStyle(ChatFormatting.GRAY));
     }

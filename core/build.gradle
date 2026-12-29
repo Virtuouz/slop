@@ -1,3 +1,7 @@
 plugins {
     id 'slop.mod'
 }
+
+dependencies {
+    clientCompileOnly project(path: ':mods:tooltips', configuration: 'namedElements')
+}

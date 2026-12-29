@@ -411,8 +411,8 @@ players in them take more than this.
 ## Tooltips
 
 The rarity, effects and gems come under the name. Each attribute shows its total, including what the material and effects change. With
-[Slop Tooltips](../tooltips/README.md) the tooltip is short and shows its details while Shift is held,
-and rolled armor gets the same frames as weapons, by its rarity: the style
+[Slop Tooltips](../tooltips/README.md) each kind of line has a symbol. A tunic marks
+set bonuses and a knot marks the trim. Hold Shift to see their numbers. Rolled armor gets the same frames as weapons, by its rarity: the style
 `<namespace>:rarity/<name>`.
 
 ## Settings

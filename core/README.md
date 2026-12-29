@@ -573,7 +573,12 @@ registers a kind of gear: no items, components, commands, loot or registries.
    them, also the entity tags `slop_weapons:bloodless` and `slop_weapons:bosses`.
 4. Roll with `GearRolls` and keep the `RolledEffect`s. For chests, register a loot function with
    `GearLoot.register` and answer the core's `LootRequests`.
-5. Add the lines to your tooltips with `GearTooltip`.
+5. Add the lines to your tooltips with `GearTooltip`. For your own lines, use
+   `TooltipLines.title(lines, Kind.ABILITY, title)` followed by
+   `TooltipLines.detail(lines, Kind.ABILITY, description)` in the same callback.
+   Kind is `TooltipLines.Kind`. Use `Kind.FLAVOR` for a story that comes from gear data.
+   With Slop Tooltips 0.2, titles get a symbol and descriptions wait for Shift.
+   Without it all the lines show as plain text.
 
 For items that are vanilla's or another mod's, there is more:
 

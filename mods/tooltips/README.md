@@ -86,3 +86,31 @@ Tooltips optional, put the calls in a class of their own and use it only if
 
 `client.api.TooltipStyles` is for client code: `register` adds a style from JSON, `choose` picks the
 style of single stacks, `exists` tells it whether a style was loaded, and `addParts` adds drawn parts below an item's text.
+
+### Groups
+
+An item opts in when a mod adds a grouped line. The name stays first, then rarity and
+attributes. A little space separates the groups. Shift shows descriptions under their
+titles. When one column is too tall, the list can break between groups into two columns.
+A stack's `minecraft:lore` comes last, even with Shift up. An ordinary tooltip keeps its
+old layout.
+
+Use `io.github.virtuouz.slop.tooltips.api.TooltipGroup` in an item tooltip callback.
+For a new group, supply a unique ID, its order and an optional 9 by 9 texture.
+Here a rune goes between gems and enchantments.
+
+```java
+static final TooltipGroup RUNES = new TooltipGroup(
+        ResourceLocation.parse("example:runes"), 45,
+        Optional.of(ResourceLocation.parse("example:textures/rune.png")));
+
+lines.add(RUNES.line(title, 0, false));
+lines.add(RUNES.line(description, 0, true));
+```
+
+Add the returned components directly. The second argument orders lines within the
+group. Ties keep their original order. The last argument makes a line small print.
+Groups with the same order sort by ID. Built in are `RARITY` (0), `STATS` (10),
+`PARTS` (20), `EFFECT` (30), `GEM` (40), `ENCHANTMENT` (50), `ABILITY` (60),
+`SET` (70), `TRIM` (80) and `FLAVOR` (last). The six symbols are drawn by
+`node mods/tooltips/art/symbols.mjs`.

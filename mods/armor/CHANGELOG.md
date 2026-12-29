@@ -1,5 +1,7 @@
 # Unreleased
 
+- Slop Tooltips groups set bonuses, trim, effects, gems and enchantments under the armor totals.
+
 - Mobs with an occupation of Slop Occupations can wear pieces of the named sets, and drop them.
 - Blows that are only a part of a swing wear Patient Shell's plates and count for effects by that part, for the
   coming attacks of Slop Combat. Until then nothing changes. Needs Slop Core 0.50.0.

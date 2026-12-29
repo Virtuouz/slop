@@ -1,5 +1,7 @@
 # Unreleased
 
+- Gear can group its lines and show symbols, with descriptions on Shift and flavor text at the bottom.
+
 - Long tooltip lines wrap, keeping their colors and formatting.
 - Tooltips stay inside the window at every GUI scale.
 - A tooltip that is too tall scrolls with the mouse wheel, and its name stays at the top.

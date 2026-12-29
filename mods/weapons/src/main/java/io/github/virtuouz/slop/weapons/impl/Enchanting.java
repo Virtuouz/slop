@@ -14,9 +14,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.ConditionalEffect;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
@@ -66,13 +69,61 @@ public final class Enchanting {
      */
     public static void describe(
             List<Component> lines, ItemStack stack, HolderLookup.Provider registries) {
+        if (!TooltipLines.grouped()) {
+            totals(lines, stack, registries, false);
+        }
+    }
+
+    /** Replace just the main hand's attack modifiers. Leave other attributes and slots intact. */
+    public static void summary(
+            List<Component> lines, ItemStack stack, HolderLookup.Provider registries) {
+        if (!(stack.getItem() instanceof WeaponItem || Weapons.isRolled(stack))
+                || stack.has(WeaponComponent.PREVIEW)
+                || stack.has(DataComponents.HIDE_ADDITIONAL_TOOLTIP)) return;
+        int start = 1;
+        while (start < lines.size() && !key(lines.get(start)).equals("item.modifiers.mainhand"))
+            start++;
+        if (start == lines.size()) return;
+        boolean attack = false;
+        for (int i = start + 1; i < lines.size(); ) {
+            Component part = lines.get(i);
+            if (!part.getSiblings().isEmpty() && key(part).isEmpty())
+                part = part.getSiblings().getFirst();
+            if (!(part.getContents() instanceof TranslatableContents text)
+                    || !text.getKey().startsWith("attribute.modifier.")) break;
+            if (text.getArgs().length == 2
+                    && text.getArgs()[1] instanceof Component name
+                    && (key(name).equals(Attributes.ATTACK_DAMAGE.value().getDescriptionId())
+                            || key(name)
+                                    .equals(Attributes.ATTACK_SPEED.value().getDescriptionId()))) {
+                lines.remove(i);
+                attack = true;
+            } else i++;
+        }
+        if (!attack) return;
+        lines.remove(start);
+        if (start > 1 && lines.get(start - 1).getString().isEmpty()) lines.remove(start - 1);
+        totals(lines, stack, registries, true);
+    }
+
+    private static String key(Component line) {
+        return line.getContents() instanceof TranslatableContents text ? text.getKey() : "";
+    }
+
+    private static void totals(
+            List<Component> lines,
+            ItemStack stack,
+            HolderLookup.Provider registries,
+            boolean summary) {
         ItemEnchantments enchantments =
                 stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        double perHit = perHit(registries, stack);
+        double perHit = stack.getItem() instanceof WeaponItem ? perHit(registries, stack) : 1;
+        var hand = OtherKinds.hand(stack);
+        double damage = hand.damage();
         if (enchantments.isEmpty() || perHit <= 0) {
+            if (summary) stats(lines, damage, hand.speed());
             return;
         }
-        double damage = OtherKinds.hand(stack).damage();
         double sword = damage / perHit;
         RandomSource random = RandomSource.create(0);
         double always = sword;
@@ -90,7 +141,9 @@ public final class Enchanting {
                 some.add(entry.getKey());
             }
         }
-        if (always != sword) {
+        if (summary) {
+            stats(lines, damage + (always - sword) * perHit, hand.speed());
+        } else if (always != sword) {
             add(
                     lines,
                     Component.translatable(
@@ -118,8 +171,29 @@ public final class Enchanting {
         }
     }
 
+    private static void stats(List<Component> lines, double damage, double speed) {
+        Component hit =
+                Component.translatable(
+                        "attribute.modifier.equals.0",
+                        ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(damage),
+                        Component.translatable(
+                                Attributes.ATTACK_DAMAGE.value().getDescriptionId()));
+        Component rate =
+                Component.translatable(
+                        "attribute.modifier.equals.0",
+                        ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(speed),
+                        Component.translatable(Attributes.ATTACK_SPEED.value().getDescriptionId()));
+        TooltipLines.title(
+                lines,
+                TooltipLines.Kind.STATS,
+                Component.empty().append(hit).append("  ·  ").append(rate).withColor(0x91c89e));
+    }
+
     private static void add(List<Component> lines, Component line) {
-        TooltipLines.add(lines, Component.literal(" ").append(line).withStyle(ChatFormatting.GRAY));
+        TooltipLines.detail(
+                lines,
+                TooltipLines.Kind.ENCHANTMENT,
+                Component.literal(" ").append(line).withStyle(ChatFormatting.GRAY));
     }
 
     /**

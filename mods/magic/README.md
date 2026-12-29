@@ -19,6 +19,7 @@ Combat; with it, rolls call a sigil off.
 Take the wand in the main hand and a book in the other (F). The last command gives a practice book
 with all four found spells. In the world, dungeon and stronghold library chests each have a 20% chance
 of a book with one of the four, equally likely. The loot table is `slop_magic:found`. None has a recipe.
+With [Slop Tooltips](../tooltips/README.md), a bolt marks each wand control.
 The prototype wand still comes from the creative tab or a command.
 
 | Key | What it does |

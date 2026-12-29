@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.impl;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
@@ -105,8 +106,9 @@ public final class WeaponItem extends Item {
         Weapons.named(registries, stack)
                 .flatMap(Named::lore)
                 .ifPresent(lore ->
-                        TooltipLines.add(
+                        TooltipLines.title(
                                 lines,
+                                Kind.FLAVOR,
                                 lore.copy()
                                         .withStyle(
                                                 ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
@@ -119,12 +121,13 @@ public final class WeaponItem extends Item {
         GearTooltip.rarity(lines, data.rarity(), rarity, preview);
 
         if (Weapons.twoHanded(registries, stack) && !Weapons.oneHanded(registries, stack)) {
-            lines.add(line("tooltip.slop_weapons.two_handed"));
+            TooltipLines.title(lines, Kind.STATS, line("tooltip.slop_weapons.two_handed"));
         }
         for (Optional<ResourceLocation> part : List.of(data.blade(), data.handle())) {
             part.ifPresent(id ->
-                    TooltipLines.add(
+                    TooltipLines.detail(
                             lines,
+                            Kind.PARTS,
                             name(
                                             "part",
                                             id,
@@ -143,7 +146,7 @@ public final class WeaponItem extends Item {
                                                 blade,
                                                 material(registries, id)))
                                 .orElse(blade))
-                .ifPresent(line -> TooltipLines.add(lines, line));
+                .ifPresent(line -> TooltipLines.detail(lines, Kind.PARTS, line));
         // A hidden one has no numbers yet.
         if (!preview) {
             Numbers.of(stack, registries).describe(lines);
