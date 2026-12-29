@@ -1,5 +1,7 @@
 # Unreleased
 
+- New in 0.83.0, rings and fire fans accept optional `depth` for a rounded body and its burning rim.
+
 - New in 0.81.0: effects from files (`api.fx`, on the client `client.fx`). An effect is a file in a resource pack, built
   from layers, hung on a mob's bone, a mob or a place; the server says which plays and how strong, a player's game
   draws it (`Fx.attach`, `Fx.once`, `Fx.play`). First layers: `ring` and `flame_sheet`; both can follow late and swing over

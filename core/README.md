@@ -432,6 +432,7 @@ along their whole shape and are never left out, even if that takes more packets 
 ## Effects from files
 
 A resource pack can hang an effect made of rings and fire on a bone, a mob or a place.
+Since 0.83.0, set `depth` on a filled ring and its fire fan to give the body thickness and keep fire around its outline.
 `Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set
 its strength and values and to end it softly or at once. The root of a plume follows a moving
 bone. Its tip follows late and swings a little past the stopping point. The client draws the
