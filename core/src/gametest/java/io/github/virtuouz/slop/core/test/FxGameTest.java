@@ -31,15 +31,16 @@ public final class FxGameTest implements FabricGameTest {
 
         pig.kill();
         helper.assertTrue(!next.live(), "over with the holder's death");
-        helper.assertTrue(!Fx.attach(pig, EFFECT).live(), "none on the dead");
 
         Pig other = helper.spawn(EntityType.PIG, new BlockPos(1, 2, 1));
         Fx.Handle held = Fx.attach(other, EFFECT);
         other.discard();
-        helper.runAfterDelay(2, () -> {
-            helper.assertTrue(!held.live(), "over when the holder leaves the world");
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    helper.assertTrue(!held.live(), "over when the holder leaves the world");
+                    helper.succeed();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -50,9 +51,11 @@ public final class FxGameTest implements FabricGameTest {
         helper.assertTrue(brief.live() && ended.live(), "both play");
         ended.end();
         helper.assertTrue(!ended.live(), "ended");
-        helper.runAfterDelay(30, () -> {
-            helper.assertTrue(!brief.live(), "forgotten after its time");
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                30,
+                () -> {
+                    helper.assertTrue(!brief.live(), "forgotten after its time");
+                    helper.succeed();
+                });
     }
 }

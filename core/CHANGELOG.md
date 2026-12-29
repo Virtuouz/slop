@@ -1,6 +1,6 @@
 # Unreleased
 
-- New in 0.68.0: effects from files (`api.fx`, on the client `client.fx`). An effect is a file in a resource pack, built
+- New in 0.69.0: effects from files (`api.fx`, on the client `client.fx`). An effect is a file in a resource pack, built
   from layers, hung on a mob's bone, a mob or a place; the server says which plays and how strong, a player's game
   draws it. First layers: `ring` and `flame_sheet`. `/slop effect` plays one to try it. See `docs/effects.md`.
 - A server that stops no longer hangs at "Saving worlds" with a busy processor and nothing saved. It could happen, with

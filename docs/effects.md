@@ -1,7 +1,7 @@
 # Effects
 
 An effect is a file. It is built from layers, hangs on something, lives for a while and can be told
-how strong it is. The engine is in the core (since 0.68.0), so every mod and pack can use it.
+how strong it is. The engine is in the core (since 0.69.0), so every mod and pack can use it.
 
 Not to be confused with `api.effect.Effects`, the particle shapes the server draws, and with
 `api.gear.effect`, what gear does. This engine is `api.fx` on the server and `client.fx` in the game
@@ -322,3 +322,10 @@ light, the place where it strikes and a growing width are each a layer or a numb
   ]
 }
 ```
+
+**States of weapon abilities** (Slop Combat's `States.show(Look)`). `begin` is `Fx.attach(holder,
+effect)` and keeps the handle, `tell` sets the values `count` and `ticks` on it, `end` is
+`Handle.end()`. A file reads them as any value: `{ "by": "count", "points": [[1, 0.4], [5, 1]] }`.
+Two things are missing for it: an effect that plays once on a holder and is forgotten by the server
+after a given time, as `Fx.play` has it for places; and two states that name the same effect on
+one holder would share one handle.
