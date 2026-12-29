@@ -1,8 +1,10 @@
 package io.github.virtuouz.slop.core.api.gear.bench;
 
 import io.github.virtuouz.slop.core.api.gear.Gear;
+import io.github.virtuouz.slop.core.api.gear.GearRolls;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.tooltip.GearTooltip;
+import io.github.virtuouz.slop.core.impl.gear.GearMods;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -10,6 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
 /** The gems of one kind of gear: a mod only says where they are stored. */
@@ -133,6 +136,39 @@ public abstract class GemTab implements BenchTab {
                 old.map(id -> GemRules.line("gem.breaks", GearTooltip.gemName(id)))
                         .orElseGet(() -> GemRules.line("gem.ready", name)),
                 old.map(id -> GemRules.line("gem.breaks.about", GearTooltip.gemName(id), name)));
+    }
+
+    final ItemStack fill(
+            BenchView view, Gems gems, RandomSource random, double chance, double ceiling) {
+        ItemStack result = view.item();
+        if (gems.refusal().isPresent() || gems.set().size() >= gems.slots()) {
+            return result;
+        }
+        List<ResourceLocation> set = new ArrayList<>(gems.set());
+        for (int i = set.size(); i < gems.slots(); i++) {
+            if (random.nextDouble() >= chance) {
+                continue;
+            }
+            var choices =
+                    GearMods.all().stream()
+                            .flatMap(mod -> mod.gems().stream())
+                            .flatMap(key -> GearRolls.all(view.registries(), key).stream())
+                            .filter(entry ->
+                                    entry.value().slots().contains(gems.kind())
+                                            && !set.contains(entry.id()))
+                            .toList();
+            var drawn = GearRolls.pick(choices, entry -> entry.value().weight(), random);
+            if (drawn.isEmpty()) {
+                break;
+            }
+            set.add(drawn.get().id());
+            ItemStack next = with(view, List.copyOf(set));
+            if (Gear.score(next, view.registries()).orElse(0) > ceiling) {
+                break;
+            }
+            result = next;
+        }
+        return result;
     }
 
     private static int slot(String row) {

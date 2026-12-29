@@ -67,7 +67,7 @@ public final class ActiveGems {
                     why = "unknown";
                 } else if (i >= slots) {
                     why = "no_slot";
-                } else if (!gem.get().slots().contains(piece.slot())) {
+                } else if (!gem.get().slots().contains(piece.gemSlot())) {
                     why = "wrong_slot";
                 } else if (broken) {
                     why = "broken";

@@ -1,0 +1,13 @@
+{
+  "id": "global",
+  "colors": {
+    "background": "#08090B", "surface": "#111316", "primary": "#E4DDCB",
+    "muted": "#B8B3AB", "heading": "#D6BA80", "boundary": "#AD966B",
+    "control": "#222429", "hover": "#363432", "selected": "#503529",
+    "action": "#B99B60", "onAction": "#08090B", "link": "#DFBD82", "linkHover": "#FFE1A6",
+    "focusBase": "#08090B", "focus": "#FFE2A2", "accent": "#862E2B", "secondary": "#B99B60", "glow": "#FF853C"
+  },
+  "atmosphere": { "particles": "still", "environment": "still", "transition": "still" },
+  "ornamentation": { "crest": "none", "border": "none", "divider": "none" },
+  "hero": { "alignment": "center" }
+}

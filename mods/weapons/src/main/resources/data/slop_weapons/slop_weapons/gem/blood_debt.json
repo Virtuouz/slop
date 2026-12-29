@@ -1,4 +1,5 @@
 {
+  "slots": ["weapon", "ranged"],
   "behavior": { "type": "slop_weapons:blood_debt", "seconds": 4, "repaid": 0.5 },
   "color": "#C4343A",
   "weight": 10,
