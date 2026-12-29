@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.api.PoseHint.Style;
+import io.github.virtuouz.slop.combat.impl.ability.States;
 import io.github.virtuouz.slop.combat.impl.net.ImpactMessage;
 import io.github.virtuouz.slop.combat.impl.net.ImpactMessage.Reaction;
 import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
@@ -90,7 +91,8 @@ public final class Impacts {
                         && !target.isPassenger()
                         && target.getType() != EntityType.ENDER_DRAGON
                         && !target.getType().is(StaggerBars.STAGGERABLE)
-                        && !Immovable.is(target);
+                        && !Immovable.is(target)
+                        && !States.steady(target);
         return reacts
                 ? aim.power(damage)
                         * (1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE))

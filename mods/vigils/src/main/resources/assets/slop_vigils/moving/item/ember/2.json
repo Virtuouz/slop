@@ -1,0 +1,9 @@
+{
+  "still": "slop_vigils:item/ember/hand",
+  "loops": [
+    {
+      "frames": "slop_vigils:item/ember/coal_2",
+      "millis": 110
+    }
+  ]
+}

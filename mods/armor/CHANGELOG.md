@@ -1,5 +1,15 @@
 # Unreleased
 
+- Ward, Tide and Rib work on mobs with an occupation. Their gems show and stay set when the armor drops. Needs Slop Core 0.78.0.
+
+- Shells of cobalt and bloodiron can be upgraded to wraithsteel and wrathsteel of Slop Metals at the smithing table and keep all that is on them.
+  A material file can say `only_upgraded`, so that the workbench makes none of it. Needs Slop Core 0.73.0.
+- Trims of cobalt help after a roll, those of bloodiron at half health or less, with Slop Metals. Data packs have the
+  conditions `rolled` and `half_health` for it.
+- A material file can name a `color` that tints the picture of the cut, for a material without a look of its own.
+- A material with a level of its own is only found where the piece is at that level.
+- A material file can name a `trait` that changes how one plays, as cobalt and bloodiron of Slop Metals do. Needs Slop Core 0.72.0.
+
 - Mobs with an occupation of Slop Occupations can wear pieces of the named sets, and drop them.
 - Blows that are only a part of a swing wear Patient Shell's plates and count for effects by that part, for the
   coming attacks of Slop Combat. Until then nothing changes. Needs Slop Core 0.50.0.

@@ -3,7 +3,7 @@
   "id": "slop_vigils",
   "version": "${version}",
   "name": "Slop Vigils",
-  "description": "Campfires watched over by hooded stone. Rest at one, and travel from fire to fire as ash.",
+  "description": "Campfires watched over by hooded stone. Rest at one, and travel from fire to fire as ash. A coin leads to other players.",
   "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",
@@ -12,6 +12,7 @@
     "client": ["io.github.virtuouz.slop.vigils.client.SlopVigilsClient"]
   },
   "mixins": [
+    "slop_vigils.mixins.json",
     { "config": "slop_vigils.client.mixins.json", "environment": "client" }
   ],
   "depends": {

@@ -6,8 +6,6 @@ import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
-import io.github.virtuouz.slop.weapons.impl.data.Part;
-import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
@@ -18,17 +16,13 @@ import net.minecraft.world.item.ItemStack;
 final class BenchPresses {
     private BenchPresses() {}
 
-    /** Swaps in this blade or handle. */
+    /** Fits this handle. */
     static boolean swap(BenchMenu menu, ResourceLocation part) {
-        boolean blade =
-                WeaponRegistries.get(menu.view().registries(), WeaponRegistries.PARTS, part)
-                        .filter(found -> found.slot() == Part.Slot.BLADE)
-                        .isPresent();
-        return press(menu, blade ? Workbench.BLADE_TAB : Workbench.HANDLE_TAB, part.toString());
+        return press(menu, Workbench.HANDLE_TAB, part.toString());
     }
 
     /**
-     * Swaps in this part as a bench does, without one.
+     * Fits this handle as a bench does, without one.
      *
      * @return why not, if refused. Then nothing changed
      */
@@ -37,13 +31,9 @@ final class BenchPresses {
             ItemStack weapon,
             ItemStack payment,
             ResourceLocation part) {
-        Part.Slot slot =
-                WeaponRegistries.get(registries, WeaponRegistries.PARTS, part)
-                        .map(Part::slot)
-                        .orElse(Part.Slot.BLADE);
         BenchView view =
                 new BenchView(registries, weapon.copy(), payment.copy(), ItemStack.EMPTY, false);
-        return switch (Rework.offer(view, slot, part.toString())) {
+        return switch (Rework.offer(view, part.toString())) {
             case BenchOffer.Refused refused -> Optional.of(refused.why());
             case BenchOffer.Change change -> {
                 if (!change.result().is(weapon.getItem())) {

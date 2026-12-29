@@ -10,12 +10,14 @@ import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
+import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.VanillaAttacks;
+import io.github.virtuouz.slop.combat.impl.clip.Readying;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
@@ -377,7 +379,15 @@ final class ClientSwings {
                         && weapon.get().heavy()
                         && stamina.enough(player);
         tellOthers(heavy && holding > HoldMessage.AFTER);
-        if (weapon.isEmpty()) {
+        Readying shown =
+                Readying.of(weapon.isPresent(), Weapon.of(player).isPresent(), heavy, holding);
+        // Sooner than the others are told, or little would be seen of it before it begins.
+        if (shown == Readying.MOVE) {
+            MovePoses.hold(player, keys);
+        } else {
+            MovePoses.release(player);
+        }
+        if (shown != Readying.SWING) {
             PlayerPoses.release(player);
             return;
         }
@@ -413,10 +423,13 @@ final class ClientSwings {
             return;
         }
         Optional<Held> weapon = message.down() ? held(player) : Optional.empty();
-        if (weapon.isPresent()) {
+        if (weapon.isPresent() && Weapon.of(player).isPresent()) {
+            MovePoses.hold(player, Steering.NONE);
+        } else if (weapon.isPresent()) {
             show(player, HoldMessage.AFTER, weapon.get(), 0, true, Steering.NONE);
         } else {
             PlayerPoses.release(player);
+            MovePoses.release(player);
         }
     }
 

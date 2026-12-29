@@ -1,0 +1,16 @@
+{
+  "still": "hexed.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_iron.animation.json#animations/draw_bow",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/UndeadKeywords.java#UndeadKeywords"
+  ],
+  "fingerprint": "a537bf2b3bfbe00a",
+  "video": "hexed.mp4",
+  "asset": "keywords-hexed-58a2f3cf.mp4",
+  "sha256": "58a2f3cfe6b5cabe0582b682e237632cab9c3bd696f24accc89409692af33c42"
+}

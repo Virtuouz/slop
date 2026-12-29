@@ -159,16 +159,12 @@ public sealed interface Reward {
 
     ScoreRange BEST = new ScoreRange(170, 265);
 
-    /**
-     * Weapons came later than items, so they are also added to older files on their own. A named
-     * one is only among what a boss drops, not in the bags, so its share is larger there.
-     */
     Map<Tier, Weapon> WEAPONS =
             Map.of(
-                    Tier.IRON, weapon(score(85, 130), 0.04, 0),
-                    Tier.DIAMOND, weapon(score(115, 165), 0.15, 0),
-                    Tier.NETHERITE, weapon(GOOD, 0.4, 0.25),
-                    Tier.NETHER_STAR, weapon(BEST, 0.4, 0.625));
+                    Tier.IRON, weapon(score(85, 130), 0.04),
+                    Tier.DIAMOND, weapon(score(115, 165), 0.15),
+                    Tier.NETHERITE, weapon(GOOD, 0.4),
+                    Tier.NETHER_STAR, weapon(BEST, 0.4));
 
     Map<Tier, List<Reward>> DEFAULT =
             withWeapons(
@@ -193,13 +189,13 @@ public sealed interface Reward {
                             List.of(
                                     item("netherite_scrap", 2, 0, 1),
                                     item("book", 1, 30, 1),
-                                    weapon(GOOD, 1, 0.1)),
+                                    OldDefaults.weapon(GOOD, 1, 0.1)),
                     Tier.NETHER_STAR,
                             List.of(
                                     item("netherite_ingot", 1, 0, 1),
                                     item("netherite_upgrade_smithing_template", 1, 0, 1),
                                     item("enchanted_golden_apple", 1, 0, 1),
-                                    weapon(BEST, 1, 0.25)));
+                                    OldDefaults.weapon(BEST, 1, 0.25)));
 
     /**
      * Bosses whose rewards the owner never changed now drop less, as each player gets a bag too.
@@ -297,18 +293,8 @@ public sealed interface Reward {
         return Collections.unmodifiableMap(all);
     }
 
-    /** A named chance of 0 means this tier's bosses have no named weapon. */
-    private static Weapon weapon(ScoreRange score, double chance, double gravemaker) {
-        Optional<Named> named =
-                gravemaker > 0
-                        ? Optional.of(
-                                new Named(
-                                        ResourceLocation.fromNamespaceAndPath(
-                                                "slop_weapons", "gravemaker"),
-                                        "gravelord",
-                                        gravemaker))
-                        : Optional.empty();
-        return new Weapon(new Wish(score, Wish.ANY, named), chance);
+    private static Weapon weapon(ScoreRange score, double chance) {
+        return new Weapon(new Wish(score, Wish.ANY, Optional.empty()), chance);
     }
 
     private static Item item(String name, int count, int enchantLevel, double chance) {

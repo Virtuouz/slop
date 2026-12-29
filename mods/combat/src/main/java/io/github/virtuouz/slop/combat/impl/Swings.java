@@ -153,11 +153,13 @@ public final class Swings {
         Vec3 way;
         // Whether something else moved the player meanwhile.
         boolean pushed;
-        // This time through the light combo, if a full one earns something.
+        // This time through the light combo, and what a full one earns, if anything.
         @Nullable Stacks.Run run;
         @Nullable FullCombo reward;
         // Whether it hit an enemy.
         boolean struck;
+        // Whether it is known that it hit none.
+        boolean missed;
         boolean answered;
         boolean over;
         // The hits waiting for the hit moment, and where the attacker stood and looked.
@@ -287,12 +289,14 @@ public final class Swings {
         if (!heavy) {
             swing.reward = weapon.get().moveset().fullCombo().orElse(null);
         }
-        if (swing.reward != null) {
+        if (heavy) {
+            Combos.breaks(player);
+        } else if (swing.step > 0 && last != null && last.run != null) {
             // Later than the first only without a pause and with the same weapon.
-            swing.run =
-                    swing.step > 0 && last != null && last.run != null
-                            ? last.run
-                            : new Stacks.Run(weapon.get().moveset().light().size());
+            swing.run = last.run;
+        } else {
+            swing.run = new Stacks.Run(weapon.get().moveset().light().size());
+            Combos.begins(player, swing.run);
         }
         if (swing.attack.step().isPresent() && Steps.may(player) && Rolls.stoodLately(player)) {
             swing.carries = swing.attack.step().get();
@@ -539,7 +543,27 @@ public final class Swings {
                 slow(player, 1);
             }
         }
+        combo(player, state, now);
         state.mayHurtAgain.values().removeIf(at -> at <= now);
+    }
+
+    /** Whether the combo has broken: a swing hit no enemy, or the next one would begin anew. */
+    private static void combo(ServerPlayer player, State state, long now) {
+        Swing swing = state.swing;
+        if (swing == null || swing.run == null) {
+            return;
+        }
+        boolean broken = !player.isAlive() || !holds(player, swing) || !state.timer.going(now);
+        for (Swing each : new Swing[] {state.previous, swing}) {
+            if (each != null && each.run == swing.run && !each.struck && !each.missed) {
+                boolean landed = each.answered && each.waiting == null;
+                each.missed = each.over || landed || now > each.hitsAt() + WIDEST_HIT_WINDOW;
+                broken |= each.missed;
+            }
+        }
+        if (broken) {
+            Combos.over(player, swing.run, false);
+        }
     }
 
     /** Whether the player is in a state to attack at all. */
@@ -582,7 +606,10 @@ public final class Swings {
                 Impacts.send(player, swing.number, 0, target, damage, swing.aim()));
         swing.impacts.clear();
         if (swing.struck && swing.run != null && player.isAlive() && swing.run.hit(swing.step)) {
-            earn(player, swing.moveset, swing.reward);
+            if (swing.reward != null) {
+                earn(player, swing.moveset, swing.reward);
+            }
+            Combos.over(player, swing.run, true);
         }
     }
 
@@ -927,6 +954,9 @@ public final class Swings {
             }
             if (done) {
                 swing.struck |= enemy;
+                if (enemy && swing.run != null) {
+                    Combos.hits(swing.player, swing.run, living);
+                }
                 swing.hurt.add(living.getUUID());
                 // What is left of this swing after its hit, less a little for the clock.
                 state.mayHurtAgain.put(

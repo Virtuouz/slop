@@ -1,0 +1,14 @@
+{
+  "color": "#E6E9FF",
+  "weapon": {
+    "rule": {
+      "shadow": { "damage": 0.5, "seconds": 0.5, "on": "roll" },
+      "dealt": { "always": -0.12 }
+    },
+    "alone": {
+      "charge": { "most": 1, "seconds": 10, "on": ["rest"], "spent": ["hit"] },
+      "shadow": { "damage": 0.4, "seconds": 0.5, "on": "hit" },
+      "dealt": { "always": -0.05 }
+    }
+  }
+}

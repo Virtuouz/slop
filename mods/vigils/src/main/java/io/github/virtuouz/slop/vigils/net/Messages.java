@@ -60,11 +60,14 @@ public final class Messages {
      * @param opens whether the window opens; else only one that is open shows it
      * @param here the fire itself
      * @param open whether it is public
+     * @param guests how many others may use it while it is private, or {@link #NO_GUESTS} for
+     *     whoever has no say in it
      * @param restTicks how long the player still has to rest
      */
     public record FireList(
-            boolean opens, Entry here, boolean open, int restTicks, List<Entry> others)
+            boolean opens, Entry here, boolean open, int guests, int restTicks, List<Entry> others)
             implements CustomPacketPayload {
+        public static final int NO_GUESTS = -1;
         public static final Type<FireList> TYPE = new Type<>(SlopVigils.id("fires"));
         static final StreamCodec<FriendlyByteBuf, FireList> CODEC =
                 StreamCodec.of(
@@ -72,6 +75,7 @@ public final class Messages {
                             out.writeBoolean(list.opens);
                             Entry.CODEC.encode(out, list.here);
                             out.writeBoolean(list.open);
+                            out.writeInt(list.guests);
                             out.writeVarInt(list.restTicks);
                             out.writeCollection(
                                     list.others, (to, entry) -> Entry.CODEC.encode(out, entry));
@@ -81,6 +85,7 @@ public final class Messages {
                                         in.readBoolean(),
                                         Entry.CODEC.decode(in),
                                         in.readBoolean(),
+                                        in.readInt(),
                                         in.readVarInt(),
                                         in.readList(from -> Entry.CODEC.decode(in))));
 
@@ -155,6 +160,19 @@ public final class Messages {
         }
     }
 
+    /** The owner takes back every invitation to their fire. */
+    public record SendGuestsAway(UUID fire) implements CustomPacketPayload {
+        public static final Type<SendGuestsAway> TYPE =
+                new Type<>(SlopVigils.id("send_guests_away"));
+        static final StreamCodec<ByteBuf, SendGuestsAway> CODEC =
+                UUIDUtil.STREAM_CODEC.map(SendGuestsAway::new, SendGuestsAway::fire);
+
+        @Override
+        public Type<SendGuestsAway> type() {
+            return TYPE;
+        }
+    }
+
     private Messages() {}
 
     public static void register() {
@@ -164,6 +182,10 @@ public final class Messages {
         PayloadTypeRegistry.playC2S().register(Travel.TYPE, Travel.CODEC);
         PayloadTypeRegistry.playC2S().register(Change.TYPE, Change.CODEC);
         PayloadTypeRegistry.playC2S().register(Forget.TYPE, Forget.CODEC);
+        PayloadTypeRegistry.playC2S().register(SendGuestsAway.TYPE, SendGuestsAway.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(
+                SendGuestsAway.TYPE,
+                (message, context) -> Visits.sendGuestsAway(context.player(), message.fire()));
         ServerPlayNetworking.registerGlobalReceiver(
                 Travel.TYPE,
                 (message, context) ->

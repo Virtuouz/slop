@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
 import io.github.virtuouz.slop.combat.impl.pose.OwnView;
 import io.github.virtuouz.slop.combat.impl.pose.RollPose;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -61,6 +62,10 @@ public final class FirstPerson {
             int light,
             Arm bareArm,
             Runnable vanilla) {
+        if (BowMotion.own(
+                player, hand, stack, lowered, partialTick, poseStack, buffers, light, vanilla)) {
+            return;
+        }
         float sunk = OwnBody.sunk(player, partialTick);
         if (sunk < 1) {
             poseStack.pushPose();
@@ -93,6 +98,9 @@ public final class FirstPerson {
             int light,
             Arm bareArm,
             Runnable vanilla) {
+        if (OwnMoves.render(player, partialTick, hand, stack, poseStack, buffers, light)) {
+            return;
+        }
         PlayerPoses.Shown shown = PlayerPoses.of(player, partialTick);
         if (shown == null || player.isScoping()) {
             vanilla.run();
@@ -223,17 +231,8 @@ public final class FirstPerson {
                         ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND
                         : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
         ItemGrip item = ItemGrip.of(player, stack, context, left);
-        ItemGrip outside =
-                ItemGrip.of(
-                        player,
-                        stack,
-                        left
-                                ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
-                                : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                        left);
-        // As large as it really is, whatever its model says about one's own view.
         float larger = body.holding() == Holding.BOTH ? TWO_HANDED : ONE_HANDED;
-        float length = Math.min(larger * outside.length(), LONGEST);
+        float length = Math.min(larger * outside(player, stack, left), LONGEST);
         boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
         int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
         OwnView view = OwnView.of(body.pose(), side, length, body.holding(), slim);
@@ -246,36 +245,95 @@ public final class FirstPerson {
         }
         Vector3f grip = held.grip();
         float scale = length / item.length();
-        poseStack.pushPose();
-        poseStack.translate(grip.x, grip.y, grip.z);
-        poseStack.mulPose(item.turn(held.blade(), held.flat()));
-        poseStack.scale(scale, scale, scale);
-        poseStack.translate(-item.grip().x, -item.grip().y, -item.grip().z);
-        PlayerPoses.trail(
+        item(
                 player,
-                main,
-                true,
+                stack,
+                context,
                 item,
+                grip,
+                held.blade(),
+                held.flat(),
+                scale,
+                left,
                 poseStack,
                 buffers,
-                sample -> {
-                    OwnView at = OwnView.of(sample.pose(), side, length, body.holding(), slim);
-                    OwnView.Held weapon = main ? at.main() : at.other();
-                    return new Matrix4f()
-                            .translation(weapon.grip())
-                            .rotate(item.turn(weapon.blade(), weapon.flat()))
-                            .scale(scale)
-                            .translate(-item.grip().x, -item.grip().y, -item.grip().z);
-                });
+                light,
+                at ->
+                        PlayerPoses.trail(
+                                player,
+                                main,
+                                true,
+                                item,
+                                at,
+                                buffers,
+                                sample -> {
+                                    OwnView moment =
+                                            OwnView.of(
+                                                    sample.pose(),
+                                                    side,
+                                                    length,
+                                                    body.holding(),
+                                                    slim);
+                                    OwnView.Held weapon = main ? moment.main() : moment.other();
+                                    return new Matrix4f()
+                                            .translation(weapon.grip())
+                                            .rotate(item.turn(weapon.blade(), weapon.flat()))
+                                            .scale(scale)
+                                            .translate(
+                                                    -item.grip().x, -item.grip().y, -item.grip().z);
+                                }));
+        if (flash > 0) {
+            Vector3f spot = new Vector3f(held.blade()).mul(0.6F * length).add(grip);
+            Flash.draw(poseStack, buffers, spot, 0.34F, (float) flash);
+        }
+    }
+
+    /** As long as it really is, whatever its model says about one's own view. */
+    private static float outside(AbstractClientPlayer player, ItemStack stack, boolean left) {
+        ItemDisplayContext context =
+                left
+                        ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                        : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        return ItemGrip.of(player, stack, context, left).length();
+    }
+
+    /** How long a weapon is in the own view, by whether both hands are on it. */
+    static float length(AbstractClientPlayer player, ItemStack stack, boolean left) {
+        Animations.Held held = Animations.of(player);
+        boolean both = held != null && held.holding() == Holding.BOTH;
+        return Math.min((both ? TWO_HANDED : ONE_HANDED) * outside(player, stack, left), LONGEST);
+    }
+
+    /**
+     * A weapon with its grip at a place, pointing and facing as asked.
+     *
+     * @param trail draws what it leaves behind, given where the weapon is
+     */
+    static void item(
+            AbstractClientPlayer player,
+            ItemStack stack,
+            ItemDisplayContext context,
+            ItemGrip item,
+            Vector3f grip,
+            Vector3f blade,
+            Vector3f flat,
+            float scale,
+            boolean left,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int light,
+            Consumer<PoseStack> trail) {
+        poseStack.pushPose();
+        poseStack.translate(grip.x, grip.y, grip.z);
+        poseStack.mulPose(item.turn(blade, flat));
+        poseStack.scale(scale, scale, scale);
+        poseStack.translate(-item.grip().x, -item.grip().y, -item.grip().z);
+        trail.accept(poseStack);
         Minecraft.getInstance()
                 .gameRenderer
                 .itemInHandRenderer
                 .renderItem(player, stack, context, left, poseStack, buffers, light);
         poseStack.popPose();
-        if (flash > 0) {
-            Vector3f spot = new Vector3f(held.blade()).mul(0.6F * length).add(grip);
-            Flash.draw(poseStack, buffers, spot, 0.34F, (float) flash);
-        }
     }
 
     static void arm(

@@ -67,6 +67,7 @@
   "workbench.slop_weapons.gem.missing": "Put a gem in the lowest slot.",
   "workbench.slop_weapons.gem.unknown": "That gem is unknown.",
   "workbench.slop_weapons.gem.wrong_slot": "That gem doesn't go into a weapon.",
+  "workbench.slop_weapons.gem.wrong_slot.kind": "That gem isn't for this kind of weapon.",
   "workbench.slop_weapons.gem.wrong_slot.armor": "That gem isn't for this kind of armor.",
   "workbench.slop_weapons.gem.twice": "It already has this gem.",
   "workbench.slop_weapons.or": " or ",
