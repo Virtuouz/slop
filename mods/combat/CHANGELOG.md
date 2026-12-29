@@ -2,10 +2,12 @@
 
 - **Passing Cut, the sword's ability:** the player glides past the enemy ahead with a cut and ends behind them, turned
   to their back, and the combo goes on with the blow that would have come next. 22 ticks, 1.7 of a swing's damage, 8
-  seconds of cooldown, on the first ability key of everything that fights with the sword's moveset. It passes the first
+  seconds of cooldown, on the first ability slot of everything that fights with the sword's moveset. It passes the first
   enemy within 2.5 blocks that is at most 1.5 wide, on the left or else on the right, and only where there is room
   beside and behind it: never through walls, off ledges, into water or lava, or through anybody. Otherwise it is a cut
   with a step straight on. First numbers, to be balanced.
+- The feet follow the glide through the turn. When a new move arrives between pictures, the hand
+  and sword stay with the body until the next pose starts.
 - Moves can go past somebody and turn to them: `pass` and `face` in a node of a move's graph. The server finds the way
   and tells the player's game, which reckons the same and is put right if it saw the enemy elsewhere. The turn is the
   same on both sides and no wider or longer than the file says. The view turns with it, a part with every picture, and

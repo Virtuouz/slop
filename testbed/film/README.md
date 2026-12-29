@@ -9,6 +9,7 @@ computer, or one without a graphics card, makes no difference.
 | `film.py` | For working on an animation: one move from three sides, and beside an older version. `docs/animation.md` explains it, once #278 is in |
 | `wiki.py` | For the wiki: every attack and ability once, with a target, in a place that suits it |
 | `combat.py` | For players' combos: always the same takes, a picture sheet, and numbers against [the bar](../../docs/combat-bar.md) |
+| `passing_cut.py` | Sword slot one, in three views. Checks the order of moves on both sides, server hit ticks and the largest steps between saved pictures |
 | `castle.py` | For places of the POI engine made of parts: the plain test castle in the Nether, on a hill and in the End, from outside, above and cut open. Its head says how |
 
 All need a screen (or Xvfb), and all but the last ffmpeg. If they aren't found by themselves, name them in `DISPLAY` and

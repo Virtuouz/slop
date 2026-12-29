@@ -12,11 +12,11 @@ A [sword](/gear/weapons/) alone cuts where its blade goes: a cut down from the s
 {{clip combat/light Light attacks}}
 
 ### Passing Cut
-A sword alone has an ability of its own. You glide past the enemy in front of you with a cut that opens them on the way, and end behind them, turned to their back. Your combo goes on from there with the cut that would have come next. Pressed in the middle of a cut, it begins as that cut ends.
+The sword's first ability lets you glide past an enemy, cut as you go and turn to face their back. Use it during a sword cut and the glide starts as that cut ends. Your next tap continues the combo. After the first cut, for example, you still cut across.
 
-It takes a little more than a second, hurts as much as a heavy cut and is ready again after 8 seconds. It needs room: beside the enemy, and behind them to stand on. Against a wall, at a ledge, before water or lava, in a tight crowd or before something very wide, you cut from the front instead. A roll calls it off.
+It takes a little more than a second, hurts as much as a heavy cut and is ready again after 8 seconds. You need room beside the enemy and a place to stand behind them. Against a wall, at a ledge, before water or lava, in a tight crowd or before something very wide, you cut from the front instead. A roll calls it off.
 
-Your view turns with you. If you don't want that, turn off `turn_look` in the [settings](/settings/combat/) of your own game: your view stays, and your next cut goes where you look.
+You can still aim with the mouse as your view turns. To turn the view yourself, switch off `turn_look` in your [settings](/settings/combat/). Your next cut goes where you look.
 
 ### Heavy attacks
 Hold the key for {slop_combat.heavy_hold_seconds} s and let the weapon go. It costs {slop_combat.heavy_cost} stamina, takes longer, hits harder and ends the combo. Only heavy attacks and perfect blocks stagger a boss.

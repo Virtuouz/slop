@@ -87,9 +87,9 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
 
 ### Passing Cut
 
-The sword's ability, on the first ability key of every item that fights with the sword's moveset. The
-player glides past the enemy ahead with a flat cut that opens them on the way, and ends behind them,
-turned to their back. The combo goes on from there with the blow that would have come next.
+Every item with the sword's moveset has Passing Cut in its first ability slot. The ability keys
+are still to come (#523). The player glides past the enemy with a flat cut that opens them on
+the way and ends behind them, facing their back. The combo goes on from there with the blow that would have come next.
 
 | | |
 |---|---|
@@ -106,9 +106,10 @@ turned to their back. The combo goes on from there with the blow that would have
   other way round. It never goes through a wall, off a ledge, into water or lava, or through anybody:
   where there is no room beside the enemy or behind it, it cuts from the front.
 - **Nobody is passed from the air,** and nobody whom the player may not hurt.
-- **The view turns with the body,** by at most 22 degrees a tick, eased in and out, and the mouse counts
+- **The view turns with the body,** by at most 20 degrees a tick, eased in and out, and the mouse counts
   on top at all times. `turn_look` in `config/slop_combat_client.json` turns that off: the view then
-  stays, and the next blow goes where the player looks.
+  stays, and the next blow goes where the player looks. Camera locks can call the public client
+  method `io.github.virtuouz.slop.combat.client.move.LookTurn.turns()` to know when to wait.
 - **A roll calls it off;** its cooldown stays.
 - **With a sword in each hand** the main hand's ability counts and looks the same, while the pair's own
   attacks still swing the old way.
@@ -238,8 +239,8 @@ without any art:
   they stop. A dagger is quick and close.
 - **Holding** the attack key draws the weapon back for the heavy attack. Others see it too.
 
-A `pose` in an attack changes this, see [Movesets](#movesets). In your own view only the hands and
-the weapon move: the view is never turned or tilted, and the field of view changes nothing. A roll
+A `pose` in an attack changes this, see [Movesets](#movesets). During a swing only the hands and
+the weapon move in your own view. [Passing Cut](#passing-cut) can also turn the view. A roll
 takes your hands down, and others see you tumble. Hitboxes never change with a pose. A shape that
 another mod adds, a weapon being eaten or drawn like a bow, and a player in a state without a pose
 all move as in vanilla.
