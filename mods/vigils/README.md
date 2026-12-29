@@ -1,6 +1,7 @@
 # Slop Vigils
 
-For Minecraft 1.21.1 with Fabric. Campfires to rest at and to travel between. It needs Slop Core, which its
+For Minecraft 1.21.1 with Fabric. Campfires to rest at and to travel between, and a coin that leads to other
+players. It needs Slop Core, which its
 jar brings along, and none of the other Slop mods. Server and players both need it.
 
 - **The vigil** is a hooded figure of stone that bends over a flame. Open hands: the fire is public. Closed
@@ -33,16 +34,36 @@ jar brings along, and none of the other Slop mods. Server and players both need 
 - **Distant fires.** Chests may hold an ember of a fire that no player placed, such as one in a place of Slop
   POI, in the same dimension and at least 500 blocks away. Such a fire counts once somebody has been near it.
   **No place has one yet, so for now no chest gives an ember.**
+- **From bosses.** Every boss of Slop Bosses surely leaves a campfire: one in the bag of each player who took part,
+  or among its drops if it has no bags. `from_bosses` says how many, and `/reload` applies it. A data pack that
+  replaces the loot tables keeps the fire. Without either mod nothing changes.
 - **Moving a fire** makes it a new one. Everybody who knew the old one is told, at once or when they are
   back, and strikes it from their list themselves.
 - **Blood moon.** While an event listed in `out_during` runs, the fires of its dimension are out: nobody
   can rest or travel there.
 
+## The Ferryman's Obol
+
+- **Getting one.** The first is free, once per player, at the first fire that knows them. Another costs four ingots of
+  silver (gold without silver) and an ender pearl at an anvil, no levels, and only for whoever carries none, not even
+  in a bundle or box. It is never used up.
+- **Asking.** Use it and choose anybody who is online, in any dimension. They get a card at the edge of their screen
+  and two keys (Y and N), or `/obol accept` and `/obol refuse`. No answer within 30 seconds means no.
+- **No pestering.** One question at a time per player. Without a yes the same one can't be asked again for 2 minutes,
+  also not after leaving the game. In the coin's window or with `/obol asks off` nobody may ask at all.
+- **Companions** let each other in without asking: both hold their coins and use them on each other within
+  10 seconds. Either ends it in the coin's window, also while the other is away.
+- **Traveling** is as from fire to fire: 8 or 16 seconds, a hit takes back 2, one rest for both ways. Black water opens
+  below the traveler, who sinks into it. Whoever is visited can still send them back until the end.
+- **Arriving.** Within 3 blocks of where the other is by then, on the same safe ground as beside a fire, not where
+  somebody stands. If they fly or swim, the traveler waits just before the end for up to 20 seconds, then stays.
+- A blood moon puts out fires, not the coin. Bosses hold it back as they do the ash, at both ends.
+
 ## Settings and commands
 
 `config/slop_vigils.json`; `/slop reload` reads it again. Every setting is explained in the
 [wiki](https://virtuouz.github.io/slop/settings/vigils/). `/vigils rested <players>` lets players travel again at
-once and is for operators. Not in the settings: the light (15 open, 9 closed, 0 out).
+once and is for operators. `/obol` is for everybody. Not in the settings: the light (15 open, 9 closed, 0 out).
 
 ## How it is built
 
@@ -60,9 +81,16 @@ once and is for operators. Not in the settings: the light (15 open, 9 closed, 0 
 - `journey/`: a `Trip` is anything a player does with the whole body until it is done or broken off.
   `Journeys` counts the time, sets back and breaks off, for any of them. Another way to travel is one more
   `Trip` with its own destination, and one more `JourneyPicture` under the name it gives.
+- `obol/`: the coin. `Asks` holds the open questions, only while the server runs; `Companions` the pairs
+  (`data/slop_vigils_companions.dat`, one entry per pair, so it never holds for only one of them); `VisitTrip` is the
+  journey. The coin is only looked for, never taken, so no interruption can cost or double it.
+- The pool is one small picture, painted 40 times a second while it is seen. For each of its pixels the look is thrown
+  back by the water and followed to the ferryman's boxes, who stands there for nobody else. The body is only drawn
+  lower and the ground hides it; on the server the player stands where they stood.
 - The land around the other fire is loaded from the start of the journey, without waiting for it. If it isn't
   there at the end the traveler waits, seeing, for at most 20 seconds.
 - The keeper at rest is a part of the land like any block. Only flames, coals, sparks and smoke are drawn
   anew each frame, from one small picture that all fires share.
+- The coin and the ferryman come from `art/scripts/export_obol.mjs`.
 - The figure comes from `art/scripts/keepers.mjs`. After changing it run `node export.mjs` there. The ember comes
   from `items.mjs`, and `node ember_item.mjs` writes its pictures and models.

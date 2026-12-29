@@ -4,9 +4,12 @@ import io.github.virtuouz.slop.core.api.perf.Perf;
 import io.github.virtuouz.slop.graves.SlopGraves;
 import io.github.virtuouz.slop.graves.impl.GraveRecord.State;
 import java.util.UUID;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -23,17 +26,31 @@ public final class GraveKeeper {
 
     public static void register() {
         Messages.register();
+        DealMessages.register();
         Moves.register();
         Ground.register();
         Popping.register();
         ServerLifecycleEvents.SERVER_STARTED.register(GraveStore::of);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> GraveStore.forget());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            GraveStore.forget();
+            Deals.forget();
+            Visits.forget();
+        });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             GraveStore store = GraveStore.of(server);
             store.joined(handler.player);
             Popping.tellSaved(store, handler.player);
+            Visits.expect(handler.player);
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> {
+            if (!alive) {
+                Visits.expect(player);
+            }
         });
         ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> saved(server));
+        EntityTrackingEvents.START_TRACKING.register(Sorrow::startTracking);
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, registries, environment) -> SorrowCommand.register(dispatcher));
         ServerEntityEvents.ENTITY_LOAD.register(Popping::loaded);
         ServerEntityEvents.ENTITY_UNLOAD.register(Popping::gone);
         ServerTickEvents.END_SERVER_TICK.register(PERF.server(GraveKeeper::tick));
@@ -53,6 +70,10 @@ public final class GraveKeeper {
         int tick = server.getTickCount();
         if (tick % GROUND_EVERY == 0) {
             server.getPlayerList().getPlayers().forEach(Ground::look);
+        }
+        if (tick % SECOND == 0) {
+            Deals.look(server);
+            Visits.look(server);
         }
         GraveStore store = GraveStore.of(server);
         store.falling().keySet().removeIf(id -> store.find(id) == null);

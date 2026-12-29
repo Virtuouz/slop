@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
@@ -67,6 +68,23 @@ public interface JourneyPicture {
             Vector3f up,
             boolean own,
             int light) {}
+
+    /** How far below its place the body is drawn, in blocks. */
+    default float sinks(Showing now, Vec3 at) {
+        return 0;
+    }
+
+    /** How far the traveler's own eyes sink, in blocks. */
+    default float lowers(Showing now, float eyeHeight) {
+        return 0;
+    }
+
+    /**
+     * Draws what lies on the ground, with pictures of its own.
+     *
+     * @param stack where the traveler stands is the middle
+     */
+    default void surface(Showing now, PoseStack stack, MultiBufferSource buffers, Vec3 eye) {}
 
     /** How much stronger the fire burns that it is about. */
     default float flare(Showing now) {
