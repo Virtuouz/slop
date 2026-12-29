@@ -1,5 +1,10 @@
 # Unreleased
 
+- Thawline and Blackwater Fen appear in new Overworld terrain. Look for taiga villages
+  among the last snow and cold frogs by the dark pools.
+- Ordinary biomes can set `shares` beside `share` to ask for less or more of a particular
+  biome, as these two do where they share taiga with Rustwood.
+
 - A rare land can have a `shape` in the normal Overworld: a basin, crater, plateau or short canyon,
   with terraces if you like. It stays dry below sea level. Grey Moor of the example pack lies in a
   basin of 28 blocks.

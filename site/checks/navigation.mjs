@@ -4,6 +4,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { expect } from '@playwright/test';
 import { launchBrowser } from '../scripts/browser.mjs';
+import { decoded } from '../scripts/pictures.mjs';
 import { storage } from '../src/contracts/preferences.ts';
 import { pathFor, styleGuide, modelAnchor } from '../src/features/navigation/routes.ts';
 
@@ -148,7 +149,7 @@ async function walk(browser, { dist, origin, base, projection }, directory, widt
   await page.keyboard.press('Enter');
   await panel.waitFor();
   if (javaScriptEnabled) await panel.locator('[data-recent] a').first().waitFor();
-  await panel.locator('img').evaluate(img => img.decode());
+  await decoded(panel.locator('img'));
   await capture('open');
   for (const key of ['index:bestiary','index:gear','index:world','index:guide','index:development']) {
     assert.ok(await bar.locator('a[href="' + base + pathFor(key) + '"]:visible').count(), key);

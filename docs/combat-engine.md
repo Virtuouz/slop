@@ -299,7 +299,8 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 
 - A cooldown begins as the ability begins, not at the press. If it can't begin (no way in, no room for a leap), nothing is spent.
 - It belongs to the **ability's ID**, so to the kind of weapon: a second sword isn't a second Passing Cut. It is kept on the player as the game time (`getGameTime` of the overworld) at which it is over, through swapping, leaving, dying and a restart. `/time set` and sleeping don't change that time. It runs on while they are away, as long as the world runs. A stored time further ahead than the ability's own cooldown, as after a world was restored, counts as that cooldown from now.
-- **The lock.** When an ability ends (at its press, without a move), abilities of every other kind of weapon are shut for `ability_swap_lock` seconds, 3 in the settings, 0 for never. Those of the same kind aren't, so abilities of one weapon chain freely. A press during the lock does nothing and isn't kept.
+- **Chaining.** By default, changing weapons adds no wait. Ready abilities can follow one another directly out of a combo, including across weapon kinds. Each still follows its sort and move timing. Every cooldown keeps running when its weapon is put away.
+- **Optional lock.** Set `lock_abilities_on_swap` to `true` on the server to restore the lock. When an ability ends (at its press without a move), other weapon kinds wait for `ability_swap_lock` seconds (default 3). A press during this wait is refused. Only a positive lock sent by the server draws a padlock. Turning the setting off and running `/slop reload` clears it for connected players.
 - Swapping in the middle of an ability's move stops it as any move, and the next weapon waits out its time as ever. A thrown weapon is home at once.
 - Death stops the move and ends states. Cooldowns and the lock go on.
 
@@ -308,7 +309,7 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 | Message | Way | Says |
 |---|---|---|
 | `InputMessage`, new kind `ABILITY` | To the server | Its number, the slot (1 to 9), the movement keys. No ability, no weapon, no victim |
-| `AbilityMessage` | To the player alone | For each cooldown that runs: the ability, ticks left, ticks in all. The ticks the lock still lasts and the kind it spares. Sent on joining, after death, and when an ability begins or ends |
+| `AbilityMessage` | To the player alone | For each cooldown that runs: the ability, ticks left, ticks in all. The ticks the lock still lasts and the kind it spares. Sent on joining, after death, on settings reload, when an ability begins and when a lock starts |
 
 The press shares the numbers of the other presses, so it keeps its place among them over a slow line, waits with them after a hitch, and falls under the same limit of 40 a second.
 
@@ -328,7 +329,6 @@ Until #527, V and `GemBehavior.skill` work as today, beside all this: no number,
 
 ### Left out on purpose
 
-- **Keys, signs by the hotbar, tooltips** (#523). #522 ends at `OwnMove.ability(slot, keys)`, `AbilityData.slots` and `ClientAbilities`, which says how long an ability still rests and the lock still lasts.
 - **Drawing.** States and abilities only name effects. Until the effects engine is in `main`, a state has no picture.
 - **Targets by the look.** Every victim comes from a blow. An ability that needs somebody far off throws something.
 - **Abilities with several presses, held or charged.** Planted Blade's cover is a node of its move, not a held key.
@@ -347,4 +347,4 @@ Until #527, V and `GemBehavior.skill` work as today, beside all this: no number,
 5. **Effects and reactions.** Trails follow `Seen.at` between frames. Sparks and the short hold come only from a `ContactMessage` that hurt. All of it has settings. Under 1 ms a frame with 30 fighters, measured.
 6. **Camera and lock.** Optional, first person stays complete. The lock picks, keeps and lets go of an enemy, never works through walls, and turns a blow no further than `turn` allows.
 7. **Bosses and creatures.** Aveline's flight runs as a move, hurts out and back at most once each, shows its way in time and cleans up after death, a restart and a player leaving. Without Slop Combat she does her own attack.
-8. **Abilities.** Game tests cover each sort out of every blow of a combo with the full combo still earned, early and late presses, an ability without a move in the middle of a node, two weapons of different kinds and two of the same, death and rejoining with a running cooldown, 200 ms of delay, and forged, repeated and flooding messages. A state changes damage dealt and taken, doesn't multiply, is weaker on a boss, and ends on its own player when another kind of weapon is taken, but not with a second one of the same kind. A weapon without an ability behaves to the bit as before: every existing trace and test passes unchanged.
+8. **Abilities.** Game tests cover each sort out of every blow of a combo with the full combo still earned, early and late presses, an ability without a move in the middle of a node, three abilities over two weapons, the optional lock, two weapons of different kinds and two of the same, death and rejoining with a running cooldown, 200 ms of delay, and forged, repeated and flooding messages. A state changes damage dealt and taken, doesn't multiply, is weaker on a boss, and ends on its own player when another kind of weapon is taken, but not with a second one of the same kind. A weapon without an ability behaves to the bit as before: every existing trace and test passes unchanged.

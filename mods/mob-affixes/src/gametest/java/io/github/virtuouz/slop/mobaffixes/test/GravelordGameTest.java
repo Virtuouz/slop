@@ -118,14 +118,19 @@ public final class GravelordGameTest implements FabricGameTest {
         float full = cow.getHealth();
         helper.runAtTickTime(START, () -> boss.setTarget(cow));
         helper.runAtTickTime(
-                23,
+                24,
                 () -> {
+                    same(
+                            helper,
+                            1,
+                            BossPoses.pose(boss, TITLE).strikeIn(),
+                            "last tick before contact");
                     same(helper, 22, BossPoses.pose(boss, TITLE).windUp(), "full warning");
                     same(helper, "cleave", BossPoses.pose(boss, TITLE).move(), "animation");
                     near(helper, full, cow.getHealth(), "no damage before the strike");
                 });
         helper.runAtTickTime(
-                27,
+                25,
                 () -> {
                     helper.assertTrue(cow.getHealth() < full, "cleaved");
                     helper.assertTrue(cow.hasEffect(MobEffects.POISON), "Venomous too");
