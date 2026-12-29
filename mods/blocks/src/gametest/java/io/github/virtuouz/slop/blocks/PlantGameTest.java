@@ -70,11 +70,13 @@ public final class PlantGameTest implements FabricGameTest {
                     state.is(block)
                             && state.getLightEmission()
                                     == (name.equals("coiltongue") || name.equals("hushpod")
-                                            ? 3
-                                            : 2),
+                                            ? 7
+                                            : 6),
                     name + " light");
             if (block instanceof DoublePlantBlock) {
                 helper.assertTrue(level.getBlockState(pos.above()).is(block), "upper half");
+                helper.assertTrue(
+                        level.getBlockState(pos.above()).getLightEmission() == 7, "upper light");
                 helper.assertTrue(
                         Block.getDrops(level.getBlockState(pos.above()), level, pos.above(), null)
                                 .isEmpty(),

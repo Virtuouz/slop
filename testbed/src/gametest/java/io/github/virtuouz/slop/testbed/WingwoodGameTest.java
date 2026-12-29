@@ -48,32 +48,49 @@ public final class WingwoodGameTest implements FabricGameTest {
     public void darkBetweenPlants(GameTestHelper helper) {
         var level = helper.getLevel();
         var center = helper.absolutePos(new BlockPos(4, 20, 4));
+        // Include the gaps between nine patches and the full reach of their light.
+        int spacing = 9;
+        int radius = spacing + 5 + 5; // patch radius and light from a level-six plant
+        int wall = radius + 1;
+        int area = (2 * radius + 1) * (2 * radius + 1);
         for (BlockPos p :
-                BlockPos.betweenClosed(center.offset(-7, -1, -7), center.offset(7, 5, 7))) {
+                BlockPos.betweenClosed(
+                        center.offset(-wall, -1, -wall), center.offset(wall, 5, wall))) {
             var d = p.subtract(center);
-            boolean shell = Math.abs(d.getX()) == 7 || Math.abs(d.getZ()) == 7;
+            boolean shell = Math.abs(d.getX()) == wall || Math.abs(d.getZ()) == wall;
             Block block = shell ? Blocks.STONE : d.getY() < 0 ? Blocks.MOSS_BLOCK : Blocks.AIR;
             level.setBlock(p, block.defaultBlockState(), 2);
         }
         var patch =
                 Assembler.thing(level.getServer().getResourceManager(), "slop_biomes:wing_meadow");
         helper.assertTrue(Grower.place(level, patch, center, 626), "patch empty");
+        int seed = 626;
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                if (x != 0 || z != 0) {
+                    Grower.place(level, patch, center.offset(x * spacing, 0, z * spacing), ++seed);
+                }
+            }
+        }
         // A roof would itself be the ground to the Overworld grower.
-        for (BlockPos p : BlockPos.betweenClosed(center.offset(-7, 3, -7), center.offset(7, 3, 7)))
+        for (BlockPos p :
+                BlockPos.betweenClosed(
+                        center.offset(-wall, 3, -wall), center.offset(wall, 3, wall)))
             level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
         helper.succeedWhen(() -> {
             int plants = 0, dark = 0, spawn = 0;
             BlockPos site = null;
             var random = RandomSource.create(626);
             for (BlockPos p :
-                    BlockPos.betweenClosed(center.offset(-6, 0, -6), center.offset(6, 0, 6))) {
+                    BlockPos.betweenClosed(
+                            center.offset(-radius, 0, -radius), center.offset(radius, 0, radius))) {
                 int light = level.getBrightness(LightLayer.BLOCK, p);
                 helper.assertTrue(level.getBrightness(LightLayer.SKY, p) == 0, "roof lighting");
                 if (level.getBlockState(p).getLightEmission() > 0) {
                     plants++;
                     helper.assertTrue(
-                            light >= level.getBlockState(p).getLightEmission(),
-                            "waiting for light");
+                            light == 6 && level.getBrightness(LightLayer.BLOCK, p.east(3)) >= 3,
+                            "waiting for light on nearby ground");
                 }
                 if (light == 0) dark++;
                 if (SpawnPlacements.isSpawnPositionOk(EntityType.ZOMBIE, level, p)
@@ -84,16 +101,19 @@ public final class WingwoodGameTest implements FabricGameTest {
                     if (site == null) site = p.immutable();
                 }
             }
-            helper.assertTrue(plants >= 3 && spawn > 84, "plants=" + plants + " spawn=" + spawn);
+            helper.assertTrue(
+                    plants >= 3 && spawn == dark && spawn > area / 2,
+                    "plants=" + plants + " spawn=" + spawn);
             var zombie = EntityType.ZOMBIE.spawn(level, site, MobSpawnType.NATURAL);
             helper.assertTrue(zombie != null && zombie.isAlive(), "zombie in the patch");
             zombie.discard();
             LoggerFactory.getLogger("slop_blocks")
                     .info(
-                            "Wingwood patch: {} plants, {} dark, {} zombie sites of 169",
+                            "Wingwood patches: {} plants, {} dark, {} zombie sites of {}",
                             plants,
                             dark,
-                            spawn);
+                            spawn,
+                            area);
         });
     }
 }

@@ -839,13 +839,13 @@ of plant grew in the central squares of six basins taken together. From starting
 the middle we could reach all eight sectors of the rim in each basin. The search allows two
 blocks of headroom, one block up and up to three down.
 
-Of 268,384 reachable positions inside those rims, 206,606 (77%) had zero block light and passed
+Of 268,384 reachable positions inside those rims, 149,005 (55.5%) had zero block light and passed
 the game's zombie placement check. That measures possible sites. Sky light, random rolls and
 the number of monsters already nearby still matter.
 
 The same run timed decoration in two fixed biomes at matching coordinates, using the method
-below. Cherry grove ran first. Its five rounds took 5.51, 4.12, 3.62, 2.76 and 2.57 ms per chunk.
-The Wingwood took 28.50, 20.06, 3.43, 2.02 and 2.11. The medians were 3.6 and 3.4 ms per chunk.
+below. Cherry grove ran first. Its five rounds took 6.24, 5.31, 5.34, 3.96 and 4.14 ms per chunk.
+The Wingwood took 17.00, 27.49, 3.96, 2.11 and 2.29. The medians were 5.3 and 4.0 ms per chunk.
 The wide spread makes a speed ranking unreliable. This excludes shaping the basin.
 
 For the border and overhead views at night too, use the picture step

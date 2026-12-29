@@ -4,7 +4,7 @@
   ],
   "patch": {
     "block": {
-      "minecraft:pink_petals": 4,
+      "minecraft:pink_petals": 10,
       "slop_blocks:lidwort": 1
     },
     "size": {

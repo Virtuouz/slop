@@ -2,7 +2,7 @@ title: Slop Blocks
 state: work
 label: mod:blocks
 
-Pick a glowing plant by hand and bring it home. Take care on the way back. You can see the markings from a long way off, but monsters can still spawn in the gaps.
+Pick a glowing plant by hand and bring it home. Take care on the way back. At night each plant lights the ground nearby. Monsters can still spawn in the dark gaps.
 
 ### Keeping them
 Most grow on dirt or moss. Give a tall one room above it. Pick a shelf from bark and put it against the side of another log. For a hanging pod, aim at the underside of a log or leaves. Breaking the support drops the plant too.

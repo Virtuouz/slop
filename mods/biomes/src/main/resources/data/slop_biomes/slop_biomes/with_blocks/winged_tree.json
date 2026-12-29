@@ -5,10 +5,10 @@
   ],
   "sides": {
     "block": "slop_blocks:mothshelf",
-    "share": 0.06
+    "share": 0.025
   },
   "underside": {
     "block": "slop_blocks:hushpod",
-    "share": 0.018
+    "share": 0.012
   }
 }

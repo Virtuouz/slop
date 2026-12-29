@@ -10,9 +10,9 @@
       "slop_blocks:broodreed": 2
     },
     "size": {
-      "min": 5,
-      "max": 7
+      "min": 1,
+      "max": 5
     },
-    "share": 0.23
+    "share": 0.18
   }
 }

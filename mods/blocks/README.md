@@ -10,14 +10,14 @@ composter (65% chance to raise the level) or craft it alone for one dye.
 
 | Plant | Where to plant | Dye | Block light |
 | --- | --- | --- | --- |
-| Lidwort | Dirt or moss | Pink | 2 |
-| Stillwing | Dirt or moss | White | 2 |
-| Coiltongue | Dirt or moss with two free blocks above | Magenta | 3 on each half |
-| Hushpod | Under a log, leaves or a wing | Cyan | 3 |
-| Mothshelf | Side of a log | Brown | 2 |
-| Broodreed | Dirt or moss, including dry ground | Lime | 2 |
+| Lidwort | Dirt or moss | Pink | 6 |
+| Stillwing | Dirt or moss | White | 6 |
+| Coiltongue | Dirt or moss with two free blocks above | Magenta | 7 on each half |
+| Hushpod | Under a log, leaves or a wing | Cyan | 7 |
+| Mothshelf | Side of a log | Brown | 6 |
+| Broodreed | Dirt or moss, including dry ground | Lime | 6 |
 
-A bright marking can be seen at a distance, but each step from the plant takes one off the
+Look for a soft pool of light on the ground at night. Each step from a plant takes one off its
 block light. Monsters can still spawn nearby. Removing the support drops the plant.
 
 [Add a plant or an ordinary cube from files](../../docs/blocks.md). Keep the same mods and block
