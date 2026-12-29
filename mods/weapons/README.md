@@ -4,7 +4,7 @@ Weapons with random effects whose total power is still known, which only loot go
 kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' weapons roll too.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
-and gets better with it. Fabric API is required, and the Slop core is included.
+and gets better with it. Fabric API is required, and Slop Core 0.75.0 is included.
 
 ## Bows
 
@@ -353,22 +353,28 @@ takes 30% more damage from that hit and 20 stagger (stagger needs Slop Combat).
 - Another enemy starts the count over. Others caught in the same swing as the counted one don't.
 - The count shows on the action bar, such as `Shallow Grave ●●●○○`.
 
-With Mob Affixes, a Gravelord's weapon is Gravemaker 10% of the time at Netherite and 25% at Nether
-Star (its `rewards` setting). `/slopweapons named slop_weapons:gravemaker` (operators) gives one.
+With Mob Affixes, Gravemaker drops on 10% of Netherite Gravelord kills and 25% at Nether
+Star. Its [recipe](src/main/resources/data/slop_weapons/slop_weapons/named/gravemaker.json)
+sets the chance within the boss’s weapon drops. `/slopweapons named slop_weapons:gravemaker` (operators) gives one.
 
 Data packs add their own as `data/<pack>/slop_weapons/named/<name>.json`:
 
 ```json
 { "type": "slop_weapons:hammer", "score": [0.9, 0.97], "rarity": "slop_weapons:legendary",
   "blade": "slop_weapons:grave_slab", "handle": "slop_weapons:long_handle", "material": "slop_weapons:bone",
+  "size": "slop_weapons:great", "frame": "slop_weapons:named/gravemaker",
+  "sources": [
+    { "kind": "boss", "id": "slop_mob_affixes:netherite/gravelord", "chance": 0.25 },
+    { "kind": "boss", "id": "slop_mob_affixes:nether_star/gravelord", "chance": 0.625 }
+  ],
   "effects": [ { "id": "slop_weapons:gravemaker", "share": 0.15 } ],
   "name": { "translate": "named.slop_weapons.gravemaker" },
   "lore": { "translate": "named.slop_weapons.gravemaker.lore" } }
 ```
 
 `handle_material` may be added. `score` is the range it is rolled from, `lore` may be left out, and parts and effect shares together
-may not exceed `max_share`. A recipe that names something missing is reported in the log and gives
-nothing. An effect only for named weapons has `"weight": 0`.
+may not exceed `max_share`. Missing parts prevent creation. Missing effects sleep.
+See [unique items](../../docs/uniques.md) for `ability`, `frame`, `looks` and `sources`. An effect only for named weapons has `"weight": 0`.
 
 ## Weapon workbench
 

@@ -21,6 +21,7 @@ import io.github.virtuouz.slop.core.impl.loot.Bags;
 import io.github.virtuouz.slop.core.impl.perf.Recorder;
 import io.github.virtuouz.slop.core.impl.perf.SharedParts;
 import io.github.virtuouz.slop.core.impl.trait.Traits;
+import io.github.virtuouz.slop.core.impl.unique.UniqueDrops;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -48,6 +49,7 @@ public final class SlopCore implements ModInitializer {
         RollDashes.register();
         BenchTabs.register();
         Bags.register();
+        UniqueDrops.initialize();
         // For mods that don't use the core.
         FabricLoader.getInstance().getObjectShare().put(MOD_ID + ":perf", new SharedParts());
         CommandRegistrationCallback.EVENT.register(

@@ -1,5 +1,6 @@
 # Unreleased
 
+- Let named files choose sources, abilities, looks and frames. Gravemaker keeps its old chances and saved form. Requires Slop Core 0.75.0.
 - Shape short or long metal limbs for the price of a Straight Blade. Without Slop Metals, craft the pair at a table. String it at the weapon workbench with three string and one leather. Bone and arcane bows are still crafted whole.
 - **Netherite blades and bows come only from an upgrade** of a diamond one at the smithing table. The blade, base, rarity, effects, gems, enchantments,
   name and wear stay. The recipes for the anvil and the crafting table are gone. Needs Slop Core 0.73.0.

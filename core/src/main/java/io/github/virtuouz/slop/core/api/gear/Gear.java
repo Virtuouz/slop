@@ -1,10 +1,12 @@
 package io.github.virtuouz.slop.core.api.gear;
 
 import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
+import io.github.virtuouz.slop.core.api.unique.PlainUnique;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
 import io.github.virtuouz.slop.core.impl.gear.GearDraws;
 import io.github.virtuouz.slop.core.impl.gear.GearMods;
 import io.github.virtuouz.slop.core.impl.gear.MaterialUpgrade;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -57,11 +59,16 @@ public final class Gear {
 
     /** Everything the player holds or wears, of all gear mods. */
     public static List<GearPiece> worn(Player player) {
-        return GearMods.all().stream().flatMap(mod -> mod.worn(player).stream()).toList();
+        List<GearPiece> pieces = new ArrayList<>();
+        GearMods.all().forEach(mod -> pieces.addAll(mod.worn(player)));
+        PlainUnique.worn(player, pieces);
+        return List.copyOf(pieces);
     }
 
     /** Without a roll or without any gear mods the piece is plain. */
     public static GearMod.Identity identity(ItemStack stack) {
+        var id = PlainUnique.id(stack);
+        if (id.isPresent()) return new GearMod.Identity(Optional.empty(), id, false);
         for (GearMod mod : GearMods.all()) {
             var value = mod.identity(stack);
             if (value.isPresent()) return value.get();

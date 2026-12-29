@@ -4,7 +4,7 @@ Hostile mobs can spawn with prefixes and suffixes that change how they fight, su
 Zombie of Blinking". The rarest are minibosses with their own titles, attacks and rewards.
 
 For Fabric on Minecraft 1.21.1. Only the server needs it, so players can join without installing
-anything. It also works in single player. You need Fabric API. The mod includes the required Slop Core 0.74.0.
+anything. It also works in single player. You need Fabric API. The mod includes the required Slop Core 0.75.0.
 
 With Slop Core 0.51.0 a [swarm](../events/README.md#swarms-for-pack-makers) can
 request a `slop_mob_affixes:netherite` leader. Eligible creatures get Netherite rank
@@ -305,11 +305,12 @@ this:
 
 `score` is how good it is from the least to the most, where 100 is crafted iron and 133 crafted
 netherite, and `type` is a weapon type such as
-`slop_weapons:hammer`, or `any`. A `named` part, such as
-`{"id": "slop_weapons:gravemaker", "boss": "gravelord", "chance": 0.625}`, has bosses with that title
-drop the named weapon that often instead. By default Gravelords drop Slop Weapons' hammer
-Gravemaker: 25% of their weapons at Netherite, 62.5% at Nether Star, which is 10% and 25% of the kills.
-It is never in a bag.
+`slop_weapons:hammer`, or `any`. A [unique recipe](../../docs/uniques.md) can take the weapon’s place by
+naming `slop_mob_affixes:<tier>/<keyword>`. Gravemaker takes 25% of a Netherite
+Gravelord’s weapons and 62.5% at Nether Star, or 10% and 25% of kills.
+It never appears in a bag. Version 18 removes the old default `named` entries.
+A customized entry still takes precedence. Without a matching recipe or a mod
+to make it, the boss still asks for the ordinary weapon.
 
 ## Good to know
 

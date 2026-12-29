@@ -206,6 +206,9 @@ public final class LootBagGameTest implements FabricGameTest {
         LootBags.give(server, away, TRIAL);
         LootBags.give(server, away, TRIAL);
         LootBags.give(server, away, OTHER);
+        UUID winner = UUID.randomUUID();
+        LootBags.victory(server, winner, TRIAL, id("swarm"));
+        LootBags.victory(server, winner, TRIAL, id("other"));
         Path folder = Files.createTempDirectory("slop-bags");
         DimensionDataStorage out = storage(helper, folder);
         BagStore store = BagStore.of(server);
@@ -214,6 +217,14 @@ public final class LootBagGameTest implements FabricGameTest {
         out.save();
         store.setDirty();
         BagStore read = storage(helper, folder).computeIfAbsent(BagStore.FACTORY, BagStore.NAME);
+        helper.assertTrue(
+                read.of(winner).equals(Map.of(TRIAL, 2))
+                        && read.save(new CompoundTag(), helper.getLevel().registryAccess())
+                                        .getCompound("players")
+                                        .getCompound(winner.toString())
+                                        .size()
+                                == 2,
+                "shared bag lost its event");
         helper.assertTrue(
                 read != store && read.of(away).equals(Map.of(TRIAL, 2, OTHER, 1)),
                 "read from disk: " + read.of(away));

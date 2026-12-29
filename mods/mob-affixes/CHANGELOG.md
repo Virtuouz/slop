@@ -1,5 +1,6 @@
 # Unreleased
 
+- Offer a boss weapon slot by tier and keyword. Version 18 moves unchanged named rewards to item recipes and keeps custom settings. Requires Slop Core 0.75.0.
 - With Slop Occupations, share spawns between tiers and trades. Structures keep their old share of trades when higher, up to half. Evokers that take a tiered illager’s place drop no totem. Needs Slop Core 0.74.0.
 
 - Other mods can ask whether somebody is in the fight of a miniboss. Needs Slop Core 0.60.0.

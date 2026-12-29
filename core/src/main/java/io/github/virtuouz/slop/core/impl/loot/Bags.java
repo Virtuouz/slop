@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.core.impl.loot;
 import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.effect.Effects;
 import io.github.virtuouz.slop.core.api.effect.Shape;
+import io.github.virtuouz.slop.core.api.unique.Unique.Kind;
+import io.github.virtuouz.slop.core.impl.unique.UniqueDrops;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -64,6 +66,11 @@ public final class Bags {
      * opened, so they stack.
      */
     public static Optional<ItemStack> stack(ResourceLocation id) {
+        return stack(new BagStore.Reward(id, Optional.empty()));
+    }
+
+    private static Optional<ItemStack> stack(BagStore.Reward reward) {
+        var id = reward.kind();
         return BagKinds.get(id)
                 .map(kind -> {
                     // No recipe, trade or block takes a trial key with data on it,
@@ -71,6 +78,7 @@ public final class Bags {
                     ItemStack stack = new ItemStack(Items.TRIAL_KEY);
                     CompoundTag bag = new CompoundTag();
                     bag.putString("kind", id.toString());
+                    reward.event().ifPresent(event -> bag.putString("event", event.toString()));
                     bag.putString("look", kind.look().orElse(id).toString());
                     CompoundTag data = new CompoundTag();
                     data.put(DATA, bag);
@@ -111,6 +119,10 @@ public final class Bags {
         return read(stack, "look");
     }
 
+    public static Optional<ResourceLocation> event(ItemStack stack) {
+        return read(stack, "event");
+    }
+
     private static Optional<ResourceLocation> read(ItemStack stack, String key) {
         if (!stack.is(Items.TRIAL_KEY)) {
             return Optional.empty();
@@ -126,7 +138,16 @@ public final class Bags {
     // Handing over
 
     public static boolean give(MinecraftServer server, UUID id, ResourceLocation kind) {
-        Optional<ItemStack> bag = stack(kind);
+        return give(server, id, kind, Optional.empty());
+    }
+
+    public static boolean give(
+            MinecraftServer server,
+            UUID id,
+            ResourceLocation kind,
+            Optional<ResourceLocation> event) {
+        var reward = new BagStore.Reward(kind, event);
+        Optional<ItemStack> bag = stack(reward);
         if (bag.isEmpty()) {
             SlopCore.LOGGER.warn("There is no loot bag {}, so nobody gets one", kind);
             return false;
@@ -135,7 +156,7 @@ public final class Bags {
         if (player != null && canTake(player)) {
             hand(player, bag.get());
         } else {
-            BagStore.of(server).add(id, kind);
+            BagStore.of(server).add(id, reward);
         }
         return true;
     }
@@ -152,7 +173,7 @@ public final class Bags {
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (canTake(player)) {
-                store.of(player.getUUID())
+                store.pending(player.getUUID())
                         .forEach((id, count) ->
                                 // One whose data pack is gone waits until it is back.
                                 stack(id)
@@ -217,7 +238,7 @@ public final class Bags {
 
     private static boolean open(
             ServerPlayer player, ItemStack stack, ResourceLocation kind, RandomSource random) {
-        Optional<List<ItemStack>> content = draw(player, kind, random);
+        Optional<List<ItemStack>> content = draw(player, kind, event(stack), random);
         if (content.isEmpty()) {
             // Its data pack is gone. The bag is kept, as it may come back.
             player.displayClientMessage(
@@ -245,6 +266,14 @@ public final class Bags {
     /** What a bag of this kind holds this time. Empty if there is no such kind or loot table. */
     public static Optional<List<ItemStack>> draw(
             ServerPlayer player, ResourceLocation kind, RandomSource random) {
+        return draw(player, kind, Optional.empty(), random);
+    }
+
+    public static Optional<List<ItemStack>> draw(
+            ServerPlayer player,
+            ResourceLocation kind,
+            Optional<ResourceLocation> event,
+            RandomSource random) {
         ServerLevel level = player.serverLevel();
         BagKind found = BagKinds.get(kind).orElse(null);
         if (found == null) {
@@ -262,6 +291,12 @@ public final class Bags {
                         .create(LootContextParamSets.GIFT);
         List<ItemStack> content = new ArrayList<>(table.getRandomItems(params, random));
         found.gear().ifPresent(gear -> content.addAll(gear.draw(player, random)));
+        UniqueDrops.draw(
+                        level,
+                        event.isPresent() ? Kind.EVENT : Kind.BOSS,
+                        event.orElse(kind),
+                        random)
+                .forEach(content::add);
         return Optional.of(content);
     }
 
