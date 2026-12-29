@@ -33,7 +33,7 @@ for: server
 - `farm_limit.free_kills`: How many kills at one spot earn rewards as usual.
 - `farm_limit.fading_kills`: Over how many more kills the chance falls to nothing.
 - `farm_limit.exempt_spawns`: Mobs that came this way are never limited: with a structure, or in an event's swarm.
-- `rewards.*`: What a tier drops besides the usual: items, enchanted books and weapons, each with its chance. A weapon's `score` says how good it is, from the least to the most: 100 is crafted iron and 133 crafted netherite.
+- `rewards.*`: What a tier drops besides the usual: items, enchanted books and weapons, each with its chance. A unique item’s own file decides which bosses can drop it in place of a weapon. A weapon's `score` says how good it is, from the least to the most: 100 is crafted iron and 133 crafted netherite.
 - `keywords.*.enabled`: Whether this keyword comes up at all.
 - `keywords.*.weight`: How often it is picked, compared with the others in its list.
 - `keywords.*.values.**`: The numbers of one keyword, ability or boss. The pages of the [mobs](/mobs/) and [keywords](/keywords/) show what they do.

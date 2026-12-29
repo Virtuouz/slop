@@ -1,0 +1,8 @@
+{
+  "base": [
+    "slop_biomes:berries"
+  ],
+  "patch": {
+    "share": 0.25
+  }
+}

@@ -23,7 +23,10 @@ export const readSettings = root => readJson(path.join(root, 'wiki/facts/setting
  * @returns the blocks by name: each takes the rest of its line and the text it stands in
  */
 export function reference(root, settings, site) {
-  const { link, problems, found } = site;
+  const { problems } = site;
+  let { link, found } = site;
+  const examples = {};
+  const places = readJson(path.join(root, 'wiki/facts/places.json'));
   const at = p => path.join(root, p);
 
   // Lists of texts, each belonging to something the project has
@@ -79,18 +82,23 @@ export function reference(root, settings, site) {
       // A hidden boss isn't named in the values either.
       else if (!keys.some(k => hidden.has(k))) hits.get(e).push({ stars: match(e.key, keys), value: v });
     }
-    let group = null;
-    const html = mine.map(e => {
+    return mine.map(e => {
       const known = leaves(settings[name]).some(([keys]) => match(e.key, keys));
       if (!known) { problems.add(text.file, `there is no setting "${e.key}" in config/${name}.json (any more). Correct or remove its line`); return ''; }
       const secret = e.secret || e.key.split('.').some(k => hidden.has(k));
       if (!secret && !hits.get(e).length && [...hidden].length === 0) { problems.add(text.file, `the line "${e.key}" is never used, as lines above it already cover it`); return ''; }
       const shown = e.key.replaceAll('**', '…').replaceAll('*', '<any>'), id = anchor(e.key);
-      if (!secret) found(shown, `settings/${address(name)}/#${id}`, 'Setting', e.text);
       const first = e.key.includes('.') ? e.key.split('.')[0] : '';
+      return { ...e, id, secret, shown, group: first, defaults: hits.get(e), display: defaults(e.key, hits.get(e)) };
+    }).filter(Boolean);
+  }
+  function rows({ name, entries }) {
+    let group = null;
+    const html = entries.map(({ id, secret, shown, group: first, display, ...e }) => {
+      if (!secret) found(shown, `settings/${address(name)}/#${id}`, 'Setting', e.text);
       const heading = !secret && first && first !== group ? `<h2>${escape(words(first))}</h2>` : '';
       if (!secret) group = first;
-      return heading + row(id, `<code>${escape(shown)}</code> <span class="soft">${escape(defaults(e.key, hits.get(e)))}</span>`, e.text, secret);
+      return heading + row(id, `<code>${escape(shown)}</code> <span class="soft">${escape(display)}</span>`, e.text, secret);
     });
     return `<div class="rows">${html.join('')}</div>`;
   }
@@ -106,7 +114,7 @@ export function reference(root, settings, site) {
     return Object.keys(settings).sort().flatMap(name => {
       const text = texts.get(name);
       if (!text) { problems.add(`wiki/texts/settings/${name}.md`, `the texts for config/${name}.json are missing. Copy another file of that folder and change it`); return []; }
-      return [{ name, to: `settings/${address(name)}/`, title: text.head.title || name, whose: text.head.for === 'player' ? 'Each player’s own' : 'The server’s', about: above(text), body: settingsOf(name, text) }];
+      return [{ name, to: `settings/${address(name)}/`, title: text.head.title || name, whose: text.head.for === 'player' ? 'Each player’s own' : 'The server’s', about: above(text), entries: settingsOf(name, text) }];
     });
   }
 
@@ -145,10 +153,18 @@ export function reference(root, settings, site) {
       checkFields(text.head, ['title'], text.file, problems);
       const all = commandsOf(tree), mine = entries(text), hidden = site.secretBosses();
       for (const key of all.keys()) if (!mine.some(e => e.key === key)) problems.add(text.file, `the text for the command /${key} is missing. Add a line "- \`${key}\`: What it does"`);
-      return `<section class="part" id="${tree.name}"><h2>${escape(text.head.title || tree.name)}</h2>${above(text) ? `<p>${inline(above(text), link)}</p>` : ''}<div class="rows">${mine.map(e => {
+      return { name: tree.name, title: text.head.title || tree.name, about: above(text), entries: mine.map(e => {
         const c = all.get(e.key);
         if (!c) { problems.add(text.file, `there is no command "/${e.key}" (any more). Correct or remove its line`); return ''; }
         const id = anchor(e.key), secret = e.secret || e.key.split(' ').some(k => hidden.has(k));
+        return { ...e, ...c, id, secret, permission: LEVELS[c.level] || 'Only the game itself' };
+      }).filter(Boolean) };
+    }).filter(Boolean);
+  }
+  function commandHtml(groups) {
+    return groups.map(tree => {
+      return `<section class="part" id="${tree.name}"><h2>${escape(tree.title)}</h2>${tree.about ? `<p>${inline(tree.about, link)}</p>` : ''}<div class="rows">${tree.entries.map(e => {
+        const { id, secret } = e, c = e;
         if (!secret) found(`/${e.key}`, `commands/#${id}`, 'Command', e.text);
         return row(id, `${c.ways.map(w => `<code>/${escape(w)}</code>`).join(' ')} <b class="who-may l${c.level}">${LEVELS[c.level] || 'Only the game itself'}</b>`, e.text, secret);
       }).join('')}</div></section>`;
@@ -179,6 +195,7 @@ export function reference(root, settings, site) {
     const part = key && JSON.parse(source)[key];
     if (key && part === undefined) problems.add(where, `${file} has no "${key}" any more`);
     const code = start ? statement(source, start, where, file) : key ? `"${key}": ${JSON.stringify(part, null, 2)}` : file.endsWith('.json') && !source.includes('\n') ? JSON.stringify(JSON.parse(source), null, 2) : source;
+    examples[rest] = code;
     // Only the end of the path: the rest is where Java wants its files.
     const name = file.split('/').slice(-3).join('/');
     return `<figure class="example"><pre tabindex="0"><code>${escape(code)}</code></pre><figcaption>${/\/src\/main\//.test(file) ? 'The game’s own file, which its tests load' : 'Taken from the project’s tests'}: <a href="https://github.com/${site.repository}/blob/main/${escape(file)}">${escape(name)}</a></figcaption></figure>`;
@@ -193,7 +210,7 @@ export function reference(root, settings, site) {
     roll: () => figure(draw.roll(combat)),
     stamina: () => figure(draw.stamina(combat)),
     block: () => figure(draw.block(moveset('sword').block.angle, combat.block.shield_angle)),
-    swings: () => figure(draw.swings(fs.readdirSync(at(MOVES)).sort().map(f => moveset(f.replace('.json', '')))), 'Drawn from the game’s own files, all at one scale. The dot is you, looking up the page.'),
+    swings: () => figure(draw.swings(fs.readdirSync(at(MOVES)).sort().map(f => moveset(f.replace('.json', ''))).filter(m => !m.moves)), 'Drawn from the game’s own files, all at one scale. The dot is you, looking up the page.'),
     stagger: () => figure(draw.stagger(combat.stagger.vanilla_bar, [['Heavy attack, sword', moveset('sword').heavy.stagger], ['Heavy attack, hammer', moveset('hammer').heavy.stagger], ['Perfect block', combat.block.perfect_stagger]])),
     jobs: () => figure(draw.jobs()),
     shapes: () => figure(draw.shapes()),
@@ -238,7 +255,7 @@ export function reference(root, settings, site) {
   // Generated places
 
   function place(name, where) {
-    const all = readJson(at('wiki/facts/places.json')), p = all.find(x => x.name === name);
+    const all = places, p = all.find(x => x.name === name);
     if (!p) { problems.add(where, `there is no place "${name}". Known: ${all.map(x => x.name).join(', ')}`); return ''; }
     const floors = [...new Set(p.rooms.map(r => r.floor))].sort((a, b) => b - a), marks = new Set(p.ways.map(w => w.mark));
     const rooms = [...p.rooms].sort((a, b) => a.spot - b.spot), goal = p.route.at(-1);
@@ -252,9 +269,7 @@ export function reference(root, settings, site) {
 <details><summary>Why is each room where it is?</summary><p>The engine’s own answers, as <code>/slop_poi explain</code> gives them. It counts from 0, so its spot 3 is number 4 here.</p>${rooms.map(r => `<h4>${r.spot + 1}. ${escape(words(r.room))}</h4><ul>${r.why.map(w => `<li>${escape(w.trim().replaceAll('samples:', ''))}</li>`).join('')}</ul>`).join('')}</details></div>`;
   }
 
-  return {
-    settingsPages, commands,
-    blocks: {
+  const blocks = {
       example,
       place,
       diagram: (name, where) => {
@@ -274,6 +289,17 @@ export function reference(root, settings, site) {
       },
       /** `clip combat/roll A roll`: the clip, or the place where it will be. */
       clip: rest => { const [, id, name] = /^(\S+) (.+)$/.exec(rest) || [null, rest, rest]; return `<div class="film"><p>${escape(name)}</p>${site.clipBox([id], name)}</div>`; },
+  };
+  return {
+    settingsPages, commands, places, examples, blocks,
+    validate(tag, arg, where) {
+      if (!Object.hasOwn(blocks, tag)) problems.add(where, `there is no table {{${tag}}}. Known: ${Object.keys(blocks).join(', ')}`);
+      else blocks[tag](arg, where);
+    },
+    render(helpers) {
+      ({ link, found } = helpers);
+      site.clipBox = helpers.clipBox;
+      return { rows, commands: commandHtml, blocks };
     },
   };
 }

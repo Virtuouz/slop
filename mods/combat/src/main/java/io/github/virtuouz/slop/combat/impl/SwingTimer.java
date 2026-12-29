@@ -59,6 +59,11 @@ public final class SwingTimer {
                 % weapon.light().size();
     }
 
+    /** Whether the next light attack would still go on with the combo, not begin it anew. */
+    boolean going(long now) {
+        return moveset != null && now <= comboUntil + EPSILON;
+    }
+
     /** Starts a light attack without a direction. */
     public Optional<Swing> start(
             long now, double tolerance, ResourceLocation id, Moveset weapon, double attackSpeed) {

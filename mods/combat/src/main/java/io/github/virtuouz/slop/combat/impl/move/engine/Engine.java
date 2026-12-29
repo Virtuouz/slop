@@ -179,6 +179,14 @@ public final class Engine {
         return active != null && active.course.press(input, held, now(body));
     }
 
+    /** Forgets a press that counted, so that the node ends without following a link. */
+    public static void unpress(LivingEntity body) {
+        Active active = ACTIVE.get(body.getUUID());
+        if (active != null) {
+            active.course.unpress();
+        }
+    }
+
     /** Returns when a roll asked for now begins, or empty if the move doesn't allow it. */
     public static OptionalDouble roll(LivingEntity body) {
         Active active = ACTIVE.get(body.getUUID());

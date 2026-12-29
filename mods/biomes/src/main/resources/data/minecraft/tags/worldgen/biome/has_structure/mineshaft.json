@@ -9,6 +9,14 @@
       "required": false
     },
     {
+      "id": "slop_biomes:thawline",
+      "required": false
+    },
+    {
+      "id": "slop_biomes:blackwater_fen",
+      "required": false
+    },
+    {
       "id": "slop_biomes:straight_orchard",
       "required": false
     },

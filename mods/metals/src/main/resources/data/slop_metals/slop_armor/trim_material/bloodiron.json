@@ -1,0 +1,7 @@
+{
+  "material": "slop_metals:bloodiron",
+  "when": {
+    "type": "slop_armor:half_health"
+  },
+  "lingers": 3
+}

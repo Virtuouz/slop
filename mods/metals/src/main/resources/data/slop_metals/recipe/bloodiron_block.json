@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "slop_metals:bloodiron_ingot"
+    }
+  },
+  "result": {
+    "id": "slop_metals:bloodiron_block",
+    "count": 1
+  }
+}

@@ -177,6 +177,47 @@ public final class GrowthGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void shallowPoolsAndOpenGround(GameTestHelper helper) {
+        for (String id : List.of("slop_biomes:thawline", "slop_biomes:blackwater_fen")) {
+            Holder<Biome> biome =
+                    helper.getLevel()
+                            .registryAccess()
+                            .registryOrThrow(Registries.BIOME)
+                            .getHolder(ResourceLocation.parse(id))
+                            .orElseThrow();
+            var things = OwnBiome.of(biome.value()).orElseThrow().things();
+            Budget budget = Budget.estimate(things);
+            helper.assertTrue(budget.blocks() <= Budget.MOST, id + " too dense " + budget);
+            GrownLand land = new GrownLand(GrownLand.Plan.of(helper.getLevel(), biome, biome));
+            var grown = grow(land, around(land), -1);
+            var required =
+                    id.equals("slop_biomes:thawline")
+                            ? List.of(
+                                    Blocks.WATER,
+                                    Blocks.MOSS_BLOCK,
+                                    Blocks.SNOW,
+                                    Blocks.SWEET_BERRY_BUSH,
+                                    Blocks.STONE)
+                            : List.of(Blocks.WATER, Blocks.CLAY, Blocks.MUD, Blocks.SPRUCE_LOG);
+            for (var block : required) {
+                helper.assertTrue(
+                        grown.values().stream().anyMatch(state -> state.is(block)),
+                        id + " lacks " + block);
+            }
+            grown.forEach((pos, state) -> {
+                helper.assertTrue(
+                        !state.is(BlockTags.LEAVES) && !state.is(Blocks.POWDER_SNOW),
+                        id + " at " + pos + " has " + state);
+                if (state.is(Blocks.WATER)) {
+                    helper.assertTrue(
+                            !land.at(pos.below(2)).is(Blocks.WATER), "Deep pool at " + pos);
+                }
+            });
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void theBudgetWarnsAboutCrowdedGiants(GameTestHelper helper) {
         for (String id : List.of("rust_wood", "grey_wood")) {

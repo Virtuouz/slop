@@ -33,13 +33,17 @@ public final class OccupationsTogetherGameTest implements FabricGameTest {
     }
 
     /** First tiers, then occupations for some of those who are left. */
-    @GameTest(template = EMPTY_STRUCTURE)
+    // Alone, as the gear of other tests' players changes how many get a tier.
+    @GameTest(template = EMPTY_STRUCTURE, batch = "occupations_tiers")
     public void nobodyHasATierAndAnOccupation(GameTestHelper helper) {
+        var seeds = net.minecraft.util.RandomSource.create(551);
         int tiers = 0;
         int occupations = 0;
         for (int i = 0; i < MANY; i++) {
             Mob mob = create(helper, EntityType.PILLAGER);
+            mob.getRandom().setSeed(seeds.nextLong());
             helper.getLevel().addFreshEntity(mob);
+            mob = (Mob) helper.getLevel().getEntity(mob.getUUID());
             boolean tier = Mobs.hasTier(mob);
             boolean occupation = Occupations.of(mob).isPresent();
             helper.assertFalse(tier && occupation, "One has both");
@@ -47,10 +51,10 @@ public final class OccupationsTogetherGameTest implements FabricGameTest {
             occupations += occupation ? 1 : 0;
             mob.discard();
         }
-        // As many tiers as without occupations: 28%, and of the others 35%.
+        // As many tiers as without occupations: 28%, and as many occupations.
         helper.assertTrue(Math.abs(tiers - 280) < 75, tiers + " of 1000 have a tier");
-        double share = 100.0 * occupations / (MANY - tiers);
-        helper.assertTrue(Math.abs(share - 35) < 9, share + "% of the others have an occupation");
+        double share = 100.0 * occupations / MANY;
+        helper.assertTrue(Math.abs(share - 28) < 6, share + "% of all have an occupation");
         helper.succeed();
     }
 

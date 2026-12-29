@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_factions",
+  "version": "${version}",
+  "name": "Slop Factions",
+  "description": "Illagers and witches fight the monsters of the night.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.virtuouz.slop.factions.SlopFactions"]
+  },
+  "mixins": ["slop_factions.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*",
+    "slop_core": ">=0.76.0"
+  },
+  "custom": { "slop:side": "server" }
+}

@@ -39,7 +39,7 @@ public final class Enchanting {
             ItemStack stack,
             float damage,
             UnaryOperator<Float> enchantments) {
-        if (!(stack.getItem() instanceof WeaponItem) || !stack.isEnchanted()) {
+        if (!(stack.getItem() instanceof MeleeWeapon) || !stack.isEnchanted()) {
             return enchantments.apply(damage);
         }
         return (float)
@@ -66,6 +66,7 @@ public final class Enchanting {
      */
     public static void describe(
             List<Component> lines, ItemStack stack, HolderLookup.Provider registries) {
+        if (stack.getItem() instanceof BowWeapon) return;
         ItemEnchantments enchantments =
                 stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         double perHit = perHit(registries, stack);

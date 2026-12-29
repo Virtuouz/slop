@@ -1,0 +1,16 @@
+{
+  "still": "frost.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/skeleton/skeleton_iron.animation.json#animations/draw_bow",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/skeleton/skeleton_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/skeleton/skeleton_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/UndeadKeywords.java#UndeadKeywords"
+  ],
+  "fingerprint": "a537bf2b3bfbe00a",
+  "video": "frost.mp4",
+  "asset": "keywords-frost-fdabdb66.mp4",
+  "sha256": "fdabdb66b497b15592284c992ad2e48cf00a90e481c365c0978527f6a277271e"
+}

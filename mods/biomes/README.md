@@ -6,12 +6,12 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. Five ordinary lands appear in new Overworld terrain by default. The two
+dimensions. Seven ordinary lands appear in new Overworld terrain by default. The two
 [examples](#trying-it-out) still need their data pack switched on.
 
 ## In the Overworld
 
-- [Rustwood](src/main/resources/data/slop_biomes/slop_biomes/biome/rustwood.json) takes 16% of
+- [Rustwood](src/main/resources/data/slop_biomes/slop_biomes/biome/rustwood.json) asks for 16% of
   forest and taiga. Tall oaks stay rust red. Look for mushrooms under the ferns, fallen logs,
   foxes and wolves. The clearings leave room for a house.
 - [Sleepers' Heath](src/main/resources/data/slop_biomes/slop_biomes/biome/sleepers_heath.json)
@@ -19,9 +19,13 @@ dimensions. Five ordinary lands appear in new Overworld terrain by default. The 
   and drifts of alliums and white flowers. Patches of moss follow the long backs of stone.
   Sheep, horses and plains villages share the open ground. Bring wood. The low leaf cushions
   have no trunks, though a village can bring its own trees.
-
-Both aim at about 4% of **land**, excluding oceans and rivers.
-
+- [Thawline](src/main/resources/data/slop_biomes/slop_biomes/biome/thawline.json) asks for 33%
+  of snowy plains and 3% of taiga. Snow lingers on the red grass between clear pools, moss
+  cushions and stone. Look for sweet berries, rabbits, foxes, goats and taiga villages.
+  Bring saplings if you want to build away from a village.
+- [Blackwater Fen](src/main/resources/data/slop_biomes/slop_biomes/biome/blackwater_fen.json)
+  asks for 33% of swamp and 14% of taiga. Follow the muddy banks between the dark pools for
+  sugar cane, clay and frogs. Spruce stumps offer little shelter from bogged and slimes.
 - [Straight Orchard](src/main/resources/data/slop_biomes/slop_biomes/biome/straight_orchard.json)
   takes 6.7% of plains and forest. Look down the straight lanes between old oaks for broken
   walls, berry bushes, pumpkins and bees. Plains villages can start here.
@@ -32,13 +36,18 @@ Both aim at about 4% of **land**, excluding oceans and rivers.
   takes 33% of savanna. Horses and armadillos roam the yellow grass between hollow acacias.
   Look for a way into the trunk between the roots. Savanna villages can start here.
 
-These three aim at 2.5% each. Greybeard Wood and Barrel Plain usually have less because
+Rustwood and Sleepers' Heath aim at 4% each of land excluding oceans and rivers.
+Thawline aims at 3% and the other four at 2.5% each. The one-third limit per source
+comes first. Rustwood, Thawline and Blackwater Fen together ask for 33% of taiga.
+Sleepers' Heath and Straight Orchard ask for 30.7% of plains, and Rustwood and Straight
+Orchard ask for 22.7% of forest. Greybeard Wood and Barrel Plain usually have less because
 their source biomes are scarce and each takes at most a third by default. A small map can differ
 quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
 Leaves carried home take the color of their new biome.
 
-With commands enabled, use `/slop_biomes nearest slop_biomes:rustwood` or
-`/slop_biomes nearest slop_biomes:sleepers_heath` and click the teleport link.
+With commands enabled, use `/slop_biomes nearest slop_biomes:thawline` and click the teleport link.
+Use `blackwater_fen`, `rustwood`, `sleepers_heath`, `straight_orchard`, `greybeard_wood` or
+`barrel_plain` in place of `thawline` for the others.
 Existing chunks keep their biomes.
 
 ## Settings
@@ -211,25 +220,42 @@ Monsters appear on any of these blocks but magma and ice. Trees need dirt, grass
 The floors of caves in the Overworld stay as they are. In the Nether and the End every floor gets the
 ground. Bedrock always stays, and so do all other biomes. The dimension keeps its sea level.
 
-### `shape` (trial)
+### `shape`
 
-`"shape": { "raise": 6 }` asks for higher land. The number is in blocks, from −8 to 8. It can
-be fractional. A negative number sinks the land. Leaving it out or setting it to zero turns it off.
-The same field works in a shared `shape` file.
+One landform in each place of a rare land, such as a basin, a crater, a plateau or a short canyon:
 
-- Only new land placed by `location` in the normal Overworld takes part. Single Biome, Large Biomes,
-  Amplified, the Nether and the End keep their heights. Try a fresh world for comparisons.
-- Grey Wood asks for 8 and Grey Moor for −8. This moves the slope that the game uses to make hills.
-  The finished surface can move more or less, especially at cave mouths and overhangs.
-- The change fades in over 24 blocks inside a buffer of about 12 blocks at borders. Small pieces
-  may get none. Rivers, shores, oceans and other land in `slop_biomes:stays` keep their heights
-  even when named in `instead_of`.
-- The change starts above Y64, is strongest from Y80 to Y128 and ends at Y144. A valley near
-  sea level can look much as it did before. If another biome crosses the column in this band,
-  the whole column keeps its height. The game still cuts the caves and chooses the water levels.
-- Changing `raise` does not move blocks already made. The log warns of a possible seam on restart.
-- It costs time. In one run on a busy machine, chunks of such a land took 21 to 27 % more processor
-  time than the same land without it. Worlds where no land asks for it pay nothing.
+```json
+"shape": {
+  "profile": [
+    { "at": 0, "height": -28 },
+    { "at": 55, "height": -28 },
+    { "at": 127, "height": 0 }
+  ],
+  "terraces": 7
+}
+```
+
+- `profile` goes from the middle outward. `at` is the distance in blocks, up to 200, and `height` the
+  blocks above or below the land around, up to 48. It begins at 0 and ends at height 0. Between two
+  points the land rises evenly.
+- `terraces` is how high each terrace is. Half of it is a slope and half a level step. 0 for none.
+- `stretch` makes it 1 to 4 times longer than wide. It turns to where it fits.
+
+A crater has a point with a positive height before the last one. A plateau has only positive heights.
+A canyon is narrow, with a high `stretch`.
+
+- It needs `every` in `location`, as only a rare land has a middle, and works only in the normal
+  Overworld. Single Biome, Large Biomes, Amplified, the Nether and the End keep their heights.
+- It lies wholly in its land, 32 blocks from all other land and from rivers and shores. Where there is
+  less room it gets narrower, down to three quarters. Where that doesn't fit either, the place stays
+  the game's. So give it a large `size` and much land in `instead_of`.
+- It stays dry, also below sea level. Water and lava that would stand in it or right beside it
+  become solid ground, and the game puts no springs or lava lakes there. Caves and mineshafts may
+  open into it. Pools from your own `things` stay.
+- In five runs on a busy machine, chunks in a basin took 6 % less to 4 % more processor time than the
+  same land without it, and 5 % less to 8 % more time on the clock. Whether it stays under 5 % on a
+  quiet machine isn't measured. Chunks more than 48 blocks away keep the game's own terrain functions.
+- Changing it doesn't move blocks already made. The log warns of a possible seam on restart.
 
 ### `growth`
 
@@ -534,6 +560,7 @@ share of the land, a rare one for a place in every so many blocks:
 |---|---|---|
 | `instead_of` | needed | The biomes it may take the place of, by id or tag. `false` makes an exception |
 | `share` | | For an ordinary biome: how much of that land it gets, 0 to 1. **Not of the whole world**; `/slop_biomes map` shows both |
+| `shares` | none | Override `share` for individual biome ids explicitly set to `true` in `instead_of`. For example, `"shares": { "minecraft:taiga": 0.03 }` asks for 3% of taiga while other sources use `share`. The usual settings and limits apply to both |
 | `every` | | For a rare biome, instead of `share`: one place in each square of so many blocks, 1000 to 100000 |
 | `size` | `medium` | `small`, `medium` or `large`: areas about 250, 500 or 1000 blocks across, before the game's own borders cut them |
 | `from_middle` | | `min` and `max` distance of an area's middle from 0, 0, in blocks |
@@ -738,34 +765,23 @@ keeps the example pack and the game still draws the ordinary biome in both sets.
 The script waits for each set to finish. Compare `plain_border.png` with `extra_border.png`
 and `plain_middle.png` with `extra_middle.png` in `testbed/run/shots/screenshots/`.
 
-**Height trial (#436).** Run these BossShots scripts separately with a screen or Xvfb. Each
-automatically enables the example pack in a fresh normal world with seed 1.
+**A landform.** Grey Moor lies in a basin. This finds one in a fresh normal world with seed 1:
 
 ```sh
-./gradlew :testbed:runBossShots -Pshots='10 biome slop_biomes_example:grey_wood raised'
-./gradlew :testbed:runBossShots -Pshots='10 biome slop_biomes_example:grey_moor sunk'
-```
-
-Use `raised_border.png`, `raised_middle.png`, `raised_above.png` and the corresponding `sunk_`
-pictures in `testbed/run/shots/screenshots/`. Check for a step on either bank, exposed water,
-blocked cave mouths and gaps beneath any buildings. The pictures alone can't establish that
-a village or river was tested. Record which of these are in view.
-
-```sh
+./gradlew :testbed:runBossShots -Pshots='10 biome slop_biomes_example:grey_moor basin'
 ./gradlew :mods:biomes:runBiomeTimes -PshapeTimes
 ```
 
-Run twice on an idle machine and keep both copies of
-`mods/biomes/build/run/times/shape_times.txt`. Both worlds have seed 380, the same biome
-placement, ground and growth. Only the first uses the height offset. A separate copy of the map
-finds the sample squares so neither world's caches benefit from the search.
-The run warms both worlds, alternates which goes first and reports wall and processor milliseconds
-per requested full chunk, including work on neighbors. Structures are off for timing.
+The second one times the same land with and without its landform, and counts over many seeds how far
+the nearest one is and whether water runs in. It writes `mods/biomes/build/run/times/shape_times.txt`.
+Times differ a lot on a busy machine, so run it several times. With `-Pbiome=<id>` it only takes the
+time.
 
-Run `:mods:biomes:runGameTest` twice in separate server processes and compare the positions and
-CRC32 in the `Shape trial seed` lines. The test also compares all noise blocks in reverse order
-with fresh generator state, and checks the columns and heights that structures ask for before
-generation. This covers the terrain before structures adapt it. Inspect actual villages separately.
+**Shared land.** The game tests check all seven everyday lands on seeds 1, 382 and 418.
+They also compare the proposed Wingwood basins alone and among the seven. Use
+`./gradlew :mods:biomes:runGameTest -PwideBiomeSurvey` to double the width of that
+comparison from 192 to 384 points at 256-block intervals. Looking for a basin in each
+square takes time. The ordinary climate survey always uses 384 points per side.
 
 **Time for a whole biome.** How long a chunk takes with and without each biome, for all of them or for one:
 
@@ -919,12 +935,12 @@ checkerboards and mods with a kind of biome source of their own stay as they are
   along. So structures, commands and chunks all get the same answer.
 - `GrowthNumbers` numbers what grows in the game's biomes as if ours weren't there and ours after that.
   Otherwise trees and ores in the game's own biomes would stand elsewhere than without the mod.
-- `Terrain` changes the depth input to slopes only in the seeded router's final density. The
-  `NoiseChunk` constructor serves both advance structure queries and real chunks. It leaves the
-  climate, preliminary surface for aquifers, structure adaptation and saved noise settings alone.
-  Unrecognized depth graphs or cell sizes skip the trial. `Raise` checks every four-block sample
-  in the band and leaves room for interpolation and biome zoom. `ShapeClimate` keeps its lookups
-  out of the game's per-thread tie breaker. Tied columns keep their heights.
+- `Landforms` finds the place of each landform while `Layer` looks for the place of its rare land, and
+  says for each column how far the land moves. `Terrain` adds that to the depth input of the seeded
+  router's final density, only for chunks near a landform. The `NoiseChunk` constructor serves both
+  advance structure queries and real chunks. The climate and saved noise settings stay as they are.
+  Unrecognized depth graphs or cell sizes get no landforms. `AquiferMixin` keeps water out.
+  `ShapeClimate` keeps its lookups out of the game's per-thread tie breaker.
 - `GroundRule` lays the ground over the dimension's own rules while a chunk is made, also over those
   that other mods add. The dimension's settings aren't changed, so nothing of it is saved with a
   world. `GroundLayer` chooses the blocks, `GroundNoise` says where patches and waves are.

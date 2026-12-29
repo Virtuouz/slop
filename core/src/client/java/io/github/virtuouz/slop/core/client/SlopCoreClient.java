@@ -7,6 +7,8 @@ import io.github.virtuouz.slop.core.client.choice.ChoiceControls;
 import io.github.virtuouz.slop.core.client.look.MovingLooks;
 import io.github.virtuouz.slop.core.client.scene.ClientScenes;
 import io.github.virtuouz.slop.core.client.sky.SceneSkies;
+import io.github.virtuouz.slop.core.client.trait.TraitLooks;
+import io.github.virtuouz.slop.core.client.trait.TraitTooltip;
 import io.github.virtuouz.slop.core.impl.choice.ChoiceServer;
 import io.github.virtuouz.slop.core.impl.effect.EffectsPayload;
 import io.github.virtuouz.slop.core.impl.gear.GearSettings;
@@ -29,6 +31,8 @@ public final class SlopCoreClient implements ClientModInitializer {
         MovingLooks.register();
         ClientScenes.register();
         SceneSkies.register();
+        TraitLooks.register();
+        TraitTooltip.register();
         GearSettings.synced().ifPresent(SettingsReceiver::register);
         // Vanilla draws a line as long as it is, off the screen if need be. Slop Tooltips wraps.
         if (!FabricLoader.getInstance().isModLoaded("slop_tooltips")) {

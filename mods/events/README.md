@@ -1,7 +1,7 @@
 # Slop Events
 
 World events and small encounters for Minecraft 1.21.1 with Fabric API. The server needs
-Slop Events, which includes Slop Core 0.61.0. Players with the core see scene titles and hear
+Slop Events, which includes Slop Core 0.75.0. Players with the core see scene titles and hear
 scene sounds. Everyone nearby gets the event name, phase and time remaining in chat.
 
 The spider wave, siege and Blood Moon are **disabled**. Automatic starts are off too.
@@ -156,6 +156,12 @@ wait deadlines and reasons, retry times, the chosen group, group rests and playe
 pauses. The previous director format keeps its dates and starts without pending waits.
 A missing, unsupported or invalid director record in an existing book gets one warning
 and a fresh schedule. Saved runs load independently.
+
+## Rewards
+
+On success each participant’s bag keeps the event ID. A [unique](../../docs/uniques.md)
+can name this event even when several events give the same kind of bag.
+Canceling or failing the event gives no bag.
 
 ## Make your own event without code
 

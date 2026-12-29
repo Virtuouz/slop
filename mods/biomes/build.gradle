@@ -25,6 +25,12 @@ tasks.named('processGametestResources') {
     }
 }
 
+tasks.named('runGameTest') {
+    if (providers.gradleProperty('wideBiomeSurvey').isPresent()) {
+        jvmArgs '-Dslop.biomes.wideSurvey=true'
+    }
+}
+
 // How long a chunk takes with and without each biome. Only by hand, see BiomeTimes and the README.
 // ./gradlew :mods:biomes:runBiomeTimes [-Pbiome=<id>]
 // Like the game tests, it accepts Minecraft's EULA for its own throwaway server.
@@ -41,6 +47,9 @@ loom.runs {
         // One thread for the chunks, which makes the clock steadier.
         property 'max.bg.threads', '1'
         vmArg '-Xmx2g'
+        if (project.hasProperty('jfr')) {
+            vmArg "-XX:StartFlightRecording=filename=${file('build/run/times.jfr')},settings=profile"
+        }
     }
 }
 

@@ -2,15 +2,15 @@
   "still": "cleave.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-27",
+  "filmed": "2026-12-29",
   "from": [
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_netherite.animation.json#animations/cleave",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_netherite.geo.json",
     "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_netherite.png",
     "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/GravelordMoves.java#Cleave"
   ],
-  "fingerprint": "b4417429042abf9d",
+  "fingerprint": "16dad283c5437f46",
   "video": "cleave.mp4",
-  "asset": "zombie-netherite-cleave-235228d2.mp4",
-  "sha256": "235228d2b037167dc8fa7c73024b92196e5e6861c13df4fbdbd8f3f740e049ef"
+  "asset": "zombie-netherite-cleave-7b5ae603.mp4",
+  "sha256": "7b5ae6033b1977889c4a3ea2fa951017085965f9e611425f73b1857d5e3c1530"
 }

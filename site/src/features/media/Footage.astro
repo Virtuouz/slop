@@ -1,0 +1,22 @@
+---
+import type { Resolved } from './schema.ts';
+import { base } from '../../data/links.ts';
+import './media.css';
+
+interface Props { media: Resolved; posterOnly?: boolean; attackId?: string; clipId?: string; phaseId?: string }
+const {media,posterOnly,attackId,clipId,phaseId} = Astro.props;
+const list = media.state === 'hidden' ? [] : media.variants.filter(v =>
+  (!attackId || v.attackId === attackId) && (!clipId || v.clipId === clipId) && (!phaseId || v.phaseId === phaseId));
+const still = list.find(v => v.role === 'poster');
+const videos = list.filter(v => v.role === 'video' && v.poster === still?.url);
+const url = (s:string) => s.startsWith('https:') ? s : base+s;
+---
+{still && <figure class="slop-footage">
+  {!posterOnly && videos.length > 0 ?
+    <video controls playsinline preload="none" width={still.width} height={still.height}
+      poster={url(still.url)} aria-label={still.alt}>
+      {videos.map(v => <source src={url(v.url)} type={v.mime} />)}
+    </video> :
+    <img loading="lazy" src={url(still.url)} alt={still.alt} width={still.width} height={still.height} />}
+  <figcaption>{still.alt}{still.outdated && <> · Outdated · Filmed <time>{still.filmed}</time></>}</figcaption>
+</figure>}

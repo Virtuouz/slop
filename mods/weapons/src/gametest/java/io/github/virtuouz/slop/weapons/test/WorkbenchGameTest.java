@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchMenu;
 import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.core.impl.gear.ReworkPayload;
+import io.github.virtuouz.slop.weapons.impl.LooseBlade;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
@@ -50,30 +51,33 @@ public final class WorkbenchGameTest implements FabricGameTest {
     private static final int HOTBAR = MAIN + 27;
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void aCoulterFitsBothHammerHandles(GameTestHelper helper) {
+    public void aLooseHeadFitsBothHammerHandles(GameTestHelper helper) {
         withBench(
                 helper,
                 (player, menu) -> {
                     for (String handle : List.of("long_handle", "short_haft")) {
-                        WeaponData before = with(hammer(), null, handle);
-                        ItemStack hammer = weapon(WeaponItems.HAMMER, before);
-                        Weapons.refresh(hammer, player.registryAccess());
-                        hammer.setDamageValue(123);
-                        menu.getSlot(WEAPON).set(hammer.copy());
+                        // One with a roll, as if it was found.
+                        WeaponData found = with(hammer(), "coulter", handle);
+                        menu.getSlot(WEAPON).set(weapon(LooseBlade.ITEM, loose(found)));
                         menu.getSlot(MATERIAL).set(new ItemStack(Items.BONE, 8));
-                        helper.assertTrue(press(helper, player, "coulter"), "No Coulter");
+                        helper.assertTrue(press(helper, player, handle), "No Coulter");
                         ItemStack made = menu.getSlot(WEAPON).getItem();
                         helper.assertTrue(made.is(WeaponItems.ULTRA_GREATSWORD), "Made " + made);
-                        helper.assertTrue(
-                                Weapons.data(made).equals(with(before, "coulter", null)),
-                                "Lost roll");
-                        helper.assertTrue(made.getDamageValue() == 123, "Lost wear");
+                        helper.assertTrue(Weapons.data(made).equals(found), "Lost roll");
                         near(helper, 0.8 - 4, sum(made, Attributes.ATTACK_SPEED), "Speed");
-                        helper.assertTrue(press(helper, player, "maul_head"), "No hammer");
+                        helper.assertTrue(
+                                menu.getSlot(MATERIAL).getItem().getCount() == 4, "Cost 4");
+
+                        // Nothing in the material slot: a handle of the head's own material.
+                        WeaponData maul = with(hammer(), null, handle);
+                        menu.getSlot(WEAPON).set(weapon(LooseBlade.ITEM, loose(maul)));
+                        menu.getSlot(MATERIAL).set(ItemStack.EMPTY);
+                        helper.assertTrue(press(helper, player, handle), "No hammer");
+                        ItemStack hammer = weapon(WeaponItems.HAMMER, maul);
+                        Weapons.refresh(hammer, player.registryAccess());
                         helper.assertTrue(
                                 ItemStack.matches(hammer, menu.getSlot(WEAPON).getItem()),
-                                "Changed");
-                        helper.assertTrue(menu.getSlot(MATERIAL).getItem().isEmpty(), "Cost");
+                                "Not the same hammer");
                     }
                 });
     }
@@ -103,15 +107,20 @@ public final class WorkbenchGameTest implements FabricGameTest {
                     helper.assertTrue(after.getDamageValue() == 123, "Wear stays");
                     helper.assertTrue(menu.getSlot(MATERIAL).getItem().getCount() == 6, "Cost 4");
 
-                    // A slower head: fewer hits that each do more.
-                    helper.assertTrue(press(helper, player, "grave_slab"), "Refused");
-                    after = menu.getSlot(WEAPON).getItem();
+                    // A blade is what its weapon is made around: no bench swaps it.
+                    ItemStack kept = after.copy();
+                    helper.assertFalse(press(helper, player, "grave_slab"), "Another head");
                     helper.assertTrue(
-                            Weapons.data(after).equals(with(hammer(), "grave_slab", "short_haft")),
-                            "Only the blade changes: " + Weapons.data(after));
-                    near(helper, budget * 0.88 * 1.1 / 0.72, damage(after), "Slower hits");
-                    near(helper, 0.72 - 4, sum(after, Attributes.ATTACK_SPEED), "Speed");
-                    helper.assertTrue(menu.getSlot(MATERIAL).getItem().getCount() == 2, "Cost 4");
+                            ItemStack.matches(kept, menu.getSlot(WEAPON).getItem())
+                                    && menu.getSlot(MATERIAL).getItem().getCount() == 6,
+                            "Changed although refused");
+
+                    // A slower head: fewer hits that each do more.
+                    ItemStack slab =
+                            weapon(WeaponItems.HAMMER, with(hammer(), "grave_slab", "short_haft"));
+                    Weapons.refresh(slab, player.registryAccess());
+                    near(helper, budget * 0.88 * 1.1 / 0.72, damage(slab), "Slower hits");
+                    near(helper, 0.72 - 4, sum(slab, Attributes.ATTACK_SPEED), "Speed");
 
                     // The same numbers as anywhere else.
                     ItemStack again = after.copy();
@@ -127,7 +136,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
                 (player, menu) -> {
                     ItemStack bones = new ItemStack(Items.BONE, 10);
                     ItemStack hammer = weapon(WeaponItems.HAMMER, hammer());
-                    refused(helper, player, hammer, bones, "hook_blade", "does_not_fit");
+                    refused(helper, player, hammer, bones, "hook_blade", "unknown_part");
                     refused(helper, player, hammer, bones, "long_grip", "does_not_fit");
                     refused(helper, player, hammer, bones, "gone", "unknown_part");
                     refused(helper, player, hammer, bones, "long_handle", "already_fitted");
@@ -187,10 +196,17 @@ public final class WorkbenchGameTest implements FabricGameTest {
                                     menu.rework(id(tab), row, Optional.empty()), tab + row);
                         }
                     }
-                    // A handle on the tab of blades, and another old part than there is.
+                    // A blade as a handle, the tab for blades that there once was, and another old
+                    // part than there is.
                     helper.assertFalse(
                             menu.rework(id("blade"), id("long_grip").toString(), Optional.empty()),
-                            "Wrong tab");
+                            "The old tab");
+                    helper.assertFalse(
+                            menu.rework(
+                                    id("handle"),
+                                    id("shiv_blade").toString(),
+                                    Optional.of(id("short_grip"))),
+                            "A blade");
                     helper.assertFalse(
                             menu.rework(
                                     id("handle"),
@@ -585,6 +601,20 @@ public final class WorkbenchGameTest implements FabricGameTest {
                 data.material(),
                 blade == null ? data.blade() : Optional.of(id(blade)),
                 handle == null ? data.handle() : Optional.of(id(handle)),
+                data.effects(),
+                data.gems(),
+                data.named(),
+                data.version());
+    }
+
+    /** The same without a handle. */
+    private static WeaponData loose(WeaponData data) {
+        return new WeaponData(
+                data.score().orElseThrow(),
+                data.rarity(),
+                data.material(),
+                data.blade(),
+                Optional.empty(),
                 data.effects(),
                 data.gems(),
                 data.named(),

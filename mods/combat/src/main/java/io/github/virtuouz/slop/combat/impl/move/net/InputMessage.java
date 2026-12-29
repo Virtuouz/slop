@@ -11,15 +11,24 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param number one more than the last message's, also if that was refused
  * @param held the movement keys, as {@code Steering.code} writes them
+ * @param slot with {@link Kind#ABILITY}: which of the weapon's abilities, from 1. Otherwise 0
  */
-public record InputMessage(int number, Kind kind, int held) implements CustomPacketPayload {
+public record InputMessage(int number, Kind kind, int held, int slot)
+        implements CustomPacketPayload {
     public enum Kind {
         PRESS,
         RELEASE,
         /**
          * Held long enough for a heavy attack. The server counts the ticks since the press itself.
          */
-        HOLD
+        HOLD,
+        /** A key of an ability. It names the key, never the ability. */
+        ABILITY
+    }
+
+    /** A word about the attack key. */
+    public InputMessage(int number, Kind kind, int held) {
+        this(number, kind, held, 0);
     }
 
     public static final CustomPacketPayload.Type<InputMessage> TYPE =
@@ -32,10 +41,14 @@ public record InputMessage(int number, Kind kind, int held) implements CustomPac
                         to.writeVarInt(message.number);
                         to.writeEnum(message.kind);
                         to.writeByte(message.held);
+                        to.writeByte(message.slot);
                     },
                     from ->
                             new InputMessage(
-                                    from.readVarInt(), from.readEnum(Kind.class), from.readByte()));
+                                    from.readVarInt(),
+                                    from.readEnum(Kind.class),
+                                    from.readByte(),
+                                    from.readByte()));
 
     @Override
     public CustomPacketPayload.Type<InputMessage> type() {

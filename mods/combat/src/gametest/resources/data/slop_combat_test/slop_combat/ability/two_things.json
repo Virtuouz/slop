@@ -1,0 +1,11 @@
+{
+  "sort": "woven",
+  "cooldown": 1,
+  "does": [
+    {
+      "when": "begin",
+      "state": "slop_combat_test:marked",
+      "effect": "slop_combat_test:flash"
+    }
+  ]
+}

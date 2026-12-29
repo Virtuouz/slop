@@ -14,6 +14,8 @@ import io.github.virtuouz.slop.weapons.SlopWeapons;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -23,8 +25,11 @@ final class SpellActions {
 
     static void register() {
         Conditions.register(id("after_pause"), AfterPause.CODEC);
+        Conditions.register(id("full_draw"), MapCodec.unit(new FullDraw()));
+        Conditions.register(id("perfect_release"), MapCodec.unit(new PerfectRelease()));
         Actions.register(id("echo"), Echo.CODEC);
         Actions.register(id("flash"), MapCodec.unit(new Flash()));
+        Actions.register(id("bite"), Bite.CODEC);
         Actions.register(id("throw"), Throw.CODEC);
         Actions.register(id("in_full"), InFull.CODEC);
         Actions.register(id("late_fire"), LateFire.CODEC);
@@ -67,6 +72,45 @@ final class SpellActions {
         @Override
         public Component describe() {
             return Component.translatable(type().toLanguageKey("condition"), shown(seconds));
+        }
+    }
+
+    /** The hit came from a bow that was fully drawn. */
+    record FullDraw() implements Condition {
+        @Override
+        public ResourceLocation type() {
+            return id("full_draw");
+        }
+
+        @Override
+        public boolean test(EffectContext context) {
+            return Shot.isFull();
+        }
+
+        @Override
+        public Component describe() {
+            return Component.translatable(type().toLanguageKey("condition"));
+        }
+    }
+
+    /**
+     * The hit came from a bow let go at the right moment. Unlike a heavy hit, it needs no Slop
+     * Combat.
+     */
+    record PerfectRelease() implements Condition {
+        @Override
+        public ResourceLocation type() {
+            return id("perfect_release");
+        }
+
+        @Override
+        public boolean test(EffectContext context) {
+            return Shot.isPerfect();
+        }
+
+        @Override
+        public Component describe() {
+            return Component.translatable(type().toLanguageKey("condition"));
         }
     }
 
@@ -125,6 +169,47 @@ final class SpellActions {
                                     0,
                                     0,
                                     List.of()));
+        }
+    }
+
+    /** Jaws close on the enemy's legs. Only to be seen and heard, half as long on bosses. */
+    record Bite(double seconds) implements Action {
+        static final MapCodec<Bite> CODEC =
+                number("seconds", 0.05, 60).fieldOf("seconds").xmap(Bite::new, Bite::seconds);
+
+        @Override
+        public ResourceLocation type() {
+            return id("bite");
+        }
+
+        @Override
+        public void run(EffectContext context) {
+            context.target()
+                    .filter(target -> target.isAlive() && Effects.mayHarm(context.owner(), target))
+                    .ifPresent(target -> {
+                        double length = Effects.isBoss(target) ? seconds / 2 : seconds;
+                        SpellRelease.send(
+                                SpellRelease.Kind.BITE,
+                                context.owner(),
+                                target,
+                                (int) Math.round(length * 20),
+                                0,
+                                0,
+                                List.of());
+                        target.level()
+                                .playSound(
+                                        null,
+                                        target.blockPosition(),
+                                        SoundEvents.EVOKER_FANGS_ATTACK,
+                                        SoundSource.PLAYERS,
+                                        1,
+                                        .7f);
+                    });
+        }
+
+        @Override
+        public Component describe(double strength) {
+            return Component.translatable(type().toLanguageKey("action"));
         }
     }
 
