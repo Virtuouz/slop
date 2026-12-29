@@ -178,6 +178,30 @@ the ground that is there, in pieces on stairs and slopes.
 
 Players without the mod get particles instead (`Look`), and only they do.
 
+## The merchant
+
+`Sorrow` is a war horse that looks for its dead rider. It is built like the graves: on the server one of the game's own
+horses, never saved, so that players without the mod can join and see a black horse. What it sells is up to whoever
+calls it (#515):
+
+| | |
+|---|---|
+| `Sorrow.come(level, pos, yaw, dealing)` | It steps out of the air more than 2 blocks behind `pos` and stops there after 11.3 seconds. `dealing` is asked whenever a player uses it. If it has nothing for them, it smells their hand |
+| `isOpen()` | From 4 seconds after its first moment until `leave()`. The rest of it still arrives meanwhile |
+| `begin(player)`, `end(player)` | It kneels while it has customers, any number at a time. One who dies, leaves or walks 10 blocks away is no longer one |
+| `traded()` | It bows, once it kneels |
+| `leave()` | It rises, walks out of the world in 12 seconds, and is removed |
+
+Nothing harms or moves it, nobody rides, feeds or leads it. A blow makes it look round for its rider. After
+a restart, or when its area was unloaded, it is gone, and has to be called again. So nothing that matters may be
+kept in it.
+
+The server names the clip (`Clip`, `Messages.Merchant`), before the horse itself is sent, or the whole horse would show
+for a moment before it arrives. `SeenSorrows` keeps that, and `SorrowRenderer` draws it in place of the horse. This needs
+GeckoLib in the player's game. Without it they see the black horse as well.
+
+`/slop_graves sorrow <come|deal|trade|done|leave>` shows all of it, for operators.
+
 ## For other mods
 
 In `io.github.virtuouz.slop.graves.api`, on the server's thread:
