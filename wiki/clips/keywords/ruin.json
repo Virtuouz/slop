@@ -1,0 +1,16 @@
+{
+  "still": "ruin.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_iron.animation.json#animations/attack",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HitKeywords.java#Ruin"
+  ],
+  "fingerprint": "0db03c775eee655f",
+  "video": "ruin.mp4",
+  "asset": "keywords-ruin-a3028e09.mp4",
+  "sha256": "a3028e09d7502ad91e7c7e8e49f1dbb7e95120d071f6540774004818323becbf"
+}

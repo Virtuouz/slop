@@ -1,0 +1,13 @@
+{
+  "still": "acidic.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/WildKeywords.java#WildKeywords"
+  ],
+  "fingerprint": "020f4edda3d55dc2",
+  "video": "acidic.mp4",
+  "asset": "keywords-acidic-1eb4197d.mp4",
+  "sha256": "1eb4197dbf325f44ad071ce3c12160405b808fa5b608a06a71f095eb720219ec"
+}

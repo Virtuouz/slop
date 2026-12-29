@@ -1,0 +1,16 @@
+{
+  "still": "pack.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_iron.animation.json#animations/idle",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/StatKeywords.java#Pack"
+  ],
+  "fingerprint": "09b495bc02a1045d",
+  "video": "pack.mp4",
+  "asset": "keywords-pack-64fc6032.mp4",
+  "sha256": "64fc603298135f5ca727a39adbea42d921f40c530a2e4898d49109bff54b2597"
+}

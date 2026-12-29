@@ -310,6 +310,54 @@
     { "wiki": "evoker", "arena": "chapel", "spawn": "affix spawn evoker diamond single_verdict", "type": "evoker", "height": 3.1, "model": "evoker/evoker_diamond", "code": "EvokerAbilities", "entries": {
       "single_verdict": {"away": 4.5, "ticks": 120, "still": 2.35, "clip": [-0.3, 5.3]}
     } },
+    { "wiki": "keywords", "arena": "grave", "spawn": "affix spawn zombie iron phantom", "type": "zombie", "height": 2.5, "model": "zombie/zombie_iron", "code": "StatKeywords", "entries": {
+      "phantom": {"animation": "idle", "away": 4, "ticks": 140, "start": {}, "camera": {"turn": 72, "lift": 9, "far": 5.2, "at": [0, 1.2, 2]}, "still": 6.4, "clip": [1.75, 6.95], "settle": 262}
+    } },
+    { "wiki": "keywords", "arena": "grave", "type": "zombie", "height": 2.5, "model": "zombie/zombie_iron", "code": "HitKeywords", "away": 2, "ticks": 106, "start": {"4": ["attribute {actor} generic.movement_speed base set 0.23"], "45": ["attribute {actor} generic.movement_speed base set 0"]}, "camera": {"turn": 85, "lift": 6, "far": 4.95, "at": [0, 1.2, 2.1]}, "before": ["data merge entity {actor} {IsBaby:0b}", "tp {actor} {at 0 0 0} 0 0"], "entries": {
+      "corrosive": {"animation": "attack", "spawn": "affix spawn zombie iron corrosive", "still": 2.36, "clip": [0.26, 4.95], "wear": ["item replace entity @a armor.head with air", "item replace entity @a armor.legs with air", "item replace entity @a armor.feet with air", "item replace entity @a armor.chest with iron_chestplate[damage=237]"]},
+      "ruin": {"animation": "attack", "spawn": "affix spawn zombie iron ruin", "still": 2.24, "clip": [0.05, 5.2], "hand": "iron_sword[damage=245]"}
+    } },
+    { "wiki": "keywords", "arena": "forge", "spawn": "affix spawn creeper iron unstable", "type": "creeper", "height": 2.2, "model": "creeper/creeper_iron", "code": "UndeadKeywords", "entries": {
+      "unstable": {"animation": "swell", "away": 4, "ticks": 106, "start": {"15": ["data merge entity {actor} {ignited:1b}"]}, "camera": {"turn": 78, "lift": 11, "far": 8, "at": [0, 1.4, 2.8]}, "still": 1.36, "clip": [-1, 3.55], "lead": 30, "before": ["tp {actor} {at 0 0 0} 0 0"]}
+    } },
+    { "wiki": "keywords", "arena": "grave", "type": "zombie", "height": 3.8, "model": "zombie/zombie_netherite", "code": "MinibossEndingKeywords", "away": 2.35, "ticks": 106, "camera": {"turn": -81, "lift": 6, "far": 6.7, "at": [0, 1.95, 1.6]}, "settle": 110, "before": ["data merge entity {actor} {IsBaby:0b}", "tp {actor} {at 0 0 0} 0 0"], "entries": {
+      "devourer": {"animation": "cleave", "spawn": "affix spawn zombie netherite ancient devourer", "start": {"8": []}, "still": 2.1, "clip": [-0.45, 4.4]},
+      "shieldbreaker": {"animation": "cleave", "spawn": "affix spawn zombie netherite ancient shieldbreaker", "start": {"0": ["press key.use 85"]}, "still": 2.45, "clip": [-0.6, 4.45], "offhand": "shield"}
+    } },
+    { "wiki": "keywords", "arena": "crypt", "spawn": "affix spawn phantom iron talons", "type": "phantom", "height": 1, "code": "RaiderKeywords", "entries": {
+      "talons": {"away": 13, "ticks": 104, "start": {}, "holds": false, "camera": {"turn": 42, "lift": 9, "far": 8.2, "at": [0, 2.1, 10.6]}, "still": 3.03, "clip": [0.25, 4.85], "settle": 4, "class": "RaiderKeywords", "before": ["tp {actor} {at 0 3 0} 0 0"], "awake": 35, "early": {"-35": ["tp {actor} {at 0 3 0} 0 0"], "-32": ["tp {actor} {at 0 3 0} 0 0"], "-29": ["tp {actor} {at 0 3 0} 0 0"], "-26": ["tp {actor} {at 0 3 0} 0 0"], "-23": ["tp {actor} {at 0 3 0} 0 0"], "-20": ["tp {actor} {at 0 3 0} 0 0"], "-17": ["tp {actor} {at 0 3 0} 0 0"], "-14": ["tp {actor} {at 0 3 0} 0 0"], "-11": ["tp {actor} {at 0 3 0} 0 0"], "-8": ["tp {actor} {at 0 3 0} 0 0"], "-5": ["tp {actor} {at 0 3 0} 0 0"], "-2": ["tp {actor} {at 0 3 0} 0 0"]}, "lead": 0}
+    } },
+    { "wiki": "keywords", "arena": "grave", "spawn": "affix spawn zombie iron fortune", "type": "zombie", "height": 2.5, "model": "zombie/zombie_iron", "code": "ActionKeywords", "entries": {
+      "fortune": {"animation": "death", "away": 3.6, "ticks": 106, "start": {"16": ["damage {actor} 500 player_attack by @p"]}, "camera": {"turn": 76, "lift": 8, "far": 5.6, "at": [0, 1.15, 1.4]}, "still": 1.76, "clip": [0.05, 4.9], "class": "ActionKeywords", "before": ["gamerule doMobLoot true", "data merge entity {actor} {IsBaby:0b}", "tp {actor} {at 0 0 0} 0 0"], "after": {"0": ["gamerule doMobLoot false"]}}
+    } },
+    { "wiki": "keywords", "arena": "grave", "type": "zombie", "height": 2.5, "model": "zombie/zombie_iron", "code": "StatKeywords", "entries": {
+      "swift": {"animation": "walk", "spawn": "affix spawn zombie iron swift", "away": 8.0, "ticks": 110, "start": {"0": ["damage {actor} 1 player_attack by @p"], "6": ["attribute {actor} generic.movement_speed base set 0.23"], "70": ["attribute {actor} generic.movement_speed base set 0"]}, "camera": {"turn": 76, "lift": 8, "far": 8.2, "at": [0, 1.2, 5]}, "still": 2.52, "clip": [-0.55, 4.2], "class": "StatKeywords", "before": ["data merge entity {actor} {IsBaby:0b}", "tp {actor} {at 0 0 0} 0 0"]},
+      "pack": {"animation": "idle", "spawn": "affix spawn zombie iron pack", "away": 8, "ticks": 118, "start": {}, "camera": {"turn": 66, "lift": 16, "far": 9, "at": [0, 1.4, 4.7]}, "still": 2.9, "clip": [-0.3, 4.35], "before": ["summon husk {at -2 0 1}", "summon husk {at 2 0 1}"], "settle": 100, "wait": 22},
+      "vengeance": {"animation": "attack", "spawn": "affix spawn zombie iron vengeance", "away": 3, "ticks": 133, "start": {"8": ["damage {actor} 1 player_attack by @p", "data merge entity {actor} {Health:2f}", "attribute {actor} generic.movement_speed base set 0.23"], "89": ["attribute {actor} generic.movement_speed base set 0"]}, "camera": {"turn": 83, "lift": 7, "far": 6.6, "at": [0, 1.25, 2.1]}, "still": 3.35, "clip": [-0.45, 6.6], "before": ["data merge entity {actor} {IsBaby:0b}", "tp {actor} {at 0 0 0} 0 0"], "settle": 110}
+    } },
+    { "wiki": "keywords", "arena": "grave", "type": "zombie", "height": 2.5, "model": "zombie/zombie_iron", "code": "HitKeywords", "away": 2, "ticks": 172, "start": {"4": ["attribute {actor} generic.movement_speed base set 0.23"], "45": ["attribute {actor} generic.movement_speed base set 0"]}, "camera": {"turn": 85, "lift": 6, "far": 4.95, "at": [0, 1.2, 2.1]}, "class": "HitKeywords", "before": ["data merge entity {actor} {IsBaby:0b}", "tp {actor} {at 0 0 0} 0 0"], "entries": {
+      "venomous": {"animation": "attack", "spawn": "affix spawn zombie iron venomous", "still": 2.85, "clip": [-0.5, 7.85]},
+      "frostbound": {"animation": "attack", "spawn": "affix spawn zombie iron frostbound", "still": 3.9, "clip": [-0.5, 7.05]},
+      "enfeebling": {"animation": "attack", "spawn": "affix spawn zombie iron enfeebling", "still": 3.2, "clip": [0.45, 8.55]},
+      "withering": {"animation": "attack", "spawn": "affix spawn zombie iron withering", "still": 6.4, "clip": [0.35, 8.55]}
+    } },
+    { "wiki": "keywords", "arena": "grave", "spawn": "affix spawn zombie iron rotting", "type": "zombie", "height": 2.5, "model": "zombie/zombie_iron", "code": "UndeadKeywords", "entries": {
+      "rotting": {"animation": "attack", "away": 2, "ticks": 172, "start": {"4": ["attribute {actor} generic.movement_speed base set 0.23"], "45": ["attribute {actor} generic.movement_speed base set 0"]}, "camera": {"turn": 85, "lift": 6, "far": 4.95, "at": [0, 1.2, 2.1]}, "still": 2.2, "clip": [-0.15, 8.15], "before": ["data merge entity {actor} {IsBaby:0b}", "tp {actor} {at 0 0 0} 0 0"]}
+    } },
+    { "wiki": "keywords", "arena": "den", "spawn": "affix spawn spider iron leech", "type": "spider", "height": 1.6, "model": "spider/spider_iron", "code": "HitKeywords", "entries": {
+      "leech": {"animation": "attack", "away": 3.6, "ticks": 172, "start": {"0": ["attribute {actor} generic.movement_speed base set 0.3"], "29": ["attribute {actor} generic.movement_speed base set 0"]}, "camera": {"turn": 72, "lift": 9, "far": 5.2, "at": [0, 1.2, 2]}, "still": 2.45, "clip": [-0.5, 4.3]}
+    } },
+    { "wiki": "keywords", "arena": "crypt", "type": "skeleton", "height": 2.5, "model": "skeleton/skeleton_iron", "code": "UndeadKeywords", "away": 5, "ticks": 155, "class": "UndeadKeywords", "settle": 64, "before": ["tp {actor} {at 0 0 0} 0 0"], "entries": {
+      "hexed": {"animation": "draw_bow", "spawn": "affix spawn skeleton iron hexed", "start": {"0": [], "47": ["data merge entity {actor} {NoAI:1b}"]}, "camera": {"turn": 72, "lift": 6, "far": 5.35, "at": [0, 1.3, 3.4]}, "still": 1.08, "clip": [-0.4, 7.75]},
+      "frost": {"animation": "draw_bow", "spawn": "affix spawn skeleton iron frost", "start": {"0": [], "47": ["data merge entity {actor} {NoAI:1b}"], "55": ["press key.back 15"]}, "camera": {"turn": 74, "lift": 7, "far": 6.7, "at": [0, 1.3, 3.8]}, "still": 3.9, "clip": [-0.5, 6.55]}
+    } },
+    { "wiki": "keywords", "arena": "bog", "type": "slime", "height": 2, "code": "WildKeywords", "away": 1.8, "ticks": 144, "start": {"7": [], "34": ["press key.back 8"]}, "camera": {"turn": 83, "lift": 6, "far": 5.1, "at": [0, 1.4, 2.4]}, "class": "WildKeywords", "before": ["data merge entity {actor} {Size:2}", "tp {actor} {at 0 0 0} 0 0"], "settle": 50, "after": {"0": ["tp @e[type=slime] {at 0 -80 0}"]}, "entries": {
+      "acidic": {"spawn": "affix spawn slime iron acidic", "still": 0.93, "clip": [-0.65, 6.8]},
+      "ooze": {"spawn": "affix spawn slime iron ooze", "still": 3.45, "clip": [-0.65, 5.85]}
+    } },
+    { "wiki": "keywords", "arena": "chapel", "spawn": "affix spawn evoker iron hexbound", "type": "evoker", "height": 2.7, "model": "evoker/evoker_iron", "code": "RaiderKeywords", "entries": {
+      "hexbound": {"animation": "idle", "away": 6.35, "ticks": 128, "start": {"0": ["press key.forward 18"], "62": ["press key.back 23"]}, "camera": {"turn": 58, "lift": 4, "far": 5.8, "at": [0, 1.4, 4.1]}, "still": 4.32, "clip": [-0.5, 6.1], "before": ["data merge entity {actor} {NoAI:1b}", "tp {actor} {at 0 0 0} 0 0"]}
+    } },
     { "wiki": "keywords", "arena": "forge", "spawn": "affix spawn zombie iron molten", "type": "zombie", "height": 2.5, "model": "zombie/zombie_iron", "code": "HitKeywords", "entries": {
       "molten": {"away": 3.2, "ticks": 130, "start": {}, "class": "HitKeywords", "holds": false, "camera": {"turn": 66, "lift": 9, "far": 4.6, "at": [0, 1.1, 2.2]}, "still": 2.1, "clip": [0.8, 4.6]}
     } },
