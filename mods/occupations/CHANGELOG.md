@@ -1,5 +1,8 @@
 # Unreleased
 
+- Wild guards and marksmen stay close to their share at iron even when tiers become common.
+  New setting `wild_minimum_percent` (1.4). Set it to 0 for the old odds. Needs Slop Core 0.68.0.
+
 - Some pillagers, vindicators and piglins have an occupation. Guards fight hand to hand and help their friends, marksmen
   shoot from 15 blocks and back off when you come close.
 - They are mostly in outposts, mansions, bastions, patrols and raids, and seldom anywhere else.

@@ -1,5 +1,7 @@
 # Unreleased
 
+- Tell Slop Occupations how often a wild mob gets no tier. Tier chances stay the same. Needs Slop Core 0.68.0.
+
 - Other mods can ask whether somebody is in the fight of a miniboss. Needs Slop Core 0.60.0.
 - A mob that was given an occupation, such as a guard of a place, never rolls a tier. Needs Slop Core 0.55.0.
 - The farm limit also counts for the gear of mobs with an occupation. Needs Slop Core 0.67.0.

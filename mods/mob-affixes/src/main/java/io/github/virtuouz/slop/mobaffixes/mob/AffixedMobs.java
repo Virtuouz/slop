@@ -35,6 +35,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -165,7 +166,11 @@ public final class AffixedMobs {
                 highest = Tier.DIAMOND;
             }
         }
-        Tier tier = roller.rollTier(highest, factor, each);
+        AffixRoller.Draw draw = roller.draw(highest, factor, each);
+        Tier tier = draw.tier();
+        if (tier == Tier.NONE && Mobs.spawnReason(mob).orElse(null) == MobSpawnType.NATURAL) {
+            Mobs.ordinaryShare(mob, draw.ordinaryShare());
+        }
         if (mob.level() instanceof ServerLevel && tier.isMiniboss()) {
             pend(mob, tier);
             return;

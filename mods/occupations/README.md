@@ -81,7 +81,15 @@ Of the mobs that suit an occupation and have no tier, so many get one as they ap
 | Outposts, mansions, bastions and other places of the structure tag `slop_occupations:manned` | 40% |
 | Patrols | 35% |
 | Raids | 25% |
-| Anywhere else | 2% |
+| In the wild | 2% |
+
+With Mob Affixes, wild guards and marksmen together get at least **1.4% of all suitable mobs** as far as tiers allow.
+At iron, 72 in 100 have no tier and 2% of those already gives about that many. Where only 10 in 100 have
+no tier, 14% of those ten get a trade. If there is even less room, every mob left can get one. Tiers always
+come first. The same gear and drop rules apply.
+
+The minimum leaves places, patrols and raids alone. A place can also choose its own guards before they
+spawn. Those get the job directly and skip both rolls.
 
 None from spawners, eggs and `/summon`. An occupation stays with its mob, also over a restart.
 
@@ -92,8 +100,9 @@ None from spawners, eggs and `/summon`. An occupation stays with its mob, also o
 | Setting | Default | What it does |
 |---|---|---|
 | `enabled` | `true` | Off, nobody gets an occupation, and those who have one act like others until it is on again |
-| `alone_percent` | `2` | How many get one anywhere |
-| `place_percent` | `40` | The same in a place |
+| `alone_percent` | `2` | Share of suitable wild mobs without a tier. Zero disables wild occupations |
+| `wild_minimum_percent` | `1.4` | Minimum share when tiers take some wild mobs, counting all suitable wild mobs. Zero restores the old odds |
+| `place_percent` | `40` | Share of suitable mobs without a tier in a place |
 | `patrol_percent` | `35` | The same in a patrol |
 | `raid_percent` | `25` | The same in a raid |
 | `sewn_face_percent` | `4` | How many illagers with an occupation have the rarer body. Only a look |

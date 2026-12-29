@@ -43,7 +43,7 @@ import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiec
 public final class OccupationsGameTest implements FabricGameTest {
     /** Everybody who can gets one. Only for what happens within this call. */
     private static void always(Runnable run) {
-        settings(new OccupationConfig(true, 100, 100, 100, 100, 4, GearRules.DEFAULT), run);
+        settings(new OccupationConfig(true, 100, 0, 100, 100, 100, 4, GearRules.DEFAULT), run);
     }
 
     static void settings(OccupationConfig settings, Runnable run) {
@@ -101,6 +101,28 @@ public final class OccupationsGameTest implements FabricGameTest {
                         MobSpawnType.CONVERSION)) {
             odds(helper, mob, reason, 0);
         }
+        castle(helper, mob.blockPosition());
+        odds(helper, mob, MobSpawnType.NATURAL, 40);
+        mob.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "wild_minimum")
+    public void onlyWildMobsUseTheMinimum(GameTestHelper helper) {
+        Mob mob = TestMobs.create(helper, EntityType.PILLAGER, MobSpawnType.NATURAL, MIDDLE);
+        Mobs.ordinaryShare(mob, 0.1);
+        odds(helper, mob, MobSpawnType.NATURAL, 14);
+        odds(helper, mob, MobSpawnType.STRUCTURE, 40);
+        odds(helper, mob, MobSpawnType.PATROL, 35);
+        odds(helper, mob, MobSpawnType.EVENT, 25);
+        settings(
+                new OccupationConfig(true, 2, 0, 40, 35, 25, 4, GearRules.DEFAULT),
+                () -> odds(helper, mob, MobSpawnType.NATURAL, 2));
+        settings(
+                new OccupationConfig(true, 0, 1.4, 40, 35, 25, 4, GearRules.DEFAULT),
+                () -> odds(helper, mob, MobSpawnType.NATURAL, 0));
+        Mobs.ordinaryShare(mob, 0.01);
+        odds(helper, mob, MobSpawnType.NATURAL, 100);
         castle(helper, mob.blockPosition());
         odds(helper, mob, MobSpawnType.NATURAL, 40);
         mob.discard();
@@ -182,7 +204,7 @@ public final class OccupationsGameTest implements FabricGameTest {
             List.of(baby, vindicator, named, chosen).forEach(Mob::discard);
         });
         settings(
-                new OccupationConfig(false, 100, 100, 100, 100, 4, GearRules.DEFAULT),
+                new OccupationConfig(false, 100, 0, 100, 100, 100, 4, GearRules.DEFAULT),
                 () -> {
                     Mob mob =
                             TestMobs.spawn(
@@ -235,7 +257,7 @@ public final class OccupationsGameTest implements FabricGameTest {
         // The switch and changed files count at once.
         var source = helper.getLevel().getServer().createCommandSourceStack();
         settings(
-                new OccupationConfig(false, 0, 0, 0, 0, 4, GearRules.DEFAULT),
+                new OccupationConfig(false, 0, 0, 0, 0, 0, 4, GearRules.DEFAULT),
                 () -> {
                     ConfigReload.EVENT.invoker().reloaded(source);
                     helper.assertTrue(

@@ -95,6 +95,12 @@ public final class SpawnMixGameTest implements FabricGameTest {
                     AffixedMobs.isEligible(mob) && Occupied.mayHaveOne(mob), "Ineligible " + type);
             var factors = Fortune.tiers(level, mob).orElseThrow();
             var dice = Fortune.dice().orElseThrow();
+            if (reason == MobSpawnType.NATURAL) {
+                // Leave this mob without a tier so we can repeat its occupation draw.
+                mob.getRandom().setSeed(5189);
+                AffixedMobs.onFirstSpawn(mob);
+                helper.assertFalse(Mobs.hasTier(mob), "Expected an ordinary mob");
+            }
             RandomSource random = RandomSource.create(seed);
             int[] counts = new int[8];
             for (int i = 0; i < DRAWS; i++) {
@@ -103,10 +109,18 @@ public final class SpawnMixGameTest implements FabricGameTest {
             }
             SlopOccupations.LOGGER.info(
                     "mix551 {} {} {} {} {}", size, score, seed, reason, Arrays.toString(counts));
-            if (reason == MobSpawnType.STRUCTURE) {
+            if (reason == MobSpawnType.NATURAL) {
+                double occupied = 100.0 * counts[7] / DRAWS;
+                double expected = score == 60 ? 1.64 : score == 100 ? 1.44 : 1.4;
+                helper.assertTrue(
+                        Math.abs(occupied - expected) < 0.16,
+                        "Wild share at " + score + " was " + occupied);
+                helper.assertTrue(level.addFreshEntity(mob), "Mob did not enter the world");
+                helper.assertTrue(Mobs.ordinaryShare(mob) == 1, "Spawn odds stayed on the mob");
+            } else {
                 var guard = SlopOccupations.id("guard");
                 helper.assertTrue(Occupations.give(mob, guard), "Guard refused");
-                level.addFreshEntity(mob);
+                helper.assertTrue(level.addFreshEntity(mob), "Mob did not enter the world");
                 helper.assertTrue(
                         Occupations.of(mob).orElseThrow().equals(guard) && !Mobs.hasTier(mob),
                         "Place lost its guard");

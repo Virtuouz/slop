@@ -2389,7 +2389,8 @@
     "patrol_percent": 35.0,
     "place_percent": 40.0,
     "raid_percent": 25.0,
-    "sewn_face_percent": 4.0
+    "sewn_face_percent": 4.0,
+    "wild_minimum_percent": 1.4
   },
   "slop_packs": {
     "rows": {

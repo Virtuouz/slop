@@ -20,12 +20,25 @@ public final class SpawnReasons {
                     ResourceLocation.fromNamespaceAndPath("slop_core", "spawn_reason"),
                     Codec.STRING.comapFlatMap(SpawnReasons::parse, MobSpawnType::name));
 
+    private static final AttachmentType<Double> ORDINARY =
+            AttachmentRegistry.create(
+                    ResourceLocation.fromNamespaceAndPath("slop_core", "ordinary_share"));
+
+    public static void ordinaryShare(Mob mob, double share) {
+        mob.setAttached(ORDINARY, share);
+    }
+
+    public static double ordinaryShare(Mob mob) {
+        return mob.getAttachedOrElse(ORDINARY, 1.0);
+    }
+
     private SpawnReasons() {}
 
     public static void register() {
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof Mob mob && mob.hasAttached(REASON)) {
                 mob.removeAttached(REASON);
+                mob.removeAttached(ORDINARY);
             }
         });
     }

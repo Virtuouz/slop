@@ -91,7 +91,11 @@ step, so the order is fixed and doesn't depend on which mod loads first:
 2. Else Mob Affixes rolls.
 3. Whoever has no tier then may get an occupation **by chance**.
 
-So chance takes nothing from the tiers: occupations come out of the ordinary mobs. #551 gives them a share of their own.
+On a natural spawn without a tier, Mob Affixes passes the fraction left without tiers through
+`Mobs.ordinaryShare`. It includes biome and Fortune factors and lasts only until the mob enters the world.
+When tiers take a share in the wild, `Chances` divides `wild_minimum_percent` by that fraction and uses the higher of the result
+and `alone_percent`. A zero `alone_percent` stays off. A manned place uses its own chance even when lower.
+Only when the two outcomes differ does the game need to look for a structure.
 
 ## The shared part in the core
 
@@ -139,4 +143,3 @@ One source for each look: `art/people.mjs` and `art/trades.mjs` draw, `art/expor
 |---|---|
 | #547 fighting like players | A skill type with a level. Heavy weapons strike as fast as light ones until then, so a hammer hits hard |
 | #548 miner, flier, brewer | A skill type each |
-| #551 a share of the odds | `Chances` |

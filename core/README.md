@@ -141,6 +141,9 @@ From 0.55.0 a place or a squad can give a mob an occupation, if [Slop Occupation
   `finalizeSpawn` first. It says whether the mob has it now, which is never the case without that mod.
 - `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells when a mob got, changed or lost one.
 - `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
+- From 0.68.0, after rolling no tier for a natural spawn, Mob Affixes calls `Mobs.ordinaryShare(mob, fraction)`.
+  `Mobs.ordinaryShare(mob)` gives that chance from 0 to 1 until the mob enters the world. It returns 1 when
+  nobody supplied a chance. The fraction is never saved.
 - Whatever hands out gear by chance leaves out what `Gear.isSpecial(stack)` (`api.gear`): named weapons, and what is in the tag
   `slop_core:special` of items or of trim patterns. Put what only your boss gives there.
 - `Mobs.earnsLoot(killer, mob)` says whether a kill still earns something special, or the player has farmed too many here. Ask as

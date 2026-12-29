@@ -1,5 +1,7 @@
 # Unreleased
 
+- In 0.68.0, `Mobs.ordinaryShare` lets mods share the chance of a wild mob getting no tier during spawn.
+
 - New in 0.60.0, for whatever may not help a player out of a fight:
   - `BossFights` (`api.combat`) says who is in a boss's fight and whether one goes on around a place. The core tells
     of the dragon and the wither, and mods tell of their own bosses.

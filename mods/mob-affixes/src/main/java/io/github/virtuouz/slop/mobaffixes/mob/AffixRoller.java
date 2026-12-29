@@ -37,21 +37,29 @@ public final class AffixRoller {
      * nearby. Factors rather than chances, so that a server's own settings keep their proportions.
      */
     public Tier rollTier(Tier highest, double factor, ToDoubleFunction<Tier> each) {
+        return draw(highest, factor, each).tier();
+    }
+
+    record Draw(Tier tier, double ordinaryShare) {}
+
+    Draw draw(Tier highest, double factor, ToDoubleFunction<Tier> each) {
         if (factor == 0) {
-            return Tier.NONE;
+            return new Draw(Tier.NONE, 1);
         }
         double total = 0;
         for (Tier tier : Tier.values()) {
             total += config.tiers().chance(tier) * each.applyAsDouble(tier);
         }
-        double roll = random.nextDouble() * Math.max(100 / factor, total);
+        double range = Math.max(100 / factor, total);
+        double ordinary = 1 - total / range;
+        double roll = random.nextDouble() * range;
         for (Tier tier : Tier.values()) {
             roll -= config.tiers().chance(tier) * each.applyAsDouble(tier);
             if (roll < 0) {
-                return tier.compareTo(highest) > 0 ? highest : tier;
+                return new Draw(tier.compareTo(highest) > 0 ? highest : tier, ordinary);
             }
         }
-        return Tier.NONE;
+        return new Draw(Tier.NONE, ordinary);
     }
 
     public List<Keyword> rollKeywords(Tier tier, ResourceLocation mob, boolean summoned) {

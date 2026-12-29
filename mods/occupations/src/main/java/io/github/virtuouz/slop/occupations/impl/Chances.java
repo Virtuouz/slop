@@ -61,9 +61,20 @@ public final class Chances {
         return switch (reason) {
             // Mobs of outposts spawn like any other. Looking for the place comes last, as it costs
             // the most. Those that come with a new chunk must not ask: it isn't there yet.
-            case NATURAL ->
-                    roll < config.alonePercent()
-                            || roll < config.placePercent() && inPlace(level, mob);
+            case NATURAL -> {
+                double wild = config.alonePercent();
+                double left = Mobs.ordinaryShare(mob);
+                // The minimum counts all suitable mobs. Only those without a tier roll here.
+                if (wild > 0 && left > 0 && left < 1) {
+                    wild = Math.max(wild, config.wildMinimumPercent() / left);
+                }
+                boolean outside = roll < wild;
+                boolean inside = roll < config.placePercent();
+                if (outside == inside) {
+                    yield outside;
+                }
+                yield inPlace(level, mob) ? inside : outside;
+            }
             case STRUCTURE -> roll < config.placePercent();
             case PATROL -> roll < config.patrolPercent();
             case EVENT -> roll < config.raidPercent();

@@ -4,8 +4,9 @@ for: server
 `/slop reload` reads it again. These count for mobs without a tier that suit an occupation. The occupations themselves are in data packs.
 
 - `enabled`: Whether mobs have occupations. Off, those who have one act like others until it is on again.
-- `alone_percent`: How many get one when they appear anywhere, in percent.
-- `place_percent`: The same in outposts, mansions, bastions and other places.
+- `alone_percent`: How many wild mobs without a tier get one, in percent. Zero turns it off in the wild.
+- `wild_minimum_percent`: Minimum percentage in the wild when tiers take a share, counting all suitable mobs including those with tiers. Only mobs left without a tier can get a job. Zero restores the old odds. Places, patrols and raids keep their own chances.
+- `place_percent`: Percentage of those without a tier in outposts, mansions, bastions and other places.
 - `patrol_percent`: The same in patrols.
 - `raid_percent`: The same in raids.
 - `sewn_face_percent`: How many illagers with an occupation have a rarer body, in percent. Only a look.
