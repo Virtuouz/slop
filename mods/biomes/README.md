@@ -6,7 +6,7 @@ and nothing else, no Slop core and none of the other Slop mods.
 
 It turns the files of data packs into biomes of the game, which commands, tags and other mods know
 like any other, and gives them a part of the land in the Overworld, the Nether, the End and other
-dimensions. Four ordinary lands appear in new Overworld terrain by default. The two
+dimensions. Seven ordinary lands appear in new Overworld terrain by default. The two
 [examples](#trying-it-out) still need their data pack switched on.
 
 ## In the Overworld
@@ -26,12 +26,28 @@ dimensions. Four ordinary lands appear in new Overworld terrain by default. The 
 - [Blackwater Fen](src/main/resources/data/slop_biomes/slop_biomes/biome/blackwater_fen.json)
   asks for 33% of swamp and 14% of taiga. Follow the muddy banks between the dark pools for
   sugar cane, clay and frogs. Spruce stumps offer little shelter from bogged and slimes.
+- [Straight Orchard](src/main/resources/data/slop_biomes/slop_biomes/biome/straight_orchard.json)
+  takes 6.7% of plains and forest. Look down the straight lanes between old oaks for broken
+  walls, berry bushes, pumpkins and bees. Plains villages can start here.
+- [Greybeard Wood](src/main/resources/data/slop_biomes/slop_biomes/biome/greybeard_wood.json)
+  takes 33% of dark forest and old growth pine and spruce taiga. Long vines hang from dark
+  oaks above mossy stones and ferns. The optional client draws the mist closer.
+- [Barrel Plain](src/main/resources/data/slop_biomes/slop_biomes/biome/barrel_plain.json)
+  takes 33% of savanna. Horses and armadillos roam the yellow grass between hollow acacias.
+  Look for a way into the trunk between the roots. Savanna villages can start here.
 
-The three lands that share taiga ask for 33% of it together. A small map can differ quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
+Rustwood and Sleepers' Heath aim at 4% each of land excluding oceans and rivers.
+Thawline aims at 3% and the other four at 2.5% each. The one-third limit per source
+comes first. Rustwood, Thawline and Blackwater Fen together ask for 33% of taiga.
+Sleepers' Heath and Straight Orchard ask for 30.7% of plains, and Rustwood and Straight
+Orchard ask for 22.7% of forest. Greybeard Wood and Barrel Plain usually have less because
+their source biomes are scarce and each takes at most a third by default. A small map can differ
+quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
 Leaves carried home take the color of their new biome.
 
 With commands enabled, use `/slop_biomes nearest slop_biomes:thawline` and click the teleport link.
-Use `blackwater_fen`, `rustwood` or `sleepers_heath` in place of `thawline` for the others.
+Use `blackwater_fen`, `rustwood`, `sleepers_heath`, `straight_orchard`, `greybeard_wood` or
+`barrel_plain` in place of `thawline` for the others.
 Existing chunks keep their biomes.
 
 ## Settings
@@ -377,6 +393,9 @@ so some ridges lie almost straight and some bend either way. See the
 Both ridges and narrow patches take an `angle` or range between −360 and 360.
 A patch with `"size": 10, "breadth": 0.2, "angle": 0` runs roughly twenty blocks east to west
 and four across.
+
+A hanging `minecraft:bee_nest` starts with two bees. Give it a short length, room to fly out
+and flowers nearby. See the [orchard oak](src/main/resources/data/slop_biomes/slop_biomes/thing/fruit_oak.json).
 
 The mod turns logs and waterlogs blocks where possible. For leaves that decay after felling,
 use logs for both the trunk and roots. Bushes and trees with other trunk materials keep their leaves.
@@ -757,6 +776,12 @@ The second one times the same land with and without its landform, and counts ove
 the nearest one is and whether water runs in. It writes `mods/biomes/build/run/times/shape_times.txt`.
 Times differ a lot on a busy machine, so run it several times. With `-Pbiome=<id>` it only takes the
 time.
+
+**Shared land.** The game tests check all seven everyday lands on seeds 1, 382 and 418.
+They also compare the proposed Wingwood basins alone and among the seven. Use
+`./gradlew :mods:biomes:runGameTest -PwideBiomeSurvey` to double the width of that
+comparison from 192 to 384 points at 256-block intervals. Looking for a basin in each
+square takes time. The ordinary climate survey always uses 384 points per side.
 
 **Time for a whole biome.** How long a chunk takes with and without each biome, for all of them or for one:
 

@@ -117,6 +117,67 @@ public final class GrowthGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
+    public void rowsStrandsAndTowers(GameTestHelper helper) {
+        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var expected =
+                Map.of(
+                        "straight_orchard",
+                                List.of(
+                                        Blocks.OAK_LOG,
+                                        Blocks.MOSSY_COBBLESTONE_WALL,
+                                        Blocks.BEE_NEST,
+                                        Blocks.PUMPKIN,
+                                        Blocks.SWEET_BERRY_BUSH),
+                        "greybeard_wood",
+                                List.of(
+                                        Blocks.DARK_OAK_LOG,
+                                        Blocks.VINE,
+                                        Blocks.FERN,
+                                        Blocks.MOSSY_COBBLESTONE),
+                        "barrel_plain",
+                                List.of(
+                                        Blocks.ACACIA_WOOD,
+                                        Blocks.ACACIA_LEAVES,
+                                        Blocks.SHORT_GRASS));
+        expected.forEach((id, required) -> {
+            Holder<Biome> biome =
+                    registry.getHolder(ResourceLocation.parse("slop_biomes:" + id)).orElseThrow();
+            var things = OwnBiome.of(biome.value()).orElseThrow().things();
+            Budget budget = Budget.estimate(things);
+            helper.assertTrue(budget.blocks() <= Budget.MOST, id + " too dense " + budget);
+            if (id.equals("straight_orchard")) {
+                helper.assertTrue(
+                        things.stream()
+                                .anyMatch(kind ->
+                                        kind.thing().trunk().isPresent()
+                                                && kind.stand().rows().isPresent()),
+                        "Oaks out of line");
+            }
+            if (id.equals("barrel_plain")) {
+                helper.assertTrue(
+                        things.stream()
+                                .flatMap(kind -> kind.thing().trunk().stream())
+                                .anyMatch(trunk -> trunk.hollow() && trunk.width().min() >= 7),
+                        "No room in the trunk");
+            }
+            GrownLand land = new GrownLand(GrownLand.Plan.of(helper.getLevel(), biome, biome));
+            var blocks = grow(land, around(land), -1);
+            for (var block : required) {
+                helper.assertTrue(
+                        blocks.values().stream().anyMatch(state -> state.is(block)),
+                        id + " missing " + block);
+            }
+            blocks.forEach((pos, state) -> {
+                if (state.is(Blocks.BEE_NEST)) {
+                    helper.assertTrue(
+                            land.nests.get(pos).getOccupantCount() == 2, "Empty nest at " + pos);
+                }
+            });
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2000)
     public void shallowPoolsAndOpenGround(GameTestHelper helper) {
         for (String id : List.of("slop_biomes:thawline", "slop_biomes:blackwater_fen")) {
             Holder<Biome> biome =

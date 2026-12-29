@@ -1,0 +1,95 @@
+{
+  "ground": {
+    "top": "minecraft:grass_block"
+  },
+  "growth": {
+    "base": "slop_biomes:overworld",
+    "things": {
+      "slop_biomes:fruit_oak": {
+        "apart": 8,
+        "share": 0.89,
+        "height": {
+          "min": 63,
+          "max": 319
+        },
+        "rows": {
+          "between": 11
+        }
+      },
+      "slop_biomes:broken_wall": {
+        "apart": 19,
+        "share": 0.84,
+        "height": {
+          "min": 63,
+          "max": 319
+        },
+        "room": 3
+      },
+      "slop_biomes:pumpkins": {
+        "apart": 21,
+        "share": 1
+      },
+      "slop_biomes:orchard_berries": {
+        "apart": 17,
+        "share": 1
+      },
+      "slop_biomes:blossoms": {
+        "apart": 13,
+        "share": 1
+      },
+      "slop_biomes:grass": {
+        "apart": 5,
+        "share": 1
+      },
+      "slop_biomes:tall_grass": {
+        "apart": 11,
+        "share": 0.65,
+        "groves": {
+          "share": 0.65,
+          "size": 22
+        }
+      }
+    },
+    "features": {
+      "minecraft:lake_lava_surface": null
+    }
+  },
+  "mood": {
+    "grass": "#939548",
+    "leaves": "#77843b",
+    "sky": "#9496ac",
+    "fog": "#c9baa0",
+    "water": "#526c68",
+    "water_fog": "#233f40",
+    "temperature": 0.7,
+    "downfall": 0.6
+  },
+  "life": {
+    "base": "slop_biomes:overworld_night",
+    "mobs": {
+      "minecraft:chicken": {
+        "weight": 10,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      },
+      "minecraft:pig": {
+        "weight": 7,
+        "group": {
+          "min": 2,
+          "max": 4
+        }
+      }
+    }
+  },
+  "location": {
+    "minecraft:overworld": {
+      "instead_of": {
+        "minecraft:plains": true,
+        "minecraft:forest": true
+      },
+      "share": 0.067
+    }
+  }
+}

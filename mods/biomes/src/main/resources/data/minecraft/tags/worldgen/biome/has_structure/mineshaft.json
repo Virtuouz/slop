@@ -15,6 +15,18 @@
     {
       "id": "slop_biomes:blackwater_fen",
       "required": false
+    },
+    {
+      "id": "slop_biomes:straight_orchard",
+      "required": false
+    },
+    {
+      "id": "slop_biomes:greybeard_wood",
+      "required": false
+    },
+    {
+      "id": "slop_biomes:barrel_plain",
+      "required": false
     }
   ]
 }

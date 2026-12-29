@@ -1,5 +1,9 @@
 # Unreleased
 
+- Straight Orchard, Greybeard Wood and Barrel Plain grow in new Overworld terrain. Plains
+  villages can start in the Orchard and savanna villages on the Plain. Hanging bee nests
+  now start with two bees.
+
 - Thawline and Blackwater Fen appear in new Overworld terrain. Look for taiga villages
   among the last snow and cold frogs by the dark pools.
 - Ordinary biomes can set `shares` beside `share` to ask for less or more of a particular

@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -191,6 +192,12 @@ final class Writer {
                 && wins(state, there)) {
             halve(x, y, z, there);
             set(x, y, z, soaked(state, x, y, z));
+            if (state.is(Blocks.BEE_NEST)
+                    && level.getBlockEntity(pos.set(x, y, z)) instanceof BeehiveBlockEntity nest
+                    && nest.isEmpty()) {
+                nest.storeBee(BeehiveBlockEntity.Occupant.create(120));
+                nest.storeBee(BeehiveBlockEntity.Occupant.create(480));
+            }
             unroot(x, y + 1, z);
         }
     }

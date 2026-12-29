@@ -1,0 +1,18 @@
+{
+  "piece": {
+    "key": {
+      "x": "minecraft:mossy_cobblestone_wall",
+      "o": "minecraft:mossy_cobblestone"
+    },
+    "layers": [
+      [
+        "oxxxx  xxxox"
+      ],
+      [
+        "x         x "
+      ]
+    ],
+    "follow": true,
+    "worn": 0.43
+  }
+}

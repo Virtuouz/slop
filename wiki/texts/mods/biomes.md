@@ -2,7 +2,7 @@ title: Slop Biomes
 state: work
 label: mod:biomes
 
-Look for the rust-red crowns of Rustwood, the violet hills of Sleepers' Heath, the last snow of the Thawline and the dark pools of Blackwater Fen. All four use the game's blocks. Most of the world stays as the game makes it.
+Look for the rust-red crowns of Rustwood, the violet hills of Sleepers' Heath, the last snow of the Thawline and the dark pools of Blackwater Fen. Follow the rows of Straight Orchard, walk under the vines in Greybeard Wood or make a home in a hollow acacia on Barrel Plain. All use the game's blocks. Most of the world stays as the game makes it.
 
 {{biomes}}
 

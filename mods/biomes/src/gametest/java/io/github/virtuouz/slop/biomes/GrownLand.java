@@ -27,6 +27,7 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
@@ -112,6 +113,7 @@ final class GrownLand implements InvocationHandler {
         }
     }
 
+    final Map<BlockPos, BeehiveBlockEntity> nests = new HashMap<>();
     private final Plan plan;
     private Grower grower;
     private final Map<ChunkPos, ProtoChunk> chunks = new HashMap<>();
@@ -184,6 +186,7 @@ final class GrownLand implements InvocationHandler {
         before.forEach(
                 (pos, state) -> chunks.get(new ChunkPos(pos)).setBlockState(pos, state, false));
         before.clear();
+        nests.clear();
         notes.forEach((pos, note) -> carrier(pos).slopBiomes$bareLand(BareLand.load(note)));
     }
 
@@ -248,6 +251,16 @@ final class GrownLand implements InvocationHandler {
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         switch (method.getName()) {
+            case "getBlockEntity" -> {
+                if (args.length == 1) {
+                    BlockPos pos = ((BlockPos) args[0]).immutable();
+                    return at(pos).is(Blocks.BEE_NEST)
+                            ? nests.computeIfAbsent(
+                                    pos, key -> new BeehiveBlockEntity(key, at(key)))
+                            : null;
+                }
+                return InvocationHandler.invokeDefault(proxy, method, args);
+            }
             case "getBlockState" -> {
                 return near((BlockPos) args[0]).getBlockState((BlockPos) args[0]);
             }
