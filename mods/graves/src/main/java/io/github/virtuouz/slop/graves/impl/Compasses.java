@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -24,6 +25,7 @@ import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -86,7 +88,11 @@ public final class Compasses {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(PERF.server(Compasses::tick));
-        ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> hand(player));
+        // Fabric copies a player's data to the new one in this same event: hand them out after
+        // that, or the copy undoes which compass counts.
+        ResourceLocation late = SlopGraves.id("after_copies");
+        ServerPlayerEvents.AFTER_RESPAWN.addPhaseOrdering(Event.DEFAULT_PHASE, late);
+        ServerPlayerEvents.AFTER_RESPAWN.register(late, (old, player, alive) -> hand(player));
         GraveEvents.ENDED.register((server, grave, how) -> ended = true);
         EntityTrackingEvents.START_TRACKING.register((entity, player) -> look(entity));
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -214,6 +220,12 @@ public final class Compasses {
         clean(player);
         hand(player);
         return true;
+    }
+
+    /** Whether the owner holds the newest compass of this grave, as far as anybody saw. */
+    static boolean has(ServerPlayer player, UUID grave) {
+        Own own = own(player).get(grave);
+        return own != null && own.has;
     }
 
     /** Marks as missing those that were kept from the ground or a grave. */

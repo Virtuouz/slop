@@ -5,7 +5,8 @@ const HIDE=[70,65,66],PALL=[57,53,60],BRASS=[126,112,86];
 const hide=(k=1,sock)=>(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r()),o=r()*9;return(x,y)=>{let q=k*(.8+g[y*w+x]*.3)*(noise(x*.5+o,y*.18)>.6?1.28:1)*(x%4==1?.86:1);let c=sh(HIDE,q);if(sock&&y>h*sock)c=mix(c,[150,142,132],.6);if(x==0||x==w-1)c=sh(c,.8);return[...dim(c,f),0]}};
 /** A gaunt barrel: ribs show. */
 const ribs=(f,w,h,r)=>{const b=hide()(f,w,h,r);return(x,y)=>{const c=b(x,y);if(f=='east'||f=='west'){const k=(x+(y>>3))%4;return[...sh(c.slice(0,3),k==0?1.4:k==2?.66:1),0]}return c}};
-const MW=26,MH=34,mask=(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());if(f!='north')return()=>null;return(X,Y)=>{let x=X*22/26,y=Y*30/34;const u=(X-12.5)*22/26,a=Math.abs(u),wide=y<5?6+y*1.05:y<17?11:11-(y-17)*.58;if(a>wide)return null;let c=[222,216,200],k=1.03-a*.017;
+export const PALL_CLOTH=PALL,BRASS_THREAD=BRASS;
+export const MW=26,MH=34,mask=(f,w,h,r)=>{const g=[...Array(w*h)].map(()=>r());if(f!='north')return()=>null;return(X,Y)=>{let x=X*22/26,y=Y*30/34;const u=(X-12.5)*22/26,a=Math.abs(u),wide=y<5?6+y*1.05:y<17?11:11-(y-17)*.58;if(a>wide)return null;let c=[222,216,200],k=1.03-a*.017;
  if(a>wide-1)k*=.72;const yy=y;y=Math.floor(y);const eye=0;if(y==9&&a>2.5&&a<8.5||y==8&&a>4&&a<7.6)k*=.82;if(y==10&&a>2.6&&a<8.2)k*=.76;if(y==12&&a>3&&a<8){c=[92,78,72];k=1}else if(y==11&&a>3.4&&a<7.4)k*=.92;else if(y==13&&a>4&&a<7.4)k*=.86;
  if(a<1.2&&y>9&&y<19)k*=u>0?.84:1.06;if(y==19&&a<2.8)k*=.66;if(y==22&&a<4.2){c=[128,98,90];k=1}else if((y==21||y==23)&&a<3.2)k*=.84;if(y>14&&y<20&&a>7)k*=.85;
  const crack=6.5+Math.sin(y*1.1)*1.2-y*.12;if(y<13&&Math.abs(u-crack)<.55||y>=13&&y<19&&Math.abs(u-crack-1)<.5)return[96,86,78,.1];if(g[Y*w+X]>.975)k*=.84;return[...sh(c,k),.2]}};

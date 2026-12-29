@@ -37,7 +37,7 @@ public final class Sorrow extends Horse {
     static final int OPENS = 80;
 
     // A customer who walks further away than this is no longer one.
-    private static final double NEAR = 10;
+    static final double NEAR = 10;
     private static final int SECOND = 20;
 
     /** What happens when somebody uses it. */
@@ -151,8 +151,16 @@ public final class Sorrow extends Horse {
         }
     }
 
-    private boolean isNear(@Nullable Player player) {
-        return player != null && player.isAlive() && distanceToSqr(player) < NEAR * NEAR;
+    boolean isLeaving() {
+        return leaves;
+    }
+
+    /** Near enough to deal with it. */
+    boolean isNear(@Nullable Player player) {
+        return player != null
+                && player.isAlive()
+                && player.level() == level()
+                && distanceToSqr(player) < NEAR * NEAR;
     }
 
     /** What to do while nothing else goes on. */

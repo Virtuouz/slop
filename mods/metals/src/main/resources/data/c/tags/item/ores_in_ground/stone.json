@@ -1,6 +1,7 @@
 {
   "values": [
     "slop_metals:tin_ore",
-    "slop_metals:silver_ore"
+    "slop_metals:silver_ore",
+    "slop_metals:cobalt_ore"
   ]
 }

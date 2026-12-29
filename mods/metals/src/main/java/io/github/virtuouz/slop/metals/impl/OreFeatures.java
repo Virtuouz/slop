@@ -15,6 +15,8 @@ public final class OreFeatures {
     public static void register() {
         add("tin");
         add("silver");
+        add("cobalt");
+        add("bloodiron");
     }
 
     private static void add(String metal) {

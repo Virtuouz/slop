@@ -10,8 +10,11 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * The server's roll settings, which a player's game needs to move by. Sent when joining and when
  * they change.
+ *
+ * @param second whether a roll may follow another one at once
  */
-public record RollSettingsMessage(float cost, int ticks, int restTicks, float distance)
+public record RollSettingsMessage(
+        float cost, int ticks, int restTicks, float distance, boolean second)
         implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<RollSettingsMessage> TYPE =
             new CustomPacketPayload.Type<>(
@@ -27,6 +30,8 @@ public record RollSettingsMessage(float cost, int ticks, int restTicks, float di
                     RollSettingsMessage::restTicks,
                     ByteBufCodecs.FLOAT,
                     RollSettingsMessage::distance,
+                    ByteBufCodecs.BOOL,
+                    RollSettingsMessage::second,
                     RollSettingsMessage::new);
 
     @Override

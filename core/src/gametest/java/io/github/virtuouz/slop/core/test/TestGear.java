@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehavior;
 import io.github.virtuouz.slop.core.api.gear.gem.GemBehaviors;
 import io.github.virtuouz.slop.core.api.gear.gem.GemContext;
+import io.github.virtuouz.slop.core.api.unique.PlainUnique;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -50,6 +51,7 @@ public final class TestGear implements ModInitializer, GearMod {
 
     @Override
     public void onInitialize() {
+        PlainUnique.register(id("unique"));
         DynamicRegistries.registerSynced(EFFECTS, Loaded.codec(EffectData.CODEC));
         DynamicRegistries.registerSynced(GEMS, Loaded.codec(GemData.CODEC));
         GemBehaviors.register(Halve.ID, MapCodec.unit(new Halve()));

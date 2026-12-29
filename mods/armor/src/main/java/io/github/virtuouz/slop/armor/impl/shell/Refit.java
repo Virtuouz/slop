@@ -168,6 +168,13 @@ public final class Refit {
         if (material.isPresent() && now.get().equals(new Fit.Parts(id, material.get()))) {
             return Optional.of(text("shell.same", material(material.get()), cut(id)));
         }
+        if (material.isPresent()
+                && !material.get().equals(now.get().material())
+                && Shells.material(registries, material.get())
+                        .filter(ShellMaterial::onlyUpgraded)
+                        .isPresent()) {
+            return Optional.of(text("shell.only_upgraded", material(material.get())));
+        }
         return Optional.empty();
     }
 

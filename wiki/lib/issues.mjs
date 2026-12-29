@@ -11,6 +11,9 @@ export function pick(raw) {
     .map(i => ({
       number: Number(i.number),
       title: String(i.title),
+      ...(i.created_at ? { created: i.created_at } : {}),
+      ...(i.updated_at ? { updated: i.updated_at } : {}),
+      ...(i.closed_at ? { closed: i.closed_at } : {}),
       state: i.state === 'open' ? 'open' : i.state_reason === 'not_planned' || i.state_reason === 'duplicate' ? 'dropped' : 'done',
       labels: i.labels.map(l => (typeof l === 'string' ? l : l.name)).filter(l => OURS.test(l)).sort(),
     }))

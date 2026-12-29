@@ -1,0 +1,68 @@
+---
+import type { Props as SlotProps } from '../../contracts/features.ts';
+import Armory from './icons/armory.svg';
+import Bestiary from './icons/bestiary.svg';
+import Capture from './icons/capture.svg';
+import Close from './icons/close.svg';
+import Development from './icons/development.svg';
+import Effects from './icons/effects.svg';
+import Expand from './icons/expand.svg';
+import FieldGuide from './icons/field-guide.svg';
+import Fullscreen from './icons/fullscreen.svg';
+import Guide from './icons/guide.svg';
+import Home from './icons/home.svg';
+import Light from './icons/light.svg';
+import Menu from './icons/menu.svg';
+import Model from './icons/model.svg';
+import Next from './icons/next.svg';
+import Pause from './icons/pause.svg';
+import Play from './icons/play.svg';
+import PlayerScale from './icons/player-scale.svg';
+import Previous from './icons/previous.svg';
+import Recent from './icons/recent.svg';
+import Reset from './icons/reset.svg';
+import Scroll from './icons/scroll.svg';
+import Search from './icons/search.svg';
+import Speed from './icons/speed.svg';
+import SpoilerVeil from './icons/spoiler-veil.svg';
+import World from './icons/world.svg';
+import './marks.css';
+
+type Props = SlotProps<'icon'> & { size?: number; decorative?: boolean };
+const { id, size = 24, label, decorative } = Astro.props;
+const icons: Record<string, typeof Home> = {
+  'base/armory': Armory,
+  'base/bestiary': Bestiary,
+  'base/capture': Capture,
+  'base/close': Close,
+  'base/development': Development,
+  'base/effects': Effects,
+  'base/expand': Expand,
+  'base/field-guide': FieldGuide,
+  'base/fullscreen': Fullscreen,
+  'base/guide': Guide,
+  'base/home': Home,
+  'base/light': Light,
+  'base/menu': Menu,
+  'base/model': Model,
+  'base/next': Next,
+  'base/pause': Pause,
+  'base/play': Play,
+  'base/player-scale': PlayerScale,
+  'base/previous': Previous,
+  'base/recent': Recent,
+  'base/reset': Reset,
+  'base/scroll': Scroll,
+  'base/search': Search,
+  'base/speed': Speed,
+  'base/spoiler-veil': SpoilerVeil,
+  'base/world': World,
+  'base/back': Previous,
+};
+const Glyph = icons[id];
+if (!Glyph) throw Error('Unknown icon ' + id);
+const name = decorative ? undefined : label?.trim() || undefined;
+if (decorative === false && !name) throw Error('Missing label for ' + id);
+---
+<Glyph class="slop-icon" data-icon={id} width={size} height={size} focusable="false"
+  role={name ? 'img' : undefined} aria-label={name} aria-hidden={name ? undefined : 'true'} />

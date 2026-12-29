@@ -3,8 +3,10 @@ package io.github.virtuouz.slop.graves;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.graves.impl.Compasses;
 import io.github.virtuouz.slop.graves.impl.GraveKeeper;
+import io.github.virtuouz.slop.graves.impl.GravesCommand;
 import io.github.virtuouz.slop.graves.impl.GravesConfig;
 import io.github.virtuouz.slop.graves.impl.Judges;
+import io.github.virtuouz.slop.graves.impl.Menu;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
@@ -25,5 +27,7 @@ public final class SlopGraves implements ModInitializer {
         GraveKeeper.register();
         Compasses.register();
         Judges.register();
+        Menu.register();
+        GravesCommand.register();
     }
 }

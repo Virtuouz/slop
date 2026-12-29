@@ -31,8 +31,8 @@ function poser(m){
  /** Puts a bone's pivot at a place in the world, turned as these columns say. */
  const place=(n,p,cols)=>{const b=bone(n),R=rotOf(b.parent),d=sub(p,at(b.parent,b.pivot));set(n,'p',R.map(a=>dot(a,d)));orient(n,cols)};
  return{P,set,aim,orient,reach,drape,at,bone,rotOf,place}}
-/** The shaft slides up through her fist rather than into the ground. */
-function slide(d){const u=unit(d.scythe.up),low=d.scythe.at[1]-25.4*u[1]-.6*Math.hypot(u[0],u[2])-.05;if(low>=0||u[1]<.25)return d;
+/** The shaft slides up through her fist rather than into the ground, unless all of her is aloft. */
+function slide(d){if(d.aloft)return d;const u=unit(d.scythe.up),low=d.scythe.at[1]-25.4*u[1]-.6*Math.hypot(u[0],u[2])-.05;if(low>=0||u[1]<.25)return d;
  const k=-low/u[1],hands={};for(const[s,h]of Object.entries(d.hands))hands[s]=h.grip===undefined?h:{...h,grip:h.grip-k};
  return{...d,scythe:{...d.scythe,at:add(d.scythe.at,mul(u,k))},hands}}
 
@@ -87,7 +87,7 @@ function pose(m,d){const R=poser(m),{set,reach,drape,at,bone,aim,orient,place,ro
    orient(hand,grasp);
    // When her shoulder drops too far to reach, carry the scythe with the right hand.
    if(s=='right')g=add(g,sub(at(hand,bone(hand).pivot),wrist))}
-  const k=(h.open??.8)*(1-hold);
+  const k=h.spread??(h.open??.8)*(1-hold);
   set('f1_'+s,'r',[0,0,sx*72*k]);set('f2_'+s,'r',[0,0,sx*52*k]);set('thumb_'+s,'r',[0,0,sx*55*k])}
  set('scythe','p',sub(g,bone('scythe').pivot));
  for(const s of['right','left'])drape(tail(s),d.tails[s],d.tails.face,7.5-6.3*(d.low??0));
@@ -515,7 +515,7 @@ export function gripError(m,d){const P=pose(m,d),b=x=>m.bones.find(q=>q.name==x)
  for(const s of['right','left']){const h=d.hands[s];const g=spot('grip_'+s,b('grip_'+s).pivot);
   if(h.grip!==undefined){const want=add(d.scythe.at,mul(unit(d.scythe.up),h.grip));out[s]=+len(sub(g,want)).toFixed(1)}else out[s+'_free']=+len(sub(spot('hand_'+s,b('hand_'+s).pivot),h.at)).toFixed(1)}
  m.pose=null;return out}
-export{pose,shell,glide,IDLE,WALK,RUN,DASH,AIM,STILL,hang,stream,wave,at,between,sampled,add,sub,mul,unit,ease,short};
+export{pose,shell,glide,IDLE,WALK,RUN,DASH,AIM,SWEEP,FLUNG,euler,STILL,hang,stream,wave,at,between,sampled,add,sub,mul,unit,ease,short};
 
 // ---------------------------------------------------------------- keeping her out of herself and the floor
 const bones_=(m,names)=>m.bones.filter(b=>names.test(b.name));

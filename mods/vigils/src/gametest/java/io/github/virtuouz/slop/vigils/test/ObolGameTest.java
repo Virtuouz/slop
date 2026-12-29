@@ -23,6 +23,17 @@ import net.minecraft.world.phys.Vec3;
 
 /** Where a coin comes from. */
 public final class ObolGameTest implements FabricGameTest {
+    @GameTest(template = Stage.EMPTY)
+    public void alreadyHasACoinAtFirstRest(GameTestHelper helper) {
+        try (Stage stage = new Stage(helper)) {
+            ServerPlayer alice = stage.join(1.5, 1.5);
+            alice.getInventory().add(new ItemStack(Obol.ITEM));
+            Obol.giveFirst(alice);
+            helper.assertTrue(coins(alice) == 1, "Received a second coin");
+        }
+        helper.succeed();
+    }
+
     static int coins(ServerPlayer player) {
         return player.getInventory().countItem(Obol.ITEM);
     }

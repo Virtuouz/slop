@@ -4,6 +4,21 @@
   The held weapon lists its abilities. Signs by the hotbar show their keys, cooldowns and swap lock.
   Change their size or hide them in the client settings.
 
+- The engine tells other mods when a light combo ends, and a metal can allow a second roll right after the first.
+  It protects half as long, and the rest after it is that of both. Wraithsteel does this with Slop Metals. Server and players need the
+  same version. Needs Slop Core 0.71.0.
+- Draw a longbow with feet wide and the string by the ear, and push the bow away from it. Needs Slop
+  Core 0.70.0.
+
+- Show the short bow at full thickness. Carry it in the opposite hand and
+  draw the string with the main hand. Lower a shield or torch to take the grip.
+
+- Brace the short bow, draw to the cheek and release. Holding past full draw costs
+  stamina. Roll to cancel, keep holding use to draw again on exit. A perfect
+  release adds 10 stagger on the first hit.
+- Keep the forearms apart as the archer draws the string to the cheek.
+- Aim the arrow at the crosshair as the bow rises. Other players see the arrow
+  follow the archer’s look, including when aiming straight up or down.
 - Groundwork for weapon abilities: an ability is a data file with a sort (woven into a combo, a finisher, or alone), a
   cooldown, a move and what it does; a state is a data file too. A woven one begins as the current blow ends and hands
   the combo back where it left it. Cooldowns survive death and leaving. After an ability those of other kinds of weapon
@@ -49,12 +64,7 @@
 - Such a move can be drawn as a clip, which resource packs can replace. Body, weapon and the own hands
   follow the path that the server strikes along, from any pose into the move and out of it. Without a
   clip the usual body follows it. The game's attack indicator fills until the next move may begin.
-- More groundwork for them: a move's step runs on the server and at once in the player's own game, stops at
-  ledges, walls and before others, and a difference is walked off instead of jumping. A leap never lands in
-  somebody. Players with a slow connection strike creatures where they saw them, up to 0.2 seconds back, but
-  never bosses or other players.
-  them yet, and fights are as before. Server and players need the same version. Needs Slop Core 0.50.0.
-  them yet, and fights are as before. Server and players need the same version.
+- Moves gained these rules with Slop Core 0.50.0.
   - Their blows hurt with the weapon of the hand that strikes. What a whole attack does once, such as pushing,
     wearing the weapon or setting fire, several small blows do once together.
   - A heavy blow can break off what an ordinary creature is doing, never a boss. New setting

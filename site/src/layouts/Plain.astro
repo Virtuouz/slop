@@ -1,0 +1,65 @@
+---
+import type { Context } from '../contracts/features.ts';
+import type { Kind } from '../contracts/data.ts';
+import { href } from '../data/links.ts';
+import { getSite } from '../data/index.ts';
+type Props = Context;
+const { record: r, projection: p } = Astro.props;
+const groups: Record<string, Kind[]> = {
+  mobs: ['family','tier'], bosses: ['boss','follower'], bestiary: ['boss','family','comparison','keyword'],
+  horrors: ['tier'], gear: ['weapon','armor','set','gem','item'], weapons: ['weapon','part','material','effect','spell','rarity'],
+  armor: ['armor','trim','material','effect','set'], gems: ['gem'], sets: ['set'], finding: ['weapon','armor'],
+  biomes: ['biome'], keywords: ['keyword'], items: ['item'], mods: ['mod'], makers: ['maker'],
+  settings: ['settings'], commands: ['command'], world: ['biome','event','place','progression'],
+  guide: ['guide','keyword','mod'], reference: ['maker','settings','command'], development: ['progress','changelog'],
+};
+const list: Kind[] = r.kind === 'index' ? (groups[r.id] || []) : r.kind === 'surprises' ? ['veil'] :
+  r.kind === 'comparison' || r.kind === 'progression' ? ['boss','tier'] : r.kind === 'guide' && r.id === 'events' ? ['event'] :
+  r.kind === 'guide' && r.id === 'places' ? ['place'] : [];
+const cards = p.cards.filter(c => r.kind === 'search' ? !['404','search','veil'].includes(c.kind) :
+  list?.includes(c.kind) || r.related.includes(c.key));
+const entries = r.kind === 'settings' || r.kind === 'command' ? r.detail.entries : [];
+const complete = ['veil','command','settings','progress'].includes(r.kind) ? getSite().project('complete') : undefined;
+const full = complete?.records.find(x => x.share === r.share);
+const veils: string[][] = [];
+if (full && r.kind === 'veil') {
+  veils.push([full.title, ...full.blocks.flatMap(b => 'text' in b ? [b.text] : b.type === 'list' ? b.items : b.type === 'table' ? b.rows.map(row => row.join(' · ')) : [])]);
+  if (full.kind === 'boss' || full.kind === 'tier') for (const a of full.detail.attacks) veils.push([a.name, a.text]);
+}
+if (full?.kind === 'command' || full?.kind === 'settings') {
+  for (const row of full.detail.entries) if (row.secret) veils.push([row.key, row.text, 'ways' in row ? row.ways.join(', ') : row.display]);
+}
+if (r.kind === 'progress') for (const issue of complete!.issues) if (issue.visibility === 'complete') veils.push([issue.title, issue.status]);
+const encode = (lines: string[]) => Buffer.from(JSON.stringify(lines)).toString('base64');
+---
+<h1>{r.title}</h1>
+{r.state !== 'unknown' && <p>Development · {r.state}</p>}
+{r.kind === 'veil' && <p>{r.summary}</p>}
+{r.blocks.map(b => b.type === 'heading' ? <h2>{b.text}</h2> :
+  b.type === 'list' ? <ul>{b.items.map(i => <li>{i}</li>)}</ul> :
+  b.type === 'table' ? <div class="scroll"><table><tbody>{b.rows.map(row => <tr>{row.map(c => <td>{c}</td>)}</tr>)}</tbody></table></div> :
+  b.type === 'reference' ? b.value ? <pre>{String(b.value)}</pre> : null :
+  b.type === 'code' ? <pre>{b.text}</pre> : <p>{b.text}</p>)}
+{r.kind === 'mod' && <dl>{Object.entries(r.detail.requires).map(([key, value]) => <div><dt>{key}</dt><dd>{value}</dd></div>)}</dl>}
+{r.kind === 'biome' && <dl>{r.detail.facts.map(([key, lines]) => <div><dt>{key}</dt><dd>{lines.join(' · ')}</dd></div>)}</dl>}
+{r.kind === 'place' && r.detail.plan && <pre>{JSON.stringify(r.detail.plan, null, 2)}</pre>}
+{r.kind === 'weapon' && r.detail.damage && <table>
+  <thead><tr><th>Material</th><th>Damage per hit</th></tr></thead>
+  <tbody>{r.detail.damage.map(([name, damage]) => <tr><th scope="row">{name}</th><td>{+damage.toFixed(2)}</td></tr>)}</tbody>
+</table>}
+{entries.map(e => <section id={e.id}>
+  <h2><code>{e.key}</code></h2>
+  <p>{e.text}</p>
+  {'ways' in e ? <p>{e.permission} · {e.ways.join(' / ')}</p> : <p>Default · {e.display}</p>}
+</section>)}
+{r.anchors.filter(a => !entries.some(e => e.id === a)).map(a => <span id={a}></span>)}
+{(r.kind === 'progress' || r.kind === 'changelog' || r.issues.length > 0) && <ul>
+  {p.issues.filter(i => r.kind === 'progress' ? i.status !== 'dropped' : r.kind === 'changelog' ? i.state === 'done' : r.issues.includes(i.number))
+    .map(i => <li><a href={i.url}>#{i.number} {i.title}</a> · {i.status}</li>)}
+</ul>}
+{r.links.length > 0 && <ul>{r.links.map(l =>
+  <li><a href={'key' in l ? href(l.key, l.fragment) : l.external}>{l.label}</a></li>)}</ul>}
+{r.kind === 'search' && <p>Use your browser’s Find command to search these titles.</p>}
+{cards.length > 0 && <ul class="directory">{cards.map(c => <li><a href={href(c.key)}>{c.title}</a></li>)}</ul>}
+{veils.length > 0 && <noscript>Showing hidden entries requires JavaScript.</noscript>}
+{veils.map((v, i) => <div><button data-record={r.key} data-instance={r.share + '-' + i} data-veil={encode(v)} aria-expanded="false">Show it</button><div></div></div>)}

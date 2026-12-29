@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.celophane;
 
+import io.github.virtuouz.slop.bosses.ExitPortal;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -27,9 +28,6 @@ record DoomSpot(Vec3 at, Vec3 ground) {
 
     private static final int[] FARTHER = {0, -4, 4, -8, 8, -12, -16};
     private static final int[] TURNED = {0, 20, -20, 40, -40, 70, -70, 110, -110, 180};
-
-    /** The End's exit portal and a little round it. */
-    private static final double PORTAL = 7;
 
     /**
      * @param usual how far from the middle of the arena, if there is ground
@@ -65,7 +63,7 @@ record DoomSpot(Vec3 at, Vec3 ground) {
 
     /** The height to stand at under the spot, or NaN where the spot won't do. */
     private static double ground(ServerLevel level, Vec3 at, double hers) {
-        if (level.dimension() == Level.END && at.horizontalDistance() < PORTAL) {
+        if (ExitPortal.isNear(level, at.x, at.z)) {
             return Double.NaN;
         }
         double middle = Double.NaN;

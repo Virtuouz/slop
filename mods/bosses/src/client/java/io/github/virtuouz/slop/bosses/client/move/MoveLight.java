@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.bosses.client.move;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.bosses.client.move.MoveScene.Loose;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,9 @@ public final class MoveLight {
 
     /** The light may be so many ticks old. */
     private static final int OLD = 7;
+
+    /** The strands run from here to a weapon that no hand is on. */
+    private static final String CLAW = "hand_left";
 
     /** So long what is on the floor takes to go away. */
     private static final float CLOSES = 30;
@@ -88,6 +92,8 @@ public final class MoveLight {
                             day(boss),
                             limb.since(tick),
                             0.02F,
+                            0,
+                            0,
                             limb.edge())
                     .draw();
         }
@@ -187,7 +193,8 @@ public final class MoveLight {
         float fading = fading(one, clock);
         float tail = one.scene.tail(tick) * fading;
         float heat = one.scene.heat(tick) * fading;
-        float since = one.scene.since(tick);
+        float life = one.scene.loose(Loose.LIFE, tick);
+        float since = life > 0 ? life : one.scene.since(tick);
         // What is still fading from the move before.
         if (before != null && tick < 8) {
             float left = 1 - BossMoves.smooth((tick - 2.4) / 5.6);
@@ -202,10 +209,12 @@ public final class MoveLight {
             return;
         }
         Matrix4f stage = stage(moves, one.stand, pose, origin);
-        List<ScytheLight.Moment> past = past(moves, pose, origin, clock);
+        float open = one.scene.loose(Loose.OPEN, tick);
+        List<ScytheLight.Moment> past = past(moves, pose, origin, clock, Math.max(1.2F, open));
         if (past.size() < 2) {
             return;
         }
+        ScytheLight.unwind(past, one.scene.loose(Loose.UNWINDS, tick));
         ScytheLight light =
                 new ScytheLight(
                         buffers,
@@ -216,6 +225,8 @@ public final class MoveLight {
                         day(boss),
                         since,
                         one.scene.gathered(tick),
+                        open,
+                        one.scene.loose(Loose.FRAYS, tick) * fading,
                         null);
         ScytheLight.Bite now = bite(moves, one, tick);
         float low = Mth.clamp(1.5F - height(moves, one, clock) / 64, 0, 1);
@@ -225,6 +236,13 @@ public final class MoveLight {
                 MoveScene.at(one.scene.rows(), 6, tick),
                 now.way(),
                 heat * low * (0.42F + 0.12F * Mth.sin((float) clock * 10.8F) * now.strength()));
+        // Where it will come down.
+        light.floor(
+                stage,
+                MoveScene.at(one.scene.rows(), 5, tick),
+                MoveScene.at(one.scene.rows(), 6, tick),
+                new Vector3f(0, 0, 1),
+                0.8F * one.scene.loose(Loose.MARK, tick) * fading);
         for (MoveScene.Break broken : one.scene.breaks()) {
             float struck = (float) tick - broken.at();
             if (struck > 0 && struck < 24) {
@@ -241,6 +259,12 @@ public final class MoveLight {
         }
         light.grit(stage, i -> bite(moves, one, i / (double) FINE), (float) tick);
         light.draw();
+        Vec3 claw = moves.joint(one, CLAW, clock).at().subtract(origin);
+        light.strands(
+                pose.last().pose(),
+                claw.toVector3f(),
+                (float) clock / 20,
+                one.scene.loose(Loose.PULL, tick) * fading);
     }
 
     private static float fading(Played one, double clock) {
@@ -271,13 +295,20 @@ public final class MoveLight {
                 strength,
                 MoveScene.at(scene.rows(), 5, tick),
                 MoveScene.at(scene.rows(), 6, tick),
-                strength > 0.05F ? moves.sweeps(one, tick) : new Vector3f(0, 0, 1),
+                strength > 0.05F ? way(moves, one, tick) : new Vector3f(0, 0, 1),
                 burst);
     }
 
-    /** From this moment backwards. */
+    private static Vector3f way(BossMoves moves, Played one, double tick) {
+        Vector3f dragged =
+                new Vector3f(
+                        one.scene.loose(Loose.WAY_X, tick), 0, one.scene.loose(Loose.WAY_Z, tick));
+        return dragged.lengthSquared() > 0.2F ? dragged.normalize() : moves.sweeps(one, tick);
+    }
+
+    /** From this moment backwards, for so many turns. */
     private static List<ScytheLight.Moment> past(
-            BossMoves moves, PoseStack pose, Vec3 origin, double clock) {
+            BossMoves moves, PoseStack pose, Vec3 origin, double clock, float turns) {
         List<ScytheLight.Moment> past = new ArrayList<>();
         BossMoves.Held last = moves.weapon(clock);
         if (last == null) {
@@ -287,7 +318,7 @@ public final class MoveLight {
         past.add(moment(moves, pose, origin, last, turned, clock));
         float gone = 0;
         double from = clock;
-        while (from > clock - OLD - 1 && gone <= 1.2F) {
+        while (from > clock - OLD - 1 && gone <= turns) {
             double time = (Math.ceil(from * FINE) - 1) / FINE;
             BossMoves.Held held = moves.weapon(time);
             if (held == null) {
