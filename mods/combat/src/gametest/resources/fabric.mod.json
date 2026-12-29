@@ -6,7 +6,10 @@
   "environment": "*",
   "mixins": ["slop_combat_test.mixins.json"],
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.combat.test.TestSetup"],
+    "main": [
+      "io.github.virtuouz.slop.combat.test.TestSetup",
+      "io.github.virtuouz.slop.combat.test.SwingingSword"
+    ],
     "fabric-gametest": [
       "io.github.virtuouz.slop.combat.impl.move.travel.FarGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.MoveNetGameTest",
@@ -29,7 +32,8 @@
       "io.github.virtuouz.slop.combat.test.StaggerGameTest",
       "io.github.virtuouz.slop.combat.test.StepGameTest",
       "io.github.virtuouz.slop.combat.test.StrikeGameTest",
-      "io.github.virtuouz.slop.combat.test.SwingGameTest"
+      "io.github.virtuouz.slop.combat.test.SwingGameTest",
+      "io.github.virtuouz.slop.combat.test.SwordGameTest"
     ]
   }
 }

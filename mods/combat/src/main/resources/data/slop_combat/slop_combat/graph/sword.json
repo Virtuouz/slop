@@ -5,7 +5,7 @@
   "nodes": {
     "wrath": {
       "ticks": 8,
-      "clip": "slop_combat_test:sword",
+      "clip": "slop_combat:sword",
       "rest": [40, 46],
       "turn": [[0, 3, 20]],
       "step": [[0, 0, 0, 0], [0.5, 0, 0, 0.04], [3, 0, 0, 0.7], [8, 0, 0, 0.7]],
@@ -15,7 +15,7 @@
     "middle": {
       "ticks": 13,
       "distance": 0.9,
-      "clip": "slop_combat_test:sword",
+      "clip": "slop_combat:sword",
       "from": 8,
       "rest": [40, 46],
       "turn": [[0, 3, 20]],
@@ -25,7 +25,7 @@
     },
     "high": {
       "ticks": 19,
-      "clip": "slop_combat_test:sword",
+      "clip": "slop_combat:sword",
       "from": 21,
       "tilt": 40,
       "rest": [40, 46],
