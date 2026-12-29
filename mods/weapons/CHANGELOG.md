@@ -1,6 +1,6 @@
 # Unreleased
 
-- Bows take Blood Debt and Left-Behind Shade. Giant’s Grip is for melee weapons. Gems on rolled limbs stay through stringing and upgrades. Requires Slop Core 0.76.0.
+- Bows take Blood Debt and Left-Behind Shade. Giant’s Grip is for melee weapons. Gems on rolled limbs stay through stringing and upgrades. Requires Slop Core 0.77.0.
 
 - Let named files choose sources, abilities, looks and frames. Gravemaker keeps its old chances and saved form. Requires Slop Core 0.75.0.
 - Shape short or long metal limbs for the price of a Straight Blade. Without Slop Metals, craft the pair at a table. String it at the weapon workbench with three string and one leather. Bone and arcane bows are still crafted whole.

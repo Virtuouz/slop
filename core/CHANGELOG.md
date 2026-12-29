@@ -1,6 +1,6 @@
 # Unreleased
 
-- New in 0.76.0, gem files can name `ranged` and `magic`. Gear can choose a gem slot separately from its effect slot.
+- New in 0.77.0, gem files can name `ranged` and `magic`. Gear can choose a gem slot separately from its effect slot.
 
 - New in 0.75.0, add shared unique recipes and sources in `api.unique`. Keep the event that earned a bag through delivery and saving.
 

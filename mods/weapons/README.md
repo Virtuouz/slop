@@ -4,7 +4,7 @@ Weapons with random effects whose total power is still known, which only loot go
 kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' weapons roll too.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
-and gets better with it. Fabric API is required, and Slop Core 0.76.0 is included.
+and gets better with it. Fabric API is required, and Slop Core 0.77.0 is included.
 
 ## Bows
 
