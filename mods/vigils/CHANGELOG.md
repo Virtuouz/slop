@@ -8,3 +8,7 @@
 - The owner names a fire, opens or closes it, and can take it along. Everybody who knew it hears that it
   is gone.
 - During a blood moon of Slop Events the fires of that dimension are out.
+- Embers: hold a coal to a fire you know, and give the ember to a friend. Breathing on it teaches them the
+  place. It fades and goes cold after an hour.
+- An ember from the owner of a private fire makes whoever uses it a guest, until the owner sends all guests away.
+- Embers of distant fires in chests, once places of the world hold fires.
