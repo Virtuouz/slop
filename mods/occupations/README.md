@@ -23,9 +23,18 @@ alone and next to every other mod of ours:
   calms them.
 - Babies, bosses and mobs with a name never get one by chance.
 
-## Four pillagers to try
+## Four rarer pillagers
 
-All four have weight 0. They never turn up by chance. Stand where the pillager should start and use
+Each has weight 4 alongside guard and marksman at 10 each. They share the usual chance for a trade.
+A group can have at most one miner and one flier. A group means the same kind of mob spawning for the same
+reason in the same tick within 32 blocks of the first. A patrol captain starts a new group.
+
+- Miners need a block they could dig within three blocks horizontally, from one below their feet to head height.
+  They stay out of protected spawn. Turning off digging, mob griefing or block drops rules them out too.
+- Fliers need open sky. Fireworkers need seven clear blocks ahead at head height in at least one cardinal direction.
+- All four draw armor like guards. If every armor roll misses, they draw leggings. Fliers keep their elytra.
+
+To try one by command, stand where the pillager should start and use
 `/slop_occupation spawn minecraft:pillager slop_occupations:miner`, replacing `miner` with any name below.
 To set up the fight, place the mob in creative mode, then move away and switch to survival.
 
@@ -123,8 +132,8 @@ Out of 100 eligible spawns with [Slop Fortune](../fortune/README.md) and ordinar
 
 The evoker uses the same spot and counts as one mob. It gives the tier’s rewards but no totem.
 If there is no room, the original gets a trade. Patrol captains keep their banners. Followers spread
-their chances across the patrol. Where two trades have equal weight, nearby mobs of the same kind
-spawning together draw them in pairs, in random order. Vindicators can only be guards.
+their chances across the patrol. Guards and marksmen of equal weight still come in pairs
+in random order within a group, even when other trades appear between them. Vindicators can only be guards.
 
 A place can still choose its guards directly. Raids keep their waves and their own odds.
 Eggs, commands, named mobs, conversions, spawners and summons skip this rule. Jobs survive a restart.
@@ -146,6 +155,10 @@ without a tier. With Occupations off, Mob Affixes rolls tiers as usual.
 | `patrol_percent` | `35` | With separate rolls, chance in a patrol |
 | `raid_percent` | `25` | Chance among suitable raiders without a tier |
 | `sewn_face_percent` | `4` | How many illagers with an occupation have the rarer body. Only a look |
+| `spawns.miner` | `true` | Allow random miners |
+| `spawns.flier` | `true` | Allow random fliers |
+| `spawns.brewer` | `true` | Allow random brewers |
+| `spawns.fireworker` | `true` | Allow random fireworkers |
 | `mining.enabled` | `true` | Allow digging |
 | `mining.blocks_per_fight` | `0` | No limit at 0. Set 1–256 to cap each miner per fight |
 | `mining.break_ticks` | `36` | Ticks of work on each block, 20–1200 |
@@ -182,6 +195,7 @@ have it:
 - **`mobs`**: who can have it. `#` names a tag. Mobs of mods that aren't there do no harm.
 - **`weight`**: how often chance chooses it next to others for the same mob, 10 if left out. With 0 it is only ever given.
 - **`kit`**: for a slot (`mainhand`, `offhand`, `head`, `chest`, `legs`, `feet`) the kinds of gear, one of which is drawn.
+- **`require_armor`** defaults to false. Set it to true with a `legs` entry in the kit for the leggings fallback.
 - **`signature`**, if you like: one item of its own that some of them carry, the only way to anything special:
   `{ "slot": "mainhand", "loot": "my_pack:cleaver", "carry_percent": 5, "drop_percent": 20 }`. `loot` is a loot table of the type
   `minecraft:equipment` that makes it, and `slot` is `mainhand` if left out.

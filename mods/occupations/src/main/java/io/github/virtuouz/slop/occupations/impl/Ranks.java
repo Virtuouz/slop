@@ -5,9 +5,13 @@ import com.google.gson.JsonElement;
 import io.github.virtuouz.slop.core.api.mob.Mobs;
 import io.github.virtuouz.slop.core.api.mob.Occupations;
 import io.github.virtuouz.slop.occupations.SlopOccupations;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,7 +34,9 @@ import org.jetbrains.annotations.Nullable;
 public final class Ranks extends SimpleJsonResourceReloadListener
         implements IdentifiableResourceReloadListener {
     private static Map<EntityType<?>, EntityType<?>> ranks = Map.of();
-    private static @Nullable Group last;
+    private static final Set<ResourceLocation> COMMON =
+            Set.of(SlopOccupations.id("guard"), SlopOccupations.id("marksman"));
+    private static final List<Group> GROUPS = new ArrayList<>();
 
     public Ranks() {
         super(new Gson(), "slop_rank");
@@ -61,7 +67,7 @@ public final class Ranks extends SimpleJsonResourceReloadListener
                                         .ifPresent(to -> read.put(from, to)));
         });
         ranks = Map.copyOf(read);
-        last = null;
+        GROUPS.clear();
     }
 
     static Optional<Occupations.Lineup> lineup(Mob mob) {
@@ -78,14 +84,13 @@ public final class Ranks extends SimpleJsonResourceReloadListener
                 || mob.isPassenger()
                 || mob.isVehicle()
                 || !Occupied.mayHaveOne(mob)) return Optional.empty();
-        var jobs = Chances.suitable(mob);
+        if (!Chances.hasJobs(mob)) return Optional.empty();
+        Group group = group(mob, reason);
+        var jobs = group.jobs(mob);
         if (jobs.isEmpty()) return Optional.empty();
         mob.setAttached(Chances.DECIDED, true);
         boolean patrol = reason == MobSpawnType.PATROL;
-        boolean captain =
-                patrol && mob instanceof PatrollingMonster leader && leader.isPatrolLeader();
-        if (captain || last == null || !last.includes(mob, reason)) last = new Group(mob, reason);
-        Group group = last;
+        boolean captain = captain(mob, reason);
         return Optional.of(
                 new Occupations.Lineup(
                         captain,
@@ -120,13 +125,34 @@ public final class Ranks extends SimpleJsonResourceReloadListener
         return to;
     }
 
+    private static boolean captain(Mob mob, MobSpawnType reason) {
+        return reason == MobSpawnType.PATROL
+                && mob instanceof PatrollingMonster leader
+                && leader.isPatrolLeader();
+    }
+
+    static Group group(Mob mob, MobSpawnType reason) {
+        GROUPS.removeIf(group -> group.tick != mob.level().getGameTime());
+        if (captain(mob, reason)) {
+            GROUPS.removeIf(group -> group.includes(mob, reason));
+        } else {
+            for (Group group : GROUPS) {
+                if (group.includes(mob, reason)) return group;
+            }
+        }
+        var group = new Group(mob, reason);
+        GROUPS.addFirst(group);
+        return group;
+    }
+
     /** Vanilla adds a patrol in one tick, captain first. Never retain a world or its mobs. */
-    private static final class Group {
+    static final class Group {
         private final long tick;
         private final ResourceKey<Level> dimension;
         private final BlockPos pos;
         private final MobSpawnType reason;
         private final EntityType<?> type;
+        private final Set<ResourceLocation> taken = new HashSet<>();
         private double next = -1;
         private int followers;
         private @Nullable ResourceLocation other;
@@ -155,18 +181,31 @@ public final class Ranks extends SimpleJsonResourceReloadListener
             return result;
         }
 
+        SimpleWeightedRandomList<ResourceLocation> jobs(Mob mob) {
+            return Chances.suitable(mob, taken);
+        }
+
         ResourceLocation pick(SimpleWeightedRandomList<ResourceLocation> jobs, Mob mob) {
-            if (other != null) {
-                var id = other;
-                other = null;
-                return id;
-            }
             var id = jobs.getRandomValue(mob.getRandom()).orElseThrow();
             var list = jobs.unwrap();
-            // Deal equal pairs in a random order. Respect custom weights otherwise.
-            if (list.size() == 2 && list.get(0).getWeight().equals(list.get(1).getWeight())) {
-                other = list.get(0).data().equals(id) ? list.get(1).data() : list.get(0).data();
+            // Pair the two common jobs even when specialists are also in the draw.
+            var pair =
+                    list.size() == 2
+                            ? list
+                            : list.stream().filter(entry -> COMMON.contains(entry.data())).toList();
+            if (pair.size() == 2 && pair.get(0).getWeight().equals(pair.get(1).getWeight())) {
+                var first = pair.get(0).data();
+                var second = pair.get(1).data();
+                if (id.equals(first) || id.equals(second)) {
+                    if (other != null && (other.equals(first) || other.equals(second))) {
+                        id = other;
+                        other = null;
+                    } else {
+                        other = first.equals(id) ? second : first;
+                    }
+                }
             }
+            if (id.equals(Spawns.MINER) || id.equals(Spawns.FLIER)) taken.add(id);
             return id;
         }
     }

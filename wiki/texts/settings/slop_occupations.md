@@ -1,7 +1,7 @@
 title: Slop Occupations
 for: server
 
-`/slop reload` reads it again. These count for mobs without a tier that suit an occupation. The occupations themselves are in data packs.
+`/slop reload` reads it again. These count for mobs without a tier that suit an occupation. The occupations themselves are in data packs. The four switches under `spawns` affect only new random assignments. Commands and existing mobs keep working.
 
 - `config_version`: Leave this for the mod to update older files.
 - `enabled`: Whether mobs have occupations. Off, those who have one act like others until it is on again.
@@ -11,8 +11,12 @@ for: server
 - `patrol_percent`: Chance for patrols with separate rolls.
 - `raid_percent`: Chance for a raider without a tier.
 - `sewn_face_percent`: How many illagers with an occupation have a rarer body, in percent. Only a look.
+- `spawns.miner`: Let pillagers become miners near blocks they can dig.
+- `spawns.flier`: Let pillagers become fliers under open sky.
+- `spawns.brewer`: Let pillagers become brewers.
+- `spawns.fireworker`: Let pillagers become fireworkers where they have room to shoot.
 - `gear.drop_percent`: How often a piece of their gear falls when a player kills one. Looting adds to it.
-- `gear.bare_percent`: How many places for armor stay empty.
+- `gear.bare_percent`: Chance to skip each armor slot. Miners, fliers, brewers and fireworkers get leggings if every roll misses.
 - `gear.trim_percent`: Chance per new piece at iron score or without a nearby score. Scales with nearby score up to certainty.
 - `gear.gem_percent`: Chance per free gem slot at iron score. Scales like the trim chance.
 - `gear.best_score`: Zero leaves gear rolls unlimited. A positive score limits them. Upgrading clears the old default of 150 and keeps other limits.

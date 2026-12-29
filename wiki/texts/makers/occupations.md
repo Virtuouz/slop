@@ -34,6 +34,11 @@ With `signature` some of them carry one item that nobody gets by chance:
 ### Mods
 `Occupations.give(mob, id)` in the core gives a mob an occupation, `Occupations.of(mob)` asks for it, and `Occupations.CHANGED` tells of changes. The [design](https://github.com/Virtuouz/slop/blob/main/docs/occupations.md) explains the rest.
 
+### Pillager trades
+The four rarer trades have weight 4 each alongside guard and marksman at 10 each. The site checks, group limits and [spawn switches](/settings/occupations/) follow the built-in occupation IDs. A new occupation can reuse a skill without those limits.
+
+Set `require_armor` to `true` and include `legs` in the kit to draw leggings when all armor rolls miss. Leave it out for the usual independent rolls.
+
 ### Utilities
 Any occupation can include these in its `skills`. Here is a brewer with all the defaults.
 

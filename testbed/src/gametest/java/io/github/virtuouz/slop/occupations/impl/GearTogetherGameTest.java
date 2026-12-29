@@ -101,10 +101,22 @@ public final class GearTogetherGameTest implements FabricGameTest {
 
     private static void odds(
             GameTestHelper helper, ResourceLocation id, Occupation occupation, double score) {
-        RandomSource random = RandomSource.create(546);
         Pool pool = pool(helper, score);
-        List<ResourceLocation> kinds = kinds(occupation).stream().sorted().toList();
-        if (kinds.isEmpty()) {
+        if (!occupation.requireArmor()) {
+            draws(helper, id.getPath(), pool, kinds(occupation).stream().sorted().toList(), score);
+            return;
+        }
+        // A fixed crossbow can't follow armor odds. Keep testing the original tools on their own.
+        var armor =
+                occupation.kit().entrySet().stream()
+                        .filter(entry -> entry.getKey().isArmor())
+                        .flatMap(entry -> entry.getValue().stream())
+                        .sorted()
+                        .toList();
+        helper.assertTrue(armor.size() >= 3, "Missing armor for " + id);
+        draws(helper, id.getPath() + " armor", pool, armor, score);
+        var tools = occupation.kit().getOrDefault(EquipmentSlot.MAINHAND, List.of());
+        if (tools.isEmpty()) {
             // The brewer always gets its signature bottle, whatever the nearby loot score.
             helper.assertValueEqual(id, SlopOccupations.id("brewer"), "occupation without a draw");
             helper.assertTrue(
@@ -119,8 +131,18 @@ public final class GearTogetherGameTest implements FabricGameTest {
                                             DataComponents.POTION_CONTENTS, PotionContents.EMPTY)
                                     .is(Potions.HARMING),
                     "Wrong bottle at " + score);
-            return;
+        } else {
+            draws(helper, id.getPath(), pool, tools, score);
         }
+    }
+
+    private static void draws(
+            GameTestHelper helper,
+            String name,
+            Pool pool,
+            List<ResourceLocation> kinds,
+            double score) {
+        RandomSource random = RandomSource.create(546);
         double[] sides = new double[3];
         double sum = 0;
         double best = 0;
@@ -128,12 +150,12 @@ public final class GearTogetherGameTest implements FabricGameTest {
         for (int i = 0; i < DRAWS; i++) {
             ItemStack stack = pool.draw(kind(kinds.get(i % kinds.size())), random);
             helper.assertFalse(stack.isEmpty(), "Nothing drawn");
-            helper.assertFalse(Gear.isSpecial(stack), id + " got the special " + stack);
+            helper.assertFalse(Gear.isSpecial(stack), name + " got the special " + stack);
             helper.assertFalse(
                     Weapons.material(helper.getLevel().registryAccess(), stack)
                             .filter(Material::isSpecial)
                             .isPresent(),
-                    id + " got a boss's bones: " + stack);
+                    name + " got a boss's bones: " + stack);
             double worth = pool.worth(stack);
             sides[worth < score - 10 ? 0 : worth <= score + 10 ? 1 : 2] += 100.0 / DRAWS;
             sum += worth;
@@ -144,7 +166,7 @@ public final class GearTogetherGameTest implements FabricGameTest {
                 String.format(
                         Locale.ROOT,
                         "%s at %.0f: %.1f worse, %.1f same, %.1f better; average %.0f, best %.0f",
-                        id.getPath(),
+                        name,
                         score,
                         sides[0],
                         sides[1],

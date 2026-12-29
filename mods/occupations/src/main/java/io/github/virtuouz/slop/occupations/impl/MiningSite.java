@@ -26,12 +26,32 @@ public final class MiningSite {
     private MiningSite() {}
 
     public static boolean allowed(ServerLevel level, Mob mob, Player target, BlockPos pos) {
+        return level.mayInteract(target, pos) && enabled(level) && breakable(level, mob, pos);
+    }
+
+    static boolean nearby(ServerLevel level, Mob mob) {
+        BlockPos feet = mob.blockPosition();
+        if (!enabled(level)
+                || protectedSpawn(level, feet)
+                || !level.getWorldBorder().isWithinBounds(feet)) return false;
+        for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-3, -1, -3), feet.offset(3, 1, 3))) {
+            if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null
+                    && level.getBlockState(pos).is(DIGGABLE)
+                    && level.getWorldBorder().isWithinBounds(pos)
+                    && breakable(level, mob, pos)) return true;
+        }
+        return false;
+    }
+
+    private static boolean enabled(ServerLevel level) {
+        return SlopOccupations.CONFIG.get().mining().enabled()
+                && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+                && level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS);
+    }
+
+    private static boolean breakable(ServerLevel level, Mob mob, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (!SlopOccupations.CONFIG.get().mining().enabled()
-                || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
-                || !level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)
-                || !level.mayInteract(target, pos)
-                || !mob.mayInteract(level, pos)
+        if (!mob.mayInteract(level, pos)
                 || protectedSpawn(level, pos)
                 || !state.is(DIGGABLE)
                 || state.getDestroySpeed(level, pos) < 0
@@ -43,7 +63,10 @@ public final class MiningSite {
         }
         // Don't pull the floor from under a door or dislodge a neighbouring container.
         for (Direction side : Direction.values()) {
-            BlockState neighbor = level.getBlockState(pos.relative(side));
+            BlockPos adjacent = pos.relative(side);
+            if (level.getChunkSource().getChunkNow(adjacent.getX() >> 4, adjacent.getZ() >> 4)
+                    == null) return false;
+            BlockState neighbor = level.getBlockState(adjacent);
             if (neighbor.hasBlockEntity()
                     || neighbor.getBlock() instanceof DoorBlock
                     || neighbor.getBlock() instanceof BedBlock

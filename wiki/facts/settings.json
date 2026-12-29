@@ -2421,7 +2421,13 @@
     "patrol_percent": 35.0,
     "place_percent": 40.0,
     "raid_percent": 25.0,
-    "sewn_face_percent": 4.0
+    "sewn_face_percent": 4.0,
+    "spawns": {
+      "brewer": true,
+      "fireworker": true,
+      "flier": true,
+      "miner": true
+    }
   },
   "slop_packs": {
     "rows": {

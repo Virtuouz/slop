@@ -1,7 +1,13 @@
 {
   "mobs": ["minecraft:pillager"],
-  "weight": 0,
-  "kit": { "mainhand": ["slop_occupations:sword"] },
+  "weight": 4,
+  "require_armor": true,
+  "kit": {
+    "mainhand": ["slop_occupations:sword"],
+    "head": ["slop_occupations:helmet"],
+    "legs": ["slop_occupations:leggings"],
+    "feet": ["slop_occupations:boots"]
+  },
   "signature": { "slot": "chest", "loot": "slop_occupations:signature/elytra", "carry_percent": 100, "drop_percent": 0 },
   "skills": [
     { "type": "slop_occupations:melee" },
