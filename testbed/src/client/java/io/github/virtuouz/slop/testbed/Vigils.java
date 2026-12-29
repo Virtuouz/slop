@@ -7,6 +7,9 @@ import io.github.virtuouz.slop.vigils.fire.Known;
 import io.github.virtuouz.slop.vigils.fire.Vigil;
 import io.github.virtuouz.slop.vigils.fire.Visits;
 import io.github.virtuouz.slop.vigils.journey.Journeys;
+import io.github.virtuouz.slop.vigils.obol.Asks;
+import io.github.virtuouz.slop.vigils.obol.Obol;
+import java.util.List;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,11 +29,13 @@ import org.slf4j.LoggerFactory;
 /**
  * Steps with the campfires of Slop Vigils, all on the server. {@code vigil place <x> <y> <z>
  * <facing> <open|closed> <name>} puts one there that belongs to the player, with _ for spaces.
- * {@code vigil use} and the place uses it, {@code vigil know} teaches the player every fire, {@code
- * vigil go} and the places of two fires sets out from one to the other. {@code vigil moon <on|off>}
- * says whether a blood moon is over the player. {@code vigil ember <x> <y> <z>} holds what is in
- * the player's hand to a fire, {@code vigil breathe} uses it, and {@code vigil hand <name>} throws
- * it to another player.
+ * {@code vigil visit <name>} asks another player with the coin, who says yes at once. {@code vigil
+ * asks <name>} only asks, {@code vigil companions <name>} makes both companions. {@code vigil use}
+ * and the place uses it, {@code vigil know} teaches the player every fire, {@code vigil go} and the
+ * places of two fires sets out from one to the other. {@code vigil moon <on|off>} says whether a
+ * blood moon is over the player. {@code vigil coin} logs the coins of the player. {@code vigil
+ * ember <x> <y> <z>} holds what is in the player's hand to a fire, {@code vigil breathe} uses it,
+ * and {@code vigil hand <name>} throws it to another player.
  */
 final class Vigils {
     private static final Logger LOGGER = LoggerFactory.getLogger("vigil-shots");
@@ -102,6 +107,31 @@ final class Vigils {
                 Visits.travel(
                         player, fire(player, at(parts, 2)).id(), fire(player, at(parts, 5)).id());
             }
+            case "asks" -> Asks.ask(player, named(player, parts[2]).getUUID());
+            case "askable" -> Asks.setAskable(player, parts[2].equals("on"));
+            case "window" -> Obol.ITEM.use(player.level(), player, InteractionHand.MAIN_HAND);
+            case "visit" -> {
+                player.setOnGround(true);
+                ServerPlayer host = named(player, parts[2]);
+                Asks.ask(player, host.getUUID());
+                Asks.answer(host, player.getUUID(), true);
+            }
+            case "companions" -> {
+                ServerPlayer other = named(player, parts[2]);
+                for (ServerPlayer one : List.of(player, other)) {
+                    one.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Obol.ITEM));
+                }
+                player.interactOn(other, InteractionHand.MAIN_HAND);
+                other.interactOn(player, InteractionHand.MAIN_HAND);
+            }
+            case "coin" ->
+                    LOGGER.info(
+                            "{} at {} has {} coins, rests for {} ticks, is on the way: {}",
+                            player.getScoreboardName(),
+                            player.position(),
+                            player.getInventory().countItem(Obol.ITEM),
+                            Journeys.rest(player),
+                            Journeys.isOn(player));
             case "watch" -> watch(parts[2]);
             case "many" -> many(player, Integer.parseInt(parts[2]));
             case "list" -> {
@@ -131,6 +161,10 @@ final class Vigils {
             }
             default -> throw new IllegalArgumentException("No such step: " + parts[1]);
         }
+    }
+
+    private static ServerPlayer named(ServerPlayer player, String name) {
+        return player.server.getPlayerList().getPlayerByName(name);
     }
 
     /** Logs the longest tick since the last time, and the longest from one tick to the next. */

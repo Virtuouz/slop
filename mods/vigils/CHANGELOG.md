@@ -7,6 +7,8 @@
   you rest for 5 minutes. Nobody travels into the fight of a boss or out of one.
 - The owner names a fire, opens or closes it, and can take it along. Everybody who knew it hears that it
   is gone.
+- The Ferryman's Obol, a coin that leads to any other player who lets you in. The first is free at your first rest.
+  Black water opens below you, and somebody waits in it. Two who press their coins together need not ask again.
 - During a blood moon of Slop Events the fires of that dimension are out.
 - Embers: hold a coal to a fire you know, and give the ember to a friend. Breathing on it teaches them the
   place. It fades and goes cold after an hour.
