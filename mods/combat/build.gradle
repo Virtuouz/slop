@@ -11,6 +11,12 @@ dependencies {
 // The metals of the plan, as files that the core's own tests read too.
 sourceSets.gametest.resources.srcDir rootProject.file('core/src/gametest/traits')
 
+// Tests may also use what only players' games have, as far as it draws nothing.
+sourceSets.test {
+    compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+    runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+}
+
 // Some tests also check the kind of weapon that the game tests' pack adds.
 tasks.named('test') { inputs.dir('src/gametest/resources') }
 

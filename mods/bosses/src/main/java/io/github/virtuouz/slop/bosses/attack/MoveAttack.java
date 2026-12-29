@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -248,7 +249,27 @@ public final class MoveAttack extends Attack<MoveSettings> {
 
     private boolean strike(LivingEntity victim, double factor) {
         attacks.threats().meant(victim);
-        return hurt(victim, DAMAGE, settings.damage() * factor, null);
+        return pastOthers(
+                boss, victim, () -> hurt(victim, DAMAGE, settings.damage() * factor, null));
+    }
+
+    /**
+     * Vanilla ignores a weaker hit for half a second after another, and takes a stronger one only
+     * in part. So a zombie's scratch would shield a player from the boss. Only the boss's own last
+     * blow does that here.
+     */
+    public static boolean pastOthers(Boss boss, LivingEntity victim, BooleanSupplier hurt) {
+        DamageSource last = victim.getLastDamageSource();
+        if (last != null && last.getEntity() == boss) {
+            return hurt.getAsBoolean();
+        }
+        int protection = victim.invulnerableTime;
+        victim.invulnerableTime = 0;
+        boolean done = hurt.getAsBoolean();
+        if (!done && victim.invulnerableTime == 0) {
+            victim.invulnerableTime = protection;
+        }
+        return done;
     }
 
     @Override

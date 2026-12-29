@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.vigils.client.screen;
 
-import io.github.virtuouz.slop.vigils.client.Noise;
 import io.github.virtuouz.slop.vigils.client.fire.FlameIcon;
 import io.github.virtuouz.slop.vigils.fire.Fire;
 import io.github.virtuouz.slop.vigils.net.Messages;
@@ -43,9 +42,7 @@ public final class VigilScreen extends Screen {
     private static final int DIM = 0x8E877B;
     private static final int GONE = 0x6A625A;
     private static final int WARNING = 0xFF6A5A;
-    private static final int PANEL = 0xFF2A2827;
-    private static final int HOLE = 0xFF14100F;
-    private static final int[] FRAME = {0x403D39, 0x4A4641, 0x58544D, 0x4F4B45};
+    private static final int HOLE = Panel.HOLE;
 
     private static Component line(String key, Object... values) {
         return Component.translatable("slop_vigils.screen." + key, values);
@@ -64,6 +61,7 @@ public final class VigilScreen extends Screen {
     private EditBox name;
     private EditBox search;
     private Button lock;
+    private Button guests;
     private Button travel;
 
     private VigilScreen(Messages.FireList list) {
@@ -91,6 +89,8 @@ public final class VigilScreen extends Screen {
                     if (context.client().screen instanceof VigilScreen open) {
                         open.says = told.what();
                         open.warns = true;
+                    } else if (context.client().screen instanceof ObolScreen open) {
+                        open.says(told.what());
                     } else {
                         context.player().displayClientMessage(told.what(), true);
                     }
@@ -125,7 +125,26 @@ public final class VigilScreen extends Screen {
             addRenderableWidget(name);
             addRenderableWidget(lock);
         }
-        search = new EditBox(font, left() + EDGE, top() + 28, 130, 14, line("search"));
+        guests =
+                Button.builder(
+                                Component.empty(),
+                                button ->
+                                        ClientPlayNetworking.send(
+                                                new Messages.SendGuestsAway(list.here().id())))
+                        .bounds(left() + WIDTH - EDGE - 68, top() + 27, 68, 16)
+                        .tooltip(Tooltip.create(line("guests_away")))
+                        .build();
+        if (hasGuests()) {
+            addRenderableWidget(guests);
+        }
+        search =
+                new EditBox(
+                        font,
+                        left() + EDGE,
+                        top() + 28,
+                        hasGuests() ? 104 : 130,
+                        14,
+                        line("search"));
         search.setMaxLength(Fire.LONGEST_NAME);
         search.setHint(line("search").copy().withStyle(ChatFormatting.DARK_GRAY));
         search.setValue(sought);
@@ -149,6 +168,11 @@ public final class VigilScreen extends Screen {
     @Override
     protected void setInitialFocus() {
         // Nothing, so that no letter lands in a name by accident.
+    }
+
+    /** Whether the player has a say in who may use this fire while it is private. */
+    private boolean hasGuests() {
+        return list.guests() != Messages.FireList.NO_GUESTS;
     }
 
     private void show(Messages.FireList fresh) {
@@ -227,6 +251,9 @@ public final class VigilScreen extends Screen {
         lock.setMessage(
                 Component.translatable(list.open() ? "slop_vigils.public" : "slop_vigils.private"));
         lock.setTooltip(Tooltip.create(line(list.open() ? "to_private" : "to_public")));
+        guests.setMessage(line("guests", Math.max(0, list.guests())));
+        // Also without any: embers may be about that nobody has used yet.
+        guests.active = hasGuests() && (list.guests() > 0 || !list.open());
         Entry entry = picked();
         travel.active = entry != null && entry.state() == State.READY && rest <= 0;
         travel.setMessage(rest > 0 ? line("rest", clock(rest)) : line("travel"));
@@ -396,24 +423,9 @@ public final class VigilScreen extends Screen {
         renderTransparentBackground(graphics);
         int x = left();
         int y = top();
-        graphics.fill(x, y, x + WIDTH, y + HEIGHT, 0xFF0C0A0A);
-        for (int i = 0; i < WIDTH - 2; i += 6) {
-            stone(graphics, x + 1 + i, y + 1, Math.min(6, WIDTH - 2 - i), 3, i);
-            stone(graphics, x + 1 + i, y + HEIGHT - 4, Math.min(6, WIDTH - 2 - i), 3, i + 1);
-        }
-        for (int i = 0; i < HEIGHT - 8; i += 6) {
-            stone(graphics, x + 1, y + 4 + i, 3, Math.min(6, HEIGHT - 8 - i), i + 2);
-            stone(graphics, x + WIDTH - 4, y + 4 + i, 3, Math.min(6, HEIGHT - 8 - i), i + 3);
-        }
-        graphics.fill(x + 4, y + 4, x + WIDTH - 4, y + HEIGHT - 4, 0xFF0C0A0A);
-        graphics.fill(x + 5, y + 5, x + WIDTH - 5, y + HEIGHT - 5, PANEL);
+        Panel.draw(graphics, x, y, WIDTH, HEIGHT);
         graphics.fill(x + EDGE, y + LIST_Y, x + EDGE + LIST_WIDTH, y + LIST_Y + ROWS * ROW, HOLE);
         graphics.fill(x + EDGE, y + SAYS_Y, x + EDGE + LIST_WIDTH, y + SAYS_Y + 15, HOLE);
-    }
-
-    private static void stone(GuiGraphics graphics, int x, int y, int wide, int high, int seed) {
-        int color = Noise.pick(FRAME, Noise.at(seed, 4, 2));
-        graphics.fill(x, y, x + wide, y + high, 0xFF000000 | color);
     }
 
     @Override
@@ -425,7 +437,8 @@ public final class VigilScreen extends Screen {
             graphics.drawString(font, cut(title(list.here()), LIST_WIDTH), x, y + 12, TEXT);
         }
         Component count = line("count", list.others().size());
-        graphics.drawString(font, count, x + LIST_WIDTH - font.width(count), y + 31, DIM, false);
+        int countX = x + LIST_WIDTH - (hasGuests() ? 74 : 0) - font.width(count);
+        graphics.drawString(font, count, countX, y + 31, DIM, false);
         if (shown.isEmpty()) {
             var words =
                     font.split(line(list.others().isEmpty() ? "none" : "nothing"), LIST_WIDTH - 40);
@@ -465,7 +478,7 @@ public final class VigilScreen extends Screen {
     private Component saysNow() {
         Entry entry = picked();
         return shown.isEmpty()
-                ? Component.empty()
+                ? line("ember")
                 : entry == null ? line("choose") : Component.empty().append(title(entry));
     }
 

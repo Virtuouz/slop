@@ -1,13 +1,18 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.client.effect.MoveTrails;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.Animations;
+import io.github.virtuouz.slop.combat.client.pose.Bending;
 import io.github.virtuouz.slop.combat.client.pose.BodyFiles;
+import io.github.virtuouz.slop.combat.client.pose.Clips;
+import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.combat.impl.net.DualSettingsMessage;
+import io.github.virtuouz.slop.core.client.Limbs;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -20,6 +25,7 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientSettings.load();
         Animations.register();
         BodyFiles.register();
+        Clips.register();
         // A receiver is what tells the server that this game has the engine.
         ClientConfigurationNetworking.registerGlobalReceiver(
                 JoinCheck.TYPE, (payload, context) -> {});
@@ -29,6 +35,7 @@ public final class SlopCombatClient implements ClientModInitializer {
         // First, so that their clocks have moved on when a swing or roll starts in the same tick.
         ClientRuns.register();
         MoveKeys.provide(OwnMove::send);
+        Limbs.provide(Bending.JOINTS);
         PlayerPoses.register();
         StaminaBar bar = StaminaBar.register();
         // First, so that its hold on the attack key comes before the swings'.
@@ -38,6 +45,8 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientRolls.register(bar, swings);
         StackPips.register();
         ClientStagger.register();
+        MovePoses.register();
+        MoveTrails.register();
         if (FabricLoader.getInstance().isModLoaded("slop_titles")) {
             SlopTitlesSupport.register();
         }
