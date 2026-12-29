@@ -15,10 +15,22 @@ import net.minecraft.util.RandomSource;
  * @param dropPercent how often a piece falls from a mob that a player killed, worn. Looting adds to
  *     it as in vanilla
  * @param barePercent how many places for armor stay empty
- * @param bestScore no piece is better than this, however good the players' own gear is
+ * @param bestScore optional ceiling on equipment scores, zero for no limit
+ * @param trimPercent chance of a trim at iron score
+ * @param gemPercent chance per free socket at iron score
  * @param odds how good a piece is while nobody makes finds follow the players
  */
-public record GearRules(double dropPercent, double barePercent, double bestScore, List<Step> odds) {
+public record GearRules(
+        double dropPercent,
+        double barePercent,
+        double bestScore,
+        List<Step> odds,
+        double trimPercent,
+        double gemPercent) {
+    public GearRules(double dropPercent, double barePercent, double bestScore, List<Step> odds) {
+        this(dropPercent, barePercent, bestScore, odds, 10, 25);
+    }
+
     /** With this chance next to the others', a piece has a score in between. */
     public record Step(double from, double to, double chance) {
         static final Codec<Step> CODEC =
@@ -45,7 +57,7 @@ public record GearRules(double dropPercent, double barePercent, double bestScore
             new GearRules(
                     5,
                     35,
-                    150,
+                    0,
                     List.of(new Step(60, 90, 45), new Step(90, 108, 45), new Step(108, 120, 10)));
 
     static final Codec<GearRules> CODEC =
@@ -63,15 +75,29 @@ public record GearRules(double dropPercent, double barePercent, double bestScore
                                             .forGetter(GearRules::barePercent),
                                     Settings.setting(
                                                     "best_score",
-                                                    Codec.doubleRange(1, ScoreRange.MOST),
+                                                    Codec.doubleRange(0, ScoreRange.MOST),
                                                     DEFAULT.bestScore)
                                             .forGetter(GearRules::bestScore),
                                     Settings.setting(
                                                     "usual_odds",
                                                     Step.CODEC.listOf(1, 64),
                                                     DEFAULT.odds)
-                                            .forGetter(GearRules::odds))
+                                            .forGetter(GearRules::odds),
+                                    Settings.setting(
+                                                    "trim_percent",
+                                                    Codec.doubleRange(0, 100),
+                                                    DEFAULT.trimPercent)
+                                            .forGetter(GearRules::trimPercent),
+                                    Settings.setting(
+                                                    "gem_percent",
+                                                    Codec.doubleRange(0, 100),
+                                                    DEFAULT.gemPercent)
+                                            .forGetter(GearRules::gemPercent))
                             .apply(i, GearRules::new));
+
+    double ceiling() {
+        return bestScore == 0 ? ScoreRange.MOST : bestScore;
+    }
 
     /** A score by the fixed odds. */
     double usual(RandomSource random) {

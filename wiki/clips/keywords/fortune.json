@@ -1,0 +1,16 @@
+{
+  "still": "fortune.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_iron.animation.json#animations/death",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/ActionKeywords.java#ActionKeywords"
+  ],
+  "fingerprint": "e5a06c5372897a12",
+  "video": "fortune.mp4",
+  "asset": "keywords-fortune-a4c57aa9.mp4",
+  "sha256": "a4c57aa93dae3bce99af63c021fbb09fb5976aa1a91be9fed5241a4992199b46"
+}

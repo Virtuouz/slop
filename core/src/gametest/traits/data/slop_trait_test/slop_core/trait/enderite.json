@@ -1,0 +1,15 @@
+{
+  "color": "#7B3FC4",
+  "weapon": {
+    "rule": {
+      "store": {
+        "part": 0.3, "returns": 1.15, "most": 2,
+        "on": "full_combo", "lost": ["broken_combo"]
+      }
+    },
+    "alone": {
+      "charge": { "most": 4, "seconds": 4, "on": ["hit"] },
+      "dealt": { "always": -0.1, "charged": 0.2 }
+    }
+  }
+}

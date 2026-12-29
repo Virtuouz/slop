@@ -15,7 +15,7 @@ Weapons with random effects whose whole power is still known to the game. Strong
 - The game's own melee weapons, and those of other mods, can roll effects too.
 
 ### Reworking
-A weapon workbench, a table with a vise, a whetstone and files, joins a loose blade with a handle, swaps handles and sets gems. A handle is made of the material you give, and it can make another kind of weapon. The blade of a weapon stays. It shows the finished weapon and every number that changes before you agree. With Slop Armor, it takes armor too. At an anvil, amethyst shards give an unnamed melee weapon a new roll.
+A weapon workbench, a table with a vise, a whetstone and files, joins a loose blade with a handle, strings loose bow limbs, swaps handles and sets gems. A handle is made of the material you give, and it can make another kind of weapon. The blade of a weapon stays. It shows the finished weapon and every number that changes before you agree. With Slop Armor, it takes armor too. At an anvil, amethyst shards give an unnamed melee weapon a new roll.
 
 ### New kinds
 Head and handle decide the kind of weapon. A pack can add heads, handles, materials and kinds with files alone.

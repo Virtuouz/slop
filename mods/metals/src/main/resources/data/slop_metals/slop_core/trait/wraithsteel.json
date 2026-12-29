@@ -1,0 +1,39 @@
+{
+  "color": "#9FC4C9",
+  "items": [
+    "#slop_metals:wraithsteel_tools"
+  ],
+  "weapon": {
+    "rule": {
+      "more_rolls": 1,
+      "dealt": {
+        "always": -0.08
+      }
+    },
+    "alone": {
+      "charge": {
+        "most": 1,
+        "seconds": 10,
+        "on": [
+          "rest"
+        ],
+        "spent": [
+          "hit"
+        ]
+      },
+      "dealt": {
+        "always": -0.1,
+        "charged": 0.4
+      }
+    }
+  },
+  "armor": {
+    "rule": {
+      "more_rolls": 1,
+      "taken": {
+        "always": 0.1
+      }
+    },
+    "alone": {}
+  }
+}

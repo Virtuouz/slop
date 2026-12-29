@@ -14,11 +14,16 @@ import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.Volley;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
+import io.github.virtuouz.slop.weapons.impl.data.Material;
+import io.github.virtuouz.slop.weapons.impl.data.Part;
+import io.github.virtuouz.slop.weapons.impl.data.Trade;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
@@ -94,6 +99,49 @@ public final class WeaponGear implements GearMod {
     @Override
     public boolean hasRoll(ItemStack stack) {
         return stack.getItem() instanceof WeaponItem || Weapons.isRolled(stack);
+    }
+
+    @Override
+    public Map<ResourceLocation, Double> metals(ItemStack stack, HolderLookup.Provider registries) {
+        if (!(stack.getItem() instanceof WeaponItem) || Weapons.isBroken(stack)) {
+            return Map.of();
+        }
+        Map<ResourceLocation, Double> metals = new HashMap<>();
+        // Each weapon has these two: a bow answers with its limbs and its grip.
+        for (Part.Slot slot : List.of(Part.Slot.BLADE, Part.Slot.HANDLE)) {
+            // The same shares as for everything else that a material does.
+            double share = slot == Part.Slot.BLADE ? Trade.mix(1, 0) : Trade.mix(0, 1);
+            Weapons.material(registries, stack, slot)
+                    .flatMap(Material::trait)
+                    .ifPresent(trait -> metals.merge(trait, share, Double::sum));
+        }
+        return metals;
+    }
+
+    private static boolean ofParts(ItemStack stack) {
+        return stack.getItem() instanceof WeaponItem || stack.getItem() instanceof LooseBlade;
+    }
+
+    @Override
+    public Optional<ResourceLocation> material(ItemStack stack) {
+        return ofParts(stack) ? Weapons.data(stack).material() : Optional.empty();
+    }
+
+    @Override
+    public Optional<ItemStack> withMaterial(
+            ItemStack stack, ResourceLocation material, HolderLookup.Provider registries) {
+        WeaponData data = Weapons.data(stack);
+        // A named weapon is its recipe.
+        if (!ofParts(stack)
+                || Rework.damaged(stack).isPresent()
+                || data.named().isPresent()
+                || WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, material)
+                        .isEmpty()) {
+            return Optional.empty();
+        }
+        stack.set(WeaponComponent.TYPE, WeaponComponent.of(data.withMaterial(material)));
+        Weapons.refresh(stack, registries);
+        return Optional.of(stack);
     }
 
     @Override
@@ -188,11 +236,17 @@ public final class WeaponGear implements GearMod {
         }
 
         @Override
+        public GearSlot gemSlot() {
+            return Gems.kind(registries, stack);
+        }
+
+        @Override
         public List<ResourceLocation> gems() {
             List<ResourceLocation> gems = Weapons.data(stack).gems();
             boolean weapon =
                     !gems.isEmpty()
-                            && (Weapons.isRolled(stack)
+                            && (stack.getItem() instanceof MagicWeaponItem
+                                    || Weapons.isRolled(stack)
                                     || !stack.isEmpty()
                                             && WeaponRegistries.typeOf(registries, stack.getItem())
                                                     .isPresent());

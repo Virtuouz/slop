@@ -1,0 +1,9 @@
+{
+  "asset_name": "slop_metals_cobalt",
+  "description": {
+    "translate": "trim_material.slop_metals.cobalt",
+    "color": "#5F80B0"
+  },
+  "ingredient": "slop_metals:cobalt_ingot",
+  "item_model_index": 0.95
+}

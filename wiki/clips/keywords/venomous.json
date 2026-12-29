@@ -1,0 +1,16 @@
+{
+  "still": "venomous.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_iron.animation.json#animations/attack",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HitKeywords.java#HitKeywords"
+  ],
+  "fingerprint": "4f5473124ef46694",
+  "video": "venomous.mp4",
+  "asset": "keywords-venomous-f1b4a70f.mp4",
+  "sha256": "f1b4a70fe2e43c33a3b985a5774b9a91acb4f18a5d3900688a10c760535a91e3"
+}

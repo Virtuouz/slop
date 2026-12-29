@@ -7,7 +7,7 @@ import { save } from '../../armor/art/export.mjs';
 import { legendary } from './armor.mjs';
 import { cuts } from './cuts.mjs';
 import { blend, cast, ingot, mined, nugget, raw } from './items.mjs';
-import { hexOf, metals, played } from './metals.mjs';
+import { hexOf, metals, played, trim } from './metals.mjs';
 import { homes, ore } from './ores.mjs';
 import { block, crater, rubble } from './relief.mjs';
 import { fire, flow, screen } from './screen.mjs';
@@ -58,6 +58,8 @@ for (const id of ['copper', 'steel', ...played]) for (const kind of kinds) if (k
 workshops(assets);
 picture('item/smithing_hammer', hammer());
 picture('particle/spark', spark());
+// Trims, from light to dark as the game's.
+for (const id of ['cobalt', 'bloodiron', 'wraithsteel', 'wrathsteel']) file(`textures/trims/color_palettes/${id}.png`, trim(id));
 file('textures/gui/container/nether_fired_furnace.png', screen());
 for (const [name, png] of [['lit_progress', fire()], ['burn_progress', flow()]]) { const to = `gui/sprites/container/nether_fired_furnace/${name}`; file(`textures/${to}.png`, png); moves(to, 2); }
 

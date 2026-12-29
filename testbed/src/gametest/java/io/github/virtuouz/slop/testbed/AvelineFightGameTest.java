@@ -52,9 +52,9 @@ public final class AvelineFightGameTest implements FabricGameTest {
     private static final double LONGEST_THROW = 19.4;
 
     /** A move, how far away its blade is meant to meet somebody, and how often. */
-    private record Aimed(String move, double blocks, int hits) {}
+    record Aimed(String move, double blocks, int hits) {}
 
-    private static final List<Aimed> MOVES =
+    static final List<Aimed> MOVES =
             List.of(
                     new Aimed("first", 4.9, 1),
                     new Aimed("answer", 4.3, 1),
@@ -70,7 +70,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
                     new Aimed("long_leap", 11, 1));
 
     /** Of blows that count as one, such as claw and furrow, only the first. */
-    private static final List<Aimed> SECOND =
+    static final List<Aimed> SECOND =
             List.of(
                     new Aimed("leash", 7, 1),
                     new Aimed("split", 4.8, 2),
@@ -181,6 +181,10 @@ public final class AvelineFightGameTest implements FabricGameTest {
         });
     }
 
+    static void inHerSecond(Boss boss) {
+        isIn(2, boss);
+    }
+
     /** Whether she fights in that stage. Holds her there, and sends her on if she isn't yet. */
     private static boolean isIn(int stage, Boss boss) {
         if (stage > 1 && !boss.isArriving()) {
@@ -189,7 +193,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
         return !boss.isArriving() && !boss.isChanging() && (stage == 1 || boss.stage() >= stage);
     }
 
-    private static String running(Boss boss) {
+    static String running(Boss boss) {
         List<String> running = boss.attacks().running();
         return running.isEmpty() ? "" : running.getFirst();
     }

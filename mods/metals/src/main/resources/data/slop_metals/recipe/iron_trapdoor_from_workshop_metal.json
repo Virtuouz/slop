@@ -1,0 +1,22 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "slop_metals:metal_recipes"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "XX",
+    "XX"
+  ],
+  "key": {
+    "X": {
+      "tag": "slop_metals:workshop_ingots"
+    }
+  },
+  "result": {
+    "id": "minecraft:iron_trapdoor",
+    "count": 1
+  }
+}

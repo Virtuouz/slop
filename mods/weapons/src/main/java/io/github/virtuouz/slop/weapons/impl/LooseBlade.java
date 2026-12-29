@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.weapons.impl;
 
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.Kinds;
-import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.List;
 import java.util.Optional;
@@ -39,7 +38,8 @@ public final class LooseBlade extends Item {
                         .flatMap(blade ->
                                 Kinds.of(registries).all().stream()
                                         .filter(kind ->
-                                                kind.ours() && kind.takes(Part.Slot.BLADE, blade))
+                                                kind.ours()
+                                                        && kind.takes(kind.type().core(), blade))
                                         .findFirst())
                 : Optional.empty();
     }
@@ -74,8 +74,16 @@ public final class LooseBlade extends Item {
                                 WeaponRegistries.get(registries, WeaponRegistries.PARTS, id)
                                         .isPresent())
                         .isPresent();
+        boolean limbs = kind(registries, stack).map(of -> of.type().ranged()).orElse(false);
+        if (limbs && Weapons.data(stack).rarity().isPresent()) {
+            // Preview the finished bow without activating gems on a loose part.
+            var bow = stack.transmuteCopy(kind(registries, stack).orElseThrow().item());
+            GemTooltip.add(lines, bow, registries, null);
+        }
         lines.add(
-                Component.translatable(getDescriptionId() + (known ? ".hint" : ".unknown"))
+                Component.translatable(
+                                getDescriptionId()
+                                        + (!known ? ".unknown" : limbs ? ".hint.limbs" : ".hint"))
                         .withStyle(ChatFormatting.GRAY));
     }
 }

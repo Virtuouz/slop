@@ -1,0 +1,39 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "slop_weapons"
+      ]
+    }
+  ],
+  "type": "slop_metals:shaping",
+  "metal": "slop_metals:cobalt",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "c:ingots/steel"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "tag": "c:ingots/cobalt"
+      },
+      "count": 2
+    }
+  ],
+  "blows": 4,
+  "result": {
+    "id": "slop_weapons:blade",
+    "components": {
+      "slop_weapons:weapon": {
+        "base": {
+          "crafted": true
+        },
+        "material": "slop_metals:cobalt",
+        "blade": "slop_weapons:long_limbs"
+      }
+    }
+  }
+}

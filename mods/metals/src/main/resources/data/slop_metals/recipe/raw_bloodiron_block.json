@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "slop_metals:raw_bloodiron"
+    }
+  },
+  "result": {
+    "id": "slop_metals:raw_bloodiron_block",
+    "count": 1
+  }
+}

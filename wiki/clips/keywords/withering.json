@@ -1,0 +1,16 @@
+{
+  "still": "withering.webp",
+  "width": 960,
+  "height": 540,
+  "filmed": "2026-12-29",
+  "from": [
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/animations/look/zombie/zombie_iron.animation.json#animations/attack",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/geo/look/zombie/zombie_iron.geo.json",
+    "mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/textures/entity/look/zombie/zombie_iron.png",
+    "mods/mob-affixes/src/main/java/io/github/virtuouz/slop/mobaffixes/behavior/HitKeywords.java#HitKeywords"
+  ],
+  "fingerprint": "4f5473124ef46694",
+  "video": "withering.mp4",
+  "asset": "keywords-withering-88c39c6e.mp4",
+  "sha256": "88c39c6e035f2407d574863c32a9a794f521fffe878c3da9bc136631d5eadba1"
+}

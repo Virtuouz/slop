@@ -1,0 +1,49 @@
+.slop-media, .slop-footage {
+  display: grid;
+  margin: 0;
+  min-width: 0;
+  color: inherit;
+  overflow: hidden;
+}
+.slop-media picture, .slop-media span { grid-area: 1 / 1 }
+.slop-media img, .slop-footage :is(img,video) {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.slop-media span { place-self: center; padding: 1em }
+.slop-media picture[aria-hidden] { pointer-events: none }
+.slop-media [hidden], .slop-footage [hidden] { display: none }
+.slop-model, .slop-veil {
+  background: radial-gradient(ellipse at 50% 70%, var(--media-glow,#463c30), transparent 70%);
+  border-block: 1px solid var(--media-rim,#89734e);
+}
+.slop-model img { max-height: 55vh; image-rendering: pixelated }
+.slop-veil { display: grid; min-height: 14rem }
+.slop-veil::before {
+  content: "";
+  width: 60%;
+  height: 85%;
+  place-self: end center;
+  background: #08090b;
+  clip-path: polygon(50% 0,63% 7%,69% 32%,88% 49%,100% 100%,0 100%,12% 49%,31% 32%,37% 7%);
+}
+.slop-ornament {
+  margin: 2rem auto;
+  width: 80%;
+  border-top: 1px solid var(--media-rim,#89734e);
+}
+.slop-ornament::before {
+  content: "";
+  display: block;
+  width: .7rem;
+  height: .7rem;
+  margin: auto;
+  transform: translateY(-55%) rotate(45deg);
+  border: 2px double var(--media-rim,#89734e);
+  background: #111316;
+}
+.slop-footage figcaption { padding-block: .6em }
+.slop-footage video:focus-visible { outline: 3px solid currentColor; outline-offset: -4px }
+.slop-thumb { max-width: 6rem }

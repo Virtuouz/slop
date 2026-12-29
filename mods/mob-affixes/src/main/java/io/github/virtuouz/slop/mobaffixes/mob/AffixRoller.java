@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.DoubleUnaryOperator;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -37,21 +38,46 @@ public final class AffixRoller {
      * nearby. Factors rather than chances, so that a server's own settings keep their proportions.
      */
     public Tier rollTier(Tier highest, double factor, ToDoubleFunction<Tier> each) {
-        if (factor == 0) {
-            return Tier.NONE;
-        }
+        return draw(highest, factor, each, false, 0, DoubleUnaryOperator.identity()).tier();
+    }
+
+    public record Draw(Tier tier, boolean occupied) {}
+
+    /** Keep the tier that was rolled. Above half, thin every tier in the same proportion. */
+    public Draw draw(
+            Tier highest,
+            double factor,
+            ToDoubleFunction<Tier> each,
+            boolean paired,
+            double placeShare,
+            DoubleUnaryOperator spread) {
+        if (factor == 0)
+            return new Draw(
+                    Tier.NONE,
+                    paired && placeShare > 0 && random.nextDouble() < Math.min(0.5, placeShare));
         double total = 0;
         for (Tier tier : Tier.values()) {
             total += config.tiers().chance(tier) * each.applyAsDouble(tier);
         }
-        double roll = random.nextDouble() * Math.max(100 / factor, total);
+        double range = Math.max(100 / factor, total);
+        double roll = spread.applyAsDouble(random.nextDouble()) * range;
+        if (paired) {
+            if (total > range / 2) {
+                if (roll >= total || random.nextDouble() * total >= range / 2)
+                    return new Draw(Tier.NONE, true);
+            } else if (roll >= total) {
+                // Keep at least the old share of trades in a place, up to half of all spawns.
+                double trades = Math.max(total, (range - total) * placeShare);
+                return new Draw(Tier.NONE, roll < total + Math.min(range / 2, trades));
+            }
+        }
         for (Tier tier : Tier.values()) {
             roll -= config.tiers().chance(tier) * each.applyAsDouble(tier);
             if (roll < 0) {
-                return tier.compareTo(highest) > 0 ? highest : tier;
+                return new Draw(tier.compareTo(highest) > 0 ? highest : tier, false);
             }
         }
-        return Tier.NONE;
+        return new Draw(Tier.NONE, false);
     }
 
     public List<Keyword> rollKeywords(Tier tier, ResourceLocation mob, boolean summoned) {

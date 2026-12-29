@@ -178,6 +178,17 @@ public final class Shells {
                 : trade(registries, ShellArmor.fit(stack));
     }
 
+    /** The trait of the metal it is made of. A named set has none, as its bonuses are its own. */
+    public static Optional<ResourceLocation> trait(
+            HolderLookup.Provider registries, ItemStack stack) {
+        return stack.getItem() instanceof ShellArmor
+                ? ShellArmor.fit(stack)
+                        .parts()
+                        .flatMap(parts -> material(registries, parts.material()))
+                        .flatMap(ShellMaterial::trait)
+                : Optional.empty();
+    }
+
     static ShellMaterial.Trade trade(HolderLookup.Provider registries, Fit fit) {
         return fit.parts()
                 .flatMap(parts -> material(registries, parts.material()))
@@ -241,6 +252,19 @@ public final class Shells {
         plain.set(Fit.TYPE, Fit.DEFAULT);
         stack.set(Fit.TYPE, fit);
         refit(registries, plain, stack);
+    }
+
+    /** The same piece of another material, for an upgrade. */
+    public static Optional<ItemStack> withMaterial(
+            HolderLookup.Provider registries, ItemStack armor, ResourceLocation id) {
+        Fit fit = ShellArmor.fit(armor);
+        if (fit.parts().isEmpty() || material(registries, id).isEmpty()) {
+            return Optional.empty();
+        }
+        ItemStack result = armor.copy();
+        result.set(Fit.TYPE, fit.withParts(new Fit.Parts(fit.parts().get().cut(), id)));
+        refit(registries, armor, result);
+        return Optional.of(result);
     }
 
     /** A new material can set a level or change how long a piece lasts. */
@@ -390,9 +414,18 @@ public final class Shells {
             HolderLookup.Provider registries,
             RandomSource random) {
         Cut cut = cut(registries, id).orElseThrow();
+        // A metal with a level is only found where other armor of that level is.
+        double level = Armor.materialLevel(stack);
         ResourceLocation material =
                 GearRolls.pick(
-                                ids(registries, MATERIALS),
+                                ids(registries, MATERIALS).stream()
+                                        .filter(each ->
+                                                material(registries, each)
+                                                        .flatMap(ShellMaterial::level)
+                                                        .filter(of ->
+                                                                Math.round(of) != Math.round(level))
+                                                        .isEmpty())
+                                        .toList(),
                                 each ->
                                         Usual.weight(
                                                 material(registries, each).orElseThrow().foundNow(),

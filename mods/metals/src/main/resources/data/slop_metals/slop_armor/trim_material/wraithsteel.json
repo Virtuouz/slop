@@ -1,0 +1,8 @@
+{
+  "material": "slop_metals:wraithsteel",
+  "when": {
+    "type": "slop_armor:rolled",
+    "seconds": 10
+  },
+  "lingers": 0
+}

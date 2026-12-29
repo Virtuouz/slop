@@ -1,0 +1,4 @@
+{
+  "mobs": ["#slop_factions:illagers", "minecraft:witch"],
+  "enemies": ["slop_factions:night"]
+}

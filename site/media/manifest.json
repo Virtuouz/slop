@@ -1,0 +1,472 @@
+[
+  {
+    "version": 1,
+    "subjectId": "boss:aveline",
+    "role": "splash",
+    "description": "Aveline before the burning throne",
+    "source": "Owner-supplied Aveline illustration for the Bestiary",
+    "visibility": "blind",
+    "alt": "Aveline holds a scythe and reaches forward with a burning claw.",
+    "focalPoint": [
+      0.54,
+      0.23
+    ],
+    "variants": [
+      {
+        "role": "desktop",
+        "url": "local:f6ae20ed0a7b457368378a5bb6f180c9e5c6db09bcb31020364941ecabdb4a70.avif",
+        "sha256": "f6ae20ed0a7b457368378a5bb6f180c9e5c6db09bcb31020364941ecabdb4a70",
+        "bytes": 48541,
+        "mime": "image/avif",
+        "width": 768,
+        "height": 432,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          8,
+          0,
+          1664,
+          936
+        ]
+      },
+      {
+        "role": "desktop",
+        "url": "local:dfd8ca7045010502f64d4b8698d8fd885d064f3fb1eba1ab4e325b4542c0f2c6.webp",
+        "sha256": "dfd8ca7045010502f64d4b8698d8fd885d064f3fb1eba1ab4e325b4542c0f2c6",
+        "bytes": 65128,
+        "mime": "image/webp",
+        "width": 768,
+        "height": 432,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          8,
+          0,
+          1664,
+          936
+        ]
+      },
+      {
+        "role": "desktop",
+        "url": "local:f857800895538c881e8e7aa1e94d3a97147c33d3b344bb60081be601321b7273.avif",
+        "sha256": "f857800895538c881e8e7aa1e94d3a97147c33d3b344bb60081be601321b7273",
+        "bytes": 90026,
+        "mime": "image/avif",
+        "width": 1280,
+        "height": 720,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          8,
+          0,
+          1664,
+          936
+        ]
+      },
+      {
+        "role": "desktop",
+        "url": "local:411e4a216f6345d139601158df41aac4f72255f8ed9c70789229855b6f61ee65.webp",
+        "sha256": "411e4a216f6345d139601158df41aac4f72255f8ed9c70789229855b6f61ee65",
+        "bytes": 131812,
+        "mime": "image/webp",
+        "width": 1280,
+        "height": 720,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          8,
+          0,
+          1664,
+          936
+        ]
+      },
+      {
+        "role": "desktop",
+        "url": "local:5cba83920bb30644266a574a02e8950e6b9e8ee2393c0e9dc69c5f1af31f5b3c.avif",
+        "sha256": "5cba83920bb30644266a574a02e8950e6b9e8ee2393c0e9dc69c5f1af31f5b3c",
+        "bytes": 117616,
+        "mime": "image/avif",
+        "width": 1664,
+        "height": 936,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          8,
+          0,
+          1664,
+          936
+        ]
+      },
+      {
+        "role": "desktop",
+        "url": "local:71da00d043fc35b072a934c43dc7a0c5dbd0fd4cfead38c7266c002a7d888e32.webp",
+        "sha256": "71da00d043fc35b072a934c43dc7a0c5dbd0fd4cfead38c7266c002a7d888e32",
+        "bytes": 180412,
+        "mime": "image/webp",
+        "width": 1664,
+        "height": 936,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          8,
+          0,
+          1664,
+          936
+        ]
+      },
+      {
+        "role": "wide",
+        "url": "local:777538ba93b857f7ca50a7cc4eb099c8ee38d8ac5b28148fd9507165223cf096.avif",
+        "sha256": "777538ba93b857f7ca50a7cc4eb099c8ee38d8ac5b28148fd9507165223cf096",
+        "bytes": 73298,
+        "mime": "image/avif",
+        "width": 1260,
+        "height": 540,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          13,
+          0,
+          1659,
+          711
+        ]
+      },
+      {
+        "role": "wide",
+        "url": "local:1da6d33b938f8e424620408e02c98fe6118e672e3ba35e43ec325c4ec62c5d85.webp",
+        "sha256": "1da6d33b938f8e424620408e02c98fe6118e672e3ba35e43ec325c4ec62c5d85",
+        "bytes": 104160,
+        "mime": "image/webp",
+        "width": 1260,
+        "height": 540,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          13,
+          0,
+          1659,
+          711
+        ]
+      },
+      {
+        "role": "wide",
+        "url": "local:c4817e3a70277abac3e7e809cb84f81850e97142a8371be2374688562906b482.avif",
+        "sha256": "c4817e3a70277abac3e7e809cb84f81850e97142a8371be2374688562906b482",
+        "bytes": 96816,
+        "mime": "image/avif",
+        "width": 1659,
+        "height": 711,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          13,
+          0,
+          1659,
+          711
+        ]
+      },
+      {
+        "role": "wide",
+        "url": "local:9c3fa8e6c64c43ae1318c7432438f2a982040be3564968c2e29a3748cfdb03ab.webp",
+        "sha256": "9c3fa8e6c64c43ae1318c7432438f2a982040be3564968c2e29a3748cfdb03ab",
+        "bytes": 147206,
+        "mime": "image/webp",
+        "width": 1659,
+        "height": 711,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          13,
+          0,
+          1659,
+          711
+        ]
+      },
+      {
+        "role": "mobile",
+        "url": "local:e709eb7c57ad2ea084b680701f8ec9262ffe5cc78f2acf05cc79e635fa0f4317.avif",
+        "sha256": "e709eb7c57ad2ea084b680701f8ec9262ffe5cc78f2acf05cc79e635fa0f4317",
+        "bytes": 23304,
+        "mime": "image/avif",
+        "width": 360,
+        "height": 450,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          376,
+          0,
+          752,
+          940
+        ]
+      },
+      {
+        "role": "mobile",
+        "url": "local:d9bed8e9c99c4398716c8ed5fbec7cfee34dda1857144d93f5f8f0187f222ec2.webp",
+        "sha256": "d9bed8e9c99c4398716c8ed5fbec7cfee34dda1857144d93f5f8f0187f222ec2",
+        "bytes": 31592,
+        "mime": "image/webp",
+        "width": 360,
+        "height": 450,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          376,
+          0,
+          752,
+          940
+        ]
+      },
+      {
+        "role": "mobile",
+        "url": "local:04890a4267fdb2ec1e83c7c94ce825852df79698ada556c3de8eceb920afef68.avif",
+        "sha256": "04890a4267fdb2ec1e83c7c94ce825852df79698ada556c3de8eceb920afef68",
+        "bytes": 52445,
+        "mime": "image/avif",
+        "width": 720,
+        "height": 900,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          376,
+          0,
+          752,
+          940
+        ]
+      },
+      {
+        "role": "mobile",
+        "url": "local:296356f831d982a212296007b89b00bb3e07f951698111f50375d7385623f79f.webp",
+        "sha256": "296356f831d982a212296007b89b00bb3e07f951698111f50375d7385623f79f",
+        "bytes": 80832,
+        "mime": "image/webp",
+        "width": 720,
+        "height": 900,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          376,
+          0,
+          752,
+          940
+        ]
+      },
+      {
+        "role": "mobile",
+        "url": "local:4038bfdb4196f37c990f806e8d6741517849796886255a9818c7a48430ea861b.avif",
+        "sha256": "4038bfdb4196f37c990f806e8d6741517849796886255a9818c7a48430ea861b",
+        "bytes": 55183,
+        "mime": "image/avif",
+        "width": 752,
+        "height": 940,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          376,
+          0,
+          752,
+          940
+        ]
+      },
+      {
+        "role": "mobile",
+        "url": "local:df7e24c4eb91592f8bbf02e31764db49f98d7f49d8262860886ffe906a4d9240.webp",
+        "sha256": "df7e24c4eb91592f8bbf02e31764db49f98d7f49d8262860886ffe906a4d9240",
+        "bytes": 85426,
+        "mime": "image/webp",
+        "width": 752,
+        "height": 940,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          376,
+          0,
+          752,
+          940
+        ]
+      },
+      {
+        "role": "portrait",
+        "url": "local:dada62de52b9705758f25f9dae08af1c74687c52cba60c7c7389e1df9ebb64ad.avif",
+        "sha256": "dada62de52b9705758f25f9dae08af1c74687c52cba60c7c7389e1df9ebb64ad",
+        "bytes": 13935,
+        "mime": "image/avif",
+        "width": 240,
+        "height": 360,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          490,
+          0,
+          626,
+          939
+        ]
+      },
+      {
+        "role": "portrait",
+        "url": "local:46a3a2729cd19a10d0cc743f13cb7737a6ebe033f5a214f6486c7ac22670e4a3.webp",
+        "sha256": "46a3a2729cd19a10d0cc743f13cb7737a6ebe033f5a214f6486c7ac22670e4a3",
+        "bytes": 18504,
+        "mime": "image/webp",
+        "width": 240,
+        "height": 360,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          490,
+          0,
+          626,
+          939
+        ]
+      },
+      {
+        "role": "portrait",
+        "url": "local:d7006893519ddcb4333f2c7f2cb638e077b0d79f4f903d666db12458998a448d.avif",
+        "sha256": "d7006893519ddcb4333f2c7f2cb638e077b0d79f4f903d666db12458998a448d",
+        "bytes": 43783,
+        "mime": "image/avif",
+        "width": 600,
+        "height": 900,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          490,
+          0,
+          626,
+          939
+        ]
+      },
+      {
+        "role": "portrait",
+        "url": "local:cb0538ee3084407cee5c292330917f75a7aa3f4f68ff2f7f336ba5c57ad16951.webp",
+        "sha256": "cb0538ee3084407cee5c292330917f75a7aa3f4f68ff2f7f336ba5c57ad16951",
+        "bytes": 67728,
+        "mime": "image/webp",
+        "width": 600,
+        "height": 900,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          490,
+          0,
+          626,
+          939
+        ]
+      },
+      {
+        "role": "thumb",
+        "url": "local:a09b152da9cd13807bc832d71b9ec62b429bab8229a5998086acc2a2eef8a1d9.webp",
+        "sha256": "a09b152da9cd13807bc832d71b9ec62b429bab8229a5998086acc2a2eef8a1d9",
+        "bytes": 3396,
+        "mime": "image/webp",
+        "width": 96,
+        "height": 96,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          432,
+          0,
+          941,
+          941
+        ]
+      },
+      {
+        "role": "thumb",
+        "url": "local:997e45cc03e99fa8f010953b0c05d2393f94467766d69a1d5b4c077ab986e86a.webp",
+        "sha256": "997e45cc03e99fa8f010953b0c05d2393f94467766d69a1d5b4c077ab986e86a",
+        "bytes": 10402,
+        "mime": "image/webp",
+        "width": 192,
+        "height": 192,
+        "sourceHash": "8932a90b6ad8bd10b0876f7f2fa1462952359fe09ceeefd0f2c3940795e5e355",
+        "recipeVersion": 1,
+        "crop": [
+          432,
+          0,
+          941,
+          941
+        ]
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "subjectId": "clip:keywords/blinking",
+    "clipId": "keywords/blinking",
+    "role": "clip",
+    "description": "In-game recording of keywords/blinking",
+    "source": "Slop wiki, original game capture",
+    "alt": "Game capture of keywords/blinking",
+    "visibility": "blind",
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "variants": [
+      {
+        "role": "poster",
+        "url": "local:12422bcb9260ffb5d09c777e654d0119d4f96b1029b0d3fd21cc9c3a1ac5ed9d.webp",
+        "sha256": "12422bcb9260ffb5d09c777e654d0119d4f96b1029b0d3fd21cc9c3a1ac5ed9d",
+        "bytes": 58800,
+        "mime": "image/webp",
+        "width": 960,
+        "height": 540,
+        "sourceHash": "c9ac0fd4c3df82886873a3f6d167fef88f4b9a82bedbeda74c43e7b0b00ad799",
+        "recipeVersion": 1
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "subjectId": "clip:morwenna/answer",
+    "clipId": "morwenna/answer",
+    "role": "clip",
+    "description": "In-game recording of morwenna/answer",
+    "source": "Slop wiki, original game capture",
+    "alt": "Game capture of morwenna/answer",
+    "visibility": "blind",
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "variants": [
+      {
+        "role": "poster",
+        "url": "local:4c64c7b0c961b157a1fc87d485ec0505ea615db8f193cce659fde9c4bdca545e.webp",
+        "sha256": "4c64c7b0c961b157a1fc87d485ec0505ea615db8f193cce659fde9c4bdca545e",
+        "bytes": 46960,
+        "mime": "image/webp",
+        "width": 960,
+        "height": 540,
+        "sourceHash": "71d72d35f64aef40f3a36e4b29118ccff8807191739694d94f87ade3aa396e49",
+        "recipeVersion": 1
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "subjectId": "clip:morwenna/dance",
+    "clipId": "morwenna/dance",
+    "role": "clip",
+    "description": "In-game recording of morwenna/dance",
+    "source": "Slop wiki, original game capture",
+    "alt": "Game capture of morwenna/dance",
+    "visibility": "blind",
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "variants": [
+      {
+        "role": "poster",
+        "url": "local:1dd3ca5e6e181d4e567aa1ab2cc4665d5127440ccd43bcd64bba4acb0aa169ed.webp",
+        "sha256": "1dd3ca5e6e181d4e567aa1ab2cc4665d5127440ccd43bcd64bba4acb0aa169ed",
+        "bytes": 51042,
+        "mime": "image/webp",
+        "width": 960,
+        "height": 540,
+        "sourceHash": "b54571344bf54cac8013d70570a1fac0b515f4a4c630efaaba406e8b6ff9f59b",
+        "recipeVersion": 1
+      }
+    ]
+  }
+]
