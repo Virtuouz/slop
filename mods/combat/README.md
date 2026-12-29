@@ -85,6 +85,37 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
 - **Two swords** weave today's swings together, as [below](#a-weapon-in-each-hand), until pairs have
   moves of their own. A sword still stands, sprints and blocks as before.
 
+### Passing Cut
+
+The sword's ability, on the first ability key of every item that fights with the sword's moveset. The
+player glides past the enemy ahead with a flat cut that opens them on the way, and ends behind them,
+turned to their back. The combo goes on from there with the blow that would have come next.
+
+| | |
+|---|---|
+| Time | 22 ticks |
+| The blade passes | tick 6.6 to 9.2 |
+| Damage | 1.7 of a swing, about what the phrase does in that time |
+| Cooldown | 8 seconds |
+| Passes | the first enemy in line within 2.5 blocks, if it is at most 1.5 wide, and ends 1 block behind it |
+| Without that | a cut with a step of 3.2 blocks straight on, which ends before whoever stands there |
+
+- **Woven:** pressed during a blow it begins as that blow ends, and is no click of the phrase. From a
+  stand, out of a sprint and after a roll it begins at once.
+- **On the left** of the enemy, or on the right if the left is shut, for a left-handed player the
+  other way round. It never goes through a wall, off a ledge, into water or lava, or through anybody:
+  where there is no room beside the enemy or behind it, it cuts from the front.
+- **Nobody is passed from the air,** and nobody whom the player may not hurt.
+- **The view turns with the body,** by at most 22 degrees a tick, eased in and out, and the mouse counts
+  on top at all times. `turn_look` in `config/slop_combat_client.json` turns that off: the view then
+  stays, and the next blow goes where the player looks.
+- **A roll calls it off;** its cooldown stays.
+- **With a sword in each hand** the main hand's ability counts and looks the same, while the pair's own
+  attacks still swing the old way.
+
+The files are `slop_combat/ability/passing_cut.json`, `graph/passing_cut.json`, the path and clip
+`passing_cut`, and the drawing [art/clips/passing_cut.py](art/clips/passing_cut.py).
+
 The files are `slop_combat/graph/sword.json` and `sword_heavy.json`, the path and clip `sword`, and the
 drawing [art/clips/sword.py](art/clips/sword.py). [combat-moves](../../docs/combat-moves/README.md)
 says how the next kind of weapon gets there.
@@ -149,7 +180,7 @@ hand's moveset says.
   the average attack speed, 1), `move_speed` (0.6), `combo_reset` (1), `full_combo` (none), `moves` (none).
 - `ability` (none): the ID of the base ability of this kind of weapon, a file in `slop_combat/ability`.
   A moveset takes the same field. [The engine's contract](../../docs/combat-engine.md#abilities) has the
-  format of abilities and of the states they give. This is groundwork too: no shipped weapon has one yet.
+  format of abilities and of the states they give. The sword's moveset has [Passing Cut](#passing-cut).
 - `moves`: `light` and, if there is one, `heavy`, each the ID of a move in `slop_combat/graph`. The pair
   then does these instead of the attacks above. A moveset takes the same field, and the sword's has
   it. If a named move is missing, the log says so and the attacks above stay.
@@ -318,7 +349,8 @@ torch, the other hand goes to `other_hand` instead. Two weapons that fight as a 
 `pair` of the main hand's. Without one, they use the worked-out poses.
 
 Each player can turn drawn animations off for their own game with `drawn_animations` in
-`config/slop_combat_client.json`.
+`config/slop_combat_client.json`. `turn_look` there (on) lets a move that turns the body to an enemy
+it went past, such as [Passing Cut](#passing-cut), turn the view with it.
 
 ### Trails and hits
 
@@ -510,7 +542,7 @@ Nothing is saved: a bar is gone when its mob dies or unloads and when the server
 | `roll_seconds` | How long a roll takes (0.1 to 2) | `0.4` |
 | `roll_distance` | How far it goes, in blocks (0 to 8) | `3.5` |
 | `roll_rest_seconds` | How long after a roll the next one can start (0 to 10) | `0.4` |
-| `ability_swap_lock` | How many seconds after a weapon's ability those of other kinds of weapon stay shut (0 to 60). No weapon has an ability yet | `3` |
+| `ability_swap_lock` | How many seconds after a weapon's ability those of other kinds of weapon stay shut (0 to 60) | `3` |
 
 The `stagger` setting holds the values of the stagger bars:
 

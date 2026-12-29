@@ -55,5 +55,6 @@
   "moves": {
     "light": "slop_combat:sword",
     "heavy": "slop_combat:sword_heavy"
-  }
+  },
+  "ability": "slop_combat:passing_cut"
 }

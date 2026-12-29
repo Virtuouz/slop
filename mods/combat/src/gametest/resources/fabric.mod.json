@@ -21,6 +21,7 @@
       "io.github.virtuouz.slop.combat.impl.move.travel.WeaveNetGameTest",
       "io.github.virtuouz.slop.combat.impl.ability.StateGameTest",
       "io.github.virtuouz.slop.combat.test.AbilityGameTest",
+      "io.github.virtuouz.slop.combat.test.PassingCutGameTest",
       "io.github.virtuouz.slop.combat.test.BlockGameTest",
       "io.github.virtuouz.slop.combat.test.DualWieldGameTest",
       "io.github.virtuouz.slop.combat.test.FightTimes",

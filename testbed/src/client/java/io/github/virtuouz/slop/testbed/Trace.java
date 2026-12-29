@@ -36,8 +36,9 @@ import org.joml.Vector3f;
  * testbed/film/combat_measure.py} reads it.
  *
  * <p>A line for each frame: {@code t} in ticks since the film began, {@code at} where the player
- * stands, {@code body} with places in the world, {@code own} with those of one's own view (x to the
- * right, y up and z back from the eyes), and the {@code targets}. All in blocks.
+ * stands, {@code look} which way they look in degrees, {@code body} with places in the world,
+ * {@code own} with those of one's own view (x to the right, y up and z back from the eyes), and the
+ * {@code targets}. All in blocks.
  */
 public final class Trace {
     private static final Queue<JsonObject> HURT = new ConcurrentLinkedQueue<>();
@@ -201,6 +202,7 @@ public final class Trace {
         JsonObject line = new JsonObject();
         line.addProperty("t", round(time));
         line.add("at", array(game.player.getPosition(partial)));
+        line.addProperty("look", round(game.player.getViewYRot(partial)));
         if (body.size() > 0) {
             line.add("body", body);
         }
