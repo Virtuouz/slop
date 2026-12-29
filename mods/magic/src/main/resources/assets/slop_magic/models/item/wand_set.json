@@ -1,0 +1,6 @@
+{
+  "parent": "slop_magic:item/wand",
+  "textures": {
+    "layer1": "slop_magic:item/wand_gem"
+  }
+}

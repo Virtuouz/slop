@@ -346,9 +346,9 @@ ${planned('weapons')}`,
 
   // Gems
 
-  const SLOTS = { weapon: 'Weapons', head: 'Head', chest: 'Chest', legs: 'Legs', feet: 'Feet' };
+  const SLOTS = { weapon: 'Melee weapons', ranged: 'Bows', magic: 'Casting items', head: 'Head', chest: 'Chest', legs: 'Legs', feet: 'Feet' };
   const gemPlaces = ours.gem_chests.map(chestName);
-  const weaponGems = [...gear.gems.values()].filter(g => g.slots.includes('weapon')), often = odds(new Map(weaponGems.map(g => [g.id, g])));
+  const weaponGems = [...gear.gems.values()].filter(g => g.slots.some(s => ['weapon', 'ranged', 'magic'].includes(s))), often = odds(new Map(weaponGems.map(g => [g.id, g])));
   const gemEntry = g => {
     const body = part(gemTexts, g.id);
     let image = '';
@@ -359,7 +359,7 @@ ${planned('weapons')}`,
     found(g.name, `${PAGES.gems}#${g.id}`, 'Gem', body);
     return entry({ id: g.id, name: g.name, text: blocks(body, link) + filmed(`gem/${g.id}`, g.name), image, chips: [['Goes into', and(g.slots.map(s => SLOTS[s] || words(s)))], weaponGems.includes(g) && ['Among found gems', often(g)]].filter(Boolean) });
   };
-  const armorGems = [...gear.gems.values()].filter(g => !g.slots.includes('weapon'));
+  const armorGems = [...gear.gems.values()].filter(g => !weaponGems.includes(g));
   page({
     to: PAGES.gems, ...back(gemTexts), image: weaponGems.some(g => g.picture) ? `pictures/gem-${weaponGems.find(g => g.picture).id}.png` : undefined,
     body: `${head(gemTexts, `<h2>Where they are</h2><p>${percent(gear.gemChance)} of these chests hold a gem for weapons: ${escape(and(gemPlaces))}. <a href="${link(PAGES.finding)}">All places</a></p>`)}

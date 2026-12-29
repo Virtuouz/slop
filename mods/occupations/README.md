@@ -4,7 +4,7 @@ Some mobs do something for a living. A guard fights hand to hand and comes to he
 distance and shoots from further away. For now pillagers, vindicators and piglins.
 
 For Fabric on Minecraft 1.21.1. The server needs it; players who have it too see the bodies below, all others the
-game's own mobs, whose armor doesn't show on illagers. You need Fabric API. The mod includes the required Slop Core 0.74.0. It works
+game's own mobs, whose armor doesn't show on illagers. You need Fabric API. The mod includes the required Slop Core 0.78.0. It works
 alone and next to every other mod of ours:
 
 - With [Mob Affixes](../mob-affixes/README.md) a mob has a tier or an occupation, never both. In the wild both are equally common.
@@ -37,6 +37,14 @@ other mods. Whatever it wears, the nose or snout shows, and what it carries on i
 
 Everything that loot can be, as far as it suits the occupation: vanilla's gear, and that of Slop Weapons, Armor and Metals if
 they are there, with its rolls.
+
+- New armor can come trimmed, and with [Slop Armor](../armor/README.md) it can have gems set already.
+  At iron score or without a local score, each piece has a 10% chance of a trim and each free gem slot
+  a separate 25% chance of a gem. Both chances scale with nearby score up to 100% each. At score 200
+  they are 20% and 50%. A configured score limit also caps the score used for these chances.
+- Patterns and materials come from the world's registries. Boss patterns stay out. Gems follow their
+  loot weights and the workbench's slots. A piece never draws the same gem twice. Gear kept from before
+  and signature items skip these extra rolls. A drop keeps its trim and gems.
 
 - **With [Slop Fortune](../fortune/README.md)** it is as good as what the players nearby would find in a chest: worse, the same
   or better than their own, on average for a group. Where nobody is near, and without that mod, it is mostly wood to iron and
@@ -117,6 +125,8 @@ without a tier. With Occupations off, Mob Affixes rolls tiers as usual.
 | `sewn_face_percent` | `4` | How many illagers with an occupation have the rarer body. Only a look |
 | `gear.drop_percent` | `5` | How often a piece falls when a player kills one. Counts for mobs that get their gear from then on |
 | `gear.bare_percent` | `35` | How many places for armor stay empty |
+| `gear.trim_percent` | `10` | Chance per new piece of armor at score 100 |
+| `gear.gem_percent` | `25` | Chance per free gem slot on new armor at score 100 |
 | `gear.best_score` | `0` | No limit at 0. Set a positive score to limit gear rolls |
 | `gear.usual_odds` | 60–90: 45, 90–108: 45, 108–120: 10 | How good a piece is where nobody makes loot follow the players: with this `chance` next to the others, a score between `from` and `to` |
 

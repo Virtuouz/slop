@@ -9,6 +9,25 @@ import org.junit.jupiter.api.Test;
 
 class OccupationConfigTest {
     @Test
+    void oldGearGetsJustTheNewOdds() {
+        JsonObject gear = new JsonObject();
+        gear.addProperty("best_score", 117);
+        gear.addProperty("drop_percent", 13);
+        var rules = GearRules.CODEC.parse(JsonOps.INSTANCE, gear).getOrThrow();
+        assertEquals(117, rules.bestScore());
+        assertEquals(13, rules.dropPercent());
+        assertEquals(10, rules.trimPercent());
+        assertEquals(25, rules.gemPercent());
+        gear.addProperty("trim_percent", 0);
+        gear.addProperty("gem_percent", 100);
+        rules = GearRules.CODEC.parse(JsonOps.INSTANCE, gear).getOrThrow();
+        assertEquals(0, rules.trimPercent());
+        assertEquals(100, rules.gemPercent());
+        gear.addProperty("gem_percent", 101);
+        assertTrue(GearRules.CODEC.parse(JsonOps.INSTANCE, gear).isError());
+    }
+
+    @Test
     void oldSettingsKeepTheirShares() {
         JsonObject file = new JsonObject();
         file.addProperty("alone_percent", 0);

@@ -1,11 +1,14 @@
 package io.github.virtuouz.slop.weapons.impl.gem;
 
 import com.mojang.serialization.DynamicOps;
+import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.gem.GemSocket;
 import io.github.virtuouz.slop.core.impl.gear.ActiveGems;
+import io.github.virtuouz.slop.weapons.impl.LooseBlade;
+import io.github.virtuouz.slop.weapons.impl.MagicWeaponItem;
 import io.github.virtuouz.slop.weapons.impl.Parts;
 import io.github.virtuouz.slop.weapons.impl.WeaponGear;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
@@ -45,6 +48,19 @@ public final class Gems {
     /** Where a player's gems count, the first first. Trinkets would be added here. */
     public static List<ItemStack> places(Player player) {
         return List.of(player.getMainHandItem(), player.getOffhandItem());
+    }
+
+    public static GearSlot kind(HolderLookup.Provider registries, ItemStack stack) {
+        if (stack.getItem() instanceof MagicWeaponItem) return GearSlot.MAGIC;
+        boolean ranged =
+                stack.getItem() instanceof LooseBlade
+                        ? LooseBlade.kind(registries, stack)
+                                .filter(k -> k.type().ranged())
+                                .isPresent()
+                        : WeaponRegistries.typeOf(registries, stack.getItem())
+                                .filter(type -> type.ranged())
+                                .isPresent();
+        return ranged ? GearSlot.RANGED : GearSlot.WEAPON;
     }
 
     /** How many gems this weapon can have at work. */

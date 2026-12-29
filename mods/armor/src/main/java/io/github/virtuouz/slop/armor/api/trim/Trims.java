@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.armor.impl.trim.Worn;
 import io.github.virtuouz.slop.armor.impl.trim.WornTrims;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -30,6 +31,12 @@ public final class Trims {
 
     /** The rule of this kind that acts for the player; of several the one with most pieces. */
     public static <T extends TrimRule> Optional<Active<T>> rule(Player player, Class<T> kind) {
+        return rule((LivingEntity) player, kind);
+    }
+
+    /** Also for server rules that make sense on a mob with an occupation. */
+    public static <T extends TrimRule> Optional<Active<T>> rule(
+            LivingEntity player, Class<T> kind) {
         Active<T> best = null;
         for (Worn worn : WornTrims.of(player)) {
             TrimRule rule = worn.data().rule().orElse(null);
