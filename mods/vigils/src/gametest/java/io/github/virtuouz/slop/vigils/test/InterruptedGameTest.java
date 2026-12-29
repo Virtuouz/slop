@@ -27,6 +27,46 @@ import net.minecraft.world.phys.Vec3;
 
 /** Everything that can come in the way of a journey. */
 public final class InterruptedGameTest implements FabricGameTest {
+    @GameTest(template = Stage.EMPTY)
+    public void cannotSkipRestAtDeparture(GameTestHelper helper) {
+        try (Stage stage = new Stage(helper)) {
+            ServerPlayer alice = stage.join(1.5, 1.5);
+            Fire here = stage.place(alice, 3, 3);
+            ServerPlayer bob = stage.join(3.5, 5.5);
+            Fire there = stage.far(bob);
+            stage.travel(bob, here, there);
+            helper.assertTrue(!Journeys.isOn(bob), "Left from an unknown fire");
+            stage.told(bob, "why.unknown");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = Stage.EMPTY, timeoutTicks = 250)
+    public void landingInsideABossFight(GameTestHelper helper) {
+        Stage stage = new Stage(helper);
+        ServerPlayer alice = stage.join(1.5, 1.5);
+        Fire here = stage.place(alice, 3, 3);
+        Fire there = stage.far(alice);
+        ServerPlayer bob = stage.traveler(here, there);
+        Vec3 stood = bob.position();
+        // The fire itself is outside the fight, but the usual landing is inside.
+        Vec3 landing = Vec3.atBottomCenterOf(there.at().pos().north(2));
+        Fight fight = new Fight(Level.OVERWORLD, new BossFights.Running(landing, 1, List.of()));
+        Staged.FIGHTS.add(fight);
+        helper.runAfterDelay(
+                170,
+                () -> {
+                    Staged.FIGHTS.remove(fight);
+                    try (stage) {
+                        helper.assertTrue(
+                                bob.position().distanceTo(stood) < 0.1, "Landed inside the fight");
+                        stage.told(bob, "why.boss_there");
+                        helper.assertTrue(Journeys.rest(bob) == 0, "Charged for a failed trip");
+                    }
+                    helper.succeed();
+                });
+    }
+
     /** Something happens after two seconds; the player has to stay, and be told why. */
     private static void ends(
             GameTestHelper helper, String told, BiConsumer<Stage, ServerPlayer> what) {
