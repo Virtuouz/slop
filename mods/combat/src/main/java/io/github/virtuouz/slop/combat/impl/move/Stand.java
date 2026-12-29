@@ -31,6 +31,11 @@ public record Stand(Vec3 feet, double yaw, double pitch) {
         return new Vec3(feet.x + p.x * cos - z * sin, feet.y + y, feet.z + p.x * sin + z * cos);
     }
 
+    /** The same facing elsewhere. */
+    public Stand at(Vec3 place) {
+        return new Stand(place, yaw, pitch);
+    }
+
     public Stand toward(Stand to, double part) {
         return new Stand(
                 feet.lerp(to.feet, part),

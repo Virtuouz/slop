@@ -35,20 +35,20 @@ const ICONS = {
         .kgnPnnnnnWngk..
         ..kgggggggggk...
         ...kkkkkkkkk....`],
-    aveline: [{ k: [20, 13, 18], B: [48, 31, 37], b: [92, 60, 58], E: [255, 138, 34], s: [70, 74, 84], S: [116, 122, 132], h: [168, 174, 180], T: [136, 236, 226], w: [134, 96, 60] }, `
+    aveline: [{ k: [20, 13, 18], B: [48, 31, 37], b: [92, 60, 58], E: [58, 190, 184], R: [188, 34, 42], s: [70, 74, 84], S: [116, 122, 132], h: [168, 174, 180], T: [136, 236, 226], w: [134, 96, 60] }, `
         .....kkkkkk.k.k.
         ...kkhhhhhSkBkbk
         ..khhTTTTTSSBBEk
         .khTTkkkkkwSBBk.
-        .kTTk...kwkBEBbk
+        .kTTk...kwkBRBbk
         khTk...kwkkbBBEk
         kTk...kwkkBBbBk.
-        kTk..kwkkBEBBk..
+        kTk..kwkkBRBBk..
         kk..kwkkbBBEBbk.
         ...kwkkBBBbBBk..
-        ..kwkkBEBBBEk...
+        ..kwkkBRBBBEk...
         .kwkkbBBbBBBbk..
-        kwkkkBBEBBBkk...
+        kwkkkBBRBBBkk...
         kk..kkBBBEk.....
         .....kkbBk......
         .......kk.......`],

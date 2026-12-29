@@ -1,0 +1,5 @@
+{
+  "duration_ticks": 100,
+  "zones": [{ "radius": 5, "strength": [{ "distance": 0, "speed": 0.1 }], "swirl": 9 }],
+  "affects": ["minecraft:player"]
+}

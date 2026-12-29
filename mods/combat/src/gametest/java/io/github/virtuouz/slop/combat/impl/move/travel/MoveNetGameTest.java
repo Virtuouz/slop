@@ -276,7 +276,10 @@ public final class MoveNetGameTest implements FabricGameTest {
                 m.locked(),
                 m.held(),
                 m.far(),
-                new Stand(feet, m.at().yaw(), m.at().pitch()));
+                new Stand(feet, m.at().yaw(), m.at().pitch()),
+                feet,
+                m.entry(),
+                m.joined());
     }
 
     /** Nothing a broken server or another mod sends puts the body nowhere. */

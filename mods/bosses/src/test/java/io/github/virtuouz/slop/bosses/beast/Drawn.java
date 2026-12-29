@@ -11,15 +11,17 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
 /** Where the bones of a model are drawn at a time of a clip, by its files, as GeckoLib does it. */
-final class Drawn {
+public final class Drawn {
     private final Map<String, JsonObject> bones = new HashMap<>();
-    final JsonObject clips;
+    private final JsonObject clips;
 
-    Drawn(String model) {
+    public Drawn(String model) {
         JsonObject geometry =
                 read("geo/entity/" + model + ".geo.json")
                         .getAsJsonArray("minecraft:geometry")
@@ -44,8 +46,57 @@ final class Drawn {
         }
     }
 
-    double seconds(String clip) {
+    public double seconds(String clip) {
         return clips.getAsJsonObject(clip).get("animation_length").getAsDouble();
+    }
+
+    /** The names of its clips. */
+    public Set<String> clips() {
+        return clips.keySet();
+    }
+
+    /**
+     * From the least to the most right, up and ahead of her feet, in blocks, that the boxes of some
+     * bones reach.
+     */
+    public double[] bounds(Predicate<String> which, String clip, double seconds, double scale) {
+        double none = Double.POSITIVE_INFINITY;
+        double[] all = {none, none, none, -none, -none, -none};
+        for (Map.Entry<String, JsonObject> bone : bones.entrySet()) {
+            if (!which.test(bone.getKey()) || !bone.getValue().has("cubes")) {
+                continue;
+            }
+            Matrix4d matrix = matrix(bone.getKey(), clip, seconds);
+            for (JsonElement element : bone.getValue().getAsJsonArray("cubes")) {
+                JsonObject cube = element.getAsJsonObject();
+                double[] from = numbers(cube.getAsJsonArray("origin"));
+                double[] size = numbers(cube.getAsJsonArray("size"));
+                for (int corner = 0; corner < 8; corner++) {
+                    Vector3d at =
+                            new Vector3d(
+                                    -(from[0] + size[0] * (corner & 1)),
+                                    from[1] + size[1] * (corner >> 1 & 1),
+                                    from[2] + size[2] * (corner >> 2));
+                    matrix.transformPosition(own(cube).transformPosition(at));
+                    double[] place = {at.x, at.y, -at.z};
+                    for (int i = 0; i < 3; i++) {
+                        all[i] = Math.min(all[i], place[i] / 16 * scale);
+                        all[i + 3] = Math.max(all[i + 3], place[i] / 16 * scale);
+                    }
+                }
+            }
+        }
+        return all;
+    }
+
+    /** How a box is turned within its bone. */
+    private static Matrix4d own(JsonObject cube) {
+        if (!cube.has("rotation")) {
+            return new Matrix4d();
+        }
+        double[] pivot = numbers(cube.getAsJsonArray("pivot"));
+        return turn(new Matrix4d(), pivot, numbers(cube.getAsJsonArray("rotation")))
+                .translate(pivot[0], -pivot[1], -pivot[2]);
     }
 
     /**
@@ -63,12 +114,7 @@ final class Drawn {
             Vector3d at =
                     new Vector3d(
                             -(from[0] + size[0] / 2), from[1] + size[1] / 2, from[2] + size[2] / 2);
-            if (cube.has("rotation")) {
-                double[] pivot = numbers(cube.getAsJsonArray("pivot"));
-                turn(new Matrix4d(), pivot, numbers(cube.getAsJsonArray("rotation")))
-                        .translate(pivot[0], -pivot[1], -pivot[2])
-                        .transformPosition(at);
-            }
+            own(cube).transformPosition(at);
             sum.add(at.mul(weight));
             all += weight;
         }

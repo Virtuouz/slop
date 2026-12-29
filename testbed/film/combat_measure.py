@@ -202,7 +202,11 @@ def body(trace, hits, press, hands=()):
         for s in armed:
             nearest[s] = trace.index(hit)
             if goal:
-                through = [i for i in range(a, b + 1) if enters(p[s + "_grip"][i], p[s + "_tip"][i], *torso(goal[i], tall)) is not None]
+                inside = lambda i: enters(p[s + "_grip"][i], p[s + "_tip"][i], *torso(goal[i], tall)) is not None
+                through = [i for i in range(a, b + 1) if inside(i)]
+                if not through:
+                    # The box that the server strikes is wider, so a blade may be seen to arrive only now.
+                    through = [i for i in range(b + 1, trace.index(hit + 3) + 1) if inside(i)][:1]
                 if through:
                     nearest[s] = max(through, key=lambda i: tips[s][i])
                 else:
@@ -350,6 +354,14 @@ def leap(track, i, picture=3):
     return (way[1] - max(way[0], way[2])) / PIXEL
 
 
+def kept(track):
+    out, last = [], next(at for at in track if at)
+    for at in track:
+        last = at or last
+        out.append(last)
+    return out
+
+
 def own(trace, hits, press):
     """What the player sees: the tilt in the fist, elbows, and whether the weapon is to be seen at all."""
     fists = {s: trace.points("own", s + "_fist") for s in SIDES}
@@ -359,11 +371,13 @@ def own(trace, hits, press):
     armed = [s for s in SIDES if tips[s]]
     if not armed:
         return []
+    # Out of the hand it isn't drawn there. Where it isn't known it stays where it was.
+    whole = {s: kept(grips[s]) for s in armed}
     out = []
     for n, hit in enumerate(hits):
         a = trace.index(hits[n - 1] if n else press)
         b = trace.index(hits[n + 1] if n + 1 < len(hits) else min(hit + 12, trace.end))
-        blow = {"arms": any(fists.values()), "wrist": None, "wrist_at": None, "stray": None, "stray_at": None}
+        blow = {"arms": any(fists.values()), "wrist": None, "wrist_at": None, "stray": None, "stray_at": None, "jump": 0, "jump_at": None}
         unseen = longest = 0
         since = None
         cover = 0
@@ -372,7 +386,7 @@ def own(trace, hits, press):
             for s in SIDES:
                 if not fists[s] or fists[s][i] is None or arms[s][i] is None:
                     continue
-                weapon = s if tips[s] and tips[s][i] else next((x for x in armed if tips[x][i]), None)
+                weapon = s if tips[s] and tips[s][i] else next((x for x in armed if tips[x][i] and holds(fists[s][i], grips[x][i], tips[x][i])), None)
                 if weapon:
                     tilt = abs(angle(arms[s][i], sub(tips[weapon][i], grips[weapon][i])) - 90)
                     if tilt > (blow["wrist"] or -1):
@@ -384,11 +398,27 @@ def own(trace, hits, press):
             unseen = 0 if shown else unseen + 1
             if unseen > longest:
                 longest, since = unseen, t
+            # Another pose that shows for a moment, as between resting and the move.
+            for s in armed:
+                much = leap(whole[s], i)
+                if much > blow["jump"]:
+                    blow["jump"], blow["jump_at"] = much, t
             if abs(t - hit) > 3 and any(tips[s][i] and covers(grips[s][i], tips[s][i]) for s in armed):
                 cover += 1
         blow["unseen"], blow["unseen_at"], blow["cover"] = longest * STEP, since, cover * STEP
         out.append(blow)
     return out
+
+
+def holds(fist, grip, tip):
+    """Whether a hand is at the weapon that lies in the other one, and not just empty."""
+    along = sub(tip, grip)
+    length = size(along)
+    if not length:
+        return False
+    # A long haft goes on behind the main hand.
+    u = max(-1, min(1, sum(a * b for a, b in zip(sub(fist, grip), along)) / length**2))
+    return size(sub(fist, add(grip, along, u))) < 0.25
 
 
 def places(grip, tip):

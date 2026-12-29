@@ -100,6 +100,7 @@ final class BossAnimatable implements GeoReplacedEntity {
         private String joined = "";
         private String joinedFlinch = "";
         private int joinedRestarts;
+        private final Trailing trailing = new Trailing();
 
         Body(BossAnimatable animatable) {
             super(
@@ -163,6 +164,29 @@ final class BossAnimatable implements GeoReplacedEntity {
                     "hurt",
                     Look.blendTicks("hurt"),
                     state -> animatable.hurt(state, (Flinch) state.getController()));
+        }
+    }
+
+    boolean blending(long id) {
+        var body =
+                getAnimatableInstanceCache()
+                        .getManagerForId(id)
+                        .getAnimationControllers()
+                        .get("body");
+        return body != null && body.getAnimationState() == AnimationController.State.TRANSITIONING;
+    }
+
+    /** Lets hair, cloth and loose parts of this boss come after its pose. */
+    void trail(long id, Trails trails, Entity entity, float drawScale, float partialTick) {
+        AnimationController<?> body =
+                getAnimatableInstanceCache()
+                        .getManagerForId(id)
+                        .getAnimationControllers()
+                        .get("body");
+        if (body instanceof Body own && entity instanceof Animated shown) {
+            var current = own.getCurrentAnimation();
+            String name = current == null ? "" : current.animation().name();
+            own.trailing.apply(trails, model, entity, shown.stage(), name, drawScale, partialTick);
         }
     }
 

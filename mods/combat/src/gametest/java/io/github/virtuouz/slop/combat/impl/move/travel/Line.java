@@ -19,6 +19,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
@@ -51,6 +52,7 @@ import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -163,6 +165,20 @@ final class Line {
     final Hero hero = new Hero();
     final List<End> ends = new ArrayList<>();
     final List<RunMessage> runs = new ArrayList<>();
+
+    /** Somebody else, and when the player's game first showed a move of theirs. */
+    int watched = -1;
+
+    long heard = -1;
+
+    /** What they heard of the moves of others. */
+    final List<RunMessage> around = new ArrayList<>();
+
+    final List<EndMessage> over = new ArrayList<>();
+
+    /** The bodies that have come into this player's view. */
+    final Set<Integer> shown = new HashSet<>();
+
     private final EmbeddedChannel channel;
     private final Connection connection;
     private final int delay;
@@ -272,6 +288,18 @@ final class Line {
     Ask ask(Steering held) {
         Graph.From from = leaps ? Graph.From.SPRINT : Graph.From.GROUND;
         return new Ask(move, 1, 1, 1, false, Set.of(from), held);
+    }
+
+    /**
+     * Whether the player has the chunks around a place by now. The game shows a body when it
+     * appears or changes its section, and a chunk that comes after that doesn't bring it.
+     */
+    boolean sees(Vec3 place) {
+        ChunkPos chunk = new ChunkPos(BlockPos.containing(place));
+        return ChunkPos.rangeClosed(chunk, 1)
+                .allMatch(near ->
+                        player.getChunkTrackingView().contains(near)
+                                && !player.connection.chunkSender.isPending(near.toLong()));
     }
 
     /** The time in their own game. */
@@ -414,6 +442,11 @@ final class Line {
     private void take(Object message) {
         if (message instanceof BundlePacket<?> bundle) {
             bundle.subPackets().forEach(this::take);
+        } else if (message instanceof ClientboundChunkBatchFinishedPacket) {
+            // Without an answer no more chunks come, and nobody in them is shown.
+            player.connection.handleChunkBatchReceived(new ServerboundChunkBatchReceivedPacket(64));
+        } else if (message instanceof ClientboundAddEntityPacket body) {
+            shown.add(body.getId());
         } else if (message instanceof ClientboundPlayerPositionPacket) {
             teleports++;
             down.add(new Sent(server() + delay / 2, message));
@@ -423,9 +456,9 @@ final class Line {
         } else if (message instanceof ClientboundCustomPayloadPacket packet) {
             CustomPacketPayload payload = packet.payload();
             if (payload instanceof RunMessage run) {
-                runs.add(run);
+                (run.entity() == player.getId() ? runs : around).add(run);
             } else if (payload instanceof EndMessage end) {
-                refused.add(end);
+                (end.entity() == player.getId() ? refused : over).add(end);
             }
             down.add(new Sent(server() + delay / 2, payload));
         }
@@ -435,8 +468,8 @@ final class Line {
     private void hears(Object message) {
         Vec3 before = own.difference();
         switch (message) {
-            case RunMessage run -> own.told(run);
-            case EndMessage end -> own.told(end);
+            case RunMessage run when run.entity() == player.getId() -> own.told(run);
+            case EndMessage end when end.entity() == player.getId() -> own.told(end);
             case ContactMessage met -> own.met(met.contact(), met.hurt());
             case ClientboundSetEntityMotionPacket motion -> {
                 twin.lerpMotion(motion.getXa(), motion.getYa(), motion.getZa());
@@ -447,6 +480,7 @@ final class Line {
                 own.pushed();
                 send(new ServerboundAcceptTeleportationPacket(packet.getId()));
             }
+            case RunMessage run when run.entity() == watched && heard < 0 -> heard = clock;
             default -> {}
         }
         double now = own.difference().length();

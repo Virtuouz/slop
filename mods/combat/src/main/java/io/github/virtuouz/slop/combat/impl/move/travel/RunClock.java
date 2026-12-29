@@ -24,16 +24,18 @@ public final class RunClock {
      */
     public static double start(@Nullable Run last, RunMessage message, double now) {
         double told = now - message.age();
-        if (last == null || !last.ask().move().equals(message.move())) {
+        if (last == null) {
             return told;
         }
-        boolean same = message.action() == last.action() && message.node().equals(last.node());
+        boolean known = last.ask().move().equals(message.move());
+        boolean same =
+                known && message.action() == last.action() && message.node().equals(last.node());
         double due;
         if (same) {
             due = last.start();
-        } else if (message.action() == last.action()) {
+        } else if (known && message.action() == last.action()) {
             due = last.start() + message.before() - last.before();
-        } else if (message.action() == last.action() + 1) {
+        } else if (message.joined() || known && message.action() == last.action() + 1) {
             due = last.end();
         } else {
             return told;
