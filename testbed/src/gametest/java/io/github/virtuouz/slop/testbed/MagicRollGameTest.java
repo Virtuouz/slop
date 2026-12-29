@@ -78,7 +78,8 @@ public final class MagicRollGameTest implements FabricGameTest {
                 helper.getLevel()
                         .getEntitiesOfClass(Wick.class, caster.getBoundingBox().inflate(6))
                         .getFirst();
-        // Where the blade passes after its step: a cut bursts what it meets, not what an arc covers.
+        // Where the blade passes after its step: a cut bursts what it meets, not what an arc
+        // covers.
         friend.setPos(wax.position().add(2.2, 0, 0));
         friend.setYRot(90);
         friend.setXRot(20);
@@ -90,7 +91,8 @@ public final class MagicRollGameTest implements FabricGameTest {
                     caster.server.getPlayerList().remove(friend);
                     caster.server.getPlayerList().remove(caster);
                     helper.assertTrue(
-                            burst, "It burns on at " + wax.position() + ", cut from " + friend.position());
+                            burst,
+                            "It burns on at " + wax.position() + ", cut from " + friend.position());
                     helper.succeed();
                 });
     }

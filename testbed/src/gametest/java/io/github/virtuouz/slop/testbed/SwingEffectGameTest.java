@@ -71,8 +71,8 @@ public final class SwingEffectGameTest implements FabricGameTest {
     }
 
     /**
-     * One cut at a husk, with a sword that has these effects. Those in {@code acting} must act
-     * once each, the others not at all.
+     * One cut at a husk, with a sword that has these effects. Those in {@code acting} must act once
+     * each, the others not at all.
      */
     private static void swing(
             GameTestHelper helper,

@@ -193,8 +193,7 @@ public final class SwordGameTest implements FabricGameTest {
 
         void expectNode(String node) {
             helper.assertTrue(
-                    node().equals(node),
-                    "At " + (now() - begun) + ": " + node() + ", not " + node);
+                    node().equals(node), "At " + (now() - begun) + ": " + node() + ", not " + node);
         }
 
         List<Float> hits() {
@@ -357,8 +356,8 @@ public final class SwordGameTest implements FabricGameTest {
     }
 
     /**
-     * Three phrases of the sword against as many swings of the sword of before, which both take
-     * 120 ticks at 1.6 swings a second.
+     * Three phrases of the sword against as many swings of the sword of before, which both take 120
+     * ticks at 1.6 swings a second.
      */
     private static void balance(GameTestHelper helper, Item sword, Tiers tier, double damage) {
         Fight now = new Fight(helper, new ItemStack(sword));
@@ -374,12 +373,10 @@ public final class SwordGameTest implements FabricGameTest {
             long tick = before.now();
             if (state[2] == tick) {
                 helper.assertTrue(
-                        Swings.hits(
-                                before.player, (int) state[0], List.of(before.husk.getId())),
+                        Swings.hits(before.player, (int) state[0], List.of(before.husk.getId())),
                         "Hits refused");
             }
-            var weapon =
-                    Movesets.of(helper.getLevel().registryAccess(), old).orElseThrow();
+            var weapon = Movesets.of(helper.getLevel().registryAccess(), old).orElseThrow();
             if (state[0] > swings || !timer.free(tick, 0)) {
                 return;
             }
@@ -430,7 +427,13 @@ public final class SwordGameTest implements FabricGameTest {
                             Math.abs(was - 3 * 3.2 * damage) < 0.05, "Before it did " + was);
                     helper.assertTrue(
                             Math.abs(dealt / newTicks / (was / oldTicks) - 1) <= 0.02,
-                            "Now " + dealt + " in " + newTicks + ", before " + was + " in "
+                            "Now "
+                                    + dealt
+                                    + " in "
+                                    + newTicks
+                                    + ", before "
+                                    + was
+                                    + " in "
                                     + oldTicks);
                     before.leave();
                     now.end();
@@ -639,10 +642,7 @@ public final class SwordGameTest implements FabricGameTest {
                     helper.assertTrue(Rolls.roll(sprint.player, 1, 0, -2), "Roll refused");
                     CombatSignals.PERFECT_BLOCK
                             .invoker()
-                            .onBlock(
-                                    air.player,
-                                    air.player.damageSources().mobAttack(air.husk),
-                                    4);
+                            .onBlock(air.player, air.player.damageSources().mobAttack(air.husk), 4);
                     Engine.stop(air.player);
                 });
         sprint.after(
@@ -734,8 +734,7 @@ public final class SwordGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void anAnimalIsOnlyCutWhenAimedAt(GameTestHelper helper) {
         Fight fight = new Fight(helper, diamond());
-        Entity cow =
-                helper.spawnWithNoFreeWill(EntityType.COW, PLAYER.add(0.9, 0, 1.1));
+        Entity cow = helper.spawnWithNoFreeWill(EntityType.COW, PLAYER.add(0.9, 0, 1.1));
         fight.tap();
         fight.after(
                 7,

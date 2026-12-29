@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * The attack key of a test's player with a sword. Swords fight with moves: a tap is the next cut of
- * the phrase, and holding the key is the heavy cut. The blade hurts whom it passes by itself, so
- * no test says whom it hit.
+ * the phrase, and holding the key is the heavy cut. The blade hurts whom it passes by itself, so no
+ * test says whom it hit.
  */
 final class Cuts {
     private static int number;

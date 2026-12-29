@@ -233,7 +233,9 @@ public final class DualWieldBothGameTest implements FabricGameTest {
                                         stack.getItem(),
                                         item ->
                                                 new Combo(
-                                                        helper, stack.copy(), places.get(alone.size())))
+                                                        helper,
+                                                        stack.copy(),
+                                                        places.get(alone.size())))
                                 : new Combo(helper, stack.copy(), ItemStack.EMPTY);
         List<Combo[]> runs =
                 loadouts.stream()
