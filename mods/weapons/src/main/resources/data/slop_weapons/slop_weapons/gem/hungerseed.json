@@ -1,0 +1,6 @@
+{
+  "behavior": { "type": "slop_weapons:hungerseed", "kills": 250 },
+  "color": "#ED425A",
+  "weight": 0,
+  "model": 4
+}

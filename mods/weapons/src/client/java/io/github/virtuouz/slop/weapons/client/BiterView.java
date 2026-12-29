@@ -57,6 +57,38 @@ final class BiterView {
                     else owners.remove(msg.giver());
                     if (owners.isEmpty()) VIEWS.remove(msg.body());
                 });
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(
+                (gui, delta) -> {
+                    var mc = Minecraft.getInstance();
+                    if (mc.player == null
+                            || !mc.options.getCameraType().isFirstPerson()
+                            || mc.options.hideGui) return;
+                    var owners = VIEWS.get(mc.player.getId());
+                    if (owners == null) return;
+                    double clock =
+                            (mc.player.tickCount + delta.getGameTimeDeltaPartialTick(false)) * .32;
+                    int i = 0;
+                    for (var view : owners.values()) {
+                        var brood = view.brood;
+                        var image =
+                                ResourceLocation.parse(
+                                        "slop_weapons:textures/entity/"
+                                                + (brood.fed() ? "fed_biter" : "biter")
+                                                + ".png");
+                        for (int j = 0; j < brood.count(); j++, i++) {
+                            int x =
+                                    gui.guiWidth() / 2
+                                            + (i % 2 == 0 ? -1 : 1) * (106 + i / 2 % 3 * 18)
+                                            - 10;
+                            int y =
+                                    gui.guiHeight()
+                                            - 40
+                                            - i / 6 * 21
+                                            + (int) (3 * Math.sin(clock + i));
+                            gui.blit(image, x, y, 0, 0, 20, 20, 20, 20);
+                        }
+                    }
+                });
         WorldRenderEvents.AFTER_ENTITIES.register(BiterView::draw);
     }
 

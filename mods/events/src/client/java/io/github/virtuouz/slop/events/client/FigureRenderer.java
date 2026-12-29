@@ -30,7 +30,7 @@ public final class FigureRenderer extends EntityRenderer<LivingEntity> {
     private static final ResourceLocation HALO =
             ResourceLocation.fromNamespaceAndPath("slop_events", "textures/figure/halo.png");
     private static final List<String> LOOKS =
-            List.of("lantern_bearer", "buried_bell", "borrowed_face");
+            List.of("host", "lantern_bearer", "buried_bell", "borrowed_face");
     private static final float FAR = 176;
 
     private final Map<String, FigureModel> models = new HashMap<>();
@@ -113,6 +113,7 @@ public final class FigureRenderer extends EntityRenderer<LivingEntity> {
                                 && !seen.now.state().equals("dark")
                                 && !seen.now.state().equals("out");
                 float lit = burns ? seen.now.state().equals("walk") ? Math.min(1, age / 16) : 1 : 0;
+                if (look.equals("host")) lit = .88f;
                 if (burns)
                     light =
                             LightTexture.pack(
@@ -194,7 +195,7 @@ public final class FigureRenderer extends EntityRenderer<LivingEntity> {
             stack.popPose();
         }
         stack.popPose();
-        if (lit > 0) {
+        if (lit > 0 && look.startsWith("lantern")) {
             float shine = flicker(time, entity.getId());
             boolean hood = look.endsWith("b");
             if (hood) glow(stack, buffers, 0, 2.05F, 0.45F, 1.5F * lit, shine);

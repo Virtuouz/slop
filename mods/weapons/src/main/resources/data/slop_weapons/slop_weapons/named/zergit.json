@@ -8,9 +8,6 @@
   "name": { "translate": "named.slop_weapons.zergit" },
   "lore": { "translate": "named.slop_weapons.zergit.lore" },
   "ability": "slop_weapons:overrun",
-  "sources": [
-    { "kind": "event", "id": "slop_events:swarm", "chance": 0.03, "exclusive": "slop_weapons:swarm" }
-  ],
   "effects": [{ "id": "slop_weapons:zergit", "share": 0.15 }],
   "biters": {
     "solo": 5, "paired": 10, "first": 2,

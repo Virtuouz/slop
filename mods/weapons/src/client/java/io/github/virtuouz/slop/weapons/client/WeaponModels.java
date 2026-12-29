@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.gem.Seed;
 import io.github.virtuouz.slop.weapons.impl.look.MaterialColors;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import io.github.virtuouz.slop.weapons.impl.zergit.Zergit;
@@ -125,8 +126,16 @@ public final class WeaponModels {
                         BuiltInRegistries.ITEM.getKey(item).getPath(),
                         data.blade(),
                         data.handle(),
-                        data.named()
-                                .map(id -> id.equals(Zergit.ID) ? BiterView.fill(id, user) : id),
+                        !loose && level != null && data.gems().contains(Seed.ID)
+                                ? java.util.Optional.of(
+                                        Seed.ID.withSuffix(
+                                                Integer.toString(
+                                                        Seed.stage(level.registryAccess(), stack))))
+                                : data.named()
+                                        .map(id ->
+                                                id.equals(Zergit.ID)
+                                                        ? BiterView.fill(id, user)
+                                                        : id),
                         level == null
                                 ? Rarity.PLAINEST
                                 : Weapons.form(stack, level.registryAccess()),

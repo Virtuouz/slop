@@ -51,6 +51,7 @@ public final class Zergit {
     private static final ResourceLocation OVERRUN = ResourceLocation.parse("slop_weapons:overrun");
     private static final ResourceLocation DAGGER = ResourceLocation.parse("slop_combat:dagger");
     private static final Set<LivingEntity> ACTIVE = new HashSet<>();
+    private static final UUID HOST = new UUID(0, 693);
     private static AttachmentType<List<Nest>> nests;
 
     private Zergit() {}
@@ -102,16 +103,40 @@ public final class Zergit {
         CombatSignals.ABILITY.register((player, id) -> {
             if (id.equals(OVERRUN) && held(player.getMainHandItem())) overrun(player);
         });
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
+            if (blocked
+                    || taken <= 0
+                    || !(victim instanceof ServerPlayer player)
+                    || !player.isAlive()
+                    || !source.is(DamageTypes.MOB_ATTACK)
+                    || !(source.getDirectEntity() instanceof Mob mob)
+                    || !mob.getTags().contains("slop_events.host")
+                    || mob.getType() != net.minecraft.world.entity.EntityType.HUSK) return;
+            rules(player)
+                    .ifPresent(r -> {
+                        var old = find(player, HOST);
+                        long now = player.level().getGameTime();
+                        int n = Math.min(old.count + 1, r.solo());
+                        long until =
+                                n == r.solo() && now >= old.weakUntil
+                                        ? now + r.duration()
+                                        : old.weakUntil;
+                        save(player, new Nest(HOST, n, now + r.soloDelay(), until), r, 0, 0);
+                    });
+        });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
+                (handler, sender, server) -> {
+                    var player = handler.player;
+                    for (var nest : all(player))
+                        ServerPlayNetworking.send(player, nest.message(player, 0, 0));
+                });
         ServerLivingEntityEvents.AFTER_DEATH.register((host, source) -> clear(host));
         CombatSignals.FELLED.register((host, source) -> clear(host));
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             if (entity instanceof LivingEntity host && ACTIVE.remove(host)) slow(host, false, null);
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (entity instanceof LivingEntity host && host.hasAttached(nests)) {
-                ACTIVE.add(host);
-                tick(host, true);
-            }
+            if (entity instanceof LivingEntity host) restore(host);
         });
         EntityTrackingEvents.START_TRACKING.register((entity, viewer) -> {
             if (entity instanceof LivingEntity host) {
@@ -123,6 +148,13 @@ public final class Zergit {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (!ACTIVE.isEmpty()) for (var host : List.copyOf(ACTIVE)) tick(host, false);
         });
+    }
+
+    public static void restore(LivingEntity host) {
+        if (host.hasAttached(nests)) {
+            ACTIVE.add(host);
+            tick(host, true);
+        }
     }
 
     public static boolean held(ItemStack stack) {
@@ -150,8 +182,16 @@ public final class Zergit {
     }
 
     private static Nest find(LivingEntity host, ServerPlayer player) {
-        for (var nest : all(host)) if (nest.giver.equals(player.getUUID())) return nest;
-        return new Nest(player.getUUID(), 0, 0, 0);
+        return find(host, player.getUUID());
+    }
+
+    public static int infection(ServerPlayer player) {
+        return find(player, HOST).count;
+    }
+
+    private static Nest find(LivingEntity host, UUID owner) {
+        for (var nest : all(host)) if (nest.giver.equals(owner)) return nest;
+        return new Nest(owner, 0, 0, 0);
     }
 
     public static int count(LivingEntity host, ServerPlayer player) {

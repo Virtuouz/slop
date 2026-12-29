@@ -3,7 +3,7 @@ spoiler: Met out in the wild
 state: work
 issues: 226
 
-Three things can cross your way in the Overworld. Chat never says so: you see or hear them first, and you can leave each of them alone. None comes near a home or a village, beside a boss, or on a night when the sky has changed. They are rare. Walk away and each of them ends, leaving nothing behind.
+Strangers can cross your way in the Overworld. Chat never says so: you see or hear them first, and you can leave each of them alone. None comes near a home or a village, beside a boss, or on a night when the sky has changed. They are rare. Walk away and each of them ends, leaving nothing behind.
 
 ### The Lantern Line
 Late at night seven lights cross the land in a row, without a sound. One place in the row is empty.
@@ -25,3 +25,6 @@ By day somebody stands far off and waves. The skin is that of another player, or
 {{clip events/borrowed_face It tries to copy a roll}}
 
 Block or roll. It can't do either, and the skin slides off while it tries. What is left crouches and leaps at you. Step aside in the last moment, or block it, and it staggers. Turn your back on it for ten seconds instead, and it is gone.
+
+### The Host
+With Slop Weapons and the Host encounter enabled, look for a husk with a swollen shoulder and a dagger sticking out of its back. Step away when it draws its arm back. Each touch plants a biter. Five turn red and weaken your blows and steps for three seconds. Keep clear for four seconds and they start dropping off. Kill it for the Hungerseed.

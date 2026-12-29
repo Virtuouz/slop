@@ -361,8 +361,18 @@ in slot 2. Spend all your biters on loaded enemies in this world for 1.5 damage 
 It takes 8 seconds to be ready again. A living host keeps its brood through unloading.
 Time away still counts.
 
-The final bag of the large siege (`slop_events:swarm`, disabled by default) has a 3% chance
-to contain one. Its blade and grip are fixed. Operators can try
+Slop Events supplies the Host, a rare wandering husk. Enable its encounter first.
+It plants one biter per damaging touch. Each player carries their own brood, with
+the solo limit and delay above. Death clears it. Time logged out counts toward decay.
+Kill the Host to get one **Hungerseed**. The siege no longer awards Zergit.
+
+Set the seed in an ordinary Epic or Legendary dagger with a blade at least as strong
+as diamond. A kill with that dagger feeds it if the mob is worth experience.
+Three stages show on the blade. The exact count stays on it through breakage,
+storage, dropping and changes of owner. Replacing the gem destroys it and the count.
+At [250 kills](src/main/resources/data/slop_weapons/slop_weapons/gem/hungerseed.json)
+it becomes Zergit. Enchantments and the fraction worn stay. Its own material, rarity
+and effects replace the old ones and all gems are lost. Its blade and grip are fixed. Operators can try
 `/slopweapons named slop_weapons:zergit`. Tune the brood in the
 [recipe](src/main/resources/data/slop_weapons/slop_weapons/named/zergit.json).
 Delays, interval and duration are ticks. The [ability](src/main/resources/data/slop_weapons/slop_combat/ability/overrun.json)

@@ -1,10 +1,13 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearSlot;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchChanges;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
 import io.github.virtuouz.slop.core.api.gear.bench.GemTab;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
+import io.github.virtuouz.slop.weapons.impl.gem.Seed;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -21,7 +24,7 @@ final class WeaponGemTab extends GemTab {
 
     @Override
     public BenchChanges changes() {
-        return new BenchChanges(Set.of(WeaponComponent.TYPE), Set.of(OtherRoll.KEY));
+        return new BenchChanges(Set.of(WeaponComponent.TYPE, Seed.FED), Set.of(OtherRoll.KEY));
     }
 
     @Override
@@ -41,8 +44,32 @@ final class WeaponGemTab extends GemTab {
     }
 
     @Override
+    public BenchOffer offer(BenchView view, String row) {
+        if (!Gear.gemOf(view.part()).filter(Seed.ID::equals).isPresent())
+            return super.offer(view, row);
+        if (!Seed.fits(view.registries(), view.item()))
+            return new BenchOffer.Refused(Component.translatable("tooltip.slop_weapons.seed_fit"));
+        var offer = super.offer(view, row);
+        if (offer instanceof BenchOffer.Change change) {
+            var warning =
+                    Component.translatable(
+                            "tooltip.slop_weapons.seed_cost", Seed.goal(view.registries()));
+            change.warning().ifPresent(old -> warning.append(" ").append(old));
+            return new BenchOffer.Change(
+                    change.result(),
+                    change.materials(),
+                    change.parts(),
+                    change.breaks(),
+                    change.says(),
+                    Optional.of(warning));
+        }
+        return offer;
+    }
+
+    @Override
     protected ItemStack with(BenchView view, List<ResourceLocation> gems) {
         ItemStack weapon = view.item().copy();
+        if (!gems.contains(Seed.ID)) weapon.remove(Seed.FED);
         Weapons.write(weapon, Weapons.data(weapon).withGems(gems));
         return weapon;
     }

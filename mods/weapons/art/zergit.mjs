@@ -107,3 +107,25 @@ for (const x of [4, 10]) {
     }
 }
 save('textures/entity/bite_marks', 16, marks);
+
+// A blood seed clasped in blue iron. The same reservoir crosses the dagger guard.
+function reservoir(n, stage, stone) {
+    const pixels = new Uint8Array(n*n*4);
+    const inks = ['120f1b','444756','9299ad','efe0b5','35202e','831633','db243b','ff8481'];
+    for(let y=0;y<n;y++) for(let x=0;x<n;x++){
+        const dx=x-(stone?7.5:n*.42), dy=y-(stone?7.5:n*.58);
+        const u=(dx+dy)/(stone?1:n/32), v=(dy-dx)/(stone?1:n/32);
+        const r=Math.abs(u)*.82+Math.abs(v)*.7;
+        const edge=stone?10:6;
+        if(r>edge)continue;
+        let k=r>edge-1.3?0:r>edge-2.6?dy<0?2:1:r>edge-3.5?0:4;
+        if(k===4&&v>(1-stage)*(stone?4:2)-.3)k=dx<0?6:5;
+        if(r<edge-2.5&&dx<=0&&dy<0&&dx>=-2&&dy>=-2)k=stage?7:3;
+        if(Math.abs(v)<1&&Math.abs(u)>edge-2)k=3;
+        pixels.set([...hex('#'+inks[k]).slice(0,3),255],(y*n+x)*4);
+    }
+    return pixels;
+}
+save('textures/item/gem_hungerseed',16,reservoir(16,2,true));
+for(let i=0;i<3;i++)for(const n of [16,32])
+    save('weapon_looks/dagger/named/hungerseed'+i+(n===16?'_icon':''),n,reservoir(n,i,false));

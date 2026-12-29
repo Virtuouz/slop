@@ -66,7 +66,11 @@ public final class BloodMoonGameTest implements FabricGameTest {
                         && config.get().bloodMoon() == EventSettings.MoonLook.WOUND
                         && config.get()
                                 .disabled()
-                                .equals(List.of(ResourceLocation.parse("test:custom"), MOON)),
+                                .equals(
+                                        List.of(
+                                                ResourceLocation.parse("test:custom"),
+                                                MOON,
+                                                SlopEvents.id("host"))),
                 "Changed existing choices");
         Files.delete(file);
         Files.delete(dir.resolve("events.json.old"));

@@ -59,8 +59,7 @@ roll multiplies that strength, subject to the effect's slot, maximum and mod req
 
 To keep two finds apart in a bag, give both sources the same `exclusive` resource ID.
 The first successful copy claims that group for this draw. A miss reserves nothing.
-The next bag starts afresh. Use `"exclusive": "slop_weapons:swarm"` for the Swarm
-Keeper's Bow to share Zergit's place.
+The next bag starts afresh. A recipe made by transformation, such as Zergit, leaves out `sources`.
 
 ## Choose where it belongs
 

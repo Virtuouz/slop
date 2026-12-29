@@ -48,7 +48,7 @@ public final class WeaponRewardGameTest implements FabricGameTest {
 
     @SuppressWarnings("removal")
     @GameTest(template = EMPTY_STRUCTURE)
-    public void onlyTheSwarmBagAndTheSecondSlot(GameTestHelper helper) {
+    public void noSwarmBagAndTheSecondSlot(GameTestHelper helper) {
         var player = helper.makeMockServerPlayerInLevel();
         var random = RandomSource.create(607);
         var bag = ResourceLocation.parse("slop_events:example");
@@ -66,7 +66,11 @@ public final class WeaponRewardGameTest implements FabricGameTest {
             helper.assertTrue(
                     other.stream().noneMatch(Zergit::held), "Same bag from another event");
         }
-        helper.assertTrue(found > 0 && found < 256, "Swarm bags gave " + found);
+        helper.assertTrue(found == 0, "Swarm bags gave " + found);
+        weapon =
+                io.github.virtuouz.slop.weapons.impl.NamedWeapons.create(
+                                Zergit.ID, player.registryAccess(), random)
+                        .orElseThrow();
         player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
         var host = helper.spawnWithNoFreeWill(EntityType.HUSK, 1, 2, 1);
         CombatSignals.HIT.invoker().onHit(player, host, 3, false, 1);

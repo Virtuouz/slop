@@ -4,9 +4,16 @@ import io.github.virtuouz.slop.core.api.combat.Abilities;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.weapons.impl.NamedWeapons;
+import io.github.virtuouz.slop.weapons.impl.Rework;
+import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
+import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
+import io.github.virtuouz.slop.weapons.impl.gem.Seed;
 import io.github.virtuouz.slop.weapons.impl.zergit.Zergit;
+import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -24,6 +31,171 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 
 public final class ZergitGameTest implements FabricGameTest {
+    private static ResourceLocation own(String name) {
+        return ResourceLocation.fromNamespaceAndPath("slop_weapons", name);
+    }
+
+    private static ItemStack plain(GameTestHelper h, String rarity, String material) {
+        var stack = new ItemStack(WeaponItems.DAGGER);
+        stack.set(
+                WeaponComponent.TYPE,
+                WeaponComponent.of(
+                        new WeaponData(
+                                .5,
+                                Optional.of(own(rarity)),
+                                Optional.of(own(material)),
+                                Optional.of(own("shiv_blade")),
+                                Optional.of(own("short_grip")),
+                                List.of(),
+                                List.of(),
+                                Optional.empty(),
+                                WeaponData.VERSION)));
+        Weapons.refresh(stack, h.getLevel().registryAccess());
+        return stack;
+    }
+
+    private static boolean socket(GameTestHelper h, ItemStack weapon, String gem, int slot) {
+        var stone = GemItem.of(own(gem));
+        var result = Rework.setGem(h.getLevel().registryAccess(), weapon, stone, slot);
+        h.assertTrue(stone.isEmpty() == result.isEmpty(), "Only a successful setting costs a gem");
+        return result.isEmpty();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void seedRequirements(GameTestHelper h) {
+        for (var weapon :
+                List.of(
+                        plain(h, "epic", "iron"),
+                        plain(h, "rare", "diamond"),
+                        make(h, 693),
+                        new ItemStack(WeaponItems.SWORD)))
+            h.assertTrue(!socket(h, weapon, "hungerseed", 0), "Invalid blade accepted");
+        var epic = plain(h, "epic", "diamond");
+        h.assertTrue(socket(h, epic, "hungerseed", 0), "Diamond epic refused");
+        epic.set(Seed.FED, 74);
+        h.assertTrue(
+                socket(h, epic, "blood_debt", 0) && !epic.has(Seed.FED),
+                "Seed survived replacement");
+        h.assertTrue(
+                socket(h, epic, "hungerseed", 0) && !epic.has(Seed.FED),
+                "New seed inherited kills");
+        h.assertTrue(
+                GemItem.data(h.getLevel().registryAccess(), GemItem.of(Seed.ID))
+                                .orElseThrow()
+                                .weight()
+                        == 0,
+                "Seed in chests");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void turning(GameTestHelper h) {
+        var p = player(h);
+        var blade = plain(h, "legendary", "netherite");
+        var regs = h.getLevel().registryAccess();
+        h.assertTrue(
+                socket(h, blade, "blood_debt", 0) && socket(h, blade, "hungerseed", 1), "Two gems");
+        h.assertTrue(Seed.goal(regs) == 250 && Seed.stage(regs, blade) == 0, "Empty seed");
+        p.setItemInHand(InteractionHand.MAIN_HAND, blade);
+        var baby = h.spawnWithNoFreeWill(EntityType.COW, 1, 2, 1);
+        baby.setBaby(true);
+        baby.hurt(p.damageSources().playerAttack(p), 500);
+        h.assertTrue(!blade.has(Seed.FED), "Baby fed seed");
+        blade.setDamageValue(blade.getMaxDamage());
+        host(h, 1).hurt(p.damageSources().playerAttack(p), 500);
+        h.assertTrue(!blade.has(Seed.FED), "Broken blade fed");
+        blade.setDamageValue(0);
+        host(h, 1).hurt(p.damageSources().playerAttack(p), 500);
+        h.assertTrue(blade.getOrDefault(Seed.FED, 0) == 1, "First kill missing");
+        blade.set(Seed.FED, 125);
+        h.assertTrue(Seed.stage(regs, blade) == 1, "Half full");
+        blade.set(Seed.FED, 248);
+        blade.setDamageValue(blade.getMaxDamage() / 2);
+        blade.enchant(
+                regs.lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                        .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS),
+                2);
+        var enchantments = blade.getEnchantments();
+        var second = player(h);
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var dropped = p.drop(blade, false);
+        var chest = new net.minecraft.world.SimpleContainer(27);
+        chest.setItem(0, ItemStack.parse(regs, dropped.getItem().save(regs)).orElseThrow());
+        dropped.discard();
+        blade = chest.removeItemNoUpdate(0);
+        second.setItemInHand(InteractionHand.MAIN_HAND, blade);
+        host(h, 1).hurt(second.damageSources().playerAttack(second), 500);
+        h.assertTrue(
+                blade.getOrDefault(Seed.FED, 0) == 249 && Seed.stage(regs, blade) == 2,
+                "Transfer or last stage");
+        host(h, 1).hurt(second.damageSources().playerAttack(second), 500);
+        var data = Weapons.data(blade);
+        h.assertTrue(
+                Zergit.held(blade) && data.gems().isEmpty() && !blade.has(Seed.FED),
+                "Still hungry");
+        h.assertTrue(
+                data.material().orElseThrow().equals(own("iron"))
+                        && data.rarity().orElseThrow().equals(own("uncommon"))
+                        && data.effects().equals(Weapons.data(make(h, 693)).effects()),
+                "Recipe");
+        h.assertTrue(
+                blade.getEnchantments().equals(enchantments)
+                        && Math.abs(blade.getMaxDamage() / 2 - blade.getDamageValue()) <= 1,
+                "Wear and enchantments");
+        h.getLevel().getServer().getPlayerList().remove(second);
+        done(h, p);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 170)
+    public void hostInfection(GameTestHelper h) {
+        var p = player(h);
+        var q = player(h);
+        for (int i = 0; i < 70; i++) {
+            p.tick();
+            q.tick();
+        }
+        var body = host(h, 1);
+        body.addTag("slop_events.host");
+        for (int i = 0; i < 5; i++) {
+            p.invulnerableTime = 0;
+            p.hurt(body.damageSources().mobAttack(body), 1);
+        }
+        q.hurt(body.damageSources().mobAttack(body), 1);
+        h.assertTrue(Zergit.infection(p) == 5 && Zergit.infection(q) == 1, "Independent players");
+        h.assertTrue(
+                p.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(Zergit.ID)
+                        && !q.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(Zergit.ID),
+                "Slow");
+        h.assertTrue(Zergit.outgoing(p.damageSources().playerAttack(p), 4) == 3, "Weak");
+        var saved = p.saveWithoutId(new CompoundTag());
+        h.getLevel().getServer().getPlayerList().remove(p);
+        var back = player(h);
+        back.load(saved);
+        Zergit.restore(back);
+        h.assertTrue(Zergit.infection(back) == 5, "Logout cleared brood early");
+        q.kill();
+        h.assertTrue(Zergit.infection(q) == 0, "Death left brood");
+        h.getLevel().getServer().getPlayerList().remove(q);
+        body.hurt(back.damageSources().playerAttack(back), 500);
+        var drops =
+                h.getLevel()
+                        .getEntitiesOfClass(
+                                net.minecraft.world.entity.item.ItemEntity.class,
+                                body.getBoundingBox().inflate(2),
+                                drop -> Seed.ID.equals(drop.getItem().get(GemItem.GEM)));
+        h.assertTrue(drops.size() == 1, "Host drop");
+        h.runAfterDelay(
+                86,
+                () -> {
+                    h.assertTrue(
+                            Zergit.infection(back) == 4
+                                    && !back.getAttribute(Attributes.MOVEMENT_SPEED)
+                                            .hasModifier(Zergit.ID),
+                            "Decay on return");
+                    done(h, back);
+                });
+    }
+
     private static final ResourceLocation OVERRUN = ResourceLocation.parse("slop_weapons:overrun");
 
     static {

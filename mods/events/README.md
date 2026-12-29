@@ -31,6 +31,15 @@ the center. From the console use `execute as <player> run slop_events start <id>
 | `skip <id>` | Goes to the next phase, or finishes the last one under the event’s success rule |
 | `stop <id>` | Cancels without rewards |
 
+## The Host
+
+With Slop Weapons installed, remove `slop_events:host` from `disabled` and use
+`/slop_events start slop_events:host` on natural ground away from homes. The director
+can draw it as a small encounter with weight 1 and a four-hour pause. Its file
+sets health (44) and touch damage (2). Watch the free hand. Sidestep its reach.
+Weapons supplies the biters and the single Hungerseed it leaves on death.
+Without Weapons the figure can still be staged but carries no reward.
+
 ## The Blood Moon
 
 In a test world, keep the other examples off. Remove only `slop_events:blood_moon`

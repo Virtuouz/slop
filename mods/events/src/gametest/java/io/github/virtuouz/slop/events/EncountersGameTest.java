@@ -33,6 +33,40 @@ import net.minecraft.world.phys.Vec3;
 
 /** Each test runs its whole encounter within one tick of the world, clock and all. */
 public final class EncountersGameTest implements FabricGameTest {
+    @net.minecraft.gametest.framework.GameTest(template = EMPTY_STRUCTURE)
+    public void wanderingHost(GameTestHelper h) {
+        var config = SlopEvents.CONFIG;
+        var id = SlopEvents.id("host");
+        try (var stage = new Stage(h, 5000)) {
+            h.assertTrue(EventSettings.DEFAULTS.disabled().contains(id), "Host active by default");
+            SlopEvents.CONFIG =
+                    new io.github.virtuouz.slop.core.api.config.ConfigFile<>(
+                            "test",
+                            java.nio.file.Path.of("unused"),
+                            EventSettings.CODEC,
+                            new EventSettings(List.of(), 16, 100));
+            stage.move(stage.arena());
+            stage.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            stage.start(id);
+            var host = stage.figures().getFirst();
+            h.assertTrue(
+                    host.getTags().contains("slop_events.host")
+                            && host.getType() == net.minecraft.world.entity.EntityType.HUSK,
+                    "Missing Host");
+            var start = host.position();
+            stage.ticks(6);
+            h.assertTrue(!host.position().equals(start), "Standing still");
+            stage.move(host.position().add(1, 0, 0));
+            stage.ticks(1);
+            h.assertTrue(host.state().equals("reach"), "No windup");
+            host.hurt(stage.player.damageSources().playerAttack(stage.player), 100);
+            h.assertTrue(!host.isAlive(), "Host cannot be killed");
+        } finally {
+            SlopEvents.CONFIG = config;
+        }
+        h.succeed();
+    }
+
     private static final ResourceLocation LINE = SlopEvents.id("lantern_line");
     private static final ResourceLocation BELL = SlopEvents.id("buried_bell");
     private static final ResourceLocation FACE = SlopEvents.id("borrowed_face");
