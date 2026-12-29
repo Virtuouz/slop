@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.core.api.fx.FxParams;
 /** Heat released into the world. The four colors run from the hottest part to the last embers. */
 public record FirePlan(
         float radius,
+        float pixel,
         float burn,
         float carry,
         float drag,
@@ -31,6 +32,7 @@ public record FirePlan(
     static FirePlan read(FxParams p) throws FxMistake {
         return new FirePlan(
                 p.number("radius", .4F, .05F, 4),
+                p.number("pixel", 0.05F, 0.01F, 1),
                 p.number("burn", 12, 2, 40),
                 p.number("carry", .08F, 0, 1),
                 p.number("drag", .78F, 0, 1),

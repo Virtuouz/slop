@@ -9,6 +9,7 @@ public final class FireField {
         double startX, startY, startZ;
         float vx, vy, vz, age, life, power, lift;
         boolean spark, smoke;
+        float sweepX, sweepY, sweepZ;
     }
 
     final FirePlan plan;
@@ -51,7 +52,7 @@ public final class FireField {
             p.z += p.vz * dt;
             float heat = 1 - p.age / p.life;
             float x = (float) (p.x % 4096), y = (float) (p.y % 4096), z = (float) (p.z % 4096);
-            float t = tick * .037F, wind = plan.swirl() * (p.spark ? .3F : 1);
+            float t = tick * .037F, wind = plan.swirl() * (p.smoke ? .18F : p.spark ? .3F : 1);
             float drag = plan.drag();
             p.vx = drag * p.vx + wind * (Noise.at(y - t, z, x + t) - .5F);
             p.vy =
@@ -114,6 +115,13 @@ public final class FireField {
         p.age = -f;
         p.spark = spark;
         p.smoke = smoke;
+        if (smoke) {
+            // One cloud covers the whole sweep. Keep the same random draws for the next flame.
+            p.sweepX = (float) (b.x - a.x);
+            p.sweepY = (float) (b.y - a.y);
+            p.sweepZ = (float) (b.z - a.z);
+            f = .5F;
+        }
         p.life = plan.burn() * (.78F + .44F * random()) * (spark ? 2.2F : smoke ? 2 : 1);
         float spread = plan.radius() * (spark ? .65F : .28F);
         p.x = a.x + (b.x - a.x) * f + spread * (random() - .5F);
@@ -123,8 +131,9 @@ public final class FireField {
         p.startY = p.y - origin.y;
         p.startZ = p.z - origin.z;
         float carry = spark || smoke ? 0 : plan.carry();
-        float drift = plan.radius() * (spark ? .34F : .19F);
+        float drift = plan.radius() * (smoke ? .045F : spark ? .34F : .19F);
         p.lift = plan.rise() * (.65F + .7F * random()) / (1 + speed * 2);
+        if (smoke) p.lift *= .6F;
         p.vx = (float) (b.x - a.x) * carry + drift * (random() - .5F);
         p.vy = (float) (b.y - a.y) * carry + p.lift + drift * (random() - .5F);
         p.vz = (float) (b.z - a.z) * carry + drift * (random() - .5F);

@@ -7,24 +7,34 @@ import org.joml.Vector3f;
 
 /** Add heat before choosing a color. Adjacent clusters share both pixels and depth at the seam. */
 public final class HeatPicture {
-    public static final int TILE = 12;
+    public static final int TILE = 8;
     public final int size;
     public final int stride;
     public final int[] cover, light;
     public final float[] depth;
     public final boolean[] occupied;
-    public float left, bottom, dx, dy;
-    private final float[] heat, haze, embers, weight, flowX, flowY;
+    public final int[] tileX, tileY;
+    public float pixel;
+    public int tiles;
+    private final int[] order = new int[FireField.LIMIT];
+    private final int[] slots;
+    private final float[] priority = new float[FireField.LIMIT];
+    private int visible;
+    private float smokeX, smokeY;
+    private final float[] heat, haze, embers, flowX, flowY;
     private final float[] px = new float[FireField.LIMIT],
             py = new float[FireField.LIMIT],
             distance = new float[FireField.LIMIT];
 
     public HeatPicture(int level) {
         size = 96 >> level;
-        stride = size / TILE + 1;
-        depth = new float[stride * stride];
-        weight = new float[depth.length];
-        occupied = new boolean[depth.length];
+        stride = size / TILE;
+        tileX = new int[stride * stride];
+        tileY = new int[tileX.length];
+        slots = new int[Integer.highestOneBit(tileX.length) * 4];
+        depth = new float[tileX.length * 4];
+
+        occupied = new boolean[tileX.length];
         cover = new int[size * size];
         light = new int[cover.length];
         heat = new float[cover.length];
@@ -60,9 +70,10 @@ public final class HeatPicture {
             float width,
             float height) {
         FirePlan plan = field.plan;
-        float right = -Float.MAX_VALUE, top = right;
-        float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE;
-        float nearest = Float.MAX_VALUE;
+        visible = 0;
+        // Anchor the wisps to the world while the eye moves.
+        smokeX = (float) ((eye.x * side.x + eye.y * side.y + eye.z * side.z) % 4096);
+        smokeY = (float) ((eye.x * up.x + eye.y * up.y + eye.z * up.z) % 4096);
         for (int i = 0; i < field.count; i++) {
             FireField.Parcel p = field.parcels[i];
             distance[i] = 0;
@@ -74,122 +85,165 @@ public final class HeatPicture {
                     z = (float) (p.z - eye.z) + dt * p.vz;
             float d = look.dot(x, y, z);
             if (d < .1F) continue;
-            float u = side.dot(x, y, z) / d, v = up.dot(x, y, z) / d;
-            float r = plan.radius() * 2 / d;
-            if (Math.abs(u) > width + r || Math.abs(v) > height + r) continue;
-            px[i] = u;
-            py[i] = v;
+            float u = side.dot(x, y, z), v = up.dot(x, y, z);
+            float r = plan.radius() * 2 + (p.smoke ? 3 : 0);
+            if (Math.abs(u) > width * d + r || Math.abs(v) > height * d + r) continue;
+            px[i] = u / plan.pixel();
+            py[i] = v / plan.pixel();
             distance[i] = d;
-            nearest = Math.min(nearest, d);
-            minX = Math.min(minX, u - r);
-            right = Math.max(right, u + r);
-            minY = Math.min(minY, v - r);
-            top = Math.max(top, v + r);
+            // Spend space on fresh fire first, then sparks and finally mist.
+            priority[i] = (p.smoke ? 2 : p.spark ? 1 : 0) + age / p.life;
+            int j = visible++;
+            while (j > 0 && priority[order[j - 1]] > priority[i]) {
+                order[j] = order[j - 1];
+                j--;
+            }
+            order[j] = i;
         }
-        if (right < minX) return false;
-        boundsX = minX;
-        boundsY = minY;
-        boundsRight = right;
-        boundsTop = top;
-        closest = nearest;
-        return true;
+        return visible > 0;
     }
 
-    private float boundsX, boundsY, boundsRight, boundsTop, closest;
+    /** Pack only occupied world tiles into a fixed atlas. A full atlas never changes the scale. */
+    private int tile(int x, int y, boolean create) {
+        int mask = slots.length - 1;
+        int slot = (x * 73 + y * 151) & mask;
+        while (slots[slot] != 0) {
+            int k = slots[slot] - 1;
+            if (tileX[k] == x && tileY[k] == y) return k;
+            slot = (slot + 1) & mask;
+        }
+        if (!create || tiles == tileX.length) return -1;
+        tileX[tiles] = x;
+        tileY[tiles] = y;
+        slots[slot] = tiles + 1;
+        return tiles++;
+    }
 
     public void paintVisible(
             FireField field, float partial, Inputs in, Vector3f side, Vector3f up) {
         FirePlan plan = field.plan;
-        left = boundsX;
-        bottom = boundsY;
-        float nearest = closest, right = boundsRight, top = boundsTop;
-        // Keep nearly stationary flames on a steady pixel grid.
-        float grain = plan.radius() * 9 / (nearest * size);
-        dx = Math.max(grain, (right - left) / (size - 2));
-        dy = Math.max(grain, (top - bottom) / (size - 2));
-        left = (float) Math.floor(left / dx) * dx;
-        bottom = (float) Math.floor(bottom / dy) * dy;
+        pixel = plan.pixel();
+        tiles = 0;
+        Arrays.fill(slots, 0);
         Arrays.fill(depth, 0);
-        Arrays.fill(weight, 0);
+
         Arrays.fill(occupied, false);
         Arrays.fill(heat, 0);
         Arrays.fill(flowX, 0);
         Arrays.fill(flowY, 0);
         Arrays.fill(haze, 0);
         Arrays.fill(embers, 0);
-        for (int i = 0; i < field.count; i++) {
-            if (distance[i] > 0)
+        for (int j = 0; j < visible; j++) {
+            int i = order[j];
+            FireField.Parcel p = field.parcels[i];
+            float age = p.age + partial, t = age / p.life;
+            float r = plan.radius() / pixel;
+            float radius =
+                    Math.max(
+                            p.spark ? 1.05F : 1.6F,
+                            r
+                                    * (p.spark
+                                            ? .1F * (1 - t)
+                                            : p.smoke
+                                                    ? 1.4F + t * .72F
+                                                    : .64F + Math.min(1, t * 4) * .66F));
+            float strength =
+                    p.spark
+                            ? 1.6F * (1 - t)
+                            : p.smoke
+                                    ? plan.smoke() * t * (1 - t) * 3.8F
+                                    : p.power * (1 - t) * (1 - t) * Math.min(1, age * 10);
+            float sx = (float) (p.startX % 4096),
+                    sy = (float) (p.startY % 4096),
+                    sz = (float) (p.startZ % 4096);
+            float originX = side.dot(sx, sy, sz) / plan.radius(),
+                    originY = up.dot(sx, sy, sz) / plan.radius() - age * .08F;
+            float spanX = p.smoke ? side.dot(p.sweepX, p.sweepY, p.sweepZ) / pixel : 0;
+            float spanY = p.smoke ? up.dot(p.sweepX, p.sweepY, p.sweepZ) / pixel : 0;
+            int samples = Math.clamp((int) Math.ceil(Math.hypot(spanX, spanY) / radius * 2), 1, 32);
+            for (int n = 0; n < samples; n++) {
+                float along = (n + .5F) / samples - .5F;
                 add(
-                        field.parcels[i],
-                        partial,
-                        (px[i] - left) / dx,
-                        (py[i] - bottom) / dy,
-                        distance[i],
-                        plan,
-                        side,
-                        up);
+                        p,
+                        px[i] + along * spanX,
+                        py[i] + along * spanY,
+                        radius,
+                        strength / samples,
+                        r,
+                        originX,
+                        originY);
+            }
         }
-        for (int k = 0; k < depth.length; k++)
-            depth[k] = weight[k] > 0 ? depth[k] / weight[k] : nearest;
+        // The same world corner gets the same depth regardless of its atlas address.
+        for (int k = 0; k < tiles; k++) {
+            for (int corner = 0; corner < 4; corner++) {
+                int left = tile(tileX[k] + ((corner & 1) == 0 ? -1 : 1), tileY[k], false);
+                int below = tile(tileX[k], tileY[k] + (corner < 2 ? -1 : 1), false);
+                if (left >= 0 && left < k) {
+                    depth[4 * k + corner] = depth[4 * left + (corner ^ 1)];
+                    continue;
+                }
+                if (below >= 0 && below < k) {
+                    depth[4 * k + corner] = depth[4 * below + (corner ^ 2)];
+                    continue;
+                }
+                float x = (tileX[k] + (corner & 1)) * TILE, y = (tileY[k] + (corner >> 1)) * TILE;
+                float total = 0, sum = 0;
+                for (int j = 0; j < visible; j++) {
+                    int i = order[j];
+                    float u = x - px[i], v = y - py[i];
+                    float w = 1 / (TILE * TILE + u * u + v * v);
+                    w *= w;
+                    sum += w * distance[i];
+                    total += w;
+                }
+                depth[4 * k + corner] = sum / total;
+            }
+        }
         shade(plan, in, field.tick + partial);
     }
 
     private void add(
             FireField.Parcel p,
-            float partial,
             float x,
             float y,
-            float d,
-            FirePlan plan,
-            Vector3f side,
-            Vector3f up) {
-        float age = p.age + partial, t = age / p.life;
-        float r = plan.radius() / d;
-        float radius =
-                r
-                        * (p.spark
-                                ? .1F * (1 - t)
-                                : p.smoke ? 1.35F + t * .6F : .64F + Math.min(1, t * 4) * .66F);
-        float rx = Math.max(p.spark ? 1.05F : 1.6F, radius / dx),
-                ry = Math.max(p.spark ? 1.05F : 1.6F, radius / dy);
-        float strength =
-                p.spark
-                        ? 1.6F * (1 - t)
-                        : p.smoke
-                                ? plan.smoke() * t * (1 - t) * 2
-                                : p.power * (1 - t) * (1 - t) * Math.min(1, age * 10);
+            float radius,
+            float strength,
+            float r,
+            float originX,
+            float originY) {
+        int cx = (int) Math.floor(x / TILE), cy = (int) Math.floor(y / TILE);
+        int reach = Math.min(stride, (int) Math.ceil(radius / TILE));
         float[] target = p.spark ? embers : p.smoke ? haze : heat;
-        int x0 = Math.max(0, (int) (x - rx)), x1 = Math.min(size - 1, (int) (x + rx));
-        int y0 = Math.max(0, (int) (y - ry)), y1 = Math.min(size - 1, (int) (y + ry));
-        // Carry the noise with the parcel. Blend its coordinates wherever hot parcels overlap.
-        float sx = (float) (p.startX % 4096),
-                sy = (float) (p.startY % 4096),
-                sz = (float) (p.startZ % 4096);
-        float originX = side.dot(sx, sy, sz) / plan.radius();
-        float originY = up.dot(sx, sy, sz) / plan.radius() - age * .08F;
-        for (int j = y0; j <= y1; j++) {
-            float v = (j + .5F - y) / ry;
-            for (int i = x0; i <= x1; i++) {
-                float u = (i + .5F - x) / rx;
-                float a = 1 - u * u - v * v;
-                if (a <= 0) continue;
-                int k = j * size + i;
-                float amount = strength * a * a;
-                target[k] += amount;
-                if (target == heat) {
-                    flowX[k] += amount * (originX + (i + .5F - x) * dx / r);
-                    flowY[k] += amount * (originY + (j + .5F - y) * dy / r);
+        // Visit the center first even when one large parcel exhausts the budget.
+        for (int ring = 0; ring <= reach; ring++) {
+            for (int ty = cy - ring; ty <= cy + ring; ty++) {
+                for (int tx = cx - ring; tx <= cx + ring; tx++) {
+                    if (Math.max(Math.abs(tx - cx), Math.abs(ty - cy)) != ring) continue;
+                    float ox = tx * TILE + .5F - x, oy = ty * TILE + .5F - y;
+                    if (ox >= radius
+                            || oy >= radius
+                            || ox + TILE <= -radius
+                            || oy + TILE <= -radius) continue;
+                    int tile = tile(tx, ty, true);
+                    if (tile < 0) continue;
+                    int start = tile / stride * TILE * size + tile % stride * TILE;
+                    for (int j = 0; j < TILE; j++) {
+                        float v = (oy + j) / radius;
+                        for (int i = 0; i < TILE; i++) {
+                            float u = (ox + i) / radius;
+                            float a = 1 - u * u - v * v;
+                            if (a <= 0) continue;
+                            int k = start + j * size + i;
+                            float amount = strength * a * (p.smoke ? 1 : a);
+                            target[k] += amount;
+                            if (target == heat) {
+                                flowX[k] += amount * (originX + (ox + i) / r);
+                                flowY[k] += amount * (originY + (oy + j) / r);
+                            }
+                        }
+                    }
                 }
-            }
-        }
-        // Each corner follows nearby heat on both sides of the tile boundary.
-        for (int j = y0 / TILE; j <= y1 / TILE + 1; j++) {
-            for (int i = x0 / TILE; i <= x1 / TILE + 1; i++) {
-                float u = (i * TILE - x) / (rx + TILE), v = (j * TILE - y) / (ry + TILE);
-                float w = strength * Math.max(0, 1 - u * u) * Math.max(0, 1 - v * v);
-                int k = j * stride + i;
-                weight[k] += w;
-                depth[k] += w * d;
             }
         }
     }
@@ -222,13 +276,24 @@ public final class HeatPicture {
                             : f > .3F
                                     ? mix(flame, gold, (f - .3F) * 3.125F)
                                     : mix(coal, flame, f / .3F);
-            float smoke = Math.min(plan.smoke(), haze[i]);
+            int tile = y / TILE * stride + x / TILE;
+            float smoke = 0;
+            if (haze[i] > 0) {
+                float u = (smokeX + (tileX[tile] * TILE + x % TILE) * pixel) / plan.radius();
+                float v =
+                        (smokeY + (tileY[tile] * TILE + y % TILE) * pixel) / plan.radius()
+                                - time * .035F;
+                float wisps =
+                        Noise.at(u * 1.6F, v * 2.1F, time * .04F)
+                                + .5F * Noise.at(u * 4, v * 5, time * .07F);
+                smoke = Math.min(plan.smoke(), haze[i]) * Math.clamp((wisps - .32F) * 2, 0, 1);
+            }
             float a = Math.clamp((fire - .085F) * 6, 0, 1);
             float alpha = Math.max(smoke, Math.max(a, spark));
             cover[i] = channel(alpha * opacity) << 24 | color;
             float shine = Math.min(.65F, heat[i] * .49F) + spark + smoke * 1.7F;
             light[i] = 0xff000000 | mix(0, color, glow * shine);
-            occupied[y / TILE * stride + x / TILE] = true;
+            occupied[tile] = true;
         }
     }
 

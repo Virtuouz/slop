@@ -2,6 +2,7 @@
   "layers": [
     {
       "kind": "slop_core:fire",
+      "pixel": 0.05,
       "at": {
         "bone": "fire"
       },

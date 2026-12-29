@@ -186,7 +186,7 @@ path. Use this for a tail that should stay attached.
 
 ### Fire left in the world
 
-Since 0.83.0, use `slop_core:fire` to leave heat behind. Try this in
+Since 0.87.0, use `slop_core:fire` to leave heat behind. Try this in
 `assets/example/slop_core/effect/torch.json` with `/slop effect play example:torch on @s`.
 Run, turn on the spot and stop. In third person you can watch the old fire break up behind you
 while the new fire rises. Use `/slop effect end` to stop feeding it and let it die away.
@@ -196,7 +196,7 @@ while the new fire rises. Use `/slop effect end` to stop feeding it and let it d
   "life": { "end": 24 },
   "at": { "offset": [0.6, 1, 0.35] },
   "layers": [
-    { "kind": "slop_core:fire", "radius": 0.4,
+    { "kind": "slop_core:fire", "radius": 0.4, "pixel": 0.05,
       "hot": "#fffef2", "gold": "#ffce55", "flame": "#ff540b", "coal": "#781411" }
   ]
 }
@@ -211,6 +211,7 @@ layer over the file's `end` ticks. A hard stop clears it at once.
 
 | Key | Meaning | Default |
 |---|---|---|
+| `pixel` | Side of a square pixel in blocks (0.01 to 1), shared by fire, embers and smoke | 0.05 |
 | `radius` | Size in blocks before the heat spreads (0.05 to 4) | 0.4 |
 | `burn` | Typical ticks of heat (2 to 40). Sparks and smoke last about twice as long | 12 |
 | `carry` | Share of the source velocity kept at birth | 0.08 |
@@ -228,11 +229,14 @@ and [film script](../testbed/film/fire.shots).
 
 The client advances parcels once a tick even when they are out of sight. It projects visible
 heat into one grid for each layer, adds it up before applying the colors and draws it in
-12-pixel tiles. Corners take their depth from nearby parcels and are shared by neighboring
+8 by 8 pixel tiles. Corners take their depth from nearby parcels and are shared by neighboring
 tiles. This approximates depth where one stretch of a trail crosses another. At levels 0, 1
 and 2 the limits per layer are 192, 96 and 48 parcels including sparks and smoke, in pictures
-of 96, 48 and 24 pixels on a side. A very long line or a very fast source can run out of
-samples. There is no collision with blocks. Level 0 paints at most three times a tick, level 1
+of 96, 48 and 24 pixels on a side. Only the tiles along the trail take up space in that
+picture. A long trail can fill it. Fresh heat gets space first, then sparks, then the fading
+cloud. The pixel size stays fixed even at lower detail. Set a larger `pixel` to fit more of a
+long trail. Smoke spreads along each tick’s path and breaks into wisps as it fades.
+There is no collision with blocks. Level 0 paints at most three times a tick, level 1
 once a tick and level 2 every other tick. The same budget of four pictures per frame applies.
 
 ### Following late

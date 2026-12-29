@@ -110,24 +110,29 @@ final class FireLayer implements FxLayer {
             VertexConsumer out = light ? d.light(texture.id) : d.cover(texture.id);
             int c = light ? (int) (255 * alpha * d.added) : 255;
             int a = light ? 255 : (int) (255 * alpha);
-            for (int k = 0; k < image.occupied.length; k++) {
+            for (int k = 0; k < image.tiles; k++) {
                 if (!image.occupied[k]) continue;
-                vertex(d, out, k, c, a, light);
-                vertex(d, out, k + image.stride, c, a, light);
-                vertex(d, out, k + image.stride + 1, c, a, light);
-                vertex(d, out, k + 1, c, a, light);
+                vertex(d, out, k, 0, c, a, light);
+                vertex(d, out, k, 2, c, a, light);
+                vertex(d, out, k, 3, c, a, light);
+                vertex(d, out, k, 1, c, a, light);
             }
         }
     }
 
-    private void vertex(FxDraw d, VertexConsumer out, int k, int c, int a, boolean light) {
-        float x = k % image.stride * HeatPicture.TILE, y = k / image.stride * HeatPicture.TILE;
-        float u = image.left + x * image.dx, v = image.bottom + y * image.dy, z = image.depth[k];
+    private void vertex(
+            FxDraw d, VertexConsumer out, int k, int corner, int c, int a, boolean light) {
+        int i = corner & 1, j = corner >> 1;
+        float x = (k % image.stride + i) * HeatPicture.TILE,
+                y = (k / image.stride + j) * HeatPicture.TILE;
+        float u = (image.tileX[k] + i) * HeatPicture.TILE * image.pixel;
+        float v = (image.tileY[k] + j) * HeatPicture.TILE * image.pixel;
+        float z = image.depth[k * 4 + corner];
         d.vertices++;
         out.addVertex(
-                        (float) (eye.x - d.eye.x) + z * (look.x + side.x * u + up.x * v),
-                        (float) (eye.y - d.eye.y) + z * (look.y + side.y * u + up.y * v),
-                        (float) (eye.z - d.eye.z) + z * (look.z + side.z * u + up.z * v))
+                        (float) (eye.x - d.eye.x) + z * look.x + side.x * u + up.x * v,
+                        (float) (eye.y - d.eye.y) + z * look.y + side.y * u + up.y * v,
+                        (float) (eye.z - d.eye.z) + z * look.z + side.z * u + up.z * v)
                 .setColor(c, c, c, a)
                 .setUv((light ? .5F : 0) + x / (2 * image.size), y / image.size)
                 .setOverlay(OverlayTexture.NO_OVERLAY)

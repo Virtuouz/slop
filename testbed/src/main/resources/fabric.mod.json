@@ -10,6 +10,6 @@
   },
   "mixins": [{ "config": "slop_testbed.film.mixins.json", "environment": "client" }],
   "depends": {
-    "slop_core": ">=0.83.0"
+    "slop_core": ">=0.87.0"
   }
 }
