@@ -40,6 +40,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 
 /** What mobs with an occupation carry with all gear mods and Slop Fortune there. */
@@ -90,6 +92,23 @@ public final class GearTogetherGameTest implements FabricGameTest {
         RandomSource random = RandomSource.create(546);
         Pool pool = pool(helper, score);
         List<ResourceLocation> kinds = kinds(occupation).stream().sorted().toList();
+        if (kinds.isEmpty()) {
+            // The brewer always gets its signature bottle, whatever the nearby loot score.
+            helper.assertValueEqual(id, SlopOccupations.id("brewer"), "occupation without a draw");
+            helper.assertTrue(
+                    occupation.signature().orElseThrow().carryPercent() == 100, "Bottle odds");
+            Mob brewer = EntityType.PILLAGER.create(helper.getLevel());
+            brewer.getRandom().setSeed(548);
+            Kits.equip(helper.getLevel(), brewer, occupation, GearRules.DEFAULT, pool);
+            ItemStack bottle = brewer.getMainHandItem();
+            helper.assertTrue(
+                    bottle.is(Items.SPLASH_POTION)
+                            && bottle.getOrDefault(
+                                            DataComponents.POTION_CONTENTS, PotionContents.EMPTY)
+                                    .is(Potions.HARMING),
+                    "Wrong bottle at " + score);
+            return;
+        }
         double[] sides = new double[3];
         double sum = 0;
         double best = 0;
@@ -161,7 +180,9 @@ public final class GearTogetherGameTest implements FabricGameTest {
                         "slop_armor:shell_helmet",
                         "slop_armor:shell_leggings",
                         "slop_metals:copper_axe",
+                        "slop_metals:copper_pickaxe",
                         "slop_metals:steel_axe",
+                        "slop_metals:steel_pickaxe",
                         "slop_weapons:dagger",
                         "slop_weapons:hammer",
                         "slop_weapons:sword"),
