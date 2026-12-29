@@ -426,6 +426,13 @@ For operators, at the nearest Celophane: `/slop_bosses doom start|stop|left|righ
 
 ## Morwenna
 
+**Two concept previews.** After summoning her, try `/slop_bosses look bride` or
+`/slop_bosses look refusal`, then `/slop_bosses play walk true`. The Bride has embroidered
+eclipses around her hem. The Refusal keeps the raised train. The effect
+`slop_bosses:black_sun` follows the empty `eclipse` bone and cracks in the Refusal.
+Only idle and walk are posed. Return to `/slop_bosses look usual` for her fight.
+See [the models and move list](art/drafts/morwenna/a/README.md).
+
 She is slow and solemn and never walks after anyone.
 
 **The dance of the flame pillars.** With her target within 24 blocks she lifts her arms, then waves one

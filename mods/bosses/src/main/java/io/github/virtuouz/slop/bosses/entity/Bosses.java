@@ -108,6 +108,10 @@ public final class Bosses {
                                     Map.of(
                                             "",
                                             Look.of("morwenna"),
+                                            "bride",
+                                            Look.of("morwenna_bride"),
+                                            "refusal",
+                                            Look.of("morwenna_refusal"),
                                             "hand",
                                             Look.of("morwenna_hand").textured("morwenna"),
                                             "pool",
