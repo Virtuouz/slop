@@ -81,9 +81,11 @@ public final class BiomeTimes implements ModInitializer {
 
     private static void measure(MinecraftServer server, String asked) {
         List<String> table =
-                asked.equals("slop_biomes_test:giants")
-                        ? giants(level(server, "slop_biomes_time", "giants"))
-                        : compare(server, asked);
+                Boolean.getBoolean("slop.biomes.wingwoodSurvey")
+                        ? wingwood(server)
+                        : asked.equals("slop_biomes_test:giants")
+                                ? giants(level(server, "slop_biomes_time", "giants"))
+                                : compare(server, asked);
         if (SHAPE) {
             table = new ArrayList<>(table);
             LandformSurvey.add(server, asked, table);
@@ -139,12 +141,20 @@ public final class BiomeTimes implements ModInitializer {
         return table;
     }
 
-    /** Giants have no location. Use the fixed biome and squares from the original timing run. */
-    private static List<String> giants(ServerLevel level) {
-        if (Grower.of(level).idle()) {
-            throw new IllegalStateException("No growth in the giants dimension");
-        }
+    private static List<String> wingwood(MinecraftServer server) {
         List<String> table = new ArrayList<>();
+        for (String name : List.of("cherry_grove", "wingwood")) {
+            ServerLevel dimension = level(server, "slop_biomes_time", name);
+            if (name.equals("wingwood") && Grower.of(dimension).idle()) {
+                throw new IllegalStateException("No growth in the Wingwood dimension");
+            }
+            features(dimension, name, table);
+        }
+        LandformSurvey.wingwood(server.overworld(), table);
+        return table;
+    }
+
+    private static void features(ServerLevel level, String name, List<String> table) {
         List<Double> times = new ArrayList<>();
         int side = 10;
         for (int round = -2; round < 5; round++) {
@@ -158,13 +168,23 @@ public final class BiomeTimes implements ModInitializer {
                 times.add(ms);
                 table.add(
                         String.format(
-                                Locale.ROOT, "Giants round %d   %.2f ms/chunk", round + 1, ms));
+                                Locale.ROOT, "%s round %d   %.2f ms/chunk", name, round + 1, ms));
             }
             forget(level);
         }
         times.sort(null);
         table.add(
-                String.format(Locale.ROOT, "Giants FEATURES median   %.1f ms/chunk", times.get(2)));
+                String.format(
+                        Locale.ROOT, "%s FEATURES median   %.1f ms/chunk", name, times.get(2)));
+    }
+
+    /** Giants have no location. Use the fixed biome and squares from the original timing run. */
+    private static List<String> giants(ServerLevel level) {
+        if (Grower.of(level).idle()) {
+            throw new IllegalStateException("No growth in the giants dimension");
+        }
+        List<String> table = new ArrayList<>();
+        features(level, "Giants", table);
         for (String id : List.of("rust_wood", "grey_wood", "giants")) {
             Biome biome =
                     level.registryAccess()

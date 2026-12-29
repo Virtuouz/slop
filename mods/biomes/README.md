@@ -26,6 +26,8 @@ dimensions. Two ordinary lands and one rare forest appear in new Overworld terra
   of the worlds and within 4,370 in all. In six finished ones of one world we could walk from the
   floor to the rim on all eight sides. A trunk can burn, but the wings don't, so fire has no way
   from tree to tree but the grass.
+  With [Slop Blocks](../blocks/README.md) on the server and every client, six glowing plants
+  grow among the flowers, on cherry bark and under the wings. The dark gaps still fit monsters.
 
 Each share of the first two aims at about 4% of **land**, excluding oceans and rivers. A small
 map can differ quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
@@ -828,6 +830,26 @@ three times as fast as run 3 there. Processor time wasn't much steadier. Within 
 were 15 % apart at most, in both directions for Grey Wood and Grey Moor. So
 these three cost nothing that such a computer can show. Compare the two columns of one run only, on a
 computer that does nothing else, and run it twice.
+
+### Checking the Wingwood
+
+Run `./gradlew :mods:biomes:runBiomeTimes -PwingwoodSurvey` to include Slop Blocks for this
+survey alone. Read `mods/biomes/build/run/times/biome_times.txt`. With seed 380, all six kinds
+of plant grew in the central squares of six basins taken together. From starting points near
+the middle we could reach all eight sectors of the rim in each basin. The search allows two
+blocks of headroom, one block up and up to three down.
+
+Of 268,384 reachable positions inside those rims, 206,606 (77%) had zero block light and passed
+the game's zombie placement check. That measures possible sites. Sky light, random rolls and
+the number of monsters already nearby still matter.
+
+The same run timed decoration in two fixed biomes at matching coordinates, using the method
+below. Cherry grove ran first. Its five rounds took 5.51, 4.12, 3.62, 2.76 and 2.57 ms per chunk.
+The Wingwood took 28.50, 20.06, 3.43, 2.02 and 2.11. The medians were 3.6 and 3.4 ms per chunk.
+The wide spread makes a speed ranking unreliable. This excludes shaping the basin.
+
+For the border and overhead views at night too, use the picture step
+`biome slop_biomes:wingwood wingwood night_views`.
 
 ## Speed
 

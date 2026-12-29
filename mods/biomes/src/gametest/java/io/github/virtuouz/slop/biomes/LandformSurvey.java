@@ -13,14 +13,19 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -63,6 +68,46 @@ final class LandformSurvey {
         }
     }
 
+    static void wingwood(ServerLevel level, List<String> table) {
+        var plants = new TreeMap<String, Integer>();
+        var sites = Terrain.of(level.getChunkSource().randomState()).landforms().near(0, 0, 12_000);
+        int count = 0;
+        for (Site site : sites) {
+            var biome = at(level, site).unwrapKey().orElseThrow().location();
+            if (!biome.toString().equals("slop_biomes:wingwood")) {
+                continue;
+            }
+            for (int i = 0; i < 5; i++) BiomeTimes.forget(level);
+            String line = ways(level, site);
+            table.add(line);
+            SlopBiomes.LOGGER.info("{}", line);
+            // Count plants on the ground, sides and undersides, including above the player.
+            BlockPos center = BlockPos.containing(site.x(), site.level(), site.z());
+            for (BlockPos pos :
+                    BlockPos.betweenClosed(
+                            center.offset(-48, -40, -48), center.offset(47, 40, 47))) {
+                var id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock());
+                if (id.getNamespace().equals("slop_blocks")) {
+                    plants.merge(id.getPath(), 1, Integer::sum);
+                }
+            }
+            if (++count == FINISHED) break;
+        }
+        table.add("Plant blocks in central squares: " + plants);
+        if (count != FINISHED
+                || !plants.keySet()
+                        .containsAll(
+                                List.of(
+                                        "lidwort",
+                                        "stillwing",
+                                        "broodreed",
+                                        "coiltongue",
+                                        "hushpod",
+                                        "mothshelf"))) {
+            throw new IllegalStateException(table.toString());
+        }
+    }
+
     private static Holder<Biome> at(ServerLevel level, Site site) {
         return level.getUncachedNoiseBiome(
                 QuartPos.fromBlock((int) site.x()),
@@ -99,6 +144,7 @@ final class LandformSurvey {
         }
         int starts = open.size();
         boolean[] ways = new boolean[8];
+        int ground = 0, spawn = 0;
         while (!open.isEmpty()) {
             BlockPos pos = open.poll();
             double x = pos.getX() - site.x();
@@ -110,6 +156,10 @@ final class LandformSurvey {
                 }
                 continue;
             }
+            // Walkable surfaces inside the rim. Ignore random sky rolls and mob caps.
+            ground++;
+            if (level.getBrightness(LightLayer.BLOCK, pos) == 0
+                    && SpawnPlacements.isSpawnPositionOk(EntityType.ZOMBIE, level, pos)) spawn++;
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 for (int up = 1; up >= -3; up--) {
                     BlockPos next = pos.relative(side).above(up);
@@ -117,6 +167,8 @@ final class LandformSurvey {
                             up > 0
                                     ? free(level, pos.above(2))
                                     : up == 0 || free(level, pos.relative(side).above());
+                    // A drop must be clear all the way down.
+                    if (up < 0 && !free(level, next.above())) break;
                     if (room && stands(level, next)) {
                         if (next.getY() > floor - 8 && seen.add(next.asLong())) {
                             open.add(next);
@@ -130,7 +182,13 @@ final class LandformSurvey {
         for (boolean way : ways) {
             count += way ? 1 : 0;
         }
-        return count + " of 8 from " + starts + " places in the middle";
+        return count
+                + " of 8 from "
+                + starts
+                + " places in the middle, dark zombie sites "
+                + spawn
+                + "/"
+                + ground;
     }
 
     private static boolean stands(ServerLevel level, BlockPos pos) {

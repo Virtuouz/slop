@@ -31,6 +31,7 @@
         "min": 0.45,
         "max": 1.3
       },
+      "glow": "minecraft:verdant_froglight",
       "shut": 0.25,
       "blind": 0.15
     }
