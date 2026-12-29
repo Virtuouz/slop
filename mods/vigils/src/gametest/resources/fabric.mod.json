@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_vigils_test",
+  "version": "1.0.0",
+  "name": "Slop Vigils tests",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "io.github.virtuouz.slop.vigils.test.Staged"
+    ],
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.vigils.test.FiresGameTest",
+      "io.github.virtuouz.slop.vigils.test.InterruptedGameTest",
+      "io.github.virtuouz.slop.vigils.test.JourneyGameTest"
+    ]
+  }
+}

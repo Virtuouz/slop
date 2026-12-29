@@ -5,6 +5,12 @@
   the combo back where it left it. Cooldowns survive death and leaving. After an ability those of other kinds of weapon
   are shut for `ability_swap_lock` seconds (3). No weapon has an ability yet and no key begins one. Needs Slop Core
   0.68.0, and server and players need the same version of the mod.
+- Fixed: a very long movement could make the server stand still. After an attack's step, the
+  server looked at the ground every 0.05 blocks between the player and the place their game
+  named. A player who mounted a horse, boat or minecart during a step named a place near the
+  middle of the world, as riders' games do, and a tampered game could name any. Such places are
+  no longer followed: no step and no word about one counts beyond 16 blocks, and a rider's word
+  is left to the game. Steps within that are cut at edges exactly as before.
 - Other mods can bend the limbs of their own bodies as players' do, through the core's `Limbs`. Needs Slop Core 0.58.0.
   Players move as before.
 - A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons
