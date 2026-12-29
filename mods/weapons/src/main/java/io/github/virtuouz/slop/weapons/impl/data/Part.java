@@ -23,7 +23,9 @@ public record Part(
         double speedFactor,
         double reach,
         double share,
-        int weight) {
+        int weight,
+        boolean foundOnly,
+        int materialCostFactor) {
     public enum Slot implements StringRepresentable {
         BLADE("blade"),
         HANDLE("handle");
@@ -64,7 +66,14 @@ public record Part(
                                                             .forGetter(Part::share),
                                                     Codec.intRange(0, 1_000_000)
                                                             .optionalFieldOf("weight", 10)
-                                                            .forGetter(Part::weight))
+                                                            .forGetter(Part::weight),
+                                                    Codec.BOOL
+                                                            .optionalFieldOf("found_only", false)
+                                                            .forGetter(Part::foundOnly),
+                                                    Codec.intRange(1, 64)
+                                                            .optionalFieldOf(
+                                                                    "material_cost_factor", 1)
+                                                            .forGetter(Part::materialCostFactor))
                                             .apply(i, Part::new))
                             .validate(Part::check),
                     "slot",
@@ -73,7 +82,9 @@ public record Part(
                     "speed_factor",
                     "reach",
                     "share",
-                    "weight");
+                    "weight",
+                    "found_only",
+                    "material_cost_factor");
 
     private static DataResult<Part> check(Part part) {
         return (part.slot == Slot.BLADE ? part.length : part.headClass).isPresent()

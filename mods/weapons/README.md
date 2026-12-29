@@ -68,7 +68,7 @@ The parts, each rolled as often as the other:
 | Sword | `straight_blade`, `cleaver_blade` (slower, harder) | `short_grip`, `long_grip` (+0.25 reach, costs 4% power) |
 | Dagger | `shiv_blade`, `hook_blade` (slower, harder) | `short_grip`, `long_grip` |
 | Hammer | `maul_head`, `grave_slab` (slower, harder) | `long_handle` (+0.5 reach, costs 6% power), `short_haft` (Stout Haft) |
-| Ultra greatsword | `coulter` (balanced) | `long_handle`, `short_haft` |
+| Ultra greatsword | `coulter` (balanced), `ploughshare` (slower, harder), `tine` (faster, lighter) | `long_handle`, `short_haft` |
 
 **Each part has its own material,** from which it gets its color. Durability is two thirds of the
 head's and one third of the handle's.
@@ -128,10 +128,15 @@ config) and what you make at the workbench. On the item, `material` is the head'
 
 ### The Coulter
 
-The workbench recipe is a `great_blade` on a `long` handle. Choose the Coulter on an ordinary
-hammer and pay the blade material's usual swap cost. It also rolls in the same pool as the other
-three kinds. A new great blade only needs a part of that class, its name and pictures. Give it
-weight 10 for the same chance as the Coulter. Change its `speed_factor`, `share` or `reach` there.
+The Coulter fits either long handle. Put an ordinary hammer in the upper slot of the
+weapon workbench and the blade material below it. Choose Blade, Coulter, then Swap.
+The great blade takes twice the usual amount for a part, such as eight iron ingots
+or four diamonds. The hammer's handle, base and wear stay.
+
+Found ultra greatswords have an equal chance of each of three blades. The broad
+Ploughshare swings 10% slower and hits harder. The narrow Tine swings 10% faster
+and hits less hard. Both are only found. You can change their material, but once
+you replace the blade you have to find another.
 
 The balanced blade has a base speed of 0.8 and a damage factor of 1. Its `held_size` of 2.685
 makes the steel picture about 2.6 blocks from pommel to point on a standing player. With Slop
@@ -317,7 +322,7 @@ Crafted from two iron ingots, a piece of leather and five planks (two ingots and
 planks under them, two planks as legs). An axe mines it quickest.
 
 Put a weapon in the upper slot and a material in the lower one, choose Blade or Handle, pick a
-part and press Swap. The new part is made of that material and takes 4 of it; the old part breaks. The
+part and press Swap. The new part takes the amount in the material table above, twice that for a great blade; the old part breaks. The
 same part of another material is a swap too. Rarity, effects, gems, spell, enchantments, name, wear and what the
 weapon rolled as its base (or its stored score) stay; damage, speed, reach, durability and the effects' numbers are worked out again.
 
@@ -603,7 +608,9 @@ It takes no code. A glaive with a head of its own on our long handles:
   length is `handle_length/<name>.json` with `{ "two_handed": true }`; kinds with such a handle take both
   hands unless they say `two_handed` themselves.
 - **Parts:** a blade has a `class`, a handle a `length`. `speed_factor` (1), `reach` (0), `share` (0) and
-  `weight` (10) may be added.
+  `weight` (10) may be added. Set `found_only` to true to exclude a part from crafted rolls
+  and prevent fitting it at the bench unless it is already on the weapon.
+  `material_cost_factor` (1 to 64, default 1) multiplies the material’s swap cost.
 - **Materials:** `{ "items": "#c:ingots/copper", "family": "slop_core:metal", "level": 5.5,
   "durability": 600, "color": "#D07A4E", "swap_cost": 4, "weight": 10 }`. The families `slop_core:metal` (the default),
   `slop_core:bone` and `slop_core:arcane` mean the same on armor; a pack may name its own. `level` is the damage of a plain

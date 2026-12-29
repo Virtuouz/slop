@@ -1,5 +1,6 @@
 {
   "slot": "blade",
   "class": "slop_weapons:great_blade",
+  "material_cost_factor": 2,
   "weight": 10
 }

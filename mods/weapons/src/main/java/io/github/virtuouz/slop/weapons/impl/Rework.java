@@ -8,7 +8,6 @@ import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
 import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
 import io.github.virtuouz.slop.core.api.gear.bench.GemRules;
 import io.github.virtuouz.slop.weapons.impl.data.Kinds;
-import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
@@ -76,9 +75,13 @@ public final class Rework {
         if (now.isEmpty()) {
             return List.of();
         }
+        Optional<ResourceLocation> current = fitted(weapon, slot);
         List<WeaponRegistries.Fitting> keep = new ArrayList<>();
         List<WeaponRegistries.Fitting> change = new ArrayList<>();
         for (WeaponRegistries.Fitting part : Kinds.of(registries).parts(slot)) {
+            if (part.part().foundOnly() && !current.equals(Optional.of(part.id()))) {
+                continue;
+            }
             becomes(registries, weapon, slot, part.id())
                     .ifPresent(kind -> (kind == now.get() ? keep : change).add(part));
         }
@@ -156,6 +159,9 @@ public final class Rework {
             return refuse("unknown_part");
         }
         Part.Slot slot = part.get().slot();
+        if (part.get().foundOnly() && !fitted(weapon, slot).equals(Optional.of(id))) {
+            return refuse("unknown_part");
+        }
         Part.Slot other = slot == Part.Slot.BLADE ? Part.Slot.HANDLE : Part.Slot.BLADE;
         if (becomes(registries, weapon, slot, id).isEmpty()) {
             return refuse(
@@ -239,19 +245,17 @@ public final class Rework {
             HolderLookup.Provider registries,
             ItemStack weapon,
             ItemStack payment,
+            int cost,
             Optional<ResourceLocation> of) {
         // Without a material a weapon has no durability to work out.
         if (Weapons.material(registries, weapon).isEmpty()) {
             return refuse("no_material");
         }
-        Optional<Material> material =
-                of.flatMap(id -> WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, id));
-        if (material.isEmpty()) {
+        if (cost < 0) {
             return payment.isEmpty()
                     ? refuse("no_material")
                     : refuse("wrong_material", payment.getHoverName());
         }
-        int cost = material.get().swapCost();
         return payment.getCount() < cost
                 ? refuse("needs_material", cost, WeaponItem.name("material", of.get(), true))
                 : Optional.empty();
@@ -267,16 +271,23 @@ public final class Rework {
         Network.Settings settings = settings(view);
         ItemStack weapon = view.item();
         ResourceLocation id = ResourceLocation.tryParse(row);
-        if (id == null
-                || WeaponRegistries.get(registries, WeaponRegistries.PARTS, id)
-                        .filter(part -> part.slot() == slot)
-                        .isEmpty()) {
+        Optional<Part> part =
+                Optional.ofNullable(id)
+                        .flatMap(key ->
+                                WeaponRegistries.get(registries, WeaponRegistries.PARTS, key))
+                        .filter(candidate -> candidate.slot() == slot);
+        if (part.isEmpty()) {
             return new BenchOffer.Refused(line("unknown_part"));
         }
+        int factor = part.get().materialCostFactor();
         Optional<ResourceLocation> of = material(registries, weapon, slot, view.material());
+        int cost =
+                of.flatMap(key -> WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, key))
+                        .map(material -> material.swapCost() * factor)
+                        .orElse(-1);
         Optional<Component> refusal =
                 partRefusal(registries, weapon, id, of, settings.maxShare())
-                        .or(() -> payRefusal(registries, weapon, view.material(), of));
+                        .or(() -> payRefusal(registries, weapon, view.material(), cost, of));
         if (refusal.isPresent()) {
             return new BenchOffer.Refused(refusal.get());
         }
@@ -290,10 +301,6 @@ public final class Rework {
         }
         Weapons.refresh(result, registries, settings);
 
-        int cost =
-                WeaponRegistries.get(registries, WeaponRegistries.MATERIALS, of.get())
-                        .orElseThrow()
-                        .swapCost();
         Optional<ResourceLocation> old = fitted(weapon, slot);
         List<Component> says = new ArrayList<>();
         // The screen shows the first two of these lines, so what is lost goes first and is short.

@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
+import io.github.virtuouz.slop.weapons.impl.data.Base;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -50,6 +51,30 @@ public final class WorkbenchGameTest implements FabricGameTest {
     private static final int HOTBAR = MAIN + 27;
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void aCraftedBaseStaysExactWhenFittingACoulter(GameTestHelper helper) {
+        withBench(
+                helper,
+                (player, menu) -> {
+                    WeaponData plain = hammer().withBase(Base.CRAFTED);
+                    ItemStack hammer = weapon(WeaponItems.HAMMER, plain);
+                    Weapons.refresh(hammer, player.registryAccess());
+                    menu.getSlot(WEAPON).set(hammer);
+                    menu.getSlot(MATERIAL).set(new ItemStack(Items.DIAMOND, 4));
+                    helper.assertTrue(press(helper, player, "coulter"), "No Coulter");
+                    ItemStack result = menu.getSlot(WEAPON).getItem();
+                    helper.assertTrue(result.is(WeaponItems.ULTRA_GREATSWORD), "Wrong kind");
+                    WeaponData data = Weapons.data(result);
+                    helper.assertTrue(
+                            data.base().orElseThrow().equals(Base.CRAFTED), "Changed base");
+                    helper.assertTrue(data.blade().orElseThrow().equals(id("coulter")), "Variant");
+                    helper.assertTrue(data.material().orElseThrow().equals(id("diamond")), "Blade");
+                    helper.assertTrue(
+                            data.handleMaterial().orElseThrow().equals(id("bone")), "Handle");
+                    helper.assertTrue(menu.getSlot(MATERIAL).getItem().isEmpty(), "Cost");
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void aCoulterFitsBothHammerHandles(GameTestHelper helper) {
         withBench(
                 helper,
@@ -60,8 +85,22 @@ public final class WorkbenchGameTest implements FabricGameTest {
                         Weapons.refresh(hammer, player.registryAccess());
                         hammer.setDamageValue(123);
                         menu.getSlot(WEAPON).set(hammer.copy());
-                        menu.getSlot(MATERIAL).set(new ItemStack(Items.BONE, 8));
+                        menu.getSlot(MATERIAL).set(new ItemStack(Items.BONE, 7));
+                        helper.assertFalse(press(helper, player, "coulter"), "Underpaid");
+                        helper.assertTrue(
+                                menu.getSlot(MATERIAL).getItem().getCount() == 7,
+                                "Paid on refusal");
+                        menu.getSlot(MATERIAL).set(new ItemStack(Items.BONE, 16));
+                        for (String variant : List.of("ploughshare", "tine")) {
+                            helper.assertFalse(press(helper, player, variant), "Made " + variant);
+                        }
                         helper.assertTrue(press(helper, player, "coulter"), "No Coulter");
+                        for (String variant : List.of("ploughshare", "tine")) {
+                            helper.assertFalse(
+                                    press(helper, player, variant), "Swapped to " + variant);
+                        }
+                        helper.assertTrue(
+                                menu.getSlot(MATERIAL).getItem().getCount() == 8, "Blade cost");
                         ItemStack made = menu.getSlot(WEAPON).getItem();
                         helper.assertTrue(made.is(WeaponItems.ULTRA_GREATSWORD), "Made " + made);
                         helper.assertTrue(
@@ -69,6 +108,7 @@ public final class WorkbenchGameTest implements FabricGameTest {
                                 "Lost roll");
                         helper.assertTrue(made.getDamageValue() == 123, "Lost wear");
                         near(helper, 0.8 - 4, sum(made, Attributes.ATTACK_SPEED), "Speed");
+                        menu.getSlot(MATERIAL).set(new ItemStack(Items.BONE, 4));
                         helper.assertTrue(press(helper, player, "maul_head"), "No hammer");
                         helper.assertTrue(
                                 ItemStack.matches(hammer, menu.getSlot(WEAPON).getItem()),

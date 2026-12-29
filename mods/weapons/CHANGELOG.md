@@ -1,5 +1,9 @@
 # Unreleased
 
+- Great blades cost twice the usual material at the workbench. The Coulter fits both hammer
+  handles. Find a Ploughshare for slower, harder blows or a Tine for quicker, lighter ones.
+  The bench can change their material while they are fitted.
+
 - Mobs with an occupation of Slop Occupations can carry our swords, daggers and hammers, never a named weapon or one
   of boss bone. Weapons that a loot table makes for ordinary mobs aren't of boss bone either.
 - Arcane weapons can turn up in loot with Echo, Gathering Light or Late Fire. Late Fire needs
