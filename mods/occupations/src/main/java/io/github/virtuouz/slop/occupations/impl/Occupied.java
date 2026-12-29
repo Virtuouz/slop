@@ -46,6 +46,11 @@ public final class Occupied {
         Occupations.provide(
                 new Occupations.Provider() {
                     @Override
+                    public Optional<Occupations.Lineup> lineup(Mob mob) {
+                        return Ranks.lineup(mob);
+                    }
+
+                    @Override
                     public boolean give(Mob mob, ResourceLocation occupation) {
                         return Occupied.give(mob, occupation);
                     }

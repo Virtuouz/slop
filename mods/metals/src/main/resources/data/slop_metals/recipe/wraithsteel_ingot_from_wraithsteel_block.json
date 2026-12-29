@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "slop_metals:wraithsteel_block"
+    }
+  ],
+  "result": {
+    "id": "slop_metals:wraithsteel_ingot",
+    "count": 9
+  }
+}

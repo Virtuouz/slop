@@ -1,0 +1,6 @@
+{
+  "parent": "slop_weapons:item/held_weapon",
+  "textures": {
+    "layer0": "slop_weapons:item/sword"
+  }
+}

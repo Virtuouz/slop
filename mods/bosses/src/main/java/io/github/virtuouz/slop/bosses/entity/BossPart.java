@@ -72,6 +72,15 @@ public class BossPart extends Entity {
         }
     }
 
+    /**
+     * Its boss feels water and lava, not each of its hitboxes. The game would look at every block
+     * inside them, twice a tick, which takes half a millisecond for a large one.
+     */
+    @Override
+    protected boolean updateInWaterStateAndDoFluidPushing() {
+        return false;
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         Boss boss = boss();

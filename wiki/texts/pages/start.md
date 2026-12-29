@@ -13,14 +13,14 @@ Slop is a set of mods for Fabric on Minecraft 1.21.1. Each can be used by itself
 - [Slop Fortune](/mods/fortune/) lets better gear draw stronger mobs and better finds.
 - [Slop Occupations](/mods/occupations/) makes some illagers and piglins guards and marksmen.
 - [Slop Factions](/mods/factions/) lets illagers and witches fight the monsters of the night when enabled.
-- [Slop Metals](/mods/metals/) makes the way to diamond longer, with copper and steel pickaxes.
+- [Slop Metals](/mods/metals/) makes the way to diamond longer, with copper and steel pickaxes, and puts two more metals beside diamond and beside netherite.
 - [Slop Packs](/mods/packs/) gives you backpacks.
 - [Slop POI](/mods/poi/) builds places, [Slop Biomes](/mods/biomes/) adds Rustwood and Sleepers' Heath, and [Slop Tooltips](/mods/tooltips/) makes tooltips readable. [Slop Titles](/mods/titles/) announces places and bosses and gives them bars of their own.
 
 New to the fighting? [Combat](/combat/) shows every move. Servers can change nearly everything in the [settings](/settings/).
 
 ### Your first nights
-With Slop Metals, iron ore needs a copper pickaxe and diamond ore one of steel. Steel melts only in a blast furnace.
+With Slop Metals, iron ore needs a copper pickaxe and diamond ore one of steel. Steel melts only in a blast furnace. Blades for weapons are hammered at an anvil.
 
 At first mobs come in Leather, Gold and Iron. The first visit to the Nether brings Diamond mobs and the first bosses, and the death of the Ender Dragon brings the greatest ones. [All tiers](/tiers/)
 

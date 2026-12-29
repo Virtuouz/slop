@@ -1,0 +1,22 @@
+{
+  "type": "slop_metals:shaping",
+  "metal": "slop_metals:diamond",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "c:ingots/steel"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:diamond"
+      },
+      "count": 1
+    }
+  ],
+  "blows": 5,
+  "result": {
+    "id": "minecraft:elytra"
+  }
+}

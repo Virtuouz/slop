@@ -1,0 +1,15 @@
+{
+  "type": "slop_metals:shaping",
+  "metal": "slop_metals:copper",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:copper_ingot"
+      },
+      "count": 3
+    }
+  ],
+  "result": {
+    "id": "minecraft:saddle"
+  }
+}

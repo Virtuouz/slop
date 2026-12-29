@@ -84,7 +84,8 @@ final class FireTrip implements Trip {
     @Override
     public Optional<Component> hindrance(ServerPlayer player) {
         Fires fires = Fires.of(player.server);
-        Optional<Component> here = hindranceHere(player, fires.get(from));
+        Fire origin = fires.get(from);
+        Optional<Component> here = hindranceHere(player, origin);
         if (here.isPresent()) {
             return here;
         }
@@ -104,7 +105,7 @@ final class FireTrip implements Trip {
             return Optional.of(
                     Component.translatable("slop_vigils.why.private", Visits.owner(there)));
         }
-        if (!Visits.knows(player, there)) {
+        if (!Visits.knows(player, origin) || !Visits.knows(player, there)) {
             return why("unknown");
         }
         if (BloodMoon.isOver(level)) {

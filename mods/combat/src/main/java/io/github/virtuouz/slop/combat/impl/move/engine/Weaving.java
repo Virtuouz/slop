@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.impl.move.engine;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.Combos;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.ability.Ability;
@@ -182,10 +183,18 @@ final class Weaving {
                 new Running(kept.id, kept.ability, kept.kind, woven ? left : null, run.action());
         state.body = with;
         state.counted = null;
+        // A combo that gets its node back goes on after it: nothing tells of its end here.
+        PlayerMoves.Body on = woven && left != null ? state.ended : null;
+        if (on != null) {
+            state.ended = null;
+        }
         state.forgetLast();
         if (!Engine.start(with, run)) {
             state.woven = null;
             state.body = before;
+            if (on != null) {
+                Combos.over(player, on.phrase, false);
+            }
             return false;
         }
         state.rollUsed = rolled;

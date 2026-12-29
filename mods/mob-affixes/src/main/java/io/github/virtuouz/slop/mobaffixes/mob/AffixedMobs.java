@@ -22,6 +22,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.DoubleUnaryOperator;
 import java.util.function.ToDoubleFunction;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -52,6 +53,13 @@ public final class AffixedMobs {
     /** Kept with the mob, as it may be saved before anybody kills it. */
     private static final AttachmentType<Boolean> EARNS =
             AttachmentRegistry.createPersistent(SlopMobAffixes.id("always_earns"), Codec.BOOL);
+
+    private static final AttachmentType<Boolean> SUBSTITUTE =
+            AttachmentRegistry.createPersistent(SlopMobAffixes.id("substitute"), Codec.BOOL);
+
+    public static boolean substitute(Mob mob) {
+        return mob.hasAttached(SUBSTITUTE);
+    }
 
     private static final Set<Mob> WAITING = new LinkedHashSet<>();
 
@@ -112,35 +120,40 @@ public final class AffixedMobs {
     }
 
     /** Called for every mob the first time it enters the world, but not when it is loaded. */
-    public static void onFirstSpawn(Mob mob) {
+    public static Mob onFirstSpawn(Mob mob) {
         // Now, as how it came is forgotten once it is there.
         Mobs.spawnReason(mob)
                 .filter(SlopMobAffixes.CONFIG.get().farmLimit().exemptSpawns()::contains)
                 .ifPresent(reason -> mob.setAttached(EARNS, true));
         Parts.APPEARING.enter();
         try {
-            onFirstSpawnUnmeasured(mob);
+            Mob result = onFirstSpawnUnmeasured(mob);
+            if (result != mob) {
+                if (alwaysEarns(mob)) result.setAttached(EARNS, true);
+                result.setAttached(SUBSTITUTE, true);
+            }
+            return result;
         } finally {
             Parts.APPEARING.exit();
         }
     }
 
-    private static void onFirstSpawnUnmeasured(Mob mob) {
+    private static Mob onFirstSpawnUnmeasured(Mob mob) {
         // Rebuilding an event roster must not roll new powers or a second miniboss.
-        if (EventActions.owned(mob)) return;
+        if (EventActions.owned(mob)) return mob;
         AffixConfig config = SlopMobAffixes.CONFIG.get();
         if (mob.hasAttached(AFFIXES) || mob.hasAttached(PENDING) || !isEligible(mob)) {
-            return;
+            return mob;
         }
         if (!config.enabled() || Occupations.of(mob).isPresent()) {
             // Remembered, so turning the mod back on doesn't change mobs that already exist, and
             // a guard that turns into another mob doesn't roll then.
             mob.setAttached(AFFIXES, MobAffixes.NONE);
-            return;
+            return mob;
         }
         // Vexes that an evoker calls.
         boolean summoned = mob instanceof TraceableEntity t && t.getOwner() instanceof Mob;
-        roll(mob, summoned);
+        return roll(mob, summoned, summoned ? Optional.empty() : Occupations.lineup(mob));
     }
 
     /** Rolls for a mob that isn't in the world yet, unless it was already given something. */
@@ -155,6 +168,14 @@ public final class AffixedMobs {
 
     /** Rolls for a mob that isn't in the world yet. Called and split mobs are never minibosses. */
     public static void roll(Mob mob, boolean summoned) {
+        roll(mob, summoned, Optional.empty());
+    }
+
+    private static Mob roll(Mob mob, boolean summoned, Optional<Occupations.Lineup> lineup) {
+        if (lineup.filter(Occupations.Lineup::captain).isPresent()) {
+            mob.setAttached(AFFIXES, MobAffixes.NONE);
+            return mob;
+        }
         AffixRoller roller = new AffixRoller(SlopMobAffixes.CONFIG.get(), mob.getRandom());
         Tier highest = Tier.NETHER_STAR;
         double factor = 1;
@@ -173,12 +194,41 @@ public final class AffixedMobs {
                 highest = Tier.DIAMOND;
             }
         }
-        Tier tier = roller.rollTier(highest, factor, each);
-        if (mob.level() instanceof ServerLevel && tier.isMiniboss()) {
-            pend(mob, tier);
-            return;
+        AffixRoller.Draw draw =
+                roller.draw(
+                        highest,
+                        factor,
+                        each,
+                        lineup.isPresent(),
+                        lineup.map(Occupations.Lineup::placeShare).orElse(0.0),
+                        lineup.map(Occupations.Lineup::spread)
+                                .orElseGet(DoubleUnaryOperator::identity));
+        Tier tier = draw.tier();
+        Mob result = mob;
+        if (lineup.isPresent()) {
+            var plan = lineup.get();
+            if (tier != Tier.NONE) {
+                result = plan.tiered().get();
+                if (result != mob
+                        && (!isEligible(result)
+                                || !Sizes.fits(mob, Tier.NONE)
+                                || !Sizes.fits(result, tier)
+                                || !mob.level().noCollision(mob)
+                                || !mob.checkSpawnObstruction(mob.level()))) {
+                    result = mob;
+                    tier = Tier.NONE;
+                    plan.equip().run();
+                }
+            } else if (draw.occupied()) {
+                plan.equip().run();
+            }
         }
-        assign(mob, tier, roller.rollKeywords(tier, typeOf(mob), summoned), summoned);
+        if (result.level() instanceof ServerLevel && tier.isMiniboss()) {
+            pend(result, tier);
+        } else {
+            assign(result, tier, roller.rollKeywords(tier, typeOf(result), summoned), summoned);
+        }
+        return result;
     }
 
     /**

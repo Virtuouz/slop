@@ -3,8 +3,8 @@
 Illagers and witches fight the monsters of the night. **Off by default** until playtested.
 Set `enabled` to `true` in `config/slop_factions.json` and run `/slop reload`.
 
-For Fabric on Minecraft 1.21.1. Only the server needs it. Requires Fabric API and includes Slop Core.
-Works alone. With [Mob Affixes](../mob-affixes/README.md) use the version with Core 0.69.0
+For Fabric on Minecraft 1.21.1. Only the server needs it. Requires Fabric API and includes Slop Core 0.76.0.
+Works alone. With [Mob Affixes](../mob-affixes/README.md) use the version with Core 0.76.0
 so that ordinary tiers join their side and a mob farm pays no bonus.
 
 ## A clash

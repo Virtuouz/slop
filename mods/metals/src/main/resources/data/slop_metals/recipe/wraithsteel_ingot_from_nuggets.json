@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "slop_metals:wraithsteel_nugget"
+    }
+  },
+  "result": {
+    "id": "slop_metals:wraithsteel_ingot",
+    "count": 1
+  }
+}

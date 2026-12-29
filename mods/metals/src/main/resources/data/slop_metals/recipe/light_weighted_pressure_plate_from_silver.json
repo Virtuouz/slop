@@ -1,0 +1,21 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "slop_metals:metal_recipes"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "XX"
+  ],
+  "key": {
+    "X": {
+      "tag": "c:ingots/silver"
+    }
+  },
+  "result": {
+    "id": "minecraft:light_weighted_pressure_plate",
+    "count": 1
+  }
+}

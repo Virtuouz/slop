@@ -243,7 +243,7 @@ public final class PackMenu extends AbstractContainerMenu {
         boolean moved =
                 index < inPack
                         ? moveItemStackTo(stack, inPack, slots.size(), true)
-                        : PackItems.fits(stack) && moveItemStackTo(stack, 0, inPack, false);
+                        : PackItems.fits(stack) && moveItemStackTo(stack, 0, opened.open, false);
         if (!moved) {
             return ItemStack.EMPTY;
         }

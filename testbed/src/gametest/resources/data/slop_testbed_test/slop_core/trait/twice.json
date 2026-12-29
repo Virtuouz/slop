@@ -1,0 +1,5 @@
+{
+  "items": ["minecraft:warped_fungus_on_a_stick"],
+  "color": "#8FC7D6",
+  "weapon": { "rule": { "more_rolls": 1 } }
+}
