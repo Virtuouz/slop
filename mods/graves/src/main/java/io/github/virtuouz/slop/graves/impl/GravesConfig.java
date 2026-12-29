@@ -10,9 +10,11 @@ import io.github.virtuouz.slop.core.api.config.Settings;
  * @param enabled whether deaths make graves. Those that stand already stay
  * @param minutes of the owner's played time that a new grave stands
  * @param openToAll whether everybody can open every grave
+ * @param saveMark how much a grave has to be worth to be saved when its time is up: 1 is as good as
+ *     crafted diamond gear. See {@link Judges}
  */
-public record GravesConfig(boolean enabled, double minutes, boolean openToAll) {
-    public static final GravesConfig DEFAULT = new GravesConfig(true, 30, false);
+public record GravesConfig(boolean enabled, double minutes, boolean openToAll, double saveMark) {
+    public static final GravesConfig DEFAULT = new GravesConfig(true, 30, false, 1);
 
     public static final Codec<GravesConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -25,7 +27,12 @@ public record GravesConfig(boolean enabled, double minutes, boolean openToAll) {
                                                     DEFAULT.minutes)
                                             .forGetter(GravesConfig::minutes),
                                     Settings.setting("open_to_all", Codec.BOOL, DEFAULT.openToAll)
-                                            .forGetter(GravesConfig::openToAll))
+                                            .forGetter(GravesConfig::openToAll),
+                                    Settings.setting(
+                                                    "save_mark",
+                                                    Codec.doubleRange(0, 1000),
+                                                    DEFAULT.saveMark)
+                                            .forGetter(GravesConfig::saveMark))
                             .apply(i, GravesConfig::new));
 
     int ticks() {

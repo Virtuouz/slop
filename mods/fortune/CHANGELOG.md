@@ -1,5 +1,7 @@
 # Unreleased
 
+- What mobs with an occupation of Slop Occupations carry follows the players as chests do. Needs Slop Core 0.67.0.
+- A file of odds with a mistake is left out whole, as the log says. Before, the part that could be read counted.
 - Weapons and armor in chests follow how well the players nearby are equipped. Most are a little worse than what
   they have, some about as good and a few clearly better.
 - With Mob Affixes, natural mobs do too: with better gear, ordinary ones get rarer and Iron ones common.

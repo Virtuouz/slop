@@ -1,6 +1,15 @@
 {
+  "entity.slop_graves.sorrow": "Sorrow",
+  "item.slop_graves.compass": "Compass to your grave in %s",
+  "item.slop_graves.compass.place": "At %s %s %s",
+  "dimension.slop_graves.minecraft.overworld": "the Overworld",
+  "dimension.slop_graves.minecraft.the_nether": "the Nether",
+  "dimension.slop_graves.minecraft.the_end": "the End",
+  "message.slop_graves.compass_waits": "Your inventory is full. The compass to your grave waits until there is room.",
+  "message.slop_graves.elsewhere": "The grave is in %s, at %s %s %s.",
   "message.slop_graves.not_yours": "This grave belongs to %s.",
   "message.slop_graves.full": "Your inventory is full. The rest stays in the grave.",
   "message.slop_graves.unknown": "Something in this grave can't be read. It stays there.",
-  "message.slop_graves.popped": "Your grave at %s %s %s has given up what it held."
+  "message.slop_graves.popped": "Your grave at %s %s %s has given up what it held.",
+  "message.slop_graves.saved": "Your grave in %s at %s %s %s has been saved. What it holds is kept until you buy it back."
 }

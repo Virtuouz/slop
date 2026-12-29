@@ -7,8 +7,12 @@ import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.locks.LockSupport;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,6 +39,22 @@ public final class UnloadGameTest implements FabricGameTest {
     // Long enough for a boss to come apart, and shorter than any weak state.
     private static final int INTO_STATE = 40;
     private static final int LOOKED_AT = 4;
+
+    /**
+     * Mobs that are about to come back. Each is a new mob then: nothing of its pauses is saved, and
+     * an enderman is given the one it was angry at again if that one is there first. So it may
+     * begin an ability by itself in its first tick, which {@code look} can't tell from the old one.
+     * Like the first one, the one that comes back gets no target but from the test.
+     */
+    private static final Set<UUID> RETURNING = new HashSet<>();
+
+    static {
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof Mob mob && RETURNING.remove(mob.getUUID())) {
+                mob.setTarget(null);
+            }
+        });
+    }
 
     private static final Arena.Boss KING =
             new Arena.Boss(Keywords.BONE_SOVEREIGN, EntityType.SKELETON);
@@ -65,8 +85,10 @@ public final class UnloadGameTest implements FabricGameTest {
             START,
             MOVES,
             LEAVES,
+            VICTIM,
             RETURNS,
-            BACK
+            BACK,
+            REST
         }
 
         private final GameTestHelper helper;
@@ -76,6 +98,8 @@ public final class UnloadGameTest implements FabricGameTest {
         private Step step = Step.START;
         private int ticks;
         private Mob mob;
+        private Mob victim;
+        private int settled;
         private UUID id;
         private float width;
         private float height;
@@ -106,9 +130,27 @@ public final class UnloadGameTest implements FabricGameTest {
                     }
                 }
                 case LEAVES -> {
-                    if (mob.isRemoved() && arena.isGone()) {
+                    if (mob.isRemoved() && victim.isRemoved() && arena.isGone()) {
+                        RETURNING.add(id);
+                        // The hard order, which chance chose now and then: the victim is there
+                        // before the mob is read, so an enderman finds whom it was angry at.
+                        if (victim.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK
+                                && !victim.chunkPosition().equals(mob.chunkPosition())) {
+                            arena.loadOnly(victim.chunkPosition());
+                            next(Step.VICTIM);
+                        } else {
+                            arena.load();
+                            next(Step.RETURNS);
+                        }
+                    }
+                }
+                case VICTIM -> {
+                    if (helper.getLevel().getEntity(victim.getUUID()) != null) {
                         arena.load();
+                        arena.loadedOnly(victim.chunkPosition());
                         next(Step.RETURNS);
+                    } else {
+                        disk();
                     }
                 }
                 case RETURNS -> {
@@ -116,11 +158,27 @@ public final class UnloadGameTest implements FabricGameTest {
                         check(back != mob, round, "never left");
                         mob = back;
                         next(Step.BACK);
+                    } else {
+                        disk();
                     }
                 }
                 case BACK -> {
                     if (ticks == LOOKED_AT) {
                         look(round);
+                        settled = 0;
+                        next(Step.REST);
+                    }
+                }
+                case REST -> {
+                    // What lay in the chunks beside the mob's can come later than the mob. If the
+                    // round ended before that, it would stay in the saved chunks for whoever
+                    // loads them next. The mod removes it at the end of the tick it comes in.
+                    settled = arena.isBack() ? settled + 1 : 0;
+                    if (settled == 0) {
+                        disk();
+                    }
+                    if (settled == 2) {
+                        check(all(Display.class).isEmpty(), round, "left displays behind, late");
                         clear();
                         at++;
                         next(Step.START);
@@ -133,6 +191,19 @@ public final class UnloadGameTest implements FabricGameTest {
             check(ticks < 400, round, "is stuck: " + step);
         }
 
+        /**
+         * For a tick that waits for entities to be read. A tick of the test server takes next to no
+         * time, so the ticks until "is stuck" would be over long before a slow disk has read
+         * anything. And a server that is behind leaves the chunks' own work lying, which has to be
+         * done before the entities are even asked for.
+         */
+        private void disk() {
+            while (helper.getLevel().getChunkSource().pollTask()) {
+                // Until nothing is left for now.
+            }
+            LockSupport.parkNanos(2_000_000);
+        }
+
         private void next(Step now) {
             step = now;
             ticks = 0;
@@ -142,7 +213,8 @@ public final class UnloadGameTest implements FabricGameTest {
             if (ticks == 1) {
                 mob = arena.boss(round.boss, round.tier, 0, 0);
                 id = mob.getUUID();
-                mob.setTarget(arena.victim(5, 0));
+                victim = arena.victim(5, 0);
+                mob.setTarget(victim);
                 TestMobs.onlyMoves(mob, round.boss.title());
                 return;
             }
@@ -223,6 +295,10 @@ public final class UnloadGameTest implements FabricGameTest {
         }
 
         private void check(boolean that, Round round, String what) {
+            if (!that) {
+                // The game writes failures to the report file only, which GitHub's log lacks.
+                LOG.error("{}: it {}, in step {} after {} ticks", round, what, step, ticks);
+            }
             helper.assertTrue(that, round + ": it " + what);
         }
     }

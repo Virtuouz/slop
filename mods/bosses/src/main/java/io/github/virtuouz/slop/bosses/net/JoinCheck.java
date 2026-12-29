@@ -20,7 +20,7 @@ public final class JoinCheck implements CustomPacketPayload {
      * game couldn't show, so older games are turned away too.
      */
     public static final CustomPacketPayload.Type<JoinCheck> TYPE =
-            new CustomPacketPayload.Type<>(SlopBosses.id("bosses_17"));
+            new CustomPacketPayload.Type<>(SlopBosses.id("bosses_21"));
 
     private static final JoinCheck INSTANCE = new JoinCheck();
 

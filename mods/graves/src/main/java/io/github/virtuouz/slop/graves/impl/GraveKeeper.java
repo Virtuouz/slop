@@ -4,9 +4,11 @@ import io.github.virtuouz.slop.core.api.perf.Perf;
 import io.github.virtuouz.slop.graves.SlopGraves;
 import io.github.virtuouz.slop.graves.impl.GraveRecord.State;
 import java.util.UUID;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -28,9 +30,15 @@ public final class GraveKeeper {
         Popping.register();
         ServerLifecycleEvents.SERVER_STARTED.register(GraveStore::of);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> GraveStore.forget());
-        ServerPlayConnectionEvents.JOIN.register(
-                (handler, sender, server) -> GraveStore.of(server).joined(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            GraveStore store = GraveStore.of(server);
+            store.joined(handler.player);
+            Popping.tellSaved(store, handler.player);
+        });
         ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> saved(server));
+        EntityTrackingEvents.START_TRACKING.register(Sorrow::startTracking);
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, registries, environment) -> SorrowCommand.register(dispatcher));
         ServerEntityEvents.ENTITY_LOAD.register(Popping::loaded);
         ServerEntityEvents.ENTITY_UNLOAD.register(Popping::gone);
         ServerTickEvents.END_SERVER_TICK.register(PERF.server(GraveKeeper::tick));
@@ -52,6 +60,7 @@ public final class GraveKeeper {
             server.getPlayerList().getPlayers().forEach(Ground::look);
         }
         GraveStore store = GraveStore.of(server);
+        store.falling().keySet().removeIf(id -> store.find(id) == null);
         for (GraveRecord grave : store.all()) {
             if (!grave.inWorld()) {
                 continue;
@@ -61,6 +70,9 @@ public final class GraveKeeper {
             }
             ServerLevel level = server.getLevel(grave.level());
             if (level == null) {
+                continue;
+            }
+            if (Popping.falls(store, level, grave, tick)) {
                 continue;
             }
             if (Math.floorMod(tick + grave.id().hashCode(), SECOND) == 0) {
@@ -93,13 +105,16 @@ public final class GraveKeeper {
     /** Once a second. */
     static void look(GraveStore store, ServerLevel level, UUID id) {
         GraveRecord grave = store.find(id);
-        if (grave == null || !grave.inWorld()) {
+        if (grave == null || !grave.inWorld() || store.falling().containsKey(id)) {
             return;
         }
         if (grave.state() != State.STANDING) {
             Popping.look(store, level, grave);
             grave = store.find(id);
-            if (grave == null || !grave.inWorld() || grave.state() == State.POPPING) {
+            if (store.falling().containsKey(id)
+                    || grave == null
+                    || !grave.inWorld()
+                    || grave.state() == State.POPPING) {
                 return;
             }
         }

@@ -1,0 +1,545 @@
+package io.github.virtuouz.slop.combat.impl.pose;
+
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * A whole body by what matters of it: where hips, fists and feet are, how trunk, head and weapons
+ * are turned, and where elbows and knees point. Two of them can be mixed without breaking an arm,
+ * because the limbs are only worked out afterwards, by {@link #solve}. Counts as the player model
+ * does: in pixels, x to the left, y down from the neck of someone standing, z back.
+ *
+ * @param main the hand of the weapon, and the leg on its side
+ */
+public record Stance(
+        Vector3f hips,
+        Quaternionf pelvis,
+        Quaternionf chest,
+        Quaternionf head,
+        Hand main,
+        Hand other,
+        Foot mainFoot,
+        Foot otherFoot) {
+    /** Around here, above the feet, blades and arms follow the look up and down. */
+    public static final float SHOULDERS = 24 - 21;
+
+    private static final float WAIST = 8;
+    private static final float ELBOW = 4;
+    private static final float LEG = 12;
+    private static final float KNEE = 6;
+    // An arm further out than this would be stretched. The body goes along instead.
+    static final float REACH = 8.95F;
+    // An arm that is folded up all the way still keeps the fist so far from the shoulder.
+    private static final float NEAREST = 4.7F;
+    private static final float NEAR = 0.01F;
+    private static final int TRIES = 24;
+    // The chest leans after a look up or down by at most this part of it.
+    private static final float LOOKS = 0.6F;
+    // The hips rise or sink with it by at most this far.
+    private static final float RISES = 4;
+    private static final float MOST_LIFT = 2.5F;
+    // The chest leans after a hand at most this far in one try, in radians.
+    private static final float LEANS = 0.12F;
+
+    // From so many degrees on, the elbow moves to help the wrist, and at so many it does all it
+    // can.
+    private static final double EASY = 26;
+    private static final double HARD = 34;
+    private static final int TURNS = 100;
+    private static final int STEP = 10;
+
+    /**
+     * @param fist its middle
+     * @param elbow which way it points
+     * @param weapon takes +z to where the weapon points and +y to where its edge faces
+     */
+    public record Hand(Vector3f fist, Vector3f elbow, Quaternionf weapon) {
+        Hand mix(Hand to, float how) {
+            return new Hand(
+                    new Vector3f(fist).lerp(to.fist, how),
+                    toward(elbow, to.elbow, how),
+                    new Quaternionf(weapon).slerp(to.weapon, how));
+        }
+
+        public Vector3f blade() {
+            return weapon.transform(new Vector3f(0, 0, 1));
+        }
+
+        /** Where the front of the weapon's picture faces, see {@link Edge}. */
+        public Vector3f flat() {
+            return weapon.transform(new Vector3f(1, 0, 0));
+        }
+    }
+
+    /**
+     * @param sole its middle
+     * @param knee which way it points
+     */
+    public record Foot(Vector3f sole, Vector3f knee) {
+        public Foot mix(Foot to, float how) {
+            return new Foot(new Vector3f(sole).lerp(to.sole, how), toward(knee, to.knee, how));
+        }
+
+        public Foot moved(float x, float y, float z) {
+            return new Foot(new Vector3f(sole).add(x, y, z), knee);
+        }
+    }
+
+    /**
+     * The limbs of a stance.
+     *
+     * @param hips where they are, which is elsewhere if a hand was far out of reach
+     * @param followed how far the shoulders went after such a hand, in pixels
+     */
+    public record Solved(
+            Vector3f neck,
+            Quaternionf chest,
+            Bend waist,
+            Quaternionf head,
+            Limb main,
+            Limb other,
+            Limb mainLeg,
+            Limb otherLeg,
+            Vector3f hips,
+            float followed) {}
+
+    /** A direction between two others, the short way around. */
+    private static Vector3f toward(Vector3f from, Vector3f to, float how) {
+        Quaternionf way = new Quaternionf().rotationTo(from, to);
+        return new Quaternionf().slerp(way, how).transform(new Vector3f(from)).normalize();
+    }
+
+    /** The turn of a weapon that points and faces so. */
+    public static Quaternionf turned(Vector3f blade, Vector3f edge) {
+        Vector3f z = new Vector3f(blade).normalize();
+        Vector3f y = Weapon.square(edge, z);
+        return new Matrix3f(new Vector3f(y).cross(z), y, z)
+                .getNormalizedRotation(new Quaternionf());
+    }
+
+    public Stance mix(Stance to, float how) {
+        return mix(to, how, how);
+    }
+
+    /**
+     * @param legs how much the hips and feet go there
+     */
+    public Stance mix(Stance to, float how, float legs) {
+        if (how >= 1 && legs >= 1) {
+            return to;
+        }
+        return new Stance(
+                new Vector3f(hips).lerp(to.hips, legs),
+                new Quaternionf(pelvis).slerp(to.pelvis, legs),
+                new Quaternionf(chest).slerp(to.chest, how),
+                new Quaternionf(head).slerp(to.head, how),
+                main.mix(to.main, how),
+                other.mix(to.other, how),
+                stepped(mainFoot, to.mainFoot, legs),
+                stepped(otherFoot, to.otherFoot, legs));
+    }
+
+    /** A foot that comes to stand somewhere else goes there and doesn't slide. */
+    private static Foot stepped(Foot from, Foot to, float how) {
+        float lift = Math.min(MOST_LIFT, 0.6F * from.sole.distance(to.sole));
+        return from.mix(to, how).moved(0, -lift * 4 * how * (1 - how), 0);
+    }
+
+    /**
+     * Makes up for a jump: this stance, moved and turned by what is left of the difference between
+     * two others.
+     *
+     * @param from where the body was
+     * @param to where this movement had it at that moment
+     * @param left how much of the difference is left
+     */
+    public Stance mended(Stance from, Stance to, float left) {
+        if (left <= 0) {
+            return this;
+        }
+        return new Stance(
+                mended(hips, from.hips, to.hips, left),
+                mended(pelvis, from.pelvis, to.pelvis, left),
+                mended(chest, from.chest, to.chest, left),
+                mended(head, from.head, to.head, left),
+                mended(main, from.main, to.main, left),
+                mended(other, from.other, to.other, left),
+                new Foot(
+                        mended(mainFoot.sole, from.mainFoot.sole, to.mainFoot.sole, left),
+                        turned(mainFoot.knee, from.mainFoot.knee, to.mainFoot.knee, left)),
+                new Foot(
+                        mended(otherFoot.sole, from.otherFoot.sole, to.otherFoot.sole, left),
+                        turned(otherFoot.knee, from.otherFoot.knee, to.otherFoot.knee, left)));
+    }
+
+    private static Hand mended(Hand hand, Hand from, Hand to, float left) {
+        return new Hand(
+                mended(hand.fist, from.fist, to.fist, left),
+                turned(hand.elbow, from.elbow, to.elbow, left),
+                mended(hand.weapon, from.weapon, to.weapon, left));
+    }
+
+    static Vector3f mended(Vector3f at, Vector3f from, Vector3f to, float left) {
+        return new Vector3f(from).sub(to).mul(left).add(at);
+    }
+
+    static Quaternionf mended(Quaternionf at, Quaternionf from, Quaternionf to, float left) {
+        Quaternionf off = new Quaternionf(from).mul(new Quaternionf(to).conjugate());
+        return new Quaternionf().slerp(off, left).mul(at);
+    }
+
+    static Vector3f turned(Vector3f at, Vector3f from, Vector3f to, float left) {
+        Quaternionf off = new Quaternionf().rotationTo(to, from);
+        return new Quaternionf().slerp(off, left).transform(new Vector3f(at));
+    }
+
+    /** Trunk, head and arms turned about the upright, over hips that stay: a rider. */
+    public Stance around(float angle) {
+        if (angle == 0) {
+            return this;
+        }
+        return new Stance(
+                hips,
+                pelvis,
+                new Quaternionf(chest).rotateLocalY(angle),
+                new Quaternionf(head).rotateLocalY(angle),
+                around(main, angle),
+                around(other, angle),
+                mainFoot,
+                otherFoot);
+    }
+
+    private static Hand around(Hand hand, float angle) {
+        return new Hand(
+                new Vector3f(hand.fist).rotateY(angle),
+                new Vector3f(hand.elbow).rotateY(angle),
+                new Quaternionf(hand.weapon).rotateLocalY(angle));
+    }
+
+    /** With hips and head as another has them. */
+    public Stance on(Vector3f hips, Quaternionf pelvis, Quaternionf head) {
+        return new Stance(hips, pelvis, chest, head, main, other, mainFoot, otherFoot);
+    }
+
+    /**
+     * A body without a drawing takes its weapons where they have to be: the chest turns with the
+     * main hand, and the elbows find their places by themselves.
+     *
+     * @param armed whether the other hand has a weapon of its own
+     */
+    public Stance carrying(int side, boolean armed) {
+        // From straight ahead of its shoulder, and further the further the hand crosses over.
+        float across = Math.clamp((main.fist.x + 5 * side) * side / 9, -1, 1);
+        float turn = -side * across * 0.6F;
+        Quaternionf body = new Quaternionf(chest).rotateLocalY(turn);
+        Vector3f neck = neck(hips, body, waist(pelvis, body));
+        return new Stance(
+                hips,
+                pelvis,
+                body,
+                head,
+                free(main, neck, body, -side),
+                armed ? free(other, neck, body, side) : other,
+                mainFoot,
+                otherFoot);
+    }
+
+    private static Hand free(Hand hand, Vector3f neck, Quaternionf chest, int x) {
+        return new Hand(
+                hand.fist, natural(shoulder(neck, chest, x), chest, hand.fist, x), hand.weapon);
+    }
+
+    /** The chest leans further forward, by so many radians. */
+    public Stance leaning(float by) {
+        return new Stance(
+                hips,
+                pelvis,
+                new Quaternionf(chest).rotateLocalX(by),
+                head,
+                main,
+                other,
+                mainFoot,
+                otherFoot);
+    }
+
+    public Stance feet(Foot main, Foot other) {
+        return new Stance(hips, pelvis, chest, head, this.main, this.other, main, other);
+    }
+
+    public Stance hands(Hand main, Hand other) {
+        return new Stance(hips, pelvis, chest, head, main, other, mainFoot, otherFoot);
+    }
+
+    /** All of it somewhere else, by so many pixels. */
+    public Stance moved(float x, float y, float z) {
+        return new Stance(
+                new Vector3f(hips).add(x, y, z),
+                pelvis,
+                chest,
+                head,
+                new Hand(new Vector3f(main.fist).add(x, y, z), main.elbow, main.weapon),
+                new Hand(new Vector3f(other.fist).add(x, y, z), other.elbow, other.weapon),
+                mainFoot.moved(x, y, z),
+                otherFoot.moved(x, y, z));
+    }
+
+    /** The hips lower, and the feet where they are. */
+    public Stance sunk(float by) {
+        return new Stance(
+                new Vector3f(hips).add(0, by, 0),
+                pelvis,
+                chest,
+                head,
+                main,
+                other,
+                mainFoot,
+                otherFoot);
+    }
+
+    /**
+     * Follows the look: arms and weapons all of it, around the shoulders of somebody who stands
+     * straight. The body does what it can to keep its own shoulders in the same place between them:
+     * it leans, and it rises or sinks in the knees.
+     *
+     * @param down in radians
+     */
+    public Stance looking(float down) {
+        if (down == 0) {
+            return this;
+        }
+        Vector3f here = neck(hips, chest, waist(pelvis, chest)).add(0, 2, 0);
+        Vector3f way =
+                new Vector3f(here)
+                        .sub(0, SHOULDERS, 0)
+                        .rotateX(down)
+                        .add(0, SHOULDERS, 0)
+                        .sub(here);
+        Vector3f back = here.sub(hips);
+        Vector3f leaning = new Vector3f(0, -back.z, back.y);
+        float most = LOOKS * Math.abs(down);
+        float lean = Math.clamp(way.dot(leaning) / leaning.lengthSquared(), -most, most);
+        float rise = Math.clamp(way.y - lean * leaning.y, -RISES, RISES);
+        // Up only as far as the legs reach.
+        rise = Math.max(rise, Math.min(0, Math.max(highest(mainFoot), highest(otherFoot))));
+        return new Stance(
+                new Vector3f(hips).add(0, rise, 0),
+                pelvis,
+                new Quaternionf(chest).rotateLocalX(lean),
+                head,
+                tilted(main, down),
+                tilted(other, down),
+                mainFoot,
+                otherFoot);
+    }
+
+    /** How far the hips could rise over a foot before the leg is straight. Up is less. */
+    private float highest(Foot foot) {
+        float x = foot.sole.x - hips.x;
+        float z = foot.sole.z - hips.z;
+        float far = Math.min(LEG * LEG - 4, x * x + z * z);
+        return foot.sole.y - (float) Math.sqrt(LEG * LEG - 2 - far) - hips.y;
+    }
+
+    private static Hand tilted(Hand hand, float down) {
+        return new Hand(
+                new Vector3f(hand.fist).sub(0, SHOULDERS, 0).rotateX(down).add(0, SHOULDERS, 0),
+                new Vector3f(hand.elbow).rotateX(down),
+                new Quaternionf(hand.weapon).rotateLocalX(down));
+    }
+
+    /** How the lower end of a body bends so that the hips stay as they are under the chest. */
+    public static Bend waist(Quaternionf pelvis, Quaternionf chest) {
+        Quaternionf lower = new Quaternionf(chest).conjugate().mul(pelvis);
+        Vector3f down = lower.transform(new Vector3f(0, 1, 0));
+        float bend = (float) Math.atan2(down.z, down.y);
+        Vector3f right = lower.transform(new Vector3f(1, 0, 0)).rotateX(-bend);
+        return new Bend(bend, WAIST, (float) Math.atan2(-right.z, right.x));
+    }
+
+    /** Where the neck is over the hips. */
+    public static Vector3f neck(Vector3f hips, Quaternionf chest, Bend waist) {
+        return new Vector3f(hips).sub(chest.transform(waist.move(new Vector3f(0, 12, 0))));
+    }
+
+    /**
+     * Works out the limbs. The fists are where the stance has them, always: if one is out of reach,
+     * the shoulder and the body go along.
+     *
+     * @param side 1 for a right-handed player, -1 for a left-handed one
+     * @param slim whether the arms are the narrow ones
+     * @param armed whether the other hand has a weapon of its own
+     */
+    public Solved solve(int side, boolean slim, boolean armed) {
+        float aside = slim ? 0.5F : 1;
+        Vector3f middle = new Vector3f(hips);
+        Quaternionf trunk = new Quaternionf(chest);
+        Bend waist = waist(pelvis, trunk);
+        Vector3f neck = neck(middle, trunk, waist);
+        for (int i = 0; i < TRIES; i++) {
+            Vector3f pull = pull(neck, trunk, main.fist, -side, aside);
+            Vector3f second = pull(neck, trunk, other.fist, side, aside);
+            boolean first = pull.length() >= second.length();
+            Vector3f wanted = first ? pull : second;
+            if (wanted.length() < NEAR) {
+                break;
+            }
+            // First the chest leans and turns after the hand, then the whole body goes.
+            Vector3f arm = shoulder(neck, trunk, first ? -side : side).sub(middle);
+            Vector3f around = new Vector3f(arm).cross(wanted).div(arm.lengthSquared());
+            float angle = around.length();
+            if (i < TRIES / 3 && angle > 1.0E-5F) {
+                around.div(angle);
+                float by = Math.min(LEANS, 0.6F * angle);
+                trunk.premul(new Quaternionf().rotationAxis(by, around));
+                waist = waist(pelvis, trunk);
+            } else {
+                middle.add(wanted);
+            }
+            neck = neck(middle, trunk, waist);
+        }
+        Limb right = arm(neck, trunk, main, -side, aside, true);
+        Limb left = arm(neck, trunk, other, side, aside, armed);
+        return new Solved(
+                neck,
+                trunk,
+                waist,
+                head,
+                right,
+                left,
+                leg(middle, mainFoot, -side),
+                leg(middle, otherFoot, side),
+                middle,
+                neck.distance(neck(hips, chest, waist(pelvis, chest))));
+    }
+
+    static Vector3f shoulder(Vector3f neck, Quaternionf chest, int x) {
+        return chest.transform(new Vector3f(5 * x, 2, 0)).add(neck);
+    }
+
+    /** What is missing for an arm to get to its place, or how far it is too near to fold up. */
+    private static Vector3f pull(
+            Vector3f neck, Quaternionf chest, Vector3f fist, int x, float aside) {
+        Vector3f way = new Vector3f(fist).sub(shoulder(neck, chest, x));
+        float far = way.length();
+        // The fist hangs beside the shoulder's middle, which makes the way a bit longer.
+        float most = (float) Math.sqrt(REACH * REACH + aside * aside);
+        if (far < 1.0E-3F) {
+            // Any way out will do.
+            return new Vector3f(0, -NEAREST, 0);
+        }
+        return way.mul(1 - Math.clamp(far, NEAREST, most) / far);
+    }
+
+    private static Limb arm(
+            Vector3f neck, Quaternionf chest, Hand hand, int x, float aside, boolean armed) {
+        Vector3f shoulder = shoulder(neck, chest, x);
+        Vector3f pole =
+                armed ? eased(shoulder, neck, chest, hand, x, aside) : new Vector3f(hand.elbow);
+        return Limb.reach(shoulder, hand.fist, Skeleton.ARM, ELBOW, true, pole, x * aside);
+    }
+
+    /**
+     * Where the elbow points. As the stance says, unless the fist couldn't hold the weapon so or
+     * the elbow would come over to the other side. Then it turns about the line from the shoulder
+     * to the hand, just as far as it has to.
+     */
+    private static Vector3f eased(
+            Vector3f shoulder, Vector3f neck, Quaternionf chest, Hand hand, int x, float aside) {
+        Vector3f line = new Vector3f(hand.fist).sub(shoulder).normalize();
+        double need = part((bad(shoulder, neck, chest, hand, hand.elbow, x, aside) - EASY));
+        if (need <= 0) {
+            return new Vector3f(hand.elbow);
+        }
+        double inward = Math.max(0, -x * chest.transformInverse(new Vector3f(hand.elbow)).x);
+        double[] all = new double[2 * TURNS / STEP + 1];
+        double least = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < all.length; i++) {
+            int turn = i * STEP - TURNS;
+            Vector3f pole =
+                    new Vector3f(hand.elbow)
+                            .rotateAxis((float) Math.toRadians(turn), line.x, line.y, line.z);
+            double over = Math.max(0, bad(shoulder, neck, chest, hand, pole, x, aside) - EASY) / 8;
+            // Rather out than in: the middle between a way out and a way in is no way at all.
+            double in = Math.max(0, -x * chest.transformInverse(new Vector3f(pole)).x - inward);
+            all[i] = over * over + Math.pow(turn / 70.0, 2) + 6 * in;
+            least = Math.min(least, all[i]);
+        }
+        // All that are good have a say, so that the elbow never jumps from one to another.
+        double sum = 0;
+        double says = 0;
+        for (int i = 0; i < all.length; i++) {
+            double say = Math.exp(3 * (least - all[i]));
+            sum += say * (i * STEP - TURNS);
+            says += say;
+        }
+        return new Vector3f(hand.elbow)
+                .rotateAxis((float) Math.toRadians(need * sum / says), line.x, line.y, line.z);
+    }
+
+    private static double part(double over) {
+        double part = Math.clamp(over / (HARD - EASY), 0.0, 1.0);
+        return part * part * (3 - 2 * part);
+    }
+
+    /** How far the weapon tilts in the fist, in degrees, and more if the elbow is out of place. */
+    private static double bad(
+            Vector3f shoulder,
+            Vector3f neck,
+            Quaternionf chest,
+            Hand hand,
+            Vector3f pole,
+            int x,
+            float aside) {
+        Limb arm = Limb.reach(shoulder, hand.fist, Skeleton.ARM, ELBOW, true, pole, x * aside);
+        // Pixels on the own side of the breastbone.
+        float own = x * own(arm, neck, chest, x * aside);
+        return Math.abs(tilt(arm, hand.blade(), x * aside)) + 12 * Math.max(0, 1 - own);
+    }
+
+    /** How far a weapon is from standing square to the forearm that holds it, in degrees. */
+    public static double tilt(Limb arm, Vector3f blade, float aside) {
+        Vector3f forearm =
+                Skeleton.fist(arm, aside).sub(arm.point(new Vector3f(aside, ELBOW, 0))).normalize();
+        return Math.toDegrees(Math.asin(Math.clamp(forearm.dot(blade), -1.0F, 1.0F)));
+    }
+
+    /** How far an elbow is to the model's left of the breastbone, in pixels. */
+    public static float own(Limb arm, Vector3f neck, Quaternionf chest, float aside) {
+        return chest.transformInverse(arm.point(new Vector3f(aside, ELBOW, 0)).sub(neck)).x;
+    }
+
+    /** Where an elbow points if nobody says anything: down and a little out. */
+    public static Vector3f natural(Vector3f shoulder, Quaternionf chest, Vector3f fist, int x) {
+        return Skeleton.elbow(chest, x, shoulder, fist).normalize();
+    }
+
+    private Limb leg(Vector3f middle, Foot foot, int x) {
+        Vector3f hip = pelvis.transform(new Vector3f(1.9F * x, 0, 0)).add(middle);
+        return Limb.reach(hip, foot.sole, LEG, KNEE, false, foot.knee, 0);
+    }
+
+    /** The hand at the end of an arm. */
+    public static Hand hand(Limb arm, float aside, Quaternionf weapon) {
+        return new Hand(
+                Skeleton.fist(arm, aside),
+                arm.turn().transform(new Vector3f(0, 0, 1)),
+                new Quaternionf(weapon));
+    }
+
+    /**
+     * The foot at the end of a leg. Its knee points straight away from the line between hip and
+     * sole, not along the thigh's front: with the heel high behind, that is nearly the line itself,
+     * and once the hips move the knee would turn out to the side.
+     */
+    public static Foot foot(Limb leg) {
+        Vector3f sole = leg.point(new Vector3f(0, LEG, 0));
+        Vector3f knee = leg.turn().transform(new Vector3f(0, 0, -1));
+        Vector3f line = new Vector3f(sole).sub(leg.at());
+        if (line.lengthSquared() > 1) {
+            line.normalize();
+            knee.sub(line.mul(knee.dot(line))).normalize();
+        }
+        return new Foot(sole, knee);
+    }
+}

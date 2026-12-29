@@ -1,0 +1,218 @@
+package io.github.virtuouz.slop.combat.impl.clip;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.impl.move.Ask;
+import io.github.virtuouz.slop.combat.impl.move.BladePath;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.Track;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+
+class PlayingTest {
+    private static final ResourceLocation ID = ResourceLocation.parse("test:move");
+    private static final String GRAPH =
+            """
+            {
+              "ways": [{"from": "leap", "to": "fly"}, {"to": "one"}],
+              "edges": {"blade": [[0, 0, 0.2], [0, 0, 1]]},
+              "nodes": {
+                "one": {"ticks": 8, "clip": "test:whole", "rest": [30, 40],
+                  "links": [{"on": "light", "to": "two"}, {"on": "heavy", "to": "far"}],
+                  "blows": [{"id": "a", "at": [4, 5], "track": "main", "edge": "blade",
+                    "radius": 0.1, "damage": 1}]},
+                "two": {"ticks": 8, "clip": "test:whole", "from": 8},
+                "far": {"ticks": 8, "clip": "test:other"},
+                "fly": {"ticks": 12, "clip": "test:whole", "step": [[2, 0, 0, 0], [6, 0, 1, 1], [10, 0, 0, 2]],
+                  "flight": {"launch": 2, "land": [6, 12], "to": "land"}},
+                "land": {"ticks": 8, "clip": "test:whole", "from": 12}
+              }
+            }
+            """;
+
+    private final Playing playing = new Playing();
+    private final Plan plan;
+
+    PlayingTest() {
+        Graph graph =
+                Graph.CODEC
+                        .parse(
+                                com.mojang.serialization.JsonOps.INSTANCE,
+                                com.google.gson.JsonParser.parseString(GRAPH))
+                        .getOrThrow();
+        Track still =
+                new Track(
+                        List.of(
+                                new Track.Key(0, 0, 1, 0, 0, 0, 0, 1),
+                                new Track.Key(40, 0, 1, 0, 0, 0, 0, 1)));
+        BladePath path = new BladePath(Map.of("main", still));
+        plan = Plan.of(ID, graph, id -> path).getOrThrow();
+    }
+
+    private Run run(String node, double start) {
+        Ask ask = new Ask(ID, 1, 1, 1, false, Set.of(), Steering.NONE);
+        return Run.at(1, plan, ask, node, -1, StepWay.NONE, start, 0, 0, false);
+    }
+
+    /** As the game does: a tick, and then the frames up to its end. */
+    @Nullable
+    private Playing.Now tick(long tick, @Nullable Run run) {
+        playing.tick(tick, run, false);
+        Playing.Now now = null;
+        for (int i = 1; i <= 8; i++) {
+            now = playing.at(tick - 1 + i / 8.0);
+        }
+        return now;
+    }
+
+    @Test
+    void theBladeIsOnItsPathBeforeItStrikes() {
+        Run run = run("one", 100);
+        double before = 0;
+        for (int tick = 101; tick < 104; tick++) {
+            Playing.Now now = tick(tick, run);
+            assertTrue(now.weight() > before, "Doesn't come in at " + tick);
+            before = now.weight();
+        }
+        assertEquals(1, before, "Not there half a tick before the blow");
+        assertEquals(Playing.Kind.RUNS, playing.at(103).kind());
+    }
+
+    @Test
+    void whatIsOneClipGoesOnWithoutBlending() {
+        Run one = run("one", 100);
+        for (int tick = 101; tick <= 108; tick++) {
+            tick(tick, one);
+        }
+        for (int tick = 109; tick <= 112; tick++) {
+            Playing.Now now = tick(tick, run("two", 108));
+            assertEquals(0, now.change(), "Blends although nothing jumped");
+            assertEquals(1, now.weight());
+            assertEquals(tick - 100, now.tick(), 1.0E-6);
+        }
+    }
+
+    @Test
+    void anotherClipIsBlendedOver() {
+        Run one = run("one", 100);
+        for (int tick = 101; tick <= 108; tick++) {
+            tick(tick, one);
+        }
+        Run far = run("far", 108);
+        playing.tick(109, far, false);
+        Playing.Now now = playing.at(108.1);
+        assertEquals(1, now.change());
+        assertTrue(now.mended() < 0.1, "Jumps");
+        assertEquals(1, tick(112, far).mended(), "Never gets there");
+    }
+
+    @Test
+    void anEarlyLandingRunsThroughTheRestOfTheFlight() {
+        Run fly = run("fly", 100);
+        for (int tick = 101; tick <= 107; tick++) {
+            tick(tick, fly);
+        }
+        Run land = fly.landed("land", 107);
+        playing.tick(108, land, false);
+        double last = 7;
+        for (int i = 0; i <= 8; i++) {
+            Playing.Now now = playing.at(107 + i / 8.0);
+            assertEquals(0, now.change(), "Everything there is in one clip");
+            assertTrue(now.tick() >= last, "Goes back");
+            last = now.tick();
+        }
+        assertEquals(13, last, 1.0E-6, "The first tick of the landing");
+    }
+
+    @Test
+    void itRunsOutThroughTheRest() {
+        Run one = run("one", 100);
+        for (int tick = 101; tick <= 108; tick++) {
+            tick(tick, one);
+        }
+        // 8 ticks for 8 of the file: as fast as drawn.
+        Playing.Now now = tick(112, null);
+        assertEquals(Playing.Kind.RESTS, now.kind());
+        assertEquals(34, now.tick(), 1.0E-6);
+        assertEquals(1, now.weight(), 1.0E-6);
+        assertTrue(tick(116, null).weight() < 0.5);
+        assertNull(tick(118, null));
+        tick(121, null);
+        assertTrue(playing.idle(), "Is kept for ever");
+    }
+
+    @Test
+    void whatIsBrokenOffStaysWhereItWasAndFades() {
+        Run one = run("one", 100);
+        for (int tick = 101; tick <= 103; tick++) {
+            tick(tick, one);
+        }
+        Playing.Now now = tick(105, null);
+        assertEquals(Playing.Kind.RESTS, now.kind());
+        assertEquals(5, now.tick(), 1.0E-6);
+        now = tick(107, null);
+        assertEquals(5, now.tick(), 1.0E-6, "Goes on although it was broken off");
+        assertTrue(now.weight() < 1);
+        assertNull(tick(110, null));
+    }
+
+    @Test
+    void aRollEndsTheWayToRest() {
+        Run one = run("one", 100);
+        for (int tick = 101; tick <= 109; tick++) {
+            tick(tick, one);
+        }
+        tick(110, null);
+        playing.tick(111, null, true);
+        assertNull(playing.at(115.5));
+    }
+
+    @Test
+    void whoHoldsOnStandsInTheFirstFrameAndGoesOnFromIt() {
+        Run heavy = run("two", 0);
+        for (int tick = 100; tick < 110; tick++) {
+            playing.hold(tick, heavy);
+            tick(tick, null);
+        }
+        Playing.Now now = playing.at(109);
+        assertEquals(Playing.Kind.HELD, now.kind());
+        assertEquals(8, now.tick());
+        assertEquals(1, now.weight());
+        playing.hold(110, null);
+        now = tick(111, run("two", 110));
+        assertEquals(Playing.Kind.RUNS, now.kind());
+        assertEquals(0, now.change(), "The held frame is the first one");
+        assertEquals(1, now.weight());
+    }
+
+    @Test
+    void holdingOnDoesntCutOffANodeThatRuns() {
+        Run one = run("one", 100);
+        tick(101, one);
+        for (int tick = 102; tick <= 107; tick++) {
+            playing.hold(tick, run("far", 0));
+            assertEquals(Playing.Kind.RUNS, tick(tick, one).kind());
+        }
+        playing.hold(109, run("far", 0));
+        assertEquals(Playing.Kind.HELD, tick(110, null).kind());
+    }
+
+    @Test
+    void whoComesLateSeesItWhole() {
+        Playing.Now now = tick(106, run("one", 100));
+        assertNotNull(now);
+        assertEquals(6, now.tick(), 1.0E-6);
+        assertEquals(1, now.weight());
+    }
+}

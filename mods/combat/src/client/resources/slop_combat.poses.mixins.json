@@ -9,12 +9,15 @@
     "CubeAccessor",
     "DashFacingMixin",
     "ElytraLayerMixin",
+    "FallMixin",
     "ItemInHandLayerMixin",
     "ItemInHandRendererMixin",
     "ModelPartMixin",
+    "PainMixin",
     "PlayerModelMixin",
     "PlayerRendererMixin",
-    "ShadowMixin"
+    "ShadowMixin",
+    "VoiceAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -177,11 +177,18 @@ public final class Stride {
         return a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
     }
 
-    /** How far the body gets toward a place under the rules of a step, blocks aside. */
+    /**
+     * How far the body gets toward a place under the rules of a step, blocks aside. Toward one out
+     * of a step's reach it doesn't set out.
+     */
     Vec3 toward(Vec3 place) {
         // Neither of the two changes how far up or down it goes. The move isn't used again after
         // them: Java 25.0.5 lost it there under load, as if it were null.
         Vec3 move = place.subtract(body.position());
+        if (!Steps.reaches(move)) {
+            // No step goes there, and neither the ground nor the others are looked at on the way.
+            return body.position();
+        }
         return body.position().add(stop(Steps.stayUp(body, move, lowest())));
     }
 

@@ -11,6 +11,8 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.Swept;
+import io.github.virtuouz.slop.combat.impl.move.hit.Late;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
@@ -24,9 +26,12 @@ import java.util.OptionalDouble;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * All moves that run on the server. Each tick, in this order: whether it goes on, the movement,
@@ -35,17 +40,24 @@ import net.minecraft.world.level.Level;
 public final class Engine {
     private static final Map<UUID, Active> ACTIVE = new LinkedHashMap<>();
 
+    /** A creature's move that just ran its course, while its own mod hears of that. */
+    @Nullable private static Active ending;
+
     private Engine() {}
 
     public static void register() {
-        ServerTickEvents.END_SERVER_TICK.register(server -> tick());
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ACTIVE.clear());
+        ServerTickEvents.END_SERVER_TICK.register(server -> tick(server.getTickCount()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            ACTIVE.clear();
+            Late.clear();
+        });
     }
 
     private static final class Active implements Course.Striker {
         final Fighter fighter;
         final Course course;
         final Level level;
+        final Late.Met players = new Late.Met();
         Stand stand;
 
         Active(Fighter fighter, Run run) {
@@ -70,8 +82,15 @@ public final class Engine {
         public boolean strike(Run run, Graph.Blow blow, Contact contact) {
             Entity victim = victim(contact.victim());
             boolean hurt = victim != null && fighter.strike(run, blow, contact, victim);
-            Sync.met(fighter, contact, hurt);
+            Sync.met(fighter, run, contact, hurt);
             return hurt;
+        }
+
+        @Override
+        public void swept(List<Swept> ways) {
+            if (!(fighter.body() instanceof Player)) {
+                Late.swept(fighter, ways, players, now(fighter.body()));
+            }
         }
 
         // Also finds the parts of a dragon, as vanilla's own attacks do.
@@ -87,8 +106,15 @@ public final class Engine {
         return body.isAlive() && !body.isRemoved() && fighter.able(run);
     }
 
+    /** Where this body's last move ended just now, or null. */
+    @Nullable
+    private static Active before(LivingEntity body) {
+        return ending != null && ending.fighter.body() == body ? ending : null;
+    }
+
     /**
-     * Begins a move from its first node.
+     * Begins a move from its first node. A creature that does so as its last one ends goes on
+     * exactly there, in the middle of the tick.
      *
      * @param action higher than the fighter's last one
      * @return what runs now, or empty if there is no such move, no way into it, or one runs already
@@ -98,14 +124,17 @@ public final class Engine {
         if (body.level().isClientSide() || ACTIVE.containsKey(body.getUUID())) {
             return Optional.empty();
         }
+        Active last = before(body);
+        double begins = last == null ? now(body) : last.course.run().end();
         return MoveData.plan(body.level().registryAccess(), ask.move())
                 .flatMap(plan ->
                         Run.begin(
                                 action,
                                 plan,
                                 ask,
-                                now(body),
+                                begins,
                                 run -> Leap.room(run, Travel.stand(body), new WorldRoom(body))))
+                .filter(Run::entersInTime)
                 .filter(begun -> start(fighter, begun));
     }
 
@@ -124,9 +153,13 @@ public final class Engine {
         }
         Active active = new Active(fighter, run);
         ACTIVE.put(body.getUUID(), active);
-        Sync.changed(
-                fighter, run, new Footing(now(body), active.stand, active.stand, body.onGround()));
+        Footing footing = new Footing(now(body), active.stand, active.stand, body.onGround());
+        Sync.changed(fighter, run, footing, before(body) != null);
         fighter.beat(run, Beat.NODE, run.node());
+        if (run.start() < now(body) && ACTIVE.get(body.getUUID()) == active) {
+            // What is left of the tick in which the last move ended.
+            after(active, run, footing);
+        }
         return true;
     }
 
@@ -146,6 +179,14 @@ public final class Engine {
         return active != null && active.course.press(input, held, now(body));
     }
 
+    /** Forgets a press that counted, so that the node ends without following a link. */
+    public static void unpress(LivingEntity body) {
+        Active active = ACTIVE.get(body.getUUID());
+        if (active != null) {
+            active.course.unpress();
+        }
+    }
+
     /** Returns when a roll asked for now begins, or empty if the move doesn't allow it. */
     public static OptionalDouble roll(LivingEntity body) {
         Active active = ACTIVE.get(body.getUUID());
@@ -153,6 +194,7 @@ public final class Engine {
     }
 
     public static void stop(LivingEntity body) {
+        Late.drop(body);
         Active active = ACTIVE.get(body.getUUID());
         if (active != null) {
             active.course.stop(End.STOPPED);
@@ -164,7 +206,8 @@ public final class Engine {
         return body.level().getServer().getTickCount();
     }
 
-    private static void tick() {
+    private static void tick(long now) {
+        Late.tick(now);
         // A hit may start or stop another's move.
         for (Active active : List.copyOf(ACTIVE.values())) {
             LivingEntity body = active.fighter.body();
@@ -180,25 +223,53 @@ public final class Engine {
             active.course.look(Travel.standing(body, active.stand), new WorldRoom(body), now(body));
             Footing footing = Travel.move(body, active.course.run(), active.stand, now(body));
             active.stand = footing.to();
-            active.course.tick(footing, new WorldField(active.fighter), active);
-            Run after = active.course.run();
-            if (active.course.end() != null) {
-                finish(active);
-            } else if (after.start() != before.start()
-                    || after.lock() != before.lock()
-                    || after.far() != before.far()
-                    || after.held() != before.held()) {
-                Sync.changed(active.fighter, after, footing);
-            }
+            after(active, before, footing);
+        }
+    }
+
+    /** A tick of a body that has moved: whom the blades met, and what comes next. */
+    private static void after(Active active, Run before, Footing footing) {
+        active.course.tick(footing, new WorldField(active.fighter), active);
+        Run after = active.course.run();
+        if (active.course.end() != null) {
+            finish(active);
+        } else if (after.start() != before.start()
+                || after.lock() != before.lock()
+                || after.far() != before.far()
+                || after.held() != before.held()) {
+            Sync.changed(active.fighter, after, footing, false);
         }
     }
 
     private static void finish(Active active) {
         // Whoever is told may start the next move at once. A stop in the middle of a hit gets here
         // twice.
-        if (ACTIVE.remove(active.fighter.body().getUUID(), active)) {
-            Sync.over(active.fighter, active.course.run(), active.course.end());
-            active.fighter.over(active.course.run(), active.course.end());
+        LivingEntity body = active.fighter.body();
+        if (!ACTIVE.remove(body.getUUID(), active)) {
+            return;
+        }
+        Run run = active.course.run();
+        End end = active.course.end();
+        if (end != End.DONE) {
+            Late.drop(body);
+        }
+        if (body instanceof Player) {
+            Sync.over(active.fighter, run, end);
+            active.fighter.over(run, end);
+            return;
+        }
+        // The next move turns on from where this one's blows went.
+        body.setYRot((float) Mth.wrapDegrees(active.stand.yaw()));
+        body.setYBodyRot(body.getYRot());
+        Active outer = ending;
+        ending = end == End.DONE ? active : null;
+        try {
+            active.fighter.over(run, end);
+        } finally {
+            ending = outer;
+        }
+        if (!ACTIVE.containsKey(body.getUUID())) {
+            Sync.over(active.fighter, run, end);
         }
     }
 }

@@ -14,6 +14,9 @@ Look for red cuts in the black iron and a gold ring around the forked tongue. Th
 
 Fewer particles simplify the shapes. Hide Lightning Flashes also steadies the skin and hands, slows the tongue and the candle flame, thins the rain and dims the glints on the nail.
 
+### Choosing a spell
+Press **G** for the next spell of the book or **J** for the one before. Holding **Left Alt** and scrolling does the same. **K** lets you put the pages in order, but not during a fight.
+
 ### The spells
 Their damage counts in blows: one light hit of a sword of the same material.
 

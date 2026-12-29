@@ -2,7 +2,7 @@ package io.github.virtuouz.slop.mobaffixes.test;
 
 import static io.github.virtuouz.slop.mobaffixes.test.TestMobs.spawn;
 
-import io.github.virtuouz.slop.core.api.fortune.Fortune;
+import io.github.virtuouz.slop.core.api.mob.Mobs;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.List;
@@ -93,7 +93,7 @@ public final class FarmLimitGameTest implements FabricGameTest {
             Vec3 pos = Vec3.atBottomCenterOf(helper.absolutePos(TestMobs.POS));
             skeleton.moveTo(pos.x, pos.y, pos.z, 0, 0);
             skeleton.setNoAi(true);
-            Fortune.spawnedBy(skeleton, reason);
+            Mobs.spawnedBy(skeleton, reason);
             helper.getLevel().addFreshEntity(skeleton);
             AffixedMobs.assign(skeleton, Tier.IRON, List.of(), false);
             hit(helper, player, skeleton);
@@ -101,6 +101,20 @@ public final class FarmLimitGameTest implements FabricGameTest {
             skeleton.discard();
         }
         helper.assertTrue(ingots(helper, player, 1) == 0, "An ordinary mob still earns nothing");
+        helper.succeed();
+    }
+
+    /** Slop Occupations asks about the gear of a mob, and we about its rewards. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void askingTwiceCountsAKillOnce(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        for (int i = 0; i < 40; i++) {
+            Mob skeleton = spawn(helper, EntityType.SKELETON, Tier.IRON);
+            hit(helper, player, skeleton);
+            helper.assertTrue(drops(helper, skeleton, Items.IRON_INGOT) == 1, "Kill " + i);
+            helper.assertTrue(Mobs.earnsLoot(player, skeleton), "Another answer at kill " + i);
+            skeleton.discard();
+        }
         helper.succeed();
     }
 }
