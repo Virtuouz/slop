@@ -17,7 +17,7 @@ The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_b
 ## strength
 Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. The table is for weapons made by hand. The best found ones do up to half as much damage again.
 
-Hammers and ultra greatswords look larger in the hand. Put a loose Coulter on a hammer’s handle at the workbench to make an [ultra greatsword](/gear/weapons/ultra_greatsword/).
+Hammers and ultra greatswords look larger in the hand. Join a loose Coulter with either long handle at the workbench to make an [ultra greatsword](/gear/weapons/ultra_greatsword/).
 
 ## rarity
 Rarity is not strength. It says how many effects a weapon has and how many gems it can hold.

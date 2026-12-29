@@ -122,6 +122,17 @@ WorldEvents.ENDED.register((level, event, center, radius) -> { ... });
 An event counts from its first phase, the warning included, and while it pauses. `ENDED` comes
 however it ended. A restart in the middle tells neither, so ask `running` when you load.
 
+### Last camp
+
+Since 0.80.0, `api.event.LastCamp` connects two optional providers to events on the server thread.
+
+- `lost(player)` returns an optional offer. Show its picture only. On use, call
+  `claim(player, offer)` once. The provider checks the offer again and delivers to inventory.
+  Slop Graves registers with `provideLosses`. Without a provider the answer is empty and claims fail.
+- `look(player)` returns an optional block state and relative bed and chest positions for display.
+  The foot direction runs from the pillow to the foot of the bed.
+  Zero offsets mean unknown. Slop Vigils registers with `provideLooks`.
+
 ## Scenes
 
 From 0.42.0 a mod can play a scene without Slop Bosses. Put it in

@@ -5,6 +5,9 @@
   draws it (`Fx.attach`, `Fx.once`, `Fx.play`). First layers: `ring` and `flame_sheet`; both can follow late and swing over
   (`lag`, `sway`). Plumes curl back and shed sparks within the edges of their texture.
   Try one with `/slop effect`. See `docs/effects.md`.
+- In 0.80.0, `LastCamp` in `api.event` lets a mod offer a lost stack for its owner to
+  reclaim once, or describe the look of a campfire.
+
 - New in 0.78.0, loot can fill empty gem slots through `Benches.fillGems` using registered workbench tabs. `Occupations.active` checks whether a mob still acts on its occupation.
 
 - New in 0.77.0, gem files can name `ranged` and `magic`. Gear can choose a gem slot separately from its effect slot.

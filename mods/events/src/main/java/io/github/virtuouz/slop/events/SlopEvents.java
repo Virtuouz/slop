@@ -40,6 +40,7 @@ public final class SlopEvents implements ModInitializer {
         EventActions.register(id("lantern_line"), LanternLine::read);
         EventActions.register(id("buried_bell"), BuriedBell::read);
         EventActions.register(id("borrowed_face"), BorrowedFace::read);
+        EventActions.register(id("second_campfire"), SecondCampfire::read);
         WorldEvents.offer(
                 (level, event, pos) -> EventBook.of(level.getServer()).running(level, event, pos));
         ServerLifecycleEvents.SERVER_STARTED.register(EventBook::of);
