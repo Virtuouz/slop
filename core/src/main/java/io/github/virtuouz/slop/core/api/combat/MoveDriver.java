@@ -28,14 +28,47 @@ public final class MoveDriver {
      */
     public record Strike(Entity victim, String blow, double damage, double stagger, Vec3 place) {}
 
+    /**
+     * How a creature gets from what it did into a move, so that both run into each other: it turns
+     * and takes one short step while the move already winds up. Its blows go the new way from the
+     * start, only the picture turns.
+     *
+     * @param turn by how many degrees it faces elsewhere than now, clockwise from above as the game
+     *     counts. More than half a turn is fine: it turns that way round
+     * @param approach how many blocks it steps the new way, or back if below 0
+     * @param ticks how long that takes. The move doesn't begin if one of its blows comes sooner
+     */
+    public record Entry(double turn, double approach, double ticks) {
+        public static final Entry NONE = new Entry(0, 0, 0);
+
+        public Entry {
+            if (!Double.isFinite(turn + approach + ticks)
+                    || ticks < 0
+                    || approach != 0 && ticks < 1) {
+                throw new IllegalArgumentException(
+                        "Can't turn " + turn + " and step " + approach + " in " + ticks);
+            }
+        }
+
+        /** How much of the way is done after so many ticks, from 0 to 1. */
+        public double share(double since) {
+            double part = ticks == 0 ? 1 : Math.clamp(since / ticks, 0.0, 1.0);
+            return part * part * (3 - 2 * part);
+        }
+    }
+
     /** What the creature's mod decides while the move runs. */
     public interface Doer {
         boolean mayHit(Entity target);
 
-        /** Does the damage. Returns whether it hurt. Comes once for each blow and victim. */
+        /**
+         * Does the damage. Returns whether it hurt. Comes once for each blow and victim. For a
+         * player with a slow line it comes up to 4 ticks after the blow, then maybe also after
+         * {@link #over} if the move finished.
+         */
         boolean strike(Strike strike);
 
-        /** Whether the move goes on. Asked every tick. */
+        /** Whether the move goes on. Asked every tick, and before each blow that comes late. */
         default boolean goesOn() {
             return true;
         }
@@ -52,13 +85,16 @@ public final class MoveDriver {
         /** It is in the hand again. Doesn't come if the move breaks off before. */
         default void returns(String track) {}
 
-        /** Called once at the end. */
+        /**
+         * Called once at the end. If it finished, a move that is started right here begins at the
+         * very moment at which this one ended, without a gap.
+         */
         default void over(boolean finished) {}
     }
 
     /** For the combat engine. */
     public interface Engine {
-        boolean start(Mob mob, ResourceLocation move, double speed, Doer doer);
+        boolean start(Mob mob, ResourceLocation move, double speed, Entry entry, Doer doer);
 
         boolean busy(Mob mob);
 
@@ -77,8 +113,18 @@ public final class MoveDriver {
      *     one: then do the attack without it
      */
     public static boolean start(Mob mob, ResourceLocation move, double speed, Doer doer) {
+        return start(mob, move, speed, Entry.NONE, doer);
+    }
+
+    /**
+     * The same, out of what the creature did before.
+     *
+     * @return false too if a blow comes before it has turned and stepped
+     */
+    public static boolean start(
+            Mob mob, ResourceLocation move, double speed, Entry entry, Doer doer) {
         Engine asked = engine;
-        return asked != null && asked.start(mob, move, speed, doer);
+        return asked != null && asked.start(mob, move, speed, entry, doer);
     }
 
     public static boolean busy(Mob mob) {
@@ -86,7 +132,10 @@ public final class MoveDriver {
         return asked != null && asked.busy(mob);
     }
 
-    /** Stops it at once. Nothing is struck any more. */
+    /**
+     * Stops it at once. Nothing is struck any more, not even by a blow of a finished move that
+     * still waits for a player's slow line.
+     */
     public static void stop(Mob mob) {
         Engine asked = engine;
         if (asked != null) {

@@ -2,13 +2,14 @@
   "still": "light.webp",
   "width": 960,
   "height": 540,
-  "filmed": "2026-12-27",
+  "filmed": "2026-12-29",
   "from": [
-    "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/sword.json",
-    "mods/combat/src/client/java/io/github/virtuouz/slop/combat/client/pose/ThirdPerson.java"
+    "mods/combat/src/main/resources/data/slop_combat/slop_combat/graph/sword.json",
+    "mods/combat/src/main/resources/data/slop_combat/slop_combat/graph/sword_heavy.json",
+    "mods/combat/art/clips/slop_combat/sword.gltf"
   ],
-  "fingerprint": "e91c5b26fe2a2edf",
+  "fingerprint": "f10f8c3622d7c061",
   "video": "light.mp4",
-  "asset": "combat-light-e0c847f4.mp4",
-  "sha256": "e0c847f4babe3997fed123be491beea25752e7d1a418d4fa1220b37b60d61a88"
+  "asset": "combat-light-af78b99f.mp4",
+  "sha256": "af78b99f9218107bca3c4a8e04b17f2b643958b1f59749163cd08b7c58a16734"
 }

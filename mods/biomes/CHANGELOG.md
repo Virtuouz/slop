@@ -1,5 +1,6 @@
 # Unreleased
 
+- `mood.particles` with a mistake are left out, as the log says, even if a part of them could be read.
 - Optional `shape.raise` in the normal Overworld. The example pack tries higher ground in Grey
   Wood and lower ground in Grey Moor, fading back inside their borders. Use
   `runBiomeTimes -PshapeTimes` to compare the same lands with and without the change.

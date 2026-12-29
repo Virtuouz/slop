@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.vigils.SlopVigils;
 import io.github.virtuouz.slop.vigils.journey.Journeys;
 import io.github.virtuouz.slop.vigils.net.Messages;
+import io.github.virtuouz.slop.vigils.obol.Obol;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.WeakHashMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,6 +59,23 @@ public final class Visits {
         }
     }
 
+    /**
+     * They held something to the block that carries an ember.
+     *
+     * @return false if they have to rest here first, or may not
+     */
+    static boolean takeEmber(ServerPlayer player, InteractionHand hand, VigilEntity vigil) {
+        if (Held.is(player) || player.isSpectator() || Journeys.isOn(player)) {
+            return true;
+        }
+        Fire fire = vigil.fire(player.serverLevel());
+        if (!fire.letsIn(player) || !knows(player, fire)) {
+            return false;
+        }
+        EmberItem.take(player, hand, fire);
+        return true;
+    }
+
     static Component owner(Fire fire) {
         return Component.literal(fire.ownerName().isEmpty() ? "?" : fire.ownerName());
     }
@@ -71,6 +90,7 @@ public final class Visits {
     /** Opens the window at this fire. */
     static void show(ServerPlayer player, Fire here) {
         Messages.send(player, list(player, here, true));
+        Obol.giveFirst(player);
     }
 
     /** The fire they stand at, if it is there and they may use it. */
@@ -89,7 +109,8 @@ public final class Visits {
 
     // What their games ask for
 
-    private static boolean tooFast(ServerPlayer player) {
+    /** Whether this wish is one too many within a second. */
+    public static boolean tooFast(ServerPlayer player) {
         int now = player.server.getTickCount();
         Wishes last = WISHED.get(player);
         if (last == null || now - last.since >= WISHES_WITHIN) {
@@ -134,6 +155,21 @@ public final class Visits {
         }
         vigil.change(player.serverLevel(), Fire.clean(name), open);
         Messages.send(player, list(player, vigil.fire(player.serverLevel()), false));
+    }
+
+    /** The owner takes back every invitation. */
+    public static void sendGuestsAway(ServerPlayer player, UUID id) {
+        if (tooFast(player)) {
+            return;
+        }
+        Fire fire = at(player, id);
+        if (fire == null || !fire.belongsTo(player)) {
+            tell(player, Component.translatable("slop_vigils.not_yours"));
+            return;
+        }
+        Fires fires = Fires.of(player.server);
+        fires.sendGuestsAway(id);
+        Messages.send(player, list(player, fires.get(id), false));
     }
 
     public static void forget(ServerPlayer player, UUID at, UUID id) {
@@ -181,7 +217,14 @@ public final class Visits {
             }
         }
         return new Messages.FireList(
-                opens, entry(player, here), here.open(), (int) Journeys.rest(player), others);
+                opens,
+                entry(player, here),
+                here.open(),
+                here.belongsTo(player) && Guests.invited()
+                        ? here.guests().all().size()
+                        : Messages.FireList.NO_GUESTS,
+                (int) Journeys.rest(player),
+                others);
     }
 
     private static Messages.Entry entry(ServerPlayer player, Fire fire) {

@@ -1,5 +1,23 @@
 # Unreleased
 
+- Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.60.0.
+- What only bosses give is marked as special in the tags `slop_core:special`, so no other mob carries it by chance.
+- A `force_field` or `possession` file with a mistake is left out whole and named in the log. Before, the part that
+  could be read counted, with the usual numbers for the rest.
+- Aveline fights. She has fourteen moves with her scythe, goes from one into the next, and picks them by how her
+  foes stand. Best with Slop Combat; without it her hits are
+  plainer. Players and server need the same version (`bosses_21`).
+- In her second stage Aveline fights in another way, with thirteen attacks of her own: the claw has its own
+  will and strikes too, hooks people in and tears the floor open. Hit the claw while the scythe is stuck, and her arm
+  obeys her for a while. For now she keeps these moves in her last stage.
+- A hit from somebody else no longer shields a player from a boss's weapon for half a second.
+- For makers of data packs: a boss's attack can be moves of the combat engine, one after the other
+  without a gap. The file can name sorts of attacks and say how often each comes, what never follows
+  what, that nobody is left alone for long, and that a full stagger bar waits for the end of an attack. A blow can haul people along, several blows
+  can count as one, and a hit on a part of the boss can keep a sort of attacks away for a while.
+- No boss is left-handed any more. The game drew that for one in twenty.
+- A boss's fight locks the order of choices supplied by other mods until the player is out of
+  the fight. Needs Slop Core 0.56.0.
 - Aveline has a new body: pale ceremonial armor that burns away, a banner for a cape, a broken
   circlet and a new face. She stands about a quarter taller, and her hitboxes with her. In her last
   stage she floats, her empty armor around her. A dull glow wanders through the burned edge of her
@@ -14,6 +32,9 @@
   `death_seconds` still at its old default becomes 7.9.
 - Aveline has sparks and ash of her own, and her armor trim glints turquoise and red instead of
   orange. Players need this version to join.
+- In her last stage, Aveline's sail, hair and floating armor now trail behind her: they lag, swing
+  past and settle with each blow, turn and stop. Only the picture changes, no hit. `trailing` in
+  `config/slop_bosses_client.json` switches it off.
 - Aveline's title card, boss bar and loot bag show her scythe and her red banner.
 - Other mods can ask whether somebody is in the fight of a boss, also between two of its lives. Needs Slop Core 0.60.0.
 - A boss's fight locks the order of choices supplied by other mods until the player is out of

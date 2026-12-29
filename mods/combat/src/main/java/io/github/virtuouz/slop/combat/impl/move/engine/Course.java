@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Room;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.Swept;
 import io.github.virtuouz.slop.combat.impl.move.hit.Sweep;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
 import java.util.ArrayList;
@@ -34,6 +35,9 @@ public final class Course {
 
         /** Returns whether it hurt. */
         boolean strike(Run run, Graph.Blow blow, Contact contact);
+
+        /** The ways of all blades between two moments of a tick, after those they met. */
+        default void swept(List<Swept> ways) {}
 
         /** See {@link io.github.virtuouz.slop.combat.impl.move.Fighter#beat}. */
         default void beat(Run run, Beat beat, String name) {}
@@ -86,6 +90,11 @@ public final class Course {
         pressedAt = now;
         pressedHeld = held;
         return true;
+    }
+
+    /** Forgets a press that counted: something else takes its place at the node's end. */
+    public void unpress() {
+        pressed = null;
     }
 
     /** Returns when the roll begins, or empty if there won't be one. */
@@ -245,11 +254,13 @@ public final class Course {
             }
         }
         List<Contact> found = new ArrayList<>();
+        List<Swept> ways = new ArrayList<>();
         for (Graph.Blow blow : node.blows()) {
             double begin = Math.max(from, run.time(blow.at().first()));
             boolean flies = run.plan().flies(node, blow.track());
             double stop = Math.min(flies ? flying : until, run.time(blow.at().end()));
             if (begin < stop) {
+                ways.add(new Swept(run, blow, footing, begin, stop));
                 found.addAll(
                         Sweep.find(
                                 attacker,
@@ -286,6 +297,9 @@ public final class Course {
             if (end != null) {
                 return;
             }
+        }
+        if (!ways.isEmpty()) {
+            striker.swept(ways);
         }
     }
 }

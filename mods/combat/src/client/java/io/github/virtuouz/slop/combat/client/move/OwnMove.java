@@ -1,7 +1,10 @@
 package io.github.virtuouz.slop.combat.client.move;
 
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.client.ability.ClientAbilities;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
+import io.github.virtuouz.slop.combat.impl.ability.Ability;
+import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
@@ -19,6 +22,7 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -66,6 +70,54 @@ public final class OwnMove {
         return true;
     }
 
+    /**
+     * The player pressed the key of one of the weapon's abilities. Whoever reads the keys asks
+     * {@code AbilityData.slot} first: without an ability there, the key does what it always did.
+     *
+     * @param slot which, from 1
+     * @return whether the server was asked. Not while it rests or is locked, or without an ability
+     */
+    public static boolean ability(int slot, Steering held) {
+        LocalPlayer now = Minecraft.getInstance().player;
+        if (now == null || !ClientPlayNetworking.canSend(InputMessage.TYPE)) {
+            return false;
+        }
+        ResourceLocation id = AbilityData.slot(now, slot).orElse(null);
+        if (id == null
+                || ClientAbilities.left(id) > 0
+                || ClientAbilities.lock(AbilityData.kind(now)) > 0) {
+            return false;
+        }
+        Ability ability = AbilityData.ability(now.registryAccess(), id).orElseThrow();
+        Prediction prediction = of(now);
+        int sent = ++number;
+        // The server has to know which item is held before it hears of the press.
+        ((MultiPlayerGameModeAccessor) Minecraft.getInstance().gameMode)
+                .slop_combat$sendCarriedItem();
+        ClientPlayNetworking.send(
+                new InputMessage(sent, InputMessage.Kind.ABILITY, held.code(), slot));
+        ability.move()
+                .ifPresent(move ->
+                        prediction.ability(
+                                ability.sort() == Ability.Sort.WOVEN,
+                                ability.sort() == Ability.Sort.ALONE,
+                                sent,
+                                Math.max(rolled, locked),
+                                () -> wish(now, move, held)));
+        show();
+        return true;
+    }
+
+    private static Optional<Ask> wish(LocalPlayer player, ResourceLocation move, Steering held) {
+        double now = ClientRuns.now();
+        return Wish.of(
+                player,
+                move,
+                held,
+                rolled > rollUsed && now - rolled <= PlayerMoves.AFTER_ROLL,
+                now - blocked <= PlayerMoves.AFTER_BLOCK);
+    }
+
     /** The attack that the server makes of this, or empty if none is settled by it. */
     private static Optional<Graph.Input> reads(LocalPlayer player, InputMessage.Kind kind) {
         return Weapon.of(player)
@@ -77,6 +129,7 @@ public final class OwnMove {
                                             : Optional.of(Graph.Input.LIGHT);
                             case RELEASE -> Optional.of(Graph.Input.LIGHT);
                             case HOLD -> Optional.of(Graph.Input.HEAVY);
+                            case ABILITY -> Optional.empty();
                         });
     }
 
