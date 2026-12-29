@@ -25,27 +25,41 @@ import org.junit.jupiter.api.Test;
 class WeaponLookTest {
     @Test
     void limbsStayOnTheirGripAndEveryFormDraws() {
+        everyForm("short_bow", "short_limbs", 22, 10, 16);
+        everyForm("short_bow", "jaw_limbs", 22, 15, 11);
+        everyForm("long_bow", "long_limbs", 24, 7, 22);
+    }
+
+    // The numbers are those in the files of the limbs.
+    private static void everyForm(String item, String limbs, int gripX, int brace, int travel) {
         var pictures = new java.util.HashSet<Integer>();
         for (String family : List.of("metal", "bone", "arcane")) {
             var made = made(IRON, family);
             for (int form = 1; form <= 5; form++) {
                 var request =
                         new WeaponLook.Request(
-                                "short_bow",
-                                Optional.empty(),
-                                Optional.empty(),
+                                item,
+                                Optional.of(ResourceLocation.parse("slop_weapons:" + limbs)),
+                                Optional.of(ResourceLocation.parse("slop_weapons:bow_grip")),
                                 Optional.empty(),
                                 form);
+                String which = limbs + family + form;
                 var bow = WeaponLook.compose(SHIPPED, request, made, made);
                 assertEquals(64, bow.picture().size());
-                assertEquals(22, bow.gripX());
+                assertEquals(gripX, bow.gripX());
                 assertEquals(32, bow.gripY());
                 assertTrue(drawn(bow.icon()));
-                assertTrue(pictures.add(Arrays.hashCode(bow.picture().colors())), family + form);
-                var bent = WeaponLook.compose(SHIPPED, request, made, made, 17);
-                assertTrue(pictures.add(Arrays.hashCode(bent.picture().colors())), family + form);
-                assertEquals(family.equals("arcane"), glowing(bent.picture()) > 0);
-                assertTrue(bent.picture().colors()[29 * 64 + 47] != 0, "Missing nock");
+                assertTrue(pictures.add(Arrays.hashCode(bow.picture().colors())), which);
+                assertEquals(family.equals("arcane"), glowing(bow.picture()) > 0);
+                for (int draw : new int[] {1, travel + 1}) {
+                    var bent = WeaponLook.compose(SHIPPED, request, made, made, draw).picture();
+                    assertTrue(pictures.add(Arrays.hashCode(bent.colors())), which);
+                    int nock = gripX + brace + draw - 1;
+                    assertTrue(
+                            bent.colors()[29 * 64 + nock - 1] != 0
+                                    && bent.colors()[29 * 64 + nock + 3] == 0,
+                            "Nock of " + which + " at " + draw);
+                }
             }
         }
     }

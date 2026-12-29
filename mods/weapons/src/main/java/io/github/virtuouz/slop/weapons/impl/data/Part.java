@@ -15,6 +15,8 @@ import net.minecraft.util.StringRepresentable;
  * @param length a handle's {@link HandleLength}, the same
  * @param share of the budget that the part costs
  * @param reach added to the player's reach
+ * @param bow how limbs shoot, or empty for those of a plain short bow
+ * @param effect a free effect that every weapon with this part has
  */
 public record Part(
         Slot slot,
@@ -23,7 +25,9 @@ public record Part(
         double speedFactor,
         double reach,
         double share,
-        int weight) {
+        int weight,
+        Optional<Limbs> bow,
+        Optional<ResourceLocation> effect) {
     public enum Slot implements StringRepresentable {
         BLADE("blade"),
         HANDLE("handle"),
@@ -70,7 +74,13 @@ public record Part(
                                                             .forGetter(Part::share),
                                                     Codec.intRange(0, 1_000_000)
                                                             .optionalFieldOf("weight", 10)
-                                                            .forGetter(Part::weight))
+                                                            .forGetter(Part::weight),
+                                                    Limbs.CODEC
+                                                            .optionalFieldOf("bow")
+                                                            .forGetter(Part::bow),
+                                                    ResourceLocation.CODEC
+                                                            .optionalFieldOf("effect")
+                                                            .forGetter(Part::effect))
                                             .apply(i, Part::new))
                             .validate(Part::check),
                     "slot",
@@ -79,7 +89,9 @@ public record Part(
                     "speed_factor",
                     "reach",
                     "share",
-                    "weight");
+                    "weight",
+                    "bow",
+                    "effect");
 
     private static DataResult<Part> check(Part part) {
         return (part.slot.core() ? part.length : part.headClass).isPresent()

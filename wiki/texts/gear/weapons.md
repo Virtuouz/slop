@@ -10,7 +10,7 @@ You can make four plain blades and heads yourself, of copper, iron, diamond or n
 
 What you make is exactly as good as its metal. {weapons.other_weapons.crafted_chance%} of them also turn out with a rarity, Rare at best, when you first take them from the bench. Hammering well or badly doesn't change that, and neither does another handle later. Every other blade and head has to be found.
 
-The [short bow](/gear/weapons/short_bow/) has limbs and a grip. It is put together whole at a crafting table, and nothing of it is hammered or joined at a bench. Its limbs keep their shape, material and rolls. You can set gems in it.
+The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_bow/) have limbs and a grip. The shape of the limbs decides how a bow plays. The plain ones are put together whole at a crafting table, others such as the Lockjaw you have to find. Nothing of a bow is hammered or joined at a bench. Limbs keep their shape, material and rolls. You can set gems in a bow.
 
 ## strength
 Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. The table is for weapons made by hand. The best found ones do up to half as much damage again.

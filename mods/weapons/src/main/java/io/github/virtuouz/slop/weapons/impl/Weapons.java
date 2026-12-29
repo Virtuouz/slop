@@ -333,6 +333,28 @@ public final class Weapons {
                 .orElse(List.of());
     }
 
+    /** What the shapes of its parts do by themselves. They pay for it with their share. */
+    static List<GearEffect> ofParts(
+            ItemStack stack, HolderLookup.Provider registries, boolean engine) {
+        Optional<Component> broken =
+                isBroken(stack)
+                        ? Optional.of(Component.translatable("tooltip.slop_weapons.asleep.broken"))
+                        : Optional.empty();
+        return parts(data(stack), registries).stream()
+                .flatMap(part -> part.effect().stream())
+                .map(id -> {
+                    Optional<EffectData> effect = Gear.effect(registries, id);
+                    return new GearEffect(
+                            id,
+                            effect,
+                            1,
+                            broken.or(() ->
+                                    effect.flatMap(data ->
+                                            GearEffect.unable(data, GearSlot.WEAPON, engine))));
+                })
+                .toList();
+    }
+
     private static List<Part> parts(WeaponData data, HolderLookup.Provider registries) {
         return List.of(data.blade(), data.handle()).stream()
                 .flatMap(Optional::stream)
