@@ -21,7 +21,7 @@ public final class Damage {
             AttachmentRegistry.create(SlopFactions.id("damage"));
     private static final Perf.Part PERF = Perf.part(SlopFactions.MOD_ID, "damage");
 
-    private record Hit(long time, float lost, @Nullable UUID player, boolean mob) {}
+    private record Hit(long time, float lost, @Nullable UUID player, boolean enemies) {}
 
     private final ArrayDeque<Hit> hits = new ArrayDeque<>();
     private boolean denied;
@@ -47,10 +47,20 @@ public final class Damage {
                             now,
                             amount,
                             player,
-                            by instanceof Mob || source.getDirectEntity() instanceof Mob));
+                            player == null
+                                    && enemies(
+                                            victim, by != null ? by : source.getDirectEntity())));
         } finally {
             PERF.exit();
         }
+    }
+
+    /** Remember the relation now, before a name, occupation or data pack can change it. */
+    private static boolean enemies(Mob victim, @Nullable Entity by) {
+        if (!(by instanceof Mob attacker)) return false;
+        var from = Sides.of(attacker);
+        var to = Sides.of(victim);
+        return from != null && to != null && (Sides.enemies(from, to) || Sides.enemies(to, from));
     }
 
     private static @Nullable UUID owner(@Nullable Entity entity) {
@@ -68,31 +78,25 @@ public final class Damage {
         while (!hits.isEmpty() && hits.getFirst().time() <= cutoff) hits.removeFirst();
     }
 
-    /** Return the player who earned credit, if this was a mob fight. */
-    public static @Nullable UUID finish(Mob victim, DamageSource source) {
+    /** Everyone contributes, but the largest contributor gets the game's loot credit. */
+    public static @Nullable UUID finish(Mob victim) {
         Damage damage = victim.getAttached(HISTORY);
-        if (damage == null && !(source.getEntity() instanceof Mob)) return null;
-        if (Sides.boss(victim)) return null;
-        if (damage == null) {
-            damage = new Damage();
-            victim.setAttached(HISTORY, damage);
-        }
+        if (damage == null) return null;
         damage.expire(victim.level().getGameTime());
-        boolean fought = source.getEntity() instanceof Mob;
+        if (damage.hits.stream().noneMatch(Hit::enemies)) return null;
         double total = 0;
+        double helped = 0;
         Map<UUID, Double> players = new HashMap<>();
         for (Hit hit : damage.hits) {
-            fought |= hit.mob();
             total += hit.lost();
-            if (hit.player() != null) players.merge(hit.player(), (double) hit.lost(), Double::sum);
+            if (hit.player() != null) {
+                helped += hit.lost();
+                players.merge(hit.player(), (double) hit.lost(), Double::sum);
+            }
         }
-        if (!fought) return null;
-        var best = players.entrySet().stream().max(Map.Entry.comparingByValue());
-        damage.denied =
-                best.isEmpty()
-                        || best.get().getValue() * 100
-                                < total * SlopFactions.CONFIG.get().playerDamagePercent();
-        return damage.denied ? null : best.orElseThrow().getKey();
+        damage.denied = helped * 100 < total * SlopFactions.CONFIG.get().playerDamagePercent();
+        if (damage.denied) return null;
+        return players.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey();
     }
 
     static boolean allowsLoot(Mob victim) {

@@ -10,7 +10,9 @@ Witches fight alongside illagers when the monsters of the night come close. If y
 
 ### When to step in
 
-A wounded mob tries to run at {slop_factions.flee_percent}% health. For loot and experience, one player must have dealt at least {slop_factions.player_damage_percent}% of the damage in the last {slop_factions.damage_seconds} seconds when mobs fight. Your pets and shots count with you.
+A wounded mob tries to run at {slop_factions.flee_percent}% health. If an enemy faction hurt the mob in the last {slop_factions.damage_seconds} seconds, players together must deal at least {slop_factions.player_damage_percent}% of all damage in that time for loot and experience. Pets and shots count too. Whoever dealt the most gets credit.
+
+Ordinary kills still work. A skeleton shooting a creeper can still drop a music disc.
 
 {{clip factions/clash A fight outside the gate}}
 

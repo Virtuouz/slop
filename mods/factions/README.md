@@ -29,12 +29,20 @@ There are no extra spawns. Around a village both sides keep their usual behavior
 | `flee_percent` | 25 | Run at or below this percent of health (0–100) |
 | `allow_in_villages` | false | Allow clashes within two sections of a claimed village point |
 | `damage_seconds` | 10 | Count damage this far back (1–60) |
-| `player_damage_percent` | 25 | Share one player must deal (1–100) |
+| `player_damage_percent` | 25 | Share all players together must deal (1–100) |
 
-When a mob takes damage from another mob, one player must account for enough of the health lost
-in the window for the kill to give loot and XP. A finishing tap alone may be too little. Armor and
-overkill don't count. Each player's pets and projectiles count together with their own blows.
-Picked-up belongings still fall. This rule applies even to mobs without a side.
+The loot rule applies only if the victim took a hit from an enemy faction in that window.
+The sides at the time of the hit count, even if a mob gets a name or a pack changes later.
+All health lost counts toward the total, including falls and ordinary mob attacks. Armor and
+overkill don't count. Add up all players' damage, including pets and projectiles. If the group
+meets the threshold, the player who contributed most gets loot credit. Otherwise there is no
+loot, XP or sculk growth from the kill. Picked-up belongings still fall.
+
+A skeleton shooting a creeper can still earn a disc. A charged creeper can still knock off a
+zombie head. Neither pair are rivals. Golem kills follow the usual rules too.
+
+Switching off releases a tracked rival on the mob's next server AI step. A new player target,
+a raid or a burning fuse takes priority. The game can still make a mob retaliate on its own.
 
 ## Data packs
 

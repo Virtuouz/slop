@@ -45,14 +45,30 @@ abstract class LivingEntityMixin {
         Damage.lost(mob, source, before - mob.getHealth());
     }
 
-    @Inject(method = "dropAllDeathLoot", at = @At("HEAD"), cancellable = true)
-    private void slop_factions$loot(ServerLevel level, DamageSource source, CallbackInfo info) {
-        if (!((Object) this instanceof Mob mob) || !SlopFactions.CONFIG.get().enabled()) return;
-        UUID credit = Damage.finish(mob, source);
+    /** Vanilla has scored the kill. A catalyst can consume XP as soon as ENTITY_DIE fires. */
+    @Inject(
+            method = "die",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/damagesource/CombatTracker;recheckStatus()V"))
+    private void slop_factions$credit(DamageSource source, CallbackInfo info) {
+        if (!((Object) this instanceof Mob mob)
+                || !(mob.level() instanceof ServerLevel level)
+                || !SlopFactions.CONFIG.get().enabled()) return;
+        UUID credit = Damage.finish(mob);
         if (credit != null) {
             lastHurtByPlayer = level.getPlayerByUUID(credit);
             lastHurtByPlayerTime = Math.max(lastHurtByPlayerTime, 1);
         } else if (!Factions.allowsLoot(mob)) {
+            mob.skipDropExperience();
+        }
+    }
+
+    @Inject(method = "dropAllDeathLoot", at = @At("HEAD"), cancellable = true)
+    private void slop_factions$loot(ServerLevel level, DamageSource source, CallbackInfo info) {
+        if ((Object) this instanceof Mob mob && !Factions.allowsLoot(mob)) {
             // Return belongings such as a picked-up sword and the contents of a mount's chest.
             if (shouldDropLoot() && level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
                 mob.dropPreservedEquipment(stack ->

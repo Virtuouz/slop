@@ -113,7 +113,11 @@ public final class FactionsGameTest implements FabricGameTest {
     }
 
     private static Mob victim(Field field) {
-        Mob mob = field.spawn(EntityType.VINDICATOR, 4, 4);
+        return victim(field, EntityType.VINDICATOR);
+    }
+
+    private static Mob victim(Field field, EntityType<? extends Mob> type) {
+        Mob mob = field.spawn(type, 4, 4);
         mob.setHealth(20);
         mob.setNoAi(true);
         mob.setItemSlot(EquipmentSlot.MAINHAND, Items.IRON_AXE.getDefaultInstance());
@@ -238,5 +242,234 @@ public final class FactionsGameTest implements FabricGameTest {
                     field.close();
                     h.succeed();
                 });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_pair")
+    public void twoPlayersWithFifteenPercentEach(GameTestHelper h) {
+        try (Field field = new Field(h, 170, 8)) {
+            Mob mob = victim(field);
+            var sources = mob.damageSources();
+            hit(mob, sources.playerAttack(field.player), 3);
+            hit(mob, sources.playerAttack(field.join()), 3);
+            hit(mob, sources.mobAttack(field.spawn(EntityType.ZOMBIE, 2, 2)), 100);
+            rewards(h, mob, true);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_four")
+    public void fourPlayersShareTheKill(GameTestHelper h) {
+        try (Field field = new Field(h, 174, 8)) {
+            Mob mob = victim(field);
+            var sources = mob.damageSources();
+            hit(mob, sources.playerAttack(field.player), 4.75f);
+            for (int i = 0; i < 3; i++) hit(mob, sources.playerAttack(field.join()), 3.75f);
+            hit(mob, sources.mobAttack(field.spawn(EntityType.ZOMBIE, 2, 2)), 100);
+            rewards(h, mob, true);
+            h.assertTrue(
+                    mob.getKillCredit() == field.player, "The biggest contributor lost credit");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_relation")
+    public void aHitKeepsItsSides(GameTestHelper h) {
+        try (Field field = new Field(h, 178, 8)) {
+            Mob mob = victim(field);
+            var sources = mob.damageSources();
+            var attacker = field.spawn(EntityType.ZOMBIE, 2, 2);
+            hit(mob, sources.mobAttack(attacker), 2);
+            attacker.setCustomName(Component.literal("Retired"));
+            mob.setCustomName(Component.literal("Retired too"));
+            hit(mob, sources.playerAttack(field.player), 4);
+            hit(mob, sources.generic(), 100);
+            rewards(h, mob, false);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_disable")
+    public void switchingOffReleasesTheRival(GameTestHelper h) {
+        Field field = new Field(h, 182, 8);
+        Mob a = field.spawn(EntityType.VINDICATOR, 2, 3);
+        Mob b = field.spawn(EntityType.ZOMBIE, 6, 3);
+        for (Mob mob : List.of(a, b)) mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        h.runAtTickTime(
+                35,
+                () -> {
+                    h.assertTrue(a.getTarget() == b && b.getTarget() == a, "No fight to stop");
+                    Field.Settings.enable(false);
+                });
+        h.runAtTickTime(
+                37,
+                () ->
+                        h.assertTrue(
+                                a.getTarget() == null && b.getTarget() == null,
+                                "Held the rival after switching off"));
+        h.runAtTickTime(
+                65,
+                () -> {
+                    h.assertTrue(
+                            a.getTarget() == null && b.getTarget() == null, "Resumed the fight");
+                    field.close();
+                    h.succeed();
+                });
+    }
+
+    private static void dropped(GameTestHelper h, Mob victim, net.minecraft.world.item.Item item) {
+        h.assertTrue(Factions.allowsLoot(victim), "Blocked vanilla loot");
+        h.assertTrue(
+                h
+                        .getLevel()
+                        .getEntitiesOfClass(ItemEntity.class, victim.getBoundingBox().inflate(2))
+                        .stream()
+                        .anyMatch(drop -> drop.getItem().is(item)),
+                "Missing " + item);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_disc")
+    public void skeletonStillEarnsADisc(GameTestHelper h) {
+        try (Field field = new Field(h, 186, 8)) {
+            var skeleton = field.spawn(EntityType.SKELETON, 2, 2);
+            var creeper = field.spawn(EntityType.CREEPER, 4, 4);
+            var arrow = EntityType.ARROW.create(h.getLevel());
+            arrow.setOwner(skeleton);
+            hit(creeper, creeper.damageSources().arrow(arrow, skeleton), 100);
+            h.assertTrue(
+                    h
+                            .getLevel()
+                            .getEntitiesOfClass(
+                                    ItemEntity.class, creeper.getBoundingBox().inflate(2))
+                            .stream()
+                            .anyMatch(drop ->
+                                    drop.getItem()
+                                            .is(
+                                                    net.minecraft.tags.ItemTags
+                                                            .CREEPER_DROP_MUSIC_DISCS)),
+                    "Missing music disc");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_head")
+    public void chargedCreeperStillDropsAHead(GameTestHelper h) {
+        try (Field field = new Field(h, 190, 8)) {
+            var creeper = field.spawn(EntityType.CREEPER, 2, 2);
+            creeper.thunderHit(h.getLevel(), EntityType.LIGHTNING_BOLT.create(h.getLevel()));
+            Mob zombie = field.spawn(EntityType.ZOMBIE, 4, 4);
+            hit(zombie, zombie.damageSources().explosion(creeper, creeper), 100);
+            dropped(h, zombie, Items.ZOMBIE_HEAD);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_golem")
+    public void ordinaryKillsKeepVanillaLoot(GameTestHelper h) {
+        try (Field field = new Field(h, 194, 8)) {
+            for (var killer :
+                    List.of(
+                            field.spawn(EntityType.IRON_GOLEM, 2, 2),
+                            field.spawn(EntityType.SNOW_GOLEM, 2, 2),
+                            field.spawn(EntityType.WOLF, 2, 2),
+                            field.spawn(EntityType.ZOGLIN, 2, 2))) {
+                // The ownership test pack adds wolves to the night. Their usual prey is on that
+                // side too.
+                Mob mob =
+                        killer.getType() == EntityType.WOLF
+                                ? victim(field, EntityType.SKELETON)
+                                : victim(field);
+                hit(mob, mob.damageSources().playerAttack(field.player), 1);
+                hit(mob, mob.damageSources().mobAttack(killer), 100);
+                rewards(h, mob, true);
+                h.getLevel()
+                        .getEntitiesOfClass(ItemEntity.class, mob.getBoundingBox().inflate(2))
+                        .forEach(ItemEntity::discard);
+                h.getLevel()
+                        .getEntitiesOfClass(ExperienceOrb.class, mob.getBoundingBox().inflate(2))
+                        .forEach(ExperienceOrb::discard);
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_frog")
+    public void frogAndWitherKeepSpecialDrops(GameTestHelper h) {
+        try (Field field = new Field(h, 198, 8)) {
+            var frog = field.spawn(EntityType.FROG, 2, 2);
+            var slime = field.spawn(EntityType.SLIME, 4, 4);
+            var cube = field.spawn(EntityType.MAGMA_CUBE, 4, 4);
+            for (var meal : List.of(slime, cube)) {
+                meal.setSize(1, true);
+                hit(meal, meal.damageSources().mobAttack(frog), 100);
+            }
+            dropped(h, slime, Items.SLIME_BALL);
+            dropped(h, cube, Items.OCHRE_FROGLIGHT);
+            Mob victim = victim(field);
+            hit(
+                    victim,
+                    victim.damageSources().mobAttack(EntityType.WITHER.create(h.getLevel())),
+                    100);
+            dropped(h, victim, Items.WITHER_ROSE);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_catalyst")
+    public void catalystOnlyConsumesEarnedExperience(GameTestHelper h) {
+        try (Field field = new Field(h, 202, 8)) {
+            var pos = new net.minecraft.core.BlockPos(3, 202, 3);
+            h.setBlock(pos, net.minecraft.world.level.block.Blocks.SCULK_CATALYST);
+            var catalyst =
+                    (net.minecraft.world.level.block.entity.SculkCatalystBlockEntity)
+                            h.getLevel().getBlockEntity(h.absolutePos(pos));
+            var spreader = catalyst.getListener().getSculkSpreader();
+            Mob first = victim(field);
+            hit(first, first.damageSources().mobAttack(field.spawn(EntityType.ZOMBIE, 2, 2)), 100);
+            h.assertTrue(spreader.getCursors().isEmpty(), "A faction farm fed sculk");
+            Mob second = victim(field);
+            hit(
+                    second,
+                    second.damageSources().mobAttack(field.spawn(EntityType.IRON_GOLEM, 2, 2)),
+                    100);
+            h.assertFalse(spreader.getCursors().isEmpty(), "Lost normal sculk growth");
+            h.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_advancement")
+    public void vanillaStillAwardsMonsterHunter(GameTestHelper h) {
+        try (Field field = new Field(h, 206, 8)) {
+            var advancement =
+                    h.getLevel()
+                            .getServer()
+                            .getAdvancements()
+                            .get(
+                                    net.minecraft.resources.ResourceLocation.withDefaultNamespace(
+                                            "adventure/kill_a_mob"));
+            var player = field.player;
+            h.assertFalse(
+                    player.getAdvancements().getOrStartProgress(advancement).isDone(),
+                    "Already earned");
+            Mob zombie = field.spawn(EntityType.ZOMBIE, 4, 4);
+            hit(zombie, zombie.damageSources().playerAttack(player), 100);
+            h.assertTrue(
+                    player.getAdvancements().getOrStartProgress(advancement).isDone(),
+                    "Lost Monster Hunter");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_equal")
+    public void fourPlayersWithTwentyPercentEach(GameTestHelper h) {
+        try (Field field = new Field(h, 210, 8)) {
+            Mob mob = victim(field);
+            for (var player : List.of(field.player, field.join(), field.join(), field.join())) {
+                hit(mob, mob.damageSources().playerAttack(player), 4);
+            }
+            hit(mob, mob.damageSources().mobAttack(field.spawn(EntityType.ZOMBIE, 2, 2)), 100);
+            rewards(h, mob, true);
+        }
+        h.succeed();
     }
 }

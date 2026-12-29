@@ -24,6 +24,7 @@ final class Field implements AutoCloseable {
     private final GameTestHelper helper;
     private final int high;
     private final List<Entity> all = new ArrayList<>();
+    private final List<ServerPlayer> players = new ArrayList<>();
     final ServerPlayer player;
 
     Field(GameTestHelper helper, int high, int size) {
@@ -38,17 +39,25 @@ final class Field implements AutoCloseable {
                 }
             }
         }
+        player = join();
+        if (LOADED) Settings.enable(true);
+    }
+
+    ServerPlayer join() {
         var level = helper.getLevel();
-        var profile = new GameProfile(new UUID(552, high), "watch" + high);
+        int number = high * 10 + players.size();
+        var profile = new GameProfile(new UUID(552, number), "watch" + number);
         var cookie = CommonListenerCookie.createInitial(profile, false);
-        player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+        ServerPlayer guest =
+                new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-        player.setGameMode(GameType.CREATIVE);
-        player.setPos(helper.absoluteVec(new Vec3(3, high + 4, 3)));
-        player.setNoGravity(true);
-        if (LOADED) Settings.enable(true);
+        level.getServer().getPlayerList().placeNewPlayer(connection, guest, cookie);
+        guest.setGameMode(GameType.CREATIVE);
+        guest.setPos(helper.absoluteVec(new Vec3(3, high + 4, 3)));
+        guest.setNoGravity(true);
+        players.add(guest);
+        return guest;
     }
 
     <T extends Mob> T spawn(EntityType<T> type, double x, double z) {
@@ -61,7 +70,7 @@ final class Field implements AutoCloseable {
     @Override
     public void close() {
         all.forEach(Entity::discard);
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        players.forEach(helper.getLevel().getServer().getPlayerList()::remove);
         if (LOADED) Settings.enable(false);
     }
 
