@@ -1,5 +1,6 @@
 # Unreleased
 
+- New in 0.76.0, `api.mob.Factions` shares sides and loot decisions. Tier providers can distinguish ordinary titles from given names and bosses.
 - New in 0.75.0, add shared unique recipes and sources in `api.unique`. Keep the event that earned a bag through delivery and saving.
 
 - New in 0.74.0, `Occupations.lineup` lets mods choose who holds a tier and who takes a trade at spawn, including the share a place would equip.
