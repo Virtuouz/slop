@@ -35,13 +35,13 @@ public final class BloodMoon {
 
     /** Whether the fires of this level are out. */
     static boolean isOver(ServerLevel level) {
-        return OVER.contains(level.dimension());
+        // A journey can end between dusk and the next refresh of the blocks.
+        return SlopVigils.CONFIG.get().outDuring().stream()
+                .anyMatch(event -> WorldEvents.running(level, event));
     }
 
     private static void look(ServerLevel level) {
-        boolean now =
-                SlopVigils.CONFIG.get().outDuring().stream()
-                        .anyMatch(event -> WorldEvents.running(level, event));
+        boolean now = isOver(level);
         if (now ? OVER.add(level.dimension()) : OVER.remove(level.dimension())) {
             refresh(level.getServer(), level);
         }

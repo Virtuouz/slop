@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.shatter;
 
+import io.github.virtuouz.slop.bosses.celophane.SkyShard;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.core.api.combat.Called;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -57,8 +59,12 @@ final class Rescue {
                 living, EntityDimensions.scalable(0.6F, 0.6F).makeBoundingBox(living.position()));
     }
 
-    /** Whether somebody would miss it. Everything else that lives falls with the ground. */
+    /** Whether somebody would miss it. Everything else falls with the ground. */
     static boolean cared(Entity entity) {
+        if (entity instanceof ItemEntity item) {
+            // There is only this one, and without it nobody calls her again.
+            return item.getItem().is(SkyShard.item());
+        }
         if (!(entity instanceof Mob mob) || mob instanceof Boss || Called.is(mob)) {
             return false;
         }
@@ -69,13 +75,13 @@ final class Rescue {
     }
 
     /** With whatever it rides. */
-    static void put(LivingEntity living, Vec3 at) {
-        Entity all = living.getRootVehicle();
+    static void put(Entity one, Vec3 at) {
+        Entity all = one.getRootVehicle();
         all.teleportTo(at.x, at.y, at.z);
         all.setDeltaMovement(Vec3.ZERO);
         all.hurtMarked = true;
         all.resetFallDistance();
-        living.resetFallDistance();
+        one.resetFallDistance();
     }
 
     /** Whether nothing holds them up but the ground. */
