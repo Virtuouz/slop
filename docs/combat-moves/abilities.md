@@ -7,6 +7,7 @@ damage to all three enemies. A dash means the ability is still pending (#525, #5
 | Kind | Ability | One | Group | Boss |
 |---|---|---|---|---|
 | Sword | Passing Cut (original ×1.7) | 1.600 → 1.593 (−0.46%) | 4.050 → 4.130 (+1.97%) | 1.600 → 1.593 (−0.46%) |
+| Sword | Passing Cut (×3.5) | 1.600 → 1.815 (+13.43%) | 4.050 → 4.796 (+18.43%) | 1.600 → 1.815 (+13.43%) |
 | Short sword | Beat | — | — | — |
 | Dagger | Slip | — | — | — |
 | Greatsword | Unbroken | — | — | — |
@@ -18,6 +19,10 @@ damage to all three enemies. A dash means the ability is still pending (#525, #5
 | Scythe | Loosed Ring | — | — | — |
 | Spear | Vault | — | — | — |
 | Ultra greatsword | Planted Blade | — | — | — |
+
+Only Passing Cut’s damage changed. At ×1.7 it barely paid for the taps it displaced.
+At ×3.5 the mean gain across these three cases is 15.10%, with the greatest gain where
+the high cut misses one enemy. The cooldown stays at eight seconds.
 
 ## Repeating the measurement
 
