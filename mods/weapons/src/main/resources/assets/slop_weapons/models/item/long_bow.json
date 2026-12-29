@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "slop_weapons:item/long_bow" },
+  "display": {
+    "thirdperson_righthand": { "rotation": [0, 90, 0], "translation": [0, 7.2, 7.2], "scale": [2.2,2.2,2.2] },
+    "thirdperson_lefthand": { "rotation": [0, -90, 0], "translation": [0, 7.2, 7.2], "scale": [2.2,2.2,2.2] },
+    "firstperson_righthand": { "rotation": [0, -42, -8], "translation": [2, 4, 0], "scale": [1.4,1.4,1.4] },
+    "firstperson_lefthand": { "rotation": [0, 42, 8], "translation": [2, 4, 0], "scale": [1.4,1.4,1.4] }
+  }
+}

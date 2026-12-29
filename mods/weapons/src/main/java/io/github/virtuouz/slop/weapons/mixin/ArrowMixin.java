@@ -11,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -28,10 +29,18 @@ public abstract class ArrowMixin {
         if (!(entity instanceof LivingEntity target)
                 || !(source.getEntity() instanceof ServerPlayer shooter))
             return original.call(entity, source, amount);
+        AbstractArrow arrow = (AbstractArrow) (Object) this;
+        ItemStack weapon = arrow.getWeaponItem();
+        if (weapon != null && weapon.getItem() instanceof BowWeapon) {
+            var far = BowWeapon.limbs(weapon, shooter.registryAccess()).far();
+            var blocks = Volley.flown(arrow, target);
+            if (far.isPresent() && blocks.isPresent())
+                amount *= (float) far.get().factor(blocks.getAsDouble());
+        }
         float before = target.getHealth();
         boolean hit = original.call(entity, source, amount);
         if (hit
-                && Volley.hit((AbstractArrow) (Object) this, target, before - target.getHealth())
+                && Volley.hit(arrow, target, before - target.getHealth())
                 && target instanceof Mob mob) Stagger.add(mob, shooter, BowWeapon.STAGGER);
         return hit;
     }
