@@ -268,11 +268,17 @@ public final class AbilityGameTest implements FabricGameTest {
                             "blows " + fight.caught.blows());
                     // Every click of the first round hurt, so the second is worth more: the
                     // ability neither counted as a click nor broke the count.
-                    List<Long> factors = factors(fight);
-                    int second = blows.lastIndexOf("onea");
+                    List<Long> factors =
+                            fight.caught.strikes.stream()
+                                    .filter(strike -> !strike.blow().equals("cut"))
+                                    .map(strike -> Math.round(strike.doing().factor() * 100))
+                                    .toList();
                     fight.expect(
-                            factors.subList(0, second).stream().allMatch(factor -> factor == 100)
-                                    && factors.get(second) == 110,
+                            factors.subList(0, 8)
+                                    .equals(
+                                            List.of(
+                                                    100L, 100L, 100L, 100L, 100L, 100L, 110L,
+                                                    110L)),
                             "factors " + factors);
                     List<Integer> clicks =
                             fight.caught.strikes.stream()
@@ -410,7 +416,8 @@ public final class AbilityGameTest implements FabricGameTest {
                     fight.expect(fight.tap(), "the press was refused");
                     fight.expect(fight.run().node().equals("one"), "node " + fight.run().node());
                     fight.expect(
-                            fight.nodes.equals(List.of("cut 0", "cut 12", "one 24")),
+                            Math.round(fight.run().start() - fight.begun) == 24
+                                    && fight.nodes.equals(List.of("cut 0", "cut 12")),
                             "nodes " + fight.nodes);
                     fight.end();
                 });
@@ -429,8 +436,9 @@ public final class AbilityGameTest implements FabricGameTest {
                 () -> {
                     fight.expect(fight.tap(), "the press was refused");
                     fight.expect(
-                            fight.nodes.equals(List.of("one 0", "cut 25", "two 43")),
-                            "nodes " + fight.nodes);
+                            fight.run().node().equals("two")
+                                    && fight.nodes.equals(List.of("one 0", "cut 25")),
+                            "nodes " + fight.nodes + ", now " + fight.run().node());
                     fight.end();
                 });
     }
@@ -723,7 +731,7 @@ public final class AbilityGameTest implements FabricGameTest {
             fight.expect(!fight.ability(slot), "slot " + slot + " of a weapon without any");
         }
         fight.player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.WOODEN_HOE));
-        for (int slot : List.of(-1, 0, 5, 9, 10, 127)) {
+        for (int slot : List.of(-1, 0, 6, 9, 10, 127)) {
             fight.expect(!fight.ability(slot), "slot " + slot + " of the hoe");
         }
         fight.player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BLAZE_POWDER));

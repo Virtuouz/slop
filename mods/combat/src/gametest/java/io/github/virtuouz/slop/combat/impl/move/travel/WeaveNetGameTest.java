@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
+import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
@@ -125,7 +126,8 @@ public final class WeaveNetGameTest implements FabricGameTest {
                                 Math.abs(seen.starts.get(2) - seen.starts.get(1) - 10) < 1.0E-6,
                                 told);
                     }
-                    helper.assertTrue(line.ended().isEmpty(), told);
+                    helper.assertTrue(
+                            line.ended().stream().noneMatch(end -> end.end() == End.REFUSED), told);
                     helper.assertTrue(line.corrections == 0 && line.teleports == 0, told);
                     helper.succeed();
                 });

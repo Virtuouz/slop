@@ -1,5 +1,10 @@
 # Unreleased
 
+- Groundwork for weapon abilities: an ability is a data file with a sort (woven into a combo, a finisher, or alone), a
+  cooldown, a move and what it does; a state is a data file too. A woven one begins as the current blow ends and hands
+  the combo back where it left it. Cooldowns survive death and leaving. After an ability those of other kinds of weapon
+  are shut for `ability_swap_lock` seconds (3). No weapon has an ability yet and no key begins one. Needs Slop Core
+  0.68.0, and server and players need the same version of the mod.
 - Other mods can bend the limbs of their own bodies as players' do, through the core's `Limbs`. Needs Slop Core 0.58.0.
   Players move as before.
 - A swinging weapon leaves a trail along its edge, with more strokes the rarer it is. Named weapons

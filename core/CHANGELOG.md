@@ -1,5 +1,10 @@
 # Unreleased
 
+- New in 0.68.0, for weapon abilities, all in `api.combat`:
+  - `Abilities` lets a mod say which abilities an item has beyond the one of its kind of weapon, and which that one is
+    for an item without a moveset.
+  - `CombatStates` gives a body a state from a data file, counts it and takes it away. Without Slop Combat nobody has any.
+  - `CombatSignals.ABILITY` fires on the server when a player's ability begins.
 - New in 0.67.0: `Gear.isSpecial` says whether an item is one of a kind, by its name or the item and trim tags
   `slop_core:special`. `Mobs.earnsLoot` asks the mod that limits farms, and `Fortune.Finds.around` says what score finds are
   around. What a mob with an occupation carries has its roll from the start and isn't drawn as it falls.

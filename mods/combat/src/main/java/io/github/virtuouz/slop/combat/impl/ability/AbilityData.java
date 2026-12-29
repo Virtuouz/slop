@@ -124,7 +124,10 @@ public final class AbilityData {
 
     /** The ability on a key of what the player holds. Slots count from 1. */
     public static Optional<ResourceLocation> slot(Player player, int slot) {
-        List<Optional<ResourceLocation>> slots = slot < 1 ? List.of() : slots(player);
+        if (slot < 1 || slot > SLOTS) {
+            return Optional.empty();
+        }
+        List<Optional<ResourceLocation>> slots = slots(player);
         return slot <= slots.size() ? slots.get(slot - 1) : Optional.empty();
     }
 

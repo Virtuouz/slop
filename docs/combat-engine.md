@@ -169,7 +169,7 @@ Shared by all: `SlopCombat`, `SlopCombatClient`, the mixin lists, `ClientSetting
 
 ## Abilities
 
-An addition for #522, on which #523 to #528 build. Rules 1 to 14 stay as they are; where an ability differs, it says so here.
+An addition for #522, on which #523 to #528 build. It is built, in `impl.ability` and `impl.move.engine.Weaving`; no shipped weapon has an ability yet. Rules 1 to 14 stay as they are; where an ability differs, it says so here.
 
 - An **ability** is a file, named by a kind of weapon or by an item, and set off by a key with a number.
 - It may have a **move**, which is an ordinary graph, and it may **do** things: give a state, run an action, play an effect. Either part can be left out.
@@ -185,7 +185,7 @@ An addition for #522, on which #523 to #528 build. Rules 1 to 14 stay as they ar
 
 - A named weapon may put another ability in slot 1: `Abilities.base((registries, stack) -> id)`. Its cooldown is then that ability's own.
 - Slot 1 stays empty for an item without a moveset or whose moveset names none. A bow or a staff can still have slots from 2 on. Nine slots at most.
-- Both sides reckon the slots alike from the item in the main hand, so nothing is sent for them. A missing or wrong ability file leaves its slot empty, and the log says so.
+- Both sides reckon the slots alike from the item in the main hand, so nothing is sent for them. A missing or wrong ability file leaves its slot empty, and the log says so as the world starts.
 - The **kind** of a weapon is the ID of its moveset, or the item's ID without one. Two swords are one kind.
 
 ### The file
@@ -224,11 +224,11 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 | `deals` | A factor on the damage of its holder's own attacks. It counts once for each count: 1.15 at a count of 3 is 1.45 |
 | `takes` | The same on all damage its holder takes, from anybody |
 | `blows` | It ends after so many of the holder's blows that hurt somebody. A whole swing is one: it counts by share (rule 7) |
-| `steady` | The holder doesn't flinch and a hit doesn't break off what it does |
-| `untouchable` | Blows pass through the holder, as in a roll |
-| `hurt` | Another state, given to the holder each time it is hurt |
+| `steady` | No hit pushes the holder or makes it flinch, so a step it is in goes on |
+| `untouchable` | Blows pass through the holder, as in a roll. Built for players, as rolls are |
+| `hurt` | Another state, given to the holder each time it loses health to a hit |
 | `boss` | On a boss, `deals` and `takes` are only this share as far from 1. 0.5 if left out |
-| `effect` | An effect on the holder for as long as it lasts. It is told `count` and `left` |
+| `effect` | An effect on the holder for as long as it lasts. It is told `count` and `left`. Until the effects engine is in `main` nothing is drawn: `States.show` is where it plugs in |
 | `stays` | `true`: it stays when its weapon leaves the hand, see below. `false` if left out |
 | `per_giver` | `true`: each giver has a count and a time of their own on the body. `false` if left out |
 
@@ -236,9 +236,10 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 - **A state doesn't change weapons.** One that an ability gave its own player ends as soon as that kind of weapon isn't in the main hand any more, unless it `stays`. A second weapon of the same kind keeps it. States on enemies aren't touched by what the giver holds.
 - **States don't multiply.** Of all states on a body, only the `takes` furthest above 1 and the one furthest below 1 count, and so for `deals`.
 - A state on an enemy is given only if the player may hurt it. It ends with its time, its blows, death, or when the body unloads or leaves. States aren't saved.
+- **Where damage changes.** At the very beginning of a hit, on what the attack itself does: before a guard, armor, absorption, gems and being downed see it. `deals` counts for blows and for what the holder shot, not for what gear effects, gems and spells do in its name. A body without a state costs one look into a map that is empty nearly always.
 - Mods reach them through the core: `CombatStates.give(body, state, by)`, `count(body, state, by)` and `take(body, state, by)`, which ends it and says how high it counted. What a dagger plants on an enemy for each player is a state with `per_giver`, and its ability uses it up with `take`; only a count whose parts each run out by themselves would have to be the item's own data.
 
-**The building blocks.** States: the fields above, nothing else. Actions: all that the core has (`shove`, `stagger`, `slow`, `pin`, `around`, `heal`, `bonus_damage`, `damage_over_time`, `if_boss`) and any that a mod adds with `Actions.register`; this is where an item of its own brings its own. New with the abilities that need them: `slop_combat:pull` for Reap (#525) and `slop_combat:cover` as a field of a state for Planted Blade (#526).
+**The building blocks.** States: the fields above, nothing else. Actions: all that the core has (`shove`, `stagger`, `slow`, `pin`, `around`, `heal`, `bonus_damage`, `damage_over_time`, `if_boss`) and any that a mod adds with `Actions.register`; this is where an item of its own brings its own. New with the abilities that need them: `slop_combat:pull` for Reap (#525) and `cover` as a field of a state for Planted Blade (#526).
 
 ### Three examples
 
@@ -277,7 +278,7 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 
 ### When it begins
 
-15. **An ability's press** counts at any time in a node, not only in its last ticks. The first one is kept, and the ability begins exactly at the end of that node, with its fraction, as a link would. A press of the attack key that was kept for the same node is dropped, and a later one does nothing. In a leap it is kept through the landing. Nothing is paid before it begins.
+15. **An ability's press** counts at any time in a node, not only in its last ticks. The first one is kept, and the ability begins exactly at the end of that node, with its fraction, as a link would. Its move faces where the body looks at that moment, as a new move does. A press of the attack key that was kept for the same node is dropped, and a later one does nothing. In a leap it is kept through the landing. Nothing is paid before it begins.
 16. **By sort**, for an ability with a move:
 
     | Sort | Out of a node | With no move running | After it |
@@ -307,13 +308,13 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 | Message | Way | Says |
 |---|---|---|
 | `InputMessage`, new kind `ABILITY` | To the server | Its number, the slot (1 to 9), the movement keys. No ability, no weapon, no victim |
-| `AbilityMessage` | To the player alone | For each cooldown that runs: the ability, ticks left, ticks in all. The ticks the lock still lasts and the kind it spares. Sent on joining, after death, and when an ability begins |
+| `AbilityMessage` | To the player alone | For each cooldown that runs: the ability, ticks left, ticks in all. The ticks the lock still lasts and the kind it spares. Sent on joining, after death, and when an ability begins or ends |
 
 The press shares the numbers of the other presses, so it keeps its place among them over a slow line, waits with them after a hitch, and falls under the same limit of 40 a second.
 
 The message changed, so the join check asks for `engine_14`.
 
-**The server checks**, in this order, and believes nothing else: the number; that the player may act; that the slot has an ability for what is in the main hand **now**, and still the same item when it begins; the cooldown; the lock; the sort against what runs; the move's ways in. A press that fails is answered as any refused press, with `EndMessage` `REFUSED`.
+**The server checks**, in this order, and believes nothing else: the number; that the player may act; that the slot has an ability for what is in the main hand **now**, and still the same item when it begins; the cooldown; the lock; the sort against what runs; the move's ways in. A press that fails is answered as any refused press, with `EndMessage` `REFUSED`; so is one that counted and can't begin when its turn comes.
 
 **In the player's own game** the ability is predicted as a press is: it knows the files, the slots, the cooldowns and the lock, begins the move at the node's end and hands back the same way. A refusal ends what it began. States and actions are never predicted.
 
@@ -327,7 +328,7 @@ Until #527, V and `GemBehavior.skill` work as today, beside all this: no number,
 
 ### Left out on purpose
 
-- **Keys, signs by the hotbar, tooltips** (#523). #522 ends at `OwnMove.ability(slot)`.
+- **Keys, signs by the hotbar, tooltips** (#523). #522 ends at `OwnMove.ability(slot, keys)`, `AbilityData.slots` and `ClientAbilities`, which says how long an ability still rests and the lock still lasts.
 - **Drawing.** States and abilities only name effects. Until the effects engine is in `main`, a state has no picture.
 - **Targets by the look.** Every victim comes from a blow. An ability that needs somebody far off throws something.
 - **Abilities with several presses, held or charged.** Planted Blade's cover is a node of its move, not a held key.

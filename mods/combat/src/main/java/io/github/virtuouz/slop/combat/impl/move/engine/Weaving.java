@@ -158,6 +158,8 @@ final class Weaving {
             boolean pressed) {
         Kept kept = state.ability;
         state.ability = null;
+        // Right after switching, the attributes are still the old item's.
+        ((LivingEntityAccessor) player).slop_combat$updateEquipment();
         Run run = begun(player, state, kept, at).orElse(null);
         PlayerMoves.Body with =
                 body != null
@@ -172,8 +174,6 @@ final class Weaving {
             }
             return false;
         }
-        // Right after switching, the attributes are still the old item's.
-        ((LivingEntityAccessor) player).slop_combat$updateEquipment();
         Swings.leave(player);
         double rolled = Rolls.endsAt(player);
         boolean woven = kept.ability.sort() == Ability.Sort.WOVEN;

@@ -89,16 +89,17 @@ public final class StateGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void onABossItIsWeaker(GameTestHelper helper) {
-        Mob wither = helper.spawnWithNoFreeWill(EntityType.WITHER, SPOT);
-        wither.setNoAi(true);
+        // The tests' own files make it one.
+        Mob boss = helper.spawnWithNoFreeWill(EntityType.MOOSHROOM, SPOT);
+        boss.setNoAi(true);
         Mob cow = cow(helper);
-        States.give(wither, id("weak"), null, null, false);
+        States.give(boss, id("weak"), null, null, false);
         States.give(cow, id("weak"), null, null, false);
-        States.give(wither, id("marked"), null, null, false);
+        States.give(boss, id("marked"), null, null, false);
         near(helper, States.deals(cow), 0.5, "A cow");
-        near(helper, States.deals(wither), 0.75, "A boss deals");
-        near(helper, States.takes(wither), 1.25, "A boss takes");
-        wither.discard();
+        near(helper, States.deals(boss), 0.75, "A boss deals");
+        near(helper, States.takes(boss), 1.25, "A boss takes");
+        boss.discard();
         helper.succeed();
     }
 
