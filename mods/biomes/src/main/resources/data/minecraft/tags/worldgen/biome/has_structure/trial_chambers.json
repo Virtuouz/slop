@@ -7,6 +7,14 @@
     {
       "id": "slop_biomes:sleepers_heath",
       "required": false
+    },
+    {
+      "id": "slop_biomes:thawline",
+      "required": false
+    },
+    {
+      "id": "slop_biomes:blackwater_fen",
+      "required": false
     }
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "patch": {
+    "block": "minecraft:sweet_berry_bush[age=3]",
+    "size": {
+      "min": 1,
+      "max": 2
+    },
+    "share": 0.44
+  }
+}

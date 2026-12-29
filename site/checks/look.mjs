@@ -82,8 +82,10 @@ async function inspect(browser, url, width, js, blocked) {
     assert.equal(await page.locator('.folio-table td[colspan]').count(),1);
     const session = await page.context().newCDPSession(page);
     const { nodes } = await session.send('Accessibility.getFullAXTree');
+    // The shell also contains disclosures, including ones hidden at this viewport.
+    const guide = page.locator('[data-look-guide]');
     for (const [selector,role] of [['.folio-button','button'],['.folio-card','link'],['summary','DisclosureTriangle'],['caption','table']]) {
-      for (const control of await page.locator(selector).all()) {
+      for (const control of await guide.locator(selector).all()) {
         const label = await control.getAttribute('aria-label') || (await control.textContent()).trim();
         const expected = await control.evaluate(c => c.matches('a')) ? 'link' : role;
         assert.ok(label && nodes.some(n => n.role.value === expected && n.name?.value === label),expected+' '+label);

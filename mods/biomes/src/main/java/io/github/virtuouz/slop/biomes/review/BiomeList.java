@@ -110,7 +110,7 @@ public final class BiomeList {
         String amount =
                 spot.every()
                         .map(every -> "rare, one every " + every + " blocks")
-                        .orElseGet(() -> Survey.percent(spot.share().orElseThrow()));
+                        .orElseGet(spot::amounts);
         double from = spot.fromMiddle().min();
         return from > 0
                 ? amount + " from " + String.format(Locale.ROOT, "%.0f", from) + " blocks from 0, 0"

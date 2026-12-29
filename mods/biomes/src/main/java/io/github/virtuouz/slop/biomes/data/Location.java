@@ -73,6 +73,7 @@ public record Location(Map<String, Spot> dimensions) {
      * @param insteadOf biomes or tags of biomes, true for those it may take the place of and false
      *     for exceptions
      * @param share for an ordinary biome: how much of the land that it may replace, 0 to 1
+     * @param shares overrides for individual biome ids named in instead_of
      * @param every for a rare biome: one area in each square of so many blocks
      * @param fromMiddle distance of an area's middle from the middle of the world, in blocks
      * @param temperature as the game's noise has it, about -1 to 1
@@ -82,6 +83,7 @@ public record Location(Map<String, Spot> dimensions) {
     public record Spot(
             Map<String, Boolean> insteadOf,
             Optional<Double> share,
+            Map<String, Double> shares,
             Optional<Integer> every,
             Size size,
             Range fromMiddle,
@@ -116,6 +118,14 @@ public record Location(Map<String, Spot> dimensions) {
                                                                         "share")
                                                                 .forGetter(Spot::share),
                                                         Fields.optional(
+                                                                        Codec.unboundedMap(
+                                                                                Fields.ID,
+                                                                                Codec.doubleRange(
+                                                                                        0, 1)),
+                                                                        "shares",
+                                                                        Map.of())
+                                                                .forGetter(Spot::shares),
+                                                        Fields.optional(
                                                                         Codec.intRange(
                                                                                 CLOSEST, FARTHEST),
                                                                         "every")
@@ -142,10 +152,29 @@ public record Location(Map<String, Spot> dimensions) {
             if (!spot.insteadOf.containsValue(true)) {
                 return DataResult.error(() -> "instead_of names no biome");
             }
+            if (!spot.shares.isEmpty()
+                    && (spot.share.isEmpty()
+                            || !spot.shares.keySet().stream()
+                                    .allMatch(id -> Boolean.TRUE.equals(spot.insteadOf.get(id))))) {
+                return DataResult.error(
+                        () -> "shares requires share and biome ids enabled in instead_of");
+            }
             return spot.share.isPresent() == spot.every.isPresent()
                     ? DataResult.error(() ->
                             "needs either share, for an ordinary biome, or every, for a rare one")
                     : DataResult.success(spot);
+        }
+
+        public String amounts() {
+            StringBuilder result = new StringBuilder(percent(share.orElseThrow()));
+            new java.util.TreeMap<>(shares)
+                    .forEach((id, part) ->
+                            result.append(", ").append(percent(part)).append(" of ").append(id));
+            return result.toString();
+        }
+
+        private static String percent(double part) {
+            return String.format(Locale.ROOT, "%.1f %%", 100 * part);
         }
 
         public boolean rare() {
