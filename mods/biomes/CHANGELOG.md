@@ -4,7 +4,9 @@
   eyes above a dry, terraced basin. Fallen wings form ramps on the slopes.
 - The Wingwood can use the six plants of Slop Blocks when installed. Files in `with_blocks`
   can change patches and add plants to the bark and underside of a tree when their blocks exist.
-  Smaller patches and fewer plants on trees leave dark spaces between the pools of light.
+  Flowers grow in dense beds with Coiltongue in the middle. Shelves and pods grow in groups.
+  Their light overlaps, leaving dark ground for monsters between the beds.
+  The basins are farther apart to keep the Wingwood near 1% of dry land.
 
 - A rare land can have a `shape` in the normal Overworld: a basin, crater, plateau or short canyon,
   with terraces if you like. It stays dry below sea level. Grey Moor of the example pack lies in a

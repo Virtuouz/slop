@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.biomes.layer.Layer;
 import io.github.virtuouz.slop.biomes.layer.LayerMaker;
 import io.github.virtuouz.slop.biomes.layer.Site;
 import io.github.virtuouz.slop.biomes.layer.Terrain;
+import io.github.virtuouz.slop.biomes.review.Survey;
 import io.github.virtuouz.slop.biomes.world.OwnBiome;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
@@ -20,8 +21,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.Level;
@@ -69,8 +72,9 @@ final class LandformSurvey {
     }
 
     static void wingwood(ServerLevel level, List<String> table) {
+        spacing(level, table);
         var plants = new TreeMap<String, Integer>();
-        var sites = Terrain.of(level.getChunkSource().randomState()).landforms().near(0, 0, 12_000);
+        var sites = Terrain.of(level.getChunkSource().randomState()).landforms().near(0, 0, 24_000);
         int count = 0;
         for (Site site : sites) {
             var biome = at(level, site).unwrapKey().orElseThrow().location();
@@ -105,6 +109,96 @@ final class LandformSurvey {
                                         "hushpod",
                                         "mothshelf"))) {
             throw new IllegalStateException(table.toString());
+        }
+    }
+
+    // The seven ordinary locations in #418. On this branch a different share for taiga
+    // needs a separate entry with the same id, so it gets the same choice of areas.
+    private static Holder<Biome> ordinary(String name, double share, String... sources) {
+        String land =
+                java.util.Arrays.stream(sources)
+                        .map(source -> "\"minecraft:" + source + "\":true")
+                        .collect(java.util.stream.Collectors.joining(","));
+        return MapGameTest.biome(
+                ResourceLocation.fromNamespaceAndPath(SlopBiomes.MOD_ID, name),
+                Level.OVERWORLD,
+                land,
+                "\"share\":" + share);
+    }
+
+    private static void spacing(ServerLevel level, List<String> table) {
+        var wing =
+                level.registryAccess()
+                        .registryOrThrow(Registries.BIOME)
+                        .getHolder(ResourceLocation.parse("slop_biomes:wingwood"))
+                        .orElseThrow();
+        var all =
+                List.of(
+                        wing,
+                        ordinary("rustwood", .16, "forest", "taiga"),
+                        ordinary("sleepers_heath", .24, "plains", "windswept_hills"),
+                        ordinary("thawline", .33, "snowy_plains"),
+                        ordinary("thawline", .03, "taiga"),
+                        ordinary("blackwater_fen", .33, "swamp"),
+                        ordinary("blackwater_fen", .14, "taiga"),
+                        ordinary("straight_orchard", .067, "plains", "forest"),
+                        ordinary(
+                                "greybeard_wood",
+                                .33,
+                                "dark_forest",
+                                "old_growth_pine_taiga",
+                                "old_growth_spruce_taiga"),
+                        ordinary("barrel_plain", .33, "savanna"));
+        var generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
+        for (long seed : List.of(1L, 382L, 418L)) {
+            var mixed = map(level.getServer(), generator, all, seed);
+            var sites = mixed.landforms().near(0, 0, 60_000);
+            var alone = map(level.getServer(), generator, List.of(wing), seed);
+            if (sites.isEmpty() || !sites.equals(alone.landforms().near(0, 0, 60_000))) {
+                throw new IllegalStateException("Basin sites changed on " + seed);
+            }
+            var distances =
+                    sites.stream()
+                            .filter(site -> Math.hypot(site.x(), site.z()) <= 40_000)
+                            .mapToDouble(site ->
+                                    sites.stream()
+                                            .filter(other -> other != site)
+                                            .mapToDouble(other ->
+                                                    Math.hypot(
+                                                            other.x() - site.x(),
+                                                            other.z() - site.z()))
+                                            .min()
+                                            .orElseThrow())
+                            .summaryStatistics();
+            if (distances.getMax() > 20_000 || distances.getCount() == 0)
+                throw new IllegalStateException("Search farther");
+            var survey = Survey.of(mixed.layer(), 0, 0, 384, 256);
+            int dry = 0, count = 0;
+            for (int i = 0; i < survey.now().length; i++) {
+                var source = survey.usual()[i];
+                if (!source.is(BiomeTags.IS_OCEAN) && !source.is(BiomeTags.IS_RIVER)) dry++;
+                if (survey.now()[i] == wing) count++;
+            }
+            var nearest =
+                    sites.stream()
+                            .min(
+                                    java.util.Comparator.comparingDouble(
+                                            site -> Math.hypot(site.x(), site.z())))
+                            .orElseThrow();
+            String line =
+                    String.format(
+                            Locale.ROOT,
+                            "Seed %d Wingwood %d/%d dry (%.3f%%), %d matching sites, nearest %s, mean next %.1f over %d",
+                            seed,
+                            count,
+                            dry,
+                            100.0 * count / dry,
+                            sites.size(),
+                            nearest,
+                            distances.getAverage(),
+                            distances.getCount());
+            table.add(line);
+            SlopBiomes.LOGGER.info("{}", line);
         }
     }
 
@@ -210,7 +304,7 @@ final class LandformSurvey {
         int[] scales = new int[3];
         long start = System.nanoTime();
         for (long seed = 1; seed <= SEEDS; seed++) {
-            Landforms landforms = landforms(server, generator, biomes, seed);
+            Landforms landforms = map(server, generator, biomes, seed).landforms();
             double nearest = Double.POSITIVE_INFINITY;
             for (int within : WITHIN) {
                 List<Site> sites = landforms.near(0, 0, within);
@@ -247,7 +341,9 @@ final class LandformSurvey {
                         (System.nanoTime() - start) / 1e9));
     }
 
-    private static Landforms landforms(
+    private record MapLayer(Layer layer, Landforms landforms) {}
+
+    private static MapLayer map(
             MinecraftServer server,
             NoiseBasedChunkGenerator generator,
             List<Holder<Biome>> biomes,
@@ -273,7 +369,7 @@ final class LandformSurvey {
                                 320),
                         SlopBiomes.settings());
         Terrain.install(layer, generator.generatorSettings(), states[1]);
-        return Terrain.of(states[1]).landforms();
+        return new MapLayer(layer, Terrain.of(states[1]).landforms());
     }
 
     /** Lets all water and lava run at once, as if every block had been changed. */

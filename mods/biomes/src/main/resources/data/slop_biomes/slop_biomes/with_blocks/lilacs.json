@@ -1,16 +1,21 @@
 {
   "requires": [
-    "slop_blocks:coiltongue"
+    "slop_blocks:coiltongue",
+    "slop_blocks:lidwort",
+    "slop_blocks:stillwing",
+    "slop_blocks:broodreed"
   ],
   "patch": {
+    "center": "slop_blocks:coiltongue",
     "block": {
-      "minecraft:lilac": 3,
-      "slop_blocks:coiltongue": 2
+      "slop_blocks:lidwort": 4,
+      "slop_blocks:stillwing": 3,
+      "slop_blocks:broodreed": 2
     },
     "size": {
-      "min": 2,
-      "max": 4
+      "min": 5,
+      "max": 7
     },
-    "share": 0.14
+    "share": 1
   }
 }

@@ -784,6 +784,11 @@ public final class MapGameTest implements FabricGameTest {
     /** A biome that is nothing but its location, and only known to these tests. */
     private static Holder<Biome> biome(
             String name, ResourceKey<Level> dimension, String insteadOf, String more) {
+        return biome(ResourceLocation.fromNamespaceAndPath("t", name), dimension, insteadOf, more);
+    }
+
+    static Holder<Biome> biome(
+            ResourceLocation id, ResourceKey<Level> dimension, String insteadOf, String more) {
         JsonObject location =
                 JsonParser.parseString(
                                 "{\""
@@ -808,13 +813,7 @@ public final class MapGameTest implements FabricGameTest {
                         .mobSpawnSettings(MobSpawnSettings.EMPTY)
                         .generationSettings(BiomeGenerationSettings.EMPTY)
                         .build();
-        new OwnBiome(
-                        ResourceLocation.fromNamespaceAndPath("t", name),
-                        true,
-                        null,
-                        Places.NONE,
-                        PartKind.LOCATION.read(location))
-                .attach(biome);
+        new OwnBiome(id, true, null, Places.NONE, PartKind.LOCATION.read(location)).attach(biome);
         return Holder.direct(biome);
     }
 

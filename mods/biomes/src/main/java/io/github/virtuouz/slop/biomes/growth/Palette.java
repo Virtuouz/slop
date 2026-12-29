@@ -49,7 +49,7 @@ final class Palette {
             net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
     private static final Rotation[] TURNS = Rotation.values();
 
-    record Attachment(BlockState state, double share) {}
+    record Attachment(BlockState state, double share, int group) {}
 
     final @Nullable Attachment sides;
     final @Nullable Attachment underside;
@@ -61,7 +61,7 @@ final class Palette {
             missing.accept("missing plant " + plant.block());
             return null;
         }
-        return new Attachment(block.get().defaultBlockState(), plant.share());
+        return new Attachment(block.get().defaultBlockState(), plant.share(), plant.group());
     }
 
     private final Map<Role, Blocks> blocks = new EnumMap<>(Role.class);
@@ -138,7 +138,11 @@ final class Palette {
                     put(missing, Role.BED, "pool", pool.bed());
                     pool.bank().ifPresent(bank -> put(missing, Role.BANK, "pool", bank));
                 });
-        thing.patch().ifPresent(patch -> put(missing, Role.PLANT, "patch", patch.block()));
+        thing.patch()
+                .ifPresent(patch -> {
+                    put(missing, Role.PLANT, "patch", patch.block());
+                    patch.center().ifPresent(center -> put(missing, Role.CENTER, "center", center));
+                });
         thing.piece()
                 .ifPresent(made ->
                         made.key().keySet().stream()
@@ -195,7 +199,7 @@ final class Palette {
 
     /** What anything firm takes the place of. */
     Set<Block> plants() {
-        Set<Block> plants = of(Role.PLANT, Role.COVER, Role.STRAND, Role.TIP);
+        Set<Block> plants = of(Role.PLANT, Role.CENTER, Role.COVER, Role.STRAND, Role.TIP);
         if (sides != null) plants.add(sides.state().getBlock());
         if (underside != null) plants.add(underside.state().getBlock());
         return plants;
@@ -203,7 +207,7 @@ final class Palette {
 
     /** What grows on the land itself. */
     Set<Block> patches() {
-        return of(Role.PLANT);
+        return of(Role.PLANT, Role.CENTER);
     }
 
     private Set<Block> of(Role... roles) {

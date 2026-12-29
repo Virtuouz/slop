@@ -261,7 +261,8 @@ public final class Shapes {
                 }
                 int here = land.at(x, z);
                 if (Math.abs(here + 1) <= size / 2 + 2) {
-                    cells.put(x, here + 1, z, Role.PLANT, 0);
+                    boolean center = x == 0 && z == 0 && patch.center().isPresent();
+                    cells.put(x, here + 1, z, center ? Role.CENTER : Role.PLANT, 0);
                 }
             }
         }

@@ -8,6 +8,6 @@ From afar you see the crowns first. At the rim the ground drops away. Follow the
 - No village stands here. A cave or an old mine may open into the slopes.
 - Fire takes grass, flowers and a trunk that you light, but the wings don't burn and don't carry it to the next tree.
 
-With [Slop Blocks](/mods/blocks/) installed, look for Lidwort among pink petals, Coiltongue among lilacs and Stillwing and Broodreed in the grass. Mothshelf grows on cherry bark. Hushpods hang under the wings. At night the plants cast soft pools of light on the grass. Monsters can still appear in the dark gaps.
+With [Slop Blocks](/mods/blocks/) installed, look for a tall Coiltongue in a carpet of Lidwort, Stillwing and Broodreed. Mothshelves grow together on cherry bark. Bunches of Hushpods hang under the wings. At night the plants cast soft pools of light on the grass. Monsters can still appear in the dark gaps.
 
 Only new land gets a Wingwood. It is rare, so look for it with `/slop_biomes nearest slop_biomes:wingwood` if commands are on.

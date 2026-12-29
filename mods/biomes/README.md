@@ -20,14 +20,15 @@ dimensions. Two ordinary lands and one rare forest appear in new Overworld terra
   Sheep, horses and plains villages share the open ground. Bring wood. The low leaf cushions
   have no trunks, though a village can bring its own trees.
 - [The Wingwood](src/main/resources/data/slop_biomes/slop_biomes/biome/wingwood.json) is rare: one
-  place in each 5,200 blocks at most, instead of plains, forests and taiga. Its trees are up to 46
+  candidate per 10,200 by 10,200 blocks, instead of plains, forests and taiga. Its trees are up to 46
   blocks high and carry the wings of a butterfly, with eyes that glow at night. They stand in a dry
-  bowl 28 blocks deep. Over 50 seeds the nearest one was within 2,660 blocks of the middle in half
-  of the worlds and within 4,370 in all. In six finished ones of one world we could walk from the
-  floor to the rim on all eight sides. A trunk can burn, but the wings don't, so fire has no way
+  bowl 28 blocks deep. On three maps, the next basin center was 6,919 blocks away on
+  average in a straight line. In six generated basins a path search reached the rim
+  on all eight sides. A trunk can burn, but the wings don't, so fire has no way
   from tree to tree but the grass.
   With [Slop Blocks](../blocks/README.md) on the server and every client, six glowing plants
-  grow among the flowers, on cherry bark and under the wings. The dark gaps still fit monsters.
+  grow in dense beds, on cherry bark and under the wings. Look for a Coiltongue above a carpet
+  of Lidwort, Broodreed and Stillwing. The dark gaps still fit monsters.
 
 Each share of the first two aims at about 4% of **land**, excluding oceans and rivers. A small
 map can differ quite a bit. These are the game's blocks and biome colors. You can see them without a client mod.
@@ -367,6 +368,7 @@ pool takes a single id.
 | `patch` | `block`, `size`, `share` | short grass, 2 to 5, `0.5` | Plants, or anything flat |
 | | `breadth` | 1 | Width as a fraction of the length, 0.05 to 1 |
 | | `angle` | 0 to 360 | Direction of a narrow patch, as for a ridge |
+| | `center` | same as `block` | A different block or mix if a plant grows at the middle |
 | `piece` | `key`, `layers` | | What each sign stands for, and the layers from the lowest up, each a list of rows. A blank changes nothing |
 | | `worn` | `0` | How far it has crumbled, from the top down. Its foot is always left |
 | | `follow` | `false` | Each column stands on its own ground, as an old wall does |
@@ -419,7 +421,9 @@ the ordinary file stays as it was. For example, a tree can have
 ```
 
 `sides` tries the horizontal faces of trunks and roots, `underside` the bottom faces.
-Each face gets a chance of `share` (default 0.05). The plant must be able to live there.
+Each face gets a chance of `share` (default 0.05). With `"group": 4`, all faces pointing the
+same way in each four-block cube of the grid share that roll on one tree. The group size
+ranges from 1 (the default) to 16. The plant must be able to live there.
 Attachments stay in the same chunk as their support. See the
 [Wingwood files](src/main/resources/data/slop_biomes/slop_biomes/with_blocks).
 When that biome is present, new land can have Slop Blocks plants. Without Slop Blocks
@@ -834,18 +838,24 @@ computer that does nothing else, and run it twice.
 ### Checking the Wingwood
 
 Run `./gradlew :mods:biomes:runBiomeTimes -PwingwoodSurvey` to include Slop Blocks for this
-survey alone. Read `mods/biomes/build/run/times/biome_times.txt`. With seed 380, all six kinds
-of plant grew in the central squares of six basins taken together. From starting points near
-the middle we could reach all eight sectors of the rim in each basin. The search allows two
-blocks of headroom, one block up and up to three down.
+survey alone. Read `mods/biomes/build/run/times/biome_times.txt`. With the seven ordinary
+locations from #418, the Wingwood covered 1.07%, 1.15% and 1.16% of dry land on seeds 1,
+382 and 418. The survey takes 384 by 384 points at 256-block intervals, excluding oceans
+and rivers from the denominator. All 323 basin sites within reach of 60,000 blocks matched
+the sites with the Wingwood alone. For each of the 139 centers within 40,000 blocks the
+survey measures the distance to the nearest other center.
 
-Of 268,384 reachable positions inside those rims, 149,005 (55.5%) had zero block light and passed
+With seed 380, the central 96 by 96 squares of six basins held 7,069 plant blocks across all
+six species. From starts near the middle the search reached all eight sectors of the rim in
+each basin. It requires two blocks of headroom and allows one block up and up to three down.
+
+Of 276,544 reachable positions inside those rims, 163,311 (59.1%) had zero block light and passed
 the game's zombie placement check. That measures possible sites. Sky light, random rolls and
 the number of monsters already nearby still matter.
 
 The same run timed decoration in two fixed biomes at matching coordinates, using the method
-below. Cherry grove ran first. Its five rounds took 6.24, 5.31, 5.34, 3.96 and 4.14 ms per chunk.
-The Wingwood took 17.00, 27.49, 3.96, 2.11 and 2.29. The medians were 5.3 and 4.0 ms per chunk.
+below. Cherry grove ran first. Its five rounds took 5.34, 4.83, 3.56, 3.25 and 2.81 ms per chunk.
+The Wingwood took 13.81, 23.51, 4.38, 2.72 and 2.72. The medians were 3.6 and 4.4 ms per chunk.
 The wide spread makes a speed ranking unreliable. This excludes shaping the basin.
 
 For the border and overhead views at night too, use the picture step

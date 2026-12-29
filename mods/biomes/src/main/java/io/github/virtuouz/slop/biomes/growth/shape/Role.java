@@ -23,6 +23,7 @@ public enum Role {
     /** Lies on something. */
     COVER,
     PLANT,
+    CENTER,
     /** Of a wing or a cocoon. Its number says which {@link Paint}. */
     PAINT,
     /** Takes the place of the land's own uppermost block. */

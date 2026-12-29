@@ -49,8 +49,8 @@ public final class WingwoodGameTest implements FabricGameTest {
         var level = helper.getLevel();
         var center = helper.absolutePos(new BlockPos(4, 20, 4));
         // Include the gaps between nine patches and the full reach of their light.
-        int spacing = 9;
-        int radius = spacing + 5 + 5; // patch radius and light from a level-six plant
+        int spacing = 22;
+        int radius = spacing + 7 + 6; // patch radius and light from a level-seven plant
         int wall = radius + 1;
         int area = (2 * radius + 1) * (2 * radius + 1);
         for (BlockPos p :
@@ -61,9 +61,10 @@ public final class WingwoodGameTest implements FabricGameTest {
             Block block = shell ? Blocks.STONE : d.getY() < 0 ? Blocks.MOSS_BLOCK : Blocks.AIR;
             level.setBlock(p, block.defaultBlockState(), 2);
         }
-        var patch =
-                Assembler.thing(level.getServer().getResourceManager(), "slop_biomes:wing_meadow");
+        var patch = Assembler.thing(level.getServer().getResourceManager(), "slop_biomes:lilacs");
         helper.assertTrue(Grower.place(level, patch, center, 626), "patch empty");
+        var coil = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("slop_blocks:coiltongue"));
+        helper.assertTrue(level.getBlockState(center).is(coil), "missing Coiltongue in the middle");
         int seed = 626;
         for (int x = -1; x <= 1; x++) {
             for (int z = -1; z <= 1; z++) {
@@ -89,7 +90,8 @@ public final class WingwoodGameTest implements FabricGameTest {
                 if (level.getBlockState(p).getLightEmission() > 0) {
                     plants++;
                     helper.assertTrue(
-                            light == 6 && level.getBrightness(LightLayer.BLOCK, p.east(3)) >= 3,
+                            light == (level.getBlockState(p).is(coil) ? 7 : 6)
+                                    && level.getBrightness(LightLayer.BLOCK, p.east(3)) >= 3,
                             "waiting for light on nearby ground");
                 }
                 if (light == 0) dark++;
@@ -102,7 +104,7 @@ public final class WingwoodGameTest implements FabricGameTest {
                 }
             }
             helper.assertTrue(
-                    plants >= 3 && spawn == dark && spawn > area / 2,
+                    plants >= 200 && spawn == dark && spawn > area / 2,
                     "plants=" + plants + " spawn=" + spawn);
             var zombie = EntityType.ZOMBIE.spawn(level, site, MobSpawnType.NATURAL);
             helper.assertTrue(zombie != null && zombie.isAlive(), "zombie in the patch");

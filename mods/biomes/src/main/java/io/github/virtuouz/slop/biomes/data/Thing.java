@@ -495,7 +495,7 @@ public record Thing(
                                         .apply(instance, Pool::new)));
     }
 
-    public record Attachment(String block, double share) {
+    public record Attachment(String block, double share, int group) {
         static final Codec<Attachment> CODEC =
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
@@ -503,7 +503,9 @@ public record Thing(
                                                 Fields.ID
                                                         .fieldOf("block")
                                                         .forGetter(Attachment::block),
-                                                part("share", 0.05).forGetter(Attachment::share))
+                                                part("share", 0.05).forGetter(Attachment::share),
+                                                Fields.optional(Codec.intRange(1, 16), "group", 1)
+                                                        .forGetter(Attachment::group))
                                         .apply(instance, Attachment::new)));
     }
 
@@ -512,13 +514,16 @@ public record Thing(
      * @param breadth width as a fraction of length
      * @param angle direction of the long axis, in degrees from east towards south
      */
-    public record Patch(Mix block, Span size, double share, double breadth, Span angle) {
+    public record Patch(
+            Mix block, Optional<Mix> center, Span size, double share, double breadth, Span angle) {
         static final Codec<Patch> CODEC =
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
                                 instance.group(
                                                 mix("block", "minecraft:short_grass")
                                                         .forGetter(Patch::block),
+                                                Fields.optional(Mix.CODEC, "center")
+                                                        .forGetter(Patch::center),
                                                 span("size", 1, 14, 2, 5).forGetter(Patch::size),
                                                 part("share", 0.5).forGetter(Patch::share),
                                                 Fields.optional(number(0.05, 1), "breadth", 1.0)

@@ -89,8 +89,7 @@
         }
       },
       "slop_biomes:lilacs": {
-        "apart": 17,
-        "share": 0.5,
+        "apart": 21.95,
         "slope": {
           "min": 0,
           "max": 8
@@ -167,7 +166,7 @@
         "#minecraft:is_taiga": true
       },
       "size": "large",
-      "every": 5200,
+      "every": 10200,
       "from_middle": {
         "min": 1500
       }
