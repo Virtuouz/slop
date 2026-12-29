@@ -13,6 +13,18 @@ import net.minecraft.world.entity.Entity;
 public final class EnemyHitboxes {
     private static final List<Predicate<Entity>> KNOWN = new CopyOnWriteArrayList<>();
 
+    private static final List<Predicate<Entity>> UNAVAILABLE = new CopyOnWriteArrayList<>();
+
+    /** A client may see a hitbox before it can take damage. Never changes a swing. */
+    public static void preventLockWhen(Predicate<Entity> unavailable) {
+        UNAVAILABLE.add(unavailable);
+    }
+
+    public static boolean canLock(Entity entity) {
+        return !entity.isInvulnerable()
+                && UNAVAILABLE.stream().noneMatch(rule -> rule.test(entity));
+    }
+
     private EnemyHitboxes() {}
 
     public static void register(Predicate<Entity> hitbox) {

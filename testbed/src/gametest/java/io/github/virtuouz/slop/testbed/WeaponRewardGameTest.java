@@ -1,5 +1,9 @@
 package io.github.virtuouz.slop.testbed;
 
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.impl.loot.Bags;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
@@ -7,18 +11,22 @@ import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.zergit.Zergit;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
@@ -36,6 +44,51 @@ public final class WeaponRewardGameTest implements FabricGameTest {
         }
         helper.assertTrue(dropped > 0 && dropped < 20, dropped + " of 20");
         helper.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void noSwarmBagAndTheSecondSlot(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var random = RandomSource.create(607);
+        var bag = ResourceLocation.parse("slop_events:example");
+        var swarm = ResourceLocation.parse("slop_events:swarm");
+        int found = 0;
+        ItemStack weapon = ItemStack.EMPTY;
+        for (int i = 0; i < 256; i++) {
+            var won = Bags.draw(player, bag, Optional.of(swarm), random).orElseThrow();
+            for (var item : won)
+                if (Zergit.held(item)) {
+                    found++;
+                    weapon = item;
+                }
+            var other = Bags.draw(player, bag, Optional.of(bag), random).orElseThrow();
+            helper.assertTrue(
+                    other.stream().noneMatch(Zergit::held), "Same bag from another event");
+        }
+        helper.assertTrue(found == 0, "Swarm bags gave " + found);
+        weapon =
+                io.github.virtuouz.slop.weapons.impl.NamedWeapons.create(
+                                Zergit.ID, player.registryAccess(), random)
+                        .orElseThrow();
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+        var host = helper.spawnWithNoFreeWill(EntityType.HUSK, 1, 2, 1);
+        CombatSignals.HIT.invoker().onHit(player, host, 3, false, 1);
+        helper.assertTrue(Zergit.count(host, player) == 1, "No brood");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        helper.assertTrue(!slotTwo(player, 1), "A different weapon spent the brood");
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+        helper.assertTrue(slotTwo(player, 2) && Zergit.count(host, player) == 0, "Slot two");
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon.copy());
+        helper.assertTrue(!slotTwo(player, 3), "Swap bypassed cooldown");
+        player.getServer().getPlayerList().remove(player);
+        helper.succeed();
+    }
+
+    private static boolean slotTwo(ServerPlayer player, int number) {
+        return PlayerMoves.input(
+                player,
+                new InputMessage(number, InputMessage.Kind.ABILITY, Steering.NONE.code(), 2));
     }
 
     /** The core's bag asks for gear, and Slop Weapons answers. */

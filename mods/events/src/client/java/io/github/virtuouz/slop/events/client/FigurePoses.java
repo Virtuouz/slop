@@ -35,6 +35,7 @@ final class FigurePoses {
         var poses = new FigurePoses();
         if (now.look.startsWith("lantern_bearer")) poses.bearer(now);
         else if (now.look.startsWith("buried_bell")) poses.bell(now);
+        else if (now.look.equals("host")) poses.host(now);
         else poses.face(now);
         return poses;
     }
@@ -65,6 +66,29 @@ final class FigurePoses {
     private static double soft(double at, double from, double to) {
         double t = ramp(at, from, to);
         return t * t * (3 - 2 * t);
+    }
+
+    // The swollen shoulder drags behind each step. Only the free hand reaches out.
+    private void host(Moment now) {
+        double step = Math.sin(now.stride * .65) * now.pace;
+        double breath = wave(now.time, 51);
+        double t = now.age;
+        double lift = now.state.equals("reach") ? soft(t, 0, 7) - soft(t, 12, 24) : 0;
+        double snap = now.state.equals("reach") ? soft(t, 7, 10) - soft(t, 11, 21) : 0;
+        double fall = now.state.equals("dying") ? soft(t, 0, 17) : 0;
+        turn("root", 0, 0, fall * 81);
+        turn("leg_left", step * 38, 0, 0);
+        turn("leg_right", -step * 38, 0, 0);
+        turn(
+                "body",
+                breath * 2 + lift * 6 - snap * 20,
+                step * 6 - lift * 12 + snap * 32,
+                step * 4 - lift * 7);
+        turn("head", -breath * 3 + snap * 12, 0, wave(now.time, 73) * 4);
+        turn("arm_right", step * 14 - lift * 13, 0, 0);
+        turn("arm_left", -step * 20 + lift * 30 + snap * 49, 0, -lift * 16 + snap * 20);
+        move("belly", 0, wave(now.time - 3, 51) * .43, -.45 * breath);
+        turn("hilt", wave(now.time - 5, 51) * 4, 0, step * 6);
     }
 
     private void bearer(Moment now) {

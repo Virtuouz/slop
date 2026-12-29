@@ -3,5 +3,14 @@
   "attribute.name.slop_combat.grip": "Grip",
   "message.slop_combat.grip": "Your grip is too weak to fight with a two-handed weapon in each hand",
   "key.slop_combat.roll": "Roll",
+  "key.slop_combat.lock": "Lock or release enemy",
+  "key.slop_combat.next": "Next enemy",
+  "slop_combat.lock_lost": "No target in sight",
+  "ability.slop_combat.passing_cut": "Passing Cut",
+  "ability.slop_combat.passing_cut.does": "Glide past the enemy ahead with a cut and turn to their back. Your combo goes on from there.",
+  "key.slop_combat.ability.1": "Weapon ability 1",
+  "key.slop_combat.ability.2": "Weapon ability 2",
+  "key.slop_combat.ability.3": "Weapon ability 3",
+  "tooltip.slop_combat.ability": "%s  ·  %s s cooldown",
   "disconnect.slop_combat.missing": "This server needs Slop Combat. Install Slop Combat and Fabric API, in the server's version, then join again."
 }

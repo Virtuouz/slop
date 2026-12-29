@@ -4,19 +4,22 @@ import io.github.virtuouz.slop.combat.api.Step;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** What holds for an attack's step on the server and in the player's game alike. */
 public final class Steps {
     /** The room left to whoever is in the way. */
-    private static final double GAP = 0.1;
+    public static final double GAP = 0.1;
 
     // How finely a movement is cut short at an edge, as the game does it for sneaking.
     private static final double FINE = 0.05;
@@ -126,16 +129,24 @@ public final class Steps {
 
     private static boolean stands(Entity entity, AABB box, double x, double z, double lowest) {
         double top = Math.max(box.minY, lowest + FINE);
-        return !entity.level()
-                .noCollision(
-                        entity,
-                        new AABB(
-                                box.minX + x,
-                                lowest,
-                                box.minZ + z,
-                                box.maxX + x,
-                                top,
-                                box.maxZ + z));
+        AABB under = new AABB(box.minX + x, lowest, box.minZ + z, box.maxX + x, top, box.maxZ + z);
+        return !entity.level().noCollision(entity, under) && !lava(entity, under);
+    }
+
+    /** Lava on the ground, or in a hollow no deeper than a step, is nothing to stand on. */
+    private static boolean lava(Entity entity, AABB under) {
+        AABB feet = under.setMaxY(under.maxY + FINE).deflate(HAIR, 0, HAIR);
+        for (BlockPos at :
+                BlockPos.betweenClosed(
+                        BlockPos.containing(feet.minX, feet.minY, feet.minZ),
+                        BlockPos.containing(feet.maxX, feet.maxY, feet.maxZ))) {
+            FluidState fluid = entity.level().getFluidState(at);
+            if (fluid.is(FluidTags.LAVA)
+                    && at.getY() + fluid.getHeight(entity.level(), at) > feet.minY) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Cuts a movement short in front of whoever stands in the way. */
@@ -162,6 +173,15 @@ public final class Steps {
      * @param others the boxes of those beside its way. Up and down they aren't looked at any more
      */
     public static Vec3 stopBefore(AABB own, Vec3 from, Vec3 move, List<AABB> others) {
+        return stopBefore(own, from, move, others, GAP);
+    }
+
+    /**
+     * The same with a gap of one's own choosing.
+     *
+     * @param gap how much room is left to them
+     */
+    public static Vec3 stopBefore(AABB own, Vec3 from, Vec3 move, List<AABB> others, double gap) {
         double length = move.horizontalDistance();
         if (length < 1.0E-6) {
             return move;
@@ -172,7 +192,7 @@ public final class Steps {
             // Where the body's middle can't go, seen from above.
             AABB taken =
                     new AABB(box.minX, from.y - 1, box.minZ, box.maxX, from.y + 1, box.maxZ)
-                            .inflate(own.getXsize() / 2 + GAP, 0, own.getZsize() / 2 + GAP);
+                            .inflate(own.getXsize() / 2 + gap, 0, own.getZsize() / 2 + gap);
             if (taken.contains(from)) {
                 // Past somebody or away from them is free.
                 Vec3 there = box.getCenter().subtract(from).multiply(1, 0, 1).normalize();
@@ -194,6 +214,24 @@ public final class Steps {
         return stands(body, other)
                 && !(other instanceof OwnableEntity pet
                         && body.getUUID().equals(pet.getOwnerUUID()));
+    }
+
+    /**
+     * Whether a body may hurt this one, as far as both sides of the line know: no ally, and no
+     * player whom the teams protect.
+     */
+    public static boolean foe(LivingEntity body, Entity other) {
+        if (body.isAlliedTo(other)) {
+            return false;
+        }
+        // Only the server knows this one. A player's game is put right by its word.
+        if (other instanceof Player
+                && body.getServer() != null
+                && !body.getServer().isPvpAllowed()) {
+            return false;
+        }
+        return !(body instanceof Player player && other instanceof Player friend)
+                || player.canHarmPlayer(friend);
     }
 
     /** Whether this is somebody whom a body can't stand in. */

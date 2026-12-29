@@ -21,6 +21,7 @@ record Requirements(
         int maxY,
         String floor,
         boolean surface,
+        boolean lostItems,
         int players,
         int homeBlocks,
         int from,
@@ -39,6 +40,7 @@ record Requirements(
                         "max_y",
                         "floor",
                         "surface",
+                        "lost_items",
                         "players",
                         "home_blocks",
                         "from",
@@ -71,6 +73,7 @@ record Requirements(
                 f.number("max_y", min, 2048, 2048),
                 floor,
                 f.flag("surface"),
+                f.flag("lost_items"),
                 f.number("players", 1, 1000, 1),
                 f.number("home_blocks", 0, 64, 0),
                 f.number("from", 0, 23999, 0),
@@ -90,6 +93,8 @@ record Requirements(
         var pos = anchor.blockPosition();
         if (!anchor.isAlive() || anchor.isSpectator() || !level.players().contains(anchor))
             return "Needs a living player";
+        if (lostItems && !SecondCampfire.ready(anchor))
+            return "Needs lost items and a player fit to fight";
         if (dimension != null && !dimension.equals(level.dimension().location()))
             return "Needs " + dimension;
         if (pos.getY() < minY || pos.getY() > maxY) return "Needs height " + minY + ".." + maxY;

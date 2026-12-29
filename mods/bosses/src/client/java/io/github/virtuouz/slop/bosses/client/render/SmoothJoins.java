@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.bosses.client.render;
 
+import io.github.virtuouz.slop.bosses.entity.Glide;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -15,12 +16,6 @@ import software.bernie.geckolib.cache.object.GeoBone;
  */
 final class SmoothJoins {
     static final String MARK = "smooth_joins";
-
-    /** The shortest and longest way into an animation, in ticks, and how much an angle adds. */
-    private static final double SHORTEST = 6;
-
-    private static final double LONGEST = 24;
-    private static final double TICKS_PER_RADIAN = 11;
 
     /** Her rings are heavy. */
     private static final double RING_TICKS = 60;
@@ -56,7 +51,7 @@ final class SmoothJoins {
                 widest = Math.max(widest, joint(name).turn.gap(tick, turn(bone)));
             }
         }
-        double ticks = Math.clamp(widest * TICKS_PER_RADIAN, SHORTEST, LONGEST);
+        double ticks = Glide.duration(widest);
         for (GeoBone bone : bones) {
             if (bends(bone.getName())) {
                 bend(bone, tick, isRing(bone.getName()) ? RING_TICKS : ticks, joining);

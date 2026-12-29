@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.function.Function;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -57,6 +58,7 @@ public final class Course {
     // Whether this node already looked if its loose weapon has room, or its leap.
     private boolean freed;
     private boolean looked;
+    private boolean passed;
     private final Set<String> struck = new HashSet<>();
     private final Set<Integer> victims = new HashSet<>();
 
@@ -123,6 +125,19 @@ public final class Course {
         }
     }
 
+    /**
+     * Before the body moves in a node with a pass for the first time: which way its step goes.
+     *
+     * @param finder looks at the world, see {@link
+     *     io.github.virtuouz.slop.combat.impl.move.travel.Pass}
+     */
+    public void pass(Function<Run, Run.Passed> finder) {
+        if (end == null && !passed && run.part().pass().isPresent()) {
+            passed = true;
+            run = run.passing(finder.apply(run));
+        }
+    }
+
     /** One tick, after the body has moved. Returns whom the blades met, in order. */
     public List<Contact> tick(Footing footing, Field field, Striker striker) {
         List<Contact> met = new ArrayList<>();
@@ -155,6 +170,7 @@ public final class Course {
                         run = run.landed(run.part().flight().orElseThrow().to(), now);
                         blocked = false;
                         looked = false;
+                        passed = false;
                         freed = false;
                         striker.beat(run, Beat.NODE, run.node());
                     }
@@ -184,6 +200,7 @@ public final class Course {
         run = next;
         blocked = false;
         looked = false;
+        passed = false;
         freed = false;
         struck.clear();
         victims.clear();

@@ -82,22 +82,24 @@ test('a weapon put together here is the one in the item texture', () => {
   }
 });
 
-test('the Coulter keeps all fifteen large drawings and the moveset bonus', () => {
+test('each great blade keeps fifteen large drawings and the moveset bonus', () => {
   const { kit, moves, data } = gear.types.get('ultra_greatsword');
   assert.equal(kit.size, 64);
-  const seen = new Set();
-  for (const material of ['iron', 'bone', 'lapis']) {
-    for (const form of [1, 2, 3, 4, 5]) {
-      const { colors, size } = compose(kit, { blade: 'coulter', handle: 'long_handle', material, form });
-      seen.add(String(colors));
-      // Project the painted corners onto the shaft, in blocks on a standing player.
-      const along = [];
-      for (let i = 0; i < size * size; i++) if (colors[4 * i + 3]) along.push(i % size - Math.floor(i / size));
-      const length = (Math.max(...along) - Math.min(...along) + 2) / Math.SQRT2 / size * data.held_size * 0.85 * 0.9375;
-      assert.ok(Math.abs(length - 2.6) < 0.03, `${material} ${form}: ${length}`);
+  for (const blade of ['coulter', 'ploughshare', 'tine']) {
+    const seen = new Set();
+    for (const material of ['iron', 'bone', 'lapis']) {
+      for (const form of [1, 2, 3, 4, 5]) {
+        const { colors, size } = compose(kit, { blade, handle: 'long_handle', material, form });
+        seen.add(String(colors));
+        // Project the painted corners onto the shaft, in blocks on a standing player.
+        const along = [];
+        for (let i = 0; i < size * size; i++) if (colors[4 * i + 3]) along.push(i % size - Math.floor(i / size));
+        const length = (Math.max(...along) - Math.min(...along) + 2) / Math.SQRT2 / size * data.held_size * 0.85 * 0.9375;
+        assert.ok(Math.abs(length - 2.6) < 0.03, `${blade} ${material} ${form}: ${length}`);
+      }
     }
+    assert.equal(seen.size, 15);
   }
-  assert.equal(seen.size, 15);
   assert.ok(site.read('gear/weapons/ultra_greatsword/index.html').includes(`${moves.full_combo.seconds} seconds`));
 });
 

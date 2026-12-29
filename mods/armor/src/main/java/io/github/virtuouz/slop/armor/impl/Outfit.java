@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.armor.impl.shell.Bonus;
 import io.github.virtuouz.slop.armor.impl.shell.Shells;
 import io.github.virtuouz.slop.armor.impl.shell.TradeText;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,10 +79,12 @@ final class Outfit {
                         ? Component.translatable(
                                 KEY + ".weight", Weight.worn(viewer, weights).title())
                         : Component.translatable(KEY);
-        TooltipLines.add(lines, title.withStyle(ChatFormatting.GRAY));
+        TooltipLines.detail(lines, Kind.SET, title.withStyle(ChatFormatting.GRAY));
         for (Component line : says) {
-            TooltipLines.add(
-                    lines, Component.literal(" ").append(line).withStyle(ChatFormatting.DARK_GRAY));
+            TooltipLines.detail(
+                    lines,
+                    Kind.SET,
+                    Component.literal(" ").append(line).withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 }
