@@ -5,7 +5,7 @@
     `docs/metals.md`. `GearMod.metals` says which of them an item is made of. No metal has one yet.
   - `CombatSignals.COMBO` tells of the end of each light combo, full or broken.
   - `RollChange` (`api.combat`) says how a player's gear changes their rolls.
-- New in 0.57.0: `DrawnBow` gives the combat engine the draw time and string position.
+- New in 0.69.0: `DrawnBow` gives the combat engine the draw time and string position.
   `Volley` shares one hit and one weapon copy across all arrows from a release.
 - New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.
   Players can switch during a fight. The spell book of Slop Magic is the first. Only outside fights can they change which entries are awake.
