@@ -346,6 +346,9 @@ public final class Bodies {
     static boolean pose(
             PlayerModel<?> model, Player player, float look, float down, float partial) {
         drawn = null;
+        if (BowMotion.body(model, player, look, down, partial)) {
+            return true;
+        }
         Shown shown = of(player, partial);
         if (shown == null || shown.amount == 0) {
             return false;

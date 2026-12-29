@@ -121,13 +121,31 @@ public final class GearTogetherGameTest implements FabricGameTest {
                         sum / DRAWS,
                         best);
         SlopOccupations.LOGGER.info("{} {}", said, items);
-        helper.assertTrue(best <= GearRules.DEFAULT.bestScore() + 1e-6, said);
+        if (score == 165 && kinds.size() > 1) helper.assertTrue(best > 150, said);
         // There is but one crossbow, so nobody can have a worse one.
         if (kinds.size() > 1 && score >= 100 && score <= 133) {
             near(helper, said + " worse", sides[0], 48, 5);
             near(helper, said + " same", sides[1], 39, 5);
             near(helper, said + " better", sides[2], 13, 4);
         }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void explicitLimitStillWorks(GameTestHelper helper) {
+        var rules = GearRules.DEFAULT;
+        var capped = new GearRules(rules.dropPercent(), rules.barePercent(), 150, rules.odds());
+        Pool pool = new Pool(helper.getLevel(), capped, Optional.of(FindsAt.score(helper, 165)));
+        var random = RandomSource.create(546);
+        for (var occupation : ours().values()) {
+            for (var name : kinds(occupation)) {
+                for (int i = 0; i < 512; i++) {
+                    var piece = pool.draw(kind(name), random);
+                    helper.assertTrue(
+                            pool.worth(piece) <= 150 + 1e-6, "Exceeded configured limit " + piece);
+                }
+            }
+        }
+        helper.succeed();
     }
 
     /** Every item there is, so that a new one of a boss can't slip in. */
@@ -160,8 +178,16 @@ public final class GearTogetherGameTest implements FabricGameTest {
                         "slop_armor:shell_chestplate",
                         "slop_armor:shell_helmet",
                         "slop_armor:shell_leggings",
+                        "slop_metals:bloodiron_axe",
+                        "slop_metals:bloodiron_sword",
+                        "slop_metals:cobalt_axe",
+                        "slop_metals:cobalt_sword",
                         "slop_metals:copper_axe",
                         "slop_metals:steel_axe",
+                        "slop_metals:wraithsteel_axe",
+                        "slop_metals:wraithsteel_sword",
+                        "slop_metals:wrathsteel_axe",
+                        "slop_metals:wrathsteel_sword",
                         "slop_weapons:dagger",
                         "slop_weapons:hammer",
                         "slop_weapons:sword"),

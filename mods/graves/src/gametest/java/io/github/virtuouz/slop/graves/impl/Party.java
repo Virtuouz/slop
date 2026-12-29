@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
@@ -26,6 +27,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -98,7 +100,9 @@ final class Party implements AutoCloseable {
                                 List.of(
                                         Messages.Standing.TYPE.id(),
                                         Messages.Ended.TYPE.id(),
-                                        Messages.Merchant.TYPE.id()))));
+                                        Messages.Merchant.TYPE.id(),
+                                        DealMessages.Deal.TYPE.id(),
+                                        DealMessages.Goods.TYPE.id()))));
         told(player);
         return player;
     }
@@ -119,6 +123,19 @@ final class Party implements AutoCloseable {
                     }
                 });
         return messages;
+    }
+
+    /** What they read in the chat since this or {@link #told} was last asked. */
+    List<Component> chat(ServerPlayer player) {
+        List<Component> lines = new ArrayList<>();
+        sent(
+                player,
+                packet -> {
+                    if (packet instanceof ClientboundSystemChatPacket line && !line.overlay()) {
+                        lines.add(line.content());
+                    }
+                });
+        return lines;
     }
 
     /** How many messages with particles since this or {@link #told} was last asked. */
@@ -180,6 +197,8 @@ final class Party implements AutoCloseable {
                 level.getServer()
                         .getPlayerList()
                         .respawn(player, false, Entity.RemovalReason.KILLED);
+        // As when their game asks for it.
+        fresh.connection.player = fresh;
         all.add(fresh);
         return fresh;
     }
@@ -340,5 +359,7 @@ final class Party implements AutoCloseable {
             }
         }
         items().forEach(Entity::discard);
+        level.getEntitiesOfClass(Sorrow.class, helper.getBounds().inflate(3))
+                .forEach(Entity::discard);
     }
 }

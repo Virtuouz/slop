@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "minecraft:netherite_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "slop_metals:bloodiron_axe"
+  },
+  "addition": {
+    "tag": "c:ingots/wrathsteel"
+  },
+  "result": {
+    "id": "slop_metals:wrathsteel_axe",
+    "count": 1
+  }
+}

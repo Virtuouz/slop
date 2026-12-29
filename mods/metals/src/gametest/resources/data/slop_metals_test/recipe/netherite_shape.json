@@ -1,0 +1,21 @@
+{
+  "type": "slop_metals:shaping",
+  "metal": "slop_metals:netherite",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "c:ingots/steel"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:netherite_ingot"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:totem_of_undying"
+  }
+}

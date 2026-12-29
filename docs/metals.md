@@ -41,8 +41,8 @@ One number is enough for the rule "each pickaxe opens the next material":
 | 2 | Copper; tin has the same level but no pickaxe | stone |
 | 3 | Iron | copper |
 | 4 | Steel; silver has the same level but no pickaxe | iron |
-| 5 | Diamond, later cobalt and bloodiron | steel |
-| 6 | Netherite, later wraithsteel and wrathsteel | diamond level |
+| 5 | Diamond, cobalt, bloodiron | steel |
+| 6 | Netherite, wraithsteel, wrathsteel | diamond level |
 | 7 | Later riftsteel, skyiron and eclipse ore | netherite |
 
 Wood and stone have files too, as the chain begins with them. Bronze has none yet: it has neither ore nor
@@ -108,7 +108,7 @@ right by themselves, and there is no field in the metal's file that could say so
 |---|---|---|
 | Furnace | `minecraft:smelting` | Copper, tin, iron, gold, and all that isn't metal |
 | Blast furnace | `minecraft:blasting` | Those metals in half the time. **Only here and hotter:** bronze, silver, steel |
-| Nether-fired furnace | `slop_metals:nether_firing` | All a blast furnace does, as fast. **Only here:** ancient debris, later what is of netherite level and above |
+| Nether-fired furnace | `slop_metals:nether_firing` | All a blast furnace does, as fast. **Only here:** ancient debris, which netherite, wraithsteel and wrathsteel are made of |
 
 **The switch** `heat_gates` chooses which recipe files count, by the load condition `slop_metals:heat_gates`:
 
@@ -158,6 +158,46 @@ With steel like any other ingot the whole way would be 140 s, most of it for the
 get than iron in a furnace. At 40 s an ingot it is 245 s, and each further ingot costs a coal of fuel and 40 s, so a second
 blast furnace is worth it. It never takes more than waiting, and mining goes on meanwhile. How long a player digs for the 8 iron and 9 coal wasn't measured.
 
+## Anvils
+
+**The level of a metal says which anvil it takes.** So its file has no field for that:
+
+| Anvil | Up to level | Recognized by |
+|---|---|---|
+| The game's | 4 | `minecraft:anvil` |
+| Steel | 6 | `slop_metals:anvils/steel` |
+| Netherite | any | `slop_metals:anvils/netherite` |
+
+**A shape is a recipe** of the type `slop_metals:shaping`, in whichever mod its result belongs to. Slop Weapons has those of its blades and of the
+limbs of its bows, with the load condition that this mod is there, and recipes for the crafting table with the opposite one.
+
+**The limbs of metal bows are shaped like blades,** a pair at a time and for what a straight blade costs, so the anvil's gate holds for them too.
+The weapon workbench strings either length with three string and one leather. Limbs of bone and of the arcane materials aren't of the anvil: those bows are crafted whole.
+
+**The gate is asked when somebody shapes,** not when recipes are read, unlike with [heat](#heat): the screen shows what a better anvil could do.
+The server asks again before it takes anything. Only the game's diamond gear changes with the recipes, by the load condition
+`slop_metals:anvil_gates`. The files of the game's recipes are replaced, and its own versions are there under our names without the gates.
+
+**The menu is the game's own,** so repairing, renaming and what other mods do with anvils stay. A mixin adds one number to it: the anvil's level,
+whether it is cold, and whether somebody works on it. The shapes stand beside the screen as ordinary buttons.
+
+**The hot metal is an entity,** `slop_metals:workpiece`, not a block entity: the game's anvil has none, and it may fall. It holds what was
+paid until the last blow has landed, and from then on the result, so there is always exactly one of the two.
+
+| What happens | Where it goes |
+|---|---|
+| Finished, or a minute without a blow | To its smith; on the anvil if there is no room, for them alone |
+| The smith walks away, dies, changes worlds, or the anvil is gone | The same, on the entity's next tick |
+| The smith leaves the game, or the server stops | Into their inventory before it is saved |
+| The chunk unloads | Nothing at that moment: it is saved with what it holds, and gives it back on its first tick after loading |
+
+**The rhythm** is in `Rhythm`: a beat 12 ticks after the last blow has landed and every 12 from there, 3 ticks to either side count. The player's
+game swings at once on a click, and the server says whether it was a blow or a miss before the hammer lands. A slow connection is taken off. The
+result is the recipe's in every case; nothing about the blows is stored.
+
+**The arms** are body movements of Slop Combat, `hammer_raise`, `hammer_strike` and `hammer_bounce` in `assets/slop_metals/slop_combat/body`. Without that mod
+the game's own swing does it. The hammer in the hand is only drawn; the player still holds what they held.
+
 ## New land
 
 Tin and silver are ordinary ore features in `data/slop_metals/worldgen`, added to the biomes in the tags
@@ -165,15 +205,206 @@ Tin and silver are ordinary ore features in `data/slop_metals/worldgen`, added t
 the chunk's own ores are placed. Silver has no `biome` filter: under high mountains lies the deep dark, a biome of its own, and with the
 filter there was next to none (0.6 a chunk instead of 30.7).
 
+**Cobalt** (`has_ore/cobalt`) starts at y 96 and does have the filter, so it stays inside its mountains. **Bloodiron** (`has_ore/bloodiron`)
+looks for a shore: from a random spot it searches down for deepslate with air above and lava at most two blocks beside it. That is all in the
+placed feature, without code. Few columns have such a place, hence 250 tries a chunk. Measured on seed 532 over squares of 256 chunks:
+
+| Land | Cobalt a chunk | Bloodiron a chunk | Bloodiron within 3 blocks of lava |
+|---|---|---|---|
+| Plains and forest | 0 | 3.4 | 58% |
+| Cold ocean | 0 | 2.1 | 51% |
+| Cold mountains (197 of 256 chunks) | 9.6 | 3.5 | 64% |
+
+It comes in clusters: where there is no cave with lava there is none, and a lake has several veins. The share counts straight along the
+axes only, so it is a little too low. A chunk took 34 to 45 ms with all four ores in that run.
+
 A biome of Slop Biomes gets them if a pack puts it into those tags or into `#minecraft:is_overworld`.
+
+## Traits: a metal that changes how one plays
+
+Slop Core plays them, so weapons, armor and tools of any mod can have one. A metal needs no code: its trait is
+`data/<pack>/slop_core/trait/<metal>.json`, and what is made of it names the trait.
+
+```json
+{
+  "color": "#A3161C",
+  "items": ["#my_pack:bloodiron_tools"],
+  "weapon": {
+    "rule": {
+      "charge": { "most": 8, "seconds": 5, "on": ["hit"], "lost": ["hurt"] },
+      "dealt": { "always": -0.1, "charged": 0.35 }
+    }
+  }
+}
+```
+
+Cobalt and bloodiron are in `mods/metals`. The seven of the plan, as the tests of the core and of combat use them, are in
+`core/src/gametest/traits`; those are the tests' own and don't have to follow later changes of the numbers.
+
+**Who has it.** The material files of Slop Weapons and Slop Armor take `"trait": "<pack>:<metal>"`. A blade counts two
+thirds, a handle one third, an armor piece a quarter. Tools and other whole items are listed in `items`.
+Other mods answer `GearMod.metals`. A named armor set and a broken weapon have none.
+
+| In `weapon` and `armor` | |
+|---|---|
+| `rule` | What it does with Slop Combat |
+| `alone` | What it does without, where there are no rolls and combos. Left out: the same |
+
+| In a rule | |
+|---|---|
+| `charge` | Builds up by one with each event in `on`, up to `most`, and is forgotten `seconds` after it last grew. `spent` takes one, `lost` all |
+| `dealt`, `taken` | A change of the damage: `always`, `charged` (at a full charge, less below it) and `health_lost` (with no health left) |
+| `healing`, `roll_cost` | A change of all healing, and of a roll's stamina |
+| `more_rolls` | 1 lets a second roll follow at once. Shares add up, and only a whole one counts |
+| `store` | Keeps `part` of each light blow back. The event in `on` returns it times `returns`, those in `lost` take it. It holds at most `most` times the hardest blow |
+| `shadow` | At the event in `on`, a shadow stays and repeats the last blow after `seconds` with `damage` of it. With a `charge` only when that is full |
+
+Events are `roll`, `hit`, `hurt` (by somebody, not by a fall), `full_combo`, `broken_combo` and `rest` (three seconds without
+a hit).
+
+The gain and the price are one line each in the tooltip: `trait.<pack>.<metal>.gain` and `.price` in the language file. Armor may have its
+own, `trait.<pack>.<metal>.armor.gain`, with the numbers of one piece, and either may have one for a game without Slop Combat, `.alone.gain`
+or `.armor.alone.gain`. An empty text leaves the line out.
+
+Rules that hold for all of them, in code:
+
+- Changes are added, never multiplied, and all together stay within 0.5 to 1.6 for damage dealt, 0.8 to 1.5 for damage taken,
+  0.25 to 1.25 for healing and 0.5 to 2 for a roll's stamina.
+- One blow through a crowd is one hit, and small blows count by their `HitShare`.
+- Another weapon or other armor loses what was built up. Its gains begin after three seconds, and the price of
+  what was put away lasts as long. So jumping between weapons gains nothing.
+- In a pair each hand strikes with its own metals. Everything else goes by the mean of both.
+- What is released and what a shadow strikes are blows like any other for armor, bosses and other players, but set off
+  no effect and no trait. A shadow only strikes enemies and whom the player fights anyway.
+- Nothing is saved. Death, leaving and lying on the ground end it.
+- Players nearby see the state on the weapon or armor. It is sent only when it changes, at most four times a
+  second for each player.
+
+**Shots** follow the same rules if they come from a `Volley` (`api.gear`), as those of our bows do. The change is settled as the string is let go and
+stays with the arrow. The bow has to be in the main hand. A volley counts as one hit, and only while the same bow is still held; armor counts
+every volley. Nothing is stored of a shot and no shadow repeats one, as shots are in no combo. The game's own bows and
+crossbows and thrown tridents have no trait and count for none.
+
+### How strong cobalt and bloodiron are
+
+**Computed, not measured:** the mean damage of a hit against a diamond weapon of the same kind, wholly of the metal. #541 measures it in fights.
+
+| Cobalt: a roll before every | Mean | | Bloodiron: hit after every | Mean |
+|---|---|---|---|---|
+| 3rd hit | 107% | | 15 hits | 114% |
+| 4th hit | 102% | | 10 hits | 109% |
+| 5th hit | 100% | | 8 hits | 105% |
+| 8th hit | 96% | | 5 hits | 99% |
+| 12th hit | 94% | | 3 hits | 94% |
+| never | 90% | | 1 hit | 90% |
+
+Good hands are about the first three rows, careless ones the last three. What the table leaves out:
+
+- Rolling only for the damage doesn't pay: a sword hits about every 13 ticks and a roll takes 8, so a roll before every third hit makes
+  less damage in the same time than diamond.
+- Every pause of 5 seconds ends bloodiron's row, as when a boss flies.
+- Four pieces of cobalt make rolls 20% cheaper for 5% more damage taken. Four of bloodiron add up to 8% damage for 3% more taken.
+- The numbers are the same for a bow, which gets fewer hits into 5 seconds.
+
+### How strong wraithsteel and wrathsteel are
+
+**Computed, not measured,** against a netherite weapon of the same kind, wholly of the metal. Wraithsteel deals 92% whatever happens; what it
+gives for that is the second roll. Wrathsteel, by how long its rows are:
+
+| Hit after every | Mean damage dealt | Mean damage taken |
+|---|---|---|
+| 1 hit | 90% | 100% |
+| 5 hits | 97% | 103% |
+| 8 hits | 103% | 105% |
+| 15 hits | 115% | 110% |
+| 20 hits | 121% | 113% |
+| 30 hits | 128% | 115% |
+
+- A full row takes 14 hits, about 9 seconds with a sword, and any 6 seconds without a hit end it. The hit that ends a row is the one that counts most: 20% more.
+- Four pieces of wrathsteel armor add up to 12% damage and 8% more taken. With the weapon that is 52% over its start and 28% more taken.
+- Four pieces of wraithsteel armor give the second roll to any weapon, for 10% more damage taken.
+
+**The second roll and bosses.** It can only follow the first, never a third. It protects for 3 ticks, not 6, and afterwards the rest is twice as long. Of the 16 ticks
+of both rolls 9 are safe, with a gap in between. `SecondRollGameTest` holds that against the moves of Aveline's first two stages, all but `anchor`, which goes past somebody who stands still: who rolls 5 ticks before the
+blow is safe, who rolls 12, 14 or 16 ticks before it and again at once is hit.
+
+## Upgrades: three lines
+
+| Diamond level | Netherite level | The ingot, beside 4 netherite scrap |
+|---|---|---|
+| Diamond | Netherite | 4 gold ingots, as in the game |
+| Cobalt | Wraithsteel | 3 cobalt ingots, a ghast tear |
+| Bloodiron | Wrathsteel | 3 bloodiron ingots, a blaze rod |
+
+**Everything of netherite level is an upgrade,** at the smithing table with the game's netherite upgrade template and one ingot. No anvil, crafting table or workbench makes such a
+blade, bow or piece of armor. Handles are the exception: the weapon workbench makes them of any metal.
+
+**A line is nothing but its recipes.** Each names the one material it takes, so there is no field for a line in a metal's file, and nothing crosses over as long as no recipe does.
+
+- Tools and swords of the game's kind are items of their own. Their recipes are the game's `minecraft:smithing_transform`.
+- Weapons and shells keep their metal in their data. Theirs are `slop_weapons:material_upgrade` and `slop_armor:material_upgrade`:
+
+```json
+{
+  "type": "slop_weapons:material_upgrade",
+  "template": { "item": "minecraft:netherite_upgrade_smithing_template" },
+  "addition": { "tag": "c:ingots/wraithsteel" },
+  "from": "slop_metals:cobalt",
+  "to": "slop_metals:wraithsteel"
+}
+```
+
+Each mod makes the change itself (`GearMod.material` and `withMaterial`, with a type of its own from `Gear.registerUpgrades`), so blade, base, rarity, effects, gems, enchantments, name and wear stay. A handle of the
+old metal changes with the blade, another one stays. A named weapon is its recipe and can't be upgraded.
+
+**Armor** of these metals has `"only_upgraded": true` in its material file. Otherwise the armor workbench would make a wraithsteel piece of any iron one.
+
+## The new metals in old recipes
+
+Extra recipes next to the game's, with the same shape, in `data/slop_metals/recipe` as `<item>_from_workshop_metal` `<item>_from_silver` and `flint_and_steel_from_steel`. The setting `metal_recipes` switches them off, by the load condition `slop_metals:metal_recipes`.
+
+**Workshop metals** take bronze or steel where the game takes iron, also mixed, by the item tags `slop_metals:workshop_ingots` and
+`workshop_nuggets`. Both cost more than iron (copper and tin, or iron and coal, and a blast furnace), so a recipe that makes several
+things makes half again as many. One that makes a single thing makes one.
+
+| Group | Item (iron: theirs) | Why |
+|---|---|---|
+| Vessels and machines | Bucket, cauldron, hopper, piston, crafter, stonecutter, smithing table | Workshop goods, and bronze is the metal of workshops |
+| Rails and carts | Rail (16: 24), activator rail and detector rail (6: 9), minecart | Where iron goes in bulk |
+| Fittings | Iron bars (16: 24), iron door (3: 4), tripwire hook (2: 3), iron trapdoor, heavy pressure plate, chain, lantern, soul lantern | Building parts, which look as the game's do |
+| Hand goods | Shears, compass, shield, crossbow | Simple goods that open no step |
+| Fire | Flint and steel, of **steel only** | Bronze strikes no sparks |
+| Our benches | Armor workbench, weapon workbench, if their mod is there | Workshops again |
+
+**Silver** stands in for gold in the clock, the powered rail and the light pressure plate. It costs a player about what gold does, so
+these give as many as the game's.
+
+**Left out, with the reason:**
+
+| Recipes | Why not |
+|---|---|
+| Iron tools and armor, golden tools and armor | The furnace smelts them into iron or gold nuggets: a loop. Iron tools are also a step of the chain |
+| Iron and gold ingots, nuggets and blocks | They would be the loop itself. So no beacon base can be built of another metal either |
+| Anvil, blast furnace | Steps of the progression |
+| Golden apple, golden carrot, glistering melon slice | Gold food and brewing stays gold |
+| Netherite ingot | A step of the progression, which stays as the game has it |
+| Piglin bartering | It takes gold ingots, and none is made of silver |
+| Iron pack | The packs have a way of their own along the metals |
+
+**No loops** is held by the testbed's `MetalRecipesGameTest`, which reads every loaded recipe, the anvils' too: nothing made of bronze, steel, silver, cobalt, bloodiron, wraithsteel or wrathsteel
+leads to a metal again, over any number of recipes, and no recipe between metals gives more than went in or turns a metal back into
+one of those it was made of.
+
+**Silver for magic** is not used yet. Wands and staffs (#368, #366) take `c:ingots/silver` as a part's material, and gem settings and
+rings (#212) as their setting. Each does that in its own mod's data, by the common tag, without needing this mod.
 
 ## What comes next, and where
 
 | Issue | Adds |
 |---|---|
-| #535 anvil | Its blocks take the models `steel_anvil` and `netherite_anvil`, whose face is as high as the block. A field for the anvil, unless `level` turns out to say it already |
-| #535, #537–#539 | What is of netherite level or above melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
-| #536 traits | Its own files, by the metal's id. Weapons and armor read them through the core, since they can't depend on this mod |
-| #537–#539 | A `line`, once upgrades read it. New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools. Their pictures, models and blockstates are there, see [Pictures](../mods/metals/README.md#pictures). For armor of their own look, Slop Armor has to choose a look by the metal, as it now does by its family |
+| #539 | What is above netherite level melts by a recipe of the kind `slop_metals:nether_firing`, without one for other furnaces |
+| The artist | The smithing hammer and the sparks at the anvil, still the placeholders of `mods/metals/art/smithy.mjs` |
+| #591 | Looks of their own for the armor of the new metals, put off for now. Until then all have the plain metal look, tinted by the `color` in their files in `data/slop_metals/slop_armor/material_family`, which goes when a look comes |
+| #539 | New metals: a file, ore features, tags and an `incorrect_for_…` tag for their tools. Their pictures, models and blockstates are there, see [Pictures](../mods/metals/README.md#pictures). For armor of their own look, Slop Armor has to choose a look by the metal, as it now does by its family |
 
 A field is added with the code that reads it, never before.

@@ -1,0 +1,9 @@
+{
+  "asset_name": "slop_metals_wraithsteel",
+  "description": {
+    "translate": "trim_material.slop_metals.wraithsteel",
+    "color": "#9FBCC4"
+  },
+  "ingredient": "slop_metals:wraithsteel_ingot",
+  "item_model_index": 0.25
+}

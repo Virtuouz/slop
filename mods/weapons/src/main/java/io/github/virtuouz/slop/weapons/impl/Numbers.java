@@ -42,6 +42,18 @@ record Numbers(
                                         access, stack, Trades.guardOf(registries, stack))
                                 : Optional.<WeaponGuard.Block>empty())
                         .orElse(new WeaponGuard.Block(0, 0));
+        if (stack.getItem() instanceof BowWeapon bow) {
+            var stats = Weapons.shot(stack, registries, Network.shown());
+            return new Numbers(
+                    Weapons.isBroken(stack) ? 0 : stats.damage(),
+                    20.0 / bow.drawTicks(stack, registries),
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    stack.getMaxDamage());
+        }
         return new Numbers(
                 Weapons.PLAYER_DAMAGE + added(stack, Attributes.ATTACK_DAMAGE),
                 Weapons.PLAYER_ATTACK_SPEED + added(stack, Attributes.ATTACK_SPEED),
@@ -68,7 +80,8 @@ record Numbers(
 
     /** What vanilla's own lines leave out: reach, block and durability. */
     void describe(List<Component> lines) {
-        add(lines, "reach", number(reach));
+        if (reach == 0) add(lines, "shot", number(damage), number(1 / speed));
+        else add(lines, "reach", number(reach));
         if (blocked > 0) {
             add(lines, "block", rough(blocked), rough(stamina));
         }

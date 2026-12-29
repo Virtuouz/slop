@@ -29,3 +29,15 @@ For {when.seconds} s after you hit an enemy.
 
 ## emerald
 With another player or a pet of yours within {when.blocks} blocks.
+
+## cobalt
+Cobalt blue. For {when.seconds} s after a roll. Rolls come with [Slop Combat](/mods/combat/).
+
+## bloodiron
+Blood red. At half health or less.
+
+## wraithsteel
+Pale blue-grey. For {when.seconds} s after a roll. Rolls come with [Slop Combat](/mods/combat/).
+
+## wrathsteel
+Dark red. At half health or less.

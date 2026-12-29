@@ -1,0 +1,16 @@
+{
+  "type": "slop_metals:shaping",
+  "metal": "slop_metals:steel",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "c:ingots/steel"
+      },
+      "count": 2
+    }
+  ],
+  "blows": 3,
+  "result": {
+    "id": "minecraft:trident"
+  }
+}

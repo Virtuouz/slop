@@ -43,7 +43,18 @@ import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiec
 public final class OccupationsGameTest implements FabricGameTest {
     /** Everybody who can gets one. Only for what happens within this call. */
     private static void always(Runnable run) {
-        settings(new OccupationConfig(true, 100, 100, 100, 100, 4, GearRules.DEFAULT), run);
+        settings(
+                new OccupationConfig(
+                        OccupationConfig.DEFAULT.version(),
+                        true,
+                        100,
+                        true,
+                        100,
+                        100,
+                        100,
+                        4,
+                        GearRules.DEFAULT),
+                run);
     }
 
     static void settings(OccupationConfig settings, Runnable run) {
@@ -104,6 +115,44 @@ public final class OccupationsGameTest implements FabricGameTest {
         castle(helper, mob.blockPosition());
         odds(helper, mob, MobSpawnType.NATURAL, 40);
         mob.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void onlyEligibleNewMobsShareTheTierRoll(GameTestHelper helper) {
+        Mob added = TestMobs.create(helper, EntityType.ZOMBIE, MobSpawnType.NATURAL, MIDDLE);
+        var lineup = Occupations.lineup(added).orElseThrow();
+        helper.assertTrue(lineup.tiered().get() == added, "Missing file changed the kind");
+        added.discard();
+        for (var reason :
+                List.of(
+                        MobSpawnType.EVENT,
+                        MobSpawnType.COMMAND,
+                        MobSpawnType.SPAWN_EGG,
+                        MobSpawnType.CONVERSION,
+                        MobSpawnType.MOB_SUMMONED)) {
+            Mob mob = TestMobs.create(helper, EntityType.PILLAGER, reason, MIDDLE);
+            helper.assertTrue(Occupations.lineup(mob).isEmpty(), "Changed " + reason);
+            mob.discard();
+        }
+        Mob wild = TestMobs.create(helper, EntityType.PILLAGER, MobSpawnType.NATURAL, MIDDLE);
+        for (boolean enabled : List.of(false, true)) {
+            settings(
+                    new OccupationConfig(
+                            OccupationConfig.DEFAULT.version(),
+                            enabled,
+                            2,
+                            !enabled,
+                            40,
+                            35,
+                            25,
+                            4,
+                            GearRules.DEFAULT),
+                    () -> helper.assertTrue(Occupations.lineup(wild).isEmpty(), "Switch ignored"));
+        }
+        wild.setCustomName(Component.literal("watch"));
+        helper.assertTrue(Occupations.lineup(wild).isEmpty(), "Named replacement");
+        wild.discard();
         helper.succeed();
     }
 
@@ -182,7 +231,16 @@ public final class OccupationsGameTest implements FabricGameTest {
             List.of(baby, vindicator, named, chosen).forEach(Mob::discard);
         });
         settings(
-                new OccupationConfig(false, 100, 100, 100, 100, 4, GearRules.DEFAULT),
+                new OccupationConfig(
+                        OccupationConfig.DEFAULT.version(),
+                        false,
+                        100,
+                        true,
+                        100,
+                        100,
+                        100,
+                        4,
+                        GearRules.DEFAULT),
                 () -> {
                     Mob mob =
                             TestMobs.spawn(
@@ -235,7 +293,16 @@ public final class OccupationsGameTest implements FabricGameTest {
         // The switch and changed files count at once.
         var source = helper.getLevel().getServer().createCommandSourceStack();
         settings(
-                new OccupationConfig(false, 0, 0, 0, 0, 4, GearRules.DEFAULT),
+                new OccupationConfig(
+                        OccupationConfig.DEFAULT.version(),
+                        false,
+                        0,
+                        true,
+                        0,
+                        0,
+                        0,
+                        4,
+                        GearRules.DEFAULT),
                 () -> {
                     ConfigReload.EVENT.invoker().reloaded(source);
                     helper.assertTrue(

@@ -2,7 +2,7 @@ title: The shared workbench
 state: done
 issues: 298
 
-A bench is where players change their gear: a new blade, another gem. The core has the bench, and each mod says what it can do there. So either bench takes the gear of all mods that are installed.
+A bench is where players change their gear: a new handle, another gem. The core has the bench, and each mod says what it can do there. So either bench takes the gear of all mods that are installed.
 
 {{diagram workbench}}
 

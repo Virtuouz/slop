@@ -7,6 +7,7 @@
   "entrypoints": {
     "fabric-gametest": ["io.github.virtuouz.slop.testbed.VanillaClientGameTest",
       "io.github.virtuouz.slop.events.UniqueSourcesGameTest",
+      "io.github.virtuouz.slop.testbed.BowCombatGameTest",
       "io.github.virtuouz.slop.testbed.WeaponMovesetGameTest",
       "io.github.virtuouz.slop.testbed.HitDelayGameTest",
       "io.github.virtuouz.slop.testbed.SwingEffectGameTest",
@@ -35,6 +36,7 @@
       "io.github.virtuouz.slop.graves.impl.SavedGraveGameTest",
       "io.github.virtuouz.slop.testbed.ArmorWeightGameTest",
       "io.github.virtuouz.slop.testbed.MaterialBlockGameTest",
+      "io.github.virtuouz.slop.testbed.MetalRecipesGameTest",
       "io.github.virtuouz.slop.testbed.MovingLooksGameTest",
       "io.github.virtuouz.slop.testbed.BenchesTogetherGameTest",
       "io.github.virtuouz.slop.testbed.WeightFightGameTest",
@@ -42,12 +44,17 @@
       "io.github.virtuouz.slop.testbed.MagicRollGameTest",
       "io.github.virtuouz.slop.testbed.CalledTogetherGameTest",
       "io.github.virtuouz.slop.testbed.LifeTogetherGameTest",
+      "io.github.virtuouz.slop.testbed.MetalsTogetherGameTest",
       "io.github.virtuouz.slop.testbed.PlacesTogetherGameTest",
       "io.github.virtuouz.slop.testbed.NoGearTierGameTest",
       "io.github.virtuouz.slop.testbed.SavedGearGameTest",
       "io.github.virtuouz.slop.testbed.OccupationsTogetherGameTest",
       "io.github.virtuouz.slop.testbed.GearWorthGameTest",
+      "io.github.virtuouz.slop.testbed.NewMetalsGameTest",
+      "io.github.virtuouz.slop.testbed.LineUpgradeGameTest",
+      "io.github.virtuouz.slop.testbed.SecondRollGameTest",
       "io.github.virtuouz.slop.fortune.impl.FortuneTogetherGameTest",
+      "io.github.virtuouz.slop.occupations.impl.SpawnMixGameTest",
       "io.github.virtuouz.slop.occupations.impl.GearTogetherGameTest"]
   }
 }

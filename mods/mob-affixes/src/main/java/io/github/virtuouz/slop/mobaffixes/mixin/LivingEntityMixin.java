@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.mobaffixes.mob.MobAffixes;
 import io.github.virtuouz.slop.mobaffixes.mob.Sizes;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.mobaffixes.mob.TierStats;
+import java.util.function.Consumer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -21,15 +22,37 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Evoker;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
+    // Only filter the evoker's own loot table. Tier rewards are separate.
+    @ModifyArg(
+            method = "dropFromLootTable",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/storage/loot/LootTable;getRandomItems(Lnet/minecraft/world/level/storage/loot/LootParams;JLjava/util/function/Consumer;)V"),
+            index = 2)
+    private Consumer<ItemStack> slop_mob_affixes$noExtraTotem(Consumer<ItemStack> drop) {
+        if ((Object) this instanceof Evoker evoker && AffixedMobs.substitute(evoker)) {
+            return stack -> {
+                if (!stack.is(Items.TOTEM_OF_UNDYING)) drop.accept(stack);
+            };
+        }
+        return drop;
+    }
+
     @Inject(method = "tickDeath", at = @At("TAIL"))
     private void slop_mob_affixes$lastSmoke(CallbackInfo ci) {
         if ((Object) this instanceof Creeper creeper

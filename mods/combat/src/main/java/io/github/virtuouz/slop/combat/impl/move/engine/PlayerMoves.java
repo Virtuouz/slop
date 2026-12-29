@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
+import io.github.virtuouz.slop.combat.impl.Combos;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
@@ -32,6 +33,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
@@ -135,6 +137,9 @@ public final class PlayerMoves {
         }
 
         void forgetLast() {
+            if (ended != null) {
+                Combos.over(ended.player, ended.phrase, false);
+            }
             ended = null;
             last = null;
         }
@@ -299,6 +304,10 @@ public final class PlayerMoves {
                                 wanted.held,
                                 Double.isNaN(state.linkAt) ? now(player) : state.linkAt)
                         : Optional.empty();
+        if (next.isPresent()) {
+            // The combo goes on.
+            state.ended = null;
+        }
         state.forgetLast();
         // Right after switching, the attributes are still the old item's.
         ((LivingEntityAccessor) player).slop_combat$updateEquipment();
@@ -458,6 +467,13 @@ public final class PlayerMoves {
             if (done) {
                 Weaving.struck(this, run, blow, victim);
             }
+            // An ability's blow is no click of the combo.
+            if (done && enemy && !borrowed && now != null && !now.heavy) {
+                Entity whole = victim instanceof EnderDragonPart part ? part.parentMob : victim;
+                if (whole instanceof LivingEntity living) {
+                    Combos.hits(player, phrase, living);
+                }
+            }
             return done;
         }
 
@@ -478,10 +494,16 @@ public final class PlayerMoves {
             boolean heavy = !borrowed && why != null && why.input == Graph.Input.HEAVY;
             if (!borrowed) {
                 click++;
-                if (phrase == null) {
+                boolean anew = phrase == null;
+                if (anew) {
                     phrase = new Phrase(run.plan().graph());
                 }
-                phrase.begins(run.node());
+                anew |= phrase.begins(run.node());
+                if (heavy) {
+                    Combos.breaks(player);
+                } else if (anew) {
+                    Combos.begins(player, phrase);
+                }
             }
             hurt = false;
             now =
@@ -516,9 +538,12 @@ public final class PlayerMoves {
             }
             boolean full = phrase.over(hurt && !heavy);
             if (full && player.isAlive()) {
+                Combos.over(player, phrase, true);
                 weapon.moveset()
                         .fullCombo()
                         .ifPresent(reward -> Swings.earn(player, weapon.id(), reward));
+            } else if (!hurt) {
+                Combos.over(player, phrase, false);
             }
         }
 
@@ -531,10 +556,15 @@ public final class PlayerMoves {
             Weaving.Ended ability = Weaving.ended(this, run, end);
             if (end != End.DONE) {
                 state.ability = null;
+                Combos.over(player, phrase, false);
                 state.forgetLast();
             } else if (!Weaving.follows(this, run, ability)) {
                 // After an ability a press goes on from the node it came out of, if it hands back.
                 Run last = ability == null ? run : ability.back();
+                if (last == null) {
+                    // Nothing goes on after it, so the combo it came out of is over.
+                    Combos.over(player, phrase, false);
+                }
                 state.ended = last == null ? null : this;
                 state.last = last;
                 if (unspent != null) {

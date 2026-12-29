@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "slop_metals:cobalt_ingot"
+    }
+  },
+  "result": {
+    "id": "slop_metals:cobalt_block",
+    "count": 1
+  }
+}
