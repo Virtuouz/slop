@@ -1,0 +1,100 @@
+---
+import Site from '../../layouts/Site.astro';
+import { context } from '../../registry.ts';
+import { tooltip } from './entry.ts';
+import { getSite } from '../../data/index.ts';
+import { base, href } from '../../data/links.ts';
+import Button from './Button.astro';
+import Card from './Card.astro';
+import Divider from './Divider.astro';
+import Tooltip from './Tooltip.astro';
+import Table from './Table.astro';
+
+const site = getSite().project();
+const combat = site.get('guide:combat')!;
+const settings = site.all('settings').find(s => s.id === 'slop_combat')!;
+const entries = settings.detail.entries;
+const example = [...site.all('tier')].sort((a,b) => b.title.length - a.title.length)[0];
+const veil = site.all('veil')[0];
+const command = site.all('command').flatMap(c => c.detail.entries.flatMap(e => e.ways))
+  .sort((a,b) => b.length - a.length)[0];
+const columns = [{ label:'Setting' }, { label:'Default', numeric:true }, { label:'Description' }, { label:'Matches', numeric:true }];
+const colors = [
+  'abyss','charcoal','iron','bone','gold','blood','ash',
+  'canvas','surface','raised','copy','support','accent','damage','link','link-hover','focus',
+  'focus-base','on-accent','border','rule','error','error-base','disabled','disabled-base',
+];
+const sizes = ['display','heading','body','small','measure','space','gutter','section','breakpoint-reading'];
+const faces = ['title','story','prose','mono'];
+const { theme } = context(combat,site);
+const blocks = combat.blocks.flatMap(b => 'text' in b ? [b] : []);
+const samples = ['normal','hover','focus','pressed','disabled'];
+---
+<Site route={combat.key} title={combat.title} description={combat.summary} theme={theme} projection={site}>
+<script is:inline defer src={base + 'islands.js'}></script>
+<article data-look-guide data-pagefind-ignore data-record={combat.key} data-instance="look"
+  data-client={base + 'clients/look/' + tooltip.file.replace('.ts','.js')} data-when={tooltip.when}>
+  <div class="plate">
+    <Divider />
+    <span class="folio-label">The Forbidden Bestiary</span>
+    <h1>{combat.title}</h1>
+    <p>{blocks[0].text}</p>
+    <Button label={settings.title} href={href(settings.key)} emphasis="primary" />
+  </div>
+  <section class="reading">
+    <div>
+      {blocks.slice(1,4).map(b => b.type === 'heading' ? <h2>{b.text}</h2> : <p>{b.text}</p>)}
+    </div>
+    <div>
+      <h2>{site.get('index:commands')!.title}</h2>
+      <pre><code>{command}</code></pre>
+    </div>
+  </section>
+  <Divider />
+  <section class="reading" data-cards>
+    <Card heading={example.title} href={href(example.key)} summary={example.summary} status={example.state} />
+    <aside>
+      <Tooltip trigger={entries[1].key} description={entries[1].text} id="combat-setting" />
+      {veil && <Card heading={veil.title} href={href(veil.key)} summary={veil.summary} status={veil.kind} veiled />}
+    </aside>
+  </section>
+  <section class="actions">
+    {samples.map(state => <div data-sample={state}>
+      <span class="folio-label">{state}</span>
+      <Button label={combat.title} emphasis="primary" href={href(combat.key)} disabled={state === 'disabled'} />
+      <Button label={settings.title} action="sample" disabled={state === 'disabled'} />
+    </div>)}
+  </section>
+  <Table caption={settings.title} columns={columns}
+    rows={entries.map(e => [e.key,e.display,e.text,e.defaults.length])} />
+  <Table caption={site.get('index:settings')!.title} columns={columns} rows={[]} />
+  <Divider><span slot="ornament" class="folio-label">Tokens</span></Divider>
+  <ul class="swatches">
+    {[...colors,...sizes,...faces].map(name => <li>
+      {colors.includes(name) && <i style={`background:var(--${name})`}></i>}
+      <code>--{name}</code>
+      {faces.includes(name) && <span style={`font-family:var(--${name})`}>{combat.title}</span>}
+      {sizes.includes(name) && <b style={`width:min(100%,var(--${name}))`}></b>}
+    </li>)}
+  </ul>
+</article>
+</Site>
+<style>
+  .plate { text-align:center; padding: 1rem var(--gutter) 2rem; background:radial-gradient(ellipse at top,#311d18,transparent 65%); }
+  .plate p { max-width:54ch; text-wrap:balance; margin:1em auto 1.5em; }
+  .plate h1 { margin-bottom:0; }
+  .reading, .actions, .swatches { display:grid; gap:1.25rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--breakpoint-reading) / 2),1fr)); }
+  .reading > * { min-width:0; }
+  .reading h2 { margin-top:0; }
+  [data-cards] { padding: .5rem; align-items:start; }
+  aside { background:var(--surface); padding:1rem; }
+  aside :global(details) { margin-bottom:1rem; }
+  .actions, .swatches { grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); margin-block:var(--section); }
+  .actions div { display:grid; gap:1rem; }
+  .actions { padding:.5rem; }
+  .swatches { font-size:var(--small); color:var(--support); }
+  .swatches code { display:block; color:var(--copy); }
+  .swatches b { display:block; height:3px; background:var(--accent); margin-top:.5rem; }
+  .swatches i { display:block; height:2.5rem; border:1px solid var(--rule); }
+  article :global(.folio-table) { margin-bottom:2rem; }
+</style>
