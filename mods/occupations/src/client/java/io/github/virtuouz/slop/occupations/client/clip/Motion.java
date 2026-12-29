@@ -10,6 +10,7 @@ import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * Puts together what a mob's body does now: it stands or walks, gets ready when it has an enemy,
@@ -113,6 +114,12 @@ public final class Motion {
             ready(stance, "guard_ready", own, state.ready, feet);
             String blow = state.blows % 2 == 1 ? "guard_strike_down" : "guard_strike_across";
             once(stance, blow, age - state.struck, feet);
+        }
+        // Bring the horn up in the main hand with the existing offhand pose.
+        if (mob.getUseItem().is(Items.GOAT_HORN)) {
+            stance.mirror();
+            Clips.get("admire").onto(stance, own, Mth.clamp(mob.getTicksUsingItem() * EASE, 0, 1));
+            stance.mirror();
         }
         switch (doing) {
             case CHEERS -> Clips.get("cheer").onto(stance, own, 1);
