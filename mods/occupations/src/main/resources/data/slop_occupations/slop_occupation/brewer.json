@@ -1,6 +1,13 @@
 {
   "mobs": ["minecraft:pillager"],
-  "weight": 0,
+  "weight": 4,
+  "require_armor": true,
+  "kit": {
+    "head": ["slop_occupations:helmet"],
+    "chest": ["slop_occupations:chestplate"],
+    "legs": ["slop_occupations:leggings"],
+    "feet": ["slop_occupations:boots"]
+  },
   "signature": { "loot": "slop_occupations:signature/bottle", "carry_percent": 100, "drop_percent": 5 },
   "skills": [
     { "type": "slop_occupations:brew", "range": 10, "windup_ticks": 18, "cooldown_ticks": 50, "heals": 2 }

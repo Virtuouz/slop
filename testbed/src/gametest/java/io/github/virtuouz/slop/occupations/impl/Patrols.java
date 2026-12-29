@@ -50,7 +50,7 @@ final class Patrols {
         int evokers = 0, guards = 0, marksmen = 0;
         for (int group = 0; group < 200; group++) {
             List<Mob> members = new ArrayList<>();
-            int casters = 0, archers = 0, trades = 0;
+            int casters = 0, archers = 0, melee = 0;
             for (int slot = 0; slot < 4; slot++) {
                 Mob mob =
                         spawn(
@@ -70,12 +70,13 @@ final class Patrols {
                     helper.assertTrue(((PatrollingMonster) mob).hasPatrolTarget(), "Lost target");
                     casters++;
                 } else if (Occupations.of(mob).isPresent()) {
-                    trades++;
+                    if (Occupations.of(mob).orElseThrow().equals(SlopOccupations.id("guard")))
+                        melee++;
                     if (Occupations.of(mob).orElseThrow().equals(SlopOccupations.id("marksman")))
                         archers++;
                 }
             }
-            helper.assertTrue(casters <= 1 && (trades < 2 || archers < trades), "Unmixed patrol");
+            helper.assertTrue(casters <= 1 && Math.abs(archers - melee) <= 1, "Unmixed patrol");
             helper.assertTrue(
                     level.getEntitiesOfClass(
                                             PatrollingMonster.class,
@@ -85,7 +86,7 @@ final class Patrols {
                     "Patrol grew");
             evokers += casters;
             marksmen += archers;
-            guards += trades - archers;
+            guards += melee;
             members.forEach(Mob::discard);
         }
         SlopOccupations.LOGGER.info("patrol551 {} {} {}", evokers, guards, marksmen);
@@ -111,6 +112,7 @@ final class Patrols {
         evokers = 0;
         guards = 0;
         marksmen = 0;
+        int trades = 0;
         for (int i = 0; i < 200; i++) {
             Mob mob = spawn(helper, origin, MobSpawnType.NATURAL, false, seeds);
             helper.assertTrue(
@@ -141,7 +143,9 @@ final class Patrols {
                 }
             } else if (Occupations.of(mob).isPresent()) {
                 if (Occupations.of(mob).orElseThrow().equals(SlopOccupations.id("guard"))) guards++;
-                else marksmen++;
+                else if (Occupations.of(mob).orElseThrow().equals(SlopOccupations.id("marksman")))
+                    marksmen++;
+                trades++;
             }
             mob.discard();
         }
@@ -151,8 +155,8 @@ final class Patrols {
                         && evokers < 65
                         && guards > 0
                         && marksmen > 0
-                        && guards + marksmen >= 48
-                        && guards + marksmen <= 84,
+                        && trades >= 48
+                        && trades <= 84,
                 "Unexpected outpost");
         var regular = EntityType.EVOKER.create(level);
         regular.moveTo(origin, 0, 0);

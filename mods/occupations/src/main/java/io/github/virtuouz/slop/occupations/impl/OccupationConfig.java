@@ -20,6 +20,7 @@ import java.util.Set;
  * @param raidPercent the same in a raid
  * @param sewnFacePercent how many illagers with an occupation have the rare body
  * @param gear what they carry
+ * @param spawns which specialists may appear by chance
  * @param mining what a miner may break in a fight and how quickly
  */
 public record OccupationConfig(
@@ -32,6 +33,7 @@ public record OccupationConfig(
         double raidPercent,
         double sewnFacePercent,
         GearRules gear,
+        Spawns spawns,
         Mining mining) {
     public static final ConfigFile.Upgrade UPGRADE =
             new ConfigFile.Upgrade(1, Set.of(), 1, OldDefaults::forget);
@@ -47,6 +49,7 @@ public record OccupationConfig(
                     25,
                     4,
                     GearRules.DEFAULT,
+                    Spawns.DEFAULT,
                     Mining.DEFAULT);
 
     public static final Codec<OccupationConfig> CODEC =
@@ -70,6 +73,8 @@ public record OccupationConfig(
                                             .forGetter(OccupationConfig::sewnFacePercent),
                                     Settings.setting("gear", GearRules.CODEC, DEFAULT.gear)
                                             .forGetter(OccupationConfig::gear),
+                                    Settings.setting("spawns", Spawns.CODEC, DEFAULT.spawns)
+                                            .forGetter(OccupationConfig::spawns),
                                     Settings.setting("mining", Mining.CODEC, DEFAULT.mining)
                                             .forGetter(OccupationConfig::mining))
                             .apply(i, OccupationConfig::new));

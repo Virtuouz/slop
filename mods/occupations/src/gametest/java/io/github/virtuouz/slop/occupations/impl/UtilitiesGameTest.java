@@ -36,7 +36,8 @@ public final class UtilitiesGameTest implements FabricGameTest {
     private static Mob worker(GameTestHelper helper, String name, Vec3 pos) {
         var id = SlopOccupations.id(name);
         helper.assertTrue(
-                OccupationFiles.get(id).orElseThrow().weight() == 0, name + " in the wild");
+                OccupationFiles.get(id).orElseThrow().weight() == 4,
+                name + " has the wrong weight");
         return TestMobs.with(helper, EntityType.PILLAGER, id, pos);
     }
 
@@ -101,6 +102,7 @@ public final class UtilitiesGameTest implements FabricGameTest {
                 config.raidPercent(),
                 config.sewnFacePercent(),
                 config.gear(),
+                Spawns.DEFAULT,
                 new Mining(
                         enabled, limit, Mining.DEFAULT.breakTicks(), Mining.DEFAULT.pauseTicks()));
     }

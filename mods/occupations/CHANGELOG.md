@@ -1,6 +1,9 @@
 # Unreleased
 
-- Added four pillagers for commands and packs, all with weight zero. Miners dig with a warning, fliers glide in after
+- Four more pillagers appear with armor in the usual trade roll, each with weight 4 and its own switch under `spawns`.
+  A group gets at most one miner and one flier. Miners need a block they can dig nearby, fliers need open sky
+  and fireworkers need room to shoot. Packs can use `require_armor` to give leggings when all armor rolls miss.
+- Miners dig with a warning, fliers glide in after
   a horn, brewers throw splash potions and fireworkers shoot rockets. Each skill works in other occupations too.
 - Miners can keep digging while an enemy and a breakable obstruction are in reach.
   The default `mining.blocks_per_fight` is 0 (unlimited). Set a positive cap or turn off `mining.enabled`. The block tag `slop_occupations:diggable` lists candidates.

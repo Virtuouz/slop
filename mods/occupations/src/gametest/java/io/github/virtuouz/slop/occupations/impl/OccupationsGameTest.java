@@ -55,6 +55,7 @@ public final class OccupationsGameTest implements FabricGameTest {
                         100,
                         4,
                         GearRules.DEFAULT,
+                        Spawns.DEFAULT,
                         Mining.DEFAULT),
                 run);
     }
@@ -158,6 +159,7 @@ public final class OccupationsGameTest implements FabricGameTest {
                             25,
                             4,
                             GearRules.DEFAULT,
+                            Spawns.DEFAULT,
                             Mining.DEFAULT),
                     () -> helper.assertTrue(Occupations.lineup(wild).isEmpty(), "Switch ignored"));
         }
@@ -252,6 +254,7 @@ public final class OccupationsGameTest implements FabricGameTest {
                         100,
                         4,
                         GearRules.DEFAULT,
+                        Spawns.DEFAULT,
                         Mining.DEFAULT),
                 () -> {
                     Mob mob =
@@ -315,6 +318,7 @@ public final class OccupationsGameTest implements FabricGameTest {
                         0,
                         4,
                         GearRules.DEFAULT,
+                        Spawns.DEFAULT,
                         Mining.DEFAULT),
                 () -> {
                     ConfigReload.EVENT.invoker().reloaded(source);
