@@ -1,9 +1,11 @@
 color: #7a1a10
 met: command
-issues: 352, 354, 393, 394
+issues: 352, 354, 393, 394, 605
 spoiler: Something faster than you
 
 The bride's gown hangs in burning strips. Above it a demon opens its jaw, and each arm ends in a scythe. She comes after you on tiptoe, one blade dragging, then breaks into a run. She stops dead, circles you and comes again.
+
+Black fire trails behind her like wings. Her halo opens just before a scythe lands. The wings themselves cannot hurt you.
 
 Only an operator's command summons her as yet.
 

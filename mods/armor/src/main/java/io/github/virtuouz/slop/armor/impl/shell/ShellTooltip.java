@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.armor.impl.shell;
 
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
@@ -30,23 +31,28 @@ public final class ShellTooltip {
         Fit fit = ShellArmor.fit(stack);
         Optional<Lining> lining = fit.lining().flatMap(id -> Shells.lining(registries, id));
         if (lining.isPresent()) {
-            lines.add(
+            TooltipLines.title(
+                    lines,
+                    Kind.PARTS,
                     Component.translatable(
                                     "tooltip.slop_armor.lining",
                                     Refit.lining(fit.lining().orElseThrow()))
                             .withStyle(ChatFormatting.GRAY));
-            TooltipLines.add(
+            TooltipLines.detail(
                     lines,
+                    Kind.PARTS,
                     Component.literal(" ")
                             .append(lining.get().about(lining.get().amount()))
                             .withStyle(ChatFormatting.DARK_GRAY));
         } else {
-            lines.add(
+            TooltipLines.title(
+                    lines,
+                    Kind.PARTS,
                     Component.translatable("tooltip.slop_armor.no_lining")
                             .withStyle(ChatFormatting.DARK_GRAY));
         }
         TradeText.blocks(Shells.trade(registries, fit), engine)
-                .forEach(line -> TooltipLines.add(lines, line));
+                .forEach(line -> TooltipLines.detail(lines, Kind.PARTS, line));
         if (fit.shell().isEmpty()) {
             return;
         }
@@ -60,15 +66,18 @@ public final class ShellTooltip {
     }
 
     private static void bonus(List<Component> lines, Bonus bonus, int worn, int pieces) {
-        lines.add(
+        TooltipLines.title(
+                lines,
+                Kind.SET,
                 Component.translatable(
                                 "tooltip.slop_armor.pieces",
                                 Math.min(worn, pieces),
                                 pieces,
                                 bonus.title())
                         .withStyle(worn >= pieces ? ChatFormatting.GOLD : ChatFormatting.GRAY));
-        TooltipLines.add(
+        TooltipLines.detail(
                 lines,
+                Kind.SET,
                 Component.literal(" ").append(bonus.about()).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

@@ -406,7 +406,8 @@
     "show_abilities": true,
     "sparks": 1.0,
     "stop": 1.0,
-    "trail": 1.0
+    "trail": 1.0,
+    "turn_look": true
   },
   "slop_core": {
     "armor_gems": 2,
@@ -428,7 +429,7 @@
   "slop_events": {
     "blood_moon_sky": "wound",
     "borrow_player_skins": true,
-    "config_version": 1,
+    "config_version": 2,
     "director": {
       "boss_radius": 128,
       "ceiling_percent": 50,
@@ -450,7 +451,8 @@
     "disabled": [
       "slop_events:example",
       "slop_events:swarm",
-      "slop_events:blood_moon"
+      "slop_events:blood_moon",
+      "slop_events:second_campfire"
     ],
     "max_mobs": 16,
     "participation_ticks": 100

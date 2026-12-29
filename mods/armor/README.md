@@ -4,7 +4,7 @@ Rarity, effects and gems for armor, vanilla's and other mods', and a workbench t
 gems. **It is in development.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
-mods. It requires Fabric API and includes Slop Core 0.78.0.
+mods. It requires Fabric API and includes Slop Core 0.84.0.
 
 It adds [two named sets](#named-sets), [gems](#gems) and one block, the [armor workbench](#armor-workbench).
 Armor that never rolled stays as it was, except that [trims](#trims) do something. A roll on vanilla
@@ -427,8 +427,8 @@ players in them take more than this.
 ## Tooltips
 
 The rarity, effects and gems come under the name. Each attribute shows its total, including what the material and effects change. With
-[Slop Tooltips](../tooltips/README.md) the tooltip is short and shows its details while Shift is held,
-and rolled armor gets the same frames as weapons, by its rarity: the style
+[Slop Tooltips](../tooltips/README.md) each kind of line has a symbol. A tunic marks
+set bonuses and a knot marks the trim. Hold Shift to see their numbers. Rolled armor gets the same frames as weapons, by its rarity: the style
 `<namespace>:rarity/<name>`.
 
 ## Settings

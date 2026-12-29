@@ -20,7 +20,7 @@
   },
   "pattern": [
     "MMM",
-    "MMM",
+    "MM ",
     "M  "
   ],
   "result": {

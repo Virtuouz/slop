@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
@@ -159,6 +160,53 @@ public record Graph(
                                 turn -> List.of(turn.first, turn.end, turn.degrees));
     }
 
+    /**
+     * The step goes past whoever stands ahead and ends behind them, see "Passing" in {@code
+     * docs/combat-engine.md}.
+     *
+     * @param reach how far ahead their near edge may be, in blocks from the middle of the body
+     * @param behind how far behind their far edge the middle of the body ends
+     * @param wide nobody wider than this is passed
+     * @param right whether it tries their right side first. A left-handed body the other one
+     */
+    public record Pass(double reach, double behind, double wide, boolean right) {
+        static final Codec<Pass> CODEC =
+                Codecs.record(
+                        pass ->
+                                pass.group(
+                                                Codecs.field("reach", 0.5, 8)
+                                                        .fieldOf("reach")
+                                                        .forGetter(Pass::reach),
+                                                Codecs.field("behind", 0.5, 4)
+                                                        .fieldOf("behind")
+                                                        .forGetter(Pass::behind),
+                                                Codecs.field("wide", 0.1, 8)
+                                                        .fieldOf("wide")
+                                                        .forGetter(Pass::wide),
+                                                Codec.STRING
+                                                        .validate(side ->
+                                                                side.equals("left")
+                                                                                || side.equals(
+                                                                                        "right")
+                                                                        ? DataResult.success(side)
+                                                                        : DataResult.error(() ->
+                                                                                "side: must be"
+                                                                                        + " left or"
+                                                                                        + " right"))
+                                                        .optionalFieldOf("side", "left")
+                                                        .forGetter(
+                                                                it -> it.right ? "right" : "left"))
+                                        .apply(
+                                                pass,
+                                                (reach, behind, wide, side) ->
+                                                        new Pass(
+                                                                reach,
+                                                                behind,
+                                                                wide,
+                                                                side.equals("right"))),
+                        pass -> null);
+    }
+
     /** What the next press leads to. The first that fits counts. */
     public record Link(Input on, Optional<If> when, String to) {
         static final Codec<Link> CODEC =
@@ -314,6 +362,8 @@ public record Graph(
      * @param rollUntil until when a roll may call it off. Without it, all the time
      * @param distance how near a player's step comes to the edge of whoever stands ahead, in blocks
      *     from the middle of the body. 0: right before them. Without it, by the blade's reach
+     * @param pass the step goes past whoever is ahead, if it can
+     * @param face when and how fast the move turns to whom it passed: first, end, degrees a tick
      */
     public record Node(
             double ticks,
@@ -329,7 +379,44 @@ public record Graph(
             Optional<Flight> flight,
             Optional<Throw> thrown,
             List<Blow> blows,
-            Optional<Double> distance) {
+            Optional<Double> distance,
+            Optional<Pass> pass,
+            Optional<Turn> face) {
+        /** A node as it was before there were passes. */
+        public Node(
+                double ticks,
+                ResourceLocation clip,
+                double from,
+                Optional<Span> rest,
+                List<Turn> turn,
+                double tilt,
+                Optional<Double> rollUntil,
+                List<Place> step,
+                Map<StepWay, List<Place>> steer,
+                List<Link> links,
+                Optional<Flight> flight,
+                Optional<Throw> thrown,
+                List<Blow> blows,
+                Optional<Double> distance) {
+            this(
+                    ticks,
+                    clip,
+                    from,
+                    rest,
+                    turn,
+                    tilt,
+                    rollUntil,
+                    step,
+                    steer,
+                    links,
+                    flight,
+                    thrown,
+                    blows,
+                    distance,
+                    Optional.empty(),
+                    Optional.empty());
+        }
+
         static final Codec<Node> CODEC =
                 Codecs.record(
                         node ->
@@ -376,7 +463,13 @@ public record Graph(
                                                         .forGetter(Node::blows),
                                                 Codecs.field("distance", 0, 8)
                                                         .optionalFieldOf("distance")
-                                                        .forGetter(Node::distance))
+                                                        .forGetter(Node::distance),
+                                                DataCodecs.named("pass", Pass.CODEC)
+                                                        .optionalFieldOf("pass")
+                                                        .forGetter(Node::pass),
+                                                DataCodecs.named("face", Turn.CODEC)
+                                                        .optionalFieldOf("face")
+                                                        .forGetter(Node::face))
                                         .apply(node, Node::new),
                         Node::problem);
 
@@ -414,6 +507,17 @@ public record Graph(
             if (flight.isPresent()
                     && turn.stream().anyMatch(part -> part.end > flight.get().launch)) {
                 return "turn: must end before the launch, the way is looked at then";
+            }
+            if (pass.isPresent() && (flight.isPresent() || step.size() < 2)) {
+                return "pass: needs a step of the node's own, and no flight";
+            }
+            if (face.isPresent()
+                    && (pass.isEmpty()
+                            || !new Span(face.get().first, face.get().end).fits(ticks)
+                            || face.get().degrees <= 0
+                            || face.get().degrees > 45)) {
+                return "face: [first, end, degrees] must lie within a node with a pass, with up"
+                        + " to 45 degrees";
             }
             if (rollUntil.isPresent() && rollUntil.get() > ticks) {
                 return "roll_until: is after the node's end";

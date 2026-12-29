@@ -151,6 +151,17 @@ class RunTest {
     }
 
     @Test
+    void aNewMessageBetweenPicturesDoesNotChangeTheOldClipsHand() {
+        Run first = run("phrase", 1.6);
+        Seen seen = new Seen(first, stood(100), 100);
+        seen.moved(stood(101), 101);
+        Vec3 was = seen.at("main", Vec3.ZERO, 100.75);
+        seen.follow(run("slam", 0.8, Graph.From.GROUND));
+        near(was, seen.at(first, "main", Vec3.ZERO, 100.75));
+        assertTrue(was.distanceTo(seen.at("main", Vec3.ZERO, 100.75)) > 0.01);
+    }
+
+    @Test
     void aTrailSeesThePastAcrossTwoNodes() {
         Run first = run("phrase", 1.6);
         Seen seen = new Seen(first, stood(100), 100);

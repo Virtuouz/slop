@@ -78,7 +78,22 @@ function crawl({ dist, routes, projection, getSite, base, origin, problems, priv
   return { inventory: Object.keys(inventory).length, records: names.size, pages: pages.size, links: links.length, sizes };
 }
 
-async function walk(browser, { dist, origin, base, projection }, directory, width, javaScriptEnabled) {
+function localFile(url, { dist, origin, base }) {
+  if (url.origin !== origin || !url.pathname.startsWith(base)) return;
+  const file = path.join(dist, url.pathname.slice(base.length));
+  return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? file : undefined;
+}
+
+export function requestFailure(request, input) {
+  const error = request.failure().errorText;
+  // Leaving a page can cancel a lazy picture before Chromium reads it.
+  if (error === 'net::ERR_ABORTED' && request.resourceType() === 'image' &&
+      localFile(new URL(request.url()), input)) return;
+  return error + ' ' + request.url();
+}
+
+async function walk(browser, input, directory, width, javaScriptEnabled) {
+  const { dist, origin, base, projection } = input;
   const phone = width === 390;
   const page = await browser.newPage({
     viewport: { width, height: 900 }, javaScriptEnabled, hasTouch: phone, reducedMotion: 'reduce',
@@ -86,14 +101,18 @@ async function walk(browser, { dist, origin, base, projection }, directory, widt
   page.setDefaultTimeout(5000);
   const failures = [], requests = [];
   page.on('pageerror', e => failures.push(e.message));
-  page.on('requestfailed', req => failures.push(req.url()));
+  page.on('requestfailed', request => {
+    const failure = requestFailure(request, input);
+    if (failure) failures.push(failure);
+  });
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin || !url.pathname.startsWith(base)) return route.abort();
     requests.push(url.pathname);
     const name = url.pathname.slice(base.length);
-    const file = path.join(dist, name + (url.pathname.endsWith('/') ? 'index.html' : ''));
-    if (fs.existsSync(file)) return route.fulfill({ path: file, status: name === '404.html' ? 404 : 200 });
+    if (url.pathname.endsWith('/')) url.pathname += 'index.html';
+    const file = localFile(url, input);
+    if (file) return route.fulfill({ path: file, status: name === '404.html' ? 404 : 200 });
     if (route.request().isNavigationRequest()) return route.fulfill({ path: path.join(dist, '404.html'), status: 404 });
     return route.abort();
   });
