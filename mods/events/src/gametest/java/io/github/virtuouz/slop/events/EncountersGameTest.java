@@ -616,7 +616,8 @@ public final class EncountersGameTest implements FabricGameTest {
         var host = SlopEvents.id("host");
         for (var first : List.of(host, CAMP)) {
             var other = first.equals(host) ? CAMP : host;
-            try (var s = new Stage(h, 18000); var loss = new Loss(s)) {
+            try (var s = new Stage(h, 18000);
+                    var loss = new Loss(s)) {
                 s.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
                 s.bring(host);
                 s.start(first);
@@ -624,21 +625,36 @@ public final class EncountersGameTest implements FabricGameTest {
                 var director = s.book.director;
                 var entry = s.book.definitions.get(first).director();
                 h.assertTrue(entry.kind() == Director.Kind.SMALL, "Outside the small draw");
-                h.assertTrue(director.report().stream().anyMatch(line ->
-                        line.startsWith(other + " / ") && line.contains("Overlaps " + first)),
+                h.assertTrue(
+                        director.report().stream()
+                                .anyMatch(line ->
+                                        line.startsWith(other + " / ")
+                                                && line.contains("Overlaps " + first)),
                         "Overlapping encounter allowed: " + director.report());
                 var owner = s.player.getUUID();
                 var settings = DirectorSettings.DEFAULTS;
                 var pace = settings.pace();
-                director.clock.started(new Director.Choice(first.toString(), entry, owner),
-                        List.of(List.of(owner)), pace);
-                h.assertTrue(director.report().stream().anyMatch(line ->
-                        line.startsWith(other + " / ") && line.contains("Group resting")),
+                director.clock.started(
+                        new Director.Choice(first.toString(), entry, owner),
+                        List.of(List.of(owner)),
+                        pace);
+                h.assertTrue(
+                        director.report().stream()
+                                .anyMatch(line ->
+                                        line.startsWith(other + " / ")
+                                                && line.contains("Group resting")),
                         "Same player eligible again");
                 // Shortest default gap, even at maximum pressure and minimum jitter.
-                int gap = pace.gap(Director.Kind.SMALL, new java.util.Random(1) {
-                    @Override public double nextDouble() { return 0; }
-                }, settings.ceiling());
+                int gap =
+                        pace.gap(
+                                Director.Kind.SMALL,
+                                new java.util.Random(1) {
+                                    @Override
+                                    public double nextDouble() {
+                                        return 0;
+                                    }
+                                },
+                                settings.ceiling());
                 h.assertTrue(gap >= 600, "Two small dates in one normal night");
             }
         }

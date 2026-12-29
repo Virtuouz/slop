@@ -4,7 +4,6 @@
   Overrun spends the brood in combat ability slot 2.
   Hungerseed follows the shared gem limits and only feeds while awake. Requires Slop Core 0.88.0.
 
-- Let named files choose sources, abilities, looks and frames. Gravemaker keeps its old chances and saved form. Requires Slop Core 0.71.0.
 - Shape a Coulter for twice the ingredients of a Straight Blade. Join it to either long handle
   at the weapon workbench. The preview now fits the full name of the ultra greatsword.
   Find a Ploughshare for slower, harder blows or a Tine for quicker, lighter ones.

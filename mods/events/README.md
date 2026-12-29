@@ -59,7 +59,7 @@ uses Slop Vigils if present. Neither the director nor a client installation of E
 
 In a test world, keep the other examples off. Remove only `slop_events:blood_moon`
 from `disabled` and run `/slop reload`. Upgrading an old file adds the night to that
-list once. Leave `config_version` at 2. Breaches can change blocks.
+list once. Leave `config_version` at 3. Breaches can change blocks.
 
 1. Stand at a surface house in the Overworld. Use `/time set 11000` for a full moon.
    Run `/slop_events why slop_events:blood_moon`. With Mob Affixes, defeat a Netherite
@@ -100,8 +100,8 @@ survive a reload, so a change in pace affects the next gap drawn.
 
 ```json
 {
-  "config_version": 2,
-  "disabled": ["slop_events:swarm", "slop_events:blood_moon", "slop_events:second_campfire"],
+  "config_version": 3,
+  "disabled": ["slop_events:swarm", "slop_events:blood_moon", "slop_events:second_campfire", "slop_events:host"],
   "blood_moon_sky": "wound",
   "director": {
     "enabled": true,

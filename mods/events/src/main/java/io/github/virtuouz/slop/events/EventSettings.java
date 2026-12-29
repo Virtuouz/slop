@@ -51,7 +51,8 @@ record EventSettings(
                                     && !disabled.contains(moon)) disabled.add(moon);
                             var camp =
                                     new JsonPrimitive(SlopEvents.id("second_campfire").toString());
-                            if ((!file.has("config_version") || file.get("config_version").getAsInt() < 2)
+                            if ((!file.has("config_version")
+                                            || file.get("config_version").getAsInt() < 2)
                                     && !disabled.contains(camp)) disabled.add(camp);
                             var host = new JsonPrimitive(SlopEvents.id("host").toString());
                             if (!disabled.contains(host)) disabled.add(host);
