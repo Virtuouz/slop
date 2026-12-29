@@ -3,12 +3,16 @@ package io.github.virtuouz.slop.weapons.test;
 import io.github.virtuouz.slop.core.api.combat.Abilities;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchOffer;
+import io.github.virtuouz.slop.core.api.gear.bench.BenchView;
+import io.github.virtuouz.slop.core.impl.gear.BenchTabs;
 import io.github.virtuouz.slop.weapons.impl.NamedWeapons;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.Workbench;
 import io.github.virtuouz.slop.weapons.impl.gem.GemItem;
 import io.github.virtuouz.slop.weapons.impl.gem.Seed;
 import io.github.virtuouz.slop.weapons.impl.zergit.Zergit;
@@ -56,8 +60,26 @@ public final class ZergitGameTest implements FabricGameTest {
 
     private static boolean socket(GameTestHelper h, ItemStack weapon, String gem, int slot) {
         var stone = GemItem.of(own(gem));
+        var view =
+                new BenchView(
+                        h.getLevel().registryAccess(),
+                        weapon.copy(),
+                        ItemStack.EMPTY,
+                        stone.copy(),
+                        false);
+        var offer = BenchTabs.all().get(Workbench.GEM_TAB).offer(view, Integer.toString(slot));
         var result = Rework.setGem(h.getLevel().registryAccess(), weapon, stone, slot);
         h.assertTrue(stone.isEmpty() == result.isEmpty(), "Only a successful setting costs a gem");
+        h.assertTrue(
+                (offer instanceof BenchOffer.Change) == result.isEmpty(),
+                "Bench and direct setting disagree");
+        if (offer instanceof BenchOffer.Change change) {
+            h.assertTrue(
+                    ItemStack.isSameItemSameComponents(weapon, change.result()),
+                    "Preview differs from result");
+            if (gem.equals("hungerseed"))
+                h.assertTrue(change.warning().isPresent(), "Missing transformation warning");
+        }
         return result.isEmpty();
     }
 

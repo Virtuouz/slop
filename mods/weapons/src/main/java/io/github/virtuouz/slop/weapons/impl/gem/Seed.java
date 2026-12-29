@@ -42,10 +42,8 @@ public record Seed(int kills) implements GemBehavior {
                 mob.spawnAtLocation(GemItem.of(ID));
             }
             if (source.is(DamageTypes.PLAYER_ATTACK)
-                    && source.getDirectEntity() instanceof ServerPlayer player
-                    && mob.shouldDropExperience()
-                    && mob.getExperienceReward(player.serverLevel(), player) > 0) {
-                feed(player, player.getMainHandItem());
+                    && source.getDirectEntity() instanceof ServerPlayer player) {
+                feed(player, player.getMainHandItem(), mob);
             }
         });
     }
@@ -89,11 +87,14 @@ public record Seed(int kills) implements GemBehavior {
         return goal == 0 ? 0 : Math.min(2, stack.getOrDefault(FED, 0) * 3 / goal);
     }
 
-    private static void feed(ServerPlayer player, ItemStack stack) {
+    private static void feed(ServerPlayer player, ItemStack stack, Mob mob) {
         if (!stack.is(WeaponItems.DAGGER)
                 || Weapons.isBroken(stack)
                 || !Weapons.data(stack).gems().contains(ID)
                 || !fits(player.registryAccess(), stack)) return;
+        // Some mobs roll their XP. Leave unrelated kills alone.
+        if (!mob.shouldDropExperience()
+                || mob.getExperienceReward(player.serverLevel(), player) <= 0) return;
         int goal = goal(player.registryAccess());
         if (goal == 0) return;
         int n = stack.getOrDefault(FED, 0) + 1;

@@ -1,1 +1,8 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"slop_weapons:item/gem_hungerseed"}}
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "slop_weapons:item/gem_hungerseed" },
+  "display": {
+    "firstperson_righthand": { "rotation": [0, -25, 12], "translation": [-1.5, 4.5, -1], "scale": [0.45, 0.45, 0.45] },
+    "firstperson_lefthand": { "rotation": [0, 25, -12], "translation": [-1.5, 4.5, -1], "scale": [0.45, 0.45, 0.45] }
+  }
+}

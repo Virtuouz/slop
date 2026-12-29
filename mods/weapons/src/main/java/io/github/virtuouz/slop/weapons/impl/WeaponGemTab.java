@@ -45,7 +45,7 @@ final class WeaponGemTab extends GemTab {
 
     @Override
     public BenchOffer offer(BenchView view, String row) {
-        if (!Gear.gemOf(view.part()).filter(Seed.ID::equals).isPresent())
+        if (Gear.gemOf(view.part()).filter(Seed.ID::equals).isEmpty())
             return super.offer(view, row);
         if (!Seed.fits(view.registries(), view.item()))
             return new BenchOffer.Refused(Component.translatable("tooltip.slop_weapons.seed_fit"));
