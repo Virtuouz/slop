@@ -12,7 +12,6 @@ import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -60,7 +59,7 @@ public record Ward(List<Double> part, double bosses) implements TrimRule {
     }
 
     /** What the player gets instead of this effect. */
-    static MobEffectInstance shorten(ServerPlayer player, MobEffectInstance effect, Entity source) {
+    static MobEffectInstance shorten(LivingEntity player, MobEffectInstance effect, Entity source) {
         MobEffect kind = effect.getEffect().value();
         if (kind.getCategory() != MobEffectCategory.HARMFUL
                 || kind.isInstantenous()

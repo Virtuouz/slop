@@ -10,6 +10,16 @@ for (const base of ['/', '/slop/']) test('links resolve under ' + base, t => {
   fs.writeFileSync(dist + '/index.html', `<p id="stats"><a href="${base}#stats">Stats</a></p>`);
   assert.equal(checkOutput({ dist, base, secrets: [] }).pages, 1);
 });
+test('a deployed picture URL cannot stand in for a local asset', t => {
+  const dist = fs.mkdtempSync('.private/hosted-');
+  t.after(() => fs.rmSync(dist, { recursive: true }));
+  fs.writeFileSync(dist + '/poster.png', 'fixture');
+  for (const host of [url.origin, 'https://virtuouz.github.io', '//virtuouz.github.io']) {
+    fs.writeFileSync(dist + '/index.html', `<img src="${host}/slop/poster.png">`);
+    assert.throws(() => checkOutput({ dist, base: '/slop/', secrets: [] }), /index.html: use a local asset path/);
+  }
+});
+
 test('every projection route and searchable fragment exists after rendering', () => {
   const { expected } = JSON.parse(fs.readFileSync('.private/routes.json'));
   const secrets = JSON.parse(fs.readFileSync('.private/secrets.json'));
@@ -19,6 +29,27 @@ test('every projection route and searchable fragment exists after rendering', ()
   assert.ok(result.scripts['islands.js'] <= 4000);
   for (const { file } of expected) assert.doesNotMatch(fs.readFileSync('dist/' + file, 'utf8'), /GITHUB_TOKEN|\.private\/|wiki\/texts\//);
 });
+
+// Never use the deployment host for a test document. Each case owns its
+// requests, including any cancellation events delivered during teardown.
+const artifact = new URL(url.pathname, 'https://artifact.invalid');
+async function artifactPage(browser, width, javaScriptEnabled) {
+  const page = await browser.newPage({
+    javaScriptEnabled, viewport: { width, height: 900 }, offline: true, serviceWorkers: 'block',
+  });
+  const failures = [];
+  page.on('pageerror', error => failures.push(error.message));
+  page.on('requestfailed', request => failures.push(request.url() + ' ' + request.failure().errorText));
+  await page.route('**/*', async route => {
+    const request = new URL(route.request().url());
+    if (request.origin !== artifact.origin || !request.pathname.startsWith(artifact.pathname)) return route.abort();
+    const file = request.pathname.slice(artifact.pathname.length);
+    const path = 'dist/' + file + (!file || file.endsWith('/') ? 'index.html' : '');
+    if (file.includes('..') || !fs.existsSync(path)) return route.abort();
+    await route.fulfill({ path, status: file === '404.html' ? 404 : 200 });
+  });
+  return { page, failures };
+}
 
 async function keyboard(page, label, directory) {
   const controls = await page.locator('a[href]:visible,button:visible').count();
@@ -35,8 +66,8 @@ async function keyboard(page, label, directory) {
     });
     assert.deepEqual(result, { index: i, focus: true }, label + ' tab ' + i);
   }
-  await page.reload();
-  await page.keyboard.press('Tab');
+  // Reloading here would start a second lazy image load just before leaving.
+  for (let i = 1; i < controls; i++) await page.keyboard.press('Shift+Tab');
   assert.ok(await page.locator('.skip:focus').count(), label);
   if (label.startsWith('home-')) await page.screenshot({ path: directory + '/' + label + '-focus.png' });
   await page.keyboard.press('Enter');
@@ -59,24 +90,18 @@ test('plain pages work by keyboard on desktop and phone with scripts on and off'
   const directory = '../build/review/shots/' + (url.pathname === '/' ? 'root' : 'slop');
   fs.mkdirSync(directory, { recursive: true });
   for (const width of [1440, 390]) for (const javaScriptEnabled of [false, true]) {
-    const page = await browser.newPage({ javaScriptEnabled, viewport: { width, height: 900 } });
-    const failures = [];
-    page.on('pageerror', error => failures.push(error.message));
-    page.on('requestfailed', request => failures.push(request.url()));
-    await page.route('**/*', async route => {
-      const request = new URL(route.request().url());
-      if (request.origin !== url.origin || !request.pathname.startsWith(url.pathname)) return route.abort();
-      const file = request.pathname.slice(url.pathname.length);
-      const path = 'dist/' + file + (!file || file.endsWith('/') ? 'index.html' : '');
-      if (file.includes('..') || !fs.existsSync(path)) return route.abort();
-      await route.fulfill({ path, status: file === '404.html' ? 404 : 200 });
-    });
     const cases = ['home:home','boss:aveline','family:creeper','weapon:sword','search:search','404:404'];
     if (!javaScriptEnabled) cases.push('tier:creeper/iron','settings:slop_bosses',expected.find(r => r.key.startsWith('veil:')).key);
     for (const key of cases) {
       const { file } = expected.find(r => r.key === key);
       const label = key.replace(/[:/]/g, '-') + '-' + width + (javaScriptEnabled ? '-on' : '-off');
-      const response = await page.goto(new URL(file, url).href);
+      const { page, failures } = await artifactPage(browser, width, javaScriptEnabled);
+      const posters = [], documents = [];
+      page.on('request', request => {
+        if (request.isNavigationRequest()) documents.push(request.url());
+        if (request.resourceType() === 'image') posters.push(request.url());
+      });
+      const response = await page.goto(new URL(file, artifact).href);
       assert.equal(response.status(), key === '404:404' ? 404 : 200);
       assert.ok(await page.locator('main h1').first().isVisible(), key);
       if (key.startsWith('weapon')) assert.ok(await page.locator('table').first().isVisible());
@@ -95,9 +120,15 @@ test('plain pages work by keyboard on desktop and phone with scripts on and off'
         await page.locator('#model').locator('..').screenshot({ path: directory + '/' + label + '-models.png' });
       }
       await keyboard(page, label, directory);
+      assert.deepEqual(documents, [response.url()], label + ' must stay on the original document');
+      if (key === 'boss:aveline') {
+        const poster = await page.locator('img').first().evaluate(img => img.currentSrc);
+        assert.equal(new URL(poster).origin, artifact.origin);
+        assert.equal(posters.filter(src => src === poster).length, 1, 'the keyboard walk must not restart the poster');
+      }
       assert.deepEqual(failures, [], label);
+      await page.close();
     }
-    await page.close();
   }
 });
 

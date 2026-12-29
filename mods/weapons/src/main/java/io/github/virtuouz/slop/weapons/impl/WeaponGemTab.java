@@ -27,13 +27,16 @@ final class WeaponGemTab extends GemTab {
     @Override
     protected Optional<Gems> gems(BenchView view) {
         ItemStack weapon = view.item();
-        if (WeaponRegistries.typeOf(view.registries(), weapon.getItem()).isEmpty()
+        GearSlot kind =
+                io.github.virtuouz.slop.weapons.impl.gem.Gems.kind(view.registries(), weapon);
+        if (kind == GearSlot.WEAPON
+                && WeaponRegistries.typeOf(view.registries(), weapon.getItem()).isEmpty()
                 && !Weapons.isRolled(weapon)) {
             return Optional.empty();
         }
         return Optional.of(
                 new Gems(
-                        GearSlot.WEAPON,
+                        kind,
                         Weapons.data(weapon).gems(),
                         io.github.virtuouz.slop.weapons.impl.gem.Gems.slots(
                                 view.registries(), weapon, Rework.settings(view).gemsPerWeapon()),

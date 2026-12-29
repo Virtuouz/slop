@@ -4,7 +4,7 @@ Rarity, effects and gems for armor, vanilla's and other mods', and a workbench t
 gems. **It is in development.**
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without the other Slop
-mods. Fabric API is required, and the Slop core is included.
+mods. It requires Fabric API and includes Slop Core 0.78.0.
 
 It adds [two named sets](#named-sets), [gems](#gems) and one block, the [armor workbench](#armor-workbench).
 Armor that never rolled stays as it was, except that [trims](#trims) do something. A roll on vanilla
@@ -268,6 +268,12 @@ blocks, and for all but the 8 nearest wearers in a crowd, only the larger parts 
 
 Every armor trim does something, on any armor, rolled or not. The more pieces share a pattern, the
 stronger it is. Patterns can be mixed: each counts its own pieces. None adds damage, armor or health.
+
+On a mob with an [occupation](../occupations/README.md), Ward shortens harmful effects,
+Tide helps it swim and breathe, and Rib cooks meat from its kills. Matching pieces count together.
+Materials can help for piece count, health, open sky, depth, dimension and recent hits. The mob
+checks these when it uses the trim, without a player's lingering bonus. Other patterns and gems
+show on the armor and keep their usual uses for a player who gets it.
 
 | Pattern | 1 | 2 | 3 | 4 | 4 with material | What it does |
 |---|---|---|---|---|---|---|
