@@ -15,3 +15,10 @@ title: Slop Core
 - `slop perf start`: Starts to [measure](/performance/) what each mod costs.
 - `slop perf stop`: Stops measuring.
 - `slop perf report`: Shows the ticks and the ten most expensive parts, and writes all of it to a file. With the name of an earlier file it shows the change.
+- `slop effect play`: Plays an [effect from a file](https://github.com/Virtuouz/slop/blob/main/docs/effects.md) where you stand, to try it out.
+- `slop effect play on`: Plays it on mobs or players, with a strength if you give one.
+- `slop effect play at`: Plays it at a place, with a strength if you give one.
+- `slop effect set`: Sets a value by name in every effect this command began.
+- `slop effect strength`: Makes them stronger or weaker.
+- `slop effect end`: Ends them softly, as their files say.
+- `slop effect stop`: Ends them at once.

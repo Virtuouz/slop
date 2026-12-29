@@ -122,6 +122,17 @@ WorldEvents.ENDED.register((level, event, center, radius) -> { ... });
 An event counts from its first phase, the warning included, and while it pauses. `ENDED` comes
 however it ended. A restart in the middle tells neither, so ask `running` when you load.
 
+### Last camp
+
+Since 0.80.0, `api.event.LastCamp` connects two optional providers to events on the server thread.
+
+- `lost(player)` returns an optional offer. Show its picture only. On use, call
+  `claim(player, offer)` once. The provider checks the offer again and delivers to inventory.
+  Slop Graves registers with `provideLosses`. Without a provider the answer is empty and claims fail.
+- `look(player)` returns an optional block state and relative bed and chest positions for display.
+  The foot direction runs from the pillow to the foot of the bed.
+  Zero offsets mean unknown. Slop Vigils registers with `provideLooks`.
+
 ## Scenes
 
 From 0.42.0 a mod can play a scene without Slop Bosses. Put it in
@@ -419,6 +430,15 @@ blocks, and warnings within 64.
 A player whose game lacks the core gets at most `vanilla_effect_packets` particle packets a tick
 (16, in the settings file and screen). Decoration is left out first. Warnings are thinned evenly
 along their whole shape and are never left out, even if that takes more packets than the setting.
+
+## Effects from files
+
+A resource pack can hang an effect made of rings and fire on a bone, a mob or a place.
+`Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set
+its strength and values and to end it softly or at once. The root of a plume follows a moving
+bone. Its tip follows late and swings a little past the stopping point. The client draws the
+effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
+and how to add a kind of layer. Try one with `/slop effect play <id> on <entity>`.
 
 ## The world's memory
 
@@ -770,7 +790,7 @@ An effect or gem file says in `slots` where it can be: `weapon`, `head`, `chest`
 up across the registries of all gear mods, so one gem file serves every piece it names, and a gem
 needs only one gem item.
 
-Since 0.82.0, `Gear.activeGem(player, stack, id)` checks whether a gem on that exact equipped stack is awake, including slot limits and duplicate rules.
+Since 0.88.0, `Gear.activeGem(player, stack, id)` checks whether a gem on that exact equipped stack is awake, including slot limits and duplicate rules.
 
 From 0.77.0, `weapon` in gem files means melee. Add `ranged` for bows and `magic` for casting items. For example,
 `"slots": ["weapon", "ranged"]` fits a sword or bow. Override `GearPiece.gemSlot()` to select the

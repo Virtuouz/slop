@@ -10,22 +10,34 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
+import io.github.virtuouz.slop.core.api.config.ConfigFile;
+import io.github.virtuouz.slop.core.api.event.LastCamp;
 import io.github.virtuouz.slop.core.api.placed.PlacedBlocks;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -531,6 +543,272 @@ public final class EncountersGameTest implements FabricGameTest {
             stage.move(stage.player.position().add(-way.z * 1.6, 0, way.x * 1.6));
             for (int i = 0; i < 20 && figure.state().equals("lunge"); i++) stage.ticks(1);
             h.assertTrue(stage.player.getHealth() == health, "It hit beside itself");
+        }
+        h.succeed();
+    }
+
+    private static final ResourceLocation CAMP = SlopEvents.id("second_campfire");
+
+    private static List<Entity> parts(Stage stage) {
+        var parts = new java.util.ArrayList<Entity>();
+        for (var part : stage.level.getAllEntities()) {
+            if (stage.run.equals(((EventMob) part).slopEvents$owner())) parts.add(part);
+        }
+        return parts;
+    }
+
+    private static Interaction lid(Stage stage) {
+        return parts(stage).stream()
+                .filter(Interaction.class::isInstance)
+                .map(Interaction.class::cast)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    /** The real provider and its disk writes are exercised by Slop Graves. */
+    private static final class Loss implements LastCamp.Losses, AutoCloseable {
+        private final ConfigFile<EventSettings> original = SlopEvents.CONFIG;
+        private final ServerPlayer owner;
+        private final LastCamp.Offer offer;
+        private int claims;
+
+        Loss(Stage stage) {
+            this(stage, new ItemStack(Items.EMERALD));
+        }
+
+        Loss(Stage stage, ItemStack picture) {
+            offer = new LastCamp.Offer(UUID.randomUUID(), UUID.randomUUID(), picture);
+            owner = stage.player;
+            stage.move(stage.arena());
+            stage.bring(CAMP);
+            stage.h.assertTrue(
+                    EventSettings.DEFAULTS.disabled().contains(CAMP), "Enabled by default");
+            SlopEvents.CONFIG =
+                    new ConfigFile<>(
+                            "test",
+                            Path.of("unused"),
+                            EventSettings.CODEC,
+                            new EventSettings(List.of(), 16, 100));
+            stage.h.assertFalse(stage.book.start(CAMP, owner), "Started without Graves");
+            LastCamp.provideLosses(this);
+        }
+
+        @Override
+        public Optional<LastCamp.Offer> offer(ServerPlayer player) {
+            return player == owner && claims == 0 ? Optional.of(offer) : Optional.empty();
+        }
+
+        @Override
+        public boolean claim(ServerPlayer player, LastCamp.Offer shown) {
+            claims++;
+            return player.getInventory().add(shown.picture().copy());
+        }
+
+        @Override
+        public void close() {
+            LastCamp.provideLosses(null);
+            SlopEvents.CONFIG = original;
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void hostAndCampShareTheSmallDraw(GameTestHelper h) {
+        var host = SlopEvents.id("host");
+        for (var first : List.of(host, CAMP)) {
+            var other = first.equals(host) ? CAMP : host;
+            try (var s = new Stage(h, 18000); var loss = new Loss(s)) {
+                s.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                s.bring(host);
+                s.start(first);
+                h.assertTrue(loss.claims == 0, "Claimed on start");
+                var director = s.book.director;
+                var entry = s.book.definitions.get(first).director();
+                h.assertTrue(entry.kind() == Director.Kind.SMALL, "Outside the small draw");
+                h.assertTrue(director.report().stream().anyMatch(line ->
+                        line.startsWith(other + " / ") && line.contains("Overlaps " + first)),
+                        "Overlapping encounter allowed: " + director.report());
+                var owner = s.player.getUUID();
+                var settings = DirectorSettings.DEFAULTS;
+                var pace = settings.pace();
+                director.clock.started(new Director.Choice(first.toString(), entry, owner),
+                        List.of(List.of(owner)), pace);
+                h.assertTrue(director.report().stream().anyMatch(line ->
+                        line.startsWith(other + " / ") && line.contains("Group resting")),
+                        "Same player eligible again");
+                // Shortest default gap, even at maximum pressure and minimum jitter.
+                int gap = pace.gap(Director.Kind.SMALL, new java.util.Random(1) {
+                    @Override public double nextDouble() { return 0; }
+                }, settings.ceiling());
+                h.assertTrue(gap >= 600, "Two small dates in one normal night");
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theCampHasNoWorkingBlocksOrSecondHelping(GameTestHelper h) throws IOException {
+        try (var s = new Stage(h, 6000);
+                var loss = new Loss(s)) {
+            var player = s.player;
+            player.setHealth(8);
+            h.assertFalse(s.book.start(CAMP, player), "Started for a wounded player");
+            player.setHealth(player.getMaxHealth());
+            s.start(CAMP);
+            var chest = lid(s);
+            var sleeper = s.figures().getFirst();
+            h.assertTrue(
+                    s.figures().size() == 1 && sleeper.hasPose(Pose.SLEEPING),
+                    "Expected one sleeper");
+            h.assertTrue(
+                    parts(s).stream()
+                            .anyMatch(part ->
+                                    part instanceof Display.BlockDisplay d
+                                            && d.getBlockState().is(Blocks.CAMPFIRE)),
+                    "No plain fire");
+            for (var part : parts(s)) {
+                h.assertFalse(part.saveAsPassenger(new CompoundTag()), "A part can be saved");
+                h.assertTrue(s.level.isEmptyBlock(part.blockPosition()), "Placed a real block");
+            }
+            s.move(chest.position().add(0, 0, -2));
+            var other = join(h, player.blockPosition());
+            try {
+                chest.interact(other, InteractionHand.MAIN_HAND);
+                h.assertTrue(other.containerMenu == other.inventoryMenu, "Guest opened the chest");
+                chest.interact(player, InteractionHand.MAIN_HAND);
+                var menu = player.containerMenu;
+                h.assertTrue(
+                        menu != player.inventoryMenu && menu.getSlot(4).getItem().is(Items.EMERALD),
+                        "Nothing in chest");
+                menu.clicked(4, 0, ClickType.THROW, player);
+                menu.clicked(4, 0, ClickType.SWAP, player);
+                h.assertTrue(loss.claims == 0 && menu.getCarried().isEmpty(), "Moved preview");
+                chest.skipAttackInteraction(player);
+                menu.clicked(4, 0, ClickType.PICKUP, player);
+                s.ticks(1);
+                s.over("Broken chest");
+                h.assertTrue(parts(s).isEmpty() && loss.claims == 0, "Left camp or gave a drop");
+                player.closeContainer();
+            } finally {
+                leave(other);
+            }
+            s.move(s.floor.above().getBottomCenter());
+            s.start(CAMP);
+            var next = lid(s);
+            s.move(next.position().add(0, 0, -2));
+            next.interact(player, InteractionHand.MAIN_HAND);
+            var open = player.containerMenu;
+            s.book = restart(h, s.book, true);
+            s.ticks(2);
+            open.clicked(4, 0, ClickType.PICKUP, player);
+            h.assertTrue(parts(s).isEmpty() && loss.claims == 0, "Old menu worked after restart");
+            s.over("Reloaded camp");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theWandererWakesThenFightsOnlyForTheLoot(GameTestHelper h) {
+        try (var s = new Stage(h, 16000);
+                var loss = new Loss(s, new ItemStack(Items.EMERALD, 64))) {
+            var player = s.player;
+            player.getAbilities().invulnerable = false;
+            for (int i = 0; i < 60; i++) player.tick();
+            s.start(CAMP);
+            var chest = lid(s);
+            var sleeper = s.figures().getFirst();
+            s.move(chest.position().add(0, 0, -2));
+            chest.interact(player, InteractionHand.MAIN_HAND);
+            var menu = player.containerMenu;
+            s.ticks(55);
+            h.assertTrue(sleeper.hasPose(Pose.SLEEPING), "Woke on opening");
+            menu.clicked(4, 0, ClickType.QUICK_MOVE, player);
+            menu.clicked(4, 0, ClickType.PICKUP, player);
+            h.assertTrue(
+                    loss.claims == 1
+                            && player.getInventory().countItem(Items.EMERALD) == 64
+                            && menu.getCarried().isEmpty(),
+                    "Second helping");
+            float health = player.getHealth();
+            s.ticks(40);
+            h.assertTrue(
+                    sleeper.hasPose(Pose.STANDING)
+                            && sleeper.getMainHandItem().is(Items.STONE_SWORD)
+                            && player.getHealth() == health,
+                    "No time to step back");
+            s.move(sleeper.position().add(0, 0, -2));
+            s.ticks(30);
+            h.assertTrue(player.getHealth() < health, "Never struck");
+            player.getInventory().getItem(0).shrink(63);
+            s.ticks(1);
+            h.assertTrue(s.figures().size() == 1, "Still carrying part of the stack");
+            player.getInventory().clearContent();
+            s.ticks(1);
+            s.over("Left the loot");
+            h.assertTrue(parts(s).isEmpty() && bags(player) == 0, "Left scenery or paid a bag");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aCampAvoidsPathsAndEvenOnePlacedWall(GameTestHelper h) {
+        try (var s = new Stage(h, 6000);
+                var loss = new Loss(s)) {
+            var player = s.player;
+            var site = player.blockPosition().south(22);
+            var path = site.east(5).below();
+            s.level.setBlockAndUpdate(path, Blocks.DIRT_PATH.defaultBlockState());
+            player.getInventory().add(new ItemStack(Items.DIAMOND_SWORD));
+            for (var item :
+                    List.of(
+                            Items.DIAMOND_HELMET,
+                            Items.DIAMOND_CHESTPLATE,
+                            Items.DIAMOND_LEGGINGS,
+                            Items.DIAMOND_BOOTS))
+                player.getInventory()
+                        .armor
+                        .set(
+                                player.getEquipmentSlotForItem(new ItemStack(item)).getIndex(),
+                                new ItemStack(item));
+            s.start(CAMP);
+            h.assertTrue(parts(s).isEmpty(), "Camp beside path");
+            s.level.setBlockAndUpdate(path, Blocks.STONE.defaultBlockState());
+            s.ticks(2);
+            var sleeper = s.figures().getFirst();
+            h.assertTrue(sleeper.getMaxHealth() > 30, "No scaling");
+            var wall = sleeper.blockPosition().east(15).below();
+            PlacedBlocks.set(s.level, wall, true);
+            try {
+                s.ticks(40);
+                s.over("Wall near camp");
+                h.assertTrue(parts(s).isEmpty() && loss.claims == 0, "Left something");
+            } finally {
+                PlacedBlocks.set(s.level, wall, false);
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void usingTheBladeDoesNotEndTheFight(GameTestHelper h) {
+        try (var s = new Stage(h, 12000);
+                var loss = new Loss(s, new ItemStack(Items.IRON_SWORD))) {
+            s.start(CAMP);
+            var chest = lid(s);
+            s.move(chest.position().add(0, 0, -2));
+            chest.interact(s.player, InteractionHand.MAIN_HAND);
+            s.player.containerMenu.clicked(4, 0, ClickType.PICKUP, s.player);
+            h.assertTrue(loss.claims == 1, "No blade");
+            var blade = s.player.getInventory().getItem(0);
+            h.assertTrue(blade.is(Items.IRON_SWORD), "Wrong item");
+            blade.setDamageValue(2);
+            s.ticks(55);
+            h.assertTrue(
+                    s.figures().size() == 1 && !s.figures().getFirst().hasPose(Pose.SLEEPING),
+                    "A nick in the blade ended the fight");
+            s.move(chest.position().add(0, 0, -36));
+            s.ticks(1);
+            s.over("Escaped");
+            h.assertTrue(parts(s).isEmpty(), "Left part of the camp");
         }
         h.succeed();
     }

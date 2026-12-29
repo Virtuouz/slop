@@ -1,10 +1,10 @@
 # Slop Events
 
 World events and small encounters for Minecraft 1.21.1 with Fabric API. The server needs
-Slop Events, which includes Slop Core 0.82.0. Players with the core see scene titles and hear
+Slop Events, which includes Slop Core 0.88.0. Players with the core see scene titles and hear
 scene sounds. Everyone nearby gets the event name, phase and time remaining in chat.
 
-The spider wave, siege and Blood Moon are **disabled**. Automatic starts are off too.
+The spider wave, siege, Blood Moon, Host and Second Campfire are **disabled**. Automatic starts are off too.
 Three [small encounters](../../docs/encounters.md) are in the draw as soon as the director is on.
 Players who install Slop Events themselves see their figures; others see husks in disguise.
 An operator or a signal can start an event around a living player. Different events can run
@@ -40,11 +40,26 @@ sets health (44) and touch damage (2). Watch the free hand. Sidestep its reach.
 Weapons supplies the biters and the single Hungerseed it leaves on death.
 Without Weapons the figure can still be staged but carries no reward.
 
+## The Second Campfire
+
+Install Slop Graves on the server. Remove only `slop_events:second_campfire` from
+`disabled` and run `/slop reload`. For a quick trial in a disposable world, set
+`minutes` in `slop_graves.json` to 0.1 before dying in survival with a few emeralds.
+Stay nearby without picking them up. Let the grave pop and the items despawn, or
+burn them. In singleplayer save the world after dying so the grave can pop.
+
+At three quarters health or better, stand in open country away from builds and paths.
+Run `/slop_events why slop_events:second_campfire`, then
+`/slop_events start slop_events:second_campfire`. Follow the smoke. Use the chest and
+click with room for the whole stack. The strongest gear comes first, then rarer items.
+Install Events on the client to see the sleeper breathe, sit up and reach for the blade. The [encounter](../../docs/encounters.md)
+uses Slop Vigils if present. Neither the director nor a client installation of Events is required.
+
 ## The Blood Moon
 
 In a test world, keep the other examples off. Remove only `slop_events:blood_moon`
 from `disabled` and run `/slop reload`. Upgrading an old file adds the night to that
-list once. Leave `config_version` at 1. Breaches can change blocks.
+list once. Leave `config_version` at 2. Breaches can change blocks.
 
 1. Stand at a surface house in the Overworld. Use `/time set 11000` for a full moon.
    Run `/slop_events why slop_events:blood_moon`. With Mob Affixes, defeat a Netherite
@@ -74,7 +89,7 @@ repository root to regenerate the textures.
 
 ## Automatic starts
 
-The director and all bundled events are **off** in a new installation. In
+The director is **off** in a new installation. It can draw three encounters once enabled. In
 `config/slop_events.json` set `director.enabled` to `true` to start scheduling or `false`
 to pause it. Run `/slop reload` to apply either change in game. Running events continue.
 Remove the example from `disabled` separately if you want it in the draw.
@@ -85,8 +100,8 @@ survive a reload, so a change in pace affects the next gap drawn.
 
 ```json
 {
-  "config_version": 1,
-  "disabled": ["slop_events:swarm", "slop_events:blood_moon"],
+  "config_version": 2,
+  "disabled": ["slop_events:swarm", "slop_events:blood_moon", "slop_events:second_campfire"],
   "blood_moon_sky": "wound",
   "director": {
     "enabled": true,
@@ -231,6 +246,7 @@ its [gate](src/main/resources/data/slop_events/slop_gate/example.json),
 | `min_y`, `max_y` | Inclusive height limits |
 | `floor` | `placed`, `natural` (no core placement mark below the player), or `any` |
 | `players` | Minimum living players in range, excluding spectators, default 1 |
+| `lost_items` | Requires an offer from Graves for this player and at least 75% health. Held, sleeping, burning or submerged in lava rules them out |
 | `home_blocks` | 0 to 64, default 0. Refuses within so many blocks of an online player's respawn point, a village or a place players built |
 | `from`, `to` | Inclusive time of day in ticks, 0 to 23999. A later start wraps past dawn |
 | `moon` | 0 for full through 7 for waxing gibbous |
@@ -285,7 +301,7 @@ normal speed. Everything else is optional.
 
 ### Encounters for pack makers
 
-`slop_events:lantern_line`, `slop_events:buried_bell` and `slop_events:borrowed_face` are actions
+`slop_events:lantern_line`, `slop_events:buried_bell`, `slop_events:borrowed_face` and `slop_events:second_campfire` are actions
 that each tell a whole encounter. They end the event themselves, name who gets the `reward`, and
 are over after a restart. Use one alone in a `quiet` event with a single long phase. To change one,
 copy its [file](src/main/resources/data/slop_events/slop_event/lantern_line.json).
@@ -294,6 +310,7 @@ copy its [file](src/main/resources/data/slop_events/slop_event/lantern_line.json
 |---|---|
 | `lantern_line` | `look` `lantern_bearer`, `bearers` 7 (3–15), `gap` 4 (how many walk before it), `distance` 600 (100–2000, how far away the hidden place may be) |
 | `buried_bell` | `look` `buried_bell`, `health` 60, `damage` 9, `stroke_ticks` 90 (30–400), `steps` 4 (1–12, loud strokes until it comes up) |
+| `second_campfire` | `wake_ticks` 50 (30–200), `health` 30 and `damage` 8 before gear scaling. Use with `lost_items` and no bag |
 | `borrowed_face` | `look` `borrowed_face`, `health` 45, `damage` 8, `delay_ticks` 16 (1–100, how late it copies), `patience_ticks` 3600 |
 
 The Lantern Line leads to structures of `slop_poi`, or else to those in the tag

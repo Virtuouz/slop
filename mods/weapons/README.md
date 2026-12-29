@@ -4,7 +4,7 @@ Weapons with random effects whose total power is still known, which only loot go
 kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' weapons roll too.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
-and gets better with it. Fabric API is required, and Slop Core 0.82.0 is included.
+and gets better with it. Fabric API is required, and Slop Core 0.88.0 is included.
 
 ## Bows
 
@@ -129,7 +129,7 @@ The parts, each rolled as often as the other:
 | Sword | `straight_blade`, `cleaver_blade` (slower, harder) | `short_grip`, `long_grip` (+0.25 reach, costs 4% power) |
 | Dagger | `shiv_blade`, `hook_blade` (slower, harder) | `short_grip`, `long_grip` |
 | Hammer | `maul_head`, `grave_slab` (slower, harder) | `long_handle` (+0.5 reach, costs 6% power), `short_haft` (Stout Haft) |
-| Ultra greatsword | `coulter` (balanced) | `long_handle`, `short_haft` |
+| Ultra greatsword | `coulter` (balanced), `ploughshare` (slower, harder), `tine` (faster, lighter) | `long_handle`, `short_haft` |
 
 **Each part has its own material,** from which it gets its color. Durability is two thirds of the
 head's and one third of the handle's.
@@ -190,9 +190,12 @@ config) and what you make at the workbench. On the item, `material` is the head'
 ### The Coulter
 
 It is a `great_blade` on a `long` handle. Join a [loose Coulter](#blades) with either handle of a hammer
-at the workbench. It also rolls in the same pool as the other
-three kinds. A new great blade only needs a part of that class, its name and pictures. Give it
+at the workbench. It also rolls in the melee loot pool. A new great blade only needs a part of that class, its name and pictures. Give it
 weight 10 for the same chance as the Coulter. Change its `speed_factor`, `share` or `reach` there.
+
+Found ultra greatswords have an equal chance of each of three blades. The broad
+Ploughshare swings 10% slower and hits harder. The narrow Tine swings 10% faster
+and hits less hard. Both are only found, in every weapon material including cobalt and bloodiron.
 
 The balanced blade has a base speed of 0.8 and a damage factor of 1. Its `held_size` of 2.685
 makes the steel picture about 2.6 blocks from pommel to point on a standing player. With Slop
@@ -430,9 +433,13 @@ With [Slop Metals](../metals/README.md#anvils) they are shaped at an anvil:
 | Shiv Blade | 2 | 1 steel, 1 of it | 3 |
 | Straight Blade | 3 | 2 steel, 2 of it | 4 |
 | Maul Head | 5 | 3 steel, 3 of it | 5 |
-| Coulter | 7 | 4 steel, 4 of it | 5 |
+| Coulter | 6 | 4 steel, 4 of it | 5 |
 
-Without Slop Metals the crafting table makes the plain blades, with iron in place of steel. The recipe book shows how.
+A Coulter costs twice each ingredient of a Straight Blade. Copper and iron need an ordinary
+anvil. Diamond, cobalt and bloodiron need a steel anvil or better.
+
+Without Slop Metals, use the crafting table. A Coulter takes six copper or iron ingots,
+or four diamonds and two iron ingots. The recipe book shows the patterns.
 
 Upgrades need Slop Core 0.73.0. Blades, limbs and whole weapons of **netherite come only from an upgrade** of a diamond one at the smithing table, with the game's template and one ingot, and those of
 wraithsteel and wrathsteel [in the same way](../metals/README.md#wraithsteel-and-wrathsteel) of cobalt and bloodiron. Everything else on the weapon stays.
@@ -736,7 +743,8 @@ It takes no code. A glaive with a head of its own on our long handles:
   length is `handle_length/<name>.json` with `{ "two_handed": true }`; kinds with such a handle take both
   hands unless they say `two_handed` themselves.
 - **Parts:** a blade has a `class`, a handle a `length`. `speed_factor` (1), `reach` (0), `share` (0) and
-  `weight` (10) may be added.
+  `weight` (10) may be added. Set `found_only` to true to exclude a part from crafted rolls
+  and leave out its loose blade recipes to keep it exclusive to finds.
 - **Materials:** `{ "items": "#c:ingots/copper", "family": "slop_core:metal", "level": 5.5,
   "durability": 600, "color": "#D07A4E", "swap_cost": 4, "weight": 10 }`. The families `slop_core:metal` (the default),
   `slop_core:bone` and `slop_core:arcane` mean the same on armor; a pack may name its own. `level` is the damage of a plain

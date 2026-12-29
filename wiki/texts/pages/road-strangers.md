@@ -28,3 +28,10 @@ Block or roll. It can't do either, and the skin slides off while it tries. What 
 
 ### The Host
 With Slop Weapons and the Host encounter enabled, look for a husk with a swollen shoulder and a dagger sticking out of its back. Step away when it draws its arm back. Each touch plants a biter. Five turn red and weaken your blows and steps for three seconds. Keep clear for four seconds and they start dropping off. Kill it for the Hungerseed.
+
+### The Second Campfire
+Smoke in daylight, a small flame at night. The bedroll is warm. If you have a fire of your own in [Slop Vigils](/mods/vigils/), you may know the figure watching over this one. You can't rest or travel here.
+
+The server must switch this encounter on. It comes only when you have at least three quarters of your health and something from your last [grave](/mods/graves/) has disappeared for good. Nothing kept by Sorrow can turn up here.
+
+Only you can open the chest. Look inside and walk away, or take back a whole stack. The wanderer favors the strongest gear, then rarer finds. The choice stays the same if you look again. Watch the sleeper when you take it. You have time to step back before the blade comes out. Leave the whole stack or run from the fire and the wanderer gives up.

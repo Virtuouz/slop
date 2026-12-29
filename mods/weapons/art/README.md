@@ -43,7 +43,7 @@ still goes on top. The two numbered pictures show the glass filling and the broo
 | Metal and arcane weapons | `metal.mjs` and `arcane.mjs`, `head` and `handle` |
 | Their colors, and how their edges are shaded | `kit.mjs` |
 | Their kinds: where head meets handle, how long, where the hand is | `parts.mjs`, `kinds` |
-| The ultra greatsword's heads and handle (#360), 64 pixels wide instead of 32, where they join and where the hands are; the game doesn't have it yet | `great_blade.mjs` |
+| The ultra greatsword's heads and handle (#360), 64 pixels wide instead of 32, where they join and where the hands are; including the drafts of the Lid and Stump | `great_blade.mjs` |
 | Crystal weapons, kept for named ones; the game has no pictures of them | `crystal.mjs` |
 | What a named weapon wears on top | `shapes.mjs`, `named` |
 | Colors that aren't the material | `pix.mjs`, `fixed` and `flat` |
@@ -51,7 +51,7 @@ still goes on top. The two numbered pictures show the glass filling and the broo
 | Which parts a weapon has, where the hand takes it | `parts.mjs` |
 | How it sits in a hand, on the ground, in a frame | `models/item/<weapon>.json`, `display` (no redraw) |
 
-The Coulter uses the 64 by 64 field of `great_blade.mjs`. `draw.mjs` writes each head with
+The Coulter, Ploughshare and Tine use the 64 by 64 field of `great_blade.mjs`. `draw.mjs` writes each head with
 drawings for all three families, and the common long handle for both long fittings. A new
 blade uses the same joint. The five forms lie side by side on a 320 by 64 strip. The handle
 sets the field size and its grip marks the upper hand. `slotted` gives the small icon.

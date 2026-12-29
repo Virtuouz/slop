@@ -421,6 +421,52 @@ public final class StepGameTest implements FabricGameTest {
         end(helper, player);
     }
 
+    /**
+     * Lava that lies on the floor, in a hollow of the floor and a block deeper: none is entered.
+     */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aStepStopsBeforeLava(GameTestHelper helper) {
+        ServerPlayer player = colossus(helper);
+        for (int x = 1; x <= 6; x++) {
+            for (int z = 1; z <= 6; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+                helper.setBlock(new BlockPos(x, 2, z), Blocks.STONE);
+            }
+        }
+        // A hollow, flush with the floor. A tick's movement never reaches across it.
+        fill(helper, 2, Blocks.LAVA);
+        move(helper, player, new Vec3(3.5, 3, 2.5));
+        double lowest = player.getY() - player.maxUpStep();
+        Vec3 hollow = Steps.stayUp(player, new Vec3(0, 0, 3), lowest);
+        helper.assertTrue(near(hollow.z, 1.2), "Before the hollow: " + hollow);
+        Vec3 beside = Steps.stayUp(player, new Vec3(1.5, 0, 0), lowest);
+        helper.assertTrue(near(beside.x, 1.5), "Stone beside it is free: " + beside);
+        // Lying on the floor itself.
+        fill(helper, 2, Blocks.STONE);
+        fill(helper, 3, Blocks.LAVA);
+        Vec3 lying = Steps.stayUp(player, new Vec3(0, 0, 3), lowest);
+        helper.assertTrue(near(lying.z, 1.2), "Before lava on the floor: " + lying);
+        // Water is waded through as before.
+        fill(helper, 3, Blocks.WATER);
+        Vec3 water = Steps.stayUp(player, new Vec3(0, 0, 3), lowest);
+        helper.assertTrue(near(water.z, 3), "Through water: " + water);
+        // Who stands in lava already gets out of it.
+        fill(helper, 3, Blocks.LAVA);
+        helper.setBlock(new BlockPos(3, 3, 2), Blocks.LAVA);
+        Vec3 out = Steps.stayUp(player, new Vec3(1.5, 0, 0), lowest);
+        helper.assertTrue(near(out.x, 1.5), "Out of lava: " + out);
+        helper.setBlock(new BlockPos(3, 3, 2), Blocks.AIR);
+        fill(helper, 3, Blocks.AIR);
+        end(helper, player);
+    }
+
+    private static void fill(
+            GameTestHelper helper, int y, net.minecraft.world.level.block.Block block) {
+        for (int z = 4; z <= 6; z++) {
+            helper.setBlock(new BlockPos(3, y, z), block);
+        }
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void aStepStopsAtTheEnemy(GameTestHelper helper) {
         ServerPlayer player = colossus(helper);
