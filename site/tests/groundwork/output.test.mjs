@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { checkOutput } from '../../scripts/check-output.mjs';
 import { url } from '../../scripts/prepare.mjs';
+import { decoded } from '../../scripts/pictures.mjs';
 
 for (const base of ['/', '/slop/']) test('links resolve under ' + base, t => {
   const dist = fs.mkdtempSync('.private/base-');
@@ -110,7 +111,7 @@ test('plain pages work by keyboard on desktop and phone with scripts on and off'
       await page.screenshot({ path: directory + '/' + label + '.png' });
       for (const img of await page.locator('img').all()) {
         await img.scrollIntoViewIfNeeded();
-        await img.evaluate(el => el.decode());
+        await decoded(img);
         assert.ok(await img.isVisible(), key);
       }
       if (!javaScriptEnabled && key === 'weapon:sword') {
