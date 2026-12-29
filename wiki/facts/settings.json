@@ -452,6 +452,16 @@
     "max_mobs": 16,
     "participation_ticks": 100
   },
+  "slop_factions": {
+    "allow_in_villages": false,
+    "damage_seconds": 10,
+    "enabled": false,
+    "flee_percent": 25,
+    "player_damage_percent": 25,
+    "player_range": 48,
+    "range": 16,
+    "search_ticks": 20
+  },
   "slop_fortune": {
     "config_version": 2,
     "empty_slot": 40.0,

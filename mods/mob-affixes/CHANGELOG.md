@@ -1,5 +1,6 @@
 # Unreleased
 
+- With Slop Factions, ordinary tiers join by type and kills in faction fights need enough combined player damage for tier rewards. Needs Slop Core 0.76.0.
 - Offer a boss weapon slot by tier and keyword. Version 18 moves unchanged named rewards to item recipes and keeps custom settings. Requires Slop Core 0.75.0.
 - With Slop Occupations, share spawns between tiers and trades. Structures keep their old share of trades when higher, up to half. Evokers that take a tiered illager’s place drop no totem. Needs Slop Core 0.74.0.
 
