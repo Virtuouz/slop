@@ -100,13 +100,14 @@ public final class Stride {
         Vec3 move;
         boolean leaps = leaps(run, tick);
         if (leaps) {
-            move = stop(clearing(run, before, tick, wanted));
+            move = stop(clearing(run, before, tick, wanted), Steps.GAP);
             fall = move.y;
         } else {
             wanted = wanted.multiply(slowness(), 1, slowness());
             move = new Vec3(wanted.x, wanted.y != 0 ? wanted.y : fall, wanted.z);
-            move = keep(run, move);
-            move = stop(Steps.stayUp(body, move, lowest()));
+            // Past somebody it keeps no distance: the way was laid out around them.
+            move = run.passes() ? move : keep(run, move);
+            move = stop(Steps.stayUp(body, move, lowest()), run.passes() ? Pass.NEAR : Steps.GAP);
         }
         Vec3 from = body.position();
         body.move(MoverType.SELF, move);
@@ -145,12 +146,16 @@ public final class Stride {
         return new Vec3(move.x * part, move.y, move.z * part);
     }
 
-    /** In front of whoever stands in the way. */
-    private Vec3 stop(Vec3 move) {
+    /**
+     * In front of whoever stands in the way.
+     *
+     * @param gap how much room is left to them
+     */
+    private Vec3 stop(Vec3 move, double gap) {
         AABB own = body.getBoundingBox();
         AABB way = own.expandTowards(move).inflate(0.1, 0, 0.1);
         List<AABB> others = crowd.near(way, false);
-        Vec3 before = Steps.stopBefore(own, body.position(), move, others);
+        Vec3 before = Steps.stopBefore(own, body.position(), move, others, gap);
         return beside(own, before, others);
     }
 
@@ -189,7 +194,7 @@ public final class Stride {
             // No step goes there, and neither the ground nor the others are looked at on the way.
             return body.position();
         }
-        return body.position().add(stop(Steps.stayUp(body, move, lowest())));
+        return body.position().add(stop(Steps.stayUp(body, move, lowest()), Steps.GAP));
     }
 
     /**

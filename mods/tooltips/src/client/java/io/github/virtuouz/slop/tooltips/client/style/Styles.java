@@ -6,6 +6,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.tooltips.impl.GearText;
 import io.github.virtuouz.slop.tooltips.impl.style.Match;
 import io.github.virtuouz.slop.tooltips.impl.style.Selection;
 import io.github.virtuouz.slop.tooltips.impl.style.TooltipStyle;
@@ -66,6 +67,7 @@ public final class Styles {
                 (stack, context, flag, lines) -> {
                     // Item search builds tooltips too, on another thread.
                     if (RenderSystem.isOnRenderThread() && !lines.isEmpty()) {
+                        GearText.include(stack, lines);
                         NAMES.put(lines.getFirst().getVisualOrderText(), stack);
                     }
                 });

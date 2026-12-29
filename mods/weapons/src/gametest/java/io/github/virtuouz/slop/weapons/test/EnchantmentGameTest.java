@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.weapons.test;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.loot.LootRequest;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
+import io.github.virtuouz.slop.weapons.impl.Enchanting;
 import io.github.virtuouz.slop.weapons.impl.Rework;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
 import io.github.virtuouz.slop.weapons.impl.WeaponConfig;
@@ -357,6 +358,26 @@ public final class EnchantmentGameTest implements FabricGameTest {
         } finally {
             WeaponConfig.file().save(before);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void summaryCombinesSharpnessWithTheMainHand(GameTestHelper helper) {
+        ItemStack sword = weapon(WeaponItems.SWORD);
+        Weapons.refresh(sword, helper.getLevel().registryAccess());
+        sword.enchant(enchantment(helper, Enchantments.SHARPNESS), 5);
+        List<Component> lines =
+                new java.util.ArrayList<>(
+                        sword.getTooltipLines(
+                                Item.TooltipContext.of(helper.getLevel()),
+                                null,
+                                TooltipFlag.NORMAL));
+        Enchanting.summary(lines, sword, helper.getLevel().registryAccess());
+        String result = lines.getLast().toString();
+        helper.assertTrue(
+                result.contains("10.2") && result.contains("attribute.name.generic.attack_speed"),
+                result);
+        helper.assertTrue(!lines.toString().contains("item.modifiers.mainhand"), lines.toString());
         helper.succeed();
     }
 

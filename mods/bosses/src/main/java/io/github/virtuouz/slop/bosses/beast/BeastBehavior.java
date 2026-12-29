@@ -62,6 +62,7 @@ public final class BeastBehavior extends BossBehavior {
     private int stuck;
     private Vec3 before = Vec3.ZERO;
     private final Boxes boxes = new Boxes();
+    private final BeastEffects effects = new BeastEffects();
 
     @Override
     public boolean hasFightFile() {
@@ -179,6 +180,7 @@ public final class BeastBehavior extends BossBehavior {
     @Override
     public void tick(Boss boss) {
         boxes.tick(boss, boss.kind().parts());
+        effects.tick(boss);
         if (boss.isArriving() || !boss.fight().engaged()) {
             stuck = 0;
             return;

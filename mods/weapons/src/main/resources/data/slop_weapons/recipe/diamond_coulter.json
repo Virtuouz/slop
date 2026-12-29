@@ -23,7 +23,7 @@
   },
   "pattern": [
     "MMM",
-    "SSS",
+    "MS ",
     "S  "
   ],
   "result": {

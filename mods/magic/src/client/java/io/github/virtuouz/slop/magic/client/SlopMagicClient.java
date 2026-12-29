@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.magic.client;
 
 import io.github.virtuouz.slop.core.api.gear.Gear;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
+import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
 import io.github.virtuouz.slop.core.client.SettingsReceiver;
 import io.github.virtuouz.slop.core.client.choice.ChoiceControls;
 import io.github.virtuouz.slop.magic.SlopMagic;
@@ -56,10 +58,19 @@ public final class SlopMagicClient implements ClientModInitializer {
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
             if (stack.is(MagicItems.WAND)) {
                 var options = Minecraft.getInstance().options;
-                lines.add(line("shoot", options.keyAttack.getTranslatedKeyMessage()));
-                lines.add(line("cast", options.keyUse.getTranslatedKeyMessage()));
-                lines.add(line("release", options.keyAttack.getTranslatedKeyMessage()));
-                lines.add(line("cycle", ChoiceControls.nextKey()));
+                TooltipLines.title(
+                        lines,
+                        Kind.ABILITY,
+                        line("shoot", options.keyAttack.getTranslatedKeyMessage()));
+                TooltipLines.title(
+                        lines,
+                        Kind.ABILITY,
+                        line("cast", options.keyUse.getTranslatedKeyMessage()));
+                TooltipLines.title(
+                        lines,
+                        Kind.ABILITY,
+                        line("release", options.keyAttack.getTranslatedKeyMessage()));
+                TooltipLines.title(lines, Kind.ABILITY, line("cycle", ChoiceControls.nextKey()));
             }
         });
     }

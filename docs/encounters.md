@@ -1,8 +1,7 @@
 # Small encounters
 
 The first round (#226): the Lantern Line, the Bell Under the Ground and the Borrowed Face.
-The Second Campfire comes once Slop Graves is there. This page says what an encounter is, how the
-three work, and their numbers.
+The fourth is the Second Campfire, with Slop Graves. This page describes their rules and numbers.
 
 ## What an encounter is
 
@@ -44,7 +43,7 @@ dimension, and no encounter begins there until it is over.
 
 **Leaves nothing.** The figures belong to the run. They are never saved, can't change dimension, drop
 nothing and are removed with it. After a restart an encounter is over instead of going on. The only
-thing the world keeps is a bag that was earned.
+rewards the world keeps are earned bags or one recovered item.
 
 **Figures** have no entity type of their own, because Slop Events may run on a server whose players
 don't have it. The server moves a mob of its own that the game knows as a husk, and tells players
@@ -52,7 +51,7 @@ with the mod which look and state it has. Others see a husk with a lantern, a be
 Models are files in `assets/slop_events/figure`, drawn by `mods/events/art/scripts/figures.mjs`. The looks
 that weren't chosen are in `mods/events/art/variant_b`.
 
-## The three
+## The encounters
 
 ### The Lantern Line
 
@@ -110,22 +109,42 @@ By day somebody stands 18 to 28 blocks away, in plain sight, and waves until the
   steps back to three blocks, so that one always sees what one fights.
 - **Leave it.** Turn away for ten seconds, or go, and it isn't there any more.
 
+### The Second Campfire
+
+Smoke by day and a small fire by night, 22 to 28 blocks away. The chest gives a low chime
+as you approach. The bedroll still steams. With Vigils the keeper looks like the last
+fire you know that belongs to you. A loaded fire also gives its facing, the position and direction
+of a nearby bed and the position of a nearby chest. Otherwise a plain fire or the usual arrangement fills the gaps.
+
+- **When.** Disabled until [enabled](../mods/events/README.md#the-second-campfire).
+  Weight 3, three hours between draws at least. Any time on the Overworld surface outside
+  peaceful difficulty. The starting player needs at least three quarters health, freedom
+  to fight and a [confirmed loss](graves.md#the-second-campfire) from their last death.
+- **Leave it.** Only that player can open the chest. Looking costs nothing. A blow breaks
+  the chest without dropping anything. The fire and bedding are temporary displays.
+  There is nowhere to sleep and no way to travel.
+- **Take it.** A whole stack goes straight into inventory. With Events on the client the
+  sleeper stops breathing, turns its head, sits up, reaches for the sword and rises.
+  The client poses the usual husk and its armor. Other clients see vanilla movements.
+  The first 2½ seconds are safe. After that it closes, raises its arms for 13 ticks,
+  and hits within three blocks if it can see you. The next swing takes at least 36 ticks.
+  Give up the whole stack or move more than 32 blocks from the fire and it stops. No bag.
+- **Strength.** The best carried weapon and worn armor count by gear score. At 100 the
+  wanderer has 30 health and hits for 8 before armor. Both scale from 70% to 135%.
+  Below 85 it wears leather and draws stone. At 85 it gets mail and iron, at 115 an iron
+  coat, mail leggings and a diamond blade. It drops none of this.
+
 ## Numbers
 
-| | Lantern Line | Bell | Borrowed Face |
-|---|---|---|---|
-| Rests after it was drawn | 3 h played | 2 h 40 | 4 h |
-| Weight | 3 | 3 | 2 |
-| Time of day | about 23:00 to 2:30 | any | sunrise to sunset |
-| Health | can't be hurt | 60 | 45 |
-| A hit | none | 9 | 8 |
+| | Lantern Line | Bell | Borrowed Face | Second Campfire |
+|---|---|---|---|---|
+| Rests after it was drawn | 3 h played | 2 h 40 | 4 h | 3 h |
+| Weight | 3 | 3 | 2 | 3 |
+| Time of day | about 23:00 to 2:30 | any | sunrise to sunset | any |
+| Health | can't be hurt | 60 | 45 | 21 to 41 |
+| A hit | none | 9 | 8 | 5.6 to 10.8 |
 
-Calculated with the director's defaults (a small date every 1½ days on average) for a player who spends
+With the Second Campfire disabled, calculated with the director's defaults (a small date every 1½ days on average) for a player who spends
 30 to 60 % of the time at home: one encounter in 1½ to 2¼ hours of play. The Bell every 3 to 4 hours, the
 Face every 5 to 6, the Line every 7 to 10, and never for those who sleep through every night. The director
 itself is off until a server turns it on.
-
-## The Second Campfire, later
-
-It fits the same frame: an action that puts up a camp out of figures and asks Slop Graves through
-the core what popped from the last grave. What it still needs is that question in the core's API.

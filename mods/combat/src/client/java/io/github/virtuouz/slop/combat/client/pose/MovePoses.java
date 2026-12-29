@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
+import io.github.virtuouz.slop.combat.impl.move.travel.Stride;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
@@ -208,11 +209,16 @@ public final class MovePoses {
         boolean flies = seen != null && seen.run().part().flight().isPresent();
         double walk = Math.clamp((speed - STROLLS) / (WALKS - STROLLS), 0.0, 1.0);
         if (seen != null && !seen.run().step().isEmpty()) {
+            // A pass travels in world space as the body turns. None of it is walking,
+            // even when the straight fallback stops short.
+            Run run = seen.run();
+            boolean gliding =
+                    run.part().pass().isPresent() && Stride.carries(run, ClientRuns.now());
             // A step that a wall or an enemy held up is no walk back.
-            walk =
-                    Math.hypot(player.getX() - player.xo, player.getZ() - player.zo) < 0.02
-                            ? 0
-                            : walk;
+            if (gliding
+                    || Math.hypot(player.getX() - player.xo, player.getZ() - player.zo) < 0.02) {
+                walk = 0;
+            }
         }
         if (!player.onGround() && !flies && !player.getAbilities().flying) {
             walk = 1;
@@ -456,7 +462,12 @@ public final class MovePoses {
         boolean armed = run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
         boolean rides = player.isPassenger();
         Stance drawing = drawing(player, state, now, base, side, armed, look, down, partial, time);
-        Stance shown = state.body.at(now, time, drawing, Stance::mended);
+        Stance shown =
+                state.body.at(
+                        now,
+                        time,
+                        drawing,
+                        run.part().pass().isPresent() ? MovePoses::intoPass : Stance::mended);
         float how = (float) now.weight();
         float legs = rides ? 0 : how;
         Stance all = base.mix(shown, how, legs);
@@ -477,6 +488,14 @@ public final class MovePoses {
         amount = how;
         pair = armed;
         return true;
+    }
+
+    /** Lift the leading foot when the previous cut left it behind the player. */
+    private static Stance intoPass(Stance now, Stance from, Stance to, float left) {
+        Stance pose = now.mended(from, to, left);
+        float stride = from.otherFoot().sole().z - to.otherFoot().sole().z;
+        float lift = Math.clamp((stride - 2) / 3, 0, 2) * 4 * left * (1 - left);
+        return lift > 0 ? pose.feet(pose.mainFoot(), pose.otherFoot().moved(0, -lift, 0)) : pose;
     }
 
     /** The move's own stance, with fists and weapons on their path. */
@@ -547,8 +566,8 @@ public final class MovePoses {
                 Vec3 from = player.getPosition(partial - behind).add(offset(player));
                 shown =
                         shown.hands(
-                                there(seen, Graph.Side.MAIN, shown.main(), from, time),
-                                there(seen, Graph.Side.OFF, shown.other(), from, time));
+                                there(seen, run, Graph.Side.MAIN, shown.main(), from, time),
+                                there(seen, run, Graph.Side.OFF, shown.other(), from, time));
             }
         }
         return clip == null ? shown.carrying(side, armed) : shown;
@@ -565,11 +584,11 @@ public final class MovePoses {
 
     /** Where the path has a hand in the world, as the model of this body counts. */
     private static Stance.Hand there(
-            Seen seen, Graph.Side side, Stance.Hand hand, Vec3 from, double time) {
+            Seen seen, Run run, Graph.Side side, Stance.Hand hand, Vec3 from, double time) {
         String track = side.track();
-        Vec3 grip = seen.at(track, Vec3.ZERO, time);
-        Vec3 along = seen.at(track, new Vec3(0, 0, 1), time);
-        Vec3 edge = seen.at(track, new Vec3(0, 1, 0), time);
+        Vec3 grip = seen.at(run, track, Vec3.ZERO, time);
+        Vec3 along = seen.at(run, track, new Vec3(0, 0, 1), time);
+        Vec3 edge = seen.at(run, track, new Vec3(0, 1, 0), time);
         if (grip == null || along == null || edge == null) {
             return hand;
         }

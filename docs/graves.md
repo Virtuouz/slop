@@ -296,6 +296,27 @@ player's own file**. A mod that saves it elsewhere must not name a place.
 A grave can move, so whoever shows the way asks for its position again. After a crash a grave can be
 put aside or refilled when its owner joins, without an event: ask again on joining too.
 
+## The Second Campfire
+
+Graves answers `LastCamp.lost` for new deaths. A player attachment names the last death's
+grave and is cleared on a death without one. It must match the last grave that popped, and
+that grave must be gone. A saved grave never pops, even after a sale. The clocks also remember
+the entity UUID of a marked drop that timed out, fell into the void or was destroyed.
+A discard alone, older records and burnt boxes that can spill their contents do not qualify.
+
+A chest shows one whole remaining stack. Gear score comes first, then rarity.
+Random drop UUIDs settle ties the same way on every opening. Drops merge only with other
+drops of the same grave. A merged stack keeps the origin of each unit. Partial pickups
+leave only the remaining count eligible.
+
+On a click the server checks owner, grave, drop, contents and room for the entire stack.
+It creates `data/slop_graves/claimed/<grave UUID>` exclusively with one source UUID per
+unit before removing the loss and giving the stack to the player. A stale save cannot
+reopen that claim. If an older chunk brings the merged or separate drops back, the
+receipt subtracts the claimed counts and clears the mark. Without a claim, a returning drop
+invalidates its loss. A crash after writing the receipt but before saving the player may
+forfeit this extra chance. The original grave and its ordinary transfers are unchanged.
+
 ## What tests can't show
 
 - A crash of the whole computer: the files are written through to the disk, and whether a disk keeps
