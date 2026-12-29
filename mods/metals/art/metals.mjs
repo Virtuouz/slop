@@ -52,10 +52,12 @@ export const colorOf = (metal, c) => {
 
 /** The eight colors of a trim: the ramp from light to dark. */
 export const trim = (id) => {
-    const { ramp } = metals[id], px = new Uint8Array(32);
+    // Wrathsteel shows its hot veins against the dark plate.
+    const { ramp, odd } = metals[id], colors = id === 'wrathsteel' ? odd : ramp;
+    const last = colors.length - 1, px = new Uint8Array(32);
     for (let i = 0; i < 8; i++) {
-        const at = 6 - i * 6 / 7, low = Math.floor(at), a = hex(ramp[low]), b = hex(ramp[Math.min(6, low + 1)]);
-        px.set([...a.slice(0, 3).map((c, k) => Math.round(c + (b[k] - c) * (at - low))), 255], i * 4);
+        const at = last * (7 - i) / 7, low = Math.floor(at), a = colors[low], b = colors[Math.ceil(at)];
+        px.set([...a.map((c, k) => Math.round(c + (b[k] - c) * (at - low))), 255], i * 4);
     }
     return png(8, 1, px);
 };

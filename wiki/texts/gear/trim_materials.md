@@ -31,13 +31,13 @@ For {when.seconds} s after you hit an enemy.
 With another player or a pet of yours within {when.blocks} blocks.
 
 ## cobalt
-For {when.seconds} s after a roll. Rolls come with [Slop Combat](/mods/combat/).
+Cobalt blue. For {when.seconds} s after a roll. Rolls come with [Slop Combat](/mods/combat/).
 
 ## bloodiron
-At half health or less.
+Blood red. At half health or less.
 
 ## wraithsteel
-For {when.seconds} s after a roll. Rolls come with [Slop Combat](/mods/combat/).
+Pale blue-grey. For {when.seconds} s after a roll. Rolls come with [Slop Combat](/mods/combat/).
 
 ## wrathsteel
-At half health or less.
+Dark red. At half health or less.

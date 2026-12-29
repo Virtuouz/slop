@@ -27,10 +27,14 @@ draws in 25 ticks (bone 23). Its arrows leave at 3.8 blocks a tick instead of 3 
 10 blocks on, up to 20 % at 30, measured from where the arrow was let go. The drawn part counts squared,
 so an early shot is weak.
 
-The limbs decide how a bow plays, and each shape has a name. Found short bows have plain limbs or, as
-often, those of the **Lockjaw**: every second hit on the same enemy closes a jaw on it that slows it by
-60 % for two seconds, half as long for bosses. It pays with 12 % of its damage. [docs/bows.md](../../docs/bows.md)
-has the table of all shapes, planned ones too, what they may do, and how to add one.
+The limbs decide how a bow plays, and each shape has a name. The plain ones are crafted. Found bows
+have, as often as those, one of eight others. Short bows can be the **Lockjaw** (every second hit on the same
+enemy slows it by 60 % for two seconds, half as long for bosses), the **Black Horn** (a quicker draw after a roll),
+the **Sickle** (a perfect release cuts a wound) and the **Wishbone** (the arrow splits before it hits).
+Longbows can be the **Ribcage** (three arrows in a fan), the **Harp** (four, one after another), the **Spine**
+(a full draw goes through three enemies) and the **Gallows** (one heavy shot that throws even large enemies back).
+Each pays for it with damage or speed. [docs/bows.md](../../docs/bows.md)
+has the table of all shapes, what they may do, and how to add one.
 
 A found bow can roll effects, a rarity and an arcane spell. Socket gems as usual.
 The first damaging hit of the whole shot can trigger them once, even with piercing

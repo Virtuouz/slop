@@ -12,7 +12,7 @@ What you make is exactly as good as its metal. {weapons.other_weapons.crafted_ch
 
 Netherite, wraithsteel and wrathsteel come only from an [upgrade](/mods/metals/) at a smithing table: diamond, cobalt or bloodiron with a netherite upgrade template and one ingot. Everything else on the weapon stays.
 
-The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_bow/) have limbs and a grip. The shape of the limbs decides how a bow plays. The plain ones are put together whole at a crafting table, others such as the Lockjaw you have to find. Nothing of a bow is hammered or joined at a bench. Limbs keep their shape, material and rolls. You can set gems in a bow.
+The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_bow/) have limbs and a grip. The shape of the limbs decides how a bow plays. The plain ones are put together whole at a crafting table, eight others, such as the Lockjaw or the Harp, you have to find. Nothing of a bow is hammered or joined at a bench. Limbs keep their shape, material and rolls. You can set gems in a bow.
 
 ## strength
 Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. The table is for weapons made by hand. The best found ones do up to half as much damage again.

@@ -260,7 +260,7 @@ All of them are drawn by `node mods/metals/art/draw.mjs`, with `armor` behind it
 | Where an ore lies in its rock, and in which rock | `ores.mjs` |
 | Raw metal, ingots, nuggets, blends | `items.mjs` |
 | Tools and swords | `tools.mjs`, `swords.mjs` |
-| Trims | their eight colors come from `metals.mjs` |
+| Trims | their eight shades follow each metal’s colors in `metals.mjs`, using the red veins for wrathsteel |
 | Furnace, anvils, the furnace's screen | `workshops.mjs`, `screen.mjs` |
 | Smithing hammer, sparks (placeholders) | `smithy.mjs` |
 | Armor: surfaces, the three cuts, Legendary plate | `matter.mjs`, `cuts.mjs`, `armor.mjs` |

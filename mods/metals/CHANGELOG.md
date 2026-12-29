@@ -1,5 +1,6 @@
 # Unreleased
 
+- Armor trims now show cobalt blue, pale blue-grey wraithsteel, red bloodiron and dark red wrathsteel.
 - New metals beside netherite: **wraithsteel**, an upgrade of cobalt, gives a second roll right after the first. **Wrathsteel**, an upgrade of
   bloodiron, has a longer row of hits, and you take more damage while it lasts. Their ingots take netherite scrap and a ghast tear or a blaze rod.
 - Upgrades stay within a line: diamond to netherite, cobalt to wraithsteel, bloodiron to wrathsteel. Needs Slop Core 0.73.0.

@@ -18,9 +18,12 @@ import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
+import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.BloodDebt;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
 import net.minecraft.core.BlockPos;
@@ -116,14 +119,16 @@ public final class BowGameTest implements FabricGameTest {
         return ResourceLocation.fromNamespaceAndPath("slop_weapons", name);
     }
 
+    private static final List<String> LONG =
+            List.of("long_limbs", "ribcage_limbs", "harp_limbs", "spine_limbs", "gallows_limbs");
+
     private static ItemStack bow(String material, boolean rolled) {
         return bow("short_limbs", material, rolled);
     }
 
     private static ItemStack bow(String limbs, String material, boolean rolled) {
         ItemStack stack =
-                new ItemStack(
-                        limbs.equals("long_limbs") ? WeaponItems.LONG_BOW : WeaponItems.SHORT_BOW);
+                new ItemStack(LONG.contains(limbs) ? WeaponItems.LONG_BOW : WeaponItems.SHORT_BOW);
         var data =
                 new WeaponData(
                                 0,
@@ -570,7 +575,20 @@ public final class BowGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void everyShapeStaysInTheBudget(GameTestHelper h) {
         int sword = measure(h, 2, new ItemStack(Items.IRON_SWORD), 0);
-        for (String limbs : List.of("short_limbs", "jaw_limbs", "long_limbs")) {
+        var all =
+                h
+                        .getLevel()
+                        .registryAccess()
+                        .registryOrThrow(WeaponRegistries.PARTS)
+                        .keySet()
+                        .stream()
+                        .map(ResourceLocation::getPath)
+                        .filter(name -> name.endsWith("_limbs"))
+                        .sorted()
+                        .toList();
+        h.assertTrue(all.size() >= 10, "Only " + all);
+        List<String> wrong = new ArrayList<>();
+        for (String limbs : all) {
             var bow = bow(limbs, "iron", false);
             int full = ((BowWeapon) bow.getItem()).drawTicks(bow, h.getLevel().registryAccess());
             for (int range : List.of(2, 18, 28)) {
@@ -578,18 +596,237 @@ public final class BowGameTest implements FabricGameTest {
                 int perfect = measure(h, range, bow.copy(), full);
                 LoggerFactory.getLogger("bow_budget")
                         .info(
-                                "{} at {} blocks, 200 ticks: held {}, perfect {}, sword {}",
+                                "{} draws {} ticks, at {} blocks, in ten seconds: held {}, perfect {},"
+                                        + " sword {}",
                                 limbs,
+                                full,
                                 range,
                                 held,
                                 perfect,
                                 sword);
-                h.assertTrue(
-                        held >= 54 && held <= 70 && perfect > held && perfect <= sword,
-                        limbs + " at " + range + ": " + held + " and " + perfect);
+                // Arrows have lost speed after 20 blocks.
+                // From afar only the middle arrow of a fan is left.
+                boolean fan = limbs.equals("ribcage_limbs") && range > 2;
+                if (!(fan
+                        ? held > 0 && held < 30 && perfect < 40
+                        : held >= (range > 20 ? 45 : 54)
+                                && held <= 70
+                                && perfect > held
+                                && perfect <= sword))
+                    wrong.add(limbs + " at " + range + ": " + held + " and " + perfect);
             }
         }
+        h.assertTrue(wrong.isEmpty(), "Out of the budget: " + wrong);
         h.succeed();
+    }
+
+    /** Ticks what this archer has in the air, as the archer also ticks. */
+    private static void fly(ServerPlayer player, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            for (var arrow : inTheAir(player)) if (!arrow.isRemoved()) arrow.tick();
+            player.doTick();
+        }
+    }
+
+    private static List<AbstractArrow> inTheAir(ServerPlayer player) {
+        return player.serverLevel()
+                .getEntitiesOfClass(
+                        AbstractArrow.class,
+                        player.getBoundingBox().inflate(48),
+                        a -> a.getOwner() == player);
+    }
+
+    private static void clear(ServerPlayer player, Mob... mobs) {
+        inTheAir(player).forEach(AbstractArrow::discard);
+        for (Mob mob : mobs) mob.discard();
+        remove(player);
+    }
+
+    private static Mob zombie(GameTestHelper h, ServerPlayer player, double aside, double range) {
+        var mob = h.spawnWithNoFreeWill(EntityType.HUSK, 1, 2, 1);
+        mob.setNoGravity(true);
+        mob.setPos(player.position().add(aside, 0, range));
+        return mob;
+    }
+
+    private static float lost(Mob mob) {
+        return mob.getMaxHealth() - mob.getHealth();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theRibcageLoosesThreeFromOne(GameTestHelper h) {
+        var player = archer(h, bow("ribcage_limbs", "iron", false));
+        var near = target(h, player, 3);
+        var arrows = fire(player, 30);
+        h.assertTrue(
+                arrows.size() == 3
+                        && player.getOffhandItem().getCount() == 63
+                        && arrows.stream()
+                                        .filter(a -> a.pickup == AbstractArrow.Pickup.ALLOWED)
+                                        .count()
+                                == 1,
+                "Fan of " + arrows.size());
+        fly(player, 4);
+        h.assertTrue(lost(near) >= 8, "All three hit once: " + lost(near));
+        near.discard();
+        var far = target(h, player, 14);
+        float before = lost(far);
+        fire(player, 30);
+        fly(player, 12);
+        h.assertTrue(lost(far) - before > 0 && lost(far) - before < 5, "One hits: " + lost(far));
+        clear(player, far);
+        h.succeed();
+    }
+
+    /** Power says what a shot is worth more, however many arrows it has. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void powerCountsOnceForAllArrows(GameTestHelper h) {
+        float[] more = new float[2];
+        for (int i = 0; i < 2; i++) {
+            String limbs = i == 0 ? "short_limbs" : "ribcage_limbs";
+            for (boolean power : new boolean[] {false, true}) {
+                var bow = bow(limbs, "iron", false);
+                if (power)
+                    bow.enchant(
+                            h.getLevel()
+                                    .registryAccess()
+                                    .lookupOrThrow(Registries.ENCHANTMENT)
+                                    .getOrThrow(Enchantments.POWER),
+                            5);
+                var player = archer(h, bow);
+                var near = target(h, player, 3);
+                fire(player, 30);
+                fly(player, 4);
+                more[i] += power ? lost(near) : -lost(near);
+                clear(player, near);
+            }
+        }
+        h.assertTrue(
+                more[0] > 5 && Math.abs(more[0] - more[1]) <= 3,
+                "Power adds " + more[0] + " and " + more[1]);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theHarpFollowsTheArcher(GameTestHelper h) {
+        var bow = bow("harp_limbs", "iron", false);
+        var player = archer(h, bow);
+        h.assertTrue(fire(player, 34).size() == 1, "The first alone");
+        for (int i = 0; i < 9; i++) {
+            player.setYRot(player.getYRot() + 10);
+            player.doTick();
+        }
+        var arrows = inTheAir(player);
+        h.assertTrue(
+                arrows.size() == 4
+                        && arrows.stream()
+                                        .map(a -> Math.round(a.getDeltaMovement().x * 10))
+                                        .distinct()
+                                        .count()
+                                == 4,
+                "Four on four ways: " + arrows.size());
+        for (int i = 0; i < 9; i++) player.doTick();
+        h.assertTrue(inTheAir(player).size() == 4, "More than four");
+        arrows.forEach(AbstractArrow::discard);
+        player.setYRot(0);
+        fire(player, 34);
+        player.setItemInHand(HAND, new ItemStack(Items.IRON_SWORD));
+        player.getInventory().setItem(20, bow);
+        for (int i = 0; i < 12; i++) player.doTick();
+        player.getInventory().setItem(20, ItemStack.EMPTY);
+        player.setItemInHand(HAND, bow);
+        for (int i = 0; i < 12; i++) player.doTick();
+        h.assertTrue(inTheAir(player).size() == 1, "It plays on in the bag");
+        clear(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theWishboneSplitsBeforeItHits(GameTestHelper h) {
+        var player = archer(h, bow("wishbone_limbs", "iron", false));
+        var left = zombie(h, player, -.6, 14);
+        var right = zombie(h, player, .6, 14);
+        fire(player, 20);
+        fly(player, 2);
+        h.assertTrue(inTheAir(player).size() == 1, "Too early");
+        fly(player, 8);
+        h.assertTrue(
+                lost(left) > 0 && lost(right) > 0,
+                "Two who stand together: " + lost(left) + ", " + lost(right));
+        left.discard();
+        right.discard();
+        inTheAir(player).forEach(AbstractArrow::discard);
+        // Aimed well beside a slim one, a half still finds it.
+        var slim = zombie(h, player, .9, 14);
+        fire(player, 20);
+        fly(player, 10);
+        float half = lost(slim);
+        slim.discard();
+        inTheAir(player).forEach(AbstractArrow::discard);
+        var wide = target(h, player, 14);
+        fire(player, 20);
+        fly(player, 10);
+        h.assertTrue(half > 0 && lost(wide) >= 2 * half - 1, half + " and " + lost(wide));
+        clear(player, wide);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theSpineGoesThroughThree(GameTestHelper h) {
+        var player = archer(h, bow("spine_limbs", "iron", false));
+        for (int ticks : new int[] {32, 15}) {
+            Mob[] line = new Mob[4];
+            for (int i = 0; i < 4; i++) line[i] = target(h, player, 3 + 2 * i);
+            fire(player, ticks);
+            fly(player, 10);
+            long hit = Stream.of(line).filter(mob -> lost(mob) > 0).count();
+            h.assertTrue(hit == (ticks == 32 ? 3 : 1), hit + " after " + ticks + " ticks");
+            for (Mob mob : line) mob.discard();
+            inTheAir(player).forEach(AbstractArrow::discard);
+        }
+        clear(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theGallowsThrowsEvenAGolem(GameTestHelper h) {
+        var player = archer(h, bow("gallows_limbs", "iron", false));
+        for (int ticks : new int[] {42, 24}) {
+            var golem = target(h, player, 3);
+            fire(player, ticks);
+            fly(player, 4);
+            double away = golem.getDeltaMovement().z;
+            h.assertTrue(
+                    lost(golem) > 0 && (away > .6) == (ticks == 42),
+                    "Thrown " + away + " after " + ticks + " ticks");
+            golem.discard();
+        }
+        clear(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theSickleCutsOnlyOnAPerfectRelease(GameTestHelper h) {
+        var perfect = archer(h, bow("sickle_limbs", "iron", false));
+        var held = archer(h, bow("sickle_limbs", "iron", false));
+        held.setPos(perfect.position().add(9, 0, 0));
+        Mob[] cut = {zombie(h, perfect, 0, 2), zombie(h, held, 0, 2)};
+        fire(perfect, 16);
+        fly(perfect, 2);
+        fire(held, 21);
+        fly(held, 2);
+        float[] before = {lost(cut[0]), lost(cut[1])};
+        h.assertTrue(before[0] > 0 && before[1] > 0, "Missed");
+        h.runAfterDelay(
+                75,
+                () -> {
+                    float more = lost(cut[0]) - before[0];
+                    h.assertTrue(Math.abs(more - 2) < .1, "The wound took " + more);
+                    h.assertTrue(lost(cut[1]) == before[1], "Cut without the right moment");
+                    clear(perfect, cut[0]);
+                    clear(held, cut[1]);
+                    h.succeed();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -616,29 +853,34 @@ public final class BowGameTest implements FabricGameTest {
         h.succeed();
     }
 
+    /** What ten seconds of shooting do. An arrow that is still in the air at the end counts too. */
     private static int measure(GameTestHelper h, int distance, ItemStack weapon, int draw) {
         var player = archer(h, weapon);
+        // Far above the mobs and archers of other tests, who would stand in the way.
+        player.setPos(player.position().add(0, 150, 0));
         // Far off, aim over the fall of the arrow.
         if (distance > 20) player.setXRot(-3);
         var mob = target(h, player, distance);
         for (int i = 0; i < 22; i++) player.doTick();
-        AbstractArrow flying = null;
+        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1024);
+        mob.setHealth(1024);
         for (int t = 0; t < 200; t++) {
             if (draw == 0) {
                 if (t % 25 % 12 == 0 && t % 25 < 24 && player.canInteractWithEntity(mob, 0))
                     player.attack(mob);
             } else if (t % (draw + 1) == 0)
                 player.getMainHandItem().use(player.level(), player, HAND);
-            else if (t % (draw + 1) == draw) {
-                player.releaseUsingItem();
-                flying = shots(player).getFirst();
-            }
-            if (flying != null && !flying.isRemoved()) flying.tick();
+            else if (t % (draw + 1) == draw) player.releaseUsingItem();
+            for (var arrow : inTheAir(player)) if (!arrow.isRemoved()) arrow.tick();
             if (mob.invulnerableTime > 0) mob.invulnerableTime--;
             player.doTick();
         }
+        for (int t = 0; t < 20; t++) {
+            for (var arrow : inTheAir(player)) if (!arrow.isRemoved()) arrow.tick();
+            if (mob.invulnerableTime > 0) mob.invulnerableTime--;
+        }
         int damage = Math.round(mob.getMaxHealth() - mob.getHealth());
-        if (flying != null) flying.discard();
+        inTheAir(player).forEach(AbstractArrow::discard);
         mob.discard();
         remove(player);
         return damage;

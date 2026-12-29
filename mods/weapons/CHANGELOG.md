@@ -8,6 +8,9 @@
   the further they fly. Let go early it is weak.
 - Find the Lockjaw, a short bow whose jaw closes on whatever it hits twice in a row and slows it.
 - Packs can add shapes of bows with files alone: `bow` and `effect` in a part. Needs Slop Core 0.70.0.
+- Find seven more bows. The Black Horn draws faster after a roll. The Sickle cuts a wound on a perfect
+  release. The Wishbone's arrow splits before it hits. The Ribcage looses three at once and the Harp
+  four after another, the Spine goes through three enemies, and the Gallows throws even large ones back.
 
 - You can make weapons of ours: shape a Straight Blade, Shiv Blade, Maul Head or Coulter of copper, iron, diamond,
   cobalt or bloodiron at an anvil of Slop Metals (without it at the crafting table), and join it with a handle at the weapon
