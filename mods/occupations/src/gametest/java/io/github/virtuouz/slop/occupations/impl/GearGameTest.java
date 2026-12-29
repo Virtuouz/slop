@@ -1,10 +1,14 @@
 package io.github.virtuouz.slop.occupations.impl;
 
+import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.fortune.Fortune;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.score.ScoreRange;
 import io.github.virtuouz.slop.core.api.mob.Mobs;
 import io.github.virtuouz.slop.occupations.SlopOccupations;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +36,39 @@ import net.minecraft.world.phys.Vec3;
 public final class GearGameTest implements FabricGameTest {
     private static final ResourceLocation SEXTON = TestMobs.test("sexton");
     private static final ResourceLocation VERGER = TestMobs.test("verger");
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void oldLimit(GameTestHelper helper) throws IOException {
+        var folder = Files.createTempDirectory(Path.of("."), "occupation-settings");
+        try {
+            var path = folder.resolve("settings.json");
+            var file =
+                    new ConfigFile<>(
+                            "test",
+                            path,
+                            OccupationConfig.CODEC,
+                            OccupationConfig.DEFAULT,
+                            OccupationConfig.UPGRADE);
+            for (int limit : List.of(150, 140)) {
+                Files.writeString(
+                        path, "{\"gear\":{\"best_score\":" + limit + ",\"drop_percent\":7}}");
+                helper.assertTrue(file.load(), "Upgrade failed");
+                var gear = file.get().gear();
+                helper.assertTrue(
+                        gear.bestScore() == (limit == 150 ? 0 : limit) && gear.dropPercent() == 7,
+                        "Changed custom settings");
+            }
+            Files.writeString(path, "{\"config_version\":1,\"gear\":{\"best_score\":150}}");
+            helper.assertTrue(
+                    file.load() && file.get().gear().bestScore() == 150, "Lost explicit 150");
+        } finally {
+            try (var files = Files.list(folder)) {
+                for (var file : files.toList()) Files.delete(file);
+            }
+            Files.delete(folder);
+        }
+        helper.succeed();
+    }
 
     /** Finds that are all of one score. */
     private record Always(double score) implements Fortune.Finds {
@@ -142,6 +179,7 @@ public final class GearGameTest implements FabricGameTest {
         GearRules usual = GearRules.DEFAULT;
         OccupationsGameTest.settings(
                 new OccupationConfig(
+                        OccupationConfig.DEFAULT.version(),
                         true,
                         2,
                         true,

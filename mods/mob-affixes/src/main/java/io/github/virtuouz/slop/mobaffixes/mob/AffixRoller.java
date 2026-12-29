@@ -38,7 +38,7 @@ public final class AffixRoller {
      * nearby. Factors rather than chances, so that a server's own settings keep their proportions.
      */
     public Tier rollTier(Tier highest, double factor, ToDoubleFunction<Tier> each) {
-        return draw(highest, factor, each, false, DoubleUnaryOperator.identity()).tier();
+        return draw(highest, factor, each, false, 0, DoubleUnaryOperator.identity()).tier();
     }
 
     public record Draw(Tier tier, boolean occupied) {}
@@ -49,8 +49,12 @@ public final class AffixRoller {
             double factor,
             ToDoubleFunction<Tier> each,
             boolean paired,
+            double placeShare,
             DoubleUnaryOperator spread) {
-        if (factor == 0) return new Draw(Tier.NONE, false);
+        if (factor == 0)
+            return new Draw(
+                    Tier.NONE,
+                    paired && placeShare > 0 && random.nextDouble() < Math.min(0.5, placeShare));
         double total = 0;
         for (Tier tier : Tier.values()) {
             total += config.tiers().chance(tier) * each.applyAsDouble(tier);
@@ -62,7 +66,9 @@ public final class AffixRoller {
                 if (roll >= total || random.nextDouble() * total >= range / 2)
                     return new Draw(Tier.NONE, true);
             } else if (roll >= total) {
-                return new Draw(Tier.NONE, roll < 2 * total);
+                // Keep at least the old share of trades in a place, up to half of all spawns.
+                double trades = Math.max(total, (range - total) * placeShare);
+                return new Draw(Tier.NONE, roll < total + Math.min(range / 2, trades));
             }
         }
         for (Tier tier : Tier.values()) {

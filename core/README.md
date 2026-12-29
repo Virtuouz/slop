@@ -154,7 +154,7 @@ From 0.55.0 a place or a squad can give a mob an occupation, if [Slop Occupation
 - `Mobs.hasTier(mob)` says whether a mod gave it a tier, which `Mobs.provideTiers` tells the core. Nobody has both.
 - From 0.68.0, `Occupations.lineup(mob)` asks once about a new mob before its tier roll. A provider can
   reserve the patrol captain, spread the rolls of its followers and supply the mob for a tier or equip the
-  original with a trade. An empty answer keeps the two independent rolls.
+  original with a trade. `placeShare` gives the fraction of untiered mobs that a place would equip. An empty answer keeps the two independent rolls.
 - Whatever hands out gear by chance leaves out what `Gear.isSpecial(stack)` (`api.gear`): named weapons, and what is in the tag
   `slop_core:special` of items or of trim patterns. Put what only your boss gives there.
 - `Mobs.earnsLoot(killer, mob)` says whether a kill still earns something special, or the player has farmed too many here. Ask as

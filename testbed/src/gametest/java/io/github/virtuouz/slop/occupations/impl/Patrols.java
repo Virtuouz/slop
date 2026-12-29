@@ -147,7 +147,13 @@ final class Patrols {
         }
         SlopOccupations.LOGGER.info("outpost551 {} {} {}", evokers, guards, marksmen);
         helper.assertTrue(
-                evokers > 10 && evokers < 65 && guards > 0 && marksmen > 0, "Unexpected outpost");
+                evokers > 10
+                        && evokers < 65
+                        && guards > 0
+                        && marksmen > 0
+                        && guards + marksmen >= 48
+                        && guards + marksmen <= 84,
+                "Unexpected outpost");
         var regular = EntityType.EVOKER.create(level);
         regular.moveTo(origin, 0, 0);
         regular.getRandom().setSeed(5189);

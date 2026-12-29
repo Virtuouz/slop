@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.occupations.impl;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.core.api.fortune.Fortune;
+import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.mob.Mobs;
 import io.github.virtuouz.slop.core.api.mob.Occupations;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
@@ -11,6 +12,7 @@ import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.occupations.SlopOccupations;
 import io.github.virtuouz.slop.occupations.mixin.MobAccessor;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -23,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.RandomSource;
@@ -117,6 +120,7 @@ public final class SpawnMixGameTest implements FabricGameTest {
                 var random = RandomSource.create(seed);
                 var roller = new AffixRoller(SlopMobAffixes.CONFIG.get(), random);
                 var choices = RandomSource.create(seed + 1000);
+                double placeShare = plan.map(Occupations.Lineup::placeShare).orElse(0.0);
                 int guards = 0;
                 for (int i = 0; i < DRAWS; i++) {
                     var draw =
@@ -125,6 +129,7 @@ public final class SpawnMixGameTest implements FabricGameTest {
                                     1,
                                     tier -> factors.applyAsDouble(tier.getSerializedName()),
                                     now && plan.isPresent(),
+                                    placeShare,
                                     DoubleUnaryOperator.identity());
                     boolean occupied =
                             now
@@ -154,10 +159,14 @@ public final class SpawnMixGameTest implements FabricGameTest {
                 helper.assertTrue(Occupations.of(mob).isEmpty(), "Unexpected occupation");
             } else {
                 double expected = score == 60 ? 18 : score == 100 ? 28 : 50;
+                double trades =
+                        reason == MobSpawnType.STRUCTURE
+                                ? Math.max(expected, (100 - expected) * 0.4)
+                                : expected;
                 double occupied = after[7] * 100.0 / DRAWS;
                 double tiered = 100 - occupied - after[0] * 100.0 / DRAWS;
                 helper.assertTrue(
-                        Math.abs(occupied - expected) < 0.6 && Math.abs(tiered - expected) < 0.6,
+                        Math.abs(occupied - trades) < 0.6 && Math.abs(tiered - expected) < 0.6,
                         "Wrong shares at " + score);
                 if (score >= 200) helper.assertTrue(after[0] == 0, "Plain mob at high score");
                 if (reason == MobSpawnType.NATURAL) {
@@ -299,9 +308,11 @@ public final class SpawnMixGameTest implements FabricGameTest {
     private static void equipment(
             GameTestHelper helper, EntityType<? extends Mob> type, int score, int seed) {
         var level = helper.getLevel();
-        int samples = 512;
+        var legendary = ResourceLocation.fromNamespaceAndPath("slop_weapons", "legendary");
         for (String job : List.of("guard", "marksman")) {
             if (type == EntityType.VINDICATOR && job.equals("marksman")) continue;
+            int samples = job.equals("guard") ? 5000 : 512;
+            int legends = 0;
             RandomSource seeds = RandomSource.create(seed);
             double plainXp = 0, equippedXp = 0;
             double plain = 0;
@@ -324,6 +335,10 @@ public final class SpawnMixGameTest implements FabricGameTest {
                     helper.assertTrue(
                             Occupations.give(mob, SlopOccupations.id(job)),
                             "Could not give " + job);
+                    var weapon = mob.getMainHandItem();
+                    helper.assertFalse(Gear.isSpecial(weapon), "Special weapon");
+                    if (Weapons.data(weapon).rarity().filter(legendary::equals).isPresent())
+                        legends++;
                     equippedXp += mob.getExperienceReward(level, null);
                     equipped += drops(mob, false);
                     issued += drops(mob, true);
@@ -331,6 +346,8 @@ public final class SpawnMixGameTest implements FabricGameTest {
                 }
                 mob.discard();
             }
+            SlopOccupations.LOGGER.info(
+                    "rarity551 {} {} {} {} {}", score, seed, job, legends, samples);
             SlopOccupations.LOGGER.info(
                     "gear551 {} {} {} {} {} {} {} {}",
                     score,

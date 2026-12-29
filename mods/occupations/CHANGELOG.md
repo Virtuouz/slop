@@ -1,5 +1,9 @@
 # Unreleased
 
+- Structures keep at least their old share of trades, up to half of all eligible spawns.
+- A guard can draw a Legendary weapon. The old `gear.best_score` default of 150 becomes 0 (no limit).
+  Other limits stay. Special items stay out and the usual drop chance stays at 5%.
+
 - With Mob Affixes, match trades to tiers up to half each. Tiered evokers take the place of some illagers
   and give no totems. Patrol leaders keep their banners. New setting `match_tiers` (on) and data files
   under `slop_rank`. Needs Slop Core 0.68.0.

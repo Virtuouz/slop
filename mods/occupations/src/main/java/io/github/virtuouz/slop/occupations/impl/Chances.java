@@ -77,7 +77,7 @@ public final class Chances {
         };
     }
 
-    private static boolean inPlace(ServerLevel level, Mob mob) {
+    static boolean inPlace(ServerLevel level, Mob mob) {
         Registry<Structure> structures =
                 level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         // All of it, not only its walls: an outpost's pillagers stand around the tower.

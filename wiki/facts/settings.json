@@ -2376,10 +2376,11 @@
   },
   "slop_occupations": {
     "alone_percent": 2.0,
+    "config_version": 1,
     "enabled": true,
     "gear": {
       "bare_percent": 35.0,
-      "best_score": 150.0,
+      "best_score": 0.0,
       "drop_percent": 5.0,
       "usual_odds": [
         {

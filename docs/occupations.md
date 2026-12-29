@@ -36,7 +36,7 @@ stays what it is, a pillager or a piglin with its raids, trades and conversions,
 `Pool` draws one piece, `Kits` puts it on.
 
 1. **A score.** From Slop Fortune the same draw as for a chest at that spot (`Fortune.Finds.score`), without it from
-   `usual_odds` in the settings. Capped by `best_score`.
+   `usual_odds` in the settings. A positive `best_score` limits the draw. Zero leaves it open.
 2. **Candidates.** Every item of the kind that isn't `Gear.isSpecial`. Items without numbers of their own, such as our weapons
    and shells, are made to order: `LootRequests` with the item's ID as the type.
 3. **The closest.** One of those within 10 of the score, by `GearWorth`, on the right side of the players' own score. If no material
@@ -84,6 +84,8 @@ is up to the place (#487).
 
 Mob Affixes asks `Occupations.lineup` before adding a new entity to its section. A chosen guard skips the roll.
 For eligible mobs with `match_tiers`, the first part of the roll gives a tier and an equally large part gives a trade.
+For structures and natural spawns in manned places, raise trades to `place_percent` of the
+untiered share if larger, up to half of all spawns.
 Above half, each rolled tier has the same chance of giving way to a trade so the tier proportions stay intact.
 The temporary `decided` attachment prevents a second occupation draw.
 

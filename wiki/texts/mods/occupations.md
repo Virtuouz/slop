@@ -15,10 +15,11 @@ Look for a quiver of arrows longer than an arm. Pillagers and piglins who shoot 
 ### What they carry
 Anything you could find in a chest, from our other mods too. With [Slop Fortune](/mods/fortune/) it grows with your own gear: the better you and your friends are equipped, the better they are. What you see on them is what they have. When you kill one, each piece falls {slop_occupations.gear.drop_percent}% of the time, worn.
 
-Named weapons and what bosses give are never among it.
+A lucky guard can carry a Legendary weapon. Named weapons and what bosses give stay out.
 
 ### Where you meet them
-With [Mob Affixes](/mods/mob-affixes/) as many get a trade as get a [tier](/tiers/), up to half each.
+With [Mob Affixes](/mods/mob-affixes/) as many get a trade as get a [tier](/tiers/) in the wild and in patrols, up to half each.
+At an outpost you can meet more guards and marksmen. Even with basic gear, expect about one in three to have a trade.
 In the wild, in places and among patrol followers, a tiered evoker takes a pillager’s or vindicator’s place.
 Piglins keep their own tiers. The better your gear with [Slop Fortune](/mods/fortune/), the fewer plain mobs you meet.
 Patrol captains keep their banners. A place can still choose its own guards.

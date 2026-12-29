@@ -1,6 +1,6 @@
 # Unreleased
 
-- In 0.68.0, `Occupations.lineup` lets mods choose who holds a tier and who takes a trade at spawn.
+- In 0.68.0, `Occupations.lineup` lets mods choose who holds a tier and who takes a trade at spawn, including the share a place would equip.
 - New in 0.69.0: `DrawnBow` gives the combat engine the draw time and string position.
   `Volley` shares one hit and one weapon copy across all arrows from a release.
 - New in 0.56.0, `api.choice` lets mods share a row of choices, controls and an order screen.

@@ -192,6 +192,7 @@ public final class AffixedMobs {
                         factor,
                         each,
                         lineup.isPresent(),
+                        lineup.map(Occupations.Lineup::placeShare).orElse(0.0),
                         lineup.map(Occupations.Lineup::spread)
                                 .orElseGet(DoubleUnaryOperator::identity));
         Tier tier = draw.tier();

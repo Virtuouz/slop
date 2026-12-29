@@ -28,10 +28,14 @@ public final class Occupations {
 
     /**
      * One new spawn. Keep the captain, spread patrol rolls, then use at most one of the two
-     * outcomes.
+     * outcomes. A place can reserve a fraction of the untiered mobs for trades.
      */
     public record Lineup(
-            boolean captain, DoubleUnaryOperator spread, Supplier<Mob> tiered, Runnable equip) {}
+            boolean captain,
+            double placeShare,
+            DoubleUnaryOperator spread,
+            Supplier<Mob> tiered,
+            Runnable equip) {}
 
     /** Empty when the usual independent rolls apply. Ask once, before assigning any tier. */
     public static Optional<Lineup> lineup(Mob mob) {

@@ -19,7 +19,11 @@ public final class SlopOccupations implements ModInitializer {
     public static final String MOD_ID = "slop_occupations";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static final ConfigFile<OccupationConfig> CONFIG =
-            ConfigFile.register(MOD_ID, OccupationConfig.CODEC, OccupationConfig.DEFAULT);
+            ConfigFile.register(
+                    MOD_ID,
+                    OccupationConfig.CODEC,
+                    OccupationConfig.DEFAULT,
+                    OccupationConfig.UPGRADE);
 
     public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);

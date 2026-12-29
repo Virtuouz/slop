@@ -7,7 +7,7 @@ For Fabric on Minecraft 1.21.1. The server needs it; players who have it too see
 game's own mobs, whose armor doesn't show on illagers. Fabric API is required, and the Slop core is included. It works
 alone and next to every other mod of ours:
 
-- With [Mob Affixes](../mob-affixes/README.md) a mob has a tier or an occupation, never both. Both are equally common for eligible spawns.
+- With [Mob Affixes](../mob-affixes/README.md) a mob has a tier or an occupation, never both. In the wild both are equally common.
 - Our other mods can give a mob an occupation, such as a place its guards.
 
 ## The first two
@@ -46,8 +46,8 @@ they are there, with its rolls.
 - **What you see is what it has.** Everything is drawn as the mob gets its occupation, enchantments too, and that very piece
   may fall when a player kills it: 5%, worn, and more with Looting. With Mob Affixes, many kills at one spot stop
   yielding it, as with the rewards of tiers.
-- Some places for armor stay empty, and nothing is better than `best_score`, so that a guard isn't stronger than a mob
-  with a tier.
+- Some places for armor stay empty. A lucky guard can carry a Legendary weapon. There is no extra
+  score limit by default. On upgrade the old default of 150 goes away. Other limits stay in place.
 
 How strong that makes a piglin guard, measured without what tiers can do besides. The player's gear is as good as the score
 says, and unenchanted. The last columns are how many of the player's blows it takes, times the health one of its own costs, for the guard and for
@@ -56,9 +56,9 @@ piglins with and without a tier:
 | Players' [gear score](../../core/README.md#the-gear-score) | Its set | Dies in | A blow costs | Guard | No tier | Iron | Diamond |
 |---|---|---|---|---|---|---|---|
 | 60, stone and gold | 59 | 3.7 blows | 5.2 hearts | 38 | 22 | 71 | 158 |
-| 100, iron | 77 | 3.7 blows | 4.1 hearts | 30 | 12 | 39 | 94 |
+| 100, iron | 78 | 3.7 blows | 4.1 hearts | 30 | 12 | 39 | 94 |
 | 133, netherite | 103 | 3.8 blows | 2.3 hearts | 18 | 4 | 13 | 30 |
-| 165, the best rolls | 119 | 3.3 blows | 2.7 hearts | 18 | 3 | 10 | 24 |
+| 165, the best rolls | 123 | 3.3 blows | 2.8 hearts | 18 | 3 | 10 | 24 |
 
 Vindicators and pillagers on guard draw the same gear and have more health, so they are half as strong again. Next to others
 of their own kind they stand no higher: a vindicator with a tier has an axe and hits much harder. Pillagers with a tier
@@ -69,22 +69,26 @@ shoot, and are given an iron sword here to be comparable.
 | 60, stone and gold | 5.5 blows | 5.2 hearts | 57 | 59 | 161 | 349 | 44 | 123 | 265 |
 | 100, iron | 5.5 blows | 4.1 hearts | 45 | 34 | 114 | 255 | 24 | 77 | 173 |
 | 133, netherite | 5.7 blows | 2.3 hearts | 26 | 12 | 38 | 84 | 8 | 26 | 59 |
-| 165, the best rolls | 4.9 blows | 2.7 hearts | 26 | 10 | 30 | 69 | 7 | 21 | 47 |
+| 165, the best rolls | 5.0 blows | 2.8 hearts | 27 | 10 | 30 | 69 | 7 | 21 | 47 |
 
 ## Where they are
 
-With Mob Affixes, as many get a trade as get a tier, up to half each. This counts adult mobs that
+With Mob Affixes, trades match tiers in the wild and in patrols, up to half each. This counts adult mobs that
 can draw a trade, including any a pack adds. In the wild, in structures without assigned posts and
 among patrol followers, a **tiered evoker** takes the place of a tiered pillager or vindicator.
 Piglins keep their own tiers. Other kinds without trades keep their usual odds.
 
+In structures without fixed posts, trades get at least the old share, up to half of all spawns.
+For example, if 18 of 100 get a tier, 40% of the remaining 82 is about 33. That beats 18,
+so about 33 get trades. Tiers keep their share.
+
 Out of 100 eligible spawns with [Slop Fortune](../fortune/README.md) and ordinary biome odds, about
 
-| Players’ score | Plain | Tiered | With a trade |
-|---|---:|---:|---:|
-| 60 | 64 | 18 | 18 |
-| 100 | 44 | 28 | 28 |
-| 200 or 300 | 0 | 50 | 50 |
+| Players’ score | Tiered anywhere | Wild plain | Wild trades | Structure plain | Structure trades |
+|---|---:|---:|---:|---:|---:|
+| 60 | 18 | 64 | 18 | 49 | 33 |
+| 100 | 28 | 44 | 28 | 43 | 29 |
+| 200 or 300 | 50 | 0 | 50 | 0 | 50 |
 
 The evoker uses the same spot and counts as one mob. It gives the tier’s rewards but no totem.
 If there is no room, the original gets a trade. Patrol captains keep their banners. Followers spread
@@ -104,15 +108,16 @@ without a tier. With Occupations off, Mob Affixes rolls tiers as usual.
 | Setting | Default | What it does |
 |---|---|---|
 | `enabled` | `true` | Off, nobody gets an occupation, and those who have one act like others until it is on again |
+| `config_version` | `1` | Leave this for the mod to update older files |
 | `match_tiers` | `true` | With Mob Affixes, match trades to tiers and use the replacements below. Off restores separate rolls |
 | `alone_percent` | `2` | Chance in the wild with separate rolls |
-| `place_percent` | `40` | With separate rolls, chance in structures or around places tagged `slop_occupations:manned` |
+| `place_percent` | `40` | Chance among untiered mobs in structures and places tagged `slop_occupations:manned`. With matching, this sets a floor up to half of all spawns |
 | `patrol_percent` | `35` | With separate rolls, chance in a patrol |
 | `raid_percent` | `25` | Chance among suitable raiders without a tier |
 | `sewn_face_percent` | `4` | How many illagers with an occupation have the rarer body. Only a look |
 | `gear.drop_percent` | `5` | How often a piece falls when a player kills one. Counts for mobs that get their gear from then on |
 | `gear.bare_percent` | `35` | How many places for armor stay empty |
-| `gear.best_score` | `150` | No piece is better than this. A crafted one of iron counts 100, diamond 117, netherite 133 |
+| `gear.best_score` | `0` | No limit at 0. Set a positive score to limit gear rolls |
 | `gear.usual_odds` | 60–90: 45, 90–108: 45, 108–120: 10 | How good a piece is where nobody makes loot follow the players: with this `chance` next to the others, a score between `from` and `to` |
 
 ## Data packs

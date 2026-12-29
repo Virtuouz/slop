@@ -89,6 +89,11 @@ public final class Ranks extends SimpleJsonResourceReloadListener
         return Optional.of(
                 new Occupations.Lineup(
                         captain,
+                        reason == MobSpawnType.STRUCTURE
+                                        || reason == MobSpawnType.NATURAL
+                                                && Chances.inPlace(level, mob)
+                                ? config.placePercent() / 100
+                                : 0,
                         roll -> patrol ? group.spread(roll) : roll,
                         () -> replacement(level, mob, reason),
                         () -> Occupied.give(mob, group.pick(jobs, mob))));
