@@ -204,7 +204,10 @@ public final class LocateGameTest implements FabricGameTest {
                         server.createCommandSourceStack().withSource(listener(said)),
                         "slop_poi locate minecraft:fortress");
         helper.assertTrue(
-                said.size() == 1 && said.get(0).getString().contains("none of Slop POI's"),
+                said.size() == 1
+                        && said.get(0)
+                                .getString()
+                                .contains("minecraft:fortress isn’t a Slop POI structure."),
                 "Said: " + said);
         helper.succeed();
     }

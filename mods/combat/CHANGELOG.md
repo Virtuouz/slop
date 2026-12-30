@@ -1,5 +1,7 @@
 # Unreleased
 
+- Clarify target lock, Passing Cut and the message for missing mods.
+
 - Show the number and any rebound key for each ability on item tooltips. All nine slots can be used, including spells and gem skills.
 
 - The camera keeps its lock while Passing Cut turns your view and eases back to the target afterwards.

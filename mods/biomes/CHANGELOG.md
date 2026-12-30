@@ -1,5 +1,7 @@
 # Unreleased
 
+- Use “custom biomes” in biome checks and explain when file changes take effect.
+
 - Look for the Wingwood in new Overworld terrain. Cherry trunks carry four wings with glowing
   eyes above a dry, terraced basin. Fallen wings form ramps on the slopes.
 - The Wingwood can use the six plants of Slop Blocks when installed. Files in `with_blocks`

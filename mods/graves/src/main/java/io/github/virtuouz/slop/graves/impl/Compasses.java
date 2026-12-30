@@ -181,8 +181,7 @@ public final class Compasses {
             player.sendSystemMessage(
                     Words.text(
                                     "message.slop_graves.compass_waits",
-                                    "Your inventory is full. The compass to your grave waits until"
-                                            + " there is room.")
+                                    "Your inventory is full. You’ll receive the grave compass when you free up a slot.")
                             .withStyle(ChatFormatting.GRAY));
         }
     }

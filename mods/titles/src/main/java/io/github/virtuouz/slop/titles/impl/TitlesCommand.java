@@ -29,7 +29,9 @@ public final class TitlesCommand {
     private static final DynamicCommandExceptionType NO_CARD =
             new DynamicCommandExceptionType(id ->
                     Component.translatableWithFallback(
-                            "commands.slop_titles.no_card", "There is no card %s", id.toString()));
+                            "commands.slop_titles.no_card",
+                            "Unknown title card (%s)",
+                            id.toString()));
 
     private TitlesCommand() {}
 

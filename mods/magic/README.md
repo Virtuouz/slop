@@ -29,8 +29,8 @@ The prototype wand still comes from the creative tab or a command.
 | Attack | Fires the ornament. The prototype shoots a bolt for 4 damage every 0.6 seconds |
 | Use, held | Traces the sigil of the chosen spell |
 | Attack, with a spell in the hand | Releases it where you look |
-| G ("Next choice") | Chooses the next of the book's spells. J goes back, and so does Left Alt with the mouse wheel, either way |
-| K ("Arrange choices") | Puts the book's spells in order. Not during a fight |
+| G ("Next option") | Chooses the next of the book's spells. J goes back, and so does Left Alt with the mouse wheel, either way |
+| K ("Reorder options") | Puts the book's spells in order. Not during a fight |
 
 ## Ornaments and handles
 
@@ -46,9 +46,9 @@ Use copper or iron ingots, diamonds, bones or lapis lazuli. Read each pattern fr
 
 At the [weapon workbench](../weapons/README.md#weapon-workbench), put the ornament at
 the top and join it to a Wand Grip or a Gnarled Branch. The latter makes a two-handed staff.
-The wand hits less hard, but leaves a hand for a book. Each attack costs one wear.
+A wand deals less damage than a staff but leaves your off hand free for a book. Each attack uses one durability point.
 The first damaging hit of the whole shot counts for weapon effects and lesser spells.
-The usual rules for materials, base rolls, changing handles and re-rolling at an anvil apply.
+The usual rules for materials, base rolls, changing handles and rerolling at an anvil apply.
 
 To replace the head, put the finished weapon at the top and a plain ornament in the bottom
 slot. Choose Ornament and Swap. The old ornament breaks. The handle keeps its own material.
@@ -60,16 +60,16 @@ A staff needs no trace. Its spell has the same cooldown as the book's and starts
 
 ## Gems
 
-The prototype wand and spell books, including found books, start at Epic with one gem slot.
-Wands made from parts and staffs have one slot at Epic and two at Legendary, subject to the weapon limit.
+The prototype wand and spell books, including found books, start at Epic with one gem socket.
+Wands made from parts and staffs have one gem socket at Epic and two at Legendary, subject to the weapon limit.
 At the weapon workbench, put the wand, staff or book at the top, choose Gems and put Left-Behind Shade
-at the bottom. Choose the slot and press Set. The pages stay in order. The stone appears on the
-cover, prototype tip or handle. Swapping parts and upgrading the material keep the stones. Hold that item in your main hand on solid ground.
-Hold the item in the main hand. Press the number shown for Shade on solid ground and again to return.
+at the bottom. Choose a gem socket and press Socket. The pages stay in order. The gem appears on the
+cover, prototype tip or handle. Swapping parts and upgrading the material keep the gems.
+Stand on solid ground with the item in your main hand. Press the Weapon ability key shown for Left-Behind Shade. Press it again to return.
 Shade alone uses **2**. With one keyed effect, that effect uses **2** and Shade uses **3**.
-Charging a staff page still uses Use and takes no numbered key.
+Hold Use to charge the staff’s spell. It doesn’t take a numbered key.
 
-The two hands share the [weapon limits](../weapons/README.md#gems). A second Shade sleeps.
+The two hands share the [weapon limits](../weapons/README.md#gems). A second copy of Left-Behind Shade is inactive.
 Gems must name `magic` in `slots`. Giant's Grip is for melee weapons, and bolts and spells
 don't pay Blood Debt.
 
@@ -190,7 +190,7 @@ cooldown or puts a spell into the hand.
 | `cooldown_factor` | Multiplies all cooldowns. 0 is good for practice | `1` |
 | `walk_speed` | Speed while tracing, where 1 is normal | `0.4` |
 | `rough_strength`, `clean_strength`, `flawless_strength` | What the results are worth | `0.7`, `1`, `1.25` |
-| `staff_strength` | What a spell from a staff is worth | `0.75` |
+| `staff_strength` | Staff spell strength as a fraction of a clean trace’s strength | `0.75` |
 | `blow` | The damage of one blow for the prototype and book. 6 is iron, 8 netherite | `6` |
 | `bolt` | Prototype bolt (the Crystal and Brazier also use its speed and range) `damage`, `seconds` between two, `speed` and `range` in blocks | `4`, `0.6`, `40`, `24` |
 

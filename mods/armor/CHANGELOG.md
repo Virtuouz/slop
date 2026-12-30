@@ -1,5 +1,7 @@
 # Unreleased
 
+- Clarify armor stats, gem sockets, cooldowns and workbench instructions.
+
 - Keep the armor skill key available with Slop Weapons installed. It only triggers worn gems.
 
 - Slop Tooltips groups set bonuses, trim, effects, gems and enchantments under the armor totals.

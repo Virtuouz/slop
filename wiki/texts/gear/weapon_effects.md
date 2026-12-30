@@ -7,7 +7,7 @@ Each hit makes the enemy bleed for {seconds} s, and up to {max_stacks} wounds ad
 A hit can slow the enemy for {seconds} s, half as long on bosses. On crafted netherite it is {low%} to {high%} slower. Good when you want to get away or keep others off.
 
 ## opportunist
-More damage to enemies in a weak state or below {fraction%} of their health. On a crafted netherite sword that is {sword.low} to {sword.high} more for each hit. Made for bosses.
+More damage to staggered enemies or below {fraction%} of their health. On a crafted netherite sword that is {sword.low} to {sword.high} more for each hit. Made for bosses.
 
 ## vitality
 More health while you hold the weapon: {low} to {high} points on crafted netherite, where two are one heart. It always helps, and never much.
@@ -19,7 +19,7 @@ You walk {low%} to {high%} faster on crafted netherite. Good for keeping out of 
 A kill with the weapon heals you by {low} to {high} points on crafted netherite. Good against many weak enemies, and of little use against a boss.
 
 ## featherweight
-You can hold a two-handed weapon in one hand, and so carry a second one. It takes a lot of the power. It needs Slop Combat.
+You can hold a two-handed weapon in one hand, and so carry a second one. It uses a large share of the weapon’s power. It needs Slop Combat.
 
 ## gravemaker
 Every {n}th hit on the same enemy pins it to the ground for {seconds} s. A boss isn't pinned: it takes {fraction%} more damage from that hit, and its stagger bar fills by {actions.0.then.1.points}. Hitting someone else starts the count over.

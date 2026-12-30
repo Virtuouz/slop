@@ -29,7 +29,7 @@ abstract class SpawnEggItemMixin {
         if (context.getLevel() instanceof ServerLevel level
                 && SpawnEggs.tier(context.getItemInHand()).filter(Tier::isMiniboss).isPresent()
                 && level.getBlockEntity(context.getClickedPos()) instanceof Spawner) {
-            SpawnEggs.tell(context.getPlayer(), "spawner", "A spawner can't hold a miniboss");
+            SpawnEggs.tell(context.getPlayer(), "spawner", "A spawner can’t spawn a miniboss");
             result.setReturnValue(InteractionResult.FAIL);
         }
     }

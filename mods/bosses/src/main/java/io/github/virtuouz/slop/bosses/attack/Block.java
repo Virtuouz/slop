@@ -10,7 +10,7 @@ enum Block {
     NOBODY("nobody to turn to"),
     RANGE("the target is too near or too far"),
     FIRST_AFTER("too early in this phase, %s s left"),
-    COOLDOWN("rests, %s s left"),
+    COOLDOWN("cooldown, %s s left"),
     REFUSED("found no way to begin, asked again in %s s"),
     UNWANTED("of no use now"),
     AFTER("never right after %s"),

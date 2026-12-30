@@ -2,7 +2,7 @@ title: Loot
 state: work
 issues: 135, 192, 206, 209
 
-What you find may have rolled: a rarity, effects and slots for gems. It never rolls twice by itself, so what you pick up is what you have.
+What you find may have rolled: a rarity, effects and gem sockets. It never rolls twice by itself, so what you pick up is what you have.
 
 {{diagram gear}}
 

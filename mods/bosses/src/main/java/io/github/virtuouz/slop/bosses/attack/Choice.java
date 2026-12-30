@@ -578,7 +578,7 @@ final class Choice {
     private static String pairText(Block block) {
         return switch (block) {
             case BETWEEN -> "one of them was used just now";
-            case COOLDOWN, REFUSED, FIRST_AFTER -> "one of them rests";
+            case COOLDOWN, REFUSED, FIRST_AFTER -> "one of them isn’t ready";
             default -> block.text("");
         };
     }

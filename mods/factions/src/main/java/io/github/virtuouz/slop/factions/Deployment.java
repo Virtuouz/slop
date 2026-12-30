@@ -95,7 +95,9 @@ final class Deployment {
     private static int strength(CommandSourceStack source) {
         var totals =
                 Rosters.of(source.getLevel()).strength(BlockPos.containing(source.getPosition()));
-        source.sendSuccess(() -> Component.literal("Region strength " + totals), false);
+        source.sendSuccess(
+                () -> Component.literal("Squad members by faction in this region: " + totals),
+                false);
         return totals.size();
     }
 
@@ -104,14 +106,17 @@ final class Deployment {
         var pos = BlockPos.containing(source.getPosition());
         if (enabled(level) && place(level, prepare(level, squad, pos, false), pos, true)) return 1;
         source.sendFailure(
-                Component.literal("Check Factions, difficulty, squad ID and room to stand."));
+                Component.literal(
+                        "Couldn’t spawn the patrol. Check that Slop Factions is enabled, the difficulty isn’t Peaceful, the squad ID is valid and there’s room to spawn."));
         return 0;
     }
 
     private static int meeting(CommandSourceStack source) {
         if (enabled(source.getLevel())
                 && clash(source.getLevel(), BlockPos.containing(source.getPosition()))) return 1;
-        source.sendFailure(Component.literal("Check Factions, difficulty and open ground."));
+        source.sendFailure(
+                Component.literal(
+                        "Couldn’t start a faction fight. Check that Slop Factions is enabled, the difficulty isn’t Peaceful and there’s enough open ground."));
         return 0;
     }
 

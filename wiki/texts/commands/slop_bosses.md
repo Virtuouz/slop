@@ -3,7 +3,7 @@ title: Slop Bosses
 Most of these are for trying things out. They mean the boss nearest to you.
 
 - `slop_bosses spawn`: Summons a [boss](/bosses/), facing you.
-- `slop_bosses weak`: Starts its weak state.
+- `slop_bosses weak`: Staggers the boss.
 - `slop_bosses move`: Starts one of its moves, also without a fight. `stop` breaks off what goes on.
 - `slop_bosses attacks`: Lists what it could do now, and what keeps the rest back.
 - `slop_bosses attacks why`: Says why it chose its last attack.

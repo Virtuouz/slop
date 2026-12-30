@@ -97,7 +97,7 @@ test('the menu is short enough for a phone, and what isn\'t in it is linked', ()
   assert.equal(/<nav[^>]*>(.*?)<\/nav>/.exec(page)[1].match(/<a /g).length, 6);
   for (const to of ['makers/', 'settings/', 'commands/']) assert.ok(/<footer>[^]*<\/footer>/.exec(page)[0].includes(`href="/slop/${to}"`), to);
   assert.ok(read('mods/index.html').includes('href="/slop/makers/" class="card'));
-  assert.ok(read('mobs/index.html').includes('<a href="/slop/keywords/">keywords</a>'));
+  assert.ok(read('mobs/index.html').includes('<a href="/slop/keywords/">affixes</a>'));
 });
 
 test('pictures of test places are labelled as examples', () => {

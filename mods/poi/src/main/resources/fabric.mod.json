@@ -3,7 +3,7 @@
   "id": "slop_poi",
   "version": "${version}",
   "name": "Slop POI",
-  "description": "Generated places that differ every time and still make sense. In development.",
+  "description": "Structures with a different layout each time. In development.",
   "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",

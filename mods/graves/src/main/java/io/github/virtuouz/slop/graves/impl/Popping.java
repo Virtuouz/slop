@@ -214,7 +214,7 @@ final class Popping {
             owner.sendSystemMessage(
                     Words.text(
                                     "message.slop_graves.popped",
-                                    "Your grave at %s %s %s has given up what it held.",
+                                    "Your grave at %s %s %s dropped its contents.",
                                     (int) Math.floor(grave.pos().x),
                                     (int) Math.floor(grave.pos().y),
                                     (int) Math.floor(grave.pos().z))

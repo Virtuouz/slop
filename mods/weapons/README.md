@@ -6,9 +6,9 @@ kinds of weapons. Bosses of Mob Affixes drop them. Vanilla's and other mods' wea
 For Fabric on Minecraft 1.21.1. The server and every player need it. It works without Slop Combat
 and gets better with it. Fabric API is required, and Slop Core 0.88.0 is included.
 
-With [Slop Magic](../magic/README.md), an ornament joins a wand grip or a gnarled branch.
+With [Slop Magic](../magic/README.md), combine an ornament with a Wand Grip or a Gnarled Branch.
 The weapon workbench can change either part. Wands and staffs use the same rolls, wear,
-anvil and gem limits as other weapons. Their sockets take magic gems.
+anvil and gem limits as other weapons. Their gem sockets accept magic gems.
 
 ## Bows
 

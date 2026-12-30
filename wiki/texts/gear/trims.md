@@ -25,7 +25,7 @@ Piglins take you for one of them, without any gold on you. They stay calm even i
 Sneak for a moment until the wind has wound around you, then jump. It throws you high up, and the fall back down doesn't hurt. If you land lower than you started, only that part counts. In rift armor too, a ready leap goes before the step. The more pieces, the sooner it is ready again: after {rest.0} s with one and {rest.3} s with four.
 
 ## vex
-Sneak and walk against a wall. Your outline comes up in it, and then you are through. It doesn't work on what can't be broken, on obsidian, or where there is no room for you behind the wall. Where you may break nothing, you don't get in or out either. It rests {rest.0} s with one piece and {rest.3} s with four.
+Sneak and walk against a wall. Your outline comes up in it, and then you are through. It doesn't work on what can't be broken, on obsidian, or where there is no room for you behind the wall. Where you may break nothing, you don't get in or out either. The cooldown is {rest.0} s with one piece and {rest.3} s with four.
 
 ## spire
 Press jump while you glide. Your elytra beat once and push you as a rocket would. Elytra can't be trimmed, so with three trimmed pieces they count as the fourth.
@@ -40,7 +40,7 @@ You swim faster and see clearly under water at once. Your air lasts {air.0} time
 Chop one log and what stands on it falls too, log by log. Each log wears your axe, and it stops before the axe breaks. Only trees with leaves that grew there fall, so log houses stay. Sneak to chop a single log. Huge mushrooms and huge fungi stay as they are.
 
 ## rib
-Ore drops smelted, and meat of what you kill drops cooked. Every few ores give one more, counted and not by luck. With Silk Touch ore drops as always. The furnace's experience is missing.
+Ore drops as a smelted item and meat drops cooked. Every few ores give one more, counted and not by luck. With Silk Touch ore drops as always. The furnace's experience is missing.
 
 ## bolt
 Mine an ore, and sparks jump through the stone to more of the same kind nearby. For five seconds you see their outlines, and nobody else does. It works for ancient debris too.
@@ -70,4 +70,4 @@ A trim of [Ondine](/bosses/ondine/). Splash potions you throw leave a cloud besi
 A trim of [Frater 474](/bosses/frater/). When you use up the last of a stack, a third hand passes you the next one from your inventory. Each further piece adds something: your off hand, tools that broke, shulker boxes you carry. It never passes you a totem.
 
 ## bula
-A trim of [Bula](/bosses/bula/). Sneak and hold use for a moment with an empty hand to call the Pale Horse. Only you can ride it. With up to three pieces it leaves when its time is up or you get off. With four it stays until you get off and can gallop over water. It rests for {rest.0} s with one piece and {rest.3} s with four, and stays away from boss fights.
+A trim of [Bula](/bosses/bula/). Sneak and hold use for a moment with an empty hand to call the Pale Horse. Only you can ride it. With up to three pieces it leaves when its time is up or you get off. With four it stays until you get off and can gallop over water. The cooldown is {rest.0} s with one piece and {rest.3} s with four, and the horse stays away from boss fights.

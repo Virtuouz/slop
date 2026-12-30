@@ -111,7 +111,7 @@ final class AttackCommand {
                     .sendFailure(
                             Component.translatableWithFallback(
                                     "commands.slop_bosses.attacks.usual",
-                                    "No file says anything about %s",
+                                    "No data found for %s",
                                     name));
         }
         return say(context.getSource(), lines);

@@ -1,5 +1,5 @@
 color: #774830
 
-Join an ornament and a Gnarled Branch at the [workbench](/mods/weapons/). Attack to fire. The staff hits harder than a wand but takes both hands.
+Join an ornament and a Gnarled Branch at the [workbench](/mods/weapons/). Attack to fire. A staff deals more damage than a wand but requires both hands.
 
-Hold Use for the time shown on the staff and release for [Long Nail](/mods/magic/). To change the spell, put the staff above a book at the bench. Choose Ornament, a page, then Copy. The staff replaces its one page and the book stays whole.
+Hold Use for the charge time shown in the tooltip, then release to cast [Long Nail](/mods/magic/). To change the spell, place the staff above a spell book at the workbench. Choose Ornament, select a spell and press Copy. This replaces the staff’s spell and leaves the book intact.

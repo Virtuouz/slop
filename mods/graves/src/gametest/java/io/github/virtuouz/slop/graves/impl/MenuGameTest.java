@@ -328,7 +328,9 @@ public final class MenuGameTest implements FabricGameTest {
             heard.said.clear();
             run(other.createCommandSourceStack().withSource(heard), "graves compass " + ninth);
             helper.assertTrue(
-                    compasses(other, ninth).isEmpty() && heard.text().contains("no grave"),
+                    compasses(other, ninth).isEmpty()
+                            && heard.text()
+                                    .contains("You don’t have a matching grave for this compass."),
                     "A foreign grave: " + heard.text());
         }
         helper.succeed();

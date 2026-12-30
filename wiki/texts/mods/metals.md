@@ -77,7 +77,7 @@ Put an iron ingot and two pieces of coal or charcoal into the crafting grid and 
 Two metals as good as diamond, each for a way to fight. You need a steel pickaxe to mine them and a blast furnace to melt them.
 
 - **Cobalt** lies high in frozen mountains: groves, snowy slopes, frozen and jagged peaks. It is for those who roll: your first hit within 2 seconds of a roll deals 40% more damage, all others 10% less. Each piece of armor makes rolls 5% cheaper, but you take 1.25% more damage.
-- **Bloodiron** lies deep down on the shores of lava. It is for the reckless: your first hit deals 10% less damage, but each in a row deals more, up to 25% more. Being hit ends the row, and so do 5 seconds without a hit. Each piece of armor adds up to 2% in the same way, but you take 0.75% more damage.
+- **Bloodiron** lies deep down on the shores of lava. It is for the reckless: your first hit deals 10% less damage, but each consecutive hit deals more, up to 25% more. Being hit ends the hit streak, and so do 5 seconds without a hit. Each piece of armor adds up to 2% in the same way, but you take 0.75% more damage.
 
 You make [weapons](/gear/weapons/), tools and trims of both, and [armor](/gear/armor/) as plate, mail or wrap. Both lengths of bow take two ingots of their metal and two of steel for a pair of limbs. Bows follow the same rules with their arrows, and arrows shot at once count as one hit. Cover the lava before you mine bloodiron, or it may fall in.
 
@@ -87,7 +87,7 @@ Tin, silver, cobalt and bloodiron are only in land that nobody had visited befor
 Two metals as good as netherite. You never make gear of them fresh: at a smithing table, a netherite upgrade template and one ingot turn cobalt into wraithsteel, bloodiron into wrathsteel and diamond into netherite. No metal changes into another line.
 
 - **Wraithsteel** lets you roll a second time right after the first. The second roll protects half as long, and after it you have to wait twice as long. Your hits deal 8% less damage. Armor needs all four pieces for it, and with each you take 2.5% more damage.
-- **Wrathsteel** goes further than bloodiron: from 10% less damage up to 40% more after 14 hits in a row, but you take up to 20% more damage as the row grows. Being hit ends it, and so do 6 seconds without a hit. Each piece of armor adds up to 3% damage in the same way, and up to 2% to what you take.
+- **Wrathsteel** goes further than bloodiron: from 10% less damage up to 40% more after 14 hits in a row, but you take up to 20% more damage as the hit streak grows. Being hit ends it, and so do 6 seconds without a hit. Each piece of armor adds up to 3% damage in the same way, and up to 2% to what you take.
 
 | Ingot | Made of |
 |---|---|

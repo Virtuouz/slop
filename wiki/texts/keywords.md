@@ -1,4 +1,4 @@
-From Leather up, every mob rolls keywords, which show in its name: "Swift Molten Zombie of Blinking" is swift, sets you on fire and teleports. Prefixes stand before the name and suffixes after it.
+Starting at Leather tier, mobs roll random affixes that appear in their names. For example, "Swift Molten Zombie of Blinking" is swift, sets you on fire and teleports. Prefixes stand before the name and suffixes after it.
 
 ## armored
 Has {armor} more armor and {toughness} more toughness.

@@ -230,7 +230,7 @@ export function reference(root, settings, site) {
       [['Filled', 'The boss is there. Never asked again.', 'strong'], ['Not now', 'Guards stand there. Asked again later.'], ['Declined', 'Guards are all there will be.']],
     ])),
     gear: () => figure(draw.flow([
-      ['A piece rolls once', 'When it is found, bought or made.'], [['Rarity', 'How many effects and gem slots.'], ['Tier', 'How strong all of it may be.']],
+      ['A piece rolls once', 'When it is found, bought or made.'], [['Rarity', 'How many effects and gem sockets.'], ['Tier', 'How strong all of it may be.']],
       ['An effect waits for its trigger', 'Such as a hit, a kill, a landing or a sprint.', 'strong'], ['It checks its conditions', 'Such as a target that can bleed. There may be none.'], ['It acts', 'It harms, slows, heals, shoves or leaves a trail.'],
     ])),
     planner: () => figure(draw.flow([

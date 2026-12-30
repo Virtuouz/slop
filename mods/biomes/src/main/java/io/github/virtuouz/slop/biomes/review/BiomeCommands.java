@@ -129,7 +129,7 @@ public final class BiomeCommands {
         String dimension = level.dimension().location().toString();
         Layer layer = Layer.of(level.getChunkSource().randomState().sampler());
         if (layer == null) {
-            source.sendFailure(Component.literal("No biome from files is in " + dimension + "."));
+            source.sendFailure(Component.literal("No custom biome in " + dimension + "."));
             return 0;
         }
         int x = (int) source.getPosition().x;
@@ -225,8 +225,8 @@ public final class BiomeCommands {
                 .filter(Objects::nonNull)
                 .forEach(lines::add);
         long whole = result.biomes().values().stream().filter(made -> made.own().whole()).count();
-        lines.add(whole + " of " + result.biomes().size() + " biomes from files can be used.");
-        lines.add("The world takes over changed files when it is started again.");
+        lines.add(whole + " of " + result.biomes().size() + " custom biomes can be used.");
+        lines.add("Restart the world to apply the updated files.");
         return lines;
     }
 }

@@ -76,7 +76,7 @@ public final class BiomeList {
                                 + (why == null ? "" : ". Not here: " + why));
             });
         }
-        lines.add(used + " of " + biomes.size() + " biomes from files are used in this world.");
+        lines.add(used + " of " + biomes.size() + " custom biomes are used in this world.");
         if (settings.common() != 1 && settings.common() > 0) {
             lines.add(
                     "common is "
@@ -138,7 +138,7 @@ public final class BiomeList {
         }
         if (!(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator generator
                 && generator.getBiomeSource() instanceof Layers.Asking)) {
-            return "its kind of world, such as flat or of one biome, takes no biomes from files";
+            return "its kind of world, such as flat or of one biome, takes no custom biomes";
         }
         Layer layer = Layer.of(level.getChunkSource().randomState().sampler());
         Holder<Biome> biome =

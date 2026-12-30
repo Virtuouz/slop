@@ -52,7 +52,7 @@ Or it holds an effect, without `price` and `share`, because it is never rolled:
 
 {{example mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_pattern/shaper.json}}
 
-A file in `trim_material` says when a material counts as one piece more, and for how many seconds longer:
+A file in `trim_material` says when a material counts as one extra piece, and for how many seconds longer:
 
 {{example mods/armor/src/main/resources/data/slop_armor/slop_armor/trim_material/copper.json}}
 

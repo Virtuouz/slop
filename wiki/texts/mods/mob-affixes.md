@@ -4,7 +4,7 @@ label: mod:mob-affixes
 
 Hostile mobs can come with prefixes and suffixes that change how they fight, in [six tiers](/tiers/). The highest two are bosses with a title, a body and attacks of their own.
 
-[Some kinds of mobs](/mobs/) have their own bodies in every tier, and [keywords](/keywords/) work on other hostile mobs too, also on those of other mods.
+[Some kinds of mobs](/mobs/) have their own bodies in every tier, and [affixes](/keywords/) also apply to other hostile mobs, including those added by other mods.
 
 Creatures in [events](/mods/events/) keep the powers the event gives them. They skip the usual random roll when they appear or return.
 

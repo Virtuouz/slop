@@ -1,5 +1,7 @@
 # Unreleased
 
+- Clarify travel cooldowns, guest access and requests to visit other players.
+
 - Let Slop Events show the keeper of a player's last fire without making a travel point.
 - Travel checks both fires and stops at blood moon dusk, even before the flames go out on screen.
 - Both ways of traveling check the landing spot for a boss fight. A visitor waits if all safe spots are taken.

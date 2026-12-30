@@ -27,11 +27,11 @@ seconds. The same sight, range and player priority rules apply. Kill the leader 
 squad. Survivors can still fight for their side and follow the game's patrol rules.
 
 With [Slop Occupations](../occupations/README.md), untiered pillagers and vindicators
-without a trade get one in these patrols and in new raid waves. Vindicators guard.
+without a role gain one in these patrols and in new raid waves. Vindicators guard.
 Pillagers can guard or shoot. Raids keep control of targets, movement and wave sizes.
 Without Occupations, squad members rely on their ordinary gear and attacks.
 
-### Camps and night clashes
+### Camps and nighttime faction fights
 
 Enable the built-in data pack **Slop Factions camps and clashes** when creating the world.
 It supplies data to two other mods. Leave the pack off to keep the usual world
@@ -41,7 +41,7 @@ generation and event schedule. Turn on Factions too.
   with a gate and guard room. Its first visitors bring out one persistent squad.
   The POI engine reserves the floor through its boss slot system. No boss joins the squad.
   Try `/slop_poi place slop_factions:camp 1` on open ground in a test world.
-- With [Slop Events](../events/README.md), enable its director for rare clashes.
+- With [Slop Events](../events/README.md), enable its director for rare faction fights.
   On natural ground at night, away from homes, listen for a horn and watch for a flare.
   The director gives this small event weight 1 and a four-hour pause between draws.
   To try it, stand in a grassy plain at midnight and use
@@ -58,7 +58,7 @@ Permission level 2. Use a flat field outside a village in creative mode.
 |---|---|
 | `/slop_factions patrol slop_factions:illagers` | Send a squad back and forth between here and a point 18 blocks east |
 | `/slop_factions clash` | On grass, call two squads six blocks east and west. Try at night |
-| `/slop_factions strength` | Count living squad members by side in this 512 by 512 block region |
+| `/slop_factions strength` | Count living squad members by faction in this 512 by 512 block region |
 
 Regions start at multiples of 512 in each dimension. Every member counts at the leader's
 last recorded position. Death and despawn remove members. Unloading their chunks keeps

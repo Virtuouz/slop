@@ -23,7 +23,7 @@ import net.minecraft.world.phys.AABB;
 final class SorrowCommand {
     private static final double REACH = 32;
     private static final SimpleCommandExceptionType NONE =
-            new SimpleCommandExceptionType(Component.literal("Sorrow isn't near"));
+            new SimpleCommandExceptionType(Component.literal("Sorrow is too far away"));
     private static final SimpleCommandExceptionType NO_ROOM =
             new SimpleCommandExceptionType(Component.literal("Sorrow can't come here"));
 

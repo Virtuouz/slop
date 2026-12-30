@@ -6,11 +6,11 @@ A card announces where you are and whom you face: a new biome, another dimension
 
 {{clip titles/biome A new biome, and then the nameplate of one seen before}}
 
-Boss bars get a look of their own. A pale trail shows what your last hits took, notches show where a phase begins, and the bar looks different while the boss is weak.
+Boss bars get a look of their own. A pale trail shows recent damage. Notches mark phase changes, and the bar changes appearance when the boss is staggered.
 
 {{clip titles/boss A boss arrives, and its card becomes its bar}}
 
-{{clip titles/bar Lost health, a notch passed and the weak state}}
+{{clip titles/bar Lost health, a notch passed and a staggered boss}}
 
 ### What it leaves alone
 - It never covers the crosshair, and the chat always lies above it.

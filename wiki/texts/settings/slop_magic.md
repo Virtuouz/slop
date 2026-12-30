@@ -17,9 +17,9 @@ How strictly a traced sigil is judged, and what spells are worth. `/slop reload`
 - `rough_strength`: What a rough trace is worth, where 1 is the spell's normal strength.
 - `clean_strength`: The same for a clean trace.
 - `flawless_strength`: The same for a flawless trace.
-- `staff_strength`: What a spell from a staff is worth.
-- `blow`: The damage of one blow for the prototype wand and book, which all spells count in. 6 is iron, 8 netherite.
+- `staff_strength`: Staff spell strength as a fraction of a clean trace’s strength.
+- `blow`: Base damage per blow for the prototype wand and spell book. Spells use this unit of damage. Iron deals 6 per blow and netherite deals 8.
 - `bolt.damage`: The damage of the prototype wand's bolt.
-- `bolt.seconds`: The time between two prototype bolts.
+- `bolt.seconds`: Cooldown between prototype wand shots in seconds.
 - `bolt.speed`: How fast a bolt flies, in blocks per second.
 - `bolt.range`: How far a bolt flies, in blocks.

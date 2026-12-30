@@ -10,7 +10,7 @@ Every fight can be won alone, and none needs a second player. With more of you, 
 
 - Nobody's blow blocks another's on a boss, so strike when you can. Your own weapons, shots and pets get in each other's way as on any other mob.
 - A boss's health counts for {minibosses.group.health_percent_per_extra_player} percent more for each further player, up to {minibosses.group.max_extra_players} of them.
-- Some weak states take more damage to use well when more of you fight.
+- In larger groups, some bosses require more damage during a stagger.
 - A witch's curses on everyone count together, but milk clears only your own.
 - Everyone who took part gets [a loot bag](/loot/) when a boss falls, however much they did.
 - When everyone has died or left for {minibosses.group.calm_seconds} seconds, the boss calms down and heals.

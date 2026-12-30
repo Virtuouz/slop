@@ -4,7 +4,7 @@ The limbs, grips, blades, heads and handles of our weapons: what each is good fo
 The usual blade, without a weak side.
 
 ## cleaver_blade
-It swings slower and each hit does more, so it is better when you have time for only one.
+It swings more slowly but hits harder. Choose it when you only have time for one swing.
 
 ## shiv_blade
 The usual blade for a dagger. It doesn't slow you down.
@@ -73,19 +73,19 @@ Two beams and a noose, on a longbow called Gallows. The heaviest and slowest dra
 A leather grip finishes the bow. It adds no second material to its strength.
 
 ## pronged_crystal
-Quick and straight. A lighter hit than the other ornaments.
+Fires a fast bolt in a straight line. It deals less damage than the other ornaments.
 
 ## taloned_orb
 Send spirits in a cone up to five blocks ahead. Keep the whole group in front of you.
 
 ## brazier
-A slow fireball with a heavy hit. Aim for the wall behind a group to catch them in the burst.
+Fires a slow, hard-hitting fireball. Aim for the wall behind a group to catch them in the burst.
 
 ## halo
-A quick ring all around you. You have to get within three blocks.
+Hits targets in a ring up to three blocks around you.
 
 ## wand_grip
 Leaves your other hand free for a spell book.
 
 ## gnarled_branch
-Only for ornaments. A staff takes both hands and has one page of its own.
+Fits ornaments only. The resulting staff requires both hands and holds one spell.

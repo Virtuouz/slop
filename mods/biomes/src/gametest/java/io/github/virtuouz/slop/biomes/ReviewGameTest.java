@@ -35,7 +35,7 @@ public final class ReviewGameTest implements FabricGameTest {
         List<String> lines = BiomeList.lines(helper.getLevel().getServer());
         // The world of the tests is flat.
         has(helper, lines, WOOD + ": not used");
-        has(helper, lines, "flat or of one biome, takes no biomes from files");
+        has(helper, lines, "flat or of one biome, takes no custom biomes");
         has(helper, lines, "slop_biomes_test:broken_field: not used, its file has a mistake");
         has(helper, lines, "slop_biomes_test:isles: not used, it has no location");
         helper.succeed();

@@ -1,5 +1,7 @@
 # Unreleased
 
+- Clarify title card commands and file checks.
+
 - Title cards for biomes and dimensions entered, places, bosses that arrive and what data packs and
   mods add; a small nameplate for what is known already.
 - Boss bars in the same style: a pale trail behind lost health, notches where phases begin, a look

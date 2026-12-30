@@ -235,7 +235,9 @@ final class EventBook extends SavedData {
                 if (!player.isSleeping()) continue;
                 player.stopSleepInBed(true, true);
                 player.displayClientMessage(
-                        Component.literal("Nobody can sleep now: " + run.event.name()), true);
+                        Component.literal(
+                                "Sleep is disabled during this event: " + run.event.name()),
+                        true);
             }
         }
     }
@@ -295,7 +297,7 @@ final class EventBook extends SavedData {
             String reason = "Last run cancelled. " + failure;
             lastFailures.put(id, reason);
             for (var player : run.watching)
-                player.sendSystemMessage(Component.literal(reason + " No reward."));
+                player.sendSystemMessage(Component.literal(reason + " No rewards earned."));
             SlopEvents.LOG.warn("Event {} at {}: {}", id, run.origin, reason);
         }
         boolean success =
@@ -305,7 +307,8 @@ final class EventBook extends SavedData {
         if (success && run.event.requireClear() && !run.waves.clear()) {
             success = false;
             for (var player : run.watching)
-                player.sendSystemMessage(Component.literal("The attackers draw off. No reward."));
+                player.sendSystemMessage(
+                        Component.literal("The attackers retreat. No rewards earned."));
         }
         stop(run, success);
     }

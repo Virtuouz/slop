@@ -600,15 +600,14 @@ public final class PiecesGameTest implements FabricGameTest {
             ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET);
             String worn = lines(helper, boots);
             helper.assertTrue(
-                    worn.contains("Everything you wear")
+                    worn.contains("Equipped armor")
                             && worn.contains("Thin Place")
                             && worn.contains("10% more knockback resistance")
                             && worn.contains("4% less melee damage"),
                     worn);
             // There is no engine here, so blocks and weights mean nothing.
             helper.assertFalse(worn.contains("block"), worn);
-            helper.assertFalse(
-                    lines(helper, boots.copy()).contains("Everything you wear"), "Not worn");
+            helper.assertFalse(lines(helper, boots.copy()).contains("Equipped armor"), "Not worn");
             helper.assertTrue(
                     boots.getHoverName().getString().equals("Bone Plate Boots"),
                     boots.getHoverName().getString());

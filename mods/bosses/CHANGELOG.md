@@ -1,5 +1,7 @@
 # Unreleased
 
+- Clarify death messages, stagger, cooldowns and arena commands.
+
 - Slop Combat can track a single hand or other hitbox when the boss can take damage. Needs Slop Core 0.89.0.
 
 - Celophane’s hand hitboxes follow her palms. During Doom they used to rise ahead of her hands.

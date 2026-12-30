@@ -117,7 +117,7 @@ public final class FortuneCommand {
     private static String group(ServerPlayer player) {
         List<ServerPlayer> group = Players.group(player.serverLevel(), player.position(), player);
         if (group.isEmpty()) {
-            return "Nobody there counts, so the odds are the usual ones";
+            return "No eligible players nearby. Using default odds.";
         }
         return String.format(
                 Locale.ROOT,
@@ -218,7 +218,7 @@ public final class FortuneCommand {
         CommandSourceStack source = context.getSource();
         Optional<Fortune.Dice> dice = Fortune.dice();
         if (dice.isEmpty()) {
-            source.sendFailure(Component.literal("No mod with tiers of mobs is here"));
+            source.sendFailure(Component.literal("No installed mod provides mob tiers."));
             return 0;
         }
         int count = IntegerArgumentType.getInteger(context, "count");

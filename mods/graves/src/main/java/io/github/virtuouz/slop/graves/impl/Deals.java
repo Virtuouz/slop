@@ -165,11 +165,11 @@ final class Deals {
             }
             case PART -> {
                 traded(sorrow);
-                yield words("part", "No room for all. The rest is paid for.");
+                yield words("part", "Inventory full. You’ve already paid for the remaining items.");
             }
             case NOTHING ->
                     grave.paid()
-                            ? words("full", "Your hands are full.")
+                            ? words("full", "Your inventory is full.")
                             : words("full_unpaid", "No room. You have paid nothing.");
             case NOT_POSSIBLE -> words("not_possible", "Not now. You have paid nothing.");
         };
@@ -330,7 +330,7 @@ final class Deals {
                 .append(grave.cause())
                 .append(" ")
                 .append(
-                        words("chat_what", "[What is in it]")
+                        words("chat_what", "[View contents]")
                                 .withStyle(style ->
                                         style.withColor(ChatFormatting.GRAY)
                                                 .withHoverEvent(

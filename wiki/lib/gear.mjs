@@ -184,7 +184,7 @@ export function gearPages(site) {
     const sorted = [...map.values()].sort((a, b) => b.data.weight - a.data.weight), limit = map.get(best);
     const crafted = new Map([...map].filter(([, r]) => limit && r.data.effects <= limit.data.effects && r.data.gems <= limit.data.gems));
     const all = odds(map), made = odds(crafted);
-    return table(['Rarity', 'Effects', 'Gem slots', 'How often', 'When crafted'], sorted.map(r => [`<b class="rarity" style="--r:${escape(r.data.color)}">${escape(r.name)}</b>`, r.data.effects, r.data.gems, all(r), crafted.has(r.id) ? made(r) : 'never']));
+    return table(['Rarity', 'Effects', 'Gem sockets', 'How often', 'When crafted'], sorted.map(r => [`<b class="rarity" style="--r:${escape(r.data.color)}">${escape(r.name)}</b>`, r.data.effects, r.data.gems, all(r), crafted.has(r.id) ? made(r) : 'never']));
   }
 
   // Weapons and their pictures
@@ -231,7 +231,7 @@ export function gearPages(site) {
 
   const effectChips = e => {
     const d = e.data;
-    return [d.chance != null && ['Chance', percent(d.chance)], d.cooldown && ['Rests', seconds(d.cooldown)]].filter(Boolean);
+    return [d.chance != null && ['Chance', percent(d.chance)], d.cooldown && ['Cooldown', seconds(d.cooldown)]].filter(Boolean);
   };
   // One look for each family of materials, and for each form the rarities that have it.
   const looks = [...new Map([...gear.materials.values()].sort((a, b) => (a.data.weight ?? 10) - (b.data.weight ?? 10) || (b.id === firstMaterial ? -1 : 0)).map(m => [bare(m.data.family || 'metal'), m])).values()];
@@ -288,7 +288,7 @@ ${secret(n.id) ? '' : show('named', n.id)}</div>`;
 <div class="plain">${headLine(weaponPage.head.state, `<a href="${link(PAGES.weapons)}">All weapons</a>`)}${blocks(intro, link)}
 <h2>In numbers</h2>${list([['Hands', type.data.two_handed ? 'Both' : 'One'], ranged ? ['Full draw', draw] : ['Attack speed', `${number(type.data.attack_speed)} a second`], moves?.block && ['Blocks', `${percent(moves.block.reduction)} of a hit from the front, with Slop Combat`]])}
 ${table(['Made of', ranged ? 'Base arrow damage' : 'Damage per hit'], usual(type).map(([m, d]) => [escape(m.name), number(+d.toFixed(1))]))}
-<p class="soft">${casting ? 'Base values before the ornament changes the speed. Faster ornaments hit less hard and slower ones hit harder.' : ranged ? 'A full draw with a plain arrow, before rounding. The arrow loses speed over distance.' : 'Made by hand, without effects and with parts that cost nothing. Both take a little of the damage. Found ones differ.'}</p></div>
+<p class="soft">${casting ? 'Base stats before the ornament modifies attack speed. Faster ornaments deal less damage per hit. Slower ones deal more.' : ranged ? 'A full draw with a plain arrow, before rounding. The arrow loses speed over distance.' : 'Made by hand, without effects and with parts that cost nothing. Both take a little of the damage. Found ones differ.'}</p></div>
 ${section(casting ? 'Ornaments' : ranged ? 'Limbs' : 'Blades and heads', entries(type.blades.map(id => partEntry(gear.parts.get(id), type, kit, 'blade'))))}
 ${section(ranged ? 'Grip' : 'Handles', entries(type.handles.map(id => partEntry(gear.parts.get(id), type, kit, 'handle'))))}
 ${moves ? section('How it fights', `<p>With <a href="${link('mods/combat/')}">Slop Combat</a>. Damage is compared with a plain hit, and the time is that of a weapon without a slower blade.</p>${[
@@ -396,7 +396,7 @@ ${section('Gems for weapons', entries(weaponGems.map(gemEntry)))}${armorGems.len
     share_potions: ['Longer by', r => r.more.map(percent)],
     leap: ['You fly up', r => r.height.map(blocksOf)],
     pass_walls: ['Through walls of', r => r.blocks.map(blocksOf)],
-    beat_wings: ['Rests', r => r.rest.map(seconds)],
+    beat_wings: ['Cooldown', r => r.rest.map(seconds)],
     long_run: ['Faster by', r => r.faster.map(percent)],
     water_born: ['Faster by', r => r.faster.map(percent)],
     fell_trees: ['Fells up to', r => r.logs.map(n => `${number(n)} logs`)],

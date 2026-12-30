@@ -37,7 +37,9 @@ public final class JoinCheckGameTest implements FabricGameTest {
                 sent instanceof ClientboundDisconnectPacket, "Expected a disconnect, got " + sent);
         String reason = ((ClientboundDisconnectPacket) sent).reason().getString();
         helper.assertTrue(
-                reason.contains("Install Slop Magic, Slop Weapons"), "Unclear message: " + reason);
+                reason.contains(
+                        "Install the server’s versions of Slop Magic, Slop Weapons and Fabric API, then reconnect."),
+                "Unclear message: " + reason);
         helper.succeed();
     }
 }

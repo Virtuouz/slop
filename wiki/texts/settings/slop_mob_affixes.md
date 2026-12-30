@@ -4,10 +4,10 @@ for: server
 `/affix reload` and `/slop reload` read it again. Changed health, damage and armor apply to mobs that spawn afterwards. If the file has a mistake, the last good values stay in use and the server's log says what is wrong.
 
 - `config_version`: Leave it as it is. The mod uses it to bring an older file up to date.
-- `enabled`: Off, new mobs get no keywords.
+- `enabled`: Disable to prevent new mobs from spawning with affixes.
 - `excluded_entities`: Mobs, by ID, that never get any.
 - `excluded_mods`: Whole mods whose mobs never get any.
-- `specific_keyword_chance`: How often a keyword comes from the mob's own list instead of the list for all.
+- `specific_keyword_chance`: How often an affix comes from the mob's own list instead of the list for all.
 - `max_blast_damage`: The most a tier's blast may do before armor.
 - `unlocks.world_start`: The highest tier in a new world.
 - `unlocks.nether_entered`: The highest tier once somebody has been in the Nether.
@@ -19,13 +19,13 @@ for: server
 - `tiers.*.melee_damage`: The melee damage of a boss, before armor.
 - `tiers.*.other_damage_multiplier`: The factor on arrows, magic and blasts.
 - `tiers.*.xp_multiplier`: How many times the usual experience it gives.
-- `tiers.*.keywords`: How many keywords it gets.
+- `tiers.*.keywords`: How many affixes it gets.
 - `tiers.*.ability_slots`: How many abilities it gets besides.
 - `tiers.*.armor`: A boss's armor points.
 - `tiers.*.toughness`: A boss's armor toughness.
 - `tiers.*.stagger_bar`: The size of its stagger bar against one player, with Slop Combat.
 - `tiers.*.combat_health_percent`: How much more each point of health is worth against swings with Slop Combat, in percent. Arrows and other projectiles do their full damage.
-- `tiers.*.normal_keyword_count_weights`: How often a boss gets 0, 1, 2 and so on of the normal keywords.
+- `tiers.*.normal_keyword_count_weights`: How often a boss gets 0, 1, 2 and so on of the normal affixes.
 - `tiers.bone_shard.**`: The shard of bone that some skeletons throw when you stay out of reach.
 - `farm_limit.enabled`: Whether the rewards of ordinary mobs run dry at a farm.
 - `farm_limit.radius`: How near kills are to count as at the same spot, in blocks.
@@ -34,9 +34,9 @@ for: server
 - `farm_limit.fading_kills`: Over how many more kills the chance falls to nothing.
 - `farm_limit.exempt_spawns`: Mobs that came this way are never limited: with a structure, or in an event's swarm.
 - `rewards.*`: What a tier drops besides the usual: items, enchanted books and weapons, each with its chance. A unique item’s own file decides which bosses can drop it in place of a weapon. A weapon's `score` says how good it is, from the least to the most: 100 is crafted iron and 133 crafted netherite.
-- `keywords.*.enabled`: Whether this keyword comes up at all.
+- `keywords.*.enabled`: Whether this affix comes up at all.
 - `keywords.*.weight`: How often it is picked, compared with the others in its list.
-- `keywords.*.values.**`: The numbers of one keyword, ability or boss. The pages of the [mobs](/mobs/) and [keywords](/keywords/) show what they do.
+- `keywords.*.values.**`: The numbers of one affix, ability or boss. The pages of the [mobs](/mobs/) and [affixes](/keywords/) show what they do.
 - `minibosses.announce`: Whether a boss announces itself.
 - `minibosses.announce_range`: To players how near, in blocks.
 - `minibosses.boss_bar_range`: How near you see its bar without being in the fight.
@@ -46,7 +46,7 @@ for: server
 - `minibosses.group.health_percent_per_extra_player`: How much more a boss's health is worth for each further player, in percent. 0 is off.
 - `minibosses.group.combat_health_percent_per_extra_player`: The same with Slop Combat, instead of the line above.
 - `minibosses.group.max_extra_players`: No more than these are counted.
-- `minibosses.group.threshold_percent_per_extra_player`: How much more damage a weak state takes to use for each further player, in percent.
+- `minibosses.group.threshold_percent_per_extra_player`: Percentage increase in the damage required during a stagger for each additional player.
 - `minibosses.group.calm_seconds`: How long nobody has to be left until the boss calms down. 0 is never.
 - `minibosses.group.calm_range`: How far away you still count as there.
 - `minibosses.group.calm_heal_percent_per_second`: How much of its health a calm boss gets back each second.
@@ -69,7 +69,7 @@ for: server
 - `bodies.enabled`: Whether the bosses with unusual bodies hover, dig or stand on stilts. Off, each is one box that walks.
 - `bodies.hover_height`: How far above the ground the Sleeping God floats.
 - `bodies.stilt_body_height`: How high the body of the Thousandfold Maw hangs.
-- `bodies.stilt_lowered_height`: How high it is while she strikes and is weak.
+- `bodies.stilt_lowered_height`: How high it is while she attacks and while staggered.
 - `bodies.stilt_leg_spread`: How far from her middle her feet stand.
 - `bodies.centipede_length`: How long the Grave of Nations is.
 - `bodies.ground_sink`: How deep the Ossuary Leviathan is in the ground.

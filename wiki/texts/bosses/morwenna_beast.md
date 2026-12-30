@@ -17,7 +17,7 @@ animation: dive
 She dives, up to {most} times in a row, and her pool hunts one of you. The burning thread and the little eclipse show whom. When it lies still, look at it: a full circle means she comes straight up, a half one that she swipes over that side, and if the pool closes, a portal opens beside you. Step out of its lane.
 
 ## volley: The volley
-She rises at a distance and folds in on herself. Run to her, into the ring of gold: the orbs fly out over your head. If you don't make it, a wall stops them, and each splash is marked on the ground. Afterwards she is weak for {weak_seconds} s, and whoever ran to her can use all of it.
+She rises at a distance and folds in on herself. Run to her, into the ring of gold: the orbs fly out over your head. If you don't make it, a wall stops them, and each splash is marked on the ground. Afterwards she is staggered for {weak_seconds} s, and whoever ran to her can use all of it.
 
 ## reach: No way to you
 animation: dive

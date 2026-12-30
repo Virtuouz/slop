@@ -17,11 +17,11 @@ for: server
 - `spawns.fireworker`: Let pillagers become fireworkers where they have room to shoot.
 - `gear.drop_percent`: How often a piece of their gear falls when a player kills one. Looting adds to it.
 - `gear.bare_percent`: Chance to skip each armor slot. Miners, fliers, brewers and fireworkers get leggings if every roll misses.
-- `gear.trim_percent`: Chance per new piece at iron score or without a nearby score. Scales with nearby score up to certainty.
-- `gear.gem_percent`: Chance per free gem slot at iron score. Scales like the trim chance.
+- `gear.trim_percent`: Chance per new piece at iron gear score or without a nearby score. Scales with nearby score up to certainty.
+- `gear.gem_percent`: Chance to fill each empty gem socket at an iron gear score. Scales like the trim chance.
 - `gear.best_score`: Zero leaves gear rolls unlimited. A positive score limits them. Upgrading clears the old default of 150 and keeps other limits.
 - `gear.usual_odds`: How good their gear is without Slop Fortune. Each step has a `chance` next to the others, and gives a score between `from` and `to`.
 - `mining.enabled`: Turn off to stop all occupations from digging, including ones added by packs.
 - `mining.blocks_per_fight`: Set 1–256 to limit each miner per fight. Zero allows unlimited blocks and keeps the rest between breaks.
 - `mining.break_ticks`: Ticks of blows and cracks before a block breaks.
-- `mining.pause_ticks`: Minimum rest in ticks after a block breaks.
+- `mining.pause_ticks`: Minimum cooldown in ticks after a block breaks.

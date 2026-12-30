@@ -57,10 +57,10 @@ a block entity, bed, door or portal alone. They respect the world border, the Ov
 
 ## Castle piglins
 
-These six are for hand placement. None joins a random spawn roll or gets replaced on death.
+These six roles require explicit placement. They never spawn at random or respawn after death.
 In the Nether, try `/slop_occupation spawn minecraft:piglin slop_occupations:butcher` in creative,
 then move away and switch to survival without gold. Substitute any name below. An existing adult
-can take the same job through `give` or the core's `Occupations.give`.
+can receive the same role through `give` or the core's `Occupations.give`.
 
 | Job | Before and during the fight | Counter |
 |---|---|---|
@@ -79,7 +79,7 @@ belong to the future place system.
 
 ## Scouts
 
-A piglin or pillager with a goat horn can stand watch. Scouts only appear by assignment.
+A piglin or pillager with a goat horn can stand watch. Scouts never spawn at random.
 At the first sight of an enemy player within 40 blocks the scout cries out, kicks up dust
 and runs to a lever. Listen for its footsteps. Sparks above its head give you 1½ seconds
 to kill it before the horn sounds and the lever switches on. Hiding after the cry is too late.

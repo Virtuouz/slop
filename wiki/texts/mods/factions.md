@@ -22,6 +22,6 @@ Bosses, endermen, pets and mobs with a name stay out. A [tier](/tiers/) below mi
 
 ### Squads
 
-Watch for a patrol captain with at least three followers. They catch up with the captain and help anyone in the squad who takes a hit. Kill the captain to break the squad. The survivors can still fight.
+A patrol captain leads at least three followers. They catch up to the captain and defend squad members who take a hit. Killing the captain disbands the squad. Survivors can still fight.
 
-With Slop Occupations, look for guards and marksmen in patrols and raids. If the server uses the camps and clashes pack, Slop POI can put a guarded timber camp on the surface. With Slop Events running its director, a distant horn and a flare at night can lead you to two squads fighting. You can leave them to it.
+With Slop Occupations, look for guards and marksmen in patrols and raids. With the Slop Factions camps and clashes pack enabled, Slop POI can generate guarded timber camps on the surface. If the Slop Events director is active, a distant horn and a flare at night can lead you to a faction fight between two squads. You can stay out of the fight.

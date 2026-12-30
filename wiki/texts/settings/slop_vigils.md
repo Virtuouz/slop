@@ -7,8 +7,8 @@ for: server
 - `combat_travel_seconds`: The same in a fight.
 - `combat_seconds`: How long after a blow you still count as in a fight. 0 for never.
 - `hit_setback_seconds`: How much of it a hit takes back.
-- `rest_minutes`: How long you rest between two journeys, while the server runs.
-- `resting_seconds`: How long you sit at a fire until it knows you.
+- `rest_minutes`: Travel cooldown in minutes. Time counts only while the server is running.
+- `resting_seconds`: Seconds you must rest at a fire to unlock it as a destination.
 - `needs_resting`: Off, everybody can travel to every public fire without having been there.
 - `stay_within`: How many blocks you may be pushed until the journey breaks off.
 - `arrive_within`: How many blocks from the fire, or the other player, safe ground is looked for.

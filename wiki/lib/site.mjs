@@ -201,14 +201,14 @@ ${secret ? `<div class="plain"><h1>A surprise</h1>${veil(body, { teaser: 'This p
     const rule = boss
       ? 'It uses one move at a time and shows each before it lands. Damage is before armor, on Normal.'
       : t.ability_slots
-        ? `${t.ability_slots >= abilities.length ? 'It has both of these' : 'It has one of these two'}, besides its <a href="${link('keywords/')}">keywords</a>. Damage is before armor, on Normal.`
+        ? `${t.ability_slots >= abilities.length ? 'It has both of these' : 'It has one of these two'}, besides its <a href="${link('keywords/')}">affixes</a>. Damage is before armor, on Normal.`
         : '';
     page({
       to: x.to, title: x.name, about: `${line}. ${own}`, color: family.color, image: x.creature.picture, state: family.state,
       body: `${viewer(x.name, escape(line), [x.creature])}${nav}
 <div class="plain">${headLine(family.state, `<a href="${link(family.to)}">${escape(family.name)}</a>`)}${blocks(own, link)}
 <h2>In numbers</h2>${numbers}</div>
-${abilities.length ? `<section class="part"><h2>${what}</h2><p>${rule}</p>${abilities.join('\n')}</section>` : `<div class="plain"><h2>${what}</h2><p>None of its own yet. It rolls ${t.keywords === 1 ? 'one keyword' : `${t.keywords} keywords`} from the <a href="${link('keywords/')}">list</a>.</p></div>`}
+${abilities.length ? `<section class="part"><h2>${what}</h2><p>${rule}</p>${abilities.join('\n')}</section>` : `<div class="plain"><h2>${what}</h2><p>No unique abilities yet. It rolls ${t.keywords === 1 ? 'one affix' : `${t.keywords} affixes`} from the <a href="${link('keywords/')}">list</a>.</p></div>`}
 ${coming(family.open)}`,
     });
   }
@@ -219,7 +219,7 @@ ${coming(family.open)}`,
     page({
       to: family.to, title: family.name, about: family.text.intro, color: family.color, image: family.forms.at(-1).creature.picture, state: family.state,
       body: `<section class="family" style="--c:${escape(family.color)}"><h1>${escape(family.name)}</h1>${blocks(family.text.intro, link)}${headLine(family.state)}${steps(family)}</section>
-${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></div>` : ''}${coming(family.open)}`,
+${mine ? `<div class="plain"><h2>Exclusive affixes</h2><ul>${mine}</ul></div>` : ''}${coming(family.open)}`,
     });
   }
   const familySections = families.map(f => `<section class="family" id="${f.id}" style="--c:${escape(f.color)}"><h2><a href="${link(f.to)}">${escape(f.name)}</a></h2>${blocks(f.text.intro, link)}${steps(f)}</section>`).join('');
@@ -238,14 +238,14 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
     ];
     const one = k => {
       const { text } = k;
-      found(keywordName(k), `keywords/#${k.id}`, 'Keyword', text);
+      found(keywordName(k), `keywords/#${k.id}`, 'Affix', text);
       // Many only change a number, so nothing is said of those without a picture.
       const shot = `keywords/${k.id}`;
       return `<article class="entry" id="${k.id}"><h3>${escape(keywordName(k))}</h3>${k.mobs.length ? `<p class="soft">${k.mobs.map(words).join(', ')}</p>` : ''}${blocks(text, link)}${filmed(shot, keywordName(k))}</article>`;
     };
     page({
-      to: 'keywords/', title: 'Keywords', about: 'What the prefixes and suffixes in a mob’s name do.', state: 'done',
-      body: `<div class="plain"><h1>Keywords</h1>${headLine('done')}${blocks(kt.intro, link)}</div>${groups.map(([title, of]) => `<section class="part"><h2>${title}</h2><div class="entries">${listed.filter(of).map(one).join('')}</div></section>`).join('')}`,
+      to: 'keywords/', title: 'Affixes', about: 'What the prefixes and suffixes in a mob’s name do.', state: 'done',
+      body: `<div class="plain"><h1>Affixes</h1>${headLine('done')}${blocks(kt.intro, link)}</div>${groups.map(([title, of]) => `<section class="part"><h2>${title}</h2><div class="entries">${listed.filter(of).map(one).join('')}</div></section>`).join('')}`,
     });
   }
 
@@ -280,7 +280,7 @@ ${mine ? `<div class="plain"><h2>Keywords only they have</h2><ul>${mine}</ul></d
     ['Health', `${number(s.health)} for one player`],
     ['Armor', number(s.armor)],
     s.phase_health.length > 0 && ['New phases at', `${s.phase_health.map(p => `${number(p * 100)}%`).join(' and ')} of its health`],
-    ['Weak state', `${number(s.weak_seconds)} s, in which it takes ${number(s.weak_damage_multiplier)} times the damage`],
+    ['Stagger duration', `${number(s.weak_seconds)} s, in which it takes ${number(s.weak_damage_multiplier)} times the damage`],
     s.xp > 0 && ['Experience', number(s.xp)],
     ['It drops', [...b.loot, bossWeapon(s, facts.bossConfig.weapon_drop_percent)].filter(Boolean)],
     b.bag.length > 0 && ['In each player’s bag', b.bag],
@@ -306,7 +306,7 @@ ${coming(b.open, b.secret)}`,
   const sizes = `<section class="part sizes" id="sizes"><h2>How large they are</h2><p>Every boss at the same scale, with a player on the far left.</p>
 <div class="scroll" tabindex="0" role="group" aria-label="Sizes compared"><div class="lineup"><div class="one"><svg width="9" height="18" viewBox="0 0 16 32" aria-hidden="true"><path fill="#f1e9e2" d="M4 0h8v8H4zM0 8h16v12h-4v12H4V20H0z"/></svg><span>Player</span></div>${large.map(([c, to, name]) => `<a class="one" href="${link(to)}" style="min-width:${Math.max(Math.round(c.wide * PX), 96)}px"><img src="${link(c.drawFront())}" alt="" loading="lazy" style="width:${Math.round(c.wide * PX)}px;height:${Math.round((c.tall - c.low) * PX)}px;margin-bottom:${Math.round(c.low * PX)}px"><span>${escape(name)}</span></a>`).join('')}</div></div></section>`;
 
-  page({ to: 'mobs/', title: 'Mobs', about: 'The families of mobs and all their forms.', state: 'done', body: `<div class="plain"><h1>Mobs</h1><p>Hostile mobs can come with a <a href="${link('tiers/')}">tier</a>. These families have a body of their own for each one. Pick one to see it in 3D.</p><p>The words in a mob’s name are its <a href="${link('keywords/')}">keywords</a>, and each tells you what it can do.</p></div>${familySections}` });
+  page({ to: 'mobs/', title: 'Mobs', about: 'The families of mobs and all their forms.', state: 'done', body: `<div class="plain"><h1>Mobs</h1><p>Hostile mobs can come with a <a href="${link('tiers/')}">tier</a>. These families have a body of their own for each one. Pick one to see it in 3D.</p><p>The words in a mob’s name are its <a href="${link('keywords/')}">affixes</a>, and each tells you what it can do.</p></div>${familySections}` });
   page({
     to: 'bosses/', title: 'Bosses', about: 'Bosses with their own stories, and the largest of each family of mobs.', state: 'work',
     body: `<section class="part"><h1>Bosses</h1><p>These have their own stories. No normal world brings them yet; each page says how far it is.</p>${bossCards}</section>
@@ -339,7 +339,7 @@ ${coming(b.open, b.secret)}`,
 
   // Mods, free pages and surprises
 
-  const tierTable = () => table(['Tier', 'Chance', 'Health', 'Melee damage', 'Other damage', 'Experience', 'Keywords'], facts.tiers.map(t => [
+  const tierTable = () => table(['Tier', 'Chance', 'Health', 'Melee damage', 'Other damage', 'Experience', 'Affixes'], facts.tiers.map(t => [
     t.name, `${number(t.chance_percent)}%`, t.health ? number(t.health) : `× ${number(t.health_multiplier)}`, t.melee_damage ? number(t.melee_damage) : `× ${number(t.damage_multiplier)}`,
     `× ${number(t.other_damage_multiplier)}`, `× ${number(t.xp_multiplier)}`,
     t.keywords ? `${t.keywords}${t.ability_slots ? ` and ${t.ability_slots === 1 ? 'an ability' : `${t.ability_slots} abilities`}` : ''}` : `2 of minibosses, and ${t.normal_keyword_count_weights.map((w, i) => (w ? i : null)).filter(i => i != null).join(', ').replace(/, (\d+)$/, ' or $1')} others`,
@@ -437,12 +437,12 @@ ${groups.map(([s, name, about], n) => { const l = counts[n][2].slice().sort((a, 
     to: 'surprises/', title: 'Surprises', about: 'What is better found out while playing.', state: 'planned',
     body: `<section class="part"><h1>Surprises</h1><p>Some things are better found out while playing. They are here too, for those who want to know now. Nothing on this page is shown before you ask for it.</p><div class="cards">${secretPages.map(cardOf).join('')}${bosses.filter(b => b.secret).map(b => veil(`<a href="${link(b.to)}" class="card" style="--c:${escape(b.color)}">${picture(b.main)}<b>${escape(b.name)}</b></a>`, { kind: 'card' })).join('')}</div></section>`,
   });
-  page({ to: 'search/', title: 'Search', about: 'Search the wiki.', index: false, body: `<div class="plain" data-search="${link('search.json')}"><h1>Search</h1><form action="${link('search/')}" role="search" class="big"><input type="search" name="q" aria-label="Search the wiki" autocomplete="off"><button>Search</button></form><p role="status"></p><ol class="results"></ol><noscript><p>Searching needs JavaScript. <a href="${link('mobs/')}">Mobs</a>, <a href="${link('bosses/')}">bosses</a> and <a href="${link('keywords/')}">keywords</a> have lists.</p></noscript></div>` });
+  page({ to: 'search/', title: 'Search', about: 'Search the wiki.', index: false, body: `<div class="plain" data-search="${link('search.json')}"><h1>Search</h1><form action="${link('search/')}" role="search" class="big"><input type="search" name="q" aria-label="Search the wiki" autocomplete="off"><button>Search</button></form><p role="status"></p><ol class="results"></ol><noscript><p>Searching needs JavaScript. <a href="${link('mobs/')}">Mobs</a>, <a href="${link('bosses/')}">bosses</a> and <a href="${link('keywords/')}">affixes</a> have lists.</p></noscript></div>` });
   page({ to: '404.html', title: 'Not found', about: 'There is no such page.', index: false, body: `<div class="plain"><h1>Nothing here</h1><p>This page doesn’t exist, or it has moved. Try the <a href="${link('search/')}">search</a> or the <a href="${base}">start</a>.</p></div>` });
   const star = bosses.find(b => b.id === 'morwenna' && !b.secret) || bosses.find(b => !b.secret);
   if (star) {
     const under = star.text.head.under && star.models.find(([n]) => n === star.text.head.under)?.[1];
-    const guide = pages.filter(p => !p.secret).sort((a, b) => (b.to === 'start/') - (a.to === 'start/')).map(p => `<a href="${link(p.to)}">${escape(p.title)}</a>`).concat([['keywords', 'Keywords'], ['makers', 'For makers'], ['settings', 'Settings'], ['commands', 'Commands'], ['surprises', 'Surprises']].map(([to, n]) => `<a href="${link(`${to}/`)}">${n}</a>`)).join(' · ');
+    const guide = pages.filter(p => !p.secret).sort((a, b) => (b.to === 'start/') - (a.to === 'start/')).map(p => `<a href="${link(p.to)}">${escape(p.title)}</a>`).concat([['keywords', 'Affixes'], ['makers', 'For makers'], ['settings', 'Settings'], ['commands', 'Commands'], ['surprises', 'Surprises']].map(([to, n]) => `<a href="${link(`${to}/`)}">${n}</a>`)).join(' · ');
     page({
       to: '', title: 'Slop wiki', about: 'Mods for Minecraft with mobs that climb through six tiers, great bosses, and weapons that roll. All mobs and bosses in 3D, what they can do, and what is being built.', color: star.color, image: star.main.picture,
       body: `<div class="plain intro"><h1>Slop wiki</h1><p>Mods for Minecraft 1.21.1 with dark mobs in six tiers, great bosses, and gear that rolls. Everything here can be turned in 3D, and is built from the project itself.</p><p>${guide}</p></div>

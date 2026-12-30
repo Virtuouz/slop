@@ -3,7 +3,7 @@
   "id": "slop_fortune",
   "version": "${version}",
   "name": "Slop Fortune",
-  "description": "Better gear draws stronger mobs and better finds.",
+  "description": "Better gear means tougher mobs and better loot.",
   "authors": ["Virtuouz"],
   "license": "All-Rights-Reserved",
   "environment": "*",

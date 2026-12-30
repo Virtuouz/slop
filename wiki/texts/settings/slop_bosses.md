@@ -19,9 +19,9 @@ The attacks of [Bula](/bosses/bula/), [Morwenna](/bosses/morwenna/) and [Celopha
 - `bosses.*.scale`: Its size: the model and everything that can be hit.
 - `bosses.*.arrival_seconds`: How long it takes to arrive. It can't be hurt until then.
 - `bosses.*.phase_health`: The shares of its health at which a new phase begins.
-- `bosses.*.weak_seconds`: How long its weak state lasts.
+- `bosses.*.weak_seconds`: How long the boss stays staggered.
 - `bosses.*.weak_damage_multiplier`: What a hit is worth meanwhile.
-- `bosses.*.weak_min_gap_seconds`: A full stagger bar brings no new weak state sooner than this.
+- `bosses.*.weak_min_gap_seconds`: Minimum time between staggers, even if the bar fills sooner.
 - `bosses.*.stagger_bar`: The size of its stagger bar, with Slop Combat. 0 is none.
 - `bosses.*.death_seconds`: How long its death is shown.
 - `bosses.*.xp`: The experience it leaves.

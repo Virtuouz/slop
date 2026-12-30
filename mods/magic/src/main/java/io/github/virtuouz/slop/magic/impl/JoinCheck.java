@@ -33,9 +33,7 @@ public final class JoinCheck implements CustomPacketPayload {
                 handler.disconnect(
                         Component.translatableWithFallback(
                                 "disconnect.slop_magic.missing",
-                                "This server needs Slop Magic. Install Slop Magic, Slop"
-                                        + " Weapons and Fabric API, in the server's versions,"
-                                        + " then join again."));
+                                "Install the server’s versions of Slop Magic, Slop Weapons and Fabric API, then reconnect."));
             }
         });
     }

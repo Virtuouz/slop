@@ -1,5 +1,7 @@
 # Unreleased
 
+- In 0.93.0, clarify option controls, particle limits and gear effects. Gem tooltips now use sockets and mark inactive gems.
+
 - In 0.92.0, let a release without arrow entities report its first damaging hit through Volley.
 - In 0.91.0, share numbered ability keys between Combat and standalone Weapons. Adapt legacy item skills and let a key fire one effect by ID.
 

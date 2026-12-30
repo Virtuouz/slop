@@ -1,5 +1,7 @@
 # Unreleased
 
+- Use “revive” in the prompts for helping a downed player.
+
 - A way to get up whose file has a mistake is left out whole. Before, a wrong `seconds` counted as 0.
 - With Slop Combat, going down, crawling, helping, getting up and dying have animations of their own,
   also in your own view. Resource packs can replace them. An attack ends getting up. Needs Slop Core

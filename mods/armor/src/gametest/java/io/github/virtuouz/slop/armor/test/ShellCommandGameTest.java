@@ -111,7 +111,7 @@ public final class ShellCommandGameTest implements FabricGameTest {
         ServerPlayer player = ShellGameTest.player(helper);
         for (String[] bad :
                 new String[][] {
-                    {"slop_armor:nothing slop_core:bone slop_armor:rare", "No such cut"},
+                    {"slop_armor:nothing slop_core:bone slop_armor:rare", "Unknown armor style"},
                     {"slop_armor:mail slop_core:nothing slop_armor:rare", "No such material"},
                     {
                         "slop_armor:mail slop_core:bone slop_armor:rare slop_armor:nothing",

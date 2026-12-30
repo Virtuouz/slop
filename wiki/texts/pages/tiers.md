@@ -6,7 +6,7 @@ A hostile mob can come with a tier. These are the usual chances. With [Slop Biom
 
 {{tiers}}
 
-Health, damage and experience are compared with the usual mob, or given as they are for the two boss tiers. Damage is before armor, on Normal. Other damage is that of arrows, magic and blasts.
+Health, damage and experience are compared with the usual mob, or given as they are for the two boss tiers. Damage values assume Normal difficulty and no armor. Other damage includes arrows, magic and explosions.
 
 ### When they come
 Leather, Gold and Iron are there from the start. Diamond and Netherite come once a player has been in the Nether, and Nether Star once the Ender Dragon has fallen. The whole server shares this.
