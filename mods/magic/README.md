@@ -80,7 +80,7 @@ don't pay Blood Debt.
    a trade, it does that instead.
 2. **Trace it with the mouse.** Follow the bright line to the ring, or draw the same shape at a
    comfortable size and let go of Use when you finish. Your ink stays the spell’s color
-   even away from the guide. Start the flame (Corpse Candle) or eye (The Long Look) anywhere. Keep the direction
+   even away from the guide. Start the triangle (Corpse Candle) or hourglass (The Long Look) anywhere. Keep the direction
    shown and finish the loop. Letting go before you finish or rolling cancels for free. Damage doesn't.
 3. **Aim and release it.** The spell waits in the hand for 4 seconds, as a small sigil below the crosshair
    in a ring that runs out. You can walk, run and roll with it. The attack key releases it.
@@ -153,10 +153,6 @@ and hides give way to the camera. Sounds are the game's.
 
 ## How a trace is judged
 
-Follow the hook of Long Nail’s claw, the two ribs of Bone Fence, the outstretched fingers of
-Many Hands or the jaw of Second Mouth. For The Long Look, trace the lids and circle the iris
-where it meets the upper lid. Keep moving in the same direction around both loops.
-
 The judge tries the guide first. If the trace misses, it moves and scales the whole stroke to fit.
 It keeps the proportions and direction. On a closed loop it also lines up the starting point.
 If both checks fail on a long, shaky stroke, the judge averages nearby points and checks the
@@ -194,7 +190,7 @@ cooldown or puts a spell into the hand.
 | `judging.tolerance` | **The one to try first.** Multiplies all distances: 2 forgives twice as much (0.1 to 5) | `1` |
 | `judging.rough_distance`, `clean_distance`, `flawless_distance` | How far off a trace may be on average for each result, where 1 is half the sigil's width | `0.16`, `0.07`, `0.032` |
 | `judging.worst_factor` | How many times as far it may be off where it fits worst | `1.8` |
-| `judging.flawless_seconds_per_length` | The most time a flawless trace takes. The sigils are 3.6 to 7.8 long | `0.7` |
+| `judging.flawless_seconds_per_length` | The most time a flawless trace takes. The sigils are 3.2 to 7.8 long | `0.7` |
 | `trace_seconds` | How long a sigil may take before it is judged as it is | `8` |
 | `wait_seconds` | How long the spell waits in the hand | `4` |
 | `fizzle_seconds` | The cooldown of a failed or lost spell | `1.5` |
@@ -437,3 +433,10 @@ server's time includes drawing:
 | Bone Fence, all 20 standing all the time | 0.33 | 24.5 |
 | Many Hands | 0.10 | 4.9 |
 | All five by their cooldowns, and shots | 0.27 | 18.4 |
+
+### Checking freehand ink
+
+Run [freehand.shots](art/freehand.shots) with BossShots in a disposable testbed world with default
+settings. It sets half pen speed and resets the client settings afterward. In `freehand_end_bone_fence`,
+the whole small gate should be violet, including the side away from the guide. In
+`freehand_result_bone_fence`, check for a grade and a spell waiting below the crosshair.
