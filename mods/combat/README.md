@@ -48,9 +48,9 @@ and swings as soon as it is ready.
 - **Spared:** villagers, traders, animals and neutral mobs that aren't attacking, golems, your own
   pets, allies of your team, armor stands, boats and other things that aren't alive are only hit
   when you aim at them.
-- **Mining:** a click at a block in reach mines it, unless an enemy is where the swing would go.
-  Holding on to mine never turns into a heavy attack, also when you move onto the block within the
-  0.3 seconds.
+- **Mining** with a melee weapon from Slop Weapons is off. Tap to swing or hold for a heavy
+  attack even when aiming at a block. With vanilla swords and axes a click at a block still mines
+  it unless an enemy is where the swing would go.
 - **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
 - Batting back a ghast's fireball happens at once, as in vanilla.
 

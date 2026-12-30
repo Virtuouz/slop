@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.weapons.client;
 
 import io.github.virtuouz.slop.core.api.combat.Abilities;
+import io.github.virtuouz.slop.core.api.combat.CombatOnly;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.core.client.AbilityKeys;
@@ -10,6 +11,7 @@ import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.Network;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
@@ -24,6 +26,15 @@ public final class SlopWeaponsClient implements ClientModInitializer {
                 Workbench.MENU,
                 ResourceLocation.fromNamespaceAndPath(
                         SlopWeapons.MOD_ID, "textures/gui/weapon_workbench.png"));
+        // Equipping a weapon can swallow the very input that would stop the old tool.
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.gameMode != null
+                    && client.gameMode.isDestroying()
+                    && client.player != null
+                    && client.player.getMainHandItem().getItem() instanceof CombatOnly) {
+                client.gameMode.stopDestroyBlock();
+            }
+        });
         GemVisuals.register();
         SpellLight.register();
         OtherTooltips.register();
