@@ -920,6 +920,19 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
   branch and timing. The nested run holds the pass route and hand lengths. An absent run still
   carries guard, roll, wind-up and end state. The owner can send `SnapshotMessage.Request` to
   recover from lost history. The server answers at most once per tick.
+### Developer trace
+
+Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
+Construct the entire sample inside the supplier. The adapter publishes through Slop Core
+0.95.0. No capture runs by default. To record on a server or client, create
+`new CombatTrace(limit)`, close it at the end of the take, then call `write(path)` to save
+JSON Lines. `rows()` returns an immutable snapshot. At overflow the last slot marks the
+first lost row. Start a new take after a gap.
+
+The [event contract](../../docs/combat-engine.md#observation-contract) defines the IDs.
+The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
+views offline. Callers supply the IDs and clocks. The recorder sends no packets and
+does not select a move profile.
 
 ## For other mods
 

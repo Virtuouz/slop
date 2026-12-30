@@ -4,6 +4,7 @@
   see the required protocol at join. Track input decisions in order and send full move state
   to subscribers, including players who start watching during a turn or block. Stock weapons
   keep their existing controls and moves.
+- Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
 
 - Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.
 

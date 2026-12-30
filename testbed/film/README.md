@@ -118,6 +118,38 @@ poses them. So a film measures any kind of animation, whole clips too. `--data` 
 format of `slop_combat/animation`. Another format needs another `Source` in `MoveSamples`, and nothing else.
 `python3 testbed/film/test_combat.py` checks the measures with movements whose numbers are known.
 
+### Comparing combat observations
+
+A film take also subscribes to core observations through Combat's recorder. It writes
+`events.jsonl` beside `trace.jsonl` and `ticks.jsonl`. The limit is 65,536 rows per take.
+The first lost sample becomes a gap in the last slot. This stream is empty until a producer
+emits observations. An empty file or an empty legacy hurt list cannot establish a miss.
+
+Use the same take UUID across processes. Save one file per capture. Keep source rows consecutive
+per take, view and observer, and include a sample for each recorded frame. For a complete
+three-view replay, forward the server's active and contact or miss IDs to the owner and each
+remote. Record a blocked attempt as contact plus defense. Keep separate occurrences even in
+the same frame. Record each active edge at the same node phase across views.
+
+From the root, run
+`python3 testbed/film/contact_rows.py server.jsonl owner.jsonl remote.jsonl --out build/edges`
+with a fresh output folder and a JDK. For an integrated capture pass its single file.
+The PNG compares the first and last edge points projected onto XZ and reports the 3D
+distance between tips. Frame numbers stay local. Missing rows, gaps, unmatched IDs and
+unequal phases make the comparison inconclusive. For fixture assertions pass the expected
+list of full server contact and miss IDs to `contact_rows.join(rows, expected)`. The command
+checks agreement between views. Only an expectation can detect an extra victim seen by all
+three. Keep using `contact_rows(trace, expected)` for the old hurt stream.
+
+Run `python3 testbed/film/test_combat_trace.py` for the R01 and R05 join controls.
+To draw the deliberately mismatched R05 fixture from the root, run
+
+```sh
+mkdir -p build/edges
+PYTHONPATH=testbed/film python3 -c 'import json, test_combat_trace as t; print(*map(json.dumps, t.replay("R05")), sep="\n")' > build/edges/r05.jsonl
+python3 testbed/film/contact_rows.py build/edges/r05.jsonl --title 'R05 fixture' --out build/edges
+```
+
 ## Filming for the wiki
 
 ```sh
