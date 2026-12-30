@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -62,12 +63,13 @@ def export(folder, move, motion):
     bundle(folder, graph, profile)
 
 
-def bundle(folder, graph, profile, *, animation="slop_combat:sword", drawing=None, rows=None):
-    java("ClipCompiler", folder/"source", folder)
-    data, assets = folder/DATA, folder/ASSETS
-    (assets/"support").mkdir()
-    binding = profile["rules"]["binding"]
+def stage_stance(folder, binding, animation, drawing, rows):
+    """Return the exact animation bytes for both hashes."""
     namespace, name = animation.split(":")
+    if (not re.fullmatch(r"[a-z0-9_.-]+", namespace) or namespace in (".", "..")
+            or any(not re.fullmatch(r"[a-z0-9_.-]+", part) or part in (".", "..")
+                   for part in name.split("/"))):
+        raise ValueError("invalid stance animation ID")
     relative = f"assets/{namespace}/slop_combat/animation/{name}.json"
     stance = (RES/relative).read_bytes() if drawing is None else json.dumps(
         drawing, indent=2, allow_nan=False).encode()
@@ -85,6 +87,15 @@ def bundle(folder, graph, profile, *, animation="slop_combat:sword", drawing=Non
         path = folder/relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(stance)
+    return stance
+
+
+def bundle(folder, graph, profile, *, animation="slop_combat:sword", drawing=None, rows=None):
+    java("ClipCompiler", folder/"source", folder)
+    data, assets = folder/DATA, folder/ASSETS
+    (assets/"support").mkdir()
+    binding = profile["rules"]["binding"]
+    stance = stage_stance(folder, binding, animation, drawing, rows)
     bakes = {}
     digest = sha256(stance+json.dumps([profile, graph]).encode())
     for node in graph["nodes"].values():

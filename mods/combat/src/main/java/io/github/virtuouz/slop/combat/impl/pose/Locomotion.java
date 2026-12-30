@@ -117,6 +117,13 @@ public record Locomotion(List<Carry.Row> rows, Map<String, Map<Role, Loop>> pose
                                                 name + " incompatible variant " + key));
                 roles.put(role, parse(object(variants, key), ready, fight, block, perfect));
             }
+            if (pair) {
+                var loop = roles.get(Role.PAIR);
+                for (var key : loop.keys) paired(key.pose);
+                if (loop.fight != null) paired(loop.fight);
+                paired(loop.block);
+                paired(loop.perfect);
+            }
             all.put(name, Map.copyOf(roles));
         }
         List<Carry.Row> rows =
@@ -128,6 +135,12 @@ public record Locomotion(List<Carry.Row> rows, Map<String, Map<Role, Loop>> pose
         var result = new Locomotion(rows, Map.copyOf(all));
         check(result.covers(rows), "missing pose");
         return result;
+    }
+
+    private static void paired(double[] pose) {
+        check(
+                pose[Channel.HOLD.at() + 2] == 0 && pose[Channel.EMPTY_ARM.at() + 3] == 0,
+                "pair needs two independent grips");
     }
 
     private static Loop parse(

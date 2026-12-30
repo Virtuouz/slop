@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class CarryTest {
@@ -139,6 +140,24 @@ class CarryTest {
                     var main = Skeleton.fist(body.hand(), -side);
                     var off = Skeleton.fist(body.other(), side);
                     assertTrue(off.sub(main).cross(body.blade()).length() < .01, name);
+                    // The study drum spans 28 by 12 pixels across a 30-pixel shaft.
+                    var axis = body.blade();
+                    var across = Edge.of(axis, body.flat());
+                    var depth = new Vector3f(across).cross(axis);
+                    float bottom =
+                            main.y
+                                    + Math.max(18 * axis.y, 30 * axis.y)
+                                    + 14 * Math.abs(across.y)
+                                    + 6 * Math.abs(depth.y);
+                    assertTrue(bottom < 24, name + " drum bottom " + bottom);
+                    for (var leg : java.util.List.of(body.front(), body.rear())) {
+                        var heel = leg.point(new Vector3f(0, 12, 2)).sub(main);
+                        assertTrue(
+                                heel.dot(axis) < 18
+                                        || Math.abs(heel.dot(across)) > 14
+                                        || Math.abs(heel.dot(depth)) > 6,
+                                name + " heel " + heel);
+                    }
                     var eyes = OwnView.of(p, side, 1.5F, Holding.BOTH, false);
                     assertEquals(eyes.main().grip(), eyes.other().grip());
                 }

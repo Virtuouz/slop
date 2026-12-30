@@ -320,3 +320,16 @@ fragment gives a sword two steps and a resting pose.
   `kit.export.bundle`. The writer stages the animation once and hashes the
   bytes it wrote. The revision includes the rules. Keep the manifest stance
   scalar even when the binding has rows.
+
+### Try the stance pack
+
+From the repository root run
+`python3 -B mods/combat/art/test/stances.py testbed/run/shots`. In a new
+BossShots world include `1 packs file/stance921` and `15 pack stance921 on`.
+Allow time for reload. The iron sword gets the stock moves under a separate
+style so guard reply manifests keep the original animation bytes. Try an
+empty hand, a shield, then a torch. Use a two-handed hammer and two daggers
+for the other layouts. The dagger uses temporary sword light tracks.
+The hammer keys are the seven carry targets exported with `stance(p)`
+from the #903 study. They have no attack or support intervals. These are
+review fixtures. Remove the two `stance921` folders for stock play.

@@ -404,7 +404,9 @@ public final class PlayerPoses {
         }
         Holding holding = held == null ? state.holding : held.holding();
         state.graspBefore = state.grasp;
-        if (state.holding == Holding.PAIR || holding == Holding.PAIR) {
+        boolean occupied =
+                held != null && !held.rows().isEmpty() && !player.getOffhandItem().isEmpty();
+        if (occupied || state.holding == Holding.PAIR || holding == Holding.PAIR) {
             // Weapons were drawn or put away: there is no hand to move from one to the other.
             state.grasp = holding == Holding.BOTH ? 1 : 0;
             state.graspBefore = state.grasp;

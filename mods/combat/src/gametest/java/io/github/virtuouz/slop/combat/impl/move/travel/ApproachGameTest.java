@@ -192,6 +192,7 @@ public final class ApproachGameTest implements FabricGameTest {
         test.assertTrue(!unknown.contains(Profile.Condition.IDLE), "remote keys unknown");
         test.assertTrue(
                 motion.visual(player, Steering.NONE, 3).contains(Profile.Condition.IDLE), "idle");
+        player.horizontalCollision = true;
         var diagonal = motion.visual(player, Steering.of(1, 1), 3);
         test.assertTrue(
                 diagonal.containsAll(
@@ -200,6 +201,7 @@ public final class ApproachGameTest implements FabricGameTest {
                                 Profile.Condition.LEFT,
                                 Profile.Condition.STOPPED)),
                 "diagonal against wall");
+        player.horizontalCollision = false;
         class Probe {
             void check(String node, Steering keys, boolean roll) {
                 var ask = Wish.of(player, Graph.Input.LIGHT, keys, roll, false).orElseThrow();
@@ -382,6 +384,39 @@ public final class ApproachGameTest implements FabricGameTest {
                 });
         test.runAfterDelay(41, () -> expect(test, wire, "jump"));
         test.runAfterDelay(45, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void serversCanBindStancesWithoutTheDrawing(GameTestHelper test) {
+        var id = ResourceLocation.parse("slop_combat_test:approach");
+        var bundle = MoveData.bundle(test.getLevel().registryAccess(), id).getOrThrow();
+        var plan = bundle.root();
+        var json =
+                Profile.CODEC
+                        .encodeStart(JsonOps.INSTANCE, plan.profile())
+                        .getOrThrow()
+                        .getAsJsonObject();
+        json.getAsJsonObject("rules")
+                .getAsJsonObject("binding")
+                .add(
+                        "stance",
+                        JsonParser.parseString(
+                                """
+                                {"animation":"slop_combat:sword","rows":[
+                                    {"when":["sprint","moved"],"pose":"run"},{"pose":"load"}]}
+                                """));
+        var profile = Profile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        var trial = new Plan(id, plan.graph(), plan.paths(), profile);
+        var bound =
+                Plan.bind(
+                                id,
+                                bundle.manifest(),
+                                key -> DataResult.success(trial),
+                                key -> DataResult.success(bundle.supports().get(key)))
+                        .getOrThrow();
+        test.assertTrue(
+                bound.root().profile().equals(profile), "missing stance on dedicated server");
+        test.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

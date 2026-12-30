@@ -178,6 +178,12 @@ class PlantedTest {
                     if (tick == 12) {
                         var rest = right.keep(origin, back, p -> true, body.mainFoot());
                         assertEquals(pose.mainFoot().sole(), rest.sole());
+                        for (float swing : new float[] {-5, 5}) {
+                            var stride = body.mainFoot().moved(0, -3, swing);
+                            assertEquals(
+                                    rest.sole(),
+                                    right.keep(origin, back, p -> true, stride).sole());
+                        }
                         assertEquals(-2, right.edge());
                     }
                     if (tick == 21) {

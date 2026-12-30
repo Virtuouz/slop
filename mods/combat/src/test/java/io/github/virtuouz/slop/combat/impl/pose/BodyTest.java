@@ -735,6 +735,14 @@ class BodyTest {
 
     @Test
     void rejectBrokenLoopsBeforePlayback() {
+        assertThrows(
+                JsonParseException.class,
+                () ->
+                        read(
+                                """
+                                    {"light":[[{"at":1}]],"pair":{"light":[[{"at":1}]],"locomotion":{
+                                    "poses":{"load":{"pose":{"hold":[0,-0.1,1]}}}}}}
+                                """));
         for (String bad :
                 List.of(
                         "{'poses':{}}",
