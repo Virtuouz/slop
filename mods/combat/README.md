@@ -915,6 +915,17 @@ return to the stock path.
 `Footing.forSweep()` extends one straight segment to give the existing sweep its
 per-tick speed bound. Only sample it inside the segment's original time range.
 
+The version 2 input trial keeps the first eligible attack press and its direction. A second
+click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
+as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
+can still give a heavy instead. Stock swords keep their original click timing.
+
+For integration, `Presses.provide` takes a lookup for the player and running move. Supply
+the validated profile on both sides. It defaults to `Profile.LEGACY`. The key samples the
+upcoming tick and the server checks its own clock. The trial changes when a press counts.
+The existing server queue still waits for the graph link. Exit selection, late hold expiry
+and prediction of early returns belong to the next stage.
+
 ## Move networking
 
 Update the server and all players together. Configuration requires `slop_combat:engine_17`.

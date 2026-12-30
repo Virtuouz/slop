@@ -1,5 +1,8 @@
 # Unreleased
 
+- Keep the first attack press and its direction during a version 2 move in the input trial.
+  A tap on impact can now lead to one return. Stock weapons keep their original timing.
+
 - In version 2 trials, start the next step in the remaining part of the tick. A blocked
   step loses the distance it could not cover. Stock graphs keep their existing timing.
 
