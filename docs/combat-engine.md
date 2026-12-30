@@ -359,7 +359,7 @@ earliest event, resweep actual endpoints on disagreement. Resolve by due time, o
 time, solid first, actor ID, visit, blow order, victim owner then part ID. Recheck after each result
 and recompute remaining motion. Preserve old and current obstruction checks for delayed hits.
 
-Protocol `engine_20` adds the inclusive start and last server ticks of the last paid
+Protocol `engine_21` adds the inclusive start and last server ticks of the last paid
 roll to each snapshot. An end before the start means no protection. Guard truncates
 the interval. Only the server resolves a perfect dodge. Both views use the snapshot
 for the interval and the observer uses it for the pose.
@@ -376,6 +376,39 @@ roll, guard and cancellation reason on tracking, then on change/drift including 
 a known base. N2 restores confirmed simulation immediately on mismatch, replays only still-valid
 commands once without spending (64 retained, request full state on overflow). Ignore stale ends,
 duplicate reactions and past cues on join. N1 owns packet formats.
+
+### How to read a trace
+
+Use a BossShots `film` take with a stock weapon. The integrated recorder saves
+`events.jsonl` beside the frames. With Python and a JDK run
+`python3 testbed/film/timeline.py path/to/events.jsonl timeline.png --title "Sword"`.
+The two rows share elapsed time from the first plotted event (`sample.nanos`).
+Each side counts its own ticks. Never subtract monotonic clocks from different processes.
+
+1. Read owner `key`, then `send`. A local `skip` may have no packet. Match command and
+   `detail.number` within the actor life to server `receive`, then `sample.sequence` to
+   `disposition` and the owner's `ack`. Read `result` and `reason` together. Acceptance
+   can mean queued. A press outside the window can leave a release with `no_press`.
+2. Check input steering and context against the actual `choice` and `entry`. A `yield`
+   names the destination from the outgoing visit. Profile exits include sampled
+   conditions. `milestone` names a profile marker, throw beat or earned full combo.
+   A `guard` and its `cancel` rows retain the generation they cut off. Roll protection
+   runs from `start` to `protectedUntil` exclusive unless canceled. A `defense` records
+   a protection check that turned away damage or a projectile.
+3. Join `active`, `solid` and `contact` by visit and blow. For each victim and part
+   read the matching `result` and `cue`. A contact alone proves no damage. Subtract
+   health and absorption after from before separately. A missing cue uses the graph
+   default. The wire already identifies a stroke by visit and blow. Client capture
+   looks up that visit's graph even after a transition. A cue confirms the result. It does not prove
+   the sound played. Server-only measurements are unavailable on the client.
+
+The server assigns a sequence at receipt. Before that, use the channel number in
+`detail.number`. Unavailable times, health and absorption use −1. Victims use
+life 0 when only their UUID can be resolved on both sides. A client keeps up
+to 256 visits for late confirmations. Missing victims or visits produce gaps.
+
+Treat gaps and missing peers as inconclusive. This timeline does not establish frame
+alignment, a complete miss or agreement with a remote observer.
 
 ### Observation contract
 
@@ -402,7 +435,15 @@ lower-case reason (e.g. expired, ignored, superseded, immune, canceled, missing_
   and row separate. Report unmatched rows, missing frames and overflow as inconclusive.
 * `TraceEvent.Kind` is the exhaustive vocabulary. Key/send/receive/queue/dispatch/disposition/ack/skip
   use Input (command, steering code 0–8, slot, receipt/due/dispatch, contiguous ack, raw and
-  filtered jump). Hold/entry/yield/end/cancel/guard/roll/grant/snapshot use State (graph/node,
+  filtered jump). Live commands also include the channel-local number, result and a list of
+  context flags. Add new movement conditions to that list. Choice and yield name the request,
+  steering, tested conditions and destination. Profile markers use State. Roll start,
+  interception and roll cancellation use Protection (start, protectedUntil, end).
+  For `perfect_dodge`, pair `grant` and `expire` by actor and roll number. Dodge records
+  the attacker entity ID and inclusive last roll age. Guard stops new grants without
+  moving expiry. The client records receipt and local expiry on its own roll clock.
+  Guard and queue cancellation use Marker with the guard type or canceled work in reason.
+  Hold/entry/end/node cancellation/snapshot use State (graph/node,
   entry, way, steering, start, attacks/s, mirror, effective lengths, pass corners, guard, flight,
   optional lock). Travel/footing use Motion (segment times, start, requested and accepted endpoints
   and yaw, velocity, footing and support). Pose/frame use Pose per named joint, anchor, socket or
@@ -418,15 +459,15 @@ lower-case reason (e.g. expired, ignored, superseded, immune, canceled, missing_
 Trial entries emit `entry` State rows on server and predicting owner with the
 chosen node and steering. A server hang emits `hold` with reason `hang`.
 Join the node to its profile for the milestone and motion settings. Unassigned local
-visits, take and unavailable sequence use zero UUIDs, zero counters or −1.
+visits and unavailable sequence use zero UUIDs, zero counters or −1.
 
-**T3 core interface only.** Publish additive `CombatEvents.observe(Consumer<Observation>)` returning
+**Core interface.** `CombatEvents.observe(Consumer<Observation>)` returns
 an `AutoCloseable` subscription. Core's immutable `Observation` mirrors the above fields using
 core/JDK value types only. T3 adapts at the Combat boundary and in testbed. Fire synchronously
 on the emitting thread. Pass no mutable game objects. Observers cannot veto a result and their
 exceptions must stay inside the sink. No subscribers means no event construction. Keep existing callbacks.
-Recorder off by default, bounded with explicit gap rows. Each subsequent owner emits its fields. No dependency on
-testbed. Bump core and consuming minimums together when added. M2 precedes C3 on version files.
+The recorder is off by default and bounded with explicit gap rows. Combat emits on both sides
+without a dependency on testbed. Bump core and consuming minimums together when added. M2 precedes C3 on version files.
 Keep C3 and G1 PlayerMoves edits separate and merge C3 first.
 
 ## Types
@@ -637,7 +678,7 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 
 The press shares the numbers of the other presses, so it keeps its place among them over a slow line, waits with them after a hitch, and falls under the same limit of 40 a second.
 
-`RunMessage` has since got the way of a step past somebody (`Run.passed`: not looked at yet, the node's own step, or up to 8 corners and whom), so the join check asks for `engine_20`.
+`RunMessage` has since got the way of a step past somebody (`Run.passed`: not looked at yet, the node's own step, or up to 8 corners and whom), so the join check asks for `engine_21`.
 
 **The server checks**, in this order, and believes nothing else: the number; that the player may act; that the slot has an ability for what is in the main hand **now**, and still the same item when it begins; the cooldown; the lock; the sort against what runs; the move's ways in. A press that fails is answered as any refused press, with `EndMessage` `REFUSED`; so is one that counted and can't begin when its turn comes.
 
@@ -677,4 +718,4 @@ Slop Armor keeps its separate key for worn gems.
 6. **Camera and lock.** Optional, first person stays complete. The lock picks, keeps and lets go of an enemy, never works through walls, and turns a blow no further than `turn` allows.
 7. **Bosses and creatures.** Aveline's flight runs as a move, hurts out and back at most once each, shows its way in time and cleans up after death, a restart and a player leaving. Without Slop Combat she does her own attack.
 8. **Abilities.** Game tests cover each sort out of every blow of a combo with the full combo still earned, early and late presses, an ability without a move in the middle of a node, three abilities over two weapons, the optional lock, two weapons of different kinds and two of the same, death and rejoining with a running cooldown, 200 ms of delay, and forged, repeated and flooding messages. A state changes damage dealt and taken, doesn't multiply, is weaker on a boss, and ends on its own player when another kind of weapon is taken, but not with a second one of the same kind. A weapon without an ability behaves to the bit as before: every existing trace and test passes unchanged.
-9. **Passing and facing.** Graphs without `pass` and `face` run as before: every existing trace and test passes unchanged. A player's step passes enemies of every width up to `wide`, on the left or else on the right, and ends behind them, turned to them; it stays in front of one who is too wide, before a wall, a drop, water, lava, in a doorway and in a crowd without room behind the first. It climbs slabs and stairs. At 0, 100 and 200 ms, also on an uneven line, both ends come to the same place and facing with nothing put right, and against one who walks meanwhile with nothing put back. Two players pass each other. The join check asks for `engine_20`.
+9. **Passing and facing.** Graphs without `pass` and `face` run as before: every existing trace and test passes unchanged. A player's step passes enemies of every width up to `wide`, on the left or else on the right, and ends behind them, turned to them; it stays in front of one who is too wide, before a wall, a drop, water, lava, in a doorway and in a crowd without room behind the first. It climbs slabs and stairs. At 0, 100 and 200 ms, also on an uneven line, both ends come to the same place and facing with nothing put right, and against one who walks meanwhile with nothing put back. Two players pass each other. The join check asks for `engine_21`.

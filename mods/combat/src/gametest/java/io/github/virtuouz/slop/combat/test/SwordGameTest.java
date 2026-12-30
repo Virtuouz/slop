@@ -11,15 +11,18 @@ import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
+import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.HitShare;
+import io.github.virtuouz.slop.core.api.combat.Observation;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -775,6 +778,77 @@ public final class SwordGameTest implements FabricGameTest {
                     helper.assertTrue(
                             ((Mob) cow).getHealth() == ((Mob) cow).getMaxHealth(),
                             "The cow was cut");
+                    fight.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void traceJoinsDamageAndGuardToTheCut(GameTestHelper helper) {
+        Fight fight = new Fight(helper, diamond());
+        CombatTrace trace = new CombatTrace(4096);
+        Inbox.read(fight.player, new InputMessage(1, InputMessage.Kind.RELEASE, 0));
+        Inbox.read(fight.player, new InputMessage(2, InputMessage.Kind.PRESS, 0));
+        Inbox.read(fight.player, new InputMessage(3, InputMessage.Kind.RELEASE, 0));
+        fight.after(
+                6,
+                () -> {
+                    try (trace) {
+                        helper.assertTrue(Blocks.raise(fight.player, 1), "Guard refused");
+                        var rows =
+                                trace.rows().stream()
+                                        .filter(r ->
+                                                r.id().visit()
+                                                        .actor()
+                                                        .uuid()
+                                                        .equals(fight.player.getUUID()))
+                                        .toList();
+                        var kinds = rows.stream().map(r -> r.id().kind()).toList();
+                        helper.assertTrue(
+                                kinds.containsAll(
+                                        List.of(
+                                                "receive",
+                                                "disposition",
+                                                "entry",
+                                                "active",
+                                                "contact",
+                                                "result",
+                                                "cue",
+                                                "guard",
+                                                "cancel",
+                                                "end")),
+                                kinds.toString());
+                        helper.assertTrue(
+                                rows.stream()
+                                        .anyMatch(r ->
+                                                r.reason().equals("no_press")
+                                                        && r.detail() instanceof Observation.Input i
+                                                        && i.number() == 1
+                                                        && i.result().equals("refused")),
+                                "Missing refusal");
+                        var contact =
+                                rows.stream()
+                                        .filter(r -> r.id().kind().equals("contact"))
+                                        .findFirst()
+                                        .orElseThrow()
+                                        .id();
+                        helper.assertTrue(
+                                contact.blow().equals("wrath")
+                                        && contact.victim()
+                                                .orElseThrow()
+                                                .uuid()
+                                                .equals(fight.husk.getUUID()),
+                                "Wrong contact");
+                        helper.assertTrue(
+                                rows.stream()
+                                        .anyMatch(r ->
+                                                r.id().visit().equals(contact.visit())
+                                                        && r.id().blow().equals(contact.blow())
+                                                        && r.detail()
+                                                                instanceof Observation.Result result
+                                                        && result.healthAfter()
+                                                                < result.healthBefore()),
+                                "No measured damage");
+                    }
                     fight.end();
                 });
     }

@@ -74,3 +74,11 @@ tasks.register('prepareSketch') {
         target.get().asFile.text = runtime.asPath
     }
 }
+
+// The server binds the support data. The renderer reads the same bake as an asset.
+tasks.named('processResources') {
+    from('src/main/resources/data') {
+        include 'slop_combat/slop_combat/support/*_reply.json'
+        into 'assets'
+    }
+}

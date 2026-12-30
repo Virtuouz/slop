@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.ability.States;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -56,6 +57,10 @@ public record EvadeGrant(int number, int attacker, int lastAge) implements Custo
     @Override
     public Type<EvadeGrant> type() {
         return TYPE;
+    }
+
+    public TraceEvent.Dodge detail() {
+        return new TraceEvent.Dodge(number, attacker, lastAge);
     }
 
     /** Include the exit tick, even when ROLL_END runs before the response. */

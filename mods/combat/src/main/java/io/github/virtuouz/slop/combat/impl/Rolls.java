@@ -3,11 +3,13 @@ package io.github.virtuouz.slop.combat.impl;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.ability.States;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage.Protection;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
@@ -98,6 +100,17 @@ public final class Rolls {
         }
     }
 
+    private static TraceEvent.Protection span(State state) {
+        return new TraceEvent.Protection(
+                state.start, state.protection.last(), state.start + state.ticks);
+    }
+
+    public static void intercepted(ServerPlayer player, String source) {
+        if (!Live.on()) return;
+        State state = protectedRoll(player);
+        if (state != null) Live.server(player).row(TraceEvent.Kind.DEFENSE, source, span(state));
+    }
+
     private record Waiting(int number, Vec3 direction) {}
 
     public static void register() {
@@ -174,6 +187,8 @@ public final class Rolls {
                         state.paidNumber,
                         attacker.getId(),
                         Math.max(state.ticks, (int) (state.protection.last() - state.start)));
+        if (Live.on())
+            Live.server(player).row(TraceEvent.Kind.GRANT, "perfect_dodge", state.grant.detail());
         if (ServerPlayNetworking.canSend(player, EvadeGrant.TYPE)) {
             ServerPlayNetworking.send(player, state.grant);
         }
@@ -247,6 +262,14 @@ public final class Rolls {
 
     /** End protection and the dash. Keep the rest clock and any dodge already earned. */
     public static void guard(ServerPlayer player) {
+        if (Live.on()) {
+            State before = PLAYERS.get(player.getUUID());
+            if (before != null && before.waiting != null)
+                Live.server(player)
+                        .row(TraceEvent.Kind.CANCEL, "waiting_roll", new TraceEvent.Marker());
+            if (isRolling(player))
+                Live.server(player).row(TraceEvent.Kind.CANCEL, "roll", span(before));
+        }
         moveOver(player, false);
         State state = PLAYERS.get(player.getUUID());
         if (state == null || !state.rolls(player)) return;
@@ -313,6 +336,7 @@ public final class Rolls {
         state.second = second;
         state.over = false;
         state.canceled = false;
+        if (Live.on()) Live.server(player).row(TraceEvent.Kind.ROLL, "", span(state));
         reply(player, new RollReply(number, true, false));
         if (!player.isInvisible()) {
             player.serverLevel()
@@ -400,6 +424,13 @@ public final class Rolls {
                 PLAYERS.put(player.getUUID(), state);
             }
             state.groundedAt = player.server.getTickCount();
+        }
+        if (Live.on()
+                && state != null
+                && state.grant != null
+                && state.sameLife(player)
+                && state.elapsed(player) == state.grant.lastAge() + 1L) {
+            Live.server(player).row(TraceEvent.Kind.EXPIRE, "perfect_dodge", state.grant.detail());
         }
         if (state != null && (!state.rolls(player) || state.elapsed(player) >= state.ticks)) {
             end(player, state);

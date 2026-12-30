@@ -3,7 +3,9 @@
 - Sword cuts wait in wind-up for the server’s choice. Late confirmations no
   longer rewind matching steps. Both views receive the paid roll’s protection
   in server ticks. A delayed request no longer ages the local dodge cue.
-  Update server and players together for Combat protocol `engine_20`.
+  Update server and players together for Combat protocol `engine_21`.
+- Feed live move decisions, strikes, damage, perfect-dodge grants and expiry, and interruptions to the optional recorder. Requires Core 0.98.0. Combat uses `engine_21`.
+- Item assignments can give a legacy weapon its own calibrated held length while borrowing another weapon’s swings.
 
 - Combat protocol `engine_19` adds live steering to version 2 exits. Update
   server and players together. Trial profiles can catch a landing, branch by
@@ -14,6 +16,19 @@
 - Version 2 trials can choose an opener by movement. Both openers and returns can
   read a forward hop, sneak and lack of directional input. Keep vertical speed when
   starting a step in the air. Existing files retain their graph ways.
+- Weapon blocks soften knockback and drop the full hurt flash. Shields hold
+  firm. Shield shoves stay low and show sparks over interrupted enemies.
+
+- Perfect weapon guards automatically counter. Perfect shields shove nearby
+  enemies and briefly interrupt ordinary mobs. Each raise earns one reply.
+  Named bosses require an eligible damage type. Reply animations are placeholders.
+
+- Version 2 trials count up to 16 bodies across an action. A blow through several
+  parts of one boss pays once. Split hit costs and effects in profiles and earn a
+  full combo by hitting the named steps in order. Requires Slop Core 0.97.0.
+
+- Turn the sword edge into the cut in third person, including Passing Cut.
+  Timing, reach and hits stay the same.
 - Version 2 trials count up to 16 bodies across an action. A blow through several
   parts of one boss pays once. Split hit costs and effects in profiles and earn a
   full combo by hitting the named steps in order. Requires Slop Core 0.97.0.
@@ -38,6 +53,10 @@
 
 - Third-person version 2 trials hold the loaded toe or heel through a shortened
   step and keep the weapon in the corrected grip. No stock weapon opts in.
+- Raise a weapon or shield immediately during attacks, abilities and rolls, even in the air.
+  Guard ends roll protection, travel and pending hits. Paid costs and the old recovery
+  deadline stay. Bind Guard to block in front of a door, or keep using Use.
+- Include the reason for refused commands in the server reply.
 - Version 2 trials can choose an opener by movement. Both openers and returns can
   read a forward hop, sneak and lack of directional input. Keep vertical speed when
   starting a step in the air. Existing files retain their graph ways.
@@ -69,7 +88,7 @@
   they come into view.
 
 - Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
-- Update the server and all players together for Combat protocol `engine_19`. Older clients
+- Update the server and all players together for Combat protocol `engine_21`. Older clients
   see the required protocol at join. Track input decisions in order. Correct the step,
   striking hand and speed even within the same cut. Send full move state to new observers,
   including Passing Cut's turn and a weapon block already held on arrival.

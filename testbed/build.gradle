@@ -37,26 +37,10 @@ tasks.named('processResources') {
 tasks.named('processResources') {
     def trial = 'resourcepacks/weapon_boxes'
     def weapons = rootProject.file('mods/weapons')
-    from("$weapons/src/main/resources/data/slop_weapons/slop_weapons/weapon_type") {
-        include 'hammer.json'
-        // Four blocks across the draft picture at the held model's 0.85 scale.
-        filter { line -> line.replace('"size": "slop_weapons:large"', '"held_size": 4.70588235') }
-        into "$trial/data/slop_weapons/slop_weapons/weapon_type"
-    }
-    ['pixel_trial', 'box_trial'].each { pack ->
-        from("$weapons/art/drafts/great_hammer") {
-            include '**/great_haft*', '**/great_hammer_c*'
-            into "$trial/assets/$pack/weapon_looks/hammer"
-        }
-    }
-    from("$weapons/src/main/resources/assets/slop_weapons/weapon_looks/ultra_greatsword") {
-        include '**/coulter*', '**/long_handle*'
-        into "$trial/assets/box_trial/weapon_looks/ultra_greatsword"
-    }
-    ['great_hammer': 'hammer', 'ultra_greatsword': 'ultra_greatsword'].each { draft, item ->
-        from("$weapons/art/drafts/models3d/$draft") {
-            exclude '**/calibration.json'
-            into "$trial/assets/box_trial/weapon_models/$item"
+    ['great_hammer', 'ultra_greatsword'].each { item ->
+        from("$weapons/src/main/resources/assets/slop_weapons/weapon_looks/$item") {
+            include '**/great_haft*', '**/great_hammer_c*', '**/long_handle*', '**/coulter*'
+            into "$trial/assets/pixel_trial/weapon_looks/$item"
         }
     }
 }
@@ -208,6 +192,7 @@ tasks.register('stressServer', net.fabricmc.loom.task.prod.ServerProductionRunTa
     }
     jvmArgs.addAll(
         '-Xms2G', '-Xmx2G',
+        "-Dslop.stress.combat=${perfProperty('combatLoad')}".toString(),
         "-Dslop.stress=${new File(stressDir, 'results')}".toString(),
         "-Dslop.stress.scale=${perfProperty('perf_scale') ?: '1'}".toString(),
         "-Dslop.stress.against=${perfProperty('perf_against') ? rootProject.file(perfProperty('perf_against')) : ''}".toString())

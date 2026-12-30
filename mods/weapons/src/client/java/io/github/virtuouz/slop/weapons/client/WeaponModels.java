@@ -287,16 +287,19 @@ public final class WeaponModels {
         WeaponLook.Files files = new ResourceFiles(resources);
         var blade = made(files, key.blade());
         var handle = made(files, key.handle());
+        WeaponLook.Result look =
+                WeaponLook.compose(files, key.request(), blade, handle, key.draw());
+        BowGems.set(look, key.gems(), key.casting());
         var boxes =
                 key.casting() || key.bow()
                         ? Optional.<WeaponBoxes>empty()
                         : WeaponGeometry.compose(
                                         files, key.request(), blade.family(), handle.family())
                                 .map(whole ->
-                                        WeaponBoxes.of(whole, blade.colors(), handle.colors()));
-        WeaponLook.Result look =
-                WeaponLook.compose(files, key.request(), blade, handle, key.draw());
-        BowGems.set(look, key.gems(), key.casting());
+                                        WeaponBoxes.of(
+                                                whole.calibrated(look),
+                                                blade.colors(),
+                                                handle.colors()));
         var outline = boxes.map(b -> b.whole().outline()).or(look::outline);
         OptionalDouble size = key.size();
         float first = key.first();

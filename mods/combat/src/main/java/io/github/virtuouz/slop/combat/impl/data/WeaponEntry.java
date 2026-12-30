@@ -20,7 +20,8 @@ public record WeaponEntry(
         Optional<List<ItemRef>> items,
         Optional<AttributeMatch> attributes,
         ResourceLocation moveset,
-        int priority) {
+        int priority,
+        Optional<ResourceLocation> calibration) {
 
     /** An item ID, or with {@code #} an item tag. */
     public record ItemRef(boolean tag, ResourceLocation id) {
@@ -90,12 +91,18 @@ public record WeaponEntry(
                                                             .forGetter(WeaponEntry::moveset),
                                                     Codec.INT
                                                             .optionalFieldOf("priority", 0)
-                                                            .forGetter(WeaponEntry::priority))
+                                                            .forGetter(WeaponEntry::priority),
+                                                    ResourceLocation.CODEC
+                                                            .optionalFieldOf("calibration")
+                                                            .forGetter(WeaponEntry::calibration))
                                             .apply(i, WeaponEntry::new)))
                     .codec()
                     .validate(entry ->
-                            entry.items.isPresent() != entry.attributes.isPresent()
-                                    ? DataResult.success(entry)
-                                    : DataResult.error(
-                                            () -> "needs either \"items\" or" + " \"attributes\""));
+                            entry.calibration.isPresent() && entry.items.isEmpty()
+                                    ? DataResult.error(() -> "calibration requires items")
+                                    : entry.items.isPresent() != entry.attributes.isPresent()
+                                            ? DataResult.success(entry)
+                                            : DataResult.error(() ->
+                                                    "needs either \"items\" or"
+                                                            + " \"attributes\""));
 }

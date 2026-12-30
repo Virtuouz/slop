@@ -189,7 +189,7 @@ public final class BossShots implements ClientModInitializer {
                 ResourceLocation.fromNamespaceAndPath("slop_testbed", "moves"),
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.ALWAYS_ENABLED);
-        if (script.contains("box_trial:") || script.contains("pixel_trial:")) {
+        if (script.contains("pixel_trial:")) {
             ResourceManagerHelper.registerBuiltinResourcePack(
                     ResourceLocation.fromNamespaceAndPath("slop_testbed", "weapon_boxes"),
                     FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),

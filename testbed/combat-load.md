@@ -10,6 +10,10 @@ touch testbed/run/stress/combat-load
 rm testbed/run/stress/combat-load
 ```
 
+On a build host use `./gradlew :testbed:stressServer -PcombatLoad=true` without the
+marker. Recorded windows include the row count and number of gaps across warm-up
+and measurement. Both counts are collected after timing stops.
+
 Allow about 46 minutes. Read `testbed/run/stress/results/stress-last.tsv`.
 Check the date in the table and the completion message in the log before using the results.
 
@@ -75,3 +79,33 @@ The paired changes span zero in every case. Both crowds had ticks above 50 ms wi
 on. Repeat on comparable hardware and match starts before judging a change. No client frames,
 real transport, opponent AI or trace completeness were measured. A preliminary sweep used
 1199 timed ticks per window and is excluded.
+
+## Live emitters · #880
+
+Server code at `823aef752` with the row and gap counters above. Same protocol,
+20 TPS, 600 warm-up and 1200 measured ticks per window, five pairs per case,
+reversing order between pairs. One shared 16-processor host, Java 25.0.5.1,
+2 GiB heap. End-of-window load ranged from 1.0 to 17.2.
+
+Every duel window had 75 sword starts in 100 attempts. Both crowds had 600 in
+800. All other presses and releases were refused. Damaged-target ticks matched
+between modes in all five pairs at 75, 700 and 1000 respectively. Both crowds
+differ from the earlier baseline by 25 damaged-target ticks. Compare within
+this run. The 15 recorded windows captured 195,049 rows including warm-up,
+with no gaps.
+
+Median of five window means (minimum to maximum). Times are milliseconds
+per tick. Allocation includes all threads. The difference is computed
+within each pair before taking the median.
+
+| Case | Recorder off | Recorder on | On minus off | KB/tick off | KB/tick on |
+|---|---|---|---|---|---|
+| Duel | 2.551 (2.097–5.112) | 2.338 (2.056–4.379) | −0.124 (−1.223 to +1.035) | 390.8 (370.0–475.6) | 385.2 (376.3–413.4) |
+| Together | 3.871 (3.243–4.047) | 3.645 (3.396–3.950) | −0.097 (−0.226 to +0.161) | 1326.5 (1317.7–1376.6) | 1346.7 (1325.5–1394.3) |
+| Staggered | 3.818 (3.462–4.087) | 3.840 (3.529–4.815) | +0.067 (−0.360 to +1.229) | 1299.4 (1280.4–1307.0) | 1305.6 (1296.9–1314.0) |
+
+Paired mean tick changes span zero in each case. Recording increased
+allocation in every synchronized pair (median +9.7 KB/tick). With no
+subscriber the probes skip event creation and state sampling. This compares
+recording off and on in one binary. It cannot isolate the cost of the
+subscriber check itself.

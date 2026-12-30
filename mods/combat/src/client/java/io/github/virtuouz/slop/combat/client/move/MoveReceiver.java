@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
@@ -18,6 +19,7 @@ import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Prediction;
 import io.github.virtuouz.slop.combat.impl.move.travel.RunClock;
 import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
@@ -45,6 +47,9 @@ final class MoveReceiver {
         ClientPlayNetworking.registerGlobalReceiver(
                 CommandReply.TYPE,
                 (message, context) -> {
+                    if (Live.on() && context.client().player != null)
+                        ClientTrace.source(context.client().player, message.header())
+                                .reply(message);
                     Prediction own = OwnMove.prediction();
                     if (own != null) {
                         own.told(message);
@@ -60,7 +65,10 @@ final class MoveReceiver {
                 EndMessage.TYPE, (message, context) -> end(context.client(), message));
         ClientPlayNetworking.registerGlobalReceiver(
                 ContactMessage.TYPE, (message, context) -> met(context.client(), message));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> CLOCKS.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            CLOCKS.clear();
+            ClientTrace.clear();
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Prediction own = OwnMove.prediction();
             if (own != null
@@ -68,6 +76,18 @@ final class MoveReceiver {
                     && ClientPlayNetworking.canSend(SnapshotMessage.Request.TYPE))
                 ClientPlayNetworking.send(new SnapshotMessage.Request());
         });
+    }
+
+    /** A confirmed reply plays while the physical guard key is still down. */
+    private static boolean reply(Run run) {
+        var rules = run.plan().profile().rules();
+        if (rules.isEmpty()) return false;
+        var responses = rules.get().binding().responses();
+        return responses.entrySet().stream()
+                .anyMatch(e ->
+                        (e.getKey() == Response.WEAPON || e.getKey() == Response.SHIELD)
+                                && e.getValue().graph().equals(run.plan().id())
+                                && e.getValue().node().equals(run.node()));
     }
 
     private static void snapshot(Minecraft client, SnapshotMessage state) {
@@ -78,12 +98,32 @@ final class MoveReceiver {
         RunClock clock = CLOCKS.computeIfAbsent(body, ignored -> new RunClock());
         SnapshotMessage previous = clock.latest();
         if (!clock.accept(state)) return;
+        if (Live.on() && client.player != null)
+            ClientTrace.snapshot(client.player, body, previous, state);
+        if (!(body instanceof Player player)) {
+            if (state.active().isEmpty() || !ClientRuns.watch(body, state.active().get().run()))
+                ClientRuns.end(id);
+            return;
+        }
+        long now = ClientRuns.now();
+        Run run =
+                clock.display(key -> MoveData.plan(body.level().registryAccess(), key), now)
+                        .orElse(null);
         if (body == client.player) {
             if (!OwnMove.is(id)) return;
             Prediction own = OwnMove.prediction();
             own.told(state);
-            if (ClientBlocks.isUp() || client.player.isBlocking()) {
-                own.guard();
+            if (run != null && reply(run)) {
+                OwnMove.answeredBlock();
+                PlayerPoses.guard(client.player, PlayerPoses.Guarding.DOWN, false);
+            } else if (ClientBlocks.isUp() || client.player.isBlocking()) {
+                if (ClientBlocks.isUp()
+                        && state.guard() == SnapshotMessage.Guard.WEAPON
+                        && previous != null
+                        && previous.active().isPresent()) {
+                    status(client.player, previous, state);
+                }
+                if (own.run() != null) own.guard();
                 ClientRuns.end(id);
                 return;
             }
@@ -91,20 +131,7 @@ final class MoveReceiver {
                 ClientRuns.end(id);
                 return;
             }
-        } else if (body instanceof Player player) status(player, previous, state);
-        if (state.active().isEmpty()) {
-            ClientRuns.end(id);
-            return;
-        }
-        var active = state.active().get();
-        if (!(body instanceof Player)) {
-            if (!ClientRuns.watch(body, active.run())) ClientRuns.end(id);
-            return;
-        }
-        long now = ClientRuns.now();
-        Run run =
-                clock.display(key -> MoveData.plan(body.level().registryAccess(), key), now)
-                        .orElse(null);
+        } else status(player, previous, state);
         if (run == null) {
             ClientRuns.end(id);
             return;
@@ -193,6 +220,7 @@ final class MoveReceiver {
             if (client.level == null) return;
             RunClock clock = CLOCKS.get(client.level.getEntity(message.entity()));
             if (clock == null || !clock.end(message.visit().get())) return;
+            if (Live.on() && client.player != null) ClientTrace.end(client.player, message);
         }
         if (OwnMove.is(message.entity())) {
             OwnMove.told(message);
@@ -204,6 +232,8 @@ final class MoveReceiver {
 
     private static void met(Minecraft client, ContactMessage message) {
         if (client.level == null) return;
+        if (Live.on() && client.player != null && message.visit().isPresent())
+            ClientTrace.met(client, message);
         int id = message.contact().attacker();
         RunClock clock = CLOCKS.get(client.level.getEntity(id));
         if (message.visit().isPresent() && (clock == null || !clock.first(message))) return;

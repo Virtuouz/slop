@@ -4,14 +4,15 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.Rolls;
-import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Actor;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
@@ -77,18 +78,23 @@ public final class Sync {
     // A new incarnation may reuse both the UUID and the numeric entity ID.
     private static final Map<LivingEntity, Life> LIVES = new WeakHashMap<>();
     private static long nextLife;
-    private static long row;
-    private static final UUID SERVER = new UUID(0, 0);
 
     /** Reserve the wire identity before invoking any hit callbacks. */
     public static Visit visit(ServerPlayer player, Run run) {
         return life(player).enter(run);
     }
 
-    private static Actor actor(Entity entity) {
-        Life known = LIVES.get(entity);
-        return known == null ? new Actor(entity.getUUID(), entity.getId()) : known.actor;
+    // Server thread only. A callback can resolve another strike before this one returns.
+    private static final class Judgment {
+        final Contact contact;
+        boolean result;
+
+        Judgment(Contact contact) {
+            this.contact = contact;
+        }
     }
+
+    private static Judgment current;
 
     /** A trial result uses the same visit as the wire contact, even on a killing hit. */
     public static void credit(
@@ -101,32 +107,23 @@ public final class Sync {
             long occurrence,
             String reason,
             Supplier<TraceEvent.Detail> detail) {
-        CombatTrace.emit(() -> {
-            Life life = life(player);
-            var id =
-                    new TraceEvent.Id(
-                            life.enter(run),
-                            contact.blow(),
-                            Optional.of(actor(owner)),
-                            Optional.of(actor(part)),
-                            kind,
-                            occurrence);
-            var sample =
-                    new TraceEvent.Sample(
-                            SERVER,
-                            TraceEvent.View.SERVER,
-                            SERVER,
-                            ++row,
-                            -1,
-                            -1,
-                            life.equipment,
-                            life.revision,
-                            contact.time(),
-                            System.nanoTime(),
-                            run.tick(contact.time()),
-                            run.part().from() + run.tick(contact.time()));
-            return new TraceEvent(id, sample, reason, detail.get());
-        });
+        if (!Live.on()) return;
+        if (current != null && current.contact == contact) {
+            if (kind == Kind.CONTACT) return;
+            if (kind == Kind.RESULT) current.result = true;
+        }
+        double phase = run.tick(contact.time());
+        source(player, run)
+                .event(
+                        kind,
+                        contact.blow(),
+                        new Live.Victim(owner, part),
+                        reason,
+                        detail.get(),
+                        -1,
+                        phase,
+                        run.part().from() + phase,
+                        occurrence);
     }
 
     private record Node(int action, double start, String name) {
@@ -135,56 +132,35 @@ public final class Sync {
         }
     }
 
-    private static final UUID UNKNOWN = new UUID(0, 0);
-    private static final java.util.concurrent.atomic.AtomicLong ROW =
-            new java.util.concurrent.atomic.AtomicLong();
-
-    /** Local samples have no assigned visit yet. A trace must never advance the server clock. */
+    /** Local samples have no assigned visit yet. Never advance the server clock. */
     static void trace(
             Player player, Run run, int input, boolean server, String reason, double tick) {
-        CombatTrace.emit(() -> {
-            Life life = server ? life(player) : null;
-            var visit =
-                    server
-                            ? life.header().visit()
-                            : new Visit(new Actor(player.getUUID(), 0), 0, run.action(), 0);
-            var kind = reason.equals("hang") ? TraceEvent.Kind.HOLD : TraceEvent.Kind.ENTRY;
-            var id =
-                    new TraceEvent.Id(
-                            visit, "", Optional.empty(), Optional.empty(), kind, server ? 1 : 0);
-            var sample =
-                    new TraceEvent.Sample(
-                            UNKNOWN,
-                            server ? TraceEvent.View.SERVER : TraceEvent.View.OWNER,
-                            server ? UNKNOWN : player.getUUID(),
-                            ROW.incrementAndGet(),
-                            -1,
-                            input,
-                            server ? life.equipment : 0,
-                            server ? life.revision : "",
-                            tick,
-                            System.nanoTime(),
-                            run.tick(tick),
-                            run.part().from() + run.tick(tick));
-            var ask = run.ask();
-            var state =
-                    new TraceEvent.State(
-                            run.plan().id(),
-                            run.node(),
-                            server ? life.entry : "",
-                            run.way(),
-                            ask.held().code(),
-                            run.start(),
-                            ask.speed(),
-                            ask.mirrored(),
-                            ask.mainLength(),
-                            ask.offLength(),
-                            run.passed() == null ? List.of() : run.passed().way(),
-                            "",
-                            run.part().flight().isPresent() ? "flight" : "",
-                            Optional.empty());
-            return new TraceEvent(id, sample, reason, state);
-        });
+        if (!Live.on()) return;
+        Live live =
+                server
+                        ? source(player, run)
+                        : new Live(
+                                TraceEvent.View.OWNER,
+                                player.getUUID(),
+                                new MoveHeader(
+                                        new Visit(
+                                                new Actor(player.getUUID(), 0), 0, run.action(), 0),
+                                        0,
+                                        "",
+                                        0,
+                                        0),
+                                tick);
+        double phase = run.tick(tick);
+        live.event(
+                server ? Kind.HOLD : Kind.ENTRY,
+                "",
+                null,
+                reason,
+                Live.state(run, server ? life(player).entry : ""),
+                input,
+                phase,
+                run.part().from() + phase,
+                server ? 1 : 0);
     }
 
     static final class Life {
@@ -282,6 +258,10 @@ public final class Sync {
                     && same(previous.off, off)) return previous;
             return new Gear(slot, main.copy(), off.copy(), pair);
         }
+    }
+
+    public static MoveHeader identity(ServerPlayer player) {
+        return observe(player).header();
     }
 
     static Life observe(ServerPlayer player) {
@@ -485,7 +465,6 @@ public final class Sync {
         STOOD.put(body.getUUID(), footing);
         TOLD.put(body.getUUID(), footing.to().feet());
         if (body instanceof ServerPlayer player) {
-            if (Rules.trial(run)) trace(player, run, -1, true, "", run.start());
             Walk.of(player).runs(run);
             Inbox.acted(player, run.action());
         }
@@ -524,6 +503,63 @@ public final class Sync {
             if (!(body instanceof Player)) tell(body, about(body, run, footing, false));
         }
         TOLD.put(body.getUUID(), told);
+    }
+
+    /**
+     * A beat can precede the snapshot that numbers its visit. Never advance the wire clock here.
+     */
+    public static Live source(LivingEntity body, Run run) {
+        Life life = life(body);
+        Visit visit = life.visits.get(new Node(run));
+        if (visit == null)
+            visit =
+                    new Visit(
+                            life.actor,
+                            life.generation,
+                            run.action(),
+                            life.action == run.action() ? life.visit + 1 : 1);
+        return Live.server(
+                body,
+                new MoveHeader(
+                        visit,
+                        life.equipment,
+                        life.revision,
+                        life.box.acknowledged(),
+                        life.box.graphAck()));
+    }
+
+    public static void entered(LivingEntity body, Run run) {
+        source(body, run).enter(run, life(body).entry);
+    }
+
+    /** Both immediate and late judgments measure the same strike, once. */
+    public static boolean strike(
+            Fighter fighter, Run run, Graph.Blow blow, Contact contact, Entity victim) {
+        if (!Live.on()) {
+            boolean hurt = victim != null && fighter.strike(run, blow, contact, victim);
+            met(fighter, run, contact, hurt);
+            return hurt;
+        }
+        Live live = source(fighter.body(), run);
+        Live.Victim hit = Live.Victim.of(run, victim);
+        LivingEntity target = hit.owner() instanceof LivingEntity living ? living : null;
+        double health = target == null ? -1 : target.getHealth();
+        double absorption = target == null ? -1 : target.getAbsorptionAmount();
+        live.sweep(Kind.CONTACT, run, blow, hit, contact, contact.time());
+        Judgment previous = current;
+        Judgment judgment = new Judgment(contact);
+        current = judgment;
+        boolean hurt;
+        try {
+            hurt = victim != null && fighter.strike(run, blow, contact, victim);
+        } finally {
+            current = previous;
+        }
+        if (!judgment.result)
+            live.result(Kind.RESULT, run, blow, hit, contact.time(), hurt, health, absorption);
+        live.result(Kind.CUE, run, blow, hit, contact.time(), hurt, -1, -1);
+        met(fighter, run, contact, hurt);
+        return hurt;
     }
 
     public static void met(Fighter fighter, Run run, Contact contact, boolean hurt) {

@@ -18,6 +18,7 @@ import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Prediction;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -48,6 +49,11 @@ public final class OwnMove {
 
     private OwnMove() {}
 
+    private static void send(LocalPlayer player, InputMessage message) {
+        if (Live.on()) ClientTrace.key(player, message);
+        ClientPlayNetworking.send(message);
+    }
+
     /**
      * The player pressed, held or let go of the attack key, see {@code MoveKeys}.
      *
@@ -63,7 +69,7 @@ public final class OwnMove {
         // The server has to know which item is held before it hears of the press.
         ((MultiPlayerGameModeAccessor) Minecraft.getInstance().gameMode)
                 .slop_combat$sendCarriedItem();
-        ClientPlayNetworking.send(new InputMessage(sent, kind, held.code()));
+        send(now, new InputMessage(sent, kind, held.code()));
         lastKeys = held;
         double free = Math.max(rolled, locked);
         reads(now, kind)
@@ -100,8 +106,7 @@ public final class OwnMove {
         // The server has to know which item is held before it hears of the press.
         ((MultiPlayerGameModeAccessor) Minecraft.getInstance().gameMode)
                 .slop_combat$sendCarriedItem();
-        ClientPlayNetworking.send(
-                new InputMessage(sent, InputMessage.Kind.ABILITY, held.code(), slot));
+        send(now, new InputMessage(sent, InputMessage.Kind.ABILITY, held.code(), slot));
         lastKeys = held;
         prediction.steer(held);
         ability.move()
@@ -172,6 +177,10 @@ public final class OwnMove {
             own.rollRefused();
             started();
         }
+    }
+
+    static void answeredBlock() {
+        blocked = NEVER;
     }
 
     /** Somebody's block stopped a hit perfectly. The next move may come out of that. */
@@ -251,8 +260,7 @@ public final class OwnMove {
                             (options.keyLeft.isDown() ? 1 : 0)
                                     - (options.keyRight.isDown() ? 1 : 0));
             if (!keys.equals(lastKeys) && ClientPlayNetworking.canSend(InputMessage.TYPE)) {
-                ClientPlayNetworking.send(
-                        new InputMessage(++number, InputMessage.Kind.STEER, keys.code()));
+                send(now, new InputMessage(++number, InputMessage.Kind.STEER, keys.code()));
                 lastKeys = keys;
             }
             prediction.steer(keys);

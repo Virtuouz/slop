@@ -7,7 +7,9 @@ import io.github.virtuouz.slop.combat.impl.EvadeGrant;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.ability.States;
+import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Observation;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.Map;
@@ -102,6 +104,7 @@ public final class RollGameTest implements FabricGameTest {
         ServerPlayer late = player(helper, "late-hit");
         Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
         DamageSource blow = early.damageSources().mobAttack(husk);
+        CombatTrace trace = new CombatTrace(16384);
         EvadeGrant earned = new EvadeGrant(1, husk.getId(), 8);
         helper.runAfterDelay(
                 SPAWN_PROTECTION,
@@ -141,6 +144,43 @@ public final class RollGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(
                             Rolls.perfectDodge(early) == null, "Guard extended the dodge");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 10,
+                () -> {
+                    try (trace) {
+                        var rows =
+                                trace.rows().stream()
+                                        .filter(row -> row.detail() instanceof Observation.Dodge)
+                                        .filter(row ->
+                                                List.of(early.getUUID(), late.getUUID())
+                                                        .contains(row.id().visit().actor().uuid()))
+                                        .toList();
+                        helper.assertTrue(
+                                rows.size() == 2, "Expected one grant and expiry: " + rows);
+                        helper.assertTrue(
+                                rows.getFirst().id().kind().equals("grant")
+                                        && rows.getLast().id().kind().equals("expire")
+                                        && rows.stream()
+                                                .allMatch(row ->
+                                                        row.id()
+                                                                        .visit()
+                                                                        .actor()
+                                                                        .uuid()
+                                                                        .equals(early.getUUID())
+                                                                && row.detail()
+                                                                        .equals(
+                                                                                new Observation
+                                                                                        .Dodge(
+                                                                                        1,
+                                                                                        husk
+                                                                                                .getId(),
+                                                                                        8)))
+                                        && rows.getLast().sample().tick()
+                                                        - rows.getFirst().sample().tick()
+                                                == 9,
+                                "Guard changed the recorded dodge: " + rows);
+                    }
                     helper.getLevel().getServer().getPlayerList().remove(late);
                     end(helper, early);
                 });
@@ -267,21 +307,37 @@ public final class RollGameTest implements FabricGameTest {
                     arrow.setDeltaMovement(0, 0, 2);
                     arrow.tick();
                     helper.assertTrue(Rolls.perfectDodge(player) == null, "Own arrow");
-                    arrow.setOwner(shooter);
-                    arrow.moveTo(player.getX() + 1, player.getY() + 1, player.getZ() - 1);
-                    arrow.setDeltaMovement(0, 0, 2);
-                    arrow.tick();
-                    helper.assertTrue(
-                            Rolls.perfectDodge(player) == null, "Near miss earned a dodge");
-                    arrow.moveTo(player.getX(), player.getY() + 1, player.getZ() - 1);
-                    arrow.setDeltaMovement(0, 0, 2);
-                    arrow.tick();
-                    helper.assertTrue(
-                            new EvadeGrant(1, shooter.getId(), 8)
-                                    .equals(Rolls.perfectDodge(player)),
-                            "Arrow passed without credit");
-                    helper.assertTrue(
-                            !arrow.isRemoved() && arrow.getZ() > player.getZ(), "Arrow stopped");
+                    try (CombatTrace trace = new CombatTrace(128)) {
+                        arrow.setOwner(shooter);
+                        arrow.moveTo(player.getX() + 1, player.getY() + 1, player.getZ() - 1);
+                        arrow.setDeltaMovement(0, 0, 2);
+                        arrow.tick();
+                        helper.assertTrue(
+                                Rolls.perfectDodge(player) == null, "Near miss earned a dodge");
+                        helper.assertFalse(
+                                trace.rows().stream()
+                                        .anyMatch(row -> row.id().kind().equals("defense")),
+                                "Recorded a near miss");
+                        arrow.moveTo(player.getX(), player.getY() + 1, player.getZ() - 1);
+                        arrow.setDeltaMovement(0, 0, 2);
+                        arrow.tick();
+                        helper.assertTrue(
+                                new EvadeGrant(1, shooter.getId(), 8)
+                                        .equals(Rolls.perfectDodge(player)),
+                                "Arrow passed without credit");
+                        helper.assertTrue(
+                                !arrow.isRemoved() && arrow.getZ() > player.getZ(),
+                                "Arrow stopped");
+                        helper.assertTrue(
+                                trace.rows().stream()
+                                                .filter(row ->
+                                                        row.id().kind().equals("defense")
+                                                                && row.reason()
+                                                                        .equals("projectile"))
+                                                .count()
+                                        == 1,
+                                "Expected one projectile interception");
+                    }
                     end(helper, player);
                 });
     }
@@ -365,8 +421,24 @@ public final class RollGameTest implements FabricGameTest {
                 SPAWN_PROTECTION,
                 () -> {
                     helper.assertTrue(hurt(player), "Not hurt before the roll");
-                    helper.assertTrue(roll(player, 1), "Roll refused");
-                    helper.assertTrue(!hurt(player), "Hurt as the roll began");
+                    try (CombatTrace trace = new CombatTrace(128)) {
+                        helper.assertTrue(roll(player, 1), "Roll refused");
+                        helper.assertTrue(!hurt(player), "Hurt as the roll began");
+                        var start =
+                                trace.rows().stream()
+                                        .filter(r -> r.id().kind().equals("roll"))
+                                        .findFirst()
+                                        .orElseThrow();
+                        var span = (Observation.Protection) start.detail();
+                        helper.assertTrue(
+                                span.protectedUntil() - span.start() == 6, "Wrong protected span");
+                        helper.assertTrue(
+                                trace.rows().stream()
+                                        .anyMatch(r ->
+                                                r.id().kind().equals("defense")
+                                                        && r.detail().equals(span)),
+                                "Missed roll interception");
+                    }
                 });
         for (int tick = 1; tick <= 8; tick++) {
             int elapsed = tick;

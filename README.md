@@ -83,28 +83,32 @@ several jobs beside each other ([`.github/workflows/build.yml`](.github/workflow
 - **A pull request** gets the modules it changes and all that build on them, directly or not, and
   always the testbed with all mods together. The links are read from the build files, so a new mod
   needs nothing here. A change of the core, a build file, the workflow, the choosing script or a
-  path the script doesn't know gets everything. Text and wiki pages alone get no in-game tests.
+  path the script doesn't know gets everything. Markdown, docs and offline art
+  alone run the CI and art kit Python tests without Gradle. Combat's `art/clips/`, Graves'
+  `art/game/` and models under `src/` still trigger builds. Wiki files read by tests do too.
 - **`main`** always gets everything, and its run is never stopped by the next merge.
 - **`tests`** is the one check to wait for. It is green only if every chosen part succeeded, and
-  its summary says what was chosen and why. On a rerun it uses the newest status and test reports
-  for each part, keeping the results of parts that did not run again.
+  its summary shows the reasons, status and elapsed time through Gradle. A rerun uses the newest
+  status and reports for each part, keeping the results of parts that did not run again.
 
-Before the parts start, one job fills the shared Gradle cache on a miss, including the Java
-formatter. The parts restore that cache. If a download hits HTTP 429, the job retries after
+On a hit the parts start after selection. On a miss one job first fills the shared cache,
+including the formatter and Gradle build cache for core. Each part uploads a Gradle profile
+under `build/reports/profile/` in its reports artifact. If a download hits HTTP 429, the job retries after
 30 seconds and once more after 90 seconds.
 
-The slowest mods run their in-game tests in two halves. [`tools/ci/halves.json`](tools/ci/halves.json)
-lists the test classes of the first half; every other class, and so every new one, is in the
-second. `tests` compares the tests that ran in both halves with the tests in the sources and fails
-if one is missing. Tests of one batch must stay in one half, which is checked too.
+The slowest mods split their in-game tests by class. Each list in
+[`tools/ci/halves.json`](tools/ci/halves.json) gives one part. A final part takes all remaining
+classes, including new ones. Named batches stay together. The first part also builds the jar and
+runs unit tests. `tests` checks that every test in the sources ran in exactly one part. The job
+`rest` runs the aggregate build excluding only the module builds assigned elsewhere.
 
 | Command | What it does |
 |---|---|
 | `python3 -m unittest discover -s tools/ci` | Tests of job selection, results and download retries |
 | `python3 tools/ci/affected.py history 60` | What it would have chosen for the last 60 merges |
-| `python3 tools/ci/affected.py check` | Whether the halves are sound |
+| `python3 tools/ci/affected.py check` | Check build coverage and named batches |
 | `python3 tools/ci/affected.py balance :mods:<name> <files>` | Proposes halves from a run of all its tests: `build/reports/gametest/tests.xml` and `build/run/gameTestPassed/logs/latest.log` |
-| `./gradlew :mods:<name>:runGameTest -PtestHalf=1` | One half, as GitHub runs it |
+| `./gradlew :mods:<name>:runGameTest -PtestHalf=1` | One part, as GitHub runs it |
 
 ## The last step of every task
 
