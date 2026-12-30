@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bake import apply
 from kit import (CALIBRATION, Move, corkscrew, cut, drag, draw, flip, low_sweep,
                  lunge, rotation, spin)
-from kit.export import CLASSPATH, DATA, export, java
+from kit.export import CLASSPATH, DATA, export, java, stage_stance
 from kit.table import COLUMNS, compile_table, table
 
 SOURCE = Path(__file__).with_name("phrase.py")
@@ -20,6 +20,19 @@ SOURCE = Path(__file__).with_name("phrase.py")
 class TableTest(unittest.TestCase):
     def setUp(self):
         self.steps = runpy.run_path(str(SOURCE))["steps"]
+
+    def test_stance_binding(self):
+        loops = json.loads(Path(__file__).with_name("stances").joinpath("sword.json").read_text())
+        rows = loops.pop("rows")
+        drawing = dict(light=[[dict(at=1)]], locomotion=loops)
+        with tempfile.TemporaryDirectory() as d:
+            binding = {}
+            data = stage_stance(Path(d), binding, "trial:load", drawing, rows)
+            self.assertEqual(data, (Path(d)/"assets/trial/slop_combat/animation/load.json").read_bytes())
+            self.assertEqual(binding["stance"], dict(animation="trial:load", rows=rows))
+            for name, bad in (("trial:load", [dict(pose="missing")]), ("trial:../load", rows)):
+                with self.assertRaises(ValueError):
+                    stage_stance(Path(d), binding, name, drawing, bad)
 
     def test_coverage(self):
         lines, cells, errors = table(SOURCE, self.steps)

@@ -234,14 +234,14 @@ public final class MovePoses {
 
     // Let a fast turn finish picking up the previous pose before the blade comes around.
     private static double blendLimit(Run run) {
-        if (run.plan().profile().version() != 2) return Double.POSITIVE_INFINITY;
+        var rules = run.plan().profile().rules();
+        if (rules.isEmpty()) return Double.POSITIVE_INFINITY;
         Clip clip = Clips.get(run.part().clip());
         Support support = clip == null ? null : ThirdPerson.support(run, clip);
-        if (support == null) return Double.POSITIVE_INFINITY;
-        Double end = support.art().cosmetic().get("blend_end");
-        return end == null
-                ? Double.POSITIVE_INFINITY
-                : run.time(end - run.part().from()) - run.start();
+        Double end = support == null ? null : support.art().cosmetic().get("blend_end");
+        boolean contextual = !rules.get().binding().stance().rows().isEmpty();
+        if (end == null) return contextual ? 3 : Double.POSITIVE_INFINITY;
+        return run.time(end - run.part().from()) - run.start();
     }
 
     // A drawn tuck belongs to the jump even when the move supplies no launch.

@@ -178,6 +178,39 @@ Reject errors including partial results.
   Log pack, pair, style, graph/node, file, field, expected revision and reason. Restart for world-start
   registries. Roll back matching peers and data together.
 
+### Context stances
+
+Protocol `engine_21` extends the synced v2 binding. Update both ends. A scalar
+`stance` retains the original manifest check and moveset-based animation lookup.
+To draw a bound file instead, use this value for `rules.binding.stance` in **every**
+graph of the style, including the light graph.
+
+```json
+{"animation":"trial:load","rows":[
+  {"when":["air"],"pose":"lift"},
+  {"when":["crouch"],"pose":"low"},
+  {"when":["supported","sprint","moved"],"pose":"run"},
+  {"when":["supported","moved"],"pose":"walk"},
+  {"pose":"rest"}
+]}
+```
+
+Use 1–64 ordered rows. First match wins. All conditions must hold. End with
+one unconditional row. No repeated conditions, contradictions or earlier
+subset shadows. Allowed movement facts are `supported`, `air`, `hop`, `rising`,
+`falling`, `plunge`, `landed`, `landed_hop`, `landed_sprint`, `slide`, `sprint`,
+`crouch`, `wading`, `swimming`, `shield`, `moved`, `stopped`, `idle`, `forward`,
+`back`, `left` and `right`. A tracking client skips predicates requiring keys,
+including idle. Travel can disagree with keys. Guard overlays the winning pose.
+The off slot selects a variant inside that pose. These rows have no targets,
+events, contacts, input buffering or effect on move selection.
+
+The manifest still contains the scalar animation ID and SHA-256 of its exact
+bytes. The client checks local names in the solo section or, with an off
+calibration, in `pair`. A failed replacement keeps previously accepted bound art.
+Servers need no animation assets. See the [drawing format](../mods/combat/art/README.md#draw-a-stance)
+for cycles, roles and the optional resource-only table.
+
 ### Replacements for v2
 
 Times in files are fractional node ticks (0–400, converted with Timing), except `late` in game
@@ -632,7 +665,7 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 
 The press shares the numbers of the other presses, so it keeps its place among them over a slow line, waits with them after a hitch, and falls under the same limit of 40 a second.
 
-`RunMessage` has since got the way of a step past somebody (`Run.passed`: not looked at yet, the node's own step, or up to 8 corners and whom), so the join check asks for `engine_19`.
+`RunMessage` has since got the way of a step past somebody (`Run.passed`: not looked at yet, the node's own step, or up to 8 corners and whom), so the join check asks for `engine_21`.
 
 **The server checks**, in this order, and believes nothing else: the number; that the player may act; that the slot has an ability for what is in the main hand **now**, and still the same item when it begins; the cooldown; the lock; the sort against what runs; the move's ways in. A press that fails is answered as any refused press, with `EndMessage` `REFUSED`; so is one that counted and can't begin when its turn comes.
 
@@ -672,4 +705,4 @@ Slop Armor keeps its separate key for worn gems.
 6. **Camera and lock.** Optional, first person stays complete. The lock picks, keeps and lets go of an enemy, never works through walls, and turns a blow no further than `turn` allows.
 7. **Bosses and creatures.** Aveline's flight runs as a move, hurts out and back at most once each, shows its way in time and cleans up after death, a restart and a player leaving. Without Slop Combat she does her own attack.
 8. **Abilities.** Game tests cover each sort out of every blow of a combo with the full combo still earned, early and late presses, an ability without a move in the middle of a node, three abilities over two weapons, the optional lock, two weapons of different kinds and two of the same, death and rejoining with a running cooldown, 200 ms of delay, and forged, repeated and flooding messages. A state changes damage dealt and taken, doesn't multiply, is weaker on a boss, and ends on its own player when another kind of weapon is taken, but not with a second one of the same kind. A weapon without an ability behaves to the bit as before: every existing trace and test passes unchanged.
-9. **Passing and facing.** Graphs without `pass` and `face` run as before: every existing trace and test passes unchanged. A player's step passes enemies of every width up to `wide`, on the left or else on the right, and ends behind them, turned to them; it stays in front of one who is too wide, before a wall, a drop, water, lava, in a doorway and in a crowd without room behind the first. It climbs slabs and stairs. At 0, 100 and 200 ms, also on an uneven line, both ends come to the same place and facing with nothing put right, and against one who walks meanwhile with nothing put back. Two players pass each other. The join check asks for `engine_19`.
+9. **Passing and facing.** Graphs without `pass` and `face` run as before: every existing trace and test passes unchanged. A player's step passes enemies of every width up to `wide`, on the left or else on the right, and ends behind them, turned to them; it stays in front of one who is too wide, before a wall, a drop, water, lava, in a doorway and in a crowd without room behind the first. It climbs slabs and stairs. At 0, 100 and 200 ms, also on an uneven line, both ends come to the same place and facing with nothing put right, and against one who walks meanwhile with nothing put back. Two players pass each other. The join check asks for `engine_21`.

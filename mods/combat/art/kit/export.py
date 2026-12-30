@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 from math import ceil
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -72,14 +73,44 @@ def export(folder, move, motion):
     bundle(folder, graph, profile)
 
 
-def bundle(folder, graph, profile, strong=None, rules=None):
+def stage_stance(folder, binding, animation, drawing, rows):
+    """Return the exact animation bytes for both hashes."""
+    namespace, name = animation.split(":")
+    if (not re.fullmatch(r"[a-z0-9_.-]+", namespace) or namespace in (".", "..")
+            or any(not re.fullmatch(r"[a-z0-9_.-]+", part) or part in (".", "..")
+                   for part in name.split("/"))):
+        raise ValueError("invalid stance animation ID")
+    relative = f"assets/{namespace}/slop_combat/animation/{name}.json"
+    stance = (RES/relative).read_bytes() if drawing is None else json.dumps(
+        drawing, indent=2, allow_nan=False).encode()
+    if rows is not None:
+        section = json.loads(stance)
+        if "off" in binding:
+            section = section["pair"]
+        poses = section["locomotion"]["poses"]
+        if not rows or rows[-1].get("when") or any(row["pose"] not in poses for row in rows):
+            raise ValueError("stance needs all named poses and a default")
+        binding["stance"] = dict(animation=animation, rows=rows)
+    else:
+        binding["stance"] = animation
+    if drawing is not None:
+        path = folder/relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(stance)
+    return stance
+
+
+def bundle(folder, graph, profile, strong=None, rules=None, *,
+           animation="slop_combat:sword", drawing=None, rows=None):
     """One light graph. With strong and rules a heavy graph beside it, which the moveset
     names for the held press. Both share the manifest and the bakes."""
     java("ClipCompiler", folder/"source", folder)
     data, assets = folder/DATA, folder/ASSETS
     (assets/"support").mkdir()
-    stance = (RES/"assets/slop_combat/slop_combat/animation/sword.json").read_bytes()
     binding = profile["rules"]["binding"]
+    stance = stage_stance(folder, binding, animation, drawing, rows)
+    if rules is not None:
+        rules["rules"]["binding"]["stance"] = binding["stance"]
     bakes = {}
     # Every drawing starts in the ready stance, so a late press may pick it up from rest.
     both = [profile]+[rules]*bool(rules)
@@ -99,7 +130,7 @@ def bundle(folder, graph, profile, strong=None, rules=None):
                           bridges=[entry for entry, tick in json.loads(support)["art"]["entries"].items()
                                    if late or tick])
         digest.update(clip+support)
-    manifest = dict(revision=digest.hexdigest()[:16], rig=binding["rig"], stance=binding["stance"],
+    manifest = dict(revision=digest.hexdigest()[:16], rig=binding["rig"], stance=animation,
                     stance_sha256=sha256(stance).hexdigest(), support=bakes)
     style = json.loads((RES/"data/slop_combat/slop_combat/moveset/sword.json").read_text())
     style["moves"] = dict(light=ID, heavy=HEAVY) if strong else dict(light=ID)

@@ -51,11 +51,32 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
     record Art(
             Map<ResourceLocation, Clip> clips,
             Map<ResourceLocation, String> hashes,
-            Map<ResourceLocation, String> stances) {
+            Map<ResourceLocation, String> stances,
+            Map<ResourceLocation, AnimationSet> animations) {
+        Art(
+                Map<ResourceLocation, Clip> clips,
+                Map<ResourceLocation, String> hashes,
+                Map<ResourceLocation, String> stances) {
+            this(clips, hashes, stances, Map.of());
+        }
+
         Optional<String> problem(Plan.Bundle bundle) {
             var manifest = bundle.manifest();
             if (!manifest.stanceSha256().equals(stances.get(manifest.stance())))
                 return Optional.of("animation/" + manifest.stance() + " missing or wrong SHA-256");
+            var binding = bundle.root().profile().rules().orElseThrow().binding();
+            var rows = binding.stance().rows();
+            if (!rows.isEmpty()) {
+                var animation = animations.get(manifest.stance());
+                if (animation != null && binding.off().isPresent()) animation = animation.pair();
+                if (animation == null
+                        || animation.locomotion() == null
+                        || !animation.locomotion().covers(rows))
+                    return Optional.of(
+                            "animation/"
+                                    + manifest.stance()
+                                    + " missing stance pose or hand layout");
+            }
             for (var plan : bundle.plans().values()) {
                 for (var entry : plan.profile().rules().orElseThrow().nodes().entrySet()) {
                     var bake = manifest.support().get(entry.getValue().motion().support());
@@ -118,6 +139,10 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
 
     private Clips() {}
 
+    static Art art() {
+        return current;
+    }
+
     public static void register() {
         MoveData.clientArt(bundle -> current.problem(bundle));
         ClientPlayConnectionEvents.JOIN.register(
@@ -162,6 +187,7 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
                         "Clip {} from {}: {}", id, file.getValue().sourcePackId(), e.getMessage());
             }
         }
+        Map<ResourceLocation, AnimationSet> animations = new HashMap<>();
         String folder = "slop_combat/animation";
         resources
                 .listResources(folder, key -> key.getPath().endsWith(".json"))
@@ -171,9 +197,12 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
                     try (var from = file.open()) {
                         byte[] bytes = from.readNBytes(LARGEST + 1);
                         if (bytes.length > LARGEST) return;
-                        AnimationSet.read(
-                                JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8))
-                                        .getAsJsonObject());
+                        animations.put(
+                                id,
+                                AnimationSet.read(
+                                        JsonParser.parseString(
+                                                        new String(bytes, StandardCharsets.UTF_8))
+                                                .getAsJsonObject()));
                         stances.put(id, digest(bytes));
                     } catch (IOException | RuntimeException error) {
                         SlopCombat.LOGGER.warn(
@@ -183,7 +212,8 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
                                 error.getMessage());
                     }
                 });
-        return new Art(Map.copyOf(read), Map.copyOf(hashes), Map.copyOf(stances));
+        return new Art(
+                Map.copyOf(read), Map.copyOf(hashes), Map.copyOf(stances), Map.copyOf(animations));
     }
 
     @Override

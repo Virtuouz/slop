@@ -72,7 +72,9 @@ public enum Channel {
      */
     WALK(1),
     /** How far the back of the free blade settles onto the ground. */
-    DRAG(1);
+    DRAG(1),
+    /** Heading, dip, elbow plane and fold of a free arm. */
+    EMPTY_ARM(180, 90, 180, 150);
 
     /** All numbers of a pose. */
     public static final int SIZE;

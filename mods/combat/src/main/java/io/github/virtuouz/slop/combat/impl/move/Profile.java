@@ -398,7 +398,7 @@ public record Profile(int version, Optional<Companion> rules) {
     }
 
     public record Binding(
-            ResourceLocation stance,
+            Carry stance,
             ResourceLocation rig,
             ResourceLocation main,
             Optional<ResourceLocation> off,
@@ -407,11 +407,31 @@ public record Profile(int version, Optional<Companion> rules) {
             Map<Response, Target> responses,
             List<String> milestones) {
 
+        public Binding(
+                ResourceLocation stance,
+                ResourceLocation rig,
+                ResourceLocation main,
+                Optional<ResourceLocation> off,
+                ResourceLocation manifest,
+                List<ResourceLocation> required,
+                Map<Response, Target> responses,
+                List<String> milestones) {
+            this(
+                    new Carry(stance, List.of()),
+                    rig,
+                    main,
+                    off,
+                    manifest,
+                    required,
+                    responses,
+                    milestones);
+        }
+
         public static final Codec<Binding> CODEC =
                 Codecs.record(
                         b ->
                                 b.group(
-                                                DataCodecs.named("stance", ID)
+                                                DataCodecs.named("stance", Carry.codec(ID))
                                                         .fieldOf("stance")
                                                         .forGetter(Binding::stance),
                                                 DataCodecs.named("rig", ID)

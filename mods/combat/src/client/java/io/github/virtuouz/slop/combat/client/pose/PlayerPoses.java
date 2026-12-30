@@ -11,9 +11,13 @@ import io.github.virtuouz.slop.combat.api.Step;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
+import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.StepMotion;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.dual.Grip;
+import io.github.virtuouz.slop.combat.impl.move.Carry;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
+import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
 import io.github.virtuouz.slop.combat.impl.pose.BodyMotion;
@@ -23,6 +27,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Gait;
 import io.github.virtuouz.slop.combat.impl.pose.GuardPose;
 import io.github.virtuouz.slop.combat.impl.pose.HandPose;
 import io.github.virtuouz.slop.combat.impl.pose.Holding;
+import io.github.virtuouz.slop.combat.impl.pose.Locomotion.Role;
 import io.github.virtuouz.slop.combat.impl.pose.Sway;
 import io.github.virtuouz.slop.combat.impl.pose.SwingPose;
 import io.github.virtuouz.slop.core.api.gear.Gear;
@@ -113,7 +118,8 @@ public final class PlayerPoses {
             double amount,
             double legs,
             double lowered,
-            Holding holding) {}
+            Holding holding,
+            boolean contextual) {}
 
     /**
      * An attack that a player shows.
@@ -172,6 +178,53 @@ public final class PlayerPoses {
 
         final BodyMotion body = new BodyMotion();
         final Gait gait = new Gait();
+        final Player actor;
+        @Nullable Rules.Movement observer;
+
+        State(Player actor) {
+            this.actor = actor;
+        }
+
+        void carry(@Nullable Animations.Held held) {
+            if (held == null || held.rows().isEmpty()) {
+                observer = null;
+                if (body.contextual()) body.carry(ticks, gait, null, false);
+                return;
+            }
+            var facts =
+                    actor instanceof LocalPlayer local
+                            ? OwnMove.visual(local, held.plungeHeight())
+                            : null;
+            if (facts == null) {
+                if (observer == null) observer = new Rules.Movement(actor);
+                else observer.observe(actor);
+                if (guard || actor.isUsingItem() && Blocks.isShield(actor.getUseItem()))
+                    observer.guard(actor);
+                facts =
+                        observer.visual(
+                                actor,
+                                actor instanceof LocalPlayer ? OwnMove.steering() : null,
+                                held.plungeHeight());
+            }
+            var role =
+                    switch (held.holding()) {
+                        case PAIR -> Role.PAIR;
+                        case BOTH -> Role.SUPPORT;
+                        case ONE ->
+                                actor.getOffhandItem().isEmpty()
+                                        ? Role.FREE
+                                        : Blocks.isShield(actor.getOffhandItem())
+                                                ? Role.SHIELD
+                                                : Role.OCCUPIED;
+                    };
+            var name = Carry.select(held.rows(), facts);
+            body.carry(
+                    ticks,
+                    gait,
+                    held.set().locomotion().loop(name, role),
+                    facts.contains(Profile.Condition.AIR));
+        }
+
         final Sway sway = new Sway();
         Holding holding = Holding.ONE;
         // How firmly the other hand has the weapon that both are to hold.
@@ -227,12 +280,14 @@ public final class PlayerPoses {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player != null && !client.isPaused()) {
                 ticks++;
+                PLAYERS.values().removeIf(s -> client.level.getEntity(s.actor.getId()) != s.actor);
                 Bodies.tick(client.level);
                 client.level.players().forEach(BowMotion::tick);
                 client.level.players().forEach(PlayerPoses::tick);
             }
         });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> PLAYERS.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> PLAYERS.clear());
         ClientPlayNetworking.registerGlobalReceiver(
                 ActionMessage.TYPE, (message, context) -> seen(context.client(), message));
     }
@@ -362,7 +417,9 @@ public final class PlayerPoses {
         }
         Holding holding = held == null ? state.holding : held.holding();
         state.graspBefore = state.grasp;
-        if (state.holding == Holding.PAIR || holding == Holding.PAIR) {
+        boolean occupied =
+                held != null && !held.rows().isEmpty() && !player.getOffhandItem().isEmpty();
+        if (occupied || state.holding == Holding.PAIR || holding == Holding.PAIR) {
             // Weapons were drawn or put away: there is no hand to move from one to the other.
             state.grasp = holding == Holding.BOTH ? 1 : 0;
             state.graspBefore = state.grasp;
@@ -388,6 +445,7 @@ public final class PlayerPoses {
             state.body.fight(ticks);
         }
         state.body.tick(ticks, player.isSprinting() && !player.isCrouching());
+        state.carry(held);
         if (player == Minecraft.getInstance().player && state.body.set() != null) {
             state.sway.tick(
                     side * player.getYRot(),
@@ -405,7 +463,10 @@ public final class PlayerPoses {
     }
 
     private static State state(Player player) {
-        State state = PLAYERS.computeIfAbsent(player.getId(), id -> new State());
+        State state =
+                PLAYERS.compute(
+                        player.getId(),
+                        (id, old) -> old == null || old.actor != player ? new State(player) : old);
         forgetChanged(player, state);
         state.weapon = player.getMainHandItem().getItem();
         state.grip = Grip.of(player, DualWielding.of(player).isPresent());
@@ -705,7 +766,7 @@ public final class PlayerPoses {
         if (state == null) {
             return null;
         }
-        if (!player.isAlive() || player.isSleeping()) {
+        if (state.actor != player || !player.isAlive() || player.isSleeping()) {
             PLAYERS.remove(player.getId());
             return null;
         }
@@ -833,7 +894,11 @@ public final class PlayerPoses {
         double walk = Math.clamp(pose[Channel.WALK.at()], 0.0, 1.0);
         Gait.Step step = state.gait.at(partialTick).walking(walk * state.walks(now));
         if (player == Minecraft.getInstance().player) {
-            state.sway.apply(pose, step, state.body.set().weight(), partialTick);
+            state.sway.apply(
+                    pose,
+                    state.body.contextual() ? step.walking(0) : step,
+                    state.body.set().weight(),
+                    partialTick);
         }
         // The game takes this long to lower the last item.
         double raised = Math.clamp((now - state.equippedAt - 2.5) / 5, 0.0, 1.0);
@@ -843,6 +908,7 @@ public final class PlayerPoses {
                 state.partOf(state.amountBefore, state.amount, partialTick),
                 state.partOf(state.legsBefore, state.legs, partialTick),
                 (1 - raised) * (1 - raised),
-                grasp > 0 ? Holding.BOTH : state.holding);
+                grasp > 0 ? Holding.BOTH : state.holding,
+                state.body.contextual());
     }
 }

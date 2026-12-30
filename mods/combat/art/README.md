@@ -448,3 +448,67 @@ start without either pack. Pass e.g. `side,own five seven` to `compare.py` for
 only those views and timings. The script uses the real Use key and server
 damage commands. The kit's earlier tap tables are still useful for rehearsing
 one drawing without a hit.
+
+## Draw a stance
+
+Keep the usual animation file, including `light`. Add `locomotion` at its
+root for solo play or inside `pair` for two weapons. For example, this
+fragment gives a sword two steps and a resting pose.
+
+```json
+{
+  "locomotion": {
+    "rows": [{"when":["moved"],"pose":"walk"},{"pose":"rest"}],
+    "poses": {
+      "rest": {"base":"ready","pose":{"empty_arm":[-112,72,0,22]}},
+      "walk": {"cycle":[
+        {"phase":0,"pose":{"hand":[6,13,4],"view_hand":[0.5,-0.4,0.8]}},
+        {"phase":0.5,"pose":{"hand":[6,13,1],"view_hand":[0.5,-0.43,0.8]}}
+      ],"variants":{"shield":{"pose":{"hand":[7,14,3]}}}}
+    }
+  }
+}
+```
+
+* Give 1–64 local names using graph spelling. The optional file rows follow
+  [the profile rules](../../../docs/combat-engine.md#context-stances).
+  Object bindings supply their own rows. Without a profile the plunge threshold is 3 blocks.
+* Each pose takes `base` (`ready` by default or `fight`) and exactly one
+  `pose` or `cycle`. Use 2–16 strictly increasing phases from 0 up to but
+  excluding 1. The last returns to the first. Every key overlays the same
+  base. One cycle spans a pair of steps. Set `period` to 1–1200 game ticks
+  for a timed cycle such as breathing. There is no live span.
+* Use the [drawn animation channels](../README.md#drawn-animations) for body
+  and eyes in the same key. `empty_arm` gives heading, dip, elbow plane and
+  fold in degrees. Zero fold leaves the solver in charge. It applies only
+  to a free arm. Keep its fist near the hip and below the own view.
+* A pose can also supply `fight`, `block` and `perfect` over the corresponding
+  set targets. Without these, the carry stays in a fight and guard uses the
+  normal set. Each variant replaces the entire pose definition. Solo accepts
+  `free`, `support` (two fists on one weapon), `shield` and `occupied`.
+  Paired art accepts `pair`. A missing variant inherits its section's common
+  pose. Draw both weapons and their view channels in the pair section.
+* Pass `animation="trial:load", drawing=animation_dict, rows=rows` to
+  `kit.export.bundle`. The writer stages the animation once and hashes the
+  bytes it wrote. The revision includes the rules. Keep the manifest stance
+  scalar even when the binding has rows.
+
+### Try the stance pack
+
+From the repository root run
+`python3 -B mods/combat/art/test/stances.py testbed/run/shots`. In a new
+BossShots world include `1 packs file/stance921` and `15 pack stance921 on`.
+Allow time for reload. The iron sword gets the stock moves under a separate
+style so guard reply manifests keep the original animation bytes. Try an
+empty hand, a shield, then a torch. Use a two-handed hammer and two daggers
+for the other layouts. The dagger uses temporary sword light tracks.
+The hammer keys are the seven carry targets exported with `stance(p)`
+from the #903 study. They have no attack or support intervals. These are
+review fixtures. Remove the two `stance921` folders for stock play.
+
+To check a v2 binding separately, run `:mods:combat:prepareSketch` and
+repeat the Python command with `--bound`. Use `bound921` in both stand
+commands in a fresh world. This trial uses one kit cut, the study sword
+and the same stance keys. The light graph is `sketch:cut`, the animation
+is `stance_trial:load` and the ordered rows live only in the profile.
+Remove both `bound921` folders after review.

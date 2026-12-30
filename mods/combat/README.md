@@ -461,6 +461,22 @@ Each player can turn drawn animations off for their own game with `drawn_animati
 `config/slop_combat_client.json`. `turn_look` there (on) lets a move that turns the body to an enemy
 it went past, such as [Passing Cut](#passing-cut), turn the view with it.
 
+### Carry by context
+
+Pack authors can add [stance loops](art/README.md#draw-a-stance) to a drawn weapon.
+A moving carry follows the feet. It can change with sprint, sneak, takeoff, landing
+or a shield, and use a different pose when the second hand supports a shaft or
+holds another weapon. Guard uses the selected pose's block and perfect targets.
+The same pose supplies separate own-view hand and blade channels. Attacks still
+use their usual clips and return to the current carry.
+
+Put ordered `rows` and named `poses` inside `locomotion` in the animation file.
+A [version 2 binding](../../docs/combat-engine.md#context-stances) can instead
+select the file and supply its rows. The first match wins. End with a default.
+Key directions are private to the player. Use measured movement for a carry
+that others can see. No stock weapon opts in. Omit the tables for the original
+stance, breathing and arm swing.
+
 ### Trails and hits
 
 In the same file each player can set these from 0 (off) to 1 (full). Missing fields use the defaults.
@@ -1078,6 +1094,27 @@ taps once in the air, taps for the ground cut, sneaks for the third cut and jump
 before the last return. The four placeholders use wrath, middle, high and shoulder
 from Combat's current sword. The stationary stand and entry markers are for routing
 tests. No low or aerial choreography or new landing pose is supplied.
+
+### Steering a chain
+
+The [approach trial](src/gametest/resources/data/slop_combat_test/slop_combat/profile/approach.json)
+also lets the player change direction after the tap. Hold left by the time the
+aerial returns, sneak for the low step, release sneak to sprint, then sneak again
+for the slide. Jump during its return to get the last cut. Hitting in that jump
+buys three ticks of hang. See [Move profiles](../../docs/combat-engine.md#move-profiles)
+for the full bounds and defaults.
+
+- `landed` lasts four ticks including touchdown. A light return can read it after
+  an air tap. Use `auto` with `landed` for an immediate same-action catch. The
+  trial's `rise` holds its final pose until touchdown or tick 40.
+- `plunge` reads the drop below last support while falling. `air_limit` counts
+  airborne actions. `motion.hang` requires a positive limit and damage.
+- `motion.sneak_scale` defaults to full travel. `slide` reads a sneak press
+  within four ticks of sprint. `motion.keep_sprint` preserves sprint on hit.
+- Up to 256 nodes fit in a v2 graph. Give variants the same `milestone` for
+  the same combo number. Keep each name once in `binding.milestones` and each
+  blow ID unique in the graph.
+
 ### Walls and contact order in a version 2 trial
 
 During a blow the server sweeps `solid` against block collision shapes. A brush
@@ -1181,32 +1218,12 @@ A missing hand contributes nothing. Fractional wear and enchantment progress
 carry over, with at most one vanilla call of each kind per eligible hit.
 
 List light steps in `binding.milestones`, for example `["open", "turn", "finish"]`.
-Give each corresponding node its `milestone`. A click must hurt an enemy
+Give variants of a step the same `milestone`. A click must hurt an enemy
 on its marked node. A landing may carry the mark. Two marks in one click,
 a missed step, a shortcut or a repeated step break the sequence. A normal
 woven ability preserves progress without adding a step. A heavy, guard,
 interruption, changed grip or expired link ends the attempt. Completing the
 list pays the full combo once. An empty list grants no full combos.
-
-### Steering a chain
-
-The [approach trial](src/gametest/resources/data/slop_combat_test/slop_combat/profile/approach.json)
-also lets the player change direction after the tap. Hold left by the time the
-aerial returns, sneak for the low step, release sneak to sprint, then sneak again
-for the slide. Jump during its return to get the last cut. Hitting in that jump
-buys three ticks of hang. See [Move profiles](../../docs/combat-engine.md#move-profiles)
-for the full bounds and defaults.
-
-- `landed` lasts four ticks including touchdown. A light return can read it after
-  an air tap. Use `auto` with `landed` for an immediate same-action catch. The
-  trial's `rise` holds its final pose until touchdown or tick 40.
-- `plunge` reads the drop below last support while falling. `air_limit` counts
-  airborne actions. `motion.hang` requires a positive limit and damage.
-- `motion.sneak_scale` defaults to full travel. `slide` reads a sneak press
-  within four ticks of sprint. `motion.keep_sprint` preserves sprint on hit.
-- Up to 256 nodes fit in a v2 graph. Give variants the same `milestone` for
-  the same combo number. Keep each name once in `binding.milestones` and each
-  blow ID unique in the graph.
 
 ### Choosing a return
 
@@ -1326,7 +1343,7 @@ does not select a move profile.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_20`.
+Update the server and all players together. Configuration requires `slop_combat:engine_21`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).

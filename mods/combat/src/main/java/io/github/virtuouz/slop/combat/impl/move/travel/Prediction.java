@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
@@ -152,6 +153,10 @@ public final class Prediction {
     @Nullable
     public Run run() {
         return run;
+    }
+
+    public Set<Profile.Condition> visual(Steering keys, double plungeHeight) {
+        return movement.visual(body, keys, plungeHeight);
     }
 
     public void steer(Steering keys) {

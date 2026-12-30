@@ -113,4 +113,36 @@ class OwnHoldTest {
         }
         return false;
     }
+
+    @Test
+    void gripLeavesTheShaftOffsetAlongTheTurningBlade() {
+        for (int side : new int[] {-1, 1}) {
+            var pose =
+                    AnimationSet.read(
+                                    com.google.gson.JsonParser.parseString(
+                                                    """
+                                                    {"light":[[{"at":1}]],"ready":{"hold":[0.2,-0.15,1]}}
+                                                    """)
+                                            .getAsJsonObject())
+                            .ready();
+            var held = OwnView.of(pose, side, 1.2F, Holding.BOTH, false).main();
+            var fist = held.arm().fist();
+            var turn = new org.joml.Quaternionf().rotationTo(new Vector3f(0, 0, 1), held.blade());
+            var base = new OwnHold(fist, held.arm().forearm(), turn);
+            assertTrue(fist.distance(held.grip()) > .05);
+            assertTrue(held.gripDuring(base, 0).distance(held.grip()) < 1e-5);
+            var target =
+                    new OwnHold(
+                            new Vector3f(.2F, -.4F, -.8F),
+                            held.arm().forearm(),
+                            new org.joml.Quaternionf(turn).rotateY(.6F));
+            for (int i = 0; i <= 20; i++) {
+                float t = i / 20F;
+                var poseAt = base.mix(target, t);
+                var offset = held.gripDuring(poseAt, t).sub(poseAt.fist());
+                assertTrue(Math.abs(offset.length() - (1 - t) * held.grip().distance(fist)) < 1e-5);
+                assertTrue(offset.cross(poseAt.blade()).length() < 1e-5);
+            }
+        }
+    }
 }

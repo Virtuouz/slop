@@ -732,4 +732,92 @@ class BodyTest {
     private static void mirrored(Vector3f a, Vector3f b) {
         assertEquals(0, new Vector3f(-a.x, a.y, a.z).distance(b), 0.02);
     }
+
+    @Test
+    void pairKeepsSeparateBodyAndEyeHands() {
+        var pair =
+                read("""
+                {"light":[[{"at":1}]],"pair":{"light":[[{"at":1}]],
+                "ready":{"hand":[5,13,4],"other_hand":[-6,14,2],"view_hand":[0.4,-0.2,0.7],"view_other":[-0.3,-0.5,0.9]}}}
+                """)
+                        .pair();
+        assertEquals(5, pair.ready()[Channel.HAND.at()]);
+        assertEquals(-6, pair.ready()[Channel.OTHER_HAND.at()]);
+        assertEquals(.4, pair.ready()[Channel.VIEW_HAND.at()]);
+        assertEquals(-.3, pair.ready()[Channel.VIEW_OTHER.at()]);
+    }
+
+    @Test
+    void rejectBrokenLoopsBeforePlayback() {
+        assertThrows(
+                JsonParseException.class,
+                () ->
+                        read(
+                                """
+                                    {"light":[[{"at":1}]],"pair":{"light":[[{"at":1}]],"locomotion":{
+                                    "poses":{"load":{"pose":{"hold":[0,-0.1,1]}}}}}}
+                                """));
+        for (String bad :
+                List.of(
+                        "{'poses':{}}",
+                        "{'poses':{'x':{'pose':{}}},'rows':[{'pose':'missing'}]}",
+                        "{'poses':{'x':{'pose':{'aim':1e500}}}}",
+                        "{'poses':{'x':{'pose':{},'variants':{'pair':{'pose':{}}}}}}",
+                        "{'poses':{'x':{'pose':{},'cycle':[]}}}",
+                        "{'poses':{'x':{'cycle':[{'phase':0,'pose':{}},{'phase':0,'pose':{}}]}}}",
+                        "{'poses':{'x':{'cycle':[{'phase':0,'pose':{}},{'phase':1,'pose':{}}]}}}")) {
+            assertThrows(
+                    JsonParseException.class,
+                    () -> read("{'light':[[{'at':1}]],'locomotion':" + bad + "}"),
+                    bad);
+        }
+    }
+
+    @Test
+    void strideAndTimedLoopsAreContinuousAndReadOnly() {
+        var set =
+                read(
+                        """
+                        {"light":[[{"at":1}]],"locomotion":{"rows":[{"pose":"run"}],"poses":{
+                        "run":{"cycle":[{"phase":0,"pose":{"hand":[6,12,0],"blade":[175,0]}},
+                        {"phase":0.5,"pose":{"hand":[6,16,0],"blade":[-175,0]}}],
+                        "variants":{"shield":{"pose":{"hand":[6,18,0]}}}},
+                        "idle":{"period":40,"cycle":[{"phase":0,"pose":{"empty_arm":[-110,72,0,22]}},
+                        {"phase":0.5,"pose":{"empty_arm":[-114,72,0,22]}}]}}}}
+                        """);
+        var art = set.locomotion();
+        var run = art.loop("run", Locomotion.Role.FREE);
+        var shield = art.loop("run", Locomotion.Role.SHIELD);
+        var idle = art.loop("idle", Locomotion.Role.FREE);
+        assertEquals(18, shield.at(0, .4, 1, 1)[Channel.HAND.at() + 1]);
+        assertEquals(-114, idle.at(20, 0, 0, 1)[Channel.EMPTY_ARM.at()]);
+        assertEquals(12, run.at(100, .5, 0, 0)[Channel.HAND.at() + 1]);
+        assertEquals(16, run.at(100, .5, 1, 0)[Channel.HAND.at() + 1]);
+        for (int i = -200; i < 200; i++) {
+            double phase = i / 128.;
+            var pose = run.at(0, phase, 1, 0);
+            assertArrayEquals(pose, run.at(0, phase + 1, 1, 0));
+            assertTrue(pose[Channel.BLADE.at() + 2] < -.99);
+            assertTrue(
+                    Math.abs(
+                                    pose[Channel.HAND.at() + 1]
+                                            - run.at(0, phase + .001, 1, 0)[Channel.HAND.at() + 1])
+                            < .013);
+        }
+        var body = new BodyMotion();
+        body.eyes(false);
+        body.use(0, set);
+        var gait = new Gait();
+        for (int tick = 1; tick < 30; tick++) {
+            var was = body.at(tick);
+            double last = gait.phase(1);
+            gait.tick(.12, tick % 2 == 0 ? .2 : -.2, 0, 0, tick != 12, false, true);
+            if (tick == 12) assertEquals(last, gait.phase(1));
+            body.tick(tick, true);
+            body.carry(tick, gait, tick % 2 == 0 ? run : shield, false);
+            assertArrayEquals(
+                    numbers(was, Channel.HAND), numbers(body.at(tick), Channel.HAND), 1e-6);
+            assertArrayEquals(body.at(tick + .5), body.at(tick + .5));
+        }
+    }
 }

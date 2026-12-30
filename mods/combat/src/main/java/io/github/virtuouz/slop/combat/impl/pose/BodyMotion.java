@@ -149,6 +149,29 @@ public final class BodyMotion {
     private double ticked;
 
     private boolean own = true;
+    @Nullable private Locomotion.Loop loop;
+    private Gait gait;
+
+    public boolean contextual() {
+        return loop != null;
+    }
+
+    /** Follow the feet beneath a move. Never start a new flow for a stride. */
+    public void carry(double now, Gait feet, @Nullable Locomotion.Loop next, boolean air) {
+        gait = feet;
+        if (next == loop) return;
+        if (doing == Doing.STANDING || doing == Doing.BLOCKING) {
+            change(now, air ? 2 : 3, () -> loop = next);
+        } else loop = next;
+    }
+
+    private double[] blockPose() {
+        return loop == null ? set.block() : loop.block();
+    }
+
+    private double[] perfectPose() {
+        return loop == null ? set.perfect() : loop.perfect();
+    }
 
     // What is left of the pose and the speed that the last change found, still fading.
     @Nullable private Leftover leftover;
@@ -164,6 +187,7 @@ public final class BodyMotion {
             return;
         }
         if (set == null || next == null) {
+            loop = null;
             set = next;
             doing = Doing.STANDING;
             leftover = null;
@@ -173,6 +197,7 @@ public final class BodyMotion {
                 now,
                 4,
                 () -> {
+                    loop = null;
                     set = next;
                     doing = Doing.STANDING;
                 });
@@ -462,7 +487,7 @@ public final class BodyMotion {
         fight(now);
         if (up && doing != Doing.BLOCKING) {
             // A light weapon is out of the arm's way at once. A heavy one goes over the arm.
-            boolean over = own && set.weight() >= HEAVY && Leftover.passes(pose(now), set.block());
+            boolean over = own && set.weight() >= HEAVY && Leftover.passes(pose(now), blockPose());
             change(now, over ? OVER : BLEND, over, () -> doing = Doing.BLOCKING);
         } else if (!up && doing == Doing.BLOCKING) {
             stand(now, 4);
@@ -517,8 +542,8 @@ public final class BodyMotion {
             case BLOCKING -> {
                 double t = now - perfectAt;
                 yield t >= 0 && t < JOLT
-                        ? mix(set.block(), set.perfect(), Math.min(t / 0.6, 1) * jolt(t))
-                        : set.block().clone();
+                        ? mix(blockPose(), perfectPose(), Math.min(t / 0.6, 1) * jolt(t))
+                        : blockPose().clone();
             }
         };
     }
@@ -555,6 +580,12 @@ public final class BodyMotion {
 
     private double[] standing(double now) {
         double partial = Math.clamp(now - ticked, 0.0, 1.0);
+        if (loop != null)
+            return loop.at(
+                    now,
+                    gait.phase(partial),
+                    gait.amplitude(partial),
+                    smooth(fightBefore + (fight - fightBefore) * partial));
         double[] pose =
                 mix(
                         set.ready(),

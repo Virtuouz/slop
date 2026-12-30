@@ -53,6 +53,16 @@ public final class Playing {
         }
     }
 
+    private final ToDoubleFunction<Run> blendLimit;
+
+    public Playing() {
+        this(run -> Double.POSITIVE_INFINITY);
+    }
+
+    public Playing(ToDoubleFunction<Run> blendLimit) {
+        this.blendLimit = blendLimit;
+    }
+
     private final Deque<Run> runs = new ArrayDeque<>();
     private boolean running;
     // When the last run was broken off, or infinite.
@@ -69,16 +79,6 @@ public final class Playing {
     private double weight;
     private double since;
     private double window = INTO;
-
-    private final ToDoubleFunction<Run> blendLimit;
-
-    public Playing() {
-        this(run -> INTO);
-    }
-
-    public Playing(ToDoubleFunction<Run> blendLimit) {
-        this.blendLimit = blendLimit;
-    }
 
     /**
      * A tick is over.
@@ -279,7 +279,13 @@ public final class Playing {
                         .mapToDouble(blow -> run.time(blow.at().first()) - run.start())
                         .min()
                         .orElse(INTO + READY);
-        return Math.clamp(Math.min(first - READY, blendLimit.applyAsDouble(run)), 1, INTO);
+        double limit = blendLimit.applyAsDouble(run);
+        if (!Double.isFinite(limit)) return Math.clamp(first - READY, 1, INTO);
+        // Scalar bindings keep the old one-tick minimum even with a marker.
+        // Contextual corrections can already be in danger when they arrive.
+        var rules = run.plan().profile().rules();
+        boolean scalar = rules.isPresent() && rules.get().binding().stance().rows().isEmpty();
+        return Math.clamp(Math.min(first - READY, limit), scalar ? 1 : 1e-6, INTO);
     }
 
     private static double smooth(double x) {

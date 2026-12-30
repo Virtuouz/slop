@@ -249,4 +249,21 @@ class PlayingTest {
         assertEquals(6, now.tick(), 1.0E-6);
         assertEquals(1, now.weight());
     }
+
+    @Test
+    void visualMarkerCanFinishThePickupBetweenTicks() {
+        var run = run("one", 100);
+        for (double limit : new double[] {.75, 1.5, 3}) {
+            var clock = new Playing(r -> limit);
+            clock.tick(101, run, false);
+            assertEquals(0, clock.at(100).weight());
+            assertEquals(.5, clock.at(100 + limit / 2).weight(), 1e-6);
+            var locked = clock.at(100 + limit);
+            assertEquals(1, locked.weight(), 1e-6);
+            assertEquals(locked, clock.at(100 + limit));
+            assertEquals(1, clock.at(104).weight());
+            assertEquals(1, clock.at(108).weight());
+            assertNull(clock.at(118));
+        }
+    }
 }
