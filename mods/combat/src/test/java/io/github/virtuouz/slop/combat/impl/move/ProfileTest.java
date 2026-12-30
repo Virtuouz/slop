@@ -291,4 +291,53 @@ class ProfileTest {
         assertEquals(65, source.graph().nodes().size());
         assertEquals(source, roundTrip(NbtOps.INSTANCE, Profile.Source.CODEC, source));
     }
+
+    @Test
+    void scalarStanceStaysAString() throws IOException {
+        var binding =
+                Trace.json("/" + FILE)
+                        .getAsJsonObject()
+                        .getAsJsonObject("rules")
+                        .getAsJsonObject("binding");
+        var read = Profile.Binding.CODEC.parse(JsonOps.INSTANCE, binding).getOrThrow();
+        assertEquals(
+                "trial:sword",
+                Profile.Binding.CODEC
+                        .encodeStart(JsonOps.INSTANCE, read)
+                        .getOrThrow()
+                        .getAsJsonObject()
+                        .get("stance")
+                        .getAsString());
+    }
+
+    @Test
+    void contextTableSurvivesRegistrySync() throws IOException {
+        var json = Trace.json("/" + FILE).getAsJsonObject();
+        var binding = json.getAsJsonObject("rules").getAsJsonObject("binding");
+        var stance =
+                JsonParser.parseString(
+                                """
+                                    {"animation":"trial:carry","rows":[{"when":["supported","moved"],"pose":"walk"},{"pose":"load"}]}
+                                """)
+                        .getAsJsonObject();
+        binding.add("stance", stance);
+        var value = Profile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(value, roundTrip(NbtOps.INSTANCE, Profile.CODEC, value));
+        assertEquals(value, roundTrip(JsonOps.INSTANCE, Profile.CODEC, value));
+        for (String bad :
+                java.util.List.of(
+                        "[]",
+                        "[{}]",
+                        "[{\"pose\":\"x\",\"target\":\"a\"}]",
+                        "[{\"pose\":\"x\",\"when\":[\"moved\"]}]",
+                        "[{\"pose\":\"x\"},{\"pose\":\"y\"}]",
+                        "[{\"pose\":\"x\",\"when\":[\"air\"]},{\"pose\":\"y\",\"when\":[\"hop\"]},{\"pose\":\"z\"}]",
+                        "[{\"pose\":\"x\",\"when\":[\"idle\",\"left\"]},{\"pose\":\"z\"}]",
+                        "[{\"pose\":\"x\",\"when\":[\"air_ready\"]},{\"pose\":\"z\"}]",
+                        "[{\"pose\":\"x\",\"when\":[\"held\"]},{\"pose\":\"z\"}]",
+                        "[{\"pose\":\"x\",\"when\":[\"fake\"]},{\"pose\":\"z\"}]")) {
+            stance.add("rows", JsonParser.parseString(bad));
+            assertTrue(Profile.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent(), bad);
+        }
+    }
 }

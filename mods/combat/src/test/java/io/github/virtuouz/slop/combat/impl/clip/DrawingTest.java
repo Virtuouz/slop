@@ -13,7 +13,12 @@ import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
+import io.github.virtuouz.slop.combat.impl.pose.Edge;
+import io.github.virtuouz.slop.combat.impl.pose.Gait;
+import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
+import io.github.virtuouz.slop.combat.impl.pose.Locomotion;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
 import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
@@ -372,5 +377,73 @@ class DrawingTest {
                 new Stance.Hand(new Vector3f(6 * side, 11, 0), new Vector3f(0, 0, 1), none),
                 new Stance.Foot(new Vector3f(-1.9F * side, 24, 0), new Vector3f(0, 0, -1)),
                 new Stance.Foot(new Vector3f(1.9F * side, 24, 0), new Vector3f(0, 0, -1)));
+    }
+
+    @Test
+    void pickupAtEitherStrideExtremeKeepsBothFistsUntilTheClipTakesOver() {
+        var sword =
+                all().stream()
+                        .filter(d ->
+                                d.id.toString().equals("slop_combat:sword")
+                                        && d.plan.graph().nodes().containsKey("wrath"))
+                        .findFirst()
+                        .orElseThrow();
+        var file =
+                json(MOD.resolve(
+                                "src/main/resources/assets/slop_combat/slop_combat/animation/sword.json"))
+                        .getAsJsonObject();
+        file.add("locomotion", json(MOD.resolve("art/test/stances/sword.json")));
+        var loop = AnimationSet.read(file).locomotion().loop("run", Locomotion.Role.FREE);
+        for (int side : new int[] {1, -1})
+            for (double stride : new double[] {0, .5}) {
+                var pose = loop.at(0, stride, 1, 0);
+                var body =
+                        Skeleton.of(
+                                pose,
+                                new Gait().at(0),
+                                side,
+                                0,
+                                0,
+                                false,
+                                1,
+                                Holding.ONE,
+                                15,
+                                0,
+                                true);
+                var turn = Stance.turned(body.blade(), Edge.of(body.blade(), body.flat()));
+                var run = sword.run("wrath", side < 0);
+                var clock = new Playing();
+                clock.tick(1, run, false);
+                for (double t :
+                        new double[] {
+                            0,
+                            .001,
+                            3,
+                            run.end(),
+                            run.end()
+                                    + 6
+                                            * Math.clamp(
+                                                    run.timing().length() / run.part().ticks(),
+                                                    1,
+                                                    2)
+                                    - .001
+                        }) {
+                    var now = clock.at(t);
+                    assertTrue(now != null);
+                    var drawn = Drawing.body(sword.clip, sword.plan, "wrath", now.tick(), side < 0);
+                    var base =
+                            drawn.hands(
+                                    Stance.hand(body.hand(), -side, turn),
+                                    Stance.hand(body.balance(pose, side), side, turn));
+                    var shown = base.mix(drawn, (float) now.weight());
+                    if (t <= .001) {
+                        assertEquals(0, base.main().fist().distance(shown.main().fist()), .001);
+                        assertEquals(0, base.other().fist().distance(shown.other().fist()), .001);
+                    }
+                    if (t == 3 || t == run.end()) assertEquals(drawn, shown);
+                    if (t > run.end())
+                        assertEquals(0, base.main().fist().distance(shown.main().fist()), .001);
+                }
+            }
     }
 }

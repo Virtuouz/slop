@@ -188,6 +188,20 @@ public final class ApproachGameTest implements FabricGameTest {
         Line wire = lane(test, 3, 2, (line, tick) -> {});
         var player = wire.twin;
         var motion = new Rules.Movement(player);
+        var unknown = motion.visual(player, null, 3);
+        test.assertTrue(!unknown.contains(Profile.Condition.IDLE), "remote keys unknown");
+        test.assertTrue(
+                motion.visual(player, Steering.NONE, 3).contains(Profile.Condition.IDLE), "idle");
+        player.horizontalCollision = true;
+        var diagonal = motion.visual(player, Steering.of(1, 1), 3);
+        test.assertTrue(
+                diagonal.containsAll(
+                        java.util.List.of(
+                                Profile.Condition.FORWARD,
+                                Profile.Condition.LEFT,
+                                Profile.Condition.STOPPED)),
+                "diagonal against wall");
+        player.horizontalCollision = false;
         class Probe {
             void check(String node, Steering keys, boolean roll) {
                 var ask = Wish.of(player, Graph.Input.LIGHT, keys, roll, false).orElseThrow();
@@ -196,6 +210,18 @@ public final class ApproachGameTest implements FabricGameTest {
                         Rules.begin(player, motion, Graph.Input.LIGHT, 1, plan, ask, 1, r -> true)
                                 .orElseThrow();
                 test.assertTrue(node.equals(run.node()), node + " got " + run.node());
+                if (!roll) {
+                    var rules = plan.profile().rules().orElseThrow();
+                    var visual = motion.visual(player, keys, rules.plungeHeight());
+                    var opener =
+                            rules.openers().stream()
+                                    .filter(o -> visual.containsAll(o.when()))
+                                    .findFirst()
+                                    .orElseThrow();
+                    test.assertTrue(
+                            node.equals(opener.target().orElseThrow().node()),
+                            "visual facts " + visual);
+                }
             }
         }
         var probe = new Probe();
@@ -358,6 +384,39 @@ public final class ApproachGameTest implements FabricGameTest {
                 });
         test.runAfterDelay(41, () -> expect(test, wire, "jump"));
         test.runAfterDelay(45, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void serversCanBindStancesWithoutTheDrawing(GameTestHelper test) {
+        var id = ResourceLocation.parse("slop_combat_test:approach");
+        var bundle = MoveData.bundle(test.getLevel().registryAccess(), id).getOrThrow();
+        var plan = bundle.root();
+        var json =
+                Profile.CODEC
+                        .encodeStart(JsonOps.INSTANCE, plan.profile())
+                        .getOrThrow()
+                        .getAsJsonObject();
+        json.getAsJsonObject("rules")
+                .getAsJsonObject("binding")
+                .add(
+                        "stance",
+                        JsonParser.parseString(
+                                """
+                                {"animation":"slop_combat:sword","rows":[
+                                    {"when":["sprint","moved"],"pose":"run"},{"pose":"load"}]}
+                                """));
+        var profile = Profile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        var trial = new Plan(id, plan.graph(), plan.paths(), profile);
+        var bound =
+                Plan.bind(
+                                id,
+                                bundle.manifest(),
+                                key -> DataResult.success(trial),
+                                key -> DataResult.success(bundle.supports().get(key)))
+                        .getOrThrow();
+        test.assertTrue(
+                bound.root().profile().equals(profile), "missing stance on dedicated server");
+        test.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

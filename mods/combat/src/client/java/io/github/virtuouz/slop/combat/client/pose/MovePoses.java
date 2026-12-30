@@ -76,8 +76,18 @@ public final class MovePoses {
 
     private MovePoses() {}
 
+    private static double blendLimit(Run run) {
+        var rules = run.plan().profile().rules();
+        if (rules.isEmpty() || rules.get().binding().stance().rows().isEmpty())
+            return Double.POSITIVE_INFINITY;
+        var clip = Clips.get(run.part().clip());
+        var support = clip == null ? null : ThirdPerson.support(run, clip);
+        Double end = support == null ? null : support.art().cosmetic().get("blend_end");
+        return end == null ? 3 : run.time(end - run.part().from()) - run.start();
+    }
+
     static final class State {
-        final Playing playing = new Playing();
+        final Playing playing = new Playing(MovePoses::blendLimit);
         Stand before;
         Stand now;
         final Halt halt = new Halt();

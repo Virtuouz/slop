@@ -4,6 +4,12 @@
 - Item assignments can give a legacy weapon its own calibrated held length while borrowing another weapon’s swings.
 
 - Combat protocol `engine_19` adds live steering to version 2 exits. Update
+- Packs can draw weapon carries by movement and off hand, including stride loops,
+  breathing and guard poses in both views. Stock drawings stay as they were.
+  The version 2 stance binding changes the synced profile format. Update server
+  and players together for Combat protocol `engine_20`.
+
+- Combat adds live steering to version 2 exits. Update
   server and players together. Trial profiles can catch a landing, branch by
   fall height or slide, limit air actions, hang briefly on hit, preserve sprint
   and scale crouch steps. Up to 256 nodes can share named combo steps.
