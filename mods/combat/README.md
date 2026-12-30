@@ -891,6 +891,20 @@ The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test r
 for development. The game still reads the existing graphs and paths. Adding a profile file has no
 effect in this release.
 
+### Developer trace
+
+Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
+Construct the entire sample inside the supplier. The adapter publishes through Slop Core
+0.95.0. No capture runs by default. To record on a server or client, create
+`new CombatTrace(limit)`, close it at the end of the take, then call `write(path)` to save
+JSON Lines. `rows()` returns an immutable snapshot. At overflow the last slot marks the
+first lost row. Start a new take after a gap.
+
+The [event contract](../../docs/combat-engine.md#observation-contract) defines the IDs.
+The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
+views offline. Callers supply the IDs and clocks. The recorder sends no packets and
+does not select a move profile.
+
 ## For other mods
 
 `io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an

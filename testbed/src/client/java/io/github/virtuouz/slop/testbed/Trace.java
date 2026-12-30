@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
+import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
@@ -47,6 +48,7 @@ public final class Trace {
     private static final Queue<JsonObject> HURT = new ConcurrentLinkedQueue<>();
     private static final List<String> LINES = new ArrayList<>();
     @Nullable private static File file;
+    @Nullable private static CombatTrace events;
     private static JsonObject body = new JsonObject();
     private static JsonObject own = new JsonObject();
     private static volatile double now = -1;
@@ -107,6 +109,8 @@ public final class Trace {
     }
 
     static void start(File to) {
+        if (events != null) events.close();
+        events = new CombatTrace(65536);
         file = to;
         LINES.clear();
         HURT.clear();
@@ -121,6 +125,11 @@ public final class Trace {
         now = -1;
         if (file != null) {
             try {
+                if (events != null) {
+                    events.close();
+                    events.write(file.toPath().resolveSibling("events.jsonl"));
+                    events = null;
+                }
                 Files.write(file.toPath().resolveSibling("ticks.jsonl"), TICKS);
                 Files.write(
                         file.toPath(),

@@ -1,5 +1,7 @@
 # Unreleased
 
+- Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
+
 - Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.
 
 - Light attacks build stagger, especially combo finishers. Hammers build the most.
