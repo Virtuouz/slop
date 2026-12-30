@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.function.ToDoubleFunction;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -41,6 +42,16 @@ public final class Playing {
      * @param mended how much of the difference at that time is made up for, 0 to 1
      */
     public record Now(Kind kind, Run run, double tick, double weight, int change, double mended) {}
+
+    private final ToDoubleFunction<Run> blendLimit;
+
+    public Playing() {
+        this(run -> Double.POSITIVE_INFINITY);
+    }
+
+    public Playing(ToDoubleFunction<Run> blendLimit) {
+        this.blendLimit = blendLimit;
+    }
 
     private final Deque<Run> runs = new ArrayDeque<>();
     private boolean running;
@@ -252,13 +263,16 @@ public final class Playing {
     }
 
     /** How long there is until the first blow, after which the blade has to be on its path. */
-    private static double into(Run run) {
+    private double into(Run run) {
         double first =
                 run.part().blows().stream()
                         .mapToDouble(blow -> run.time(blow.at().first()) - run.start())
                         .min()
                         .orElse(INTO + READY);
-        return Math.clamp(first - READY, 1, INTO);
+        double limit = blendLimit.applyAsDouble(run);
+        if (!Double.isFinite(limit)) return Math.clamp(first - READY, 1, INTO);
+        // Late corrections can already be in danger. Never hold a socket back for a full tick.
+        return Math.clamp(Math.min(first - READY, limit), 1e-6, INTO);
     }
 
     private static double smooth(double x) {

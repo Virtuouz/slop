@@ -101,7 +101,8 @@ public final class FirstPerson {
         boolean shield =
                 player.getOffhandItem().is(Items.SHIELD)
                         && (hand == InteractionHand.MAIN_HAND || stack.is(Items.SHIELD));
-        if (OwnMoves.render(player, partialTick, hand, stack, shield, poseStack, buffers, light)) {
+        if (OwnMoves.render(
+                player, partialTick, hand, stack, shield, lowered, poseStack, buffers, light)) {
             return;
         }
         PlayerPoses.Shown shown = PlayerPoses.of(player, partialTick);
