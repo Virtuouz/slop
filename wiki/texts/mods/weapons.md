@@ -14,6 +14,8 @@ Weapons with random effects whose whole power is still known to the game. Strong
 - Named weapons made by hand, such as [Gravemaker](/items/#gravemaker).
 - The game's own melee weapons, and those of other mods, can roll effects too.
 
+Swords, daggers, hammers and ultra greatswords from Slop Weapons leave grass, flowers and even thin layers of snow alone. Switch to a tool to break blocks, even in Creative.
+
 ### Numbered abilities
 Hold the item in your main hand. **1** is reserved for its kind of weapon. From **2** on, the named weapon’s own ability comes first, followed by a keyed spell, other keyed effects and then gem skills. Passives take no number. Look for the keys in the tooltip. For example, on a sword with a keyed spell on **2**, Left-Behind Shade uses **3**. Without Slop Combat, keyed spells, effects and gems still work.
 

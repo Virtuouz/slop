@@ -1,5 +1,7 @@
 # Unreleased
 
+- Keep light and heavy attacks with Slop Weapons melee weapons even when the crosshair moves onto a block.
+
 - Clarify target lock, Passing Cut and the message for missing mods.
 
 - Show the number and any rebound key for each ability on item tooltips. All nine slots can be used, including spells and gem skills.
