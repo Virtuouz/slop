@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
@@ -81,7 +82,9 @@ final class MoveReceiver {
         if (client.player == null || !OwnMove.is(client.player.getId())) return;
         int id = client.player.getId();
         // A snapshot already on the wire must not restart a step under predicted cover.
-        if (own.run() != null && (ClientBlocks.isUp() || client.player.isBlocking())) own.guard();
+        if (own.run() != null
+                && (ClientBlocks.isUp() || client.player.isBlocking())
+                && !reply(own.run())) own.guard();
         if (own.run() == null) {
             ClientRuns.end(id);
         } else {
@@ -90,6 +93,18 @@ final class MoveReceiver {
             seen = ClientRuns.of(id);
             if (!seen.stand().equals(own.stand())) seen.moved(own.stand(), ClientRuns.now());
         }
+    }
+
+    /** A confirmed reply plays while the physical guard key is still down. */
+    private static boolean reply(Run run) {
+        var rules = run.plan().profile().rules();
+        if (rules.isEmpty()) return false;
+        var responses = rules.get().binding().responses();
+        return responses.entrySet().stream()
+                .anyMatch(e ->
+                        (e.getKey() == Response.WEAPON || e.getKey() == Response.SHIELD)
+                                && e.getValue().graph().equals(run.plan().id())
+                                && e.getValue().node().equals(run.node()));
     }
 
     private static void snapshot(Minecraft client, SnapshotMessage state) {
@@ -106,6 +121,15 @@ final class MoveReceiver {
             if (OwnMove.is(id)) {
                 Prediction own = OwnMove.prediction();
                 own.told(state);
+                if (own.run() != null && reply(own.run())) {
+                    OwnMove.answeredBlock();
+                    PlayerPoses.guard(client.player, PlayerPoses.Guarding.DOWN, false);
+                } else if (ClientBlocks.isUp()
+                        && state.guard() == SnapshotMessage.Guard.WEAPON
+                        && previous != null
+                        && previous.active().isPresent()) {
+                    status(client.player, previous, state);
+                }
                 show(client, own);
             }
             return;

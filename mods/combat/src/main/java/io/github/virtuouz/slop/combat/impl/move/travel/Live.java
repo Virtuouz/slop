@@ -213,7 +213,7 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
                 ask.offLength(),
                 run.passed() == null ? List.of() : run.passed().way(),
                 "",
-                run.held() ? "kept" : "",
+                run.part().flight().isPresent() ? "flight" : run.held() ? "kept" : "",
                 Optional.ofNullable(run.lock()).map(Stand::feet));
     }
 
@@ -265,13 +265,17 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
                         surface,
                         List.of(),
                         blow.radius(),
-                        Optional.empty(),
+                        victim == null
+                                ? Optional.empty()
+                                : Optional.ofNullable(victim.part()).map(Entity::getBoundingBox),
                         OptionalDouble.empty(),
                         OptionalDouble.empty(),
                         kind == Kind.SOLID ? OptionalDouble.of(at) : OptionalDouble.empty(),
                         hit == null ? OptionalDouble.empty() : OptionalDouble.of(at),
                         Optional.ofNullable(hit).map(Contact::place),
-                        Optional.empty());
+                        Optional.ofNullable(hit)
+                                .map(Contact::normal)
+                                .filter(n -> !n.equals(Vec3.ZERO)));
         event(kind, blow.id(), victim, "", detail, -1, phase, run.part().from() + phase, 1);
     }
 

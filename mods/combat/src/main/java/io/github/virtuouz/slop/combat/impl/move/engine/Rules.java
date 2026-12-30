@@ -139,6 +139,10 @@ public final class Rules {
         return run.plan().profile().rules().orElseThrow().nodes().get(run.node());
     }
 
+    public static Profile.Motion motion(Run run) {
+        return node(run).motion();
+    }
+
     private static List<Profile.Exit> exits(Run run) {
         return node(run).exits();
     }
@@ -160,6 +164,11 @@ public final class Rules {
                 .mapToDouble(e -> run.time(e.yieldAt()) + e.late())
                 .max()
                 .orElse(run.end());
+    }
+
+    // A landing hold beyond the clip runs at game speed.
+    private static double exitTime(Run run, double tick) {
+        return run.time(tick) + Math.max(0, tick - run.part().ticks());
     }
 
     /** Down and settlement are separate server observations. */
@@ -192,8 +201,8 @@ public final class Rules {
         public double due(Run run) {
             for (var exit : exits(run)) {
                 if (!offers(exit)) continue;
+                if (on == Request.AUTO) return exitTime(run, exit.yieldAt());
                 double yieldAt = run.time(exit.yieldAt());
-                if (on == Request.AUTO) return yieldAt;
                 if (down >= run.time(exit.open())
                         && Math.max(down, settled) <= yieldAt + exit.late())
                     return Math.max(yieldAt, settled);
@@ -207,13 +216,97 @@ public final class Rules {
         private Vec3 feet;
         private double rise;
         private boolean ground;
-        private boolean landed;
+        private int landed;
+        private double supportY;
+        private boolean hopAir;
+        private boolean sprintAir;
+        private int sprint;
+        private boolean sneaking;
+        private boolean slide;
+        @Nullable private Steering keys;
         private boolean moved;
         private int hop;
+        private long touchdowns;
+        private int aerials;
+        private int counted = -1;
+        private boolean hung;
+
+        // A guard cancels the catch and slide, but does not refund an aerial or a hit hang.
+        public void guard(Player player) {
+            landed = 0;
+            slide = false;
+            sprint = 0;
+            sneaking = player.isShiftKeyDown();
+            keys = null;
+        }
+
+        // Sync can publish the opener just before the first NODE callback.
+        public int count(Player player, Run run) {
+            if (supported(player)) return 0;
+            return aerials + (counted == run.action() ? 0 : 1);
+        }
+
+        public boolean hung() {
+            return hung;
+        }
+
+        public void restore(int action, int used, boolean spent) {
+            if (ground) return;
+            counted = action;
+            aerials = used;
+            hung = spent;
+        }
+
+        public void enter(Player player, Run run) {
+            if (counted == run.action()) return;
+            counted = run.action();
+            if (!supported(player)) aerials++;
+        }
+
+        public boolean hang(Player player, Run run) {
+            if (hung
+                    || motion(run).hang() == 0
+                    || supported(player)
+                    || player.isInWater()
+                    || player.isInLava()
+                    || player.onClimbable()
+                    || player.isPassenger()
+                    || player.isFallFlying()
+                    || player.getAbilities().flying) return false;
+            hung = true;
+            return true;
+        }
+
+        private boolean supported(Player player) {
+            if (player.position().equals(feet)) return ground;
+            return player instanceof ServerPlayer ? floor(player) : player.onGround();
+        }
+
+        private boolean ready(Profile.Companion rules) {
+            return rules.airLimit() == 0 || aerials < rules.airLimit();
+        }
+
+        public void steer(Steering held) {
+            keys = held;
+        }
+
+        private Order current(Order order) {
+            return keys == null
+                    ? order
+                    : new Order(order.on, keys, order.down, order.settled, order.ability);
+        }
 
         public Movement(Player player) {
             feet = player.position();
-            ground = player.onGround();
+            ground = player instanceof ServerPlayer ? floor(player) : player.onGround();
+            supportY = ground ? feet.y : Double.NaN;
+            sprint = player.isSprinting() ? 5 : 0;
+            sneaking = player.isShiftKeyDown();
+        }
+
+        private static boolean floor(Player player) {
+            return !player.level()
+                    .noBlockCollision(player, player.getBoundingBox().move(0, -1e-4, 0));
         }
 
         private boolean takeoff(Player player, Vec3 travel) {
@@ -227,23 +320,36 @@ public final class Rules {
             Vec3 travel = player.position().subtract(feet);
             rise = travel.y;
             // A queued position can leave the ground flag one sample ahead of the feet.
-            boolean supported = player.onGround();
-            if (supported && !ground && rise < 0 && player instanceof ServerPlayer) {
-                supported =
-                        !player.level()
-                                .noBlockCollision(
-                                        player, player.getBoundingBox().move(0, -1e-4, 0));
-            }
+            boolean supported = player instanceof ServerPlayer ? floor(player) : player.onGround();
             hop = supported ? 0 : takeoff(player, travel) ? 10 : Math.max(0, hop - 1);
-            landed = !ground && supported;
+            if (ground && !supported) {
+                hopAir = hop > 0;
+                sprintAir = player.isSprinting();
+            } else if (!supported) sprintAir &= player.isSprinting();
+            if (supported) {
+                supportY = player.getY();
+                aerials = 0;
+                hung = false;
+            }
+            if (!ground && supported) touchdowns++;
+            landed = !supported ? 0 : !ground ? 4 : Math.max(0, landed - 1);
+            sprint = player.isSprinting() ? 5 : Math.max(0, sprint - 1);
+            if (!supported || !player.isShiftKeyDown()) slide = false;
+            else if (!sneaking) slide = supported && sprint > 0;
+            sneaking = player.isShiftKeyDown();
             ground = supported;
             moved = travel.horizontalDistanceSqr() > 1e-8;
             feet = player.position();
         }
 
-        private void add(Player player, Order order, EnumSet<Condition> facts) {
-            boolean supported = player.position().equals(feet) ? ground : player.onGround();
-            if ((landed || !ground) && supported) facts.add(Condition.LANDED);
+        private void add(
+                Player player, Order order, EnumSet<Condition> facts, Profile.Companion rules) {
+            boolean supported = supported(player);
+            if ((landed > 0 || !ground) && supported) {
+                facts.add(Condition.LANDED);
+                if (hopAir) facts.add(Condition.LANDED_HOP);
+                if (sprintAir) facts.add(Condition.LANDED_SPRINT);
+            }
             if (supported) facts.add(Condition.SUPPORTED);
             if (player.isSwimming()) facts.add(Condition.SWIMMING);
             else if (player.isInWater() || player.isInLava()) facts.add(Condition.WADING);
@@ -253,6 +359,7 @@ public final class Rules {
                     && !player.isFallFlying()
                     && !player.isPassenger()) {
                 facts.add(Condition.AIR);
+                if (ready(rules)) facts.add(Condition.AIR_READY);
                 if (hop > 0 || takeoff(player, player.position().subtract(feet)))
                     facts.add(Condition.HOP);
                 // Server velocity can still hold the launch speed long after the apex.
@@ -260,11 +367,19 @@ public final class Rules {
                 if (vertical == 0) vertical = rise;
                 if (vertical == 0) vertical = player.getDeltaMovement().y;
                 if (vertical > 0) facts.add(Condition.RISING);
-                if (vertical < 0) facts.add(Condition.FALLING);
+                if (vertical < 0) {
+                    facts.add(Condition.FALLING);
+                    if (supportY - player.getY() >= rules.plungeHeight())
+                        facts.add(Condition.PLUNGE);
+                }
             }
             if (player.isShiftKeyDown()) facts.add(Condition.CROUCH);
             if (order.keys.equals(Steering.NONE)) facts.add(Condition.IDLE);
-            if (player.isSprinting()) facts.add(Condition.SPRINT);
+            if (player.isSprinting() || sprint > 0) facts.add(Condition.SPRINT);
+            if (supported
+                    && player.isShiftKeyDown()
+                    && (slide || !sneaking && facts.contains(Condition.SPRINT)))
+                facts.add(Condition.SLIDE);
             if (Blocks.isShield(player.getOffhandItem())) facts.add(Condition.SHIELD);
             facts.add(
                     moved || player.position().subtract(feet).horizontalDistanceSqr() > 1e-8
@@ -289,6 +404,7 @@ public final class Rules {
         private final EnumSet<Condition> events = EnumSet.noneOf(Condition.class);
         private final Movement movement;
         private boolean contact;
+        private final long entered;
 
         public Facts(Player player) {
             this(new Movement(player));
@@ -296,6 +412,21 @@ public final class Rules {
 
         public Facts(Movement movement) {
             this.movement = movement;
+            entered = movement.touchdowns;
+        }
+
+        // Only a new edge in this visit can advance an automatic landing.
+        public double automatic(Player player, Run run, double now) {
+            var order = Order.automatic(run);
+            double due = order.due(run);
+            if (movement.touchdowns > entered && movement.landed == 4 && now < due) {
+                for (var exit : exits(run))
+                    if (exit.on() == Request.AUTO
+                            && exit.when().contains(Condition.LANDED)
+                            && now >= exitTime(run, exit.open())
+                            && sample(player, run, order, now).containsAll(exit.when())) return now;
+            }
+            return due;
         }
 
         public void record(Condition event) {
@@ -321,7 +452,11 @@ public final class Rules {
                     && !facts.contains(Condition.WALL)
                     && run.part().blows().stream().allMatch(b -> run.time(b.at().end()) <= at))
                 facts.add(Condition.WHIFF);
-            movement.add(player, order, facts);
+            movement.add(
+                    player,
+                    movement.current(order),
+                    facts,
+                    run.plan().profile().rules().orElseThrow());
             return facts;
         }
     }
@@ -335,11 +470,14 @@ public final class Rules {
             Ask ask,
             double at,
             Predicate<Run> room) {
-        var openers = plan.profile().rules().map(Profile.Companion::openers).orElse(List.of());
+        if (plan.profile().rules().isEmpty()) return Run.begin(action, plan, ask, at, room);
+        var rules = plan.profile().rules().orElseThrow();
+        if (!movement.supported(player) && !movement.ready(rules)) return Optional.empty();
+        var openers = rules.openers();
         if (openers.isEmpty()) return Run.begin(action, plan, ask, at, room);
 
         var facts = EnumSet.noneOf(Condition.class);
-        movement.add(player, Order.attack(input, ask.held(), at, at), facts);
+        movement.add(player, Order.attack(input, ask.held(), at, at), facts, rules);
         if (ask.from().contains(Graph.From.ROLL)) facts.add(Condition.ROLL);
         if (ask.from().contains(Graph.From.PERFECT_BLOCK)) facts.add(Condition.PERFECT);
         if (player.horizontalCollision) facts.add(Condition.WALL);
@@ -373,17 +511,26 @@ public final class Rules {
     /** A matching refusal is final too. Never fall through to a graph link. */
     public static Optional<Profile.Target> choose(
             Run run, Order order, double at, Set<Condition> facts) {
-        if (!Double.isFinite(at) || order.due(run) > at) return Optional.empty();
+        if (!Double.isFinite(at)) return Optional.empty();
+        boolean early = order.due(run) > at;
+        if (order.on == Request.AUTO ? at > order.due(run) : early) return Optional.empty();
         for (var exit : exits(run)) {
             if (order.offers(exit)
-                    && at <= run.time(exit.yieldAt()) + exit.late()
+                    && (!early
+                            || exit.when().contains(Condition.LANDED)
+                                    && at >= exitTime(run, exit.open()))
+                    && (order.on == Request.AUTO || at <= run.time(exit.yieldAt()) + exit.late())
                     && facts.containsAll(exit.when())) return exit.target();
         }
         return Optional.empty();
     }
 
     public static Optional<Run> link(Player player, Run run, Order order, double at, Facts facts) {
+        order = facts.movement.current(order);
         var conditions = facts.sample(player, run, order, at);
+        if (order.on == Request.AUTO
+                && (facts.entered == facts.movement.touchdowns || facts.movement.landed != 4))
+            conditions.remove(Condition.LANDED);
         var target = choose(run, order, at, conditions).orElse(null);
         if (target == null) return Optional.empty();
         var data = player.registryAccess();
@@ -398,6 +545,10 @@ public final class Rules {
                                 conditions.contains(Condition.PERFECT))
                         .orElse(null);
         if (wish == null || plan == null) return Optional.empty();
+        if (order.on != Request.AUTO
+                && !facts.movement.supported(player)
+                && !facts.movement.ready(plan.profile().rules().orElseThrow()))
+            return Optional.empty();
         double clip = marker(bundle, plan, target);
         Run next = run.linked(plan, wish, target.node(), at, clip, order.on == Request.AUTO);
         if (!next.entersInTime()

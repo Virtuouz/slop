@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Swept;
 import io.github.virtuouz.slop.combat.impl.move.Target;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
+import io.github.virtuouz.slop.combat.impl.move.engine.GuardReply;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Past;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
@@ -191,7 +192,13 @@ public final class Late {
         }
 
         public void before(double until) {
-            while (!events.isEmpty() && events.peek().due < until) events.remove().apply.run();
+            while (!events.isEmpty() && events.peek().due < until) {
+                double due = events.peek().due;
+                do {
+                    events.remove().apply.run();
+                } while (!events.isEmpty() && events.peek().due == due);
+                GuardReply.flush();
+            }
         }
     }
 

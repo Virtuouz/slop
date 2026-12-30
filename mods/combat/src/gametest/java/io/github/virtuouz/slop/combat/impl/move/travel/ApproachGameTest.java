@@ -1,9 +1,15 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
@@ -14,7 +20,9 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -212,5 +220,439 @@ public final class ApproachGameTest implements FabricGameTest {
             probe.check(i == 9 ? "fall" : "aerial", FORWARD, false);
         }
         test.runAfterDelay(3, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void turnAfterDown(GameTestHelper test) {
+        for (int z = 0; z < 8; z++) test.setBlock(4, 1, z, Blocks.STONE);
+        Line wire =
+                lane(
+                        test,
+                        3,
+                        24,
+                        (line, tick) -> {
+                            if (tick == 3) line.tap();
+                            if (tick == 9) line.tap(FORWARD);
+                            if (tick == 12) line.steer(Steering.of(0, 1));
+                        });
+        Vec3 from = wire.player.position();
+        test.runAfterDelay(
+                22,
+                () -> {
+                    expect(test, wire, "left");
+                    test.assertTrue(
+                            Math.abs(wire.player.getX() - from.x - .6) < .01, "left after down");
+                    var doing =
+                            PlayerMoves.doing(wire.player, Engine.of(wire.player).orElseThrow())
+                                    .orElseThrow();
+                    test.assertTrue(doing.click() == 2, "left milestone " + doing);
+                });
+        test.runAfterDelay(25, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void touchdownBeforeYield(GameTestHelper test) {
+        Line wire =
+                lane(
+                        test,
+                        3,
+                        30,
+                        (line, tick) -> {
+                            if (tick == 3) line.twin.jumpFromGround();
+                            if (tick == 6) line.tap();
+                        });
+        test.runAfterDelay(10, () -> expect(test, wire, "rise"));
+        test.runAfterDelay(
+                20,
+                () -> {
+                    expect(test, wire, "land");
+                    test.assertTrue(
+                            Engine.of(wire.player).orElseThrow().action() == 1, "same action");
+                });
+        test.runAfterDelay(31, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void airAndSprintWindows(GameTestHelper test) {
+        Line wire = lane(test, 3, 2, (line, tick) -> {});
+        var player = wire.twin;
+        var movement = new Rules.Movement(player);
+        var ask = Wish.of(player, Graph.Input.LIGHT, FORWARD, false, false).orElseThrow();
+        var plan = MoveData.plan(player.registryAccess(), ask.move()).orElseThrow();
+        java.util.function.Supplier<java.util.Optional<Run>> begin =
+                () -> Rules.begin(player, movement, Graph.Input.LIGHT, 1, plan, ask, 1, r -> true);
+        player.setOnGround(false);
+        player.setPos(player.position().add(0, -2.99, 0));
+        movement.observe(player);
+        test.assertTrue(begin.get().orElseThrow().node().equals("fall"), "short fall");
+        player.setPos(player.position().add(0, -.02, 0));
+        movement.observe(player);
+        Run plunge = begin.get().orElseThrow();
+        test.assertTrue(plunge.node().equals("back"), "plunge");
+        movement.enter(player, plunge);
+        test.assertTrue(begin.get().isEmpty(), "second aerial");
+        Run jump = Run.opening(2, plan, ask, "jump", 1, 60);
+        test.assertTrue(movement.hang(player, jump) && !movement.hang(player, jump), "one hang");
+        var hang = new Stride.Hang();
+        hang.start(jump, 4);
+        test.assertTrue(
+                !hang.holds(jump, 4)
+                        && hang.holds(jump, 5)
+                        && hang.holds(jump, 7)
+                        && !hang.holds(jump, 8),
+                "three ticks");
+        player.setPos(player.position().add(0, 3.01, 0));
+        player.setOnGround(true);
+        for (int i = 0; i < 5; i++) {
+            movement.observe(player);
+            test.assertTrue(
+                    begin.get().orElseThrow().node().equals(i < 4 ? "land" : "forward"),
+                    "landing " + i);
+        }
+        player.setSprinting(true);
+        movement.observe(player);
+        player.setSprinting(false);
+        for (int i = 0; i < 5; i++) {
+            movement.observe(player);
+            test.assertTrue(
+                    begin.get().orElseThrow().node().equals(i < 4 ? "run" : "forward"),
+                    "sprint " + i);
+        }
+        test.runAfterDelay(3, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sprintIntoSneak(GameTestHelper test) {
+        Line wire =
+                lane(
+                        test,
+                        3,
+                        44,
+                        (line, tick) -> {
+                            if (tick == 2 || tick == 8 || tick == 20 || tick == 27) {
+                                boolean down = tick == 2 || tick == 20;
+                                line.player.setShiftKeyDown(down);
+                                line.twin.setShiftKeyDown(down);
+                            }
+                            if (tick == 17 || tick == 19) {
+                                line.player.setSprinting(tick == 17);
+                                line.twin.setSprinting(tick == 17);
+                            }
+                            if (tick == 3 || tick == 13 || tick == 29) line.tap(FORWARD);
+                            if (tick == 33) line.twin.jumpFromGround();
+                        });
+        var from = wire.player.position();
+        test.runAfterDelay(
+                8,
+                () -> {
+                    expect(test, wire, "low");
+                    test.assertTrue(
+                            Math.abs(wire.player.getZ() - from.z - .6) < .01, "full crouch step");
+                });
+        test.runAfterDelay(
+                28,
+                () -> {
+                    expect(test, wire, "run");
+                    test.assertTrue(
+                            Math.abs(wire.player.getZ() - from.z - 1.2) < .01, "full slide step");
+                });
+        test.runAfterDelay(41, () -> expect(test, wire, "jump"));
+        test.runAfterDelay(45, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void largeTrial(GameTestHelper test) {
+        var data = test.getLevel().registryAccess();
+        var id = ResourceLocation.parse("slop_combat_test:approach");
+        var plan = MoveData.plan(data, id).orElseThrow();
+        var ops = JsonOps.INSTANCE;
+        var codec = Profile.Source.CODEC;
+        var files =
+                codec.encodeStart(ops, new Profile.Source(plan.graph(), plan.profile()))
+                        .getOrThrow()
+                        .getAsJsonObject();
+        var graph = files.getAsJsonObject("graph").getAsJsonObject("nodes");
+        var rules =
+                files.getAsJsonObject("profile").getAsJsonObject("rules").getAsJsonObject("nodes");
+        String prev = "roll";
+        for (int i = 0; i < 50; i++) {
+            String next = "extra" + i;
+            var node = graph.getAsJsonObject("roll").deepCopy();
+            node.remove("links");
+            graph.getAsJsonObject(prev)
+                    .add(
+                            "links",
+                            JsonParser.parseString("[{\"on\":\"light\",\"to\":\"" + next + "\"}]"));
+            node.getAsJsonArray("blows").get(0).getAsJsonObject().addProperty("id", next);
+            graph.add(next, node);
+            var row = rules.getAsJsonObject("roll").deepCopy();
+            var blows = row.getAsJsonObject("blows");
+            blows.add(next, blows.remove("roll"));
+            rules.add(next, row);
+            prev = next;
+        }
+        var large = codec.parse(ops, files).getOrThrow();
+        var paths = Plan.of(id, large.graph(), clip -> plan.paths().get("roll")).getOrThrow();
+        var expanded = new Plan(id, large.graph(), paths.paths(), large.profile());
+        var bundle = MoveData.bundle(data, id).getOrThrow();
+        var bound =
+                Plan.bind(
+                                id,
+                                bundle.manifest(),
+                                k -> DataResult.success(expanded),
+                                k -> DataResult.success(bundle.supports().get(k)))
+                        .getOrThrow();
+        test.assertTrue(bound.root().node("extra49").ticks() == 13, "65th node");
+        test.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sprintThroughDamage(GameTestHelper test) {
+        Line wire =
+                lane(
+                        test,
+                        3,
+                        20,
+                        (line, tick) -> {
+                            if (tick == 2) {
+                                line.player.setSprinting(true);
+                                line.twin.setSprinting(true);
+                            }
+                            if (tick == 4) line.tap(FORWARD);
+                        });
+        var enemy = test.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 4.35));
+        float before = enemy.getHealth();
+        var trace = new CombatTrace(500);
+        test.runAfterDelay(
+                12,
+                () -> {
+                    trace.close();
+                    expect(test, wire, "run");
+                    test.assertTrue(enemy.getHealth() < before, "sprinting attack missed");
+                    test.assertTrue(wire.player.isSprinting(), "sprint lost on hit");
+                    var hit =
+                            trace.rows().stream()
+                                    .filter(row ->
+                                            row.sample().view().equals("server")
+                                                    && row.id()
+                                                            .visit()
+                                                            .actor()
+                                                            .uuid()
+                                                            .equals(wire.player.getUUID())
+                                                    && row.id()
+                                                            .victim()
+                                                            .filter(v ->
+                                                                    v.uuid()
+                                                                            .equals(
+                                                                                    enemy
+                                                                                            .getUUID()))
+                                                            .isPresent())
+                                    .toList();
+                    test.assertTrue(
+                            hit.stream()
+                                    .map(row -> row.id().kind())
+                                    .toList()
+                                    .equals(
+                                            List.of(
+                                                    "contact", "result", "cost", "cost", "cost",
+                                                    "cue")),
+                            "Expected one credited strike " + hit);
+                    test.assertTrue(
+                            hit.stream()
+                                    .allMatch(row ->
+                                            row.sample()
+                                                            .take()
+                                                            .equals(hit.getFirst().sample().take())
+                                                    && row.id()
+                                                            .visit()
+                                                            .equals(hit.getFirst().id().visit())
+                                                    && row.id()
+                                                            .blow()
+                                                            .equals(hit.getFirst().id().blow())),
+                            "Split strike identity " + hit);
+                    for (String view : List.of("owner", "server"))
+                        test.assertTrue(
+                                trace.rows().stream()
+                                        .anyMatch(row ->
+                                                row.id().kind().equals("entry")
+                                                        && row.sample().view().equals(view)
+                                                        && row.id()
+                                                                .visit()
+                                                                .actor()
+                                                                .uuid()
+                                                                .equals(wire.player.getUUID())),
+                                "missing " + view + " entry");
+                });
+        test.runAfterDelay(21, test::succeed);
+    }
+
+    private static Line jumpAtSlime(GameTestHelper test) {
+        Line wire =
+                lane(
+                        test,
+                        3,
+                        42,
+                        (line, tick) -> {
+                            if (tick == 2 || tick == 7) {
+                                line.player.setShiftKeyDown(tick == 2);
+                                line.twin.setShiftKeyDown(tick == 2);
+                            }
+                            if (tick == 3 || tick == 15) line.tap(FORWARD);
+                            if (tick == 20) line.twin.jumpFromGround();
+                        });
+        test.runAfterDelay(
+                18,
+                () -> {
+                    var enemy = test.spawnWithNoFreeWill(EntityType.SLIME, new Vec3(3.5, 2, 5.7));
+                    enemy.setSize(5, true);
+                });
+        return wire;
+    }
+
+    private static void shield(
+            GameTestHelper test, Line line, String node, Profile.Condition condition) {
+        expect(test, line, node);
+        var run = Engine.of(line.player).orElseThrow();
+        var movement = PlayerMoves.movement(line.player);
+        var facts = new Rules.Facts(movement);
+        var order = Rules.Order.automatic(run);
+        test.assertTrue(
+                facts.sample(line.player, run, order, run.start()).contains(condition),
+                "missing " + condition);
+        line.own.guard();
+        line.player.startUsingItem(InteractionHand.OFF_HAND);
+        test.assertTrue(line.player.isBlocking(), "guard delayed");
+        stopped(test, line);
+        test.assertTrue(
+                !facts.sample(line.player, run, order, run.start()).contains(condition),
+                "kept " + condition);
+        line.player.stopUsingItem();
+    }
+
+    private static void stopped(GameTestHelper test, Line line) {
+        test.assertTrue(
+                line.own.run() == null && !line.own.carries() && Engine.of(line.player).isEmpty(),
+                "move survived guard");
+    }
+
+    private static void equipShield(Line line) {
+        line.player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        line.twin.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guardDuringLanding(GameTestHelper test) {
+        Line wire =
+                lane(
+                        test,
+                        3,
+                        32,
+                        (line, tick) -> {
+                            if (tick == 3) line.twin.jumpFromGround();
+                            if (tick == 6) line.tap();
+                            if (tick == 17) shield(test, line, "land", Profile.Condition.LANDED);
+                        });
+        equipShield(wire);
+        test.runAfterDelay(29, () -> stopped(test, wire));
+        test.runAfterDelay(33, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guardDuringSlide(GameTestHelper test) {
+        Line wire =
+                lane(
+                        test,
+                        3,
+                        40,
+                        (line, tick) -> {
+                            if (tick == 2 || tick == 8 || tick == 20) {
+                                line.player.setShiftKeyDown(tick != 8);
+                                line.twin.setShiftKeyDown(tick != 8);
+                            }
+                            if (tick == 17 || tick == 19) {
+                                line.player.setSprinting(tick == 17);
+                                line.twin.setSprinting(tick == 17);
+                            }
+                            if (tick == 3 || tick == 13) line.tap(FORWARD);
+                            if (tick == 23) shield(test, line, "run", Profile.Condition.SLIDE);
+                        });
+        equipShield(wire);
+        var from = wire.player.position();
+        test.runAfterDelay(
+                36,
+                () -> {
+                    stopped(test, wire);
+                    test.assertTrue(wire.player.getZ() < from.z + 1.19, "slide completed");
+                });
+        test.runAfterDelay(41, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guardDuringHang(GameTestHelper test) {
+        Line wire = jumpAtSlime(test);
+        equipShield(wire);
+        List<Double> heights = new ArrayList<>();
+        wire.world =
+                () -> {
+                    double y = wire.player.getY();
+                    if (!heights.isEmpty()
+                            && y > heights.getFirst() + .1
+                            && y == heights.getLast()) {
+                        expect(test, wire, "jump");
+                        var movement = PlayerMoves.movement(wire.player);
+                        test.assertTrue(movement.hung(), "no hit hang");
+                        wire.own.guard();
+                        wire.player.startUsingItem(InteractionHand.OFF_HAND);
+                        test.assertTrue(
+                                wire.player.isBlocking() && movement.hung(),
+                                "guard delayed or refunded hang");
+                        stopped(test, wire);
+                        wire.player.stopUsingItem();
+                    }
+                    heights.add(y);
+                };
+        test.runAfterDelay(
+                37,
+                () -> {
+                    stopped(test, wire);
+                    int pauses = 0;
+                    for (int i = 1; i < heights.size(); i++)
+                        if (heights.get(i) > heights.getFirst() + .1
+                                && heights.get(i).equals(heights.get(i - 1))) pauses++;
+                    test.assertTrue(
+                            pauses == 1 && wire.player.onGround(), "hang after guard " + heights);
+                });
+        test.runAfterDelay(43, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void hitHoldsTheJumpOnce(GameTestHelper test) {
+        Line wire = jumpAtSlime(test);
+        List<Double> heights = new ArrayList<>();
+        wire.world = () -> heights.add(wire.player.getY());
+        var trace = new CombatTrace(500);
+        test.runAfterDelay(
+                37,
+                () -> {
+                    trace.close();
+                    var holds =
+                            trace.rows().stream()
+                                    .filter(row ->
+                                            row.reason().equals("hang")
+                                                    && row.id()
+                                                            .visit()
+                                                            .actor()
+                                                            .uuid()
+                                                            .equals(wire.player.getUUID()))
+                                    .count();
+                    int pauses = 0;
+                    for (int i = 1; i < heights.size(); i++)
+                        if (heights.get(i) > heights.getFirst() + .1
+                                && heights.get(i).equals(heights.get(i - 1))) pauses++;
+                    test.assertTrue(
+                            holds == 1 && pauses == 3, "hang " + holds + " heights " + heights);
+                    test.assertTrue(wire.player.onGround(), "did not resume falling");
+                });
+        test.runAfterDelay(43, test::succeed);
     }
 }

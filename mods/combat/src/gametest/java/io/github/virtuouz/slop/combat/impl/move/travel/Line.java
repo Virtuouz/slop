@@ -353,6 +353,11 @@ final class Line {
     }
 
     /** The player clicks with a weapon in the hand, and the real engine answers. */
+    void steer(Steering held) {
+        send(new InputMessage(++number, InputMessage.Kind.STEER, held.code()));
+        own.steer(held);
+    }
+
     void tap() {
         tap(Steering.NONE);
     }

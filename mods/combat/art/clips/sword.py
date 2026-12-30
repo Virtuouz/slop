@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bake import X, Y, Z, arm, bake, body, curve, edges, forearms, look, rot, sleeve, write
+from bake import X, Y, Z, arm, bake, body, curve, edges, forearms, look, rot, sleeve, stock_roll, write
 
 END = 80
 BLOCK = 16/.9375
@@ -213,7 +213,7 @@ def pose(t):
     # Hips, chest, arm: each a little after the one before it.
     chest = curve(t+.5, BODY)[4]
     main = arm(t, [(*k, 0) for k in RIGHT])
-    main = (main[0], main[1], rot(main[2], Y(180), Z(ROLL(t)), Y(180)))
+    main = (main[0], main[1], rot(main[2], Z(ROLL(t))))
     heading, dip, plane, fold = curve(t, LEFT)
     free = sleeve(chest+heading, dip, plane, fold)
     soles = feet(t)
@@ -241,4 +241,4 @@ def own(t):
 ELBOW = forearms(END, held)
 
 if __name__ == "__main__":
-    write(Path(__file__).parent/"slop_combat/sword.gltf", bake(END, pose, own))
+    write(Path(__file__).parent/"slop_combat/sword.gltf", bake(END, stock_roll(pose, ROLL), own))

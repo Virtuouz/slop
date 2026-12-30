@@ -154,7 +154,8 @@ Reject errors including partial results.
   Timing, Rules, press gates, late links, roll delays, speed, movement, contact, guard, rewards,
   selection and fallback. No synthesized windows or extra asset requirements. Existing swings stay swings.
 * `Profile(version, rules)` requires numeric 2 for `rules` and requires `rules` for 2.
-  `Companion(binding, nodes, openers?)` covers exactly the graph's node names (1–64). Each
+  `Companion(binding, nodes, openers?, plunge_height?, air_limit?)` covers exactly the graph's node names
+  (1–256 for v2, 1–64 for v1). Each
   `Node(motion, exits, roll, budget, blows, milestone?)` covers exactly that node's blow IDs.
   Omit milestone for no credit. Empty lists/maps explicitly allow none. All other fields required
   unless marked `?` below. Use snake_case in JSON, Java camelCase, lower-case enum names,
@@ -165,7 +166,7 @@ Reject errors including partial results.
   `perfect_dodge` to a Target. Omission grants nothing. `milestones` lists 0–64 ordered local names,
   last is finisher, empty disables phrase reward. The light graph's binding governs the style.
 * T2 stages all required graphs transitively in effective pack order. Require declared heavy, ability,
-  pair hands and eligible replies, matching rigs, unique milestones, reachable targets, valid windows
+  pair hands and eligible replies, matching rigs, unique names in the milestone list, reachable targets, valid windows
   and no automatic cycles. Keep Graph's reachability checks (include structural links for internal
   branches). Check paths, rest, stand, hand tracks, sockets, hashes, entry bridges and support with P1.
   Bind by selected style and graph ID. Use a distinct graph ID for incompatible bindings.
@@ -215,26 +216,39 @@ or remembered predecessor use their own rules.
 
 Openers and exits share the following observations.
 
-* Direction comes from the accepted down. Diagonals match both axes. `idle` means neither
+* Direction starts with the accepted down. Every exit uses the latest accepted keys
+  relative to look, including ability and auto. Diagonals match both axes. `idle` means neither
   axis. `moved` and `stopped` measure horizontal displacement, including drift or a step.
   To require both still feet and no input use `["idle","stopped"]`. Put directional rows
   before a broad `stopped` row so a wall cannot turn a forward press into an idle attack.
 * Read `crouch` from the player's current sneak flag at dispatch. Use normal sneak walking
-  between authored steps. Sneaking adds no multiplier to a step. For a shorter low cut
-  draw shorter steering curves on its node. Normal collision and edge checks still apply.
+  between authored steps. By default sneak keeps the entire authored step. Set
+  `motion.sneak_scale` (0–1, default 1) to scale horizontal step travel while sneaking.
+  Normal collision and edge checks still apply.
 * `hop` requires air and a transition from support with a rise over 0.2 blocks and
   at least 0.08 blocks of forward displacement along yaw in that sample. It lasts for
   the first ten airborne ticks at most, including descent, and clears on support.
   Combine with `rising` for early pickup or `forward` to require continued input at press.
   Walking off a ledge lacks the rise. This infers motion, so an upward shove can qualify.
-  `landed` lasts for the sample that regains support, even between attacks.
+  `landed` covers touchdown and the next three supported game ticks, even between attacks.
+  `landed_hop` and `landed_sprint` restrict that catch to a detected hop or a sprint
+  maintained through the air. Taking off clears the window.
+* `rising` and `falling` use the sign of vertical travel. A fall at least
+  `rules.plunge_height` blocks below last support (0.1–400, default 3) also
+  matches `plunge`. A ledge drop can qualify. The apex is not the reference.
+* `sprint` includes the four ticks after sprinting. Pressing sneak on support in that
+  window or during a sprint gives `slide` while sneaking on support. Author the slide
+  distance with the node's step. Set `motion.keep_sprint` to true to restore sprint
+  after vanilla attack knockback if the player was sprinting and isn't sneaking.
+  The default is false.
 * Openers also see air, rising, falling, supported, sprint, wading, swimming, shield,
   wall (horizontal collision), held (settled heavy), perfect and roll (unused recent roll,
   within ten ticks of its end). Visit events such as hurt and whiff belong to exits.
 
 **Exits.** Up to 64 `Exit(on, open, yield_at, late, when?, target?)` in priority order.
 `on` is light, heavy, ability or auto (no press). Ask from open through yield_at,
-then through yield_at + late (0–40 game ticks). Require open ≤ yield_at ≤ node end.
+then through yield_at + late (0–40 game ticks). Require open ≤ yield_at ≤ node end
+except for the landing hold below.
 Keep the first down eligible for either attack, ignore repeats. Only that down can upgrade on
 server-verified hold. Dispatch at the later of yield and settlement within the deadline.
 Without a heavy, down settles light immediately. For wrath set open 3.2, yield 8, late 10.
@@ -250,14 +264,42 @@ forward, back, left, right, shield, roll and perfect_dodge at exit using actual 
 `Target(graph, node, entry)` names the destination and its gameplay marker. Absent target explicitly
 refuses. Refuse if none matches. T2 requires a final unconditional case per offered input and
 matching timing among variants. For ability exits match the target graph against the server-resolved
-slot before applying conditions. Moveless abilities retain their own immediate policy. Auto fires
-at yield without a command and has zero late time. Give each new attack its own action,
-each node entry (including flight and auto continuations) a new visit. Continuations retain action
+slot before applying conditions. Moveless abilities retain their own immediate policy. Auto normally fires
+at yield without a command and has zero late time. To change moves on ordinary touchdown
+give an auto row `landed` and open it before the expected contact. On a non-flight landing
+table only, auto yield may exceed the node duration up to 400. Each excess tick holds
+the final pose for one game tick without repeating steps or blows. Flight uses its own
+landing target. The last row is the timeout case.
+
+```json
+"exits": [
+  {"on":"auto","open":0,"yield_at":40,"late":0,"when":["landed"],
+   "target":{"graph":"pack:cut","node":"catch","entry":"start"}},
+  {"on":"auto","open":0,"yield_at":40,"late":0}
+]
+```
+
+For a separate press saved in the air, put `landed` on a light or heavy return and
+set its yield inside the catch window. A same-action auto transition takes no new press.
+Give each new attack its own action and each node entry (including flight and auto
+continuations) a new visit. Continuations retain action
 caps. Freeze speed per visit. Ordinary wear or speed changes do not restart a cut.
+
+**Air.** Set `rules.air_limit` to 1–8 attacks per stretch off support. Zero (default)
+keeps the old unrestricted inputs. `air_ready` means ordinary air with budget remaining.
+A new airborne action spends once even on miss. Auto and flight continuations share it.
+The count follows the actor across nodes and weapons and clears on support.
+With a positive limit a non-flight node may set `motion.hang` to 1–4 game ticks (default
+0). The first damaging hit in eligible air holds height from the next tick, once per
+stretch. The hold ends with the visit or an outside push. The ordinary fall resumes
+with the saved vertical speed. No extra launch or fall-distance reset. Prediction waits
+for confirmed contact and the server corrects feet during the hold.
 
 **Defense.** Up to 64 sorted disjoint `Window(open, close)` within the node. A roll outside a window
 waits for the next opening or is refused if none remains. For R07 open at 3 so a roll at 1 drops the
-later blows. G1 takes eligible guard immediately from either source, even in a roll. End roll protection,
+later blows. G1 takes eligible guard immediately from either source, even in a roll. End roll protection.
+Cancel any hit hang, landing window and slide on both sides. Keep spent air actions
+and the spent hang until support returns. Clear
 buffered commands, voluntary motion, deferred contacts, legacy reports and hand-back. Suppress
 the old attack hold until release. Advance generation. Retain commitments and outside impulse. Lock ordinary
 offense to the old recovery deadline. G2 grants one automatic reply for the first perfect per raise, after the protected
@@ -265,7 +307,10 @@ group (weapon or shield, ages 0–5 or 0–7 inclusive, rearm 10 after lowering)
 once. Trial danger [1,2), end 5. No recursion, passive cover or new perfect on held return.
 K1 uses roll for a roll attack and perfect_dodge for one dash only on intercepted hostile offense.
 
-**Motion and art.** `Motion(support, carry, trim, air_turn, brake)` names P1's support sidecar.
+**Motion and art.** `Motion(support, carry, trim, air_turn, brake, sneak_scale?, keep_sprint?, hang?)`
+names P1's support sidecar. Author the dash itself with the graph's step or steer curve.
+The approach trial uses 0.6-block curves with zero extra carry. Sneak scale applies to
+the horizontal step before collision and edge checks.
 Carry and trim are limits in blocks (0–32), air_turn in degrees/game tick (0–180), brake in node
 ticks. Zero grants no extra travel or turn and zero brake means immediate stop. Rotate cumulative
 differences by permitted facing. Take only excess positive projected speed once within remaining
@@ -293,7 +338,12 @@ group (otherwise independent) and fractions. Both budget and share use
 e.g. .5/.25/.25. Use these totals in place of Graph blow damage and stagger for v2. T2 checks the
 Graph values match budget × share for balance warnings. First visit sets the cap. Cap per
 owner per action, wear per striking hand regardless of victims. Limit proc via HitShare.
-Charge heavy or evade once on start even on miss. Pay a phrase once for the full ordered sequence
+Charge heavy or evade once on start even on miss. Several nodes in any required graph
+may name the same milestone. The light binding's
+one-based index supplies `Doing.click` on a light action, regardless of variant.
+An unmarked light advances the display count but breaks full credit. A new first
+milestone starts a fresh round. Auto continuations and woven moves add no click.
+Pay a phrase once for the full ordered sequence
 of successful milestone IDs. Miss, swap, guard, timeout or invalid branch resets credit.
 Loops, shortcuts and borrowed actions cannot substitute for milestones.
 
@@ -309,7 +359,12 @@ earliest event, resweep actual endpoints on disagreement. Resolve by due time, o
 time, solid first, actor ID, visit, blow order, victim owner then part ID. Recheck after each result
 and recompute remaining motion. Preserve old and current obstruction checks for delayed hits.
 
-N1 negotiates a replacement for engine_16, rejects incompatible peers and sends contiguous ack,
+Protocol `engine_19` adds a numbered `STEER` command and reply with a 0–8
+direction code and zero slot. A change of keys in a trial follows the same rate,
+order and stale checks as a graph press. It never creates a click. V1 sends no
+steering updates. Active snapshots carry the actor's airborne action count
+(`aerials`) and whether this stretch already spent its hang (`hung`). The owner
+restores both on an airborne correction. N1 negotiates the protocol, rejects incompatible peers and sends contiguous ack,
 explicit skips and one terminal disposition per command. Snapshot Visit, equipment and revision,
 State below, pinned speed map, server phase, offset, facing, accepted feet, support anchors, hold,
 roll, guard and cancellation reason on tracking, then on change/drift including turns. Deltas need
@@ -395,6 +450,11 @@ lower-case reason (e.g. expired, ignored, superseded, immune, canceled, missing_
   Preserve additional victims and parts. Defense/result/impulse/cue use Result with defense,
   before/after health, absorption and stagger, interrupt, impulse, reaction and cue. Cost/reward
   use Payment (resource, signed change, hand). Marker is for gaps or events with no detail.
+
+Trial entries emit `entry` State rows on server and predicting owner with the
+chosen node and steering. A server hang emits `hold` with reason `hang`.
+Join the node to its profile for the milestone and motion settings. Unassigned local
+visits and unavailable sequence use zero UUIDs, zero counters or −1.
 
 **Core interface.** `CombatEvents.observe(Consumer<Observation>)` returns
 an `AutoCloseable` subscription. Core's immutable `Observation` mirrors the above fields using
@@ -613,7 +673,7 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 
 The press shares the numbers of the other presses, so it keeps its place among them over a slow line, waits with them after a hitch, and falls under the same limit of 40 a second.
 
-`RunMessage` has since got the way of a step past somebody (`Run.passed`: not looked at yet, the node's own step, or up to 8 corners and whom), so the join check asks for `engine_16`.
+`RunMessage` has since got the way of a step past somebody (`Run.passed`: not looked at yet, the node's own step, or up to 8 corners and whom), so the join check asks for `engine_19`.
 
 **The server checks**, in this order, and believes nothing else: the number; that the player may act; that the slot has an ability for what is in the main hand **now**, and still the same item when it begins; the cooldown; the lock; the sort against what runs; the move's ways in. A press that fails is answered as any refused press, with `EndMessage` `REFUSED`; so is one that counted and can't begin when its turn comes.
 
@@ -653,4 +713,4 @@ Slop Armor keeps its separate key for worn gems.
 6. **Camera and lock.** Optional, first person stays complete. The lock picks, keeps and lets go of an enemy, never works through walls, and turns a blow no further than `turn` allows.
 7. **Bosses and creatures.** Aveline's flight runs as a move, hurts out and back at most once each, shows its way in time and cleans up after death, a restart and a player leaving. Without Slop Combat she does her own attack.
 8. **Abilities.** Game tests cover each sort out of every blow of a combo with the full combo still earned, early and late presses, an ability without a move in the middle of a node, three abilities over two weapons, the optional lock, two weapons of different kinds and two of the same, death and rejoining with a running cooldown, 200 ms of delay, and forged, repeated and flooding messages. A state changes damage dealt and taken, doesn't multiply, is weaker on a boss, and ends on its own player when another kind of weapon is taken, but not with a second one of the same kind. A weapon without an ability behaves to the bit as before: every existing trace and test passes unchanged.
-9. **Passing and facing.** Graphs without `pass` and `face` run as before: every existing trace and test passes unchanged. A player's step passes enemies of every width up to `wide`, on the left or else on the right, and ends behind them, turned to them; it stays in front of one who is too wide, before a wall, a drop, water, lava, in a doorway and in a crowd without room behind the first. It climbs slabs and stairs. At 0, 100 and 200 ms, also on an uneven line, both ends come to the same place and facing with nothing put right, and against one who walks meanwhile with nothing put back. Two players pass each other. The join check asks for `engine_16`.
+9. **Passing and facing.** Graphs without `pass` and `face` run as before: every existing trace and test passes unchanged. A player's step passes enemies of every width up to `wide`, on the left or else on the right, and ends behind them, turned to them; it stays in front of one who is too wide, before a wall, a drop, water, lava, in a doorway and in a crowd without room behind the first. It climbs slabs and stairs. At 0, 100 and 200 ms, also on an uneven line, both ends come to the same place and facing with nothing put right, and against one who walks meanwhile with nothing put back. Two players pass each other. The join check asks for `engine_19`.

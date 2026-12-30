@@ -77,6 +77,7 @@ See [Abilities](../../docs/combat-engine.md#abilities) for the data files.
 
 ## Swords
 
+A sword turns its edge into each cut, including Passing Cut.
 A sword's attacks are drawn moves: the body, the arm and the blade follow one path, and the blade
 hurts whom it passes. This goes for vanilla's swords, other mods' in `#minecraft:swords`, the sword of
 Slop Weapons, and any other item with attack damage that no entry [names](#which-item-uses-which).
@@ -100,7 +101,7 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
   into them. Ledges, walls and crowds stop it.
 - **Clicks** count near the end of each cut. At normal speed the openings are 6.5, 9 and 15
   ticks into the three cuts. A roll calls a cut off, except less than 2 ticks before
-  the blade lands. Out of a sprint, the air, a roll or a perfect block the phrase begins with its
+  the blade lands. Out of a sprint, the air or a roll the phrase begins with its
   first cut; a falling blow is critical as in vanilla.
 - **What a hit sets off counts by the cut's damage,** where a whole swing is 1: effects, gems and
   spells that count hits get 3.2 a phrase instead of 3. For wear a cut above a swing counts as one, so
@@ -589,12 +590,26 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 | | Weapon | Shield |
 |---|---|---|
 | Damage prevented | 60% | 100%, as in vanilla |
+| Normal hit knockback strength received | 40% on a partial block | None |
 | Angle in front | 120° | 180° |
 | Perfect if raised at most | 0.25 s before the hit | 0.35 s before the hit |
 | Stamina cost | 5 + 1 per point of damage prevented, at most 40 | half of that |
 
-- A **perfect block** takes no damage and costs no stamina, and counts 15 towards the attacker's
-  stagger.
+- A partial block keeps the guard pose and sparks without the full hurt flash.
+  A broken guard still takes the full hit.
+- A **perfect block** stops the hit for free. If several blows land together, you
+  stop them together. The first earns one automatic reply and adds 15 stagger
+  to the attacking mob. No attack press is needed.
+- A weapon answers with a short cut for 75% weapon damage. A shield steps
+  forward and shoves enemies caught by its face. The shove briefly interrupts
+  ordinary mobs and deals no damage. Look for sparks above their heads. Neither reply earns another reply.
+- Both replies take five ticks. Contact starts one tick in and lasts one tick.
+  A wall, distance or a sidestep can spoil the reply. You lose cover until
+  it ends. Keep holding to resume ordinary guard, or release and raise again
+  to interrupt. The sword clips for these replies are placeholders.
+- Named bosses in `#c:bosses` allow perfect blocks only for damage types
+  in `#slop_combat:perfect_blockable` (empty by default). Ordinary blocking
+  still applies. A shove can't move an immovable boss.
 - After lowering, a raise within 0.5 s blocks but can't be perfect, so clicking fast doesn't help.
 - With too little stamina your weapon's **guard breaks**: the hit does full damage and you can't
   block with a weapon for a second. A shield never breaks this way.
@@ -608,8 +623,8 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 - Release a held attack and press again when the old move would have ended. Lowering
   early or changing weapons doesn't shorten that wait. While blocking with a weapon
   you walk at half speed and can't swing.
-- Shields are vanilla's own, so axes disable them and attackers are pushed back as ever. They block
-  from the moment they are raised, not a quarter of a second later.
+- Shields block immediately. They still wear and axes can disable them.
+  A shield stops the hit’s recoil. Only a perfect catch shoves enemies away.
 - Rolling lowers a block. Raising again during the roll ends its protection and travel.
   If you roll out of a block the rearm time still counts from the scheduled end of the roll.
 - Each block has its sound and sparks, a perfect one and a broken guard their own. A weapon that
@@ -678,7 +693,7 @@ The `stagger` setting holds the values of the stagger bars:
 | `fall_per_second`, `fall_delay_seconds` | How fast a bar falls, and how long after the last gain | `3`, `8` |
 | `stun_seconds`, `stun_damage` | How long a vanilla boss is stopped, and the factor on damage meanwhile | `3`, `1.25` |
 | `full_hold_seconds` | How long another mod's full bar waits for its weak state | `60` |
-| `interrupt_seconds` | How long a move's blow that interrupts keeps an ordinary creature from acting (0 to 10), never a boss. No weapon has one yet | `0.5` |
+| `interrupt_seconds` | How long a move's blow that interrupts keeps an ordinary creature from acting (0 to 10), never a boss. Applies to the shield shove | `0.5` |
 
 The `block` setting holds the values of blocking:
 
@@ -1034,7 +1049,7 @@ table restores Graph ways. A buffered return still consults the predecessor's ex
   like a hop. The [contract](../../docs/combat-engine.md#move-profiles) gives the thresholds.
 - `crouch` reads sneak at the decision. The author can put a full step on a low attack.
   Ordinary sneak walking resumes when the curve releases the body.
-- `idle` means no direction at the first accepted press. `stopped` means no horizontal
+- `idle` means no direction. On returns it reads the latest held keys. `stopped` means no horizontal
   travel. A player pressing into a wall can be stopped while holding forward. In the
   trial `still` requires both. Each node offers four 0.6-block steps over three ticks
   through `steer`, with no default step. A diagonal takes the sideways step. Give the
@@ -1045,6 +1060,27 @@ taps once in the air, taps for the ground cut, sneaks for the third cut and jump
 before the last return. The four placeholders use wrath, middle, high and shoulder
 from Combat's current sword. The stationary stand and entry markers are for routing
 tests. No low or aerial choreography or new landing pose is supplied.
+
+### Steering a chain
+
+The [approach trial](src/gametest/resources/data/slop_combat_test/slop_combat/profile/approach.json)
+also lets the player change direction after the tap. Hold left by the time the
+aerial returns, sneak for the low step, release sneak to sprint, then sneak again
+for the slide. Jump during its return to get the last cut. Hitting in that jump
+buys three ticks of hang. See [Move profiles](../../docs/combat-engine.md#move-profiles)
+for the full bounds and defaults.
+
+- `landed` lasts four ticks including touchdown. A light return can read it after
+  an air tap. Use `auto` with `landed` for an immediate same-action catch. The
+  trial's `rise` holds its final pose until touchdown or tick 40.
+- `plunge` reads the drop below last support while falling. `air_limit` counts
+  airborne actions. `motion.hang` requires a positive limit and damage.
+- `motion.sneak_scale` defaults to full travel. `slide` reads a sneak press
+  within four ticks of sprint. `motion.keep_sprint` preserves sprint on hit.
+- Up to 256 nodes fit in a v2 graph. Give variants the same `milestone` for
+  the same combo number. Keep each name once in `binding.milestones` and each
+  blow ID unique in the graph.
+
 ### Walls and contact order in a version 2 trial
 
 During a blow the server sweeps `solid` against block collision shapes. A brush
@@ -1068,6 +1104,22 @@ automatic continuation renews attempts and wall cutoffs within the same
 16-body limit. The first part touched reserves its body even on a block or
 an immune target. Set the same `group` on strokes that share one attempt.
 
+### Automatic guard replies
+
+Set `binding.responses.weapon` and `binding.responses.shield` on a version 2
+light graph. Each target names a graph, node and entry in the same validated
+bundle. Use the start of a five-tick node without a speed clock, exits,
+milestone, throw or flight. Give it one blow at `[1, 2]` and zero stagger.
+Use the main `edge` for a weapon or the actual shield hand's `face` for a shove.
+The shove spends the push budget as knockback strength per body. Set
+`interrupts` to open ordinary enemies for the configured interval.
+Leave out a response to disable it for that style.
+
+Weapons without a version 2 style use `slop_combat:guard_reply`, as do
+offhand shields. A main-hand shield uses `slop_combat:shield_reply`.
+The cut uses damage and wear credit. Neither stock reply pays proc,
+resource or combo credit.
+
 ### Hit credit in a version 2 trial
 
 Each node sets a `budget`. Multiply each value by the matching stroke's
@@ -1085,7 +1137,7 @@ A missing hand contributes nothing. Fractional wear and enchantment progress
 carry over, with at most one vanilla call of each kind per eligible hit.
 
 List light steps in `binding.milestones`, for example `["open", "turn", "finish"]`.
-Give each corresponding node its `milestone`. A click must hurt an enemy
+Give variants of a step the same `milestone`. A click must hurt an enemy
 on its marked node. A landing may carry the mark. Two marks in one click,
 a missed step, a shortcut or a repeated step break the sequence. A normal
 woven ability preserves progress without adding a step. A heavy, guard,
@@ -1095,7 +1147,7 @@ list pays the full combo once. An empty list grants no full combos.
 ### Choosing a return
 
 The profile on the validated plan supplies the input windows on both sides. Only the first
-eligible down and its direction count. Release settles light. A heavy requires an explicit
+eligible down counts. A change of direction can still steer its return. Release settles light. A heavy requires an explicit
 hold message and enough elapsed server ticks, including the down tick. Another numbered down
 cannot replace the press. Without a heavy, down settles immediately. An abandoned opening
 press times out after the hold threshold plus the existing three ticks of network allowance.
@@ -1182,7 +1234,7 @@ existing clip format. To rebuild the stationary exit fixture, run
 `python3 mods/combat/art/test/exits.py` and `:mods:combat:compileTestClips`.
 If the clip changes, update its SHA-256 in the test manifest.
 
-The version 2 input trial keeps the first eligible attack press and its direction. A second
+The version 2 input trial keeps the first eligible attack press. A second
 click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
 as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
 can still give a heavy instead. Stock swords keep their original click timing.
@@ -1207,14 +1259,17 @@ records both in one process. No extra packets or profile changes are needed.
 
 ## Move networking
 
-Update the server and all players together. Configuration requires `slop_combat:engine_19`.
+Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
+the air keeps the action and hang spent until the player lands.
+
+Update the server and all players together. Configuration requires `slop_combat:engine_20`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
 
 - The server numbers received commands across channels within an actor life. Match
-  `CommandReply.command` and `number` to the original input. Graph commands retain the shared
-  attack and ability counter. A nonzero `skip` closes missing graph numbers from `skip` up to
+  `CommandReply.command` and `number` to the original input. Graph commands share one counter for
+  attacks, abilities and trial direction changes (`STEER`). A nonzero `skip` closes missing graph numbers from `skip` up to
   but excluding `number`. Duplicates and floods never enter the graph queue. `header.acknowledged`
   covers only the contiguous prefix of final server decisions. A later receipt can finish first.
   `header.graphAck` uses the graph counter. A v1 `REFUSED` end names the exact refused input.
