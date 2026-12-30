@@ -718,4 +718,18 @@ class BodyTest {
     private static void mirrored(Vector3f a, Vector3f b) {
         assertEquals(0, new Vector3f(-a.x, a.y, a.z).distance(b), 0.02);
     }
+
+    @Test
+    void pairKeepsSeparateBodyAndEyeHands() {
+        var pair =
+                read("""
+                {"light":[[{"at":1}]],"pair":{"light":[[{"at":1}]],
+                "ready":{"hand":[5,13,4],"other_hand":[-6,14,2],"view_hand":[0.4,-0.2,0.7],"view_other":[-0.3,-0.5,0.9]}}}
+                """)
+                        .pair();
+        assertEquals(5, pair.ready()[Channel.HAND.at()]);
+        assertEquals(-6, pair.ready()[Channel.OTHER_HAND.at()]);
+        assertEquals(.4, pair.ready()[Channel.VIEW_HAND.at()]);
+        assertEquals(-.3, pair.ready()[Channel.VIEW_OTHER.at()]);
+    }
 }

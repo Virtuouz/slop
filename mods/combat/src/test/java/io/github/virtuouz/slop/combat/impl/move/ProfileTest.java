@@ -291,4 +291,22 @@ class ProfileTest {
         assertEquals(65, source.graph().nodes().size());
         assertEquals(source, roundTrip(NbtOps.INSTANCE, Profile.Source.CODEC, source));
     }
+
+    @Test
+    void scalarStanceStaysAString() throws IOException {
+        var binding =
+                Trace.json("/" + FILE)
+                        .getAsJsonObject()
+                        .getAsJsonObject("rules")
+                        .getAsJsonObject("binding");
+        var read = Profile.Binding.CODEC.parse(JsonOps.INSTANCE, binding).getOrThrow();
+        assertEquals(
+                "trial:sword",
+                Profile.Binding.CODEC
+                        .encodeStart(JsonOps.INSTANCE, read)
+                        .getOrThrow()
+                        .getAsJsonObject()
+                        .get("stance")
+                        .getAsString());
+    }
 }

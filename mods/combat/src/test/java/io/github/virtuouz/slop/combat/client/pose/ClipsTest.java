@@ -252,4 +252,16 @@ class ClipsTest {
                 art.parse(NbtOps.INSTANCE, art.encodeStart(NbtOps.INSTANCE, index).getOrThrow())
                         .getOrThrow());
     }
+
+    @Test
+    void artUsesManifestNameEvenWhenStyleIsDifferent() {
+        var bundle = bind().getOrThrow();
+        var style = ResourceLocation.parse("trial:rapier");
+        assertTrue(
+                new Clips.Art(clips, hashes, Map.of(style, hash))
+                        .problem(bundle)
+                        .orElseThrow()
+                        .contains("animation/" + SWORD));
+        assertTrue(new Clips.Art(clips, hashes, Map.of(SWORD, hash)).problem(bundle).isEmpty());
+    }
 }
