@@ -214,6 +214,8 @@ public final class Sweep {
         for (double corner : run.timing().real()) {
             corners.add(run.start() + corner);
         }
+        if (run.dodge() != null)
+            for (var key : run.dodge().turn()) corners.add(run.time(key.at() * run.part().ticks()));
         int last = track.before(clip + run.tick(until));
         for (int i = track.before(clip + run.tick(from)); i <= last; i++) {
             corners.add(run.time(track.keys().get(i).tick() - clip));
@@ -304,6 +306,13 @@ public final class Sweep {
             double ticks = (double) b.tick() - a.tick();
             speed += rate / ticks * (a.place().distance(b.place()) + Track.angle(a, b) * radius);
             around = Math.max(a.place().length(), b.place().length()) + radius;
+        }
+        if (run.dodge() != null) {
+            around = Math.max(around, track.keys().get(i).place().length() + radius);
+            speed +=
+                    run.dodge().speed((middle - run.part().from()) / run.part().ticks())
+                            * (around + .9);
+            around += 1.8;
         }
         Vec3 walked = footing.to().feet().subtract(footing.from().feet());
         double turned =

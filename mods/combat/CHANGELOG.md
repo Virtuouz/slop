@@ -1,14 +1,42 @@
 # Unreleased
 
+- Import the animator’s roll kit in an optional film pack. Support early
+  attack exits, held cuts, flight gaps and separate recovery and cooldown.
+  Compare paid rolls with the base on F3 and warn above 25% timing or
+  distance difference.
+
+- Version 2 profiles can give a weapon directional rolls with their own steps,
+  body turns, costs, protection, strokes and attack exits. An optional air roll
+  shares the air action limit. The standard tumble and dual dagger response
+  stay in place. Update clients and server together for `engine_24`.
+- Add quarter-circle side cuts, an airborne flip and a crouching heavy to
+  the sword rehearsal. Let tables start the standing light partway into
+  its wind-up on release. Let fast version 2 turns set a shorter blend
+  with the `blend_end` cosmetic marker.
+
+- Rehearse the sword's four-tap jump, landing and crouch chain with the
+  optional sketch packs. Keep tucked legs in the air and blend linked hands
+  before contact in version 2. The stock sword stays unchanged.
+- Show the full chain in the drawing review. Flag tips below the floor
+  and measure hip travel separately from foot lift.
+
+- Preview a bent block player and the trial sword in colour and silhouette. Generate
+  movement openers and returns from one table. Add spin, flip, corkscrew, lunge,
+  drag and low sweep helpers for drawing moves.
+
+- Version 2 trials count up to 16 bodies across an action. A blow through several
+  parts of one boss pays once. Split hit costs and effects in profiles and earn a
+  full combo by hitting the named steps in order. Requires Slop Core 0.97.0.
+
 - Roll through enemies with two daggers to cut them. Dodge a blow to dash through
   them on exit. Aim with your look. The chime, flash and motion are placeholders.
   Any style can opt in through its version 2 roll and perfect dodge responses.
-  Update both sides to `engine_23` for matching roll prediction.
+  Update both sides to `engine_24` for matching roll prediction.
 
 - Let weapons bind guard clips for an empty off hand and a shield, including
   walking feet, recoil by damage stopped and separate reply clips. Try the iron
   sword packs for five- and seven-tick replies. Stock timing and poses stay
-  the same. Update clients and servers together for Combat engine 23.
+  the same. Update clients and servers together for Combat engine 24.
 - Feed live move decisions, strikes, damage, perfect-dodge grants and expiry, and interruptions to the optional recorder. Requires Core 0.98.0. Combat uses `engine_20`.
 - Sword cuts wait in wind-up for the server’s choice. Late confirmations no
   longer rewind matching steps. Both views receive the paid roll’s protection
@@ -19,7 +47,7 @@
 - Packs can draw weapon carries by movement and off hand, including stride loops,
   breathing and guard poses in both views. Stock drawings stay as they were.
   The version 2 stance binding changes the synced profile format. Update server
-  and players together for Combat protocol `engine_23`.
+  and players together for Combat protocol `engine_24`.
 
 - Combat protocol `engine_19` adds live steering to version 2 exits. Update
   server and players together. Trial profiles can catch a landing, branch by
@@ -119,7 +147,7 @@
   they come into view.
 
 - Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
-- Update the server and all players together for Combat protocol `engine_23`. Older clients
+- Update the server and all players together for Combat protocol `engine_24`. Older clients
   see the required protocol at join. Track input decisions in order. Correct the step,
   striking hand and speed even within the same cut. Send full move state to new observers,
   including Passing Cut's turn and a weapon block already held on arrival.

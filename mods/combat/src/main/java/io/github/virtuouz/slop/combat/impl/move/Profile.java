@@ -154,7 +154,25 @@ public record Profile(int version, Optional<Companion> rules) {
         WEAPON,
         SHIELD,
         ROLL,
+        ROLL_FORWARD,
+        ROLL_BACK,
+        ROLL_LEFT,
+        ROLL_RIGHT,
+        AIR_ROLL,
+        AIR_ROLL_FORWARD,
+        AIR_ROLL_BACK,
+        AIR_ROLL_LEFT,
+        AIR_ROLL_RIGHT,
         PERFECT_DODGE;
+
+        public boolean roll() {
+            return this != WEAPON && this != SHIELD && this != PERFECT_DODGE;
+        }
+
+        public boolean air() {
+            return name().startsWith("AIR_");
+        }
+
         static final Codec<Response> CODEC = Codecs.named(values());
     }
 
@@ -350,7 +368,17 @@ public record Profile(int version, Optional<Companion> rules) {
             List<Window> roll,
             Budget budget,
             Map<String, Stroke> blows,
-            Optional<String> milestone) {
+            Optional<String> milestone,
+            Optional<Dodge> dodge) {
+        public Node(
+                Motion motion,
+                List<Exit> exits,
+                List<Window> roll,
+                Budget budget,
+                Map<String, Stroke> blows,
+                Optional<String> milestone) {
+            this(motion, exits, roll, budget, blows, milestone, Optional.empty());
+        }
 
         public static final Codec<Node> CODEC =
                 Codecs.record(
@@ -376,7 +404,10 @@ public record Profile(int version, Optional<Companion> rules) {
                                                         .forGetter(Node::blows),
                                                 DataCodecs.named("milestone", Codecs.NAME)
                                                         .optionalFieldOf("milestone")
-                                                        .forGetter(Node::milestone))
+                                                        .forGetter(Node::milestone),
+                                                Dodge.CODEC
+                                                        .optionalFieldOf("dodge")
+                                                        .forGetter(Node::dodge))
                                         .apply(b, Node::new),
                         v -> null);
     }

@@ -284,7 +284,10 @@ public final class Playing {
         // Scalar bindings keep the old one-tick minimum even with a marker.
         // Contextual corrections can already be in danger when they arrive.
         var rules = run.plan().profile().rules();
-        boolean scalar = rules.isPresent() && rules.get().binding().stance().rows().isEmpty();
+        boolean scalar =
+                (run.dodge() == null || !run.dodge().drawn())
+                        && rules.isPresent()
+                        && rules.get().binding().stance().rows().isEmpty();
         return Math.clamp(Math.min(first - READY, limit), scalar ? 1 : 1e-6, INTO);
     }
 

@@ -47,8 +47,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The server's side of rolling. It decides when a roll starts, what it costs and what it keeps off.
- * The movement itself is the player's own game's, as all their walking is, so the server's usual
- * movement checks hold and nothing is loosened for a roll.
+ * A stock tumble moves as walking does. An authored roll moves through the same server step and
+ * collision checks as an attack.
  */
 public final class Rolls {
     /** A roll may start this many ticks after the player last stood or swam. */
@@ -74,6 +74,8 @@ public final class Rolls {
         boolean spent;
         boolean started;
         int restTicks;
+        int recovery;
+        boolean linked;
         // Whether the last roll followed another one at once.
         boolean second;
         boolean over = true;
@@ -89,7 +91,7 @@ public final class Rolls {
         }
 
         boolean rolls(ServerPlayer now) {
-            return !canceled && sameLife(now);
+            return !canceled && !linked && sameLife(now);
         }
 
         boolean sameLife(ServerPlayer now) {
@@ -108,7 +110,7 @@ public final class Rolls {
 
     private static TraceEvent.Protection span(State state) {
         return new TraceEvent.Protection(
-                state.start, state.protection.last(), state.start + state.ticks);
+                state.protection.start(), state.protection.last(), state.start + state.ticks);
     }
 
     public static void intercepted(ServerPlayer player, String source) {
@@ -148,7 +150,9 @@ public final class Rolls {
      */
     static boolean busy(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
-        return state != null && state.rolls(player) && state.elapsed(player) < state.ticks - 1;
+        return state != null
+                && state.rolls(player)
+                && state.elapsed(player) < state.ticks + state.recovery - 1;
     }
 
     /**
@@ -216,9 +220,37 @@ public final class Rolls {
      * The player's roll: what it costs, how long it takes, how far it goes and how long it
      * protects. Whatever changes a roll for one player belongs here.
      */
-    private static RollConfig of(ServerPlayer player) {
+    private static RollConfig of(ServerPlayer player, @Nullable Evade evade) {
+        var move = evade == null ? null : evade.dodge();
+        RollConfig base =
+                move == null
+                        ? CombatConfig.get().roll()
+                        : new RollConfig(
+                                move.cost(),
+                                move.protectThrough() / 20.0,
+                                move.ticks() / 20.0,
+                                0,
+                                move.rest() / 20.0);
         double cost = ArmorWeight.of(player).rollCost() * RollChange.of(player).cost();
-        return CombatConfig.get().roll().costing(cost);
+        return base.costing(cost);
+    }
+
+    private static @Nullable Evade select(ServerPlayer player, Vec3 direction) {
+        var movement = PlayerMoves.movement(player);
+        boolean air =
+                !player.isInWater()
+                        && !player.isInLava()
+                        && (movement == null ? !grounded(player) : !movement.supported(player));
+        return Evade.select(player, direction, air);
+    }
+
+    private static boolean allowed(ServerPlayer player, State state, @Nullable Evade evade) {
+        if (evade != null && evade.selected().air()) {
+            var movement = PlayerMoves.movement(player);
+            return movement == null
+                    || movement.ready(evade.bundle().root().profile().rules().orElseThrow());
+        }
+        return grounded(player) || player.server.getTickCount() - state.groundedAt <= GROUND_GRACE;
     }
 
     /**
@@ -243,7 +275,6 @@ public final class Rolls {
         else if (!Float.isFinite(x) || !Float.isFinite(z) || direction.lengthSqr() < 1.0E-4)
             reason = "invalid_steering";
         else if (!mayRoll(player)) reason = "inactive";
-        else if (!grounded(player) && now - state.groundedAt > GROUND_GRACE) reason = "airborne";
         else if (!state.rested(now) && !state.allowsSecond(player)) reason = "recovery";
         else if (state.waiting != null) reason = "ignored";
         else if (Swings.committed(player) || PlayerMoves.mayRoll(player).isEmpty())
@@ -254,8 +285,13 @@ public final class Rolls {
             return Inbox.refuse(player, reason);
         }
         if (PlayerMoves.mayRoll(player).getAsDouble() > now) {
+            var evade = select(player, direction);
+            if (!allowed(player, state, evade)) {
+                reply(player, new RollReply(number, false, false));
+                return Inbox.refuse(player, "airborne");
+            }
             // The move must not end for a roll that can't be paid.
-            if (Staminas.get(player) < of(player).cost()) {
+            if (Staminas.get(player) < of(player, evade).cost()) {
                 reply(player, new RollReply(number, false, true));
                 return Inbox.refuse(player, "stamina");
             }
@@ -280,13 +316,18 @@ public final class Rolls {
         moveOver(player, false);
         State state = PLAYERS.get(player.getUUID());
         if (state == null || !state.rolls(player)) return;
+        if (isRolling(player)) Sync.rollEvent(player, state.paidNumber, "guard");
         state.canceled = true;
-        state.protection =
-                new Protection(
-                        state.start,
-                        Math.min(state.protection.last(), player.server.getTickCount() - 1L));
+        stopProtection(player, state);
         end(player, state);
         RollMotion.route(player, (body, blocks) -> RollMotion.Result.DECLINED);
+    }
+
+    private static void stopProtection(ServerPlayer player, State state) {
+        state.protection =
+                new Protection(
+                        state.protection.start(),
+                        Math.min(state.protection.last(), player.server.getTickCount() - 1L));
     }
 
     /** A move is over, and a roll may have waited for that. */
@@ -311,7 +352,12 @@ public final class Rolls {
             reply(player, new RollReply(number, false, false));
             return false;
         }
-        RollConfig config = of(player);
+        var evade = select(player, direction);
+        if (!allowed(player, state, evade)) {
+            reply(player, new RollReply(number, false, false));
+            return Inbox.refuse(player, "airborne");
+        }
+        RollConfig config = of(player, evade);
         if (!Staminas.spend(player, config.cost())) {
             // Not counted as odd: the player's bar may have been a moment ahead.
             reply(player, new RollReply(number, false, true));
@@ -334,20 +380,35 @@ public final class Rolls {
         state.level = player.serverLevel();
         state.start = player.server.getTickCount();
         state.ticks = config.ticks();
+        state.linked = false;
+        state.recovery = evade != null && evade.dodge() != null ? evade.dodge().after() : 0;
         state.paidNumber = number;
         state.grant = null;
         state.spent = state.started = false;
-        state.evade = Evade.of(player);
+        state.evade = evade;
+        int protectFrom = evade != null && evade.dodge() != null ? evade.dodge().protectFrom() : 0;
         Sync.rollDirection(player, (float) direction.x, (float) direction.z);
         // Half the protection and the rest of both: whoever rolled too early is still caught.
-        int duration = config.protectedTicks() / (second ? 2 : 1);
-        state.protection = new Protection(state.start, state.start + RollCurve.lastAge(duration));
+        int duration = (config.protectedTicks() - protectFrom) / (second ? 2 : 1);
+        // Zero disables protection only when the final age itself is zero.
+        int last = RollCurve.lastAge(protectFrom + duration);
+        state.protection = new Protection(state.start + protectFrom, state.start + last);
         state.restTicks = config.restTicks() * (second ? 2 : 1);
         state.second = second;
         state.over = false;
         state.canceled = false;
         if (Live.on()) Live.server(player).row(TraceEvent.Kind.ROLL, "", span(state));
-        reply(player, new RollReply(number, true, false));
+        reply(
+                player,
+                new RollReply(
+                        number,
+                        true,
+                        false,
+                        config.ticks(),
+                        config.restTicks(),
+                        evade != null && evade.dodge() != null,
+                        state.recovery,
+                        comparison(player, state, config)));
         if (!player.isInvisible()) {
             player.serverLevel()
                     .playSound(
@@ -367,6 +428,42 @@ public final class Rolls {
         return true;
     }
 
+    private static String comparison(ServerPlayer player, State state, RollConfig active) {
+        var base = of(player, null);
+        double distance = active.distance();
+        var evade = state.evade;
+        if (evade != null && evade.dodge() != null) {
+            var target =
+                    evade.bundle()
+                            .root()
+                            .profile()
+                            .rules()
+                            .orElseThrow()
+                            .binding()
+                            .responses()
+                            .get(evade.selected());
+            var part = evade.bundle().plans().get(target.graph()).node(target.node());
+            distance =
+                    io.github.virtuouz.slop.combat.impl.move.Dodge.distance(
+                            part.steer().getOrDefault(evade.direction(), part.step()));
+        }
+        return String.format(
+                java.util.Locale.ROOT,
+                "Roll %dt %.2fm %d-%d %.1f SP +%d / %d  |  Base %dt %.2fm 0-%d %.1f SP +0 / %d",
+                state.ticks,
+                distance,
+                state.protection.start() - state.start,
+                state.protection.last() - state.start,
+                active.cost(),
+                state.recovery,
+                state.restTicks,
+                base.ticks(),
+                base.distance(),
+                base.protectedTicks(),
+                base.cost(),
+                base.restTicks());
+    }
+
     /** A predecessor can release the slot after the paid roll has started. */
     public static void stroke(ServerPlayer player) {
         State s = PLAYERS.get(player.getUUID());
@@ -374,11 +471,27 @@ public final class Rolls {
                 || s.started
                 || !s.rolls(player)
                 || s.evade == null
-                || !s.evade.has(Response.ROLL)
+                || !s.evade.has(s.evade.selected())
                 || s.elapsed(player) != 0
                 || Engine.of(player).isPresent()) return;
         s.started = true;
-        PlayerMoves.respond(player, s.evade, Response.ROLL, s.ticks);
+        PlayerMoves.respond(player, s.evade, s.evade.selected(), s.ticks);
+    }
+
+    public static double freeAt(ServerPlayer player) {
+        var state = PLAYERS.get(player.getUUID());
+        return state != null && state.rolls(player)
+                ? state.start + state.ticks + state.recovery
+                : -1e9;
+    }
+
+    public static void linked(ServerPlayer player) {
+        var state = PLAYERS.get(player.getUUID());
+        if (state != null && state.rolls(player)) {
+            state.linked = true;
+            stopProtection(player, state);
+            end(player, state);
+        }
     }
 
     public static void exit(ServerPlayer player, Evade evade) {
@@ -495,12 +608,18 @@ public final class Rolls {
         if (!state.over) {
             state.over = true;
             CombatSignals.ROLL_END.invoker().onRollEnd(player);
-            if (state.evade != null && !state.evade.has(Response.ROLL)) exit(player, state.evade);
+            if (state.evade != null && !state.evade.has(state.evade.selected()))
+                exit(player, state.evade);
         }
     }
 
     /** What others see: dust from the ground, or a splash. */
     private static void dust(ServerPlayer player, int count) {
+        // Authored lift and aerial dodges should not throw up clouds in midair.
+        if (!grounded(player)) {
+            State state = PLAYERS.get(player.getUUID());
+            if (state != null && state.evade != null && state.evade.dodge() != null) return;
+        }
         ServerLevel level = player.serverLevel();
         ParticleOptions particle = ParticleTypes.POOF;
         if (player.isInWater()) {
@@ -524,14 +643,15 @@ public final class Rolls {
     }
 
     private static void settings(ServerPlayer player) {
-        RollConfig config = of(player);
+        RollConfig config = of(player, null);
         RollSettingsMessage now =
                 new RollSettingsMessage(
                         (float) config.cost(),
                         config.ticks(),
                         config.restTicks(),
                         (float) config.distance(),
-                        RollChange.of(player).second());
+                        RollChange.of(player).second(),
+                        (float) (ArmorWeight.of(player).rollCost() * RollChange.of(player).cost()));
         if (!now.equals(SENT.get(player.getUUID()))
                 && ServerPlayNetworking.canSend(player, RollSettingsMessage.TYPE)) {
             ServerPlayNetworking.send(player, now);

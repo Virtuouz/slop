@@ -149,7 +149,7 @@ public record Run(
         // The paid roll is one swing. Its strike follows the whole tumble, even when a
         // server lengthens rolls. Ordinary weapon timing would stretch just the recovery.
         Timing timing =
-                response(plan, node, Profile.Response.ROLL)
+                response(plan, node, Profile.Response.ROLL) || dodge(plan, node) != null
                         ? new Timing(
                                 List.of(0.0, plan.node(node).ticks()),
                                 List.of(0.0, Math.rint(20 / ask.speed())))
@@ -166,6 +166,19 @@ public record Run(
             return held.across();
         }
         return node.steer().containsKey(held.along()) ? held.along() : StepWay.NONE;
+    }
+
+    private static @Nullable Dodge dodge(Plan plan, String node) {
+        var rules = plan.profile().rules().orElse(null);
+        return rules == null ? null : rules.nodes().get(node).dodge().orElse(null);
+    }
+
+    public @Nullable Dodge dodge() {
+        return dodge(plan, node);
+    }
+
+    public org.joml.Quaterniond rotation(double time) {
+        return dodge().rotation(tick(time) / part().ticks(), ask.mirrored());
     }
 
     public boolean response(Profile.Response kind) {
@@ -428,6 +441,7 @@ public record Run(
         if (ask.mirrored()) {
             p.x = -p.x;
         }
+        if (dodge() != null) rotation(time).transform(p.sub(0, .9, 0)).add(0, .9, 0);
         boolean locked =
                 lock != null
                         && plan.flies(part(), track)

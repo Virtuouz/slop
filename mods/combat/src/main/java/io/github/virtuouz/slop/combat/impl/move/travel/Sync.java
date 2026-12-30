@@ -152,7 +152,12 @@ public final class Sync {
                                 tick);
         double phase = run.tick(tick);
         live.event(
-                server ? Kind.HOLD : Kind.ENTRY,
+                switch (reason) {
+                    case "hang" -> Kind.HOLD;
+                    case "guard" -> Kind.GUARD;
+                    case "roll" -> Kind.ROLL;
+                    default -> Kind.ENTRY;
+                },
                 "",
                 null,
                 reason,
@@ -305,6 +310,13 @@ public final class Sync {
         life.offset = life.trial() ? offset : Double.NaN;
         life.entry = life.trial() ? entry : "";
         life.anchors = List.copyOf(anchors);
+    }
+
+    public static void rollEvent(ServerPlayer player, int number, String reason) {
+        Engine.of(player)
+                .filter(r -> r.dodge() != null)
+                .ifPresent(
+                        r -> trace(player, r, number, true, reason, player.server.getTickCount()));
     }
 
     /** Record only a direction that passed the roll checks. Rolls still decides when it starts. */

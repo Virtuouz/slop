@@ -164,7 +164,8 @@ public final class MovePoses {
         for (Player player : level.players()) {
             Seen seen = ClientRuns.of(player.getId());
             // Keep the tumble while the roll alone owns the feet.
-            if (seen != null && seen.run().response(Response.ROLL)) seen = null;
+            if (seen != null && seen.run().dodge() != null) PlayerPoses.stopRoll(player);
+            else if (seen != null && seen.run().response(Response.ROLL)) seen = null;
             State state = PLAYERS.get(player.getId());
             if (state == null) {
                 if (seen == null) {
@@ -237,6 +238,7 @@ public final class MovePoses {
 
     // Let a fast turn finish picking up the previous pose before the blade comes around.
     private static double blendLimit(Run run) {
+        if (run.dodge() != null && run.dodge().drawn()) return 0;
         var rules = run.plan().profile().rules();
         if (rules.isEmpty()) return Double.POSITIVE_INFINITY;
         Clip clip = Clips.get(run.part().clip());
@@ -249,6 +251,7 @@ public final class MovePoses {
 
     // A drawn tuck belongs to the jump even when the move supplies no launch.
     private static boolean freeFeet(Run run) {
+        if (run.dodge() != null && run.dodge().drawn()) return true;
         if (run.plan().profile().version() != 2) return false;
         Clip clip = Clips.get(run.part().clip());
         return clip != null && freeFeet(ThirdPerson.support(run, clip));
@@ -402,6 +405,16 @@ public final class MovePoses {
         Quaternionf turn =
                 usual.getUnnormalizedRotation(new Quaternionf())
                         .slerp(Axis.YP.rotationDegrees((float) (180 - toward)), how);
+        // Model space looks down -Z. Conjugate the feet-space turn by a half turn.
+        if (now.kind() == Playing.Kind.RUNS && now.run().dodge() != null && !paper) {
+            var root = now.run().rotation(time);
+            var local =
+                    new Quaternionf(
+                            (float) -root.x, (float) root.y, (float) -root.z, (float) root.w);
+            float pivot = .9F * player.getScale();
+            at.add(turn.transform(local.transform(new Vector3f(0, -pivot, 0)).add(0, pivot, 0)));
+            turn.mul(local);
+        }
         poseStack.last().pose().set(before).translate(at).rotate(turn);
         poseStack.last().normal().set(normals).rotate(turn);
         placed = player;
@@ -525,8 +538,10 @@ public final class MovePoses {
         Stance drawing = drawing(player, state, now, base, side, armed, look, down, partial, time);
         boolean running = now.kind() == Playing.Kind.RUNS;
         Clip clip = run.plan().profile().version() == 2 ? Clips.get(run.part().clip()) : null;
+        boolean exact = run.dodge() != null && run.dodge().drawn() && clip != null;
         Support support =
-                clip != null
+                !exact
+                                && clip != null
                                 && !paper
                                 && !rides
                                 && now.kind() != Playing.Kind.HELD
@@ -627,7 +642,14 @@ public final class MovePoses {
             state.right.clear();
             state.left.clear();
         }
-        Stance.Solved solved = all.solve(side, slim, armed || shared, mainEdge, otherEdge);
+        if (exact && running) {
+            how = 1;
+            all = drawing;
+        }
+        Stance.Solved solved =
+                exact && running
+                        ? Drawing.joints(clip, now.tick(), run.ask().mirrored())
+                        : all.solve(side, slim, armed || shared, mainEdge, otherEdge);
         if (support != null) {
             state.right.solved(solved.mainLeg());
             state.left.solved(solved.otherLeg());
@@ -679,12 +701,13 @@ public final class MovePoses {
         float tilted = (float) Math.toRadians(Math.clamp(pitch, -tilt, tilt));
         Vector3f feet = new Matrix4f(IN_WORLD).invert().transformPosition(under(player));
         // How far the ground is from where the model has it: up for someone who sneaks.
-        float ground = feet.y - FLOOR;
+        float ground = runs && run.dodge() != null ? 0 : feet.y - FLOOR;
         boolean rides = player.isPassenger();
         Stance shown;
         if (clip != null) {
             shown = Drawing.body(clip, run.plan(), run.node(), now.tick(), mirrored);
-            float walk = walk(state, partial);
+            if (run.dodge() != null && run.dodge().drawn()) return shown;
+            float walk = runs && run.dodge() != null ? 0 : walk(state, partial);
             shown =
                     shown.looking(tilted)
                             .moved(0, rides ? 0 : ground, 0)

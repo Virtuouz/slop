@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.client.move;
 
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.client.ClientBlocks;
+import io.github.virtuouz.slop.combat.client.ClientRolls;
 import io.github.virtuouz.slop.combat.client.ability.ClientAbilities;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
 import io.github.virtuouz.slop.combat.impl.ability.Ability;
@@ -42,6 +43,8 @@ public final class OwnMove {
     @Nullable private static Prediction own;
     private static int number;
     private static Steering lastKeys;
+    private static boolean cutting;
+    private static boolean dodging;
 
     // From when on the hands are free, after a roll or for another weapon.
     private static double rolled = NEVER;
@@ -166,11 +169,21 @@ public final class OwnMove {
      * @param ticks how long it takes
      */
     public static void roll(int ticks) {
+        dodging = false;
         rolled = ClientRuns.now() + ticks;
         if (own != null) {
             own.roll();
             ClientRuns.end(player.getId());
         }
+    }
+
+    public static boolean airReady(LocalPlayer body, Evade evade) {
+        return of(body).airReady(evade);
+    }
+
+    public static void dodge(LocalPlayer body, Evade evade, int ticks, int number) {
+        of(body).dodge(evade, ticks, number);
+        started();
     }
 
     public static void exit(Evade evade, int ticks) {
@@ -180,8 +193,20 @@ public final class OwnMove {
         }
     }
 
+    public static void correctRoll(int delta) {
+        rolled += delta;
+    }
+
+    public static void stockRoll() {
+        if (own != null && own.run() != null && own.run().dodge() != null) {
+            own.stop();
+            started();
+        }
+    }
+
     /** The server didn't let the player roll: the move goes on. */
     public static void rollRefused() {
+        dodging = false;
         rolled = NEVER;
         if (own != null) {
             own.rollRefused();
@@ -206,6 +231,7 @@ public final class OwnMove {
      * @param busy how many ticks that still takes
      */
     public static void changed(double busy) {
+        dodging = false;
         locked = Math.max(locked, ClientRuns.now() + busy);
         if (own != null) {
             own.stop();
@@ -214,6 +240,7 @@ public final class OwnMove {
     }
 
     public static void guard(double remaining) {
+        dodging = false;
         guardUntil = ClientRuns.now() + remaining;
         rolled = NEVER;
         blocked = NEVER;
@@ -264,8 +291,18 @@ public final class OwnMove {
         Run running = prediction.run();
         if (running != null && Rules.trial(running)) {
             Steering keys = steering();
-            if (!keys.equals(lastKeys) && ClientPlayNetworking.canSend(InputMessage.TYPE)) {
-                send(now, new InputMessage(++number, InputMessage.Kind.STEER, keys.code()));
+            boolean attack =
+                    running.dodge() != null
+                            && !running.dodge().optional().isEmpty()
+                            && Minecraft.getInstance().options.keyAttack.isDown()
+                            && Minecraft.getInstance().screen == null;
+            if ((!keys.equals(lastKeys) || attack != cutting)
+                    && ClientPlayNetworking.canSend(InputMessage.TYPE)) {
+                cutting = attack;
+                send(
+                        now,
+                        new InputMessage(
+                                ++number, InputMessage.Kind.STEER, keys.code(), attack ? 1 : 0));
                 lastKeys = keys;
             }
             prediction.steer(keys);
@@ -310,6 +347,7 @@ public final class OwnMove {
     /** After death and in another dimension the game has a new body. */
     private static Prediction of(LocalPlayer now) {
         if (own == null || player != now) {
+            dodging = cutting = false;
             player = now;
             own =
                     new Prediction(
@@ -331,6 +369,12 @@ public final class OwnMove {
     }
 
     private static void started() {
+        Run run = own.run();
+        if (dodging && run != null && run.dodge() == null) {
+            ClientRolls.linked();
+            rolled = run.start();
+        }
+        dodging = run != null && run.dodge() != null;
         if (own.run() != null && own.run().start() >= Math.max(rolled, blocked)) {
             rollUsed = rolled;
             blocked = NEVER;

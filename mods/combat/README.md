@@ -279,7 +279,9 @@ stance a bow has is `DrawnBow.Stance` in the core, which its item tells.
 ## Rolling
 
 Press **R** (changeable under Controls, "Slop Combat") to roll the way you are moving, or backward if
-you stand still. It costs 25 stamina.
+you stand still. It costs 25 stamina by default. These are the standard roll rules.
+A pack can give a weapon [its own roll](#roll-responses-in-a-version-2-profile).
+No shipped weapon rolls in the air.
 
 - **No damage for the first 0.3 seconds**, 6 server ticks from when the server accepts the roll.
   After that hitboxes count as normal. No attack is excepted: only the void and `/kill` get through.
@@ -1296,7 +1298,7 @@ carry the victim cap across that transition. `ExitTest` pins the current reset.
 In version 2 an ordinary jump can start even while the step carries the player.
 The move keeps its clock, buffered input and spent blows through takeoff, a ceiling
 and landing. Only a flight node supplies its own launch. The exit reads the change in
-height at the feet. A roll still takes the movement keys and suppresses jump.
+height at the feet. The stock tumble still takes the movement keys and suppresses jump.
 
 `motion.trim` limits the total horizontal distance in blocks of a post-roll step.
 Core checks the target and the offer. If the lesser of the limit and the distance to
@@ -1320,9 +1322,7 @@ Guard keeps an earned dodge until its original expiry. The recorder shows both e
 Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
 packs off live servers until those pieces are in place.
 
-The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader
-are available for development. Omitting a profile keeps the existing graph and path
-behavior. The [drawing tools](art/README.md#support-for-version-2) can also
+The [drawing tools](art/README.md#support-for-version-2) can also
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
 
@@ -1388,7 +1388,20 @@ in the moveset namespace. For pairs append `/<off namespace>/<off moveset>`.
 The shipped example is `slop_combat:roll/dagger/slop_combat/dagger`. It leaves
 the usual paired combo intact.
 
-Each response starts at the origin of a single node without flight or input exits.
+A roll target with a `dodge` block on its profile node plays the node's full-body
+clip and moves by its step. It sets its own price, duration, protection,
+attack recovery and roll cooldown. Press F3 to see the paid numbers beside
+the base for four seconds. A difference above 25% in duration or horizontal
+travel produces a warning and still loads. The optional BossShots data pack
+`slop_testbed:rolls` rehearses the kit drawings on daggers and an iron sword.
+Use `roll_forward`, `roll_back`, `roll_left` and `roll_right` for movement variants,
+or `air_roll` and the same suffixes for an airborne start. The latter spends an
+air action. The body can turn through a cartwheel without tilting the camera.
+Y steps lift the player and the collision box together. Guard keeps the original
+recovery deadline. Queue an attack and change direction, crouch or jump to
+choose an exit. See the [file guide](../../docs/combat-engine.md#weapon-rolls).
+
+Without `dodge`, each response starts at the origin of a single node without flight or input exits.
 The roll stroke has no step. Its swing clock scales to the configured roll length
 and its sweep follows the player's accepted feet. The perfect dodge needs its own
 milestone. It starts a fresh action with a separate per-body budget at roll exit.
@@ -1401,7 +1414,7 @@ grant unused.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_23`.
+Update the server and all players together. Configuration requires `slop_combat:engine_24`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).

@@ -95,6 +95,7 @@ public final class PlayerMoves {
         // The key is down, and it isn't settled yet whether it is a tap.
         @Nullable Press press;
         boolean hold;
+        boolean cutting;
         // Settled, and waiting for its turn.
         @Nullable Wanted wanted;
         // The move that runs, if one does, and the press that counted for what comes after it.
@@ -234,7 +235,11 @@ public final class PlayerMoves {
         checkPending(player, state);
         return switch (message.kind()) {
             case STEER -> {
-                if (message.slot() != 0 || source(player, state) == null) yield false;
+                var steering = source(player, state);
+                if (steering == null
+                        || message.slot() != 0 && (message.slot() != 1 || steering.dodge() == null))
+                    yield false;
+                state.cutting = message.slot() == 1;
                 state.movement.steer(Steering.of(message.held()));
                 yield true;
             }
@@ -333,7 +338,8 @@ public final class PlayerMoves {
         if (state.wanted != null
                 || state.counted != null
                 || state.ability != null
-                || soon + AttackKey.GRACE < Rolls.endsAt(player)) {
+                || soon + AttackKey.GRACE < Rolls.endsAt(player)
+                        && Engine.of(player).filter(r -> r.dodge() != null).isEmpty()) {
             return false;
         }
         Run run = Engine.of(player).orElse(null);
@@ -412,7 +418,7 @@ public final class PlayerMoves {
             state.counted = wanted;
             return true;
         }
-        if (now < Rolls.endsAt(player) || now < state.lockedUntil || now < Swings.freeAt(player)) {
+        if (now < Rolls.freeAt(player) || now < state.lockedUntil || now < Swings.freeAt(player)) {
             return true;
         }
         state.wanted = null;
@@ -609,7 +615,7 @@ public final class PlayerMoves {
         state.guardUntil =
                 Math.max(
                         state.guardUntil,
-                        Math.max(Math.max(end, Swings.freeAt(player)), Rolls.endsAt(player)));
+                        Math.max(Math.max(end, Swings.freeAt(player)), Rolls.freeAt(player)));
         state.forgetKeys();
         state.forgetLast();
         state.counted = null;
@@ -676,10 +682,25 @@ public final class PlayerMoves {
                         ? state.body
                         : new Body(player, state, evade.weapon(), evade.grip());
         body.evade = evade;
-        body.stroke = response == Profile.Response.ROLL;
+        body.stroke = response.roll();
+        state.cutting = false;
         state.body = body;
         Run run = evade.run(player, response, state.action + 1, now(player), ticks);
-        Sync.pin(player, evade.bundle().manifest().revision(), "", Double.NaN, List.of());
+        var target =
+                evade.bundle()
+                        .root()
+                        .profile()
+                        .rules()
+                        .orElseThrow()
+                        .binding()
+                        .responses()
+                        .get(response);
+        Sync.pin(
+                player,
+                evade.bundle().manifest().revision(),
+                target.entry(),
+                run.part().from(),
+                List.of());
         state.pinned = true;
         Engine.start(body, run);
     }
@@ -727,6 +748,10 @@ public final class PlayerMoves {
             return Swings.canFight(player) && grip.holds(player);
         }
 
+        boolean cutting() {
+            return state.cutting;
+        }
+
         @Override
         public boolean aims(Entity target) {
             return PlayerStrikes.aims(player, target);
@@ -734,6 +759,7 @@ public final class PlayerMoves {
 
         @Override
         public boolean strike(Run run, Graph.Blow blow, Contact contact, Entity victim) {
+
             // Only enemies count for a full combo. Asked first, as the blow may kill it.
             boolean enemy = Targets.sweptUp(player, victim);
             boolean keep =
@@ -774,7 +800,12 @@ public final class PlayerMoves {
 
         @Override
         public double due(Run run) {
-            if (evade != null || borrowed || state.rolling) return Double.POSITIVE_INFINITY;
+            if (evade != null
+                            && (run.dodge() == null
+                                    || Rolls.perfectDodge(player) != null
+                                            && evade.has(Profile.Response.PERFECT_DODGE))
+                    || borrowed
+                    || state.rolling) return Double.POSITIVE_INFINITY;
             double at =
                     autoTried
                             ? Double.POSITIVE_INFINITY
@@ -825,6 +856,15 @@ public final class PlayerMoves {
 
         @Override
         public void beat(Run run, Beat beat, String name) {
+            if (beat == Beat.NODE
+                    && stroke
+                    && run.dodge() == null
+                    && !run.response(Profile.Response.ROLL)) {
+                stroke = false;
+                evade = null;
+                state.rollUsed = Rolls.endsAt(player);
+                Rolls.linked(player);
+            }
             if (beat == Beat.NODE && Rules.trial(run)) {
                 autoTried = false;
                 if (state.doing.containsKey(run.action())) {

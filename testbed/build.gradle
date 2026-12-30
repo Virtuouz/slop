@@ -33,6 +33,21 @@ tasks.named('processResources') {
     into('resourcepacks/places/data') { with places }
 }
 
+// The placeholder roll weapon is only on the film stand and in tests.
+if (project.hasProperty("shots")) tasks.named("processResources") {
+    from('src/gametest/places/pack.mcmeta') { into 'resourcepacks/rolls' }
+    from(project(":mods:combat").tasks.named("rollTrial")) {
+        include 'data/**'
+        into 'resourcepacks/rolls'
+    }
+    from(project(":mods:combat").tasks.named("rollTrial")) { include 'assets/**' }
+    from(project(":mods:combat").tasks.named("trialSword"))
+    from(rootProject.file("mods/combat/src/gametest/resources")) {
+        include "assets/slop_combat_test/slop_combat/support/approach.json"
+        include "data/slop_combat_test/slop_combat/*/wheel.json", "data/slop_combat_test/slop_combat/manifest/approach.json", "data/slop_combat_test/slop_combat/support/approach.json"
+    }
+}
+
 // Only BossShots scripts with trial parts enable this pack. Both versions use the same poses.
 tasks.named('processResources') {
     def trial = 'resourcepacks/weapon_boxes'

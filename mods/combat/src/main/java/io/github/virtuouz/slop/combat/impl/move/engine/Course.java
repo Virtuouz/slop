@@ -44,6 +44,10 @@ public final class Course {
     public interface Striker {
         boolean able(Run run);
 
+        default boolean attacking() {
+            return false;
+        }
+
         /** Returns whether it hurt. */
         boolean strike(Run run, Graph.Blow blow, Contact contact);
 
@@ -505,6 +509,10 @@ public final class Course {
         WorldField world = field instanceof WorldField w ? w : null;
         List<Swept> ways = new ArrayList<>();
         for (Graph.Blow blow : run.part().blows()) {
+            // Decide at sweep time. A late hit can settle after the key went up.
+            if (run.dodge() != null
+                    && run.dodge().optional().contains(blow.id())
+                    && !striker.attacking()) continue;
             if (stopped.contains(blow.id())) continue;
             double begin = Math.max(from, run.time(blow.at().first()));
             boolean flies = run.plan().flies(run.part(), blow.track());

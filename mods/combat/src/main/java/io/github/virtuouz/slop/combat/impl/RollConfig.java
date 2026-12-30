@@ -39,15 +39,15 @@ public record RollConfig(
         return new RollConfig(cost * factor, protectionSeconds, seconds, distance, restSeconds);
     }
 
-    int ticks() {
+    public int ticks() {
         return (int) Math.max(1, Math.round(seconds * 20));
     }
 
-    int protectedTicks() {
+    public int protectedTicks() {
         return (int) Math.round(protectionSeconds * 20);
     }
 
-    int restTicks() {
+    public int restTicks() {
         return (int) Math.round(restSeconds * 20);
     }
 

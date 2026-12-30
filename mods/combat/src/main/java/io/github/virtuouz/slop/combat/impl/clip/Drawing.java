@@ -192,11 +192,7 @@ public final class Drawing {
      *
      * @param mirrored for a left-handed player
      */
-    public static Stance body(Clip clip, Plan plan, String node, double tick, boolean mirrored) {
-        return body(clip, plan.paths().get(node), tick, mirrored);
-    }
-
-    public static Stance body(Clip clip, BladePath path, double tick, boolean mirrored) {
+    public static Stance.Solved joints(Clip clip, double tick, boolean mirrored) {
         Vector3f hips = place(clip.body().get("hips").at(tick).place(), mirrored);
         Quaternionf pelvis = turn(clip, "hips", tick, mirrored);
         Quaternionf chest = turn(clip, "chest", tick, mirrored);
@@ -211,17 +207,37 @@ public final class Drawing {
         Limb otherLeg = limb(clip, "leg_l", "knee_l", 6, tick, mirrored);
         mainLeg = at(mainLeg, pelvis.transform(new Vector3f(-1.9F * side, 0, 0)).add(hips));
         otherLeg = at(otherLeg, pelvis.transform(new Vector3f(1.9F * side, 0, 0)).add(hips));
+        return new Stance.Solved(
+                neck,
+                chest,
+                Stance.waist(pelvis, chest),
+                turn(clip, "head", tick, mirrored),
+                main,
+                other,
+                mainLeg,
+                otherLeg,
+                hips,
+                0);
+    }
+
+    public static Stance body(Clip clip, Plan plan, String node, double tick, boolean mirrored) {
+        return body(clip, plan.paths().get(node), tick, mirrored);
+    }
+
+    public static Stance body(Clip clip, BladePath path, double tick, boolean mirrored) {
+        var joints = joints(clip, tick, mirrored);
+        int side = mirrored ? -1 : 1;
         Quaternionf none = new Quaternionf();
         Stance drawn =
                 new Stance(
-                        hips,
-                        pelvis,
-                        chest,
-                        turn(clip, "head", tick, mirrored),
-                        Stance.hand(main, -side, none),
-                        Stance.hand(other, side, none),
-                        Stance.foot(mainLeg),
-                        Stance.foot(otherLeg));
+                        joints.hips(),
+                        turn(clip, "hips", tick, mirrored),
+                        joints.chest(),
+                        joints.head(),
+                        Stance.hand(joints.main(), -side, none),
+                        Stance.hand(joints.other(), side, none),
+                        Stance.foot(joints.mainLeg()),
+                        Stance.foot(joints.otherLeg()));
         return held(drawn, path, tick, mirrored);
     }
 

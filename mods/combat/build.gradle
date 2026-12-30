@@ -75,6 +75,30 @@ tasks.register('prepareSketch') {
     }
 }
 
+// The animator's optional pack is built only for the film stand.
+def rollWork = layout.buildDirectory.dir('rollTrial').get().asFile
+def rollDrawings = tasks.register('rollDrawings', Exec) {
+    workingDir rootDir
+    commandLine 'python3', '-B', 'mods/combat/art/roll_pack.py', 'draw', rollWork
+}
+def rollClips = tasks.register('rollClips', JavaExec) {
+    dependsOn rollDrawings
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.virtuouz.slop.combat.impl.clip.ClipCompiler'
+    args new File(rollWork, 'drawings'), new File(rollWork, 'compiled')
+}
+tasks.register('rollTrial', Exec) {
+    dependsOn rollClips
+    workingDir rootDir
+    commandLine 'python3', '-B', 'mods/combat/art/roll_pack.py', 'bind', rollWork
+    outputs.dir new File(rollWork, 'pack')
+    outputs.upToDateWhen { false }
+}
+if (project.hasProperty('shots')) tasks.named('test') {
+    inputs.files(tasks.named('rollTrial'))
+    systemProperty 'slop.roll.pack', new File(rollWork, 'pack').path
+}
+
 // The server binds the support data. The renderer reads the same bake as an asset.
 tasks.named('processResources') {
     from('src/main/resources/data') {

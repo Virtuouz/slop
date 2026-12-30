@@ -60,6 +60,11 @@ public final class ClientRolls {
     private final ClientSwings swings;
     private RollSettingsMessage settings = defaults();
     @Nullable private LocalPlayer player;
+    private int duration = settings.ticks();
+    private String comparison = "";
+    private long showUntil;
+    private int recovery = settings.restTicks();
+    private int after;
     private long ticks;
     private long groundedAt;
     private long pressedAt = -1;
@@ -78,13 +83,14 @@ public final class ClientRolls {
     private long movedAt = Long.MIN_VALUE;
     private boolean canceled;
     private boolean moving;
+    private boolean authored;
     private boolean sprinted;
     private boolean halting;
     private Vec3 direction = Vec3.ZERO;
     private double factor;
 
     private static RollSettingsMessage defaults() {
-        return new RollSettingsMessage(25, 8, 8, 3.5F, false);
+        return new RollSettingsMessage(25, 8, 8, 3.5F, false, 1);
     }
 
     private ClientRolls(StaminaBar stamina, ClientSwings swings) {
@@ -95,6 +101,25 @@ public final class ClientRolls {
     static void register(StaminaBar stamina, ClientSwings swings) {
         ClientRolls rolls = new ClientRolls(stamina, swings);
         instance = rolls;
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(
+                (graphics, delta) -> {
+                    var client = Minecraft.getInstance();
+                    if (client.getDebugOverlay().showDebugScreen()
+                            && rolls.ticks < rolls.showUntil) {
+                        graphics.drawString(
+                                client.font,
+                                "Duration / travel / protected / stamina / recovery / cooldown",
+                                5,
+                                graphics.guiHeight() - 64,
+                                0xffedcf8d);
+                        graphics.drawString(
+                                client.font,
+                                rolls.comparison,
+                                5,
+                                graphics.guiHeight() - 52,
+                                0xffffffff);
+                    }
+                });
         Rolling.provideOwn(player -> player == rolls.player && rolling());
         KeyBindingHelper.registerKeyBinding(rolls.key);
         ClientTickEvents.END_CLIENT_TICK.register(rolls::tick);
@@ -136,10 +161,14 @@ public final class ClientRolls {
     }
 
     /** Whether the player is in a roll, as far as their own game knows. */
+    public static void linked() {
+        if (instance != null && instance.authored) instance.canceled = true;
+    }
+
     static boolean rolling() {
         return instance != null
                 && !instance.canceled
-                && instance.ticks - instance.start < instance.settings.ticks();
+                && instance.ticks - instance.start < instance.duration;
     }
 
     static long guard() {
@@ -154,7 +183,7 @@ public final class ClientRolls {
         if (!rolling()) return 0;
         instance.moving = false;
         instance.canceled = true;
-        return instance.start + instance.settings.ticks() - instance.ticks;
+        return instance.start + instance.duration + instance.after - instance.ticks;
     }
 
     /** Whether the roll is moving this player right now. */
@@ -179,10 +208,10 @@ public final class ClientRolls {
 
     /** How far the view sinks for the roll, in blocks. It never turns or tilts. */
     public static float dip(float partialTick) {
-        if (!rolling() || !Minecraft.getInstance().options.bobView().get()) {
+        if (!rolling() || instance.authored || !Minecraft.getInstance().options.bobView().get()) {
             return 0;
         }
-        double part = (instance.ticks - instance.start + partialTick) / instance.settings.ticks();
+        double part = (instance.ticks - instance.start + partialTick) / instance.duration;
         return CAMERA_DIP * (float) Math.sin(Math.PI * Math.clamp(part, 0, 1));
     }
 
@@ -200,14 +229,14 @@ public final class ClientRolls {
         }
         ticks++;
         if (evade != null && !evade.grip().holds(player)) evade = null;
-        if (ticks - start == settings.ticks()
+        if (ticks - start == duration
                 && !canceled
                 && perfectDodge() != null
                 && evade != null
                 && evade.has(Response.PERFECT_DODGE)
                 && evade.grip().holds(player)) {
             spent = true;
-            OwnMove.exit(evade, settings.ticks());
+            OwnMove.exit(evade, duration);
         }
         if (Live.on()
                 && grant != null
@@ -232,8 +261,16 @@ public final class ClientRolls {
         }
         if (pressedAt >= 0 && mayRoll(client)) {
             // The server has its say. This only spares a roll that it is sure to refuse.
-            if (stamina.has(player, settings.cost())) {
-                start(client);
+            var vector = direction();
+            var choice = Evade.select(player, vector, ticks != groundedAt);
+            var move = choice == null ? null : choice.dodge();
+            if (choice != null && choice.selected().air()) {
+                if (!OwnMove.airReady(player, choice)) return;
+            } else if (ticks - groundedAt > GROUND_GRACE) return;
+            if (stamina.has(
+                    player,
+                    move == null ? settings.cost() : (float) move.cost() * settings.multiplier())) {
+                start(client, vector, choice);
             } else {
                 stamina.refused(client);
             }
@@ -255,33 +292,40 @@ public final class ClientRolls {
                 && (!player.isUsingItem()
                         || player.getUseItem().getItem() instanceof DrawnBow
                         || player.getUseItem().getUseAnimation() == UseAnim.BLOCK)
-                && ticks - groundedAt <= GROUND_GRACE
                 // A tick more than the server asks, so that an uneven line doesn't get refusals.
-                && (rested() || settings.second() && !second && ticks - start > settings.ticks())
+                && (rested() || settings.second() && !second && ticks - start > duration)
                 && swings.mayRoll();
     }
 
     private boolean rested() {
-        return ticks - start > settings.ticks() + settings.restTicks() * (second ? 2 : 1);
+        return ticks - start > duration + recovery * (second ? 2 : 1);
     }
 
-    private void start(Minecraft client) {
-        second = !rested();
+    private Vec3 direction() {
         float forward = player.input.forwardImpulse;
         float left = player.input.leftImpulse;
         if (forward == 0 && left == 0) {
             forward = -1;
         }
         double yaw = Math.toRadians(player.getYRot());
-        direction =
-                new Vec3(
-                                left * Math.cos(yaw) - forward * Math.sin(yaw),
-                                0,
-                                forward * Math.cos(yaw) + left * Math.sin(yaw))
-                        .normalize();
+        return new Vec3(
+                        left * Math.cos(yaw) - forward * Math.sin(yaw),
+                        0,
+                        forward * Math.cos(yaw) + left * Math.sin(yaw))
+                .normalize();
+    }
+
+    private void start(Minecraft client, Vec3 vector, @Nullable Evade choice) {
+        second = !rested();
+        direction = vector;
+        evade = choice;
+        var move = choice == null ? null : choice.dodge();
+        duration = move == null ? settings.ticks() : move.ticks();
+        recovery = move == null ? settings.restTicks() : move.rest();
         factor = slowness(player);
-        swings.roll(settings.ticks());
-        OwnMove.roll(settings.ticks());
+        after = move == null ? 0 : move.after();
+        swings.roll(duration + after);
+        OwnMove.roll(duration + after);
         ClientBlocks.lower();
         if (player.getUseItem().getItem() instanceof DrawnBow) {
             player.stopUsingItem();
@@ -291,15 +335,17 @@ public final class ClientRolls {
         sprinted = player.isSprinting();
         player.setSprinting(false);
         canceled = false;
-        evade = Evade.of(player);
+
         grant = null;
         spent = false;
         start = ticks;
         accepted = -1000;
         moved = 0;
-        moving = true;
-        PlayerPoses.roll(player, direction.x, direction.z, settings.ticks());
         if (Live.on()) ClientTrace.input(player, Kind.KEY, "roll", number + 1, 0, 0, "");
+        authored = move != null;
+        moving = !authored;
+        if (!moving) OwnMove.dodge(player, choice, duration, number + 1);
+        else PlayerPoses.roll(player, direction.x, direction.z, duration);
         ClientPlayNetworking.send(
                 new RollMessage(++number, (float) direction.x, (float) direction.z));
     }
@@ -308,13 +354,13 @@ public final class ClientRolls {
         // Re-entering travel cannot spend another part of the roll.
         if (movedAt == ticks) return;
         movedAt = ticks;
-        double speed = RollCurve.step(moved++, settings.ticks(), settings.distance() * factor);
+        double speed = RollCurve.step(moved++, duration, settings.distance() * factor);
         if (player.isInWater() || player.isInLava()) {
             speed *= IN_LIQUID;
         }
         player.setDeltaMovement(
                 direction.x * speed, player.getDeltaMovement().y, direction.z * speed);
-        if (moved >= settings.ticks()) {
+        if (moved >= duration) {
             moving = false;
             halting = player.input.forwardImpulse == 0 && player.input.leftImpulse == 0;
             // Who ran into the roll runs out of it, if they still press forward.
@@ -344,9 +390,27 @@ public final class ClientRolls {
     }
 
     private void answered(RollReply reply) {
-        if (reply.number() != number) return;
+        if (reply.number() != number || player == null) return;
         if (reply.accepted()) {
             if (accepted < 0) accepted = ticks;
+            comparison = reply.comparison();
+            showUntil = ticks + 80;
+            OwnMove.correctRoll(reply.ticks() + reply.recovery() - duration - after);
+            after = reply.recovery();
+            duration = reply.ticks();
+            recovery = reply.cooldown();
+            if (canceled) return;
+            if (authored != reply.authored()) {
+                authored = reply.authored();
+                moving = !authored && rolling();
+                if (authored) PlayerPoses.stopRoll(player);
+                else {
+                    OwnMove.stockRoll();
+                    moved = (int) (ticks - start);
+                    if (moving)
+                        PlayerPoses.roll(player, direction.x, direction.z, duration - moved);
+                }
+            }
             return;
         }
         if (reply.tired()) {

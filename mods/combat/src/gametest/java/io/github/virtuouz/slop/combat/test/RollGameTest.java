@@ -806,4 +806,104 @@ public final class RollGameTest implements FabricGameTest {
                     end(helper, player);
                 });
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void paidWheelLiftsStopsAndGuards(GameTestHelper test) {
+        var body = player(test, "wheel", true);
+        Mob attacker = test.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(1.5, 2, 2.5));
+        body.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BAMBOO));
+        var stone = net.minecraft.world.level.block.Blocks.STONE;
+        for (int z = 0; z < 8; z++) test.setBlock(3, 1, z, stone);
+        for (int y = 2; y <= 5; y++) test.setBlock(3, y, 3, stone);
+        var origin = body.position();
+        test.runAfterDelay(
+                SPAWN_PROTECTION,
+                () -> {
+                    test.assertTrue(roll(body, 1), "refused wheel");
+                    test.assertTrue(!Rolls.protects(body), "protected before open");
+                    var span = Rolls.protection(body);
+                    long paid = body.server.getTickCount();
+                    test.assertTrue(
+                            span.start() == paid + 1 && span.last() == paid + 5,
+                            "wrong wheel snapshot " + span);
+                    test.assertTrue(
+                            Rolls.freeAt(body) == body.server.getTickCount() + 14,
+                            "wrong attack recovery");
+                    test.assertTrue(Stamina.get(body) == 88, "wrong cost");
+                    var run = Engine.of(body).orElseThrow();
+                    test.assertTrue(
+                            run.node().equals("forward") && run.end() - run.start() == 12,
+                            "wrong roll clock");
+                });
+        test.runAfterDelay(
+                SPAWN_PROTECTION + 5,
+                () -> {
+                    test.assertTrue(Rolls.protects(body), "unprotected");
+                    test.assertFalse(
+                            hurt(body, body.damageSources().mobAttack(attacker)),
+                            "hit through wheel");
+                    test.assertTrue(Rolls.perfectDodge(body) != null, "missing dodge");
+                    var delta = body.position().subtract(origin);
+                    test.assertTrue(
+                            delta.y > .25 && delta.z > .6 && delta.z < 1.21, "step " + delta);
+                });
+        test.runAfterDelay(
+                SPAWN_PROTECTION + 7,
+                () -> {
+                    test.assertFalse(Rolls.protects(body), "late protection");
+                    test.assertTrue(Blocks.raise(body, 1), "guard");
+                    test.assertFalse(
+                            Engine.of(body).isPresent() || Rolls.isRolling(body),
+                            "guard left roll");
+                    test.assertTrue(
+                            Rolls.perfectDodge(body) != null, "guard erased earned wheel dodge");
+                    Blocks.lower(body);
+                });
+        test.runAfterDelay(
+                SPAWN_PROTECTION + 13,
+                () -> {
+                    test.assertTrue(Rolls.perfectDodge(body) == null, "guard extended grant");
+                    test.assertFalse(roll(body, 2), "lost recovery");
+                });
+        test.runAfterDelay(
+                SPAWN_PROTECTION + 15,
+                () -> test.assertFalse(roll(body, 3), "attack recovery shortened cooldown"));
+        test.runAfterDelay(
+                SPAWN_PROTECTION + 16,
+                () -> {
+                    test.assertTrue(roll(body, 4), "roll still cooling down");
+                    end(test, body);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aerialWheelSpendsTheAirAction(GameTestHelper test) {
+        var body = player(test, "air-wheel", true);
+        body.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BAMBOO));
+        body.setPos(body.position().add(0, 20, 0));
+        body.setOnGround(false);
+        double altitude = body.getY();
+        test.runAfterDelay(
+                3,
+                () -> {
+                    test.assertTrue(roll(body, 1), "air roll refused");
+                    test.assertTrue(
+                            Engine.of(body).orElseThrow().node().equals("air"), "wrong air move");
+                });
+        test.runAfterDelay(
+                6,
+                () ->
+                        test.assertTrue(
+                                Math.abs(body.getY() - altitude) < .01, "fell during flight"));
+        test.runAfterDelay(
+                11,
+                () -> test.assertTrue(body.getY() < altitude - .05, "stood on a missing plant"));
+        test.runAfterDelay(
+                17,
+                () -> {
+                    test.assertFalse(roll(body, 2), "second aerial action");
+                    test.assertTrue(Stamina.get(body) == 88, "charged on refusal");
+                    end(test, body);
+                });
+    }
 }
