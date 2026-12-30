@@ -498,7 +498,7 @@
   "slop_magic": {
     "blow": 6.0,
     "bolt": {
-      "damage": 4.0,
+      "damage": 3.9,
       "range": 24.0,
       "seconds": 0.6,
       "speed": 40.0

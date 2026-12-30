@@ -96,7 +96,7 @@ public final class MinuteGameTest implements FabricGameTest {
                     SlopMagic.LOGGER.info(
                             "One minute, iron: sword {}, five spells {}", melee, magic);
                     h.assertTrue(Math.abs(melee - 576) < .01, "Sword did " + melee);
-                    h.assertTrue(Math.abs(magic - 586) < .05, "Spells did " + magic);
+                    h.assertTrue(Math.abs(magic - 583.5) < .05, "Spells did " + magic);
                     Casters.end(h, sword, wand);
                 });
     }

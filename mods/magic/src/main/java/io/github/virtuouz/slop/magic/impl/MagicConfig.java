@@ -36,7 +36,7 @@ public record MagicConfig(
         Bolt bolt) {
     /** What the wand shoots by itself. */
     public record Bolt(double damage, double seconds, double speed, double range) {
-        static final Bolt DEFAULT = new Bolt(4, 0.6, 40, 24);
+        static final Bolt DEFAULT = new Bolt(3.9, 0.6, 40, 24);
 
         static final Codec<Bolt> CODEC =
                 RecordCodecBuilder.create(i ->
