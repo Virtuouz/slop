@@ -11,6 +11,7 @@
   to subscribers, including players who start watching during a turn or block. Stock weapons
   keep their existing controls and moves.
 
+- Check version 2 move bundles and refuse incomplete styles by name. Legacy packs keep their fallback to swings.
 - Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.
 
 - Two Featherweight ultra greatswords use the paired hammer motion. Each weapon checks its own reach and shape on shared blows. Replacing either weapon with one that no longer qualifies cancels pending hits and returns you to the main hand’s combo.

@@ -219,7 +219,8 @@ hand's moveset says.
   format of abilities and of the states they give. The sword's moveset has [Passing Cut](#passing-cut).
 - `moves`: `light` and, if there is one, `heavy`, each the ID of a move in `slop_combat/graph`. The pair
   then does these instead of the attacks above. A moveset takes the same field, and the sword's has
-  it. If a named move is missing, the log says so and the attacks above stay.
+  it. With legacy profiles a missing move leaves the attacks above in place.
+  [Version 2](#move-profiles-for-pack-authors) refuses the incomplete style.
 
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
@@ -894,9 +895,32 @@ vanilla:
 
 ## Move profiles for pack authors
 
-The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
-for development. The game still reads the existing graphs and paths. Adding a profile file has no
-effect in this release.
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
+No shipped weapon selects it. For graph `pack:cut`, the companion is
+`data/pack/slop_combat/profile/cut.json`. Absent, `{}` and `{"version":1}` keep the old
+rules, including the switch to swings if a named heavy is broken. Omitting the heavy keeps
+a light-only move. A present unreadable companion or a failed version 2 bundle refuses
+both attacks and logs why. Fix the named file and restart the world.
+
+The light profile names the whole style. Include self and all dependencies in `binding.required`
+(directly or through another required graph). Use the same manifest, rig, stance and hand
+calibrations throughout. Include the heavy if named, ability moves and replies. Each graph
+needs its own v2 profile. Each path needs `stand`, `main` and, for two implements, `off`.
+
+For `binding.manifest` equal to `pack:release`, put the release index in
+`data/pack/slop_combat/manifest/release.json`. Its fields are
+
+- `revision` (a nonempty string), `rig`, `stance` and `stance_sha256` for the animation JSON.
+- `support`, keyed by each node's `motion.support` ID. Each value names `clip`, its
+  `sha256` and duration in `ticks`, `sockets` mapping hands to calibration IDs, and
+  `bridges`, the list of entry names validated for late or offset pickup. Hash the exact
+  file bytes and use 64 lower-case hex digits. Give a changed release a new revision.
+
+The matching `support/<id>.json` supplies gameplay entries, sockets and strike and solid
+section tracks under `art`. The bake owns pose and plant validation. The client checks
+local art against the synced index and keeps its previous valid clip set if a reload fails.
+Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
+packs off live servers until those pieces are in place.
 
 The version 2 input trial keeps the first eligible attack press and its direction. A second
 click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
