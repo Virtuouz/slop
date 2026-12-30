@@ -83,7 +83,7 @@ export function prepareGear(site) {
     const value = end === 'low' ? Math.min(...all.map(r => r[0])) : Math.max(...all.map(r => r[1]));
     return +value.toFixed(value < 1 ? 2 : 1);
   };
-  const fits = (e, t) => (!e.data.one_handed || t.data.two_handed) && (!e.data.types || gear.tag('slop_weapons/weapon_type', e.data.types).some(id => bare(id) === t.id));
+  const fits = (e, t) => (!e.data.one_handed || (t.data.two_handed && t.ns !== 'slop_magic')) && (!e.data.types || gear.tag('slop_weapons/weapon_type', e.data.types).some(id => bare(id) === t.id));
 
   // What the pictures are made of. With many looks, the text says which stands for all.
   const firstMaterial = weaponPage.head.material;
@@ -252,12 +252,12 @@ export function gearPages(site) {
     const intro = t.intro;
     const select = (label, name, all, chosen) => `<label>${label} <select data-choice="${name}">${all.map(([v, n]) => `<option value="${escape(v)}"${v === chosen ? ' selected' : ''}>${escape(n)}</option>`).join('')}</select></label>`;
     const of = id => [id, gear.parts.get(id).name];
-    const ranged = type.data.ranged;
+    const ranged = type.data.ranged, casting = type.ns === 'slop_magic';
     const controls = [
-      select(ranged ? 'Limbs' : 'Blade', 'blade', type.blades.map(of), first.blade), select(ranged ? 'Grip' : 'Handle', 'handle', type.handles.map(of), first.handle),
+      select(casting ? 'Ornament' : ranged ? 'Limbs' : 'Blade', 'blade', type.blades.map(of), first.blade), select(ranged ? 'Grip' : 'Handle', 'handle', type.handles.map(of), first.handle),
       select('Material', 'material', [...gear.materials.values()].map(m => [m.id, m.name]), first.material),
       ranged ? '' : select('Handle of', 'handleMaterial', [['', 'The same'], ...[...gear.materials.values()].map(m => [m.id, m.name])], ''),
-      select('Rarity', 'form', forms.map(([form, names]) => [form, names]), first.form),
+      casting ? '' : select('Rarity', 'form', forms.map(([form, names]) => [form, names]), first.form),
       open.length ? select('Named', 'named', [['', 'None'], ...open.map(n => [n.id, n.name])], '') : '',
       '<label class="check"><input type="checkbox" data-set="turn"> Turn slowly</label>', '<label class="check"><input type="checkbox" data-set="person"> Player for scale</label>', '<label class="check"><input type="checkbox" data-set="night"> Night</label>',
     ].join('\n  ');
@@ -265,7 +265,7 @@ export function gearPages(site) {
     const draw = seconds(1 / type.data.attack_speed);
     const line = ranged ? `Two-handed, a full draw takes ${draw}` : `${type.data.two_handed ? 'Two-handed' : 'One-handed'}, ${number(type.data.attack_speed)} attacks a second`;
     const moves = type.moves;
-    const lineups = looks.map(m => ({
+    const lineups = casting ? [] : looks.map(m => ({
       family: words(bare(m.data.family || 'metal')),
       all: forms.map(([form, names]) => ({ names, ...shot(`weapon-${type.id}-${m.id}-form-${form}`, kit, { ...first, material: m.id, form }, { upright: true, lineup: LINEUP }) })),
     }));
@@ -288,15 +288,15 @@ ${secret(n.id) ? '' : show('named', n.id)}</div>`;
 <div class="plain">${headLine(weaponPage.head.state, `<a href="${link(PAGES.weapons)}">All weapons</a>`)}${blocks(intro, link)}
 <h2>In numbers</h2>${list([['Hands', type.data.two_handed ? 'Both' : 'One'], ranged ? ['Full draw', draw] : ['Attack speed', `${number(type.data.attack_speed)} a second`], moves?.block && ['Blocks', `${percent(moves.block.reduction)} of a hit from the front, with Slop Combat`]])}
 ${table(['Made of', ranged ? 'Base arrow damage' : 'Damage per hit'], usual(type).map(([m, d]) => [escape(m.name), number(+d.toFixed(1))]))}
-<p class="soft">${ranged ? 'A full draw with a plain arrow, before rounding. The arrow loses speed over distance.' : 'Made by hand, without effects and with parts that cost nothing. Both take a little of the damage. Found ones differ.'}</p></div>
-${section(ranged ? 'Limbs' : 'Blades and heads', entries(type.blades.map(id => partEntry(gear.parts.get(id), type, kit, 'blade'))))}
+<p class="soft">${casting ? 'Base values before the ornament changes the speed. Faster ornaments hit less hard and slower ones hit harder.' : ranged ? 'A full draw with a plain arrow, before rounding. The arrow loses speed over distance.' : 'Made by hand, without effects and with parts that cost nothing. Both take a little of the damage. Found ones differ.'}</p></div>
+${section(casting ? 'Ornaments' : ranged ? 'Limbs' : 'Blades and heads', entries(type.blades.map(id => partEntry(gear.parts.get(id), type, kit, 'blade'))))}
 ${section(ranged ? 'Grip' : 'Handles', entries(type.handles.map(id => partEntry(gear.parts.get(id), type, kit, 'handle'))))}
 ${moves ? section('How it fights', `<p>With <a href="${link('mods/combat/')}">Slop Combat</a>. Damage is compared with a plain hit, and the time is that of a weapon without a slower blade.</p>${[
     ability({ id: 'combo', name: 'The combo', text: part(t, 'combo') + attacks(moves.light, type, false), clip: [`${type.id}/combo`] }),
     moves.heavy ? ability({ id: 'heavy', name: 'Heavy attack', text: part(t, 'heavy') + attacks([moves.heavy], type, true), chips: moves.heavy.stagger ? [['Stagger', number(moves.heavy.stagger)]] : [], clip: [`${type.id}/heavy`] }) : '',
   ].join('')}`) : ''}
-<section class="part sizes" id="forms"><h2>As its rarity rises</h2><p>The rarer, the grander, whatever it is made of. It is only for the eye.</p>
-${lineups.map(({ family, all }) => `<h3 class="group">${escape(family)}</h3><div class="scroll" tabindex="0" role="group" aria-label="The rarities compared: ${escape(family)}"><div class="lineup low"><div class="one"><svg width="${LINEUP * 0.9}" height="${LINEUP * 1.8}" viewBox="0 0 16 32" aria-hidden="true"><path fill="#f1e9e2" d="M4 0h8v8H4zM0 8h16v12h-4v12H4V20H0z"/></svg><span>Player</span></div>${all.map(l => `<div class="one"><img src="${link(l.file)}" alt="" loading="lazy" style="width:${Math.round(l.wide * LINEUP)}px;height:${Math.round(l.tall * LINEUP)}px"><span>${escape(l.names)}</span></div>`).join('')}</div></div>`).join('')}</section>
+${casting ? '' : `<section class="part sizes" id="forms"><h2>As its rarity rises</h2><p>The rarer, the grander, whatever it is made of. It is only for the eye.</p>
+${lineups.map(({ family, all }) => `<h3 class="group">${escape(family)}</h3><div class="scroll" tabindex="0" role="group" aria-label="The rarities compared: ${escape(family)}"><div class="lineup low"><div class="one"><svg width="${LINEUP * 0.9}" height="${LINEUP * 1.8}" viewBox="0 0 16 32" aria-hidden="true"><path fill="#f1e9e2" d="M4 0h8v8H4zM0 8h16v12h-4v12H4V20H0z"/></svg><span>Player</span></div>${all.map(l => `<div class="one"><img src="${link(l.file)}" alt="" loading="lazy" style="width:${Math.round(l.wide * LINEUP)}px;height:${Math.round(l.tall * LINEUP)}px"><span>${escape(l.names)}</span></div>`).join('')}</div></div>`).join('')}</section>`}
 ${namedOnes ? section('Named weapons', namedOnes) : ''}`,
     });
   }

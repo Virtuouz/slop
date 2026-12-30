@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_magic:taloned_orb",
+  "key": {
+    "M": {
+      "item": "minecraft:copper_ingot"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    }
+  },
+  "pattern": [
+    " A ",
+    "M M",
+    " M "
+  ],
+  "result": {
+    "id": "slop_weapons:blade",
+    "components": {
+      "slop_weapons:weapon": {
+        "base": {
+          "crafted": true
+        },
+        "material": "slop_weapons:copper",
+        "blade": "slop_magic:taloned_orb"
+      }
+    }
+  }
+}

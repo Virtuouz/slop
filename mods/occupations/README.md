@@ -55,6 +55,53 @@ obsidian, portals and frames, respawn anchors and bedrock stay safe even if tagg
 a block entity, bed, door or portal alone. They respect the world border, the Overworld spawn radius even for operators,
 `mobGriefing` and `doTileDrops`. Check other land protection mods separately before allowing miners.
 
+## Castle piglins
+
+These six are for hand placement. None joins a random spawn roll or gets replaced on death.
+In the Nether, try `/slop_occupation spawn minecraft:piglin slop_occupations:butcher` in creative,
+then move away and switch to survival without gold. Substitute any name below. An existing adult
+can take the same job through `give` or the core's `Occupations.give`.
+
+| Job | Before and during the fight | Counter |
+|---|---|---|
+| Kitchen `butcher` | Chops at a barrel, crimson stem or stripped crimson stem. Nearby piglins can join the axe rush when you hit one. | Draw them through a narrow doorway one at a time. |
+| Throne `royal_guard` | Slowly looks from side to side under a standard. Advances with the other piglins in a full suit of armor. | Keep your distance and shoot past the front rank at lighter targets first. |
+| Wall or tower `castle_marksman` | Scans below the wall, then fires rockets over the melee and backs away at close range. | Break sight behind stone while the crossbow loads. |
+| Courtyard `castle_flier` | Looks steeply down from a ledge. A horn gives two seconds’ warning before it glides in to join the sword fight. | Step aside after takeoff. It gets one approach per fight. |
+| Apothecary `castle_brewer` | Tends a cauldron, then throws healing at wounded piglins or witches and harm at you. | Separate it from the wounded and dodge the splash. It has two heals. |
+| Cellar `castle_miner` | Taps nearby diggable rock. Once angry, it can open a way through netherrack for its companions. | Use stone bricks or attack in the pause between blocks. |
+
+Place work blocks at foot height directly beside the piglin. Idle work changes no blocks.
+Give fliers a clear way off the edge, 2–12 blocks above a solid landing. Place witches separately.
+The mining protections above still apply. Piglins keep their usual response to gold and turn in the
+Overworld. Room placement, reinforcements, remembering cleared rooms and hostility past the gate
+belong to the future place system.
+
+## Scouts
+
+A piglin or pillager with a goat horn can stand watch. Scouts only appear by assignment.
+At the first sight of an enemy player within 40 blocks the scout cries out, kicks up dust
+and runs to a lever. Listen for its footsteps. Sparks above its head give you 1½ seconds
+to kill it before the horn sounds and the lever switches on. Hiding after the cry is too late.
+Gold armor keeps a piglin scout calm. It leaves loose items and offered gold alone.
+
+### Try a gate
+
+In the Nether, make a pen with two adjacent fence gates and put hoglins inside.
+Outside each gate place a repeater pointing into it. Join the two inputs with redstone dust
+and put an **off** lever on the floor beside the dust. Leave a clear run to the lever.
+For example, with the gates at (0, 64, 2) and (1, 64, 2), put repeaters at z=1 facing
+the gates, dust at z=0 and the lever at (2, 64, 0). In creative mode use
+
+```mcfunction
+/execute positioned -10 64 0 run slop_occupation spawn minecraft:piglin slop_occupations:scout
+/slop_occupation alarm @e[type=minecraft:piglin,sort=nearest,limit=1] 2 64 0
+```
+
+Switch to survival without gold in sight of the scout. Watch the gates or stop the runner.
+The lever works once per assignment. To reset, switch it off and assign it again.
+An unassigned scout stands idle. The castle has no generated scout post or pen yet.
+
 ## What they look like
 
 Mobs with an occupation have a body of ours, on which any armor sits as on a player: the game's, Slop Armor's and that of
@@ -196,6 +243,7 @@ have it:
 - **`weight`**: how often chance chooses it next to others for the same mob, 10 if left out. With 0 it is only ever given.
 - **`kit`**: for a slot (`mainhand`, `offhand`, `head`, `chest`, `legs`, `feet`) the kinds of gear, one of which is drawn.
 - **`require_armor`** defaults to false. Set it to true with a `legs` entry in the kit for the leggings fallback.
+- **`full_armor`** defaults to false. If true, roll gear for every empty armor slot in the kit, ignoring `gear.bare_percent`.
 - **`signature`**, if you like: one item of its own that some of them carry, the only way to anything special:
   `{ "slot": "mainhand", "loot": "my_pack:cleaver", "carry_percent": 5, "drop_percent": 20 }`. `loot` is a loot table of the type
   `minecraft:equipment` that makes it, and `slot` is `mainhand` if left out.
@@ -203,6 +251,8 @@ have it:
 
 | Skill | What it does |
 |---|---|
+| `slop_occupations:duty` | Keeps idle piglins in place and prevents distance despawn. See below. |
+| `slop_occupations:alarm` | Watches for players within `range` (40 blocks, 1–64) and signals after `windup_ticks` (30, 10–100) on the lever. Takes priority over combat |
 | `slop_occupations:melee` | Lets a mob that only shoots fight hand to hand |
 | `slop_occupations:ranged` | Backs off below `from` blocks. Mobs with a crossbow shoot from `to` blocks |
 | `slop_occupations:defend` | Goes for whoever hurt a friend within `radius` blocks. Piglins do by themselves |
@@ -210,6 +260,12 @@ have it:
 | `slop_occupations:glide` | Needs a working elytra. Waits `horn_ticks` (20) before one flight per fight |
 | `slop_occupations:brew` | `range` (10 blocks), `windup_ticks` (18), `cooldown_ticks` (50), `heals` (2) |
 | `slop_occupations:fireworks` | Loads rockets in a crossbow. Pair with `ranged` for distance |
+
+For `duty`, set `station` to a block tag ID without a #. Without a matching neighbor the piglin
+looks from side to side at `pitch` degrees down (default 0, range −60 to 60). It turns or swings
+every `period_ticks` (default 40, range 10–200). Taking the occupation removes this behavior.
+For `brew`, the optional `patients` entity type tag adds healing targets when neither mob has a
+team and neither targets the other. Castle brewers use `slop_occupations:apothecary`.
 
 Any occupation can use these skills. The mob needs a player target for digging, gliding or brewing.
 Fight limits reset after 200 ticks without a target. Changing targets or reloading the mob keeps the count.
@@ -232,6 +288,7 @@ Everything is in `assets/slop_occupations`:
 | `textures/entity/body/*.png`, `textures/entity/item/*.png` | Their pictures |
 | `occupied/clip/*.json` | How they stand, walk, strike, load and shoot |
 
+The butcher wears `apron` and the royal guard carries `standard`. Castle marksmen wear `quiver`.
 The miner wears `lamp`, the brewer `yoke`. The flier uses the game's elytra. Packs can also use `wings`, `apron` and `standard`.
 
 A clip has a `length` in ticks, `loop` if it goes round, and `keys` with a time `at` and angles in degrees: `head`, `body`,
@@ -248,6 +305,7 @@ For operators.
 |---|---|
 | `/slop_occupation spawn <mob> <occupation>` | A new mob with this occupation, never with a tier |
 | `/slop_occupation give <mobs> <occupation>` | Gives it to mobs that are there, or says why not |
+| `/slop_occupation alarm <mobs> <lever>` | Assigns an unpowered floor lever within 32 blocks to each mob with the alarm skill. Give its x y z coordinates |
 | `/slop_occupation take <mobs>` | Makes them ordinary again. They keep their gear |
 | `/slop_occupation show <mobs>` | Which one they have |
 

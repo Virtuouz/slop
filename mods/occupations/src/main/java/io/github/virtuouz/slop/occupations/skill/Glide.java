@@ -141,6 +141,7 @@ record Glide(int hornTicks) implements Skill {
                     done = true;
                     return;
                 }
+                mob.getNavigation().stop();
                 mob.getLookControl().setLookAt(target, 45, 30);
                 if (--waiting > 0) {
                     return;

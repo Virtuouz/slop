@@ -16,13 +16,60 @@ A visible player it can attack takes priority. Seeing a player in creative keeps
 
 Nobody joins because of a side during a raid or a piglin trade, or while a creeper's fuse burns.
 Bosses, minibosses, endermen, named mobs and pets stay out. Ordinary tier titles still count as unnamed.
-There are no extra spawns. Around a village both sides keep their usual behavior.
+Around a village both sides keep their usual behavior.
+
+## Squads
+
+A patrol with a captain and three to eight others becomes a squad. The captain keeps the
+usual destination. Idle followers more than three blocks away try to catch up. When choosing
+an enemy a squad member first looks for whoever hurt a nearby companion in the last five
+seconds. The same sight, range and player priority rules apply. Kill the leader to break the
+squad. Survivors can still fight for their side and follow the game's patrol rules.
+
+With [Slop Occupations](../occupations/README.md), untiered pillagers and vindicators
+without a trade get one in these patrols and in new raid waves. Vindicators guard.
+Pillagers can guard or shoot. Raids keep control of targets, movement and wave sizes.
+Without Occupations, squad members rely on their ordinary gear and attacks.
+
+### Camps and night clashes
+
+Enable the built-in data pack **Slop Factions camps and clashes** when creating the world.
+It supplies data to two other mods. Leave the pack off to keep the usual world
+generation and event schedule. Turn on Factions too.
+
+- With [Slop POI](../poi/README.md), new Overworld terrain can contain a timber camp
+  with a gate and guard room. Its first visitors bring out one persistent squad.
+  The POI engine reserves the floor through its boss slot system. No boss joins the squad.
+  Try `/slop_poi place slop_factions:camp 1` on open ground in a test world.
+- With [Slop Events](../events/README.md), enable its director for rare clashes.
+  On natural ground at night, away from homes, listen for a horn and watch for a flare.
+  The director gives this small event weight 1 and a four-hour pause between draws.
+  To try it, stand in a grassy plain at midnight and use
+  `/slop_events start slop_factions:clash`. Leave mob spawning on.
+  The start checks four spots 32 blocks away. If none fits, no squads appear.
+  The event only starts the meeting. Both squads are ordinary mobs that can survive
+  the event, despawn or die under the usual loot rule. There is no event reward.
+
+### Operator commands
+
+Permission level 2. Use a flat field outside a village in creative mode.
+
+| Command | Result |
+|---|---|
+| `/slop_factions patrol slop_factions:illagers` | Send a squad back and forth between here and a point 18 blocks east |
+| `/slop_factions clash` | On grass, call two squads six blocks east and west. Try at night |
+| `/slop_factions strength` | Count living squad members by side in this 512 by 512 block region |
+
+Regions start at multiples of 512 in each dimension. Every member counts at the leader's
+last recorded position. Death and despawn remove members. Unloading their chunks keeps
+the count. The server saves squads in `data/slop_factions_squads.dat` per dimension.
+No chunk is kept open and no battle is simulated for an empty region.
 
 ## Settings
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `enabled` | false | Turns on fights and the loot rule |
+| `enabled` | false | Turns on squads, fights and the loot rule |
 | `search_ticks` | 20 | Ticks between searches, staggered by mob ID (5–100) |
 | `range` | 16 | Sight range in blocks for a rival (2–32) |
 | `player_range` | 48 | Both mobs need a living player within this many blocks (8–96) |
@@ -67,8 +114,36 @@ Mobs need their own attack goals. Piglins keep their brain-driven behavior.
 To add mobs to an existing side, extend the entity type tag `slop_factions:illagers` or
 `slop_factions:night`. Witches also belong to the illagers by exact type.
 
-Only standing is persistent, a signed integer per faction on each player, zero when absent.
+Standing is saved separately, a signed integer per faction on each player, zero when absent.
 Nothing changes or uses it in play yet. Removing the jar leaves no custom blocks, items or mobs.
+
+### Squad files
+
+Put a file under `data/<namespace>/slop_squad/<name>.json`. See the
+[illager patrol](src/main/resources/data/slop_factions/slop_squad/illagers.json)
+and [night squad](src/main/resources/data/slop_factions/slop_squad/night.json).
+Each has a `side`, a `leader` and 3–8 `followers`. Each slot needs a `mob` ID and
+can request an `occupation`. Choose adult, single-block-wide mobs that belong
+to the side both with and without the trade. A missing trade leaves the usual spawn
+rules in place. A missing mob or wrong side prevents formation. Reload with
+`/reload`. Existing squads keep their roster until a member dies, despawns or
+changes side. Patrols from the game itself keep the mobs the game chose.
+
+## Measuring ten squads
+
+Run `./gradlew :mods:factions:runGameTest --rerun` and look for `MEASURED ten squads`.
+Two standalone runs on the shared queue, each with one creative player, ten
+four-member illager patrols, 60 ticks to warm up and 200 measured ticks.
+Machine load was unknown. Times in milliseconds.
+
+| Run | Server median / p95 | CPU median / p95 | Squad checks | Paths | Target searches | Squads per tick | Targets per tick |
+|---|---|---|---|---|---|---|---|
+| 1 | 2.964 / 9.304 | 2.709 / 4.784 | 402 | 178 | 402 | 0.293 | 0.895 |
+| 2 | 3.716 / 8.520 | 3.510 / 5.186 | 402 | 179 | 402 | 0.396 | 0.146 |
+
+The last two columns are mean times from Core Perf. Ordinary mob ticks and
+movement outside these decisions are in the server times. The test checks
+work counts and that all 40 stay together in squads, with no wall time limit.
 
 ## Server comparison
 

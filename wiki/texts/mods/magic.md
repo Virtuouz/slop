@@ -4,7 +4,22 @@ label: mod:magic
 
 Spells from a book, cast by tracing their sigils with the mouse in the middle of a fight. The default book has five spells. Look in dungeons and stronghold libraries for four more. Each found book has one spell, and none of the four can be crafted.
 
-Spell books and the prototype wand start at Epic. Set [Left-Behind Shade](/gear/gems/) at the weapon workbench to mark a place you can return to in a fight. Hold the item with Shade in your main hand and press the number shown on its tooltip. Setting it keeps your pages in order.
+Spell books and the prototype wand start at Epic. Set [Left-Behind Shade](/gear/gems/) at the weapon workbench to mark a place you can return to in a fight. Hold the item with Shade in your main hand and press the number shown on its tooltip. Shade uses **2** alone or **3** after one keyed effect. A staff page still charges with Use. Setting it keeps your pages in order.
+
+### Ornaments
+Craft an ornament with an amethyst shard and copper, iron, diamond, bone or lapis. Put it in the [weapon workbench](/mods/weapons/) and join it to a Wand Grip for a wand or a Gnarled Branch for a two-handed staff. Attack to fire. A wand hits less hard and leaves your other hand free for a book.
+
+| Ornament | Attack |
+|---|---|
+| Pronged Crystal | Quick, light bolt in a straight line |
+| Taloned Orb | Spirits in a cone up to 5 blocks ahead |
+| Brazier | Slow fireball that bursts on impact |
+| Halo | Ring reaching 3 blocks in every direction |
+
+Put a plain ornament below the weapon and choose Ornament to replace the old head. The old one breaks. Your roll and stones stay. Epic gives one gem slot and Legendary two.
+
+### Staffs
+A staff starts with Long Nail. To change its one page, put the staff above a book at the bench. Choose Ornament, pick the spell and press Copy. Keep the book. Hold Use for the time on the staff, aim and release. The spell has {slop_magic.staff_strength%} of a clean trace's strength before rolls. It rests for the same time whichever way you cast it.
 
 ### Casting
 Hold the use key, trace the sigil, let it end in the ring. The spell then waits in your hand until you attack. A rough trace is worth {slop_magic.rough_strength%}, a clean one {slop_magic.clean_strength%} and a flawless one {slop_magic.flawless_strength%}. Rolling cancels the sigil. Taking a hit doesn’t. Once cast, the spell stays on cooldown even if you switch items, die or log out.

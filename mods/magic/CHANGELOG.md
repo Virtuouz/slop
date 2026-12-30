@@ -1,6 +1,9 @@
 # Unreleased
 
 - Clarify spell effects, sigil feedback and the message for missing mods.
+- Casting gear uses the numbered weapon abilities. A keyed effect takes 2 before Left-Behind Shade on 3. Requires Slop Core 0.92.0.
+
+- Craft and swap four ornaments on wands and two-handed staffs. Copy one page onto a staff and charge it with Use. The original wand keeps its bolt and stones.
 
 - Slop Tooltips marks the wand controls with the ability symbol.
 - Set Left-Behind Shade on a spell book or the prototype wand at the weapon workbench. Both start at Epic. Existing books keep their pages. Requires Slop Core 0.77.0.

@@ -14,6 +14,9 @@ To choose who gets a tier in a pillager’s place, put `{"tiered":"minecraft:evo
 
 The occupation files are in `data/<namespace>/slop_occupation/`.
 
+### Set a watch
+Give a piglin or pillager the `slop_occupations:scout` occupation, or put the `slop_occupations:alarm` skill in a trade of your own. The scout watches within `range` (40 blocks by default) and needs `windup_ticks` (30 by default) at the alarm. Wire a floor lever to gates or lamps and assign it with `/slop_occupation alarm <mobs> <x> <y> <z>`. The lever must be off and within 32 blocks. One assignment gives one signal.
+
 ### Kinds of gear
 A kind is an item tag `kind/<name>`. Whatever is in it can be drawn, as good as loot is there, and a mob keeps what is in it:
 
@@ -38,6 +41,15 @@ With `signature` some of them carry one item that nobody gets by chance:
 The four rarer trades have weight 4 each alongside guard and marksman at 10 each. The site checks, group limits and [spawn switches](/settings/occupations/) follow the built-in occupation IDs. A new occupation can reuse a skill without those limits.
 
 Set `require_armor` to `true` and include `legs` in the kit to draw leggings when all armor rolls miss. Leave it out for the usual independent rolls.
+
+### Castle piglins
+Try `/slop_occupation spawn minecraft:piglin slop_occupations:butcher` in the Nether. The other names are `royal_guard`, `castle_marksman`, `castle_flier`, `castle_brewer` and `castle_miner`. All have weight zero. Place witches separately.
+
+{{example mods/occupations/src/main/resources/data/slop_occupations/slop_occupation/butcher.json}}
+
+- `slop_occupations:duty` keeps piglins from despawning at a distance. While idle they swing at an adjacent block in the `station` block tag at foot height. The swing leaves the block intact. Without a station they scan from side to side at `pitch` degrees down. Set `period_ticks` for the interval between swings or turns.
+- `full_armor` fills each empty armor slot listed in the kit, as on a royal guard. It leaves existing armor in place.
+- A brewer’s optional `patients` entity type tag adds healing targets when both mobs are off teams and neither targets the other. `slop_occupations:apothecary` includes piglins and witches.
 
 ### Utilities
 Any occupation can include these in its `skills`. Here is a brewer with all the defaults.

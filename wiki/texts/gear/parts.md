@@ -71,3 +71,21 @@ Two beams and a noose, on a longbow called Gallows. The heaviest and slowest dra
 
 ## bow_grip
 A leather grip finishes the bow. It adds no second material to its strength.
+
+## pronged_crystal
+Quick and straight. A lighter hit than the other ornaments.
+
+## taloned_orb
+Send spirits in a cone up to five blocks ahead. Keep the whole group in front of you.
+
+## brazier
+A slow fireball with a heavy hit. Aim for the wall behind a group to catch them in the burst.
+
+## halo
+A quick ring all around you. You have to get within three blocks.
+
+## wand_grip
+Leaves your other hand free for a spell book.
+
+## gnarled_branch
+Only for ornaments. A staff takes both hands and has one page of its own.

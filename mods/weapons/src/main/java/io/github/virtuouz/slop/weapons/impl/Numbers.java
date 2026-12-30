@@ -43,6 +43,18 @@ record Numbers(
                                         access, stack, Trades.guardOf(registries, stack))
                                 : Optional.<WeaponGuard.Block>empty())
                         .orElse(new WeaponGuard.Block(0, 0));
+        if (stack.getItem() instanceof CastingWeapon) {
+            var stats = Weapons.shot(stack, registries, Network.shown());
+            return new Numbers(
+                    Weapons.isBroken(stack) ? 0 : stats.damage(),
+                    stats.attackSpeed(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    stack.getMaxDamage());
+        }
         if (stack.getItem() instanceof BowWeapon bow) {
             var stats = Weapons.shot(stack, registries, Network.shown());
             return new Numbers(

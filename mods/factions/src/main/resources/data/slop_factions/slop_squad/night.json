@@ -1,0 +1,11 @@
+{
+  "side": "slop_factions:night",
+  "leader": {"mob":"minecraft:husk"},
+  "followers": [
+    {"mob":"minecraft:skeleton"},
+    {"mob":"minecraft:husk"},
+    {"mob":"minecraft:skeleton"},
+    {"mob":"minecraft:husk"},
+    {"mob":"minecraft:husk"}
+  ]
+}

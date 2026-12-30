@@ -13,6 +13,9 @@
     "slop_occupations:fireworker": "slop_occupations:quiver",
     "slop_occupations:miner": "slop_occupations:lamp",
     "slop_occupations:brewer": "slop_occupations:yoke",
+    "slop_occupations:castle_marksman": "slop_occupations:quiver",
+    "slop_occupations:castle_brewer": "slop_occupations:yoke",
+    "slop_occupations:castle_miner": "slop_occupations:lamp",
     "slop_occupations:butcher": "slop_occupations:apron",
     "slop_occupations:royal_guard": "slop_occupations:standard"
   }

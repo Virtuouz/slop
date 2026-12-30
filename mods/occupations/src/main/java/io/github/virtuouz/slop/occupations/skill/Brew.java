@@ -5,14 +5,20 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.Optional;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.monster.piglin.Piglin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.Items;
@@ -21,7 +27,9 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.phys.Vec3;
 
 /** The bottle and splash are vanilla, including friendly fire. */
-record Brew(int range, int windup, int cooldown, int heals) implements Skill {
+record Brew(
+        int range, int windup, int cooldown, int heals, Optional<TagKey<EntityType<?>>> patients)
+        implements Skill {
     static final MapCodec<Brew> CODEC =
             RecordCodecBuilder.mapCodec(i ->
                     i.group(
@@ -36,7 +44,10 @@ record Brew(int range, int windup, int cooldown, int heals) implements Skill {
                                             .forGetter(Brew::cooldown),
                                     Codec.intRange(0, 32)
                                             .optionalFieldOf("heals", 2)
-                                            .forGetter(Brew::heals))
+                                            .forGetter(Brew::heals),
+                                    TagKey.codec(Registries.ENTITY_TYPE)
+                                            .optionalFieldOf("patients")
+                                            .forGetter(Brew::patients))
                             .apply(i, Brew::new));
     private static final AttachmentType<Fight> HEALS = Fight.counter("heals");
 
@@ -47,7 +58,37 @@ record Brew(int range, int windup, int cooldown, int heals) implements Skill {
 
     @Override
     public Runnable start(Mob mob) {
-        return Fight.start(mob, HEALS, new Throw(mob));
+        Runnable end = Fight.start(mob, HEALS, new Throw(mob));
+        if (!(mob instanceof Piglin piglin)) return end;
+        // A piglin's brain otherwise walks it into its own splash between throws.
+        Runnable hold =
+                Goals.add(
+                        Goals.actions(mob),
+                        1,
+                        new Goal() {
+                            @Override
+                            public boolean canUse() {
+                                return piglin.getTarget() instanceof Player player
+                                        && Fight.fighting(piglin, player)
+                                        && piglin.closerThan(player, range)
+                                        && piglin.hasLineOfSight(player);
+                            }
+
+                            @Override
+                            public boolean requiresUpdateEveryTick() {
+                                return true;
+                            }
+
+                            @Override
+                            public void tick() {
+                                piglin.getNavigation().stop();
+                                piglin.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+                            }
+                        });
+        return () -> {
+            hold.run();
+            end.run();
+        };
     }
 
     private final class Throw extends Goal {
@@ -70,9 +111,19 @@ record Brew(int range, int windup, int cooldown, int heals) implements Skill {
             return true;
         }
 
+        private boolean friend(Mob ally) {
+            if (mob.isAlliedTo(ally)) return true;
+            return patients.isPresent()
+                    && ally.getType().is(patients.get())
+                    && mob.getTeam() == null
+                    && ally.getTeam() == null
+                    && mob.getTarget() != ally
+                    && ally.getTarget() != mob;
+        }
+
         private boolean wounded(Mob ally) {
             return ally != mob
-                    && mob.isAlliedTo(ally)
+                    && friend(ally)
                     && ally.isAlive()
                     && ally.getHealth() < ally.getMaxHealth()
                     && !ally.isInvertedHealAndHarm()
@@ -134,6 +185,7 @@ record Brew(int range, int windup, int cooldown, int heals) implements Skill {
                 left = 0;
                 return;
             }
+            mob.getNavigation().stop();
             mob.getLookControl().setLookAt(recipient, 30, 30);
             if (left % 3 == 0) {
                 level.sendParticles(

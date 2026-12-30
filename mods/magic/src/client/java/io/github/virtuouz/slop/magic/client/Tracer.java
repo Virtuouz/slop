@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.core.api.combat.Rolling;
 import io.github.virtuouz.slop.core.client.choice.ChoiceLooks;
 import io.github.virtuouz.slop.magic.api.Grows;
 import io.github.virtuouz.slop.magic.impl.BookPages;
+import io.github.virtuouz.slop.magic.impl.Focus;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
@@ -282,7 +283,7 @@ public final class Tracer {
             return;
         }
         clickedAt = -1000;
-        boltAt = ticks + config().bolt().ticks();
+        boltAt = ticks + Focus.interval(player, config());
         attack(player);
     }
 
@@ -293,7 +294,7 @@ public final class Tracer {
             return;
         }
         phase = Phase.IDLE;
-        boltAt = ticks + config().bolt().ticks();
+        boltAt = ticks + Focus.interval(player, config());
         attack(player);
     }
 

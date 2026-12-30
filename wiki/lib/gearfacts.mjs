@@ -64,6 +64,8 @@ export function readGear(root, problems) {
       damage: Object.entries(weapons.damage[id] || {}).map(([m, d]) => [materials.get(m), d * (materials.get(m)?.trade.damage ?? 1)]).filter(([m]) => m), moves: fight && movesets.get(plainId(fight.data.moveset))?.data,
       named: [...named.values()].filter(n => plainId(n.data.type) === id),
     };
+    // The wand and staff given without parts start with the crystal.
+    if (t.ns === 'slop_magic') type.blades.sort((a, b) => (b === 'pronged_crystal') - (a === 'pronged_crystal'));
     if (!type.damage.length) problems.add('wiki/facts/weapons.json', `says nothing about the weapon type "${id}". Run ./gradlew :mods:weapons:test, which writes it anew`);
     type.kit = kit(type);
     return [id, type];

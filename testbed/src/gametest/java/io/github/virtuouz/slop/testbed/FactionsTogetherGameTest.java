@@ -49,4 +49,37 @@ public final class FactionsTogetherGameTest implements FabricGameTest {
         }
         h.succeed();
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "factions_raid")
+    public void aRaidKeepsItsWaveAndGetsTrades(GameTestHelper h) {
+        Rules before = SlopFactions.CONFIG.get();
+        var level = h.getLevel();
+        var raid =
+                new net.minecraft.world.entity.raid.Raid(
+                        553, level, h.absolutePos(net.minecraft.core.BlockPos.ZERO));
+        try {
+            SlopFactions.CONFIG.save(new Rules(true, 20, 16, 48, 25, false, 10, 25));
+            var guard = EntityType.VINDICATOR.create(level);
+            var shooter = EntityType.PILLAGER.create(level);
+            AffixedMobs.assign(guard, Tier.NONE, List.of(), false);
+            AffixedMobs.assign(shooter, Tier.NONE, List.of(), false);
+            guard.getRandom().setSeed(553);
+            shooter.getRandom().setSeed(554);
+            raid.joinRaid(1, guard, h.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1)), false);
+            raid.joinRaid(
+                    1, shooter, h.absolutePos(new net.minecraft.core.BlockPos(3, 1, 1)), false);
+            h.assertTrue(
+                    raid.getAllRaiders().size() == 2
+                            && guard.getCurrentRaid() == raid
+                            && shooter.getCurrentRaid() == raid,
+                    "Changed the raid wave");
+            h.assertTrue(
+                    Occupations.of(guard).isPresent() && Occupations.of(shooter).isPresent(),
+                    "Missing raid trade");
+        } finally {
+            raid.getAllRaiders().forEach(net.minecraft.world.entity.Entity::discard);
+            SlopFactions.CONFIG.save(before);
+        }
+        h.succeed();
+    }
 }

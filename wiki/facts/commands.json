@@ -1836,6 +1836,44 @@
     "mod": "events"
   },
   {
+    "name": "slop_factions",
+    "argument": false,
+    "level": 2,
+    "runs": false,
+    "then": [
+      {
+        "name": "clash",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      },
+      {
+        "name": "patrol",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "squad",
+            "argument": true,
+            "level": 2,
+            "runs": true,
+            "then": []
+          }
+        ]
+      },
+      {
+        "name": "strength",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
+      }
+    ],
+    "mod": "factions"
+  },
+  {
     "name": "slop_graves",
     "argument": false,
     "level": 0,
@@ -1916,6 +1954,29 @@
     "level": 2,
     "runs": false,
     "then": [
+      {
+        "name": "alarm",
+        "argument": false,
+        "level": 2,
+        "runs": false,
+        "then": [
+          {
+            "name": "mobs",
+            "argument": true,
+            "level": 2,
+            "runs": false,
+            "then": [
+              {
+                "name": "lever",
+                "argument": true,
+                "level": 2,
+                "runs": true,
+                "then": []
+              }
+            ]
+          }
+        ]
+      },
       {
         "name": "give",
         "argument": false,

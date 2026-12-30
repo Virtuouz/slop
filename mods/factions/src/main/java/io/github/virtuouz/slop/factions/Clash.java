@@ -30,7 +30,7 @@ public final class Clash {
                         && (creeper.isIgnited() || creeper.getSwellDir() > 0);
     }
 
-    private static boolean open(ServerLevel level, Mob mob, Rules rules) {
+    static boolean open(ServerLevel level, Mob mob, Rules rules) {
         return mob.isAlive()
                 && !mob.isNoAi()
                 && !busy(mob)
@@ -45,6 +45,7 @@ public final class Clash {
         if (!rules.enabled() && previous == 0) return 0;
         if (!(mob.level() instanceof ServerLevel level)) return 0;
         int phase = levelPhase(level, mob);
+        if (rules.enabled() && phase % 20 == 0) Squads.walk(level, mob, rules);
         boolean search = phase % rules.searchTicks() == 0;
         if (rules.enabled() && !search && (mob.getTarget() == null || phase % 5 != 0))
             return previous;
@@ -80,7 +81,8 @@ public final class Clash {
                     return 0;
                 }
             } else if (search) {
-                chosen = nearest(level, mob, side, rules, sight);
+                chosen = Squads.help(level, mob, side, rules, sight);
+                if (chosen == null) chosen = nearest(level, mob, side, rules, sight);
             }
             if (chosen == null) return 0;
             if (mob instanceof PathfinderMob walker

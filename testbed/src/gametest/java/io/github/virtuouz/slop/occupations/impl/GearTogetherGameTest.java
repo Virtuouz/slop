@@ -102,6 +102,18 @@ public final class GearTogetherGameTest implements FabricGameTest {
     private static void odds(
             GameTestHelper helper, ResourceLocation id, Occupation occupation, double score) {
         Pool pool = pool(helper, score);
+        if (occupation.kit().isEmpty()) {
+            // Only the scout has a fixed signature and no random equipment draws.
+            helper.assertValueEqual(id, SlopOccupations.id("scout"), "occupation without a kit");
+            var horn = occupation.signature().orElseThrow();
+            helper.assertTrue(horn.carryPercent() == 100 && horn.dropPercent() == 0, "Horn odds");
+            Mob scout = EntityType.PIGLIN.create(helper.getLevel());
+            scout.getRandom().setSeed(631);
+            Kits.equip(helper.getLevel(), scout, occupation, GearRules.DEFAULT, pool);
+            helper.assertTrue(
+                    scout.getMainHandItem().is(Items.GOAT_HORN), "Wrong horn at " + score);
+            return;
+        }
         if (!occupation.requireArmor()) {
             draws(helper, id.getPath(), pool, kinds(occupation).stream().sorted().toList(), score);
             return;
@@ -118,10 +130,18 @@ public final class GearTogetherGameTest implements FabricGameTest {
         var tools = occupation.kit().getOrDefault(EquipmentSlot.MAINHAND, List.of());
         if (tools.isEmpty()) {
             // The brewer always gets its signature bottle, whatever the nearby loot score.
-            helper.assertValueEqual(id, SlopOccupations.id("brewer"), "occupation without a draw");
+            boolean castle = occupation.suits(EntityType.PIGLIN);
+            helper.assertValueEqual(
+                    id,
+                    SlopOccupations.id(castle ? "castle_brewer" : "brewer"),
+                    "occupation without a draw");
             helper.assertTrue(
                     occupation.signature().orElseThrow().carryPercent() == 100, "Bottle odds");
-            Mob brewer = EntityType.PILLAGER.create(helper.getLevel());
+            Mob brewer =
+                    castle
+                            ? EntityType.PIGLIN.create(helper.getLevel())
+                            : EntityType.PILLAGER.create(helper.getLevel());
+            helper.assertTrue(occupation.suits(brewer), "Wrong brewer for " + id);
             brewer.getRandom().setSeed(548);
             Kits.equip(helper.getLevel(), brewer, occupation, GearRules.DEFAULT, pool);
             ItemStack bottle = brewer.getMainHandItem();

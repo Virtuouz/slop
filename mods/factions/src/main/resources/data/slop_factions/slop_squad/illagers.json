@@ -1,0 +1,9 @@
+{
+  "side": "slop_factions:illagers",
+  "leader": {"mob":"minecraft:vindicator","occupation":"slop_occupations:guard"},
+  "followers": [
+    {"mob":"minecraft:pillager","occupation":"slop_occupations:marksman"},
+    {"mob":"minecraft:vindicator","occupation":"slop_occupations:guard"},
+    {"mob":"minecraft:pillager","occupation":"slop_occupations:marksman"}
+  ]
+}

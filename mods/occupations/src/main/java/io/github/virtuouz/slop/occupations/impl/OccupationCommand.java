@@ -9,6 +9,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.github.virtuouz.slop.occupations.SlopOccupations;
+import io.github.virtuouz.slop.occupations.skill.Alarm;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.commands.CommandBuildContext;
@@ -18,6 +19,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.synchronization.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -46,6 +48,18 @@ public final class OccupationCommand {
                                                                         .executes(
                                                                                 OccupationCommand
                                                                                         ::give))))
+                        .then(
+                                literal("alarm")
+                                        .then(
+                                                targets()
+                                                        .then(
+                                                                argument(
+                                                                                "lever",
+                                                                                BlockPosArgument
+                                                                                        .blockPos())
+                                                                        .executes(
+                                                                                OccupationCommand
+                                                                                        ::alarm))))
                         .then(literal("take").then(targets().executes(OccupationCommand::take)))
                         .then(literal("show").then(targets().executes(OccupationCommand::show)))
                         .then(
@@ -116,6 +130,17 @@ public final class OccupationCommand {
             return id + " isn't for " + name;
         }
         return name + " can't have an occupation: it is a baby, a boss or has a tier";
+    }
+
+    private static int alarm(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        BlockPos pos = BlockPosArgument.getLoadedBlockPos(context, "lever");
+        int count = 0;
+        for (Mob mob : mobs(context)) {
+            if (mob.level() == context.getSource().getLevel() && Alarm.assign(mob, pos)) count++;
+        }
+        if (count == 0) throw failure("Need a scout within 32 blocks of an unpowered floor lever");
+        return tell(context, count + " scouts assigned to " + pos.toShortString(), count);
     }
 
     private static int take(CommandContext<CommandSourceStack> context)

@@ -45,6 +45,7 @@ tasks.named('processResources') {
 // What the tests of single mods have too. The population of Biomes is counted with Mob Affixes here.
 tasks.named('processGametestResources') {
     into('data') { with places }
+    from(rootProject.file('mods/factions/src/main/resources/resourcepacks/frontier/data')) { into 'data' }
     from(rootProject.file('mods/biomes/src/gametest/resources/data')) {
         include 'slop_biomes_test/slop_biomes/biome/mire.json'
         include 'slop_biomes_test/slop_biomes/life/residents.json'
