@@ -30,8 +30,8 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The drawn bodies of moves: {@code assets/<pack>/slop_combat/clip/<id>.clip}. Without its file a
- * move still shows: the usual body follows the blade.
+ * The drawn bodies of moves: {@code assets/<pack>/slop_combat/clip/<id>.clip}. Only legacy moves
+ * can use the usual body when the file is missing.
  */
 public final class Clips extends SimplePreparableReloadListener<Clips.Art>
         implements IdentifiableResourceReloadListener {
@@ -76,9 +76,11 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
             return Optional.empty();
         }
 
-        boolean accepts(RegistryAccess data) {
+        boolean accepts(RegistryAccess data, Art previous) {
             boolean valid = true;
-            for (var id : data.registryOrThrow(MoveData.PROFILES).keySet()) {
+            var profiles = data.registry(MoveData.PROFILES);
+            if (profiles.isEmpty()) return true;
+            for (var id : profiles.get().keySet()) {
                 if (!MoveData.declared(data, id)) continue;
                 var staged = MoveData.bundle(data, id).result();
                 if (staged.isEmpty()) continue;
@@ -89,7 +91,8 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
                             id,
                             staged.get().manifest().revision(),
                             problem.get());
-                    valid = false;
+                    // A different broken style must not let this reload replace a working one.
+                    if (previous.problem(staged.get()).isEmpty()) valid = false;
                 }
             }
             return valid;
@@ -112,7 +115,7 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
     public static void register() {
         MoveData.clientArt(bundle -> current.problem(bundle));
         ClientPlayConnectionEvents.JOIN.register(
-                (handler, sender, client) -> current.accepts(handler.registryAccess()));
+                (handler, sender, client) -> current.accepts(handler.registryAccess(), current));
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new Clips());
     }
 
@@ -144,12 +147,13 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
                                     path.substring(
                                             FOLDER.length() + 1, path.length() - END.length()));
             try (var from = file.getValue().open()) {
-                byte[] bytes = from.readNBytes(LARGEST);
+                byte[] bytes = from.readNBytes(LARGEST + 1);
+                if (bytes.length > LARGEST) throw new IOException("clip exceeds 4 MiB");
                 read.put(id, Clip.read(bytes));
                 hashes.put(id, digest(bytes));
             } catch (IOException | IllegalArgumentException e) {
                 SlopCombat.LOGGER.error(
-                        "Clip {}: {}. The usual body follows its blade.", id, e.getMessage());
+                        "Clip {} from {}: {}", id, file.getValue().sourcePackId(), e.getMessage());
             }
         }
         String folder = "slop_combat/animation";
@@ -179,9 +183,7 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
     @Override
     protected void apply(Art read, ResourceManager resources, ProfilerFiller profiler) {
         var level = Minecraft.getInstance().level;
-        if (level != null
-                && !read.accepts(level.registryAccess())
-                && current.accepts(level.registryAccess())) return;
+        if (level != null && !read.accepts(level.registryAccess(), current)) return;
         current = read;
         MISSED.clear();
     }

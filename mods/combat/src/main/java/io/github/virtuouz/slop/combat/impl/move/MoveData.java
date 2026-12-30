@@ -142,29 +142,28 @@ public final class MoveData {
         return BUNDLES.computeIfAbsent(data, k -> Collections.synchronizedMap(new HashMap<>()))
                 .computeIfAbsent(
                         id,
-                        k ->
-                                required(data, PROFILES, id)
-                                        .flatMap(profile -> {
-                                            if (profile.rules().isEmpty())
-                                                return DataResult.error(() ->
-                                                        "profile/" + id + " requires version 2");
-                                            var manifest =
-                                                    profile.rules().get().binding().manifest();
-                                            return required(data, MANIFESTS, manifest)
-                                                    .flatMap(m ->
-                                                            Plan.bind(
-                                                                    id,
-                                                                    m,
-                                                                    g -> read(data, g),
-                                                                    support ->
-                                                                            required(
-                                                                                    data, SUPPORT,
-                                                                                    support)));
-                                        })
+                        key ->
+                                stage(data, key)
                                         .mapError(message ->
-                                                file(ResourceKey.create(PROFILES, id))
+                                                file(ResourceKey.create(PROFILES, key))
                                                         + " refused: "
                                                         + message));
+    }
+
+    private static DataResult<Plan.Bundle> stage(RegistryAccess data, ResourceLocation id) {
+        return required(data, PROFILES, id)
+                .flatMap(profile -> {
+                    if (profile.rules().isEmpty())
+                        return DataResult.error(() -> "requires version 2");
+                    var manifest = profile.rules().get().binding().manifest();
+                    return required(data, MANIFESTS, manifest)
+                            .flatMap(m ->
+                                    Plan.bind(
+                                            id,
+                                            m,
+                                            graph -> read(data, graph),
+                                            support -> required(data, SUPPORT, support)));
+                });
     }
 
     private static BladePath path(RegistryAccess registries, ResourceLocation id) {

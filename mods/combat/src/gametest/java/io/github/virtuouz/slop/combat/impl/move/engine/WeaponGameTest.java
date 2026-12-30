@@ -115,34 +115,47 @@ public final class WeaponGameTest implements FabricGameTest {
         var accepted = select(weapon, staged).orElseThrow();
         helper.assertTrue(accepted.refusal().isEmpty(), accepted.refusal().orElse("valid pair"));
         helper.assertValueEqual(accepted.move(Graph.Input.HEAVY), Optional.of(HEAVY), "heavy");
-        refused(
-                helper,
-                weapon,
-                replace(staged, MoveData.GRAPHS, Map.of(SWORD, graph, CUT, graph)),
-                "sword_heavy");
-        refused(
-                helper,
-                weapon,
-                replace(staged, MoveData.PATHS, Map.of()),
-                "path slop_combat:sword");
-        refused(
-                helper,
-                weapon,
-                replace(staged, AbilityData.ABILITIES, Map.of()),
-                "ability/slop_combat:passing_cut");
-        refused(
-                helper,
-                weapon,
+        for (var selected : List.of(solo, weapon)) {
+            refused(
+                    helper,
+                    selected,
+                    replace(staged, MoveData.GRAPHS, Map.of(SWORD, graph, CUT, graph)),
+                    "sword_heavy");
+            refused(
+                    helper,
+                    selected,
+                    replace(staged, MoveData.PATHS, Map.of()),
+                    "path slop_combat:sword");
+            refused(
+                    helper,
+                    selected,
+                    replace(staged, AbilityData.ABILITIES, Map.of()),
+                    "ability/slop_combat:passing_cut");
+            refused(
+                    helper,
+                    selected,
+                    replace(
+                            staged,
+                            MoveData.PROFILES,
+                            Map.of(SWORD, profile(List.of(SWORD, HEAVY)), HEAVY, Profile.LEGACY)),
+                    "sword_heavy");
+            refused(
+                    helper,
+                    selected,
+                    replace(staged, MoveData.GRAPHS, Map.of(SWORD, graph, HEAVY, graph)),
+                    "passing_cut");
+        }
+        var omitted =
                 replace(
                         staged,
                         MoveData.PROFILES,
-                        Map.of(SWORD, profile(List.of(SWORD, HEAVY)), HEAVY, Profile.LEGACY)),
-                "sword_heavy");
-        refused(
-                helper,
-                weapon,
-                replace(staged, MoveData.GRAPHS, Map.of(SWORD, graph, HEAVY, graph)),
-                "passing_cut");
+                        Map.of(SWORD, profile(List.of(SWORD, CUT)), CUT, profile(List.of(CUT))));
+        omitted = replace(omitted, MoveData.GRAPHS, Map.of(SWORD, graph, CUT, graph));
+        refused(helper, weapon, omitted, "moves.heavy");
+        var light = select(lightOnly, omitted).orElseThrow();
+        helper.assertValueEqual(
+                light.move(Graph.Input.LIGHT), Optional.of(SWORD), "v2 omitted heavy keeps light");
+        helper.assertTrue(light.move(Graph.Input.HEAVY).isEmpty(), "v2 omitted heavy");
         helper.succeed();
     }
 
@@ -156,7 +169,7 @@ public final class WeaponGameTest implements FabricGameTest {
         var reason = result.refusal().orElseThrow();
         helper.assertTrue(
                 reason.contains(name)
-                        && reason.contains("trial:twins")
+                        && reason.contains("style " + weapon.id())
                         && reason.contains("twins-2"),
                 reason);
         for (var input : Graph.Input.values())

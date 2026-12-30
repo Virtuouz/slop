@@ -220,6 +220,8 @@ public record Plan(
                                 .orElseThrow(() ->
                                         new IllegalArgumentException(
                                                 "profile/" + id + " requires version 2"));
+                String problem = new Profile.Source(plan.graph, plan.profile).problem();
+                require(problem == null, id + " " + problem);
                 var binding = rules.binding();
                 require(binding.required().contains(id), id + " binding.required missing self");
                 require(
@@ -227,6 +229,11 @@ public record Plan(
                         id + " binding.manifest mismatch");
                 require(binding.rig().equals(manifest.rig), id + " binding.rig mismatch");
                 require(binding.stance().equals(manifest.stance), id + " binding.stance mismatch");
+                var expected = plans.get(root).rules().binding();
+                require(
+                        binding.main().equals(expected.main())
+                                && binding.off().equals(expected.off()),
+                        id + " binding.main/off mismatch");
                 queue.addAll(binding.required());
             }
             Map<ResourceLocation, SupportIndex> supports = new HashMap<>();
@@ -242,8 +249,6 @@ public record Plan(
             Map<Visit, List<Visit>> auto = new HashMap<>();
             Set<String> milestones = new HashSet<>();
             for (Plan plan : plans.values()) {
-                String problem = new Profile.Source(plan.graph, plan.profile).problem();
-                require(problem == null, plan.id + " " + problem);
                 var rules = plan.rules();
                 for (var response : rules.binding().responses().entrySet()) {
                     target(
@@ -282,7 +287,16 @@ public record Plan(
                                             && exit.late() == other.late(),
                                     where + "exits timing " + exit.on());
                             require(
-                                    !exit.when().containsAll(other.when()),
+                                    (exit.on() == Profile.Request.ABILITY
+                                                    && other.target().isPresent()
+                                                    && !other.target()
+                                                            .map(Profile.Target::graph)
+                                                            .equals(
+                                                                    exit.target()
+                                                                            .map(
+                                                                                    Profile.Target
+                                                                                            ::graph)))
+                                            || !exit.when().containsAll(other.when()),
                                     where + "unreachable exit " + exit.on());
                         }
                         prior.add(exit);
@@ -373,14 +387,10 @@ public record Plan(
         Plan plan = bundle.plans.get(t.graph());
         require(plan != null && plan.node(t.node()) != null, where + "missing target " + t);
         var node = plan.node(t.node());
-        var bake =
-                bundle.manifest.support.get(plan.rules().nodes().get(t.node()).motion().support());
+        var support = plan.rules().nodes().get(t.node()).motion().support();
+        var bake = bundle.manifest.support.get(support);
         require(bake != null, where + "missing support for " + t);
-        Double tick =
-                bundle.supports
-                        .get(plan.rules().nodes().get(t.node()).motion().support())
-                        .entries
-                        .get(t.entry());
+        Double tick = bundle.supports.get(support).entries.get(t.entry());
         require(
                 tick != null && tick >= node.from() && tick < node.from() + node.ticks(),
                 where + "invalid entry " + t);

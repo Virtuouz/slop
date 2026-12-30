@@ -122,11 +122,6 @@ public record Weapon(
         var binding = bundle.root().profile().rules().orElseThrow().binding();
         if (pair.isPresent() && binding.off().isEmpty())
             return Optional.of("pair missing binding.off");
-        for (var plan : bundle.plans().values()) {
-            var other = plan.profile().rules().orElseThrow().binding();
-            if (!other.main().equals(binding.main()) || !other.off().equals(binding.off()))
-                return Optional.of("graph " + plan.id() + " binding.main/off mismatch");
-        }
         for (var id : abilities) {
             var ability = AbilityData.ability(data, id);
             if (ability.isEmpty()) return Optional.of("missing or invalid ability/" + id);

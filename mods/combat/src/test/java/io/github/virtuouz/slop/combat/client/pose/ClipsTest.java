@@ -169,27 +169,70 @@ class ClipsTest {
     }
 
     @Test
-    void automaticCycle() {
-        var middle = nodes.get("middle");
-        var auto =
-                new Profile.Exit(
-                        Profile.Request.AUTO,
-                        0,
-                        1,
-                        0,
-                        List.of(),
-                        Optional.of(new Profile.Target(SWORD, "middle", "start")));
+    void missingEntryOrBridgeAndShadowedExits() {
+        var target = new Profile.Target(SWORD, "middle", "start");
+        var exit = new Profile.Exit(Profile.Request.LIGHT, 0, 1, 0, List.of(), Optional.of(target));
+        exits(List.of(exit));
+        bind().getOrThrow();
+        exits(List.of(exit, exit));
+        rejected("unreachable");
+        exits(
+                List.of(
+                        new Profile.Exit(
+                                Profile.Request.LIGHT,
+                                0,
+                                1,
+                                0,
+                                List.of(Profile.Condition.HURT),
+                                Optional.of(target))));
+        rejected("unconditional");
+        exits(
+                List.of(
+                        new Profile.Exit(
+                                Profile.Request.LIGHT, 0, 1, 3, List.of(), Optional.of(target))));
+        rejected("bridge");
+        exits(
+                List.of(
+                        new Profile.Exit(
+                                Profile.Request.LIGHT,
+                                0,
+                                1,
+                                0,
+                                List.of(),
+                                Optional.of(new Profile.Target(SWORD, "middle", "absent")))));
+        rejected("absent");
+    }
+
+    private void rejected(String field) {
+        String message = bind().error().orElseThrow().message();
+        assertTrue(message.contains("middle") && message.contains(field), message);
+    }
+
+    private void exits(List<Profile.Exit> exits) {
+        var old = nodes.get("middle");
         nodes.put(
                 "middle",
                 new Profile.Node(
-                        middle.motion(),
-                        List.of(auto),
-                        middle.roll(),
-                        middle.budget(),
-                        middle.blows(),
-                        middle.milestone()));
-        String error = bind().error().orElseThrow().message();
-        assertTrue(error.contains("cycle") && error.contains("middle"), error);
+                        old.motion(),
+                        exits,
+                        old.roll(),
+                        old.budget(),
+                        old.blows(),
+                        old.milestone()));
+    }
+
+    @Test
+    void automaticCycle() {
+        exits(
+                List.of(
+                        new Profile.Exit(
+                                Profile.Request.AUTO,
+                                0,
+                                1,
+                                0,
+                                List.of(),
+                                Optional.of(new Profile.Target(SWORD, "middle", "start")))));
+        rejected("cycle");
     }
 
     @Test

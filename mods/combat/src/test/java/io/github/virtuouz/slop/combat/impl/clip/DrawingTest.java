@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
@@ -84,6 +85,15 @@ class DrawingTest {
                     assertTrue(Set.of("broken", "pathless").contains(name), id + " has a mistake");
                     continue;
                 }
+                Path companion =
+                        resources.resolve(
+                                "data/" + pack + "/slop_combat/profile/" + name + ".json");
+                Profile profile =
+                        Files.exists(companion)
+                                ? Profile.codec(companion.toString())
+                                        .parse(JsonOps.INSTANCE, json(companion))
+                                        .getOrThrow()
+                                : Profile.LEGACY;
                 for (var clip :
                         graph.nodes().values().stream().map(Graph.Node::clip).distinct().toList()) {
                     Path body =
@@ -94,28 +104,7 @@ class DrawingTest {
                                             + clip.getPath()
                                             + ".clip");
                     if (!Files.exists(body)) {
-                        assertTrue(
-                                !Files.exists(
-                                                resources.resolve(
-                                                        "data/"
-                                                                + pack
-                                                                + "/slop_combat/profile/"
-                                                                + name
-                                                                + ".json"))
-                                        || io.github.virtuouz.slop.combat.impl.move.Profile.CODEC
-                                                        .parse(
-                                                                JsonOps.INSTANCE,
-                                                                json(
-                                                                        resources.resolve(
-                                                                                "data/"
-                                                                                        + pack
-                                                                                        + "/slop_combat/profile/"
-                                                                                        + name
-                                                                                        + ".json")))
-                                                        .getOrThrow()
-                                                        .version()
-                                                == 1,
-                                id + " missing clip " + clip);
+                        assertEquals(Profile.LEGACY, profile, id + " missing clip " + clip);
                         continue;
                     }
                     var nodes = new java.util.HashMap<>(graph.nodes());

@@ -1,5 +1,6 @@
 # Unreleased
 
+- Check version 2 move bundles and refuse incomplete styles by name. Legacy packs keep their fallback to swings.
 - Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.
 
 - Light attacks build stagger, especially combo finishers. Hammers build the most.
