@@ -1,5 +1,8 @@
 # Unreleased
 
+- Report the first hostile hit avoided by a paid roll to its owner as `perfect_dodge`.
+  This is an engine hook only. Rolls have no new attack, dash or visible effect yet.
+
 - Version 2 trials allow a ground jump during a cut and use the cut's own step for
   post-roll trim. Requires Core 0.96.0. Shipped weapons keep their movement rules.
 - Version 2 profiles bind each hand to a calibrated length. Sweeps and spacing
