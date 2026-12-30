@@ -170,7 +170,6 @@ final class Weaving {
                 cancel(state, Result.EXPIRED);
                 return false;
             }
-            body.facts.observe(player);
             Run next = pick(body, state.last, PlayerMoves.now(player));
             if (next == null) return false;
             state.ended = null;

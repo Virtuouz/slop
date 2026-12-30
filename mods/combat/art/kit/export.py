@@ -1,4 +1,4 @@
-"""A self-contained, one-node trial in the film stand's disposable world."""
+"""A self-contained trial in the film stand's disposable world."""
 from hashlib import sha256
 import json
 import os
@@ -59,19 +59,30 @@ def export(folder, move, motion):
     gltf = draw(move, motion)
     graph, profile = fragments(move, gltf["extras"]["slop_support"])
     write(folder/"source/sketch/cut.gltf", gltf)
+    bundle(folder, graph, profile)
+
+
+def bundle(folder, graph, profile):
     java("ClipCompiler", folder/"source", folder)
     data, assets = folder/DATA, folder/ASSETS
-    clip = (assets/"clip/cut.clip").read_bytes()
-    support = (data/"support/cut.json").read_bytes()
     (assets/"support").mkdir()
-    (assets/"support/cut.json").write_bytes(support)
     stance = (RES/"assets/slop_combat/slop_combat/animation/sword.json").read_bytes()
     binding = profile["rules"]["binding"]
-    bake = dict(clip=ID, sha256=sha256(clip).hexdigest(), ticks=move.keys[-1].tick,
-                sockets=dict(main=binding["main"]), bridges=[])
-    revision = sha256(clip+support+stance+json.dumps([profile, graph]).encode()).hexdigest()[:16]
-    manifest = dict(revision=revision, rig=binding["rig"], stance=binding["stance"],
-                    stance_sha256=sha256(stance).hexdigest(), support={ID: bake})
+    bakes = {}
+    digest = sha256(stance+json.dumps([profile, graph]).encode())
+    for node in graph["nodes"].values():
+        key = node["clip"]
+        if key in bakes:
+            continue
+        name = key.split(":")[1]
+        clip = (assets/f"clip/{name}.clip").read_bytes()
+        support = (data/f"support/{name}.json").read_bytes()
+        (assets/f"support/{name}.json").write_bytes(support)
+        bakes[key] = dict(clip=key, sha256=sha256(clip).hexdigest(), ticks=node["ticks"],
+                          sockets=dict(main=binding["main"]), bridges=[])
+        digest.update(clip+support)
+    manifest = dict(revision=digest.hexdigest()[:16], rig=binding["rig"], stance=binding["stance"],
+                    stance_sha256=sha256(stance).hexdigest(), support=bakes)
     style = json.loads((RES/"data/slop_combat/slop_combat/moveset/sword.json").read_text())
     style["moves"] = dict(light=ID)
     style.pop("ability", None)

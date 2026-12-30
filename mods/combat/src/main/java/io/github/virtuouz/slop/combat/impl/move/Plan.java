@@ -251,6 +251,15 @@ public record Plan(
             Set<String> milestones = new HashSet<>();
             for (Plan plan : plans.values()) {
                 var rules = plan.rules();
+                for (var opener : rules.openers()) {
+                    opener.target()
+                            .ifPresent(t -> {
+                                require(
+                                        plan.id.equals(t.graph()),
+                                        plan.id + " openers must stay in this graph");
+                                target(bundle, t, plan.id + " openers", false);
+                            });
+                }
                 for (var response : rules.binding().responses().entrySet()) {
                     target(
                             bundle,

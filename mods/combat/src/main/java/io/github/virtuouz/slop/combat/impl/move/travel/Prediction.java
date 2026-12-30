@@ -84,6 +84,7 @@ public final class Prediction {
     private record Was(long tick, Vec3 feet, Vec3 walked, Vec3 mended) {}
 
     private final Player body;
+    private final Rules.Movement movement;
     private final Crowd crowd;
     private final Function<ResourceLocation, Optional<Plan>> plans;
 
@@ -139,6 +140,7 @@ public final class Prediction {
     public Prediction(
             Player body, Crowd crowd, Function<ResourceLocation, Optional<Plan>> plans, long now) {
         this.body = body;
+        movement = new Rules.Movement(body);
         this.crowd = crowd;
         this.plans = plans;
         this.now = now;
@@ -190,7 +192,6 @@ public final class Prediction {
         if (over != null && Rules.trial(over) && now > Rules.expires(over)) over = null;
         if (over != null && Rules.trial(over)) {
             var order = Rules.Order.attack(kind, keys, now, now);
-            facts.observe(body);
             Rules.link(body, over, order, now, facts).ifPresent(next -> begin(next, input));
             return;
         }
@@ -198,7 +199,7 @@ public final class Prediction {
         if (next != null) {
             begin(next, input);
         } else {
-            anew(ask, input);
+            anew(ask, input, kind);
         }
     }
 
@@ -243,7 +244,6 @@ public final class Prediction {
         int input = abilityInput;
         ability = null;
         if (from != null && Rules.trial(from)) {
-            facts.observe(body);
             return profileAbility(ask, from, at);
         }
         Stand here = stand;
@@ -274,14 +274,17 @@ public final class Prediction {
         return true;
     }
 
-    private void anew(Supplier<Optional<Ask>> ask, int input) {
+    private void anew(Supplier<Optional<Ask>> ask, int input, Graph.Input kind) {
         // Not where the mouse has turned since the last tick: the server doesn't know that yet.
         Stand here = stand;
         ask.get()
                 .flatMap(wish ->
                         plans.apply(wish.move())
                                 .flatMap(plan ->
-                                        Run.begin(
+                                        Rules.begin(
+                                                body,
+                                                movement,
+                                                kind,
                                                 action + 1,
                                                 plan,
                                                 wish,
@@ -297,7 +300,7 @@ public final class Prediction {
     private void begin(Run next, int input) {
         called = null;
         run = next;
-        facts = Rules.trial(next) ? new Rules.Facts(body) : null;
+        facts = Rules.trial(next) ? new Rules.Facts(movement) : null;
         autoTried = false;
         over = null;
         action = next.action();
@@ -336,7 +339,7 @@ public final class Prediction {
             run = called;
             if (Rules.trial(run)) {
                 over = null;
-                facts = new Rules.Facts(body);
+                facts = new Rules.Facts(movement);
             }
             current = calledAs;
         }
@@ -468,6 +471,7 @@ public final class Prediction {
 
     /** A tick is over. */
     public void tick(long tick) {
+        movement.observe(body);
         Was before = past.getLast();
         boolean had = run != null;
         now = tick;
@@ -482,7 +486,7 @@ public final class Prediction {
         if (had) {
             Footing footing = new Footing(tick, stand, turned(tick), body.onGround());
             stand = footing.to();
-            if (facts != null) facts.observe(body);
+            if (facts != null && body.horizontalCollision) facts.record(Profile.Condition.WALL);
             goOn(footing);
         } else {
             stand = Travel.stand(body);
@@ -666,7 +670,7 @@ public final class Prediction {
         if (next != null) {
             begin(next, input);
         } else {
-            anew(ask, input);
+            anew(ask, input, kind);
         }
     }
 
@@ -884,7 +888,7 @@ public final class Prediction {
             if (!changed && run.hurt()) next = next.struck();
             action = same.action = message.action();
             same.start = start;
-            if (Rules.trial(next) && (facts == null || changed)) facts = new Rules.Facts(body);
+            if (Rules.trial(next) && (facts == null || changed)) facts = new Rules.Facts(movement);
             run = next;
             passLooked = next.passed() != null;
             looked =

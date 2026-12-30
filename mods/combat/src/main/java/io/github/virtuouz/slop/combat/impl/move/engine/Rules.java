@@ -1,10 +1,13 @@
 package io.github.virtuouz.slop.combat.impl.move.engine;
 
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Condition;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Request;
@@ -19,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -195,58 +199,59 @@ public final class Rules {
         }
     }
 
-    /** Events belong to one visit. Sample physical state again at the actual decision. */
-    public static final class Facts {
-        private final EnumSet<Condition> events = EnumSet.noneOf(Condition.class);
+    /** Once per tick, including the approach before the first attack. */
+    public static final class Movement {
         private Vec3 feet;
         private double rise;
         private boolean ground;
         private boolean landed;
         private boolean moved;
-        private boolean contact;
+        private int hop;
 
-        public Facts(Player player) {
+        public Movement(Player player) {
             feet = player.position();
             ground = player.onGround();
         }
 
-        public void record(Condition event) {
-            events.add(event);
-        }
-
-        public void contact() {
-            contact = true;
+        private boolean takeoff(Player player, Vec3 travel) {
+            return ground
+                    && !player.onGround()
+                    && travel.y > .2
+                    && travel.dot(StepWay.FORWARD.in(player.getYRot())) >= .08;
         }
 
         public void observe(Player player) {
-            rise = player.getY() - feet.y;
-            landed = !ground && player.onGround();
-            ground = player.onGround();
-            moved = player.position().subtract(feet).horizontalDistanceSqr() > 1e-8;
+            Vec3 travel = player.position().subtract(feet);
+            rise = travel.y;
+            // A queued position can leave the ground flag one sample ahead of the feet.
+            boolean supported = player.onGround();
+            if (supported && !ground && rise < 0 && player instanceof ServerPlayer) {
+                supported =
+                        !player.level()
+                                .noBlockCollision(
+                                        player, player.getBoundingBox().move(0, -1e-4, 0));
+            }
+            hop = supported ? 0 : takeoff(player, travel) ? 10 : Math.max(0, hop - 1);
+            landed = !ground && supported;
+            ground = supported;
+            moved = travel.horizontalDistanceSqr() > 1e-8;
             feet = player.position();
-            if (player.horizontalCollision) record(Condition.WALL);
         }
 
-        public Set<Condition> sample(Player player, Run run, Order order, double at) {
-            var facts = events.clone();
-            if (run.hurt()) facts.add(Condition.HURT);
-            if (run.held() || player.horizontalCollision) facts.add(Condition.WALL);
-            if (!contact
-                    && !run.hurt()
-                    && !facts.contains(Condition.BLOCKED)
-                    && !facts.contains(Condition.WALL)
-                    && run.part().blows().stream().allMatch(b -> run.time(b.at().end()) <= at))
-                facts.add(Condition.WHIFF);
-            if (landed || !ground && player.onGround()) facts.add(Condition.LANDED);
-            if (player.onGround()) facts.add(Condition.SUPPORTED);
+        private void add(Player player, Order order, EnumSet<Condition> facts) {
+            boolean supported = player.position().equals(feet) ? ground : player.onGround();
+            if ((landed || !ground) && supported) facts.add(Condition.LANDED);
+            if (supported) facts.add(Condition.SUPPORTED);
             if (player.isSwimming()) facts.add(Condition.SWIMMING);
             else if (player.isInWater() || player.isInLava()) facts.add(Condition.WADING);
-            else if (!player.onGround()
+            else if (!supported
                     && !player.onClimbable()
                     && !player.getAbilities().flying
                     && !player.isFallFlying()
                     && !player.isPassenger()) {
                 facts.add(Condition.AIR);
+                if (hop > 0 || takeoff(player, player.position().subtract(feet)))
+                    facts.add(Condition.HOP);
                 // Server velocity can still hold the launch speed long after the apex.
                 double vertical = player.getY() - feet.y;
                 if (vertical == 0) vertical = rise;
@@ -254,6 +259,8 @@ public final class Rules {
                 if (vertical > 0) facts.add(Condition.RISING);
                 if (vertical < 0) facts.add(Condition.FALLING);
             }
+            if (player.isShiftKeyDown()) facts.add(Condition.CROUCH);
+            if (order.keys.equals(Steering.NONE)) facts.add(Condition.IDLE);
             if (player.isSprinting()) facts.add(Condition.SPRINT);
             if (Blocks.isShield(player.getOffhandItem())) facts.add(Condition.SHIELD);
             facts.add(
@@ -271,8 +278,81 @@ public final class Rules {
                 case RIGHT -> facts.add(Condition.RIGHT);
                 default -> {}
             }
+        }
+    }
+
+    /** Events belong to one visit. Movement survives a change of node. */
+    public static final class Facts {
+        private final EnumSet<Condition> events = EnumSet.noneOf(Condition.class);
+        private final Movement movement;
+        private boolean contact;
+
+        public Facts(Player player) {
+            this(new Movement(player));
+        }
+
+        public Facts(Movement movement) {
+            this.movement = movement;
+        }
+
+        public void record(Condition event) {
+            events.add(event);
+        }
+
+        public void contact() {
+            contact = true;
+        }
+
+        public void observe(Player player) {
+            movement.observe(player);
+            if (player.horizontalCollision) record(Condition.WALL);
+        }
+
+        public Set<Condition> sample(Player player, Run run, Order order, double at) {
+            var facts = events.clone();
+            if (run.hurt()) facts.add(Condition.HURT);
+            if (run.held() || player.horizontalCollision) facts.add(Condition.WALL);
+            if (!contact
+                    && !run.hurt()
+                    && !facts.contains(Condition.BLOCKED)
+                    && !facts.contains(Condition.WALL)
+                    && run.part().blows().stream().allMatch(b -> run.time(b.at().end()) <= at))
+                facts.add(Condition.WHIFF);
+            movement.add(player, order, facts);
             return facts;
         }
+    }
+
+    public static Optional<Run> begin(
+            Player player,
+            Movement movement,
+            Graph.Input input,
+            int action,
+            Plan plan,
+            Ask ask,
+            double at,
+            Predicate<Run> room) {
+        var openers = plan.profile().rules().map(Profile.Companion::openers).orElse(List.of());
+        if (openers.isEmpty()) return Run.begin(action, plan, ask, at, room);
+
+        var facts = EnumSet.noneOf(Condition.class);
+        movement.add(player, Order.attack(input, ask.held(), at, at), facts);
+        if (ask.from().contains(Graph.From.ROLL)) facts.add(Condition.ROLL);
+        if (ask.from().contains(Graph.From.PERFECT_BLOCK)) facts.add(Condition.PERFECT);
+        if (player.horizontalCollision) facts.add(Condition.WALL);
+        for (var opener : openers) {
+            if (!facts.containsAll(opener.when())) continue;
+            if (opener.target().isEmpty()) return Optional.empty();
+            var target = opener.target().get();
+            var bundle = MoveData.bundle(player.registryAccess(), plan.id()).result().orElseThrow();
+            Run next =
+                    Run.opening(action, plan, ask, target.node(), at, marker(bundle, plan, target));
+            if (!next.entersInTime() || next.part().flight().isPresent() && !room.test(next))
+                return Optional.empty();
+            pin(player, bundle, target, next);
+            return Optional.of(next);
+        }
+        return Optional.empty();
     }
 
     /** A matching refusal is final too. Never fall through to a graph link. */
@@ -303,14 +383,23 @@ public final class Rules {
                                 conditions.contains(Condition.PERFECT))
                         .orElse(null);
         if (wish == null || plan == null) return Optional.empty();
-        var support =
-                plan.profile().rules().orElseThrow().nodes().get(target.node()).motion().support();
-        double clip = bundle.supports().get(support).entries().get(target.entry());
+        double clip = marker(bundle, plan, target);
         Run next = run.linked(plan, wish, target.node(), at, clip, order.on == Request.AUTO);
         if (!next.entersInTime()
                 || next.part().flight().isPresent()
                         && !Leap.room(next, Travel.stand(player), new WorldRoom(player)))
             return Optional.empty();
+        pin(player, bundle, target, next);
+        return Optional.of(next);
+    }
+
+    private static double marker(Plan.Bundle bundle, Plan plan, Profile.Target target) {
+        var support =
+                plan.profile().rules().orElseThrow().nodes().get(target.node()).motion().support();
+        return bundle.supports().get(support).entries().get(target.entry());
+    }
+
+    private static void pin(Player player, Plan.Bundle bundle, Profile.Target target, Run next) {
         if (player instanceof ServerPlayer server) {
             // The timing map already starts at the catch, so keep the clip's base offset.
             Sync.pin(
@@ -320,7 +409,6 @@ public final class Rules {
                     next.part().from(),
                     List.of());
         }
-        return Optional.of(next);
     }
 
     /** Pause the predecessor's clock for the actual time spent in a weave. */
