@@ -1,5 +1,8 @@
 # Unreleased
 
+- Sketch sword moves and movement variants from named poses. Check both views
+  offline or rehearse a trial in the film stand. No changes to stock attacks.
+
 - Third-person version 2 trials hold the loaded toe or heel through a shortened
   step and keep the weapon in the corrected grip. No stock weapon opts in.
 
