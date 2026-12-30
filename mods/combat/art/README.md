@@ -171,8 +171,8 @@ python3 -B "$sword/film_slice.py" --stock > build/film/stock.shots
 
 Give each script to [BossShots](../../../testbed/film/README.md) in a separate
 disposable world. Move the first recording out of `testbed/run/shots/film/slice`
-before starting the next. The scripts use the stand's shoulder, side and own
-views against a stationary husk, with combat effects turned down. Encode each
+before starting the next. The scripts use a rear view about four blocks back,
+a closer side view and first person against a stationary husk, with combat effects turned down. Encode each
 numbered PNG sequence at 60 fps for normal speed or 24 fps for 0.4×. Check
 `ticks.jsonl` on both sides before labelling a take. The trial needs both packs.
 If the client joins before the resource pack loads it can initially report
@@ -182,6 +182,16 @@ The landing cut takes a tap within four ticks of touchdown. Automatic landing
 would spend no tap. The trial uses light returns so each of the four presses
 chooses a step. For the standing phrase, tap after danger closes at 7.5 and
 6.5 ticks into the first two cuts. Buffered taps leave at 10 and 9.
+Standing 1 uses the table option `tap = 2` with a heavy row. A light
+settles on release. For a two-tick tap the standing opener picks up at
+clip tick 2, so first live still falls 5.5 ticks after down. This is a
+fixed entry offset. A longer tap delays first live by the extra time held.
+Only use it on a stationary wind-up, before any step, launch or danger.
+Leave it out for a full wind-up. Links still start at the catch.
+
+Hold through six samples for the heavy at default settings. Try jumping
+as you press for the flip, or hold sneak and attack for the upward draw.
+During a linked attack the engine checks the movement at dispatch.
 The damage is for rehearsal. The graph can warn about balance.
 
 ```python
@@ -352,6 +362,10 @@ folds at middle tick 4 whenever the shield is equipped. It exercises no guard in
 - `swing(..., ramp=.3)` lets the blade gather speed over the first part of its way and then
   keep it. `ramp=0` is the old even pace.
 - A part edited at two ticks of a version is carried through the keys between them.
+- Set `markers={"blend_end": 1.25}` on a Move to finish the incoming blend
+  by that clip tick from a fresh start. This caps the usual three-tick
+  blend in both views. Allow at least one game tick. A correction starts
+  a new blend and the blade still locks before danger.
 - A table may have `heavy = {...}` beside `steps`: the held press's cells by column. They are
   packed as a second graph, `sketch:heavy`, which the trial moveset names for the heavy. Every
   light cell can leave into it, and a heavy leaves into step one.

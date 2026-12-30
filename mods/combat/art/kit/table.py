@@ -87,7 +87,7 @@ def table(source, steps, dash=.8, heavy=None):
     return lines, resolved, errors
 
 
-def compile_table(folder, rows, resolved, landing="landed"):
+def compile_table(folder, rows, resolved, landing="landed", tap=0):
     if landing not in ("landed", "supported"):
         raise ValueError("landing is landed or supported")
     heavy = "heavy" in rows
@@ -104,6 +104,12 @@ def compile_table(folder, rows, resolved, landing="landed"):
                        target=dict(graph=HEAVY if row == "heavy" else ID,
                                    node=name(row, column), entry="catch"))
 
+    # Shorten the standing opener on release. Links still pick up the whole drawing.
+    tap = tap if heavy else 0
+    origin, first, _ = resolved[rows[0], "still"]
+    if not 0 <= tap < first.live[0]:
+        raise ValueError("tap must be before the first standing cut")
+    standing = name(*origin)
     graph = profile = strong = rules = None
     art = {}
     for i, row in enumerate(rows+["heavy"]*heavy):
@@ -116,6 +122,11 @@ def compile_table(folder, rows, resolved, landing="landed"):
             clip = name(*origin)
             if clip not in art:
                 gltf = draw(move, motion)
+                if tap and clip == standing:
+                    support = gltf["extras"]["slop_support"]
+                    if any(any(row[1:4]) for row in support["root"] if row[0] <= tap):
+                        raise ValueError("tap would skip part of the standing step")
+                    support["entries"]["tap"] = tap
                 write(folder/f"source/sketch/{clip}.gltf", gltf)
                 art[clip] = gltf["extras"]["slop_support"]
             single, companion = fragments(move, art[clip])
@@ -125,6 +136,8 @@ def compile_table(folder, rows, resolved, landing="landed"):
                 graph, profile = single, companion
                 graph["ways"] = [dict(to=name(rows[0], "still"))]
                 profile["rules"]["openers"] = list(targets(rows[0]))
+                if tap:
+                    profile["rules"]["openers"][-1]["target"]["entry"] = "tap"
             elif row == "heavy" and strong is None:
                 strong, rules = single, companion
                 strong["ways"] = [dict(to=name("heavy", "still"))]
@@ -169,7 +182,7 @@ def moveset(source):
         if errors:
             raise ValueError("unresolved cells "+", ".join(errors))
         compile_table(folder, list(rows)+["heavy"]*("heavy" in spec), resolved,
-                      spec.get("landing", "landed"))
+                      spec.get("landing", "landed"), spec.get("tap", 0))
     except Exception as error:
         for kind in ("assets", "data"):
             if (folder/kind).exists():

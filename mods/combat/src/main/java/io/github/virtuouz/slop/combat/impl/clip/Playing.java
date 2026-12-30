@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.function.ToDoubleFunction;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -68,6 +69,16 @@ public final class Playing {
     private double weight;
     private double since;
     private double window = INTO;
+
+    private final ToDoubleFunction<Run> blendLimit;
+
+    public Playing() {
+        this(run -> INTO);
+    }
+
+    public Playing(ToDoubleFunction<Run> blendLimit) {
+        this.blendLimit = blendLimit;
+    }
 
     /**
      * A tick is over.
@@ -262,13 +273,13 @@ public final class Playing {
     }
 
     /** How long there is until the first blow, after which the blade has to be on its path. */
-    private static double into(Run run) {
+    private double into(Run run) {
         double first =
                 run.part().blows().stream()
                         .mapToDouble(blow -> run.time(blow.at().first()) - run.start())
                         .min()
                         .orElse(INTO + READY);
-        return Math.clamp(first - READY, 1, INTO);
+        return Math.clamp(Math.min(first - READY, blendLimit.applyAsDouble(run)), 1, INTO);
     }
 
     private static double smooth(double x) {

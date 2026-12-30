@@ -90,7 +90,8 @@ def bundle(folder, graph, profile, strong=None, rules=None):
         (assets/f"support/{name}.json").write_bytes(support)
         bakes[key] = dict(clip=key, sha256=sha256(clip).hexdigest(), ticks=node["ticks"],
                           sockets=dict(main=binding["main"]),
-                          bridges=["catch"] if late else [])
+                          bridges=[entry for entry, tick in json.loads(support)["art"]["entries"].items()
+                                   if late or tick])
         digest.update(clip+support)
     manifest = dict(revision=digest.hexdigest()[:16], rig=binding["rig"], stance=binding["stance"],
                     stance_sha256=sha256(stance).hexdigest(), support=bakes)

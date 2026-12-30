@@ -15,8 +15,8 @@ keys = (
            mid=dict(hand=(34, 60, 24), eye=(.2, -.5, .78, -30, 14))),
     key(16, "guard"),
 )
-move = Move(keys, live=(5, 7), leave=9.5, versions={
+move = Move(keys, markers={"blend_end": 1.25}, live=(5, 7), leave=9.5, versions={
     "left": Motion((1, 1), over=(.5, 5), orbit=(1, 90), plants=(
-        ("right_toe", 0, .5), ("right_heel", 7, 11), ("right_toe", 14, 16),
-        ("left_toe", 0, .5), ("left_heel", 5, 11), ("left_toe", 14, 16))),
+        ("right_toe", 0, .5), ("right_toe", 7, 11), ("right_toe", 14, 16),
+        ("left_toe", 0, .5), ("left_toe", 5, 11), ("left_toe", 14, 16))),
 })

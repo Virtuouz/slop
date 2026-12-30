@@ -77,7 +77,7 @@ public final class MovePoses {
     private MovePoses() {}
 
     static final class State {
-        final Playing playing = new Playing();
+        final Playing playing = new Playing(MovePoses::blendLimit);
         Stand before;
         Stand now;
         final Halt halt = new Halt();
@@ -230,6 +230,18 @@ public final class MovePoses {
         }
         state.walkBefore = state.walk;
         state.walk += (float) Math.clamp(walk - state.walk, -0.34, 0.34);
+    }
+
+    // Let a fast turn finish picking up the previous pose before the blade comes around.
+    private static double blendLimit(Run run) {
+        if (run.plan().profile().version() != 2) return Double.POSITIVE_INFINITY;
+        Clip clip = Clips.get(run.part().clip());
+        Support support = clip == null ? null : ThirdPerson.support(run, clip);
+        if (support == null) return Double.POSITIVE_INFINITY;
+        Double end = support.art().cosmetic().get("blend_end");
+        return end == null
+                ? Double.POSITIVE_INFINITY
+                : run.time(end - run.part().from()) - run.start();
     }
 
     // A drawn tuck belongs to the jump even when the move supplies no launch.

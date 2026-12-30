@@ -909,8 +909,12 @@ both `sketch` packs in a test world. Tap once on the rise of a sprint jump, agai
 within four ticks of landing, again while sneaking and once more on the way up
 from a new jump. The four light attacks are a hop spin, rising landing cut,
 full-circle sweep and another hop spin. From rest, compare three taps with
-openers on forward, back, left, right, sneak and descent. A side skip travels
-straight across. The quarter orbit and heavy attacks are outside this trial.
+openers on forward, back, left, right, sneak and descent. Left and right arc around a
+point one block ahead. The drawing faces that point during the cut and
+turns back on recovery. The camera stays with your aim. Hold attack for
+six ticks at default settings to flip in the air or draw upward from a
+crouch. Hold during the return of a light to try the same heavy mid-chain.
+The upward draw lifts the pose while the player stays on the ground.
 Remove both packs and restart the world to return to the stock iron sword.
 
 ## Move profiles for pack authors

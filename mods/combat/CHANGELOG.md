@@ -1,5 +1,10 @@
 # Unreleased
 
+- Add quarter-circle side cuts, an airborne flip and a crouching heavy to
+  the sword rehearsal. Let tables start the standing light partway into
+  its wind-up on release. Let fast version 2 turns set a shorter blend
+  with the `blend_end` cosmetic marker.
+
 - Rehearse the sword's four-tap jump, landing and crouch chain with the
   optional sketch packs. Keep tucked legs in the air and blend linked hands
   before contact in version 2. The stock sword stays unchanged.

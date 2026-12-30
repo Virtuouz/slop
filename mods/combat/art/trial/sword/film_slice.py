@@ -9,13 +9,16 @@ from combat import HUSK, camera
 
 # Length, target distance, taps and held keys (tick, key, duration).
 TRIAL = {
-    "chain": (56, 4.25, [8, 18, 26, 38], [
+    "chain": (56, 4.54, [8, 17, 26, 41], [
         (2, "forward", 6), (2, "sprint", 6), (5, "jump", 2),
-        (24, "sneak", 10), (36, "jump", 2)]),
-    "ground": (47, 1.5, [5, 14, 23], []),
-    **{key: (28, gap, [6], [(4, key, 6)]) for key, gap in
-       [("forward", 2.45), ("left", 1.2), ("right", 1.2), ("back", .72), ("sneak", 1.35)]},
-    "fall": (34, 1.4, [11], [(4, "jump", 2)]),
+        (23, "sneak", 8), (38, "jump", 2)]),
+    "ground": (47, 1.5, [5, 14, 24], []),
+    **{key: (28, gap, [6], [(6, key, 0 if key == "back" else 4)]) for key, gap in
+       [("forward", 2.45), ("left", 1.2), ("right", 1.2), ("back", .64), ("sneak", 1.35)]},
+    "fall": (34, 1.4, [9], [(4, "jump", 2)]),
+    "flip": (36, 1.45, [4], [(4, "jump", 2)]),
+    "draw": (36, 1.4, [5], [(3, "sneak", 27)]),
+    "link": (46, 1.4, [5, 14], [(12, "sneak", 27)]),
 }
 STOCK = {"stock": (56, 2, [5, 15, 28], [])}
 
@@ -52,14 +55,22 @@ def shots(stock):
             add(t+10, "item replace entity @a weapon.mainhand with iron_sword")
             add(t+11, f"summon husk 0.0 -60 {gap:.2f} {HUSK}")
             add(t+12, "hud on" if view == "own" else "hud off")
-            add(t+13, "view own" if view == "own" else camera(view, 1))
+            # Look across the orbit from the outside on either flank.
+            eye = 3 if name == "right" else -3
+            rear = f"follow {eye} 3.35 -2.75 0 1.05 0.8"
+            side = camera("side", 1)
+            if name in ("left", "right"):
+                # A broadside view puts one body directly behind the other at contact.
+                side = f"follow {-2.5 if name == 'left' else 2.5} 1.7 -1.9 0 1 0.35"
+            add(t+13, {"shoulder": rear, "side": side, "own": "view own"}[view])
             add(t+33, "tick rate 5")
             t += 37
             add(t, f"film slice/{view}/{name} {length}")
             for offset, key, duration in keys:
                 add(t+offset, f"press key.{key} {duration}")
             for offset in presses:
-                add(t+offset, "press key.attack 1")
+                hold = name in ("draw", "flip") or (name == "link" and offset == presses[-1])
+                add(t+offset, f"press key.attack {7 if hold else 1}")
             t += length+2
     add(t, "tick rate 20")
     add(t+2, "kill @e[type=!player]")

@@ -15,4 +15,4 @@ keys = (
            mid=dict(hand=(10, 68, 28), eye=(-.1, -.5, .78, 20, 12))),
     key(12, "guard"),
 )
-move = Move(keys, live=(3.5, 5), leave=6.75, versions={"rising": spin(tuck=.5)})
+move = Move(keys, markers={"blend_end": 1.25}, live=(3.5, 5), leave=6.75, versions={"rising": spin(tuck=.5)})

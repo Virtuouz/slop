@@ -91,6 +91,22 @@ class PlayingTest {
     }
 
     @Test
+    void aShortBlendPicksUpTheDrawingWithoutAdvancingItsClock() {
+        Playing quick = new Playing(run -> 1.25);
+        Run first = run("one", 100);
+        quick.tick(101, first, false);
+        assertTrue(quick.at(101).weight() < 1);
+        quick.tick(102, first, false);
+        assertEquals(1, quick.at(101.25).weight());
+        assertEquals(1.25, quick.at(101.25).tick(), 1.0E-6);
+        Run next = run("far", 102);
+        quick.tick(103, next, false);
+        assertEquals(0, quick.at(102.1).mended());
+        quick.tick(104, next, false);
+        assertEquals(1, quick.at(103.4).mended());
+    }
+
+    @Test
     void whatIsOneClipGoesOnWithoutBlending() {
         Run one = run("one", 100);
         for (int tick = 101; tick <= 108; tick++) {
