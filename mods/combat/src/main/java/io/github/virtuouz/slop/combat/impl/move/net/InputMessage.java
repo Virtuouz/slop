@@ -23,7 +23,8 @@ public record InputMessage(int number, Kind kind, int held, int slot)
          */
         HOLD,
         /** A key of an ability. It names the key, never the ability. */
-        ABILITY
+        ABILITY,
+        STEER
     }
 
     /** A word about the attack key. */

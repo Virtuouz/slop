@@ -99,4 +99,31 @@ class PhraseTest {
         assertEquals("", full("rise", "three"));
         assertEquals("5", full("rise", "three", "one", "two", "three"));
     }
+
+    private static boolean finishStep(Phrase phrase, String name, boolean hit) {
+        phrase.visit(name.isEmpty() ? null : name);
+        if (hit) phrase.hit(!name.isEmpty());
+        return phrase.complete(true);
+    }
+
+    @Test
+    void onlyAnOrderedRoundPaysOnce() {
+        Phrase phrase = new Phrase(List.of("start", "cut", "end"));
+        for (String s :
+                List.of(
+                        "cut", "end", "start", "cut", "cut", "end", "start", "end", "start", "",
+                        "end")) {
+            assertEquals(false, finishStep(phrase, s, true));
+        }
+        for (boolean hit : new boolean[] {false, true}) {
+            assertEquals(1, phrase.step("start"));
+            assertEquals(false, finishStep(phrase, "start", true));
+            assertEquals(2, phrase.step("cut"));
+            assertEquals(false, finishStep(phrase, "cut", hit));
+            assertEquals(3, phrase.step("end"));
+            assertEquals(hit, finishStep(phrase, "end", true));
+            assertEquals(3, phrase.step("end"));
+            assertEquals(false, finishStep(phrase, "end", true));
+        }
+    }
 }

@@ -8,9 +8,12 @@
       "manifest": "slop_combat_test:approach",
       "required": ["slop_combat_test:approach"],
       "responses": {},
-      "milestones": []
+      "milestones": ["entry", "cut", "low", "slide", "jump"]
     },
+    "air_limit": 1,
+    "plunge_height": 3,
     "openers": [
+      {"when": ["plunge"], "target": {"graph": "slop_combat_test:approach", "node": "back", "entry": "shoulder"}},
       {"when": ["hop", "forward"], "target": {"graph": "slop_combat_test:approach", "node": "aerial", "entry": "wrath"}},
       {"when": ["roll"], "target": {"graph": "slop_combat_test:approach", "node": "roll", "entry": "middle"}},
       {"when": ["crouch"], "target": {"graph": "slop_combat_test:approach", "node": "low", "entry": "high"}},
@@ -27,8 +30,10 @@
     ],
     "nodes": {
       "ground": {
+        "milestone": "cut",
         "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
         "exits": [
+          {"on": "light", "open": 3, "yield_at": 13, "late": 6, "when": ["plunge"], "target": {"graph": "slop_combat_test:approach", "node": "back", "entry": "shoulder"}},
           {
             "on": "light",
             "open": 3,
@@ -131,6 +136,7 @@
         }
       },
       "aerial": {
+        "milestone": "entry",
         "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
         "exits": [
           {
@@ -138,7 +144,7 @@
             "open": 3,
             "yield_at": 8,
             "late": 6,
-            "when": ["supported"],
+            "when": ["landed"],
             "target": {"graph": "slop_combat_test:approach", "node": "ground", "entry": "middle"}
           },
           {"on": "light", "open": 3, "yield_at": 8, "late": 6}
@@ -155,8 +161,17 @@
         }
       },
       "low": {
-        "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "milestone": "low",
+        "motion": {"sneak_scale": 1, "support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
         "exits": [
+          {
+            "on": "light",
+            "open": 3,
+            "yield_at": 19,
+            "late": 6,
+            "when": ["slide"],
+            "target": {"graph": "slop_combat_test:approach", "node": "run", "entry": "middle"}
+          },
           {
             "on": "light",
             "open": 3,
@@ -179,7 +194,8 @@
         }
       },
       "jump": {
-        "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "milestone": "jump",
+        "motion": {"hang": 3, "support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
         "exits": [],
         "roll": [],
         "budget": {"damage": 1.7, "stagger": 15, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
@@ -193,6 +209,7 @@
         }
       },
       "left": {
+        "milestone": "cut",
         "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
         "exits": [],
         "roll": [],
@@ -249,8 +266,12 @@
         }
       },
       "run": {
-        "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
-        "exits": [],
+        "milestone": "slide",
+        "motion": {"keep_sprint": true, "support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [
+          {"on": "light", "open": 3, "yield_at": 13, "late": 6, "when": ["rising", "air_ready"], "target": {"graph": "slop_combat_test:approach", "node": "jump", "entry": "shoulder"}},
+          {"on": "light", "open": 3, "yield_at": 13, "late": 6}
+        ],
         "roll": [],
         "budget": {"damage": 0.95, "stagger": 5, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
         "blows": {
@@ -264,7 +285,10 @@
       },
       "rise": {
         "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
-        "exits": [],
+        "exits": [
+          {"on": "auto", "open": 0, "yield_at": 40, "late": 0, "when": ["landed"], "target": {"graph": "slop_combat_test:approach", "node": "land", "entry": "middle"}},
+          {"on": "auto", "open": 0, "yield_at": 40, "late": 0}
+        ],
         "roll": [],
         "budget": {"damage": 0.75, "stagger": 5, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
         "blows": {
@@ -319,7 +343,8 @@
         }
       },
       "still": {
-        "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "milestone": "low",
+        "motion": {"sneak_scale": 0.5, "support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
         "exits": [],
         "roll": [],
         "budget": {"damage": 1.5, "stagger": 10, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
