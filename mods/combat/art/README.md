@@ -333,3 +333,10 @@ for the other layouts. The dagger uses temporary sword light tracks.
 The hammer keys are the seven carry targets exported with `stance(p)`
 from the #903 study. They have no attack or support intervals. These are
 review fixtures. Remove the two `stance921` folders for stock play.
+
+To check a v2 binding separately, run `:mods:combat:prepareSketch` and
+repeat the Python command with `--bound`. Use `bound921` in both stand
+commands in a fresh world. This trial uses one kit cut, the study sword
+and the same stance keys. The light graph is `sketch:cut`, the animation
+is `stance_trial:load` and the ordered rows live only in the profile.
+Remove both `bound921` folders after review.
