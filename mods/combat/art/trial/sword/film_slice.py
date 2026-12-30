@@ -9,7 +9,7 @@ from combat import HUSK, camera
 
 # Length, target distance, taps and held keys (tick, key, duration).
 TRIAL = {
-    "chain": (56, 4.25, [8, 19, 27, 38], [
+    "chain": (56, 4.25, [8, 18, 26, 38], [
         (2, "forward", 6), (2, "sprint", 6), (5, "jump", 2),
         (24, "sneak", 10), (36, "jump", 2)]),
     "ground": (47, 1.5, [5, 14, 23], []),

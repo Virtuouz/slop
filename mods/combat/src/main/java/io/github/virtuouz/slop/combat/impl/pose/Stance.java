@@ -173,6 +173,15 @@ public record Stance(
                         turned(otherFoot.knee, from.otherFoot.knee, to.otherFoot.knee, left)));
     }
 
+    /**
+     * Blend hands directly from the catch. Adding the pickup offset can push a low cut underground.
+     */
+    public Stance caught(Stance from, Stance to, float left) {
+        if (left <= 0) return this;
+        return mended(from, to, left)
+                .hands(from.main.mix(main, 1 - left), from.other.mix(other, 1 - left));
+    }
+
     private static Hand mended(Hand hand, Hand from, Hand to, float left) {
         return new Hand(
                 mended(hand.fist, from.fist, to.fist, left),

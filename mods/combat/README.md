@@ -904,6 +904,15 @@ The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the
 move and films first- and third-person views offline. Try the three studies in `art/test` with
 `art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
 
+For the [first sword slice](art/README.md#draw-a-cut-the-body-can-hold), enable
+both `sketch` packs in a test world. Tap once on the rise of a sprint jump, again
+within four ticks of landing, again while sneaking and once more on the way up
+from a new jump. The four light attacks are a hop spin, rising landing cut,
+full-circle sweep and another hop spin. From rest, compare three taps with
+openers on forward, back, left, right, sneak and descent. A side skip travels
+straight across. The quarter orbit and heavy attacks are outside this trial.
+Remove both packs and restart the world to return to the stock iron sword.
+
 ## Move profiles for pack authors
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
@@ -946,6 +955,11 @@ A slide follows the track. An authored release eases out the remaining
 offset over at most two clip ticks. Losing the floor clears the contact.
 A new observer picks up the contact where they first see it. The current
 server sends no earlier plant positions.
+
+During an ordinary jump, a version 2 clip with both feet released throughout
+keeps its drawn legs. A linked cut can blend the hand from the previous pose
+during the load. It locks to the socket half a tick before the first blow
+at the latest.
 
 During a live cut, correction smoothing applies to the body and free joints.
 The implement and its loaded hands use the current path and socket offsets.

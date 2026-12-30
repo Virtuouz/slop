@@ -1,5 +1,11 @@
 # Unreleased
 
+- Rehearse the sword's four-tap jump, landing and crouch chain with the
+  optional sketch packs. Keep tucked legs in the air and blend linked hands
+  before contact in version 2. The stock sword stays unchanged.
+- Show the full chain in the drawing review. Flag tips below the floor
+  and measure hip travel separately from foot lift.
+
 - Preview a bent block player and the trial sword in colour and silhouette. Generate
   movement openers and returns from one table. Add spin, flip, corkscrew, lunge,
   drag and low sweep helpers for drawing moves.
