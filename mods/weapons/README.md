@@ -10,6 +10,10 @@ With [Slop Magic](../magic/README.md), combine an ornament with a Wand Grip or a
 The weapon workbench can change either part. Wands and staffs use the same rolls, wear,
 anvil and gem limits as other weapons. Their gem sockets accept magic gems.
 
+Our melee weapons never break blocks, even in Creative. A missed swing leaves grass and flowers
+standing. With Slop Combat, holding attack over a block still gives you a heavy attack.
+Switch to a tool to mine.
+
 ## Bows
 
 A short bow or longbow of copper, iron, diamond, cobalt or bloodiron is made of loose limbs, which are shaped like [blades](#blades): at an anvil of

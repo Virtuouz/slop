@@ -1,6 +1,10 @@
 package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.AttackKey;
+import io.github.virtuouz.slop.combat.impl.Targets;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.core.api.gear.RolledEffect;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
 import io.github.virtuouz.slop.weapons.impl.WeaponComponent;
@@ -15,18 +19,26 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.phys.Vec3;
 
 /** Both mods watch the same attack, and only together could one cut set an effect off twice. */
@@ -44,6 +56,94 @@ public final class SwingEffectGameTest implements FabricGameTest {
                     .add(context.effect().getPath());
             return true;
         });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void swordMissOverTallGrass(GameTestHelper helper) {
+        miss(helper, Blocks.TALL_GRASS, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void heavyMissOverStoneThenMine(GameTestHelper helper) {
+        miss(helper, Blocks.STONE, true);
+    }
+
+    private static void miss(GameTestHelper helper, Block block, boolean heavy) {
+        ItemStack sword = weapon(helper, List.of());
+        ServerPlayer player = player(helper, sword);
+        BlockPos pos = helper.absolutePos(new BlockPos(3, 2, 3));
+        player.setXRot(25);
+        if (block == Blocks.TALL_GRASS) {
+            helper.getLevel().setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
+            DoublePlantBlock.placeAt(
+                    helper.getLevel(), block.defaultBlockState(), pos, Block.UPDATE_ALL);
+        } else {
+            helper.getLevel().setBlockAndUpdate(pos, block.defaultBlockState());
+        }
+        helper.runAfterDelay(
+                1,
+                () -> {
+                    var shape =
+                            Movesets.of(player.registryAccess(), sword)
+                                    .orElseThrow()
+                                    .moveset()
+                                    .light()
+                                    .getFirst()
+                                    .usual()
+                                    .shape();
+                    AttackKey key = new AttackKey();
+                    for (int tick = 1; tick <= (heavy ? HELD : 1); tick++) {
+                        helper.assertTrue(
+                                key.press(
+                                        tick,
+                                        tick == 1 ? 1 : 0,
+                                        () -> Targets.mines(player, shape),
+                                        true),
+                                "Block took the attack key");
+                        key.tick(tick, heavy, false, HELD);
+                    }
+                    helper.assertTrue(
+                            key.wanted() == (heavy ? AttackKey.Kind.HEAVY : AttackKey.Kind.LIGHT),
+                            "Miss lost its attack");
+                    if (heavy) Cuts.hold(helper, player);
+                    else helper.assertTrue(Cuts.tap(player), "Miss refused");
+                });
+        int afterHit = 1 + (heavy ? HELD : 0) + HIT;
+        helper.runAfterDelay(
+                afterHit,
+                () -> {
+                    helper.assertTrue(PlayerMoves.moving(player, 0), "No cut on a miss");
+                    helper.assertTrue(
+                            helper.getLevel().getBlockState(pos).is(block), "Miss broke block");
+                    helper.assertTrue(sword.getDamageValue() == 0, "Miss damaged sword");
+                    if (heavy) {
+                        player.setItemInHand(
+                                InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+                        player.gameMode.handleBlockBreakAction(
+                                pos,
+                                Action.START_DESTROY_BLOCK,
+                                Direction.NORTH,
+                                player.level().getMaxBuildHeight(),
+                                0);
+                    }
+                });
+        helper.runAfterDelay(
+                afterHit + 12,
+                () -> {
+                    if (heavy) {
+                        player.gameMode.handleBlockBreakAction(
+                                pos,
+                                Action.STOP_DESTROY_BLOCK,
+                                Direction.NORTH,
+                                player.level().getMaxBuildHeight(),
+                                1);
+                        helper.assertTrue(
+                                helper.getLevel().isEmptyBlock(pos),
+                                "Pickaxe couldn't mine after miss");
+                    }
+                    player.server.getPlayerList().remove(player);
+                    helper.succeed();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
