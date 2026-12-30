@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Guard;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
@@ -198,6 +199,7 @@ public final class Blocks {
 
     /** A guard went up: the start of the time in which a block is perfect. */
     public static void raised(ServerPlayer player) {
+        PlayerMoves.guarded(player);
         State state = state(player);
         long now = now(player);
         state.raisedAt = now;
@@ -419,7 +421,10 @@ public final class Blocks {
 
     /** How much of a whole swing the hit is. */
     private static double share(DamageSource source) {
-        return HitShare.of(source.getEntity());
+        var strike = PlayerStrikes.now(source.getEntity());
+        return strike != null && strike.deals(source)
+                ? strike.guard()
+                : HitShare.of(source.getEntity());
     }
 
     private static void perfect(

@@ -6,12 +6,12 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Target;
 import io.github.virtuouz.slop.combat.impl.move.travel.Past;
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -53,7 +53,7 @@ public record WorldField(Fighter fighter) implements Sweep.Collision {
     @SuppressWarnings("deprecation")
     public int owner(int id) {
         var entity = ((ServerLevel) fighter.body().level()).getEntityOrPart(id);
-        return entity instanceof EnderDragonPart part ? part.parentMob.getId() : id;
+        return entity == null ? id : EnemyHitboxes.owner(entity).getId();
     }
 
     @Override

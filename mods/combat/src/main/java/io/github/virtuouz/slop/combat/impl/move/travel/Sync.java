@@ -4,11 +4,13 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.Rolls;
+import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Actor;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
@@ -32,6 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -72,6 +75,57 @@ public final class Sync {
     // A new incarnation may reuse both the UUID and the numeric entity ID.
     private static final Map<LivingEntity, Life> LIVES = new WeakHashMap<>();
     private static long nextLife;
+    private static long row;
+    private static final UUID SERVER = new UUID(0, 0);
+
+    /** Reserve the wire identity before invoking any hit callbacks. */
+    public static Visit visit(ServerPlayer player, Run run) {
+        return life(player).enter(run);
+    }
+
+    private static Actor actor(Entity entity) {
+        Life known = LIVES.get(entity);
+        return known == null ? new Actor(entity.getUUID(), entity.getId()) : known.actor;
+    }
+
+    /** A trial result uses the same visit as the wire contact, even on a killing hit. */
+    public static void credit(
+            ServerPlayer player,
+            Run run,
+            Contact contact,
+            Entity owner,
+            Entity part,
+            TraceEvent.Kind kind,
+            long occurrence,
+            String reason,
+            Supplier<TraceEvent.Detail> detail) {
+        CombatTrace.emit(() -> {
+            Life life = life(player);
+            var id =
+                    new TraceEvent.Id(
+                            life.enter(run),
+                            contact.blow(),
+                            Optional.of(actor(owner)),
+                            Optional.of(actor(part)),
+                            kind,
+                            occurrence);
+            var sample =
+                    new TraceEvent.Sample(
+                            SERVER,
+                            TraceEvent.View.SERVER,
+                            SERVER,
+                            ++row,
+                            -1,
+                            -1,
+                            life.equipment,
+                            life.revision,
+                            contact.time(),
+                            System.nanoTime(),
+                            run.tick(contact.time()),
+                            run.part().from() + run.tick(contact.time()));
+            return new TraceEvent(id, sample, reason, detail.get());
+        });
+    }
 
     private record Node(int action, double start, String name) {
         Node(Run run) {

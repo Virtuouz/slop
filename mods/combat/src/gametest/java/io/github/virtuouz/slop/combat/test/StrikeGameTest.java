@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Track;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
@@ -24,6 +25,7 @@ import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.mixin.StunnedGoalsAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.HitPauses;
 import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
@@ -87,7 +89,10 @@ public final class StrikeGameTest implements FabricGameTest {
     private static final Map<Entity, List<Double>> STAGGERED = new HashMap<>();
     private static final List<Entity> INTERRUPTED = new ArrayList<>();
 
+    private static final Map<Entity, List<Double>> RESOURCES = new HashMap<>();
+
     static {
+        EnemyHitboxes.registerOwner(PARTS::get);
         // As a mod does that gives a mob several hitboxes: the attack goes on to the mob.
         AttackEntityCallback.EVENT.register((player, level, hand, target, result) -> {
             if (!target.getTags().contains(PART)) {
@@ -100,6 +105,9 @@ public final class StrikeGameTest implements FabricGameTest {
             HITS.computeIfAbsent(target, key -> new ArrayList<>()).add(damage);
             CLICKS.computeIfAbsent(target, key -> new ArrayList<>())
                     .add((heavy ? "heavy " : "light ") + swing);
+            RESOURCES
+                    .computeIfAbsent(target, key -> new ArrayList<>())
+                    .add(HitShare.resourceOf(attacker));
             SHARES.computeIfAbsent(target, key -> new ArrayList<>()).add(HitShare.of(attacker));
         });
         Stagger.ADDED.register((mob, player, points) ->
@@ -487,6 +495,81 @@ public final class StrikeGameTest implements FabricGameTest {
                             HITS.getOrDefault(husk, List.of()).size() == 3,
                             "One for each blow, not " + HITS.get(husk));
                     near(helper, 7, lost(husk), "Lost");
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void trialChannelsAndDeniedParts(GameTestHelper helper) {
+        ItemStack blade = sword();
+        blade.enchant(enchantment(helper, Enchantments.FIRE_ASPECT), 1);
+        ServerPlayer player = player(helper, PLAYER, blade, ItemStack.EMPTY);
+        Mob a = mob(helper, EntityType.HUSK, NEAR);
+        Mob b = mob(helper, EntityType.HUSK, NEAR);
+        Entity proxy = helper.spawn(EntityType.INTERACTION, NEAR);
+        proxy.addTag(PART);
+        PARTS.put(proxy, a);
+        var base =
+                run(
+                        player,
+                        1,
+                        blow("a", "main", 1, 2),
+                        blow("b", "main", 2, 2),
+                        blow("c", "main", 3, 2),
+                        blow("d", "main", 4, 2));
+        var strokes = new HashMap<String, Profile.Stroke>();
+        for (Graph.Blow blow : base.part().blows()) {
+            double n = blow.id().equals("a") ? .5 : .25;
+            var share = new Profile.Budget(n, n, 0, n, blow.id().equals("b") ? .5 : 0, n, n);
+            strokes.put(
+                    blow.id(),
+                    new Profile.Stroke(Graph.Side.MAIN, "edge", "edge", Optional.empty(), share));
+        }
+        var budget = new Profile.Budget(1, 60, 1, .5, 1, 2, 1);
+        var node =
+                new Profile.Node(
+                        new Profile.Motion(ID, 0, 0, 0, 0),
+                        List.of(),
+                        List.of(),
+                        budget,
+                        strokes,
+                        Optional.empty());
+        var binding =
+                new Profile.Binding(
+                        ID, ID, ID, Optional.empty(), ID, List.of(ID), Map.of(), List.of());
+        var profile =
+                new Profile(2, Optional.of(new Profile.Companion(binding, Map.of("n", node))));
+        var plan = new Plan(ID, base.plan().graph(), base.plan().paths(), profile);
+        var trial = Run.begin(1, plan, base.ask(), base.start(), r -> true).orElseThrow();
+        a.setInvulnerable(true);
+        helper.assertFalse(strike(player, trial, 0, proxy), "immune part");
+        a.setInvulnerable(false);
+        helper.assertFalse(strike(player, trial, 0, a), "no retry through body");
+        helper.assertTrue(strike(player, trial, 0, b), "independent body");
+        helper.assertFalse(b.isOnFire(), "zero share must not start the enchantment clock");
+        near(helper, 0, b.getDeltaMovement().horizontalDistance(), "no push");
+        near(helper, 3.5, lost(b), "half damage");
+        near(helper, .025, player.getFoodData().getExhaustionLevel(), "quarter exhaustion");
+        for (int i = 1; i < 3; i++) {
+            helper.assertTrue(strike(player, trial, i, proxy), "forwarded hit");
+            helper.assertFalse(strike(player, trial, i, a), "duplicate body");
+            helper.assertTrue(strike(player, trial, i, b), "other body");
+        }
+        helper.assertTrue(b.isOnFire(), "first positive proc");
+        helper.assertFalse(strike(player, trial, 3, b), "damage exhausted");
+        near(helper, 7, lost(b), "total");
+        near(helper, 3.5, lost(a), "only two quarters");
+        helper.assertTrue(SHARES.get(b).equals(List.of(0.0, .5, 0.0)), "proc " + SHARES.get(b));
+        helper.assertTrue(
+                RESOURCES.get(b).equals(List.of(1.0, .5, .5)), "resource " + RESOURCES.get(b));
+        near(helper, 1, HitShare.resourceOf(player), "restored");
+        helper.assertTrue(
+                STAGGERED.get(b).equals(List.of(30.0, 15.0, 15.0)), "stagger " + STAGGERED.get(b));
+        PARTS.remove(proxy);
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    near(helper, 1, blade.getDamageValue(), "one wear across the crowd");
                     end(helper, player);
                 });
     }

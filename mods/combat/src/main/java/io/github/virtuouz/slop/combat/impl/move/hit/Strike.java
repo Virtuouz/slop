@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move.hit;
 
 import io.github.virtuouz.slop.combat.impl.Impacts;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Budget;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
@@ -30,6 +31,19 @@ public final class Strike {
     private static final int PROTECTED = 10;
 
     private final PlayerStrikes.State state;
+    @Nullable private final Budget credit;
+    @Nullable private final ActionCredit ledger;
+    private final Entity part;
+    private final Entity owner;
+    private boolean attacked;
+    private boolean forwarded;
+    private float loss;
+    private double wear;
+
+    double wear() {
+        return wear;
+    }
+
     private final Graph.Blow blow;
     private final Graph.Side side;
     private final double damage;
@@ -54,6 +68,10 @@ public final class Strike {
      */
     Strike(
             PlayerStrikes.State state,
+            @Nullable Budget credit,
+            @Nullable ActionCredit ledger,
+            Entity part,
+            Entity owner,
             Graph.Blow blow,
             Graph.Side side,
             double damage,
@@ -63,6 +81,10 @@ public final class Strike {
             Impacts.Aim aim,
             int place) {
         this.state = state;
+        this.credit = credit;
+        this.ledger = ledger;
+        this.part = part;
+        this.owner = owner;
         this.blow = blow;
         this.side = side;
         this.damage = damage;
@@ -98,14 +120,45 @@ public final class Strike {
      * So this is asked for each attack, also the passed on ones.
      */
     public boolean firstAttack(Entity target) {
+        if (credit != null) {
+            if (!attacked && target == part) {
+                attacked = true;
+                return true;
+            }
+            // Boss parts forward to Player.attack once before vanilla calls hurt.
+            if (target == owner && owner != part && !forwarded && source == null) {
+                forwarded = true;
+                return true;
+            }
+            return false;
+        }
         return state.attacked
                 .computeIfAbsent(blow.id(), id -> new HashSet<>())
                 .add(PlayerStrikes.body(target).getId());
     }
 
-    /** What the blow does of a thing that a whole swing does once, such as pushing: at most all. */
-    public double once() {
-        return Worth.of(blow.share());
+    float loss() {
+        return loss;
+    }
+
+    double proc() {
+        return credit == null ? blow.share() : credit.proc();
+    }
+
+    double resource() {
+        return credit == null ? blow.share() : credit.resource();
+    }
+
+    public double guard() {
+        return credit == null ? blow.share() : credit.damage();
+    }
+
+    public double exhaustion() {
+        return credit == null ? Worth.of(blow.share()) : harmed() ? credit.exhaustion() : 0;
+    }
+
+    public double push() {
+        return credit == null ? Worth.of(blow.share()) : credit.push();
     }
 
     /** Whether this is the damage of the blow itself, and not of something that it set off. */
@@ -115,17 +168,24 @@ public final class Strike {
 
     /** Whether the enchantments that act after a hit do so now: once in a whole swing's worth. */
     public boolean enchants(Entity target) {
-        return state.enchants(PlayerStrikes.body(target).getUUID(), blow.share());
+        if (credit != null && (!harmed() || credit.proc() <= 0)) return false;
+        return state.enchants(
+                (credit == null ? PlayerStrikes.body(target) : owner).getUUID(), proc());
     }
 
     /** Instead of wearing the weapon for each enemy: by share, and once the blow is over. */
     public void wearLater(ItemStack stack, LivingEntity target) {
+        if (credit != null && !harmed()) return;
         // Wearing a mace ends its fall, so only one enemy gets the smash. That can't wait.
         if (stack.getItem() instanceof MaceItem && MaceItem.canSmashAttack(player())) {
             player().resetFallDistance();
         }
-        if (state.worn.add(blow.id())
-                && state.wear.computeIfAbsent(side, hand -> new Worth()).add(blow.share())) {
+        double share =
+                credit == null
+                        ? (state.worn.add(blow.id()) ? blow.share() : 0)
+                        : ledger.wear(side, blow.id(), credit.wear());
+        wear = share;
+        if (share > 0 && state.wear.computeIfAbsent(side, hand -> new Worth()).add(share)) {
             state.waiting.add(new PlayerStrikes.Wear(state.action, end, side, stack, target));
         }
     }
@@ -144,8 +204,10 @@ public final class Strike {
      */
     public boolean damage(Entity target, DamageSource by, float amount, Damage call) {
         float part = (float) (amount * damage);
+        if (credit != null && part <= 0) return false;
         source = by;
-        if (!(PlayerStrikes.body(target) instanceof LivingEntity living)) {
+        if (!((credit == null ? PlayerStrikes.body(target) : owner)
+                instanceof LivingEntity living)) {
             return call.hurt(part);
         }
         if (target instanceof EnderDragonPart scales && scales != scales.parentMob.head) {
@@ -163,12 +225,16 @@ public final class Strike {
         float lost = lost(living);
         if (hurt && lost > 0) {
             dealt = living;
+            loss = lost;
             state.impacts.merge(met(living), impact(lost), PlayerStrikes.Impact::with);
             CombatSignals.HIT
                     .invoker()
                     .onHit(player(), living, lost, action.heavy(), action.click());
-            if (living instanceof Mob mob && blow.stagger() > 0) {
-                double gain = state.stagger(mob.getId(), blow.stagger());
+            if (living instanceof Mob mob && (credit != null || blow.stagger() > 0)) {
+                double gain =
+                        credit == null
+                                ? state.stagger(mob.getId(), blow.stagger())
+                                : credit.stagger();
                 if (gain > 0) {
                     Stagger.add(mob, player(), gain);
                 }
