@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "slop_magic:pronged_crystal",
+  "key": {
+    "M": {
+      "item": "minecraft:iron_ingot"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    }
+  },
+  "pattern": [
+    "MAM",
+    " M "
+  ],
+  "result": {
+    "id": "slop_weapons:blade",
+    "components": {
+      "slop_weapons:weapon": {
+        "base": {
+          "crafted": true
+        },
+        "material": "slop_weapons:iron",
+        "blade": "slop_magic:pronged_crystal"
+      }
+    }
+  }
+}

@@ -14,6 +14,94 @@ public final class Wand {
 
     private Wand() {}
 
+    public static void fireball(Facets b, Frame f) {
+        Vec3 way = f.shape().way().normalize();
+        Vec3 tip = f.at().add(f.shape().way().scale(f.age()));
+        Vec3 side = Math.abs(way.y) > .99 ? new Vec3(1, 0, 0) : way.cross(UP).normalize();
+        Vec3 up = side.cross(way);
+        b.shaft(tip.subtract(way.scale(.25)), tip, .11, .25, 0xffbd46);
+        b.shaft(tip, tip.add(way.scale(.21)), .25, .16, 0xffe577);
+        b.shaft(tip.add(way.scale(.21)), tip.add(way.scale(.26)), .16, 0, 0xfff4b4);
+        for (int i = 0; i < (f.simple() ? 4 : 8); i++) {
+            double angle = i * 2.4 + (f.quiet() ? 0 : f.shape().height() + f.age());
+            Vec3 rim = side.scale(.23 * Math.cos(angle)).add(up.scale(.23 * Math.sin(angle)));
+            Vec3 root = tip.add(rim);
+            b.shaft(
+                    root,
+                    root.subtract(way.scale(.4 + .22 * (i % 3))).add(rim.scale(.32)),
+                    .088,
+                    0,
+                    i % 2 == 0 ? f.color() : 0xff9e25);
+        }
+    }
+
+    public static void ring(Facets b, Frame f) {
+        double r = f.shape().width() * Math.min(1, f.age() / 7);
+        double width = .073 * f.left() / 9;
+        int n = f.simple() ? 24 : 48;
+        Vec3 last = f.at().add(r, 0, 0);
+        for (int i = 1; i <= n; i++) {
+            double angle = i * Math.PI * 2 / n;
+            Vec3 next = f.at().add(r * Math.cos(angle), 0, r * Math.sin(angle));
+            b.shaft(last, next, width, width, f.color());
+            if (i % 4 == 0) b.shaft(next, next.add(0, width * 7, 0), width, 0, f.binding());
+            last = next;
+        }
+    }
+
+    public static void flare(Facets b, Frame f) {
+        ring(b, f);
+        for (int i = 0; i < 14; i++) {
+            Vec3 dir = new Vec3(1, 0, 0).zRot((i % 5 - 2) * .51f).yRot(i * 2.4f);
+            Vec3 end = f.at().add(dir.scale(f.shape().width() * f.age() / 9));
+            b.shaft(
+                    end.subtract(dir.scale(.64)),
+                    end,
+                    .12 * f.left() / 9,
+                    0,
+                    i % 2 == 0 ? f.color() : 0xffc84a);
+        }
+    }
+
+    public static void spirits(Facets b, Frame f) {
+        Vec3 aim = f.shape().way();
+        Vec3 side = Math.abs(aim.y) > .99 ? new Vec3(1, 0, 0) : aim.cross(UP).normalize();
+        Vec3 up = side.cross(aim);
+        double travel = f.age() / 9;
+        for (int i = -3; i <= 3; i++) {
+            Vec3 dir = aim.add(side.scale(i * .24)).normalize();
+            Vec3 tip =
+                    f.at().add(dir.scale(travel * f.shape().width()))
+                            .add(up.scale(.19 * Math.sin(i + travel * 6)));
+            if (tip.distanceToSqr(b.eye()) < .6) continue;
+            double width = .14 * Math.min(1, f.left() / 3);
+            Vec3 neck = tip.subtract(dir.scale(.22));
+            Vec3 last = neck;
+            for (int j = 1; j <= 5; j++) {
+                double wave = f.quiet() ? 0 : Math.sin(i + travel * 6 - j * .75);
+                Vec3 next = neck.subtract(dir.scale(j * .16)).add(up.scale(.13 * wave));
+                b.shaft(
+                        last,
+                        next,
+                        width * (6 - j) / 7,
+                        width * (5 - j) / 7,
+                        j < 3 ? 0x3cb4a5 : 0x316a81);
+                last = next;
+            }
+            b.shaft(neck, tip, width * .6, width, f.color());
+            b.shaft(tip, tip.add(dir.scale(width)), width, width * .54, f.binding());
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec3 mark = tip.add(side.scale(sign * width * .58)).add(up.scale(.04));
+                b.shaft(
+                        mark.subtract(dir.scale(width * .45)),
+                        mark.add(dir.scale(width * .93)),
+                        width * .32,
+                        width * .16,
+                        0x18223b);
+            }
+        }
+    }
+
     public static void bolt(Facets b, Frame f) {
         Vec3 tip = f.at().add(f.shape().way().scale(f.age()));
         Vec3 way = f.shape().way().normalize();

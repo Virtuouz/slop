@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
 import io.github.virtuouz.slop.magic.api.Source;
+import io.github.virtuouz.slop.magic.impl.Focus;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
@@ -231,7 +232,7 @@ public final class Casting {
             }
             state.released = true;
             // The click that releases isn't the wand's next bolt too.
-            state.boltAt = now(player) + config.bolt().ticks();
+            state.boltAt = now(player) + Focus.interval(player, config);
             if (now(player) >= state.ready) {
                 release(state);
             }
@@ -241,7 +242,7 @@ public final class Casting {
         if (now(player) < state.boltAt - 1) {
             return false;
         }
-        state.boltAt = Math.max(now(player), state.boltAt) + config.bolt().ticks();
+        state.boltAt = Math.max(now(player), state.boltAt) + Focus.interval(player, config);
         Shots.shoot(player, config);
         return true;
     }

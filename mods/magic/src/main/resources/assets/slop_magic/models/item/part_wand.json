@@ -1,0 +1,42 @@
+{
+  "parent": "slop_weapons:item/held_weapon",
+  "textures": {
+    "layer0": "slop_magic:item/part_wand"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -72,
+        22
+      ],
+      "translation": [
+        0.4,
+        4,
+        0.4
+      ],
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        72,
+        -22
+      ],
+      "translation": [
+        0.4,
+        4,
+        0.4
+      ],
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    }
+  }
+}

@@ -43,7 +43,8 @@ public final class Enchanting {
             ItemStack stack,
             float damage,
             UnaryOperator<Float> enchantments) {
-        if (!(stack.getItem() instanceof MeleeWeapon) || !stack.isEnchanted()) {
+        if (!(stack.getItem() instanceof MeleeWeapon || stack.getItem() instanceof CastingWeapon)
+                || !stack.isEnchanted()) {
             return enchantments.apply(damage);
         }
         return (float)
@@ -121,7 +122,10 @@ public final class Enchanting {
                 stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         double perHit = stack.getItem() instanceof WeaponItem ? perHit(registries, stack) : 1;
         var hand = OtherKinds.hand(stack);
-        double damage = hand.damage();
+        double damage =
+                stack.getItem() instanceof CastingWeapon
+                        ? Numbers.of(stack, registries).damage()
+                        : hand.damage();
         if (enchantments.isEmpty() || perHit <= 0) {
             if (summary) stats(lines, damage, hand.speed());
             return;
