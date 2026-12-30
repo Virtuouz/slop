@@ -389,7 +389,7 @@ public final class Prediction {
             fix = Vec3.ZERO;
             return false;
         }
-        mend();
+        mend(trimLimit() > 0);
         if (run == null) {
             return false;
         }
@@ -428,13 +428,21 @@ public final class Prediction {
         }
     }
 
-    private void mend() {
+    private double trimLimit() {
+        if (run == null || !Rules.trial(run)) return 0;
+        var rules = run.plan().profile().rules().orElseThrow();
+        return rules.nodes().get(run.node()).motion().trim();
+    }
+
+    private void mend(boolean trim) {
         double length = fix.length();
         if (length < 1.0E-3) {
             fix = Vec3.ZERO;
             return;
         }
-        double part = Math.min(length, Math.clamp(length * PART, LEAST, MOST));
+        // A trim step can exceed the whole slip allowance before the next packet.
+        // Follow its accepted feet now, before sending our position back.
+        double part = trim ? length : Math.min(length, Math.clamp(length * PART, LEAST, MOST));
         Vec3 wanted = fix.scale(part / length);
         Vec3 allowed =
                 Entity.collideBoundingBox(
@@ -981,7 +989,7 @@ public final class Prediction {
         }
         // Up and down is for the ground and for gravity.
         off = off.multiply(1, 0, 1);
-        fix = off.length() > ASTRAY ? Vec3.ZERO : off;
+        fix = off.length() > Math.max(ASTRAY, trimLimit()) ? Vec3.ZERO : off;
     }
 
     /** The server says that a move is over, or never began. */

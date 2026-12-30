@@ -17,7 +17,7 @@
         "motion": {
           "support": "slop_combat_test:exits",
           "carry": 0,
-          "trim": 1.5,
+          "trim": 4.9,
           "air_turn": 0,
           "brake": 0
         },

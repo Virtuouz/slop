@@ -910,6 +910,13 @@ running, so walls stop it. It doesn't ask `MayMove`, as it goes no further than 
 A combat engine has to tell of `CombatSignals.ROLL`, `ROLL_END` and `SWING` for that. `ROLL_END` comes once for
 each roll, also for one that death broke off.
 
+Since 0.96.0 an engine that moves the player itself can call
+`RollMotion.route(player, handler)` just after firing `ROLL`. The handler gets the distance
+to travel after Core has picked the best offer, checked the target and left the usual gap.
+Return `TAKEN` to move the player yourself and pay that offer once, `DECLINED` to skip
+both movement and payment, or `DEFAULT` for the usual dash. Without a handler Core uses
+`DEFAULT`. The first swing consumes the opportunity even if nothing is in reach.
+
 ### Benches
 
 At a bench players change their gear: a new blade, another gem. The core has the slots, the screen,

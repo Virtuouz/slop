@@ -1,5 +1,8 @@
 # Unreleased
 
+- Version 2 trials allow a ground jump during a cut and use the cut's own step for
+  post-roll trim. Requires Core 0.96.0. Shipped weapons keep their movement rules.
+
 - Version 2 trials keep the first attack press and its direction, check the hold on the server
   and choose the next cut from the conditions at the exit. A settled tap can leave
   before the old node ends, including partway through a tick. A roll in a window keeps the

@@ -132,18 +132,22 @@ public final class MotionGameTest implements FabricGameTest {
                         3,
                         (line, tick) -> {
                             if (tick == 10) line.tap();
+                            if (tick == 12) line.twin.jumpFromGround();
                         });
         var player = wire.player;
         double z = player.getZ();
         OFFERS.put(player.getUUID(), 0);
-        test.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 6.5));
+        var target = test.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 8.0));
+        target.setNoGravity(true);
         test.assertTrue(Rolls.roll(player, 1, 0, 1), "roll refused");
         test.runAfterDelay(
                 22,
                 () -> {
-                    test.assertTrue(OFFERS.remove(player.getUUID()) == 1, "stride payment");
                     test.assertTrue(
-                            Math.abs(player.getZ() - z - 1.5) < .1 && wire.apart() < .1,
+                            OFFERS.remove(player.getUUID()) == 1,
+                            "stride payment " + target.position() + " " + wire.real);
+                    test.assertTrue(
+                            Math.abs(player.getZ() - z - 4.9) < .1 && wire.apart() < .1,
                             "trim diverged " + wire.real + " versus " + wire.way);
                 });
         test.runAfterDelay(26, test::succeed);
@@ -157,7 +161,7 @@ public final class MotionGameTest implements FabricGameTest {
             var player = line.player;
             double z = player.getZ();
             if (x != 1) OFFERS.put(player.getUUID(), 0);
-            if (x != 5) test.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(x + .5, 2, 6.5));
+            if (x != 5) test.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(x + .5, 2, 4.6));
             if (x == 7) {
                 test.setBlock(x, 1, 2, Blocks.AIR);
                 test.setBlock(x, 1, 3, Blocks.AIR);

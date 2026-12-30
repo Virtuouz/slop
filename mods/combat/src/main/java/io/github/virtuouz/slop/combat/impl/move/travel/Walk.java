@@ -98,7 +98,7 @@ public final class Walk {
 
     private double trimStart = Double.NaN;
     private double scale;
-    private boolean jumping;
+    private long jumpAt = Long.MIN_VALUE;
 
     /** Only the swing that took the offer can spend it. */
     public static void trim(ServerPlayer player, Run move, double factor) {
@@ -132,7 +132,7 @@ public final class Walk {
     }
 
     void rests() {
-        jumping = false;
+        jumpAt = Long.MIN_VALUE;
         trimStart = Double.NaN;
         run = null;
         ranAt = done;
@@ -162,11 +162,11 @@ public final class Walk {
         if (split && now.start() == trimStart) wanted = wanted.multiply(scale, 1, scale);
         boolean takeoff =
                 first
-                        && jumping
+                        && jumpAt == tick
                         && !leaps
                         && !player.level()
                                 .noCollision(player, player.getBoundingBox().move(0, -1e-4, 0));
-        jumping = false;
+        jumpAt = Long.MIN_VALUE;
         if (takeoff) player.jumpFromGround();
         if (takeoff || stride == null || (first && carriedAt != tick - 1)) {
             double fall = Stride.STANDING;
@@ -358,7 +358,7 @@ public final class Walk {
             fresh = true;
             if (Rules.trial(run) && run.part().flight().isEmpty()) {
                 // Like vanilla, infer takeoff from the ground edge. Never use the claimed height.
-                jumping |= !packet.isOnGround() && at.y > player.getY();
+                if (!packet.isOnGround() && at.y > player.getY()) jumpAt = done + 1;
                 return new ServerboundMovePlayerPacket.Rot(
                         packet.getYRot(player.getYRot()),
                         packet.getXRot(player.getXRot()),
