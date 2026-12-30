@@ -75,6 +75,14 @@ public final class WeaponLook {
             Optional<ResourceLocation> named,
             int form,
             boolean loose) {
+        ResourceLocation headId() {
+            return blade.orElseGet(() -> own(PLAIN.getOrDefault(item, PLAIN.get("sword"))[0]));
+        }
+
+        ResourceLocation handleId() {
+            return handle.orElseGet(() -> own(PLAIN.getOrDefault(item, PLAIN.get("sword"))[1]));
+        }
+
         /** A whole weapon. */
         public Request(
                 String item,
@@ -183,21 +191,9 @@ public final class WeaponLook {
         MaterialColors ofBlade = madeBlade.colors();
         MaterialColors ofHandle = madeHandle.colors();
         String item = request.item();
-        String[] plain = PLAIN.getOrDefault(item, PLAIN.get("sword"));
-        Drawing blade =
-                drawn(
-                        files,
-                        item,
-                        madeBlade.family(),
-                        request.blade().orElse(own(plain[0])),
-                        "missing_blade");
+        Drawing blade = drawn(files, item, madeBlade.family(), request.headId(), "missing_blade");
         Drawing handle =
-                drawn(
-                        files,
-                        item,
-                        madeHandle.family(),
-                        request.handle().orElse(own(plain[1])),
-                        "missing_handle");
+                drawn(files, item, madeHandle.family(), request.handleId(), "missing_handle");
         int field =
                 files.image(handle.file("", ".png"))
                         .map(image -> image.argb().length / image.width())
@@ -215,12 +211,7 @@ public final class WeaponLook {
                         d -> !request.loose() && files.text(d.file(NAMED, ".json")).isPresent());
         Optional<Drawing> loose =
                 request.loose()
-                        ? find(
-                                files,
-                                item,
-                                madeBlade.family(),
-                                request.blade().orElse(own(plain[0])),
-                                LOOSE)
+                        ? find(files, item, madeBlade.family(), request.headId(), LOOSE)
                         : Optional.empty();
         JsonObject at =
                 json(
@@ -275,14 +266,18 @@ public final class WeaponLook {
 
     private static Optional<Drawing> find(
             Files files, String item, String family, ResourceLocation id, String kind) {
+        return folders(item, family)
+                .map(folder -> new Drawing(id, folder))
+                .filter(drawing -> files.image(drawing.file(kind, ".png")).isPresent())
+                .findFirst();
+    }
+
+    static Stream<String> folders(String item, String family) {
         return Stream.of(item, SHARED)
                 .flatMap(folder ->
                         family.isEmpty()
                                 ? Stream.of(folder)
-                                : Stream.of(folder + "/" + family, folder))
-                .map(folder -> new Drawing(id, folder))
-                .filter(drawing -> files.image(drawing.file(kind, ".png")).isPresent())
-                .findFirst();
+                                : Stream.of(folder + "/" + family, folder));
     }
 
     private static Drawing drawn(

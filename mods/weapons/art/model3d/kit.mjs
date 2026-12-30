@@ -123,7 +123,7 @@ export class Part {
         fs.writeFileSync(file('.geo.json'), JSON.stringify(geo) + '\n');
         fs.writeFileSync(file('.png'), png(m.tw, m.th, m.tex));
         if (m.glow.some((v, i) => i % 4 === 3 && v)) fs.writeFileSync(file('_glowmask.png'), png(m.tw, m.th, m.glow));
-        const facts = { texels_per_block: TEXELS, sockets: this.sockets, sections: this.sections };
+        const facts = { texels_per_block: TEXELS, picture_width: this.pictureWidth, sockets: this.sockets, sections: this.sections };
         fs.writeFileSync(file('.json'), JSON.stringify(facts) + '\n');
     }
 }
@@ -153,13 +153,13 @@ export function bounds(parts) {
 
 /**
  * What Slop Combat's calibration wants of a weapon, from the model: the grip at zero, the weapon
- * along +Z, in blocks. The sections are those the parts name, moved to the grip.
+ * along +Z, in blocks. +Y faces the edge (-x), +X the flat (-z). The sections are those the parts name, moved to the grip.
  */
 export function calibration(parts, grip) {
-    const [, [, top]] = bounds(parts), sections = {};
-    let far = (top - grip[1]) * UNIT;
+    const tip = parts.find(p => p.sockets.tip).sockets.tip, sections = {};
+    let far = Math.hypot(...tip.map((v, i) => v - grip[i])) * UNIT;
     for (const p of parts) for (const [name, s] of Object.entries(p.sections)) {
-        sections[name] = s.points.map(([x, y, z]) => [x - grip[0], z - grip[2], y - grip[1]].map((v) => +(v * UNIT).toFixed(3)));
+        sections[name] = s.points.map(([x, y, z]) => [grip[2] - z, grip[0] - x, y - grip[1]].map((v) => +(v * UNIT).toFixed(3)));
         far = Math.max(far, ...sections[name].map((q) => Math.hypot(...q)));
     }
     // No point of a section may lie farther from the grip than the length.

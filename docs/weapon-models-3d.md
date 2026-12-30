@@ -1,6 +1,21 @@
 # Weapons as real models
 
-A proposal (#873), with a prototype outside the game. Nothing here is in the game yet.
+## Implementation in #883
+
+Weapons now reads the box format described below. See the [pack instructions](../mods/weapons/README.md#optional-box-models).
+No shipped part selects it. Run the [BossShots comparison](../testbed/film/weapon_boxes.shots)
+to enable the trial pack in testbed. It gives the hammer its draft size in that world.
+The trial uses the existing hammer and Coulter swings and the existing slot art.
+
+The kit writes calibration points as `[-z, -x, y]` after subtracting the grip, in blocks.
+Combat's path has +Z along the weapon, +Y toward the cutting edge, +X toward the flat.
+These files describe the drafts only. A combat profile also needs matching move sections
+and clearance for the sweep radius. The trial installs no calibration. The flat haft's
+grip file already has the corrected height of 54.1.
+
+## Original proposal and prototype (#873)
+
+The following describes the prototype before its client implementation.
 
 The owner, 2026-12-30: "I'd like to start exploring 3d models now for weapons as well instead of
 pixel stacking and layering to achieve depth."

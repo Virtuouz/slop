@@ -7,3 +7,8 @@ dependencies {
     clientCompileOnly project(path: ':mods:tooltips', configuration: 'namedElements')
     clientCompileOnly tooltips.sourceSets.client.output
 }
+
+// The model drafts are fixtures only. No weapon in the published jar selects one.
+tasks.named('processTestResources') {
+    from('art/drafts/models3d') { into 'assets/trial/weapon_models' }
+}

@@ -175,10 +175,12 @@ const hands = (p) => p.socket('grip', [0, HANDS.rear, 0]).socket('lead_near', [0
 /** Ash, a wrap of leather for the rear hand and a shorter one below the head, a ring and a cap. */
 function steelHaft() {
     const p = new Part('great_haft');
-    p.mid(END + 4, 6, -END - 5, 6, skin('wood', { rim: false, level: (t) => (t.n < 0.12 ? 1 : t.x + t.z > 1 ? 3 : 2) }));
-    p.mid(END + 9, 8, 17, 8, skin('leather', stripes(3)));
-    p.mid(-20, 8, 7, 8, skin('leather', stripes(3)));
-    p.mid(END + 28, 8, 2, 8, skin('m', { rim: false, level: 3 }));
+    // Leave the fists visible around the wraps. Only the joint needs the full six texels.
+    p.mid(-9, 6, 8, 6, skin('wood', { rim: false, level: 2 }));
+    p.mid(END + 4, 4, -END - 13, 4, skin('wood', { rim: false, level: (t) => (t.n < 0.12 ? 1 : t.x + t.z > 1 ? 3 : 2) }));
+    p.mid(END + 9, 5, 17, 5, skin('leather', stripes(3)));
+    p.mid(-28, 5, 15, 5, skin('leather', stripes(3)));
+    p.mid(END + 26, 6, 2, 6, skin('m', { rim: false, level: 3 }));
     p.mid(END, 8, 5, 8, skin('m', { level: 2 }));
     return hands(p);
 }

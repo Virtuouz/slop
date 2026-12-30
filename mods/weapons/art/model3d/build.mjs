@@ -42,7 +42,11 @@ function write(name) {
     const c = canvas(1500, 3 * 330, '#555768');
     families.forEach((family, row) => {
         const all = parts(name, family), folder = path.join(drafts, name, family === 'metal' ? '' : family);
-        for (const p of all) p.write(folder);
+        // The drafts already include their held scale. Undo it in picture space.
+        for (const p of all) {
+            p.pictureWidth = name === 'great_hammer' ? 4 : 0.85 * 2.685;
+            p.write(folder);
+        }
         const grip = all[0].sockets.grip;
         fs.writeFileSync(path.join(folder, 'calibration.json'), JSON.stringify(calibration(all, grip)) + '\n');
         const n = count(all), quads = lying(name, family);

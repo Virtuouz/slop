@@ -85,8 +85,6 @@ function meshed({ size: n, rgba, thick, glow }) {
 // ---- The two weapons.
 
 const hammerOld = flat(path.join(here, 'drafts/great_hammer'), 'great_hammer_c', 'great_haft', 1 / 16);
-// The draft's grip file has its height wrong (35 for 54). The rear hand is 14 pixels up the diagonal.
-hammerOld.grip = [14 * Math.SQRT1_2, 64 - 14 * Math.SQRT1_2];
 const ultraOld = flat(path.join(looks, 'ultra_greatsword'), 'coulter', 'long_handle', (0.85 * 2.685) / 64);
 const swordOld = flat(path.join(looks, 'sword/metal'), 'straight_blade', 'short_grip', 0.85 / 32);
 const hammerNow = flat(path.join(looks, 'hammer/metal'), 'maul_head', 'long_handle', (0.85 * 1.5) / 32);
