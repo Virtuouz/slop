@@ -1,0 +1,286 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "slop_combat:sword",
+      "rig": "slop_combat_test:approach",
+      "main": "slop_combat:straight_sword",
+      "manifest": "slop_combat_test:approach",
+      "required": ["slop_combat_test:wheel"],
+      "responses": {
+        "roll_forward": {"graph": "slop_combat_test:wheel", "node": "forward", "entry": "middle"},
+        "roll_back": {"graph": "slop_combat_test:wheel", "node": "back", "entry": "middle"},
+        "roll_left": {"graph": "slop_combat_test:wheel", "node": "left", "entry": "middle"},
+        "roll_right": {"graph": "slop_combat_test:wheel", "node": "right", "entry": "middle"},
+        "air_roll": {"graph": "slop_combat_test:wheel", "node": "air", "entry": "wrath"}
+      },
+      "milestones": ["cut", "low", "jump"]
+    },
+    "air_limit": 1,
+    "plunge_height": 3,
+    "openers": [{"target": {"graph": "slop_combat_test:wheel", "node": "ground", "entry": "middle"}}],
+    "nodes": {
+      "ground": {
+        "milestone": "cut",
+        "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [],
+        "roll": [{"open": 0, "close": 13}],
+        "budget": {"damage": 0.95, "stagger": 5, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "ground": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        }
+      },
+      "low": {
+        "milestone": "low",
+        "motion": {"sneak_scale": 1, "support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [],
+        "roll": [{"open": 0, "close": 19}],
+        "budget": {"damage": 1.5, "stagger": 10, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "low": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        }
+      },
+      "jump": {
+        "milestone": "jump",
+        "motion": {"hang": 3, "support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [],
+        "roll": [{"open": 0, "close": 18.75}],
+        "budget": {"damage": 1.7, "stagger": 15, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "jump": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        }
+      },
+      "forward": {
+        "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": ["crouch"],
+            "target": {"graph": "slop_combat_test:wheel", "node": "low", "entry": "high"}
+          },
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": ["rising"],
+            "target": {"graph": "slop_combat_test:wheel", "node": "jump", "entry": "shoulder"}
+          },
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": [],
+            "target": {"graph": "slop_combat_test:wheel", "node": "ground", "entry": "middle"}
+          }
+        ],
+        "roll": [],
+        "budget": {"damage": 0.95, "stagger": 5, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "forward": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        },
+        "dodge": {
+          "ticks": 12,
+          "cost": 12,
+          "recovery": 2, "cooldown": 4,
+          "protect_from": 1,
+          "protect_through": 5,
+          "mirror": false,
+          "turn": [[0, 0, 0, 0], [0.1, 0, 0, 0], [0.9, 0, 360, 0], [1, 0, 360, 0]]
+        }
+      },
+      "back": {
+        "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": ["crouch"],
+            "target": {"graph": "slop_combat_test:wheel", "node": "low", "entry": "high"}
+          },
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": ["rising"],
+            "target": {"graph": "slop_combat_test:wheel", "node": "jump", "entry": "shoulder"}
+          },
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": [],
+            "target": {"graph": "slop_combat_test:wheel", "node": "ground", "entry": "middle"}
+          }
+        ],
+        "roll": [],
+        "budget": {"damage": 0.95, "stagger": 5, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "back": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        },
+        "dodge": {
+          "ticks": 12,
+          "cost": 12,
+          "recovery": 4,
+          "protect_from": 1,
+          "protect_through": 5,
+          "mirror": false,
+          "turn": [[0, 0, 0, 0], [0.1, 0, 0, 0], [0.9, 0, -360, 0], [1, 0, -360, 0]]
+        }
+      },
+      "left": {
+        "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": ["crouch"],
+            "target": {"graph": "slop_combat_test:wheel", "node": "low", "entry": "high"}
+          },
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": ["rising"],
+            "target": {"graph": "slop_combat_test:wheel", "node": "jump", "entry": "shoulder"}
+          },
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": [],
+            "target": {"graph": "slop_combat_test:wheel", "node": "ground", "entry": "middle"}
+          }
+        ],
+        "roll": [],
+        "budget": {"damage": 0.95, "stagger": 5, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "left": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        },
+        "dodge": {
+          "ticks": 12,
+          "cost": 12,
+          "recovery": 4,
+          "protect_from": 1,
+          "protect_through": 5,
+          "mirror": false,
+          "turn": [[0, 0, 0, 0], [0.1, 0, 0, 0], [0.9, 0, 0, -360], [1, 0, 0, -360]]
+        }
+      },
+      "right": {
+        "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": ["crouch"],
+            "target": {"graph": "slop_combat_test:wheel", "node": "low", "entry": "high"}
+          },
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": ["rising"],
+            "target": {"graph": "slop_combat_test:wheel", "node": "jump", "entry": "shoulder"}
+          },
+          {
+            "on": "light",
+            "open": 4,
+            "yield_at": 13,
+            "late": 0,
+            "when": [],
+            "target": {"graph": "slop_combat_test:wheel", "node": "ground", "entry": "middle"}
+          }
+        ],
+        "roll": [],
+        "budget": {"damage": 0.95, "stagger": 5, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "right": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        },
+        "dodge": {
+          "ticks": 12,
+          "cost": 12,
+          "recovery": 4,
+          "protect_from": 1,
+          "protect_through": 5,
+          "mirror": true,
+          "turn": [[0, 0, 0, 0], [0.1, 0, 0, 0], [0.9, 0, 0, -360], [1, 0, 0, -360]]
+        }
+      },
+      "air": {
+        "motion": {"support": "slop_combat_test:approach", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [],
+        "roll": [],
+        "budget": {"damage": 0.95, "stagger": 5, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "air": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        },
+        "dodge": {
+          "ticks": 8,
+          "air": [[0, 5]],
+          "cost": 12,
+          "recovery": 4,
+          "protect_from": 1,
+          "protect_through": 5,
+          "mirror": false,
+          "turn": [[0, 0, 0, 0], [0.1, 0, 0, 0], [0.9, 360, 0, 0], [1, 360, 0, 0]]
+        }
+      }
+    }
+  }
+}

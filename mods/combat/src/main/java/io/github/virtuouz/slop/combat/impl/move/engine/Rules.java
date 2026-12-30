@@ -257,6 +257,13 @@ public final class Rules {
             hung = spent;
         }
 
+        public void refused(int action) {
+            if (counted == action) {
+                counted = -1;
+                aerials = Math.max(0, aerials - 1);
+            }
+        }
+
         public void enter(Player player, Run run) {
             if (counted == run.action()) return;
             counted = run.action();
@@ -277,12 +284,12 @@ public final class Rules {
             return true;
         }
 
-        private boolean supported(Player player) {
+        public boolean supported(Player player) {
             if (player.position().equals(feet)) return ground;
             return player instanceof ServerPlayer ? floor(player) : player.onGround();
         }
 
-        private boolean ready(Profile.Companion rules) {
+        public boolean ready(Profile.Companion rules) {
             return rules.airLimit() == 0 || aerials < rules.airLimit();
         }
 

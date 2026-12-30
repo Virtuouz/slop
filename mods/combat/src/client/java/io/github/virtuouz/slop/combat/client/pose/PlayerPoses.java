@@ -165,6 +165,7 @@ public final class PlayerPoses {
         long guardEnd = Long.MIN_VALUE / 2;
         // What the guard looked like when it went down.
         @Nullable Frame lowered;
+        long dodgeAt = Long.MIN_VALUE / 2;
         long perfectAt = Long.MIN_VALUE / 2;
         @Nullable Item weapon;
         @Nullable Grip grip;
@@ -705,6 +706,12 @@ public final class PlayerPoses {
         return state != null && (state.guard || state.rollTicks > 0);
     }
 
+    /** Placeholder until the dagger clips land. Reuse the parry sparkle without raising guard. */
+    public static void dodge(Player player) {
+        state(player).dodgeAt = ticks;
+        player.playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, 1.5F, 1.6F);
+    }
+
     /** A roll begins now, toward {@code x, z}. */
     public static void roll(Player player, double x, double z, double length) {
         State state = state(player);
@@ -790,7 +797,7 @@ public final class PlayerPoses {
         forgetChanged(player, state);
         Frame frame = null;
         Frame off = null;
-        double flash = 0;
+        double flash = Math.clamp(1 - (now - state.dodgeAt) / GuardPose.FLASH, 0, 1);
         if (state.guard) {
             double since = now - state.perfectAt;
             frame = GuardPose.at(now - state.guardStart, since);

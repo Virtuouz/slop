@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.ability.States;
 import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
+import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Observation;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -18,10 +19,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,6 +43,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.phys.Vec3;
 
 /** Rolls as the server handles them. */
@@ -63,6 +68,10 @@ public final class RollGameTest implements FabricGameTest {
     }
 
     private static ServerPlayer player(GameTestHelper helper, String name) {
+        return player(helper, name, false);
+    }
+
+    private static ServerPlayer player(GameTestHelper helper, String name, boolean acknowledge) {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
@@ -70,11 +79,19 @@ public final class RollGameTest implements FabricGameTest {
                 new ServerPlayer(
                         level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        var channel = new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         Vec3 spot = helper.absoluteVec(PLAYER);
         player.teleportTo(level, spot.x, spot.y, spot.z, 0, 0);
+        if (acknowledge) {
+            channel.runPendingTasks();
+            for (Object message : channel.outboundMessages()) {
+                if (message instanceof ClientboundPlayerPositionPacket packet)
+                    player.connection.handleAcceptTeleportPacket(
+                            new ServerboundAcceptTeleportationPacket(packet.getId()));
+            }
+        }
         player.setOnGround(true);
         return player;
     }
@@ -658,6 +675,235 @@ public final class RollGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "The hit was lost");
                     end(helper, player);
+                });
+    }
+
+    private static void pair(ServerPlayer player) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RAW_COPPER));
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.RAW_COPPER));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 110)
+    public void rollCutsOnceThenSpendsOnAnotherStroke(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "roll-cuts", true);
+        pair(player);
+        for (int i = 0; i < 7; i++)
+            helper.setBlock(3, 1, i, net.minecraft.world.level.block.Blocks.STONE);
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
+        float[] health = {husk.getHealth()};
+        helper.runAfterDelay(
+                SPAWN_PROTECTION,
+                () -> {
+                    helper.assertTrue(roll(player, 1), "Roll refused");
+                    helper.assertTrue(
+                            Engine.of(player).orElseThrow().node().equals("tuck"), "No stroke");
+                    husk.doHurtTarget(player);
+                    husk.doHurtTarget(player);
+                    helper.assertTrue(Rolls.perfectDodge(player) != null, "No grant");
+                    player.setPos(husk.getX(), husk.getY(), husk.getZ() - .55);
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 3,
+                () -> {
+                    helper.assertTrue(husk.getHealth() < health[0], "Roll missed");
+                    health[0] = husk.getHealth();
+                    husk.invulnerableTime = 0;
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 8,
+                () -> {
+                    helper.assertTrue(husk.getHealth() == health[0], "Duplicate roll credit");
+                    player.setPos(husk.getX(), husk.getY(), husk.getZ() - 1.7);
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 9,
+                () -> {
+                    var dash = Engine.of(player).orElseThrow();
+                    helper.assertTrue(
+                            dash.node().equals("reversal") && dash.action() == 2,
+                            "No fresh action");
+                    helper.assertTrue(
+                            Rolls.perfectDodge(player) == null && !Rolls.protects(player),
+                            "Unspent or protected");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 16,
+                () -> {
+                    helper.assertTrue(
+                            husk.getHealth() < health[0],
+                            "Dash missed at " + player.position() + " target " + husk.position());
+                    helper.assertTrue(player.getZ() > husk.getZ(), "Did not cross");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 22,
+                () -> {
+                    helper.assertTrue(Engine.of(player).isEmpty(), "Repeated dash");
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void emptyPairRollHasNoExit(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "empty-pair");
+        pair(player);
+        helper.assertTrue(roll(player, 1) && Engine.of(player).isPresent(), "No roll stroke");
+        helper.runAfterDelay(
+                10,
+                () -> {
+                    helper.assertTrue(Engine.of(player).isEmpty(), "Dash without grant");
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 110)
+    public void swappingAfterTheGrantCancelsTheExit(GameTestHelper helper) {
+        var player = player(helper, "swap-roll");
+        pair(player);
+        var enemy = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 2.5));
+        helper.runAfterDelay(
+                SPAWN_PROTECTION,
+                () -> {
+                    helper.assertTrue(roll(player, 1), "Roll refused");
+                    enemy.doHurtTarget(player);
+                    helper.assertTrue(Rolls.perfectDodge(player) != null, "No dodge");
+                    player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 3,
+                () -> {
+                    helper.assertTrue(Engine.of(player).isEmpty(), "Kept the stroke");
+                    pair(player);
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 10,
+                () -> {
+                    helper.assertTrue(Engine.of(player).isEmpty(), "Rearmed after swap");
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void rollCannotCutThroughAClosedWall(GameTestHelper helper) {
+        var player = player(helper, "roll-wall");
+        pair(player);
+        var enemy = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 2.5));
+        float health = enemy.getHealth();
+        for (int x = 2; x <= 4; x++)
+            for (int y = 2; y <= 3; y++)
+                helper.setBlock(
+                        x,
+                        y,
+                        2,
+                        net.minecraft.world.level.block.Blocks.IRON_TRAPDOOR
+                                .defaultBlockState()
+                                .setValue(TrapDoorBlock.OPEN, true)
+                                .setValue(TrapDoorBlock.FACING, Direction.SOUTH));
+        helper.assertTrue(roll(player, 1) && Engine.of(player).isPresent(), "No stroke");
+        helper.runAfterDelay(
+                10,
+                () -> {
+                    helper.assertTrue(enemy.getHealth() == health, "Hit past wall");
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void paidWheelLiftsStopsAndGuards(GameTestHelper test) {
+        var body = player(test, "wheel", true);
+        Mob attacker = test.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(1.5, 2, 2.5));
+        body.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BAMBOO));
+        var stone = net.minecraft.world.level.block.Blocks.STONE;
+        for (int z = 0; z < 8; z++) test.setBlock(3, 1, z, stone);
+        for (int y = 2; y <= 5; y++) test.setBlock(3, y, 3, stone);
+        var origin = body.position();
+        test.runAfterDelay(
+                SPAWN_PROTECTION,
+                () -> {
+                    test.assertTrue(roll(body, 1), "refused wheel");
+                    test.assertTrue(!Rolls.protects(body), "protected before open");
+                    var span = Rolls.protection(body);
+                    long paid = body.server.getTickCount();
+                    test.assertTrue(
+                            span.start() == paid + 1 && span.last() == paid + 5,
+                            "wrong wheel snapshot " + span);
+                    test.assertTrue(
+                            Rolls.freeAt(body) == body.server.getTickCount() + 14,
+                            "wrong attack recovery");
+                    test.assertTrue(Stamina.get(body) == 88, "wrong cost");
+                    var run = Engine.of(body).orElseThrow();
+                    test.assertTrue(
+                            run.node().equals("forward") && run.end() - run.start() == 12,
+                            "wrong roll clock");
+                });
+        test.runAfterDelay(
+                SPAWN_PROTECTION + 5,
+                () -> {
+                    test.assertTrue(Rolls.protects(body), "unprotected");
+                    test.assertFalse(
+                            hurt(body, body.damageSources().mobAttack(attacker)),
+                            "hit through wheel");
+                    test.assertTrue(Rolls.perfectDodge(body) != null, "missing dodge");
+                    var delta = body.position().subtract(origin);
+                    test.assertTrue(
+                            delta.y > .25 && delta.z > .6 && delta.z < 1.21, "step " + delta);
+                });
+        test.runAfterDelay(
+                SPAWN_PROTECTION + 7,
+                () -> {
+                    test.assertFalse(Rolls.protects(body), "late protection");
+                    test.assertTrue(Blocks.raise(body, 1), "guard");
+                    test.assertFalse(
+                            Engine.of(body).isPresent() || Rolls.isRolling(body),
+                            "guard left roll");
+                    test.assertTrue(
+                            Rolls.perfectDodge(body) != null, "guard erased earned wheel dodge");
+                    Blocks.lower(body);
+                });
+        test.runAfterDelay(
+                SPAWN_PROTECTION + 13,
+                () -> {
+                    test.assertTrue(Rolls.perfectDodge(body) == null, "guard extended grant");
+                    test.assertFalse(roll(body, 2), "lost recovery");
+                });
+        test.runAfterDelay(
+                SPAWN_PROTECTION + 15,
+                () -> test.assertFalse(roll(body, 3), "attack recovery shortened cooldown"));
+        test.runAfterDelay(
+                SPAWN_PROTECTION + 16,
+                () -> {
+                    test.assertTrue(roll(body, 4), "roll still cooling down");
+                    end(test, body);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aerialWheelSpendsTheAirAction(GameTestHelper test) {
+        var body = player(test, "air-wheel", true);
+        body.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BAMBOO));
+        body.setPos(body.position().add(0, 20, 0));
+        body.setOnGround(false);
+        double altitude = body.getY();
+        test.runAfterDelay(
+                3,
+                () -> {
+                    test.assertTrue(roll(body, 1), "air roll refused");
+                    test.assertTrue(
+                            Engine.of(body).orElseThrow().node().equals("air"), "wrong air move");
+                });
+        test.runAfterDelay(
+                6,
+                () ->
+                        test.assertTrue(
+                                Math.abs(body.getY() - altitude) < .01, "fell during flight"));
+        test.runAfterDelay(
+                11,
+                () -> test.assertTrue(body.getY() < altitude - .05, "stood on a missing plant"));
+        test.runAfterDelay(
+                17,
+                () -> {
+                    test.assertFalse(roll(body, 2), "second aerial action");
+                    test.assertTrue(Stamina.get(body) == 88, "charged on refusal");
+                    end(test, body);
                 });
     }
 }

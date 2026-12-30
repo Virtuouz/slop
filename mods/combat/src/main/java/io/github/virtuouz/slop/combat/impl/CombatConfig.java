@@ -114,6 +114,10 @@ public record CombatConfig(
         file = ConfigFile.register(SlopCombat.MOD_ID, CODEC, DEFAULT, UPGRADE);
     }
 
+    public static RollConfig baseRoll() {
+        return file == null ? RollConfig.DEFAULT : get().roll();
+    }
+
     public static CombatConfig get() {
         return file.get();
     }

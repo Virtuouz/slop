@@ -390,6 +390,113 @@ and the review prints the reason. Weight comes from the hips, chest and head, no
 `SLOP_FREE_ARM=ff5cc8` colours the arm in the pictures, and `review.py --before <kept folder>`
 adds a row of each move's load and follow-through then and now.
 
+## Draw a roll
+
+A roll belongs to the weapon in the main hand ([the plan](../../../docs/combat-animation-upgrade-plan.md#the-roll-belongs-to-the-weapon)).
+It is a whole-body drawing that turns over, so it has a kit of its own, [kit/roll.py](kit/roll.py),
+which needs only Python 3: no Gradle, no Java.
+
+```sh
+art=mods/combat/art
+python3 -B "$art/roll.py" check "$art/rolls/dagger.py"
+python3 -B "$art/roll.py" sheet build/review/907-dagger.png "$art/rolls/dagger.py"
+python3 -B "$art/roll.py" close build/review/close.png "$art/rolls/dagger.py" --only "dagger left" --view rear
+python3 -B "$art/roll.py" bake "$art/rolls/dagger.py"
+python3 -B -m unittest discover -s "$art/test" -p "test_roll.py"
+```
+
+[rolls/dagger.py](rolls/dagger.py) is the worked example. A file exports `rolls`, a dict from a
+name to a `Roll`, one for each direction.
+
+```python
+from kit.roll import Roll, Shape, level
+
+READY = level(Shape(twist=18, legs=((-10, 6, 12), (14, 6, 16))))
+LEFT = Roll(
+    keys=((0, READY), (2, Shape(turn=(40, 0, 0), ...)), ..., (9, replace(READY, turn=(360, 0, 0)))),
+    plants=(("foot_r", 0, 1), ("foot_l", 1, 2), ("foot_r", 6, 7.5), ("foot_l", 7.5, 9)),
+    hops={2: (14.5, .95)}, brushes=(("hand_l", 3.5, 4.75, "why it holds nothing"),),
+    way="left", protect=(1, 6), cost=25, rest=5, leave=7,
+    strokes=(dict(name="over", at=(3, 5.5)),), exits=("after roll",), blade=8.5)
+rolls = {"dagger left": LEFT, "dagger forward": LEFT.face(90, (0, 1.5), (6.5, 9), way="forward")}
+```
+
+* A `Shape` is one key, in the body's own frame. `turn` is how far the whole body has turned
+  so far, in degrees: `(wheel, tumble, face)`. Wheel is about the forward axis, head to the
+  left: a cartwheel. Tumble is about the side axis, head forward. Face is about the up axis,
+  to the right. They add up over the roll, so the last key says 360 where the first says 0.
+  Everything else turns along: `twist`, `lean`, `bank` and `head` for the trunk, `arm`, `free`
+  and `blade` as in a cut (heading right, dip, elbow plane, fold; heading and elevation),
+  `legs` as swing forward, splay out and knee, right then left, and `eye`, `eye_l` for the own
+  view, which never turns. Keys are joined by smooth curves. `level(shape)` bends one knee
+  until both soles are at one height. `grip(heading, dip, fold, blade)` picks the elbow that
+  keeps the fist closed.
+* `plants` says what stands on the floor and holds the body: `hand_l`, `hand_r`, `foot_l`,
+  `foot_r`, each from a tick to a tick. **The body pivots over whatever is planted**, so a
+  planted hand or foot stays where it came down and the body's height and travel follow from
+  the drawing. The newest plant holds. `body` is a third kind: the figure lies on its lowest
+  corner and rolls over it without sliding, for a tumble over the shoulder and back. A gap
+  between plants is a flight: the hips keep the speed they left with and land where the next
+  plant needs them. `hops={tick the last plant ends: pixels}` lifts the flight, and
+  `(pixels, part)` also says what part of its speed it keeps. `brushes` names a hand that
+  reaches for the floor and holds nothing, with the reason: it is marked and measured, not
+  held to the plant bars. `show` picks the three ticks to fill black.
+* Travel is not given. It is what the movement covers, and `check` says how far and how many
+  degrees off its `way`. Change a reach, a step or a hop to change it.
+* `mirror()` gives the other side with the arms swapped, for a pair. `mirror().edit({tick:
+  fields})` gives it new arms where the weapon stays in the main hand. `face(degrees, into,
+  out)` turns the whole body over the ticks `into` and back over `out`: a cartwheel to the
+  left turned a quarter to the right goes forward. `reverse()` runs a roll backwards, which
+  makes a forward tumble a backward one. `paced(ticks)` moves the keys to other ticks.
+* `check` prints one row a bar. A row starting with FLAG needs a look: nothing under the
+  floor, each plant within 1.5 px of the floor when it takes the weight, a planted hand with
+  its shoulder passing within 15 degrees of plumb over it and the elbow under 40, the same
+  stance at both ends, hips within 8 px of the player's own way, at most 100 degrees a tick,
+  fist closed, point of the blade over the floor, a stroke that travels a block, and time and
+  travel within a quarter of the base roll (8 ticks, 3.5 blocks, protected 0 to 6, 25 stamina,
+  rest 8).
+* `sheet` draws for each roll ten ticks from the play view (behind and 35 degrees round), the
+  rear and the side with the floor, a mark
+  under whatever is planted, a line over the protected ticks and gold steel inside a stroke,
+  the own view with a level horizon, three keys filled black from the play view, five moments where
+  they really are, and the floor from above with the player's way and every plant. `close`
+  draws one view twice as large. The painter is [kit/rollsheet.py](kit/rollsheet.py). It
+  draws straight boxes hinged at elbow and knee, within about a pixel of the game's bent ones.
+
+### The roll file
+
+`bake` writes two files a roll to `build/roll/<file>/`. Nothing of them ships yet.
+
+**`<name>.gltf`** is a drawing like any other here: a `body` animation with every joint at
+quarter ticks and an `own` animation with `hand_r`, `hand_l`, `elbow_r`, `elbow_l`.
+The whole turn is already in the joints, as the kit's spins and flips have it, and `hips`
+carries the height and what the hips are off the player's own way. Today's `ClipCompiler`
+packs it. A pair has `blade_l`. Play it as drawn: no foot solver, no stance blend inside it.
+
+**`<name>.json`** is the same object as `extras.slop_roll` in the glTF:
+
+| Field | Meaning |
+|---|---|
+| `version` | 1 |
+| `clip` | The clip's ID. |
+| `ticks` | How long the roll lasts. |
+| `way` | `left`, `right`, `forward` or `back`: the held direction it answers, before mirroring for a left-handed player. |
+| `travel` | Where the player ends, in blocks: left, up, forward of the start, for a look straight ahead. |
+| `step` | Rows `[tick, x, y, z]` at quarter ticks: the player's own way, as a graph node's `step`. It never goes back. |
+| `turn` | Rows `[tick, qx, qy, qz, qw]`: the whole-body turn alone, in the file's axes, should the engine want to turn a hit box or take the turn out. |
+| `height` | Rows `[tick, blocks]`: how tall the figure stands over the floor, for a hit box that follows it. |
+| `protect` | `[from, to]` ticks in which no hit lands. |
+| `cost`, `rest` | Stamina, and ticks until the next roll. |
+| `leave` | The tick from which a saved press may leave into an exit. |
+| `plants` | `point`, `from`, `to` and `at` (blocks left and forward of the start): for steps, dust and a floor that is not there. |
+| `brushes` | `point`, `from`, `to`: a hand that reaches for the floor without standing on it. |
+| `air` | `[from, to]` spans with nothing on the floor. |
+| `may_begin_in_air` | Whether the roll may start without the floor. |
+| `strokes` | `name`, `at` `[from, to]`, `hand` (`main` or `off`), `optional`: where the weapon may cut on the way. The blade path comes from the clip. |
+| `exits` | The attack contexts it hands over to. |
+
+All ticks are clip ticks. +X left, +Y up, +Z forward. Mirror once on playback.
+
 ## Guard clips
 
 [trial/guard](trial/guard) holds the guard, the block recoil, the perfect block and its two

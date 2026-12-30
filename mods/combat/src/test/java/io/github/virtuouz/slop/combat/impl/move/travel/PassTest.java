@@ -14,6 +14,7 @@ import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Room;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
@@ -344,5 +345,85 @@ class PassTest {
                 refused(MOVE.replace("\"wide\": 1.6", "\"wide\": 1.6, \"side\": \"up\""))
                         .contains("left or right"));
         assertTrue(refused(MOVE.replace("\"reach\": 3.5", "\"reach\": 30")).contains("reach"));
+    }
+
+    @Test
+    void longRollStretchesTheStrokeWithTheFeet() throws java.io.IOException {
+        String path = "roll/dagger/slop_combat/dagger";
+        var id = ResourceLocation.parse("slop_combat:" + path);
+        var graph = read("graph/" + path, Graph.CODEC);
+        var profile = read("profile/" + path, Profile.CODEC);
+        Plan plan = new Plan(id, graph, Map.of(), profile);
+        for (int ticks = 2; ticks <= 40; ticks++) {
+            var ask = new Ask(id, 20.0 / ticks, 1, 1, false, Set.of(), Steering.NONE);
+            var roll =
+                    Run.at(
+                            1,
+                            plan,
+                            ask,
+                            "tuck",
+                            -1,
+                            io.github.virtuouz.slop.combat.api.StepWay.NONE,
+                            0,
+                            0,
+                            0,
+                            false);
+            assertEquals(ticks, roll.end(), 1e-6);
+            assertEquals(2, roll.tick(ticks * .25), 1e-6);
+            assertEquals(6, roll.tick(ticks * .75), 1e-6);
+        }
+    }
+
+    @Test
+    void perfectDodgeFreezesALineAndTurnsOnlyAfterTheStep() throws java.io.IOException {
+        String path = "roll/dagger/slop_combat/dagger";
+        var id = ResourceLocation.parse("slop_combat:" + path);
+        var graph = read("graph/" + path, Graph.CODEC);
+        var profile = read("profile/" + path, Profile.CODEC);
+        Plan plan = new Plan(id, graph, Map.of(), profile);
+        var ask = new Ask(id, 2, 1, 1, false, Set.of(), Steering.NONE);
+        var dash =
+                Run.at(
+                        2,
+                        plan,
+                        ask,
+                        "reversal",
+                        -1,
+                        io.github.virtuouz.slop.combat.api.StepWay.NONE,
+                        0,
+                        0,
+                        0,
+                        false);
+        var start = new Stand(Vec3.ZERO, 0, 0);
+        var scene = scene(foe(7, .24, 3, .6));
+        var passed = Pass.find(dash, start, OWN, .6, scene, scene);
+        assertEquals(7, passed.body());
+        assertEquals(2, passed.way().size());
+        dash = dash.passing(passed);
+        assertEquals(0, dash.passedBy(3).x, 1e-6);
+        assertEquals(4.15, dash.passedBy(6).z, 1e-6);
+        assertFalse(Travel.faces(dash, 6));
+        assertTrue(Travel.faces(dash, 7));
+        var moved = new Stand(dash.passedBy(6), 0, 0);
+        for (int tick = 7; tick <= 12; tick++) {
+            moved = Travel.turned(dash, moved, moved, tick, new Vec3(-.4, 1, 3));
+        }
+        assertTrue(Math.abs(moved.yaw()) > 150);
+        assertEquals(dash.passedBy(6), moved.feet());
+    }
+
+    private static <T> T read(String name, com.mojang.serialization.Codec<T> codec)
+            throws java.io.IOException {
+        try (var input =
+                PassTest.class.getResourceAsStream(
+                        "/data/slop_combat/slop_combat/" + name + ".json")) {
+            return codec.parse(
+                            JsonOps.INSTANCE,
+                            JsonParser.parseString(
+                                    new String(
+                                            input.readAllBytes(),
+                                            java.nio.charset.StandardCharsets.UTF_8)))
+                    .getOrThrow();
+        }
     }
 }

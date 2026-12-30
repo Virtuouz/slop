@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.impl.move.travel;
 import io.github.virtuouz.slop.combat.impl.Steps;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
@@ -122,7 +123,13 @@ public final class Stride {
     /** Gravity belongs to the tick, even when more than one node carries it. */
     Vec3 go(Run run, Stand before, long tick, Vec3 wanted, boolean leaps, boolean first) {
         Vec3 move;
-        if (leaps) {
+        var roll = run.dodge();
+        boolean drawn = roll != null && (roll.drawn() || !roll.air().isEmpty());
+        if (roll != null && roll.flying(run.tick(tick) * roll.ticks() / run.part().ticks())) {
+            move = stop(wanted, Steps.GAP);
+            fall = STANDING;
+            leaps = true;
+        } else if (leaps) {
             move = stop(clearing(run, before, tick, wanted), Steps.GAP);
             fall = move.y;
         } else {
@@ -134,7 +141,9 @@ public final class Stride {
             move = new Vec3(wanted.x, wanted.y != 0 ? wanted.y : down, wanted.z);
             // Past somebody it keeps no distance: the way was laid out around them.
             move = run.passes() ? move : keep(run, move);
-            move = stop(Steps.stayUp(body, move, lowest()), run.passes() ? Pass.NEAR : Steps.GAP);
+            if (!drawn) move = Steps.stayUp(body, move, lowest());
+            if (!run.passes() || !run.response(Response.PERFECT_DODGE))
+                move = stop(move, run.passes() ? Pass.NEAR : Steps.GAP);
         }
         Vec3 from = body.position();
         body.move(MoverType.SELF, move);

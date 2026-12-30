@@ -279,7 +279,9 @@ stance a bow has is `DrawnBow.Stance` in the core, which its item tells.
 ## Rolling
 
 Press **R** (changeable under Controls, "Slop Combat") to roll the way you are moving, or backward if
-you stand still. It costs 25 stamina.
+you stand still. It costs 25 stamina by default. These are the standard roll rules.
+A pack can give a weapon [its own roll](#roll-responses-in-a-version-2-profile).
+No shipped weapon rolls in the air.
 
 - **No damage for the first 0.3 seconds**, 6 server ticks from when the server accepts the roll.
   After that hitboxes count as normal. No attack is excepted: only the void and `/kill` get through.
@@ -301,6 +303,20 @@ you stand still. It costs 25 stamina.
 - The view sinks a little in first person, unless view bobbing is off. Others see dust or a splash
   and hear a rustle.
 
+### Two daggers
+
+Hold a dagger in each hand and roll through an enemy. The roll cuts once per body,
+even if you never tap Attack. A wall can stop the blade. If you roll through a hostile
+blow, listen for the chime and watch the blades flash. Aim before the roll ends.
+The dash starts automatically and cuts again on its way through. For instance, roll
+back from a zombie while keeping it in front of you.
+
+The dash takes the line of your look at launch. A moving target can dodge it.
+With room to pass, you finish behind the target and turn to face it. The camera
+follows unless you disable `turn_look`. Walls and drops can shorten the step.
+Guard or changing weapons interrupts it. The dash adds no protection or stamina
+cost. The tumble, paired cut, chime and flash are placeholders for K2.
+
 ### Roll timing on a delayed link
 
 Your movement and camera start locally. Protection starts when the server accepts
@@ -317,7 +333,7 @@ An observer starts the pose once, from the remaining time in the snapshot.
 
 ### Perfect dodge hook
 
-A paid roll can earn one `perfect_dodge` confirmation. There is no visible reward yet.
+A paid roll can earn one `perfect_dodge` confirmation. Any weapon can earn it.
 A near miss, a bare immunity check, a hazard or an ally earns nothing. The
 server checks the whole protected span, including a second roll's shorter protection.
 It checks the hit against other immunity and the damage cooldown before issuing the grant.
@@ -334,9 +350,8 @@ replaced by a paid roll. Guard stops further interceptions immediately. A dodge 
 earned keeps its original expiry. The client counts the grant's age from receipt of the paid roll reply.
 This keeps the outward trip from using up the response before it arrives.
 Only the server can award or spend it. A stalled return link can still delay a cue.
-The future response must validate gear and mark the grant spent on the server before
-dispatch. Keep the first grant recorded to prevent another interception rearming it.
-An in-roll attack must also preserve the existing first-swing dash window.
+The server checks the original grip and consumes the grant before starting the
+response. Neither stroke uses the armor trim reserved for the next swing.
 
 ## Stamina
 
@@ -997,7 +1012,7 @@ Remove both packs and restart the world to return to the stock iron sword.
 ## Move profiles for pack authors
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
-No shipped weapon selects it. For graph `pack:cut`, the companion is
+The paired dagger roll uses it. For graph `pack:cut`, the companion is
 `data/pack/slop_combat/profile/cut.json`. Absent, `{}` and `{"version":1}` keep the old
 rules, including the switch to swings if a named heavy is broken. Omitting the heavy keeps
 a light-only move. A present unreadable companion or a failed version 2 bundle refuses
@@ -1283,7 +1298,7 @@ carry the victim cap across that transition. `ExitTest` pins the current reset.
 In version 2 an ordinary jump can start even while the step carries the player.
 The move keeps its clock, buffered input and spent blows through takeoff, a ceiling
 and landing. Only a flight node supplies its own launch. The exit reads the change in
-height at the feet. A roll still takes the movement keys and suppresses jump.
+height at the feet. The stock tumble still takes the movement keys and suppresses jump.
 
 `motion.trim` limits the total horizontal distance in blocks of a post-roll step.
 Core checks the target and the offer. If the lesser of the limit and the distance to
@@ -1295,7 +1310,7 @@ unspent. No second dash follows. The first swing uses up the opportunity in ever
 `MotionGameTest` uses flint and a test offer. The step covers 0.75 blocks on its own
 and 1.5 or 4.9 with the offer. The test return starts at clip tick 10 on the rise,
 9 on the way down and 8 on the ground. These are test markers. A1 still owns the
-appearance of the feet in the air and on landing. Guard clears the move and its step together. K1 should leave the roll's movement with the same owner.
+appearance of the feet in the air and on landing. Guard clears the move and its step together. The roll stroke adds no movement.
 
 For integration, C1 should keep the fresh `Wish` at entry when calibrating the hands.
 For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
@@ -1306,8 +1321,8 @@ Only a hostile hit intercepted before cancellation can earn a perfect dodge.
 Guard keeps an earned dodge until its original expiry. The recorder shows both events.
 Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
 packs off live servers until those pieces are in place.
-The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
-for development. Omitting a profile keeps the existing graph and path behavior. The [drawing tools](art/README.md#support-for-version-2) can also
+
+The [drawing tools](art/README.md#support-for-version-2) can also
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
 
@@ -1363,12 +1378,43 @@ the last slot marks the first lost row. Start a new take after a gap.
 server and client rows. The [film stand](../../testbed/film/README.md#comparing-combat-observations)
 records both in one process. No extra packets or profile changes are needed.
 
+### Roll responses in a version 2 profile
+
+Set either or both of `binding.responses.roll` and `binding.responses.perfect_dodge`
+on the light profile. Each names a graph, node and entry. When the graph differs,
+repeat the response on the destination profile so snapshots identify it. For weapons that still
+use ordinary swings, put the independent graph and profile at `roll/<moveset>`
+in the moveset namespace. For pairs append `/<off namespace>/<off moveset>`.
+The shipped example is `slop_combat:roll/dagger/slop_combat/dagger`. It leaves
+the usual paired combo intact.
+
+A roll target with a `dodge` block on its profile node plays the node's full-body
+clip and moves by its step. It sets its own price, duration, protection,
+attack recovery and roll cooldown. Press F3 to see the paid numbers beside
+the base for four seconds. A difference above 25% in duration or horizontal
+travel produces a warning and still loads. The optional BossShots data pack
+`slop_testbed:rolls` rehearses the kit drawings on daggers and an iron sword.
+Use `roll_forward`, `roll_back`, `roll_left` and `roll_right` for movement variants,
+or `air_roll` and the same suffixes for an airborne start. The latter spends an
+air action. The body can turn through a cartwheel without tilting the camera.
+Y steps lift the player and the collision box together. Guard keeps the original
+recovery deadline. Queue an attack and change direction, crouch or jump to
+choose an exit. See the [file guide](../../docs/combat-engine.md#weapon-rolls).
+
+Without `dodge`, each response starts at the origin of a single node without flight or input exits.
+The roll stroke has no step. Its swing clock scales to the configured roll length
+and its sweep follows the player's accepted feet. The perfect dodge needs its own
+milestone. It starts a fresh action with a separate per-body budget at roll exit.
+On that node, `pass` measures distance along the look once, up to the length of
+the step. Use `face` after movement to turn back. Omit the response to leave the
+grant unused.
+
 ## Move networking
 
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_22`.
+Update the server and all players together. Configuration requires `slop_combat:engine_24`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).

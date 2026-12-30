@@ -131,7 +131,10 @@ final class MoveReceiver {
                 ClientRuns.end(id);
                 return;
             }
-        } else status(player, previous, state);
+        } else {
+            status(player, previous, state);
+            if (run != null && run.dodge() != null) PlayerPoses.stopRoll(player);
+        }
         if (run == null) {
             ClientRuns.end(id);
             return;

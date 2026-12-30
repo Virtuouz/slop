@@ -156,14 +156,14 @@ Reject errors including partial results.
 * `Profile(version, rules)` requires numeric 2 for `rules` and requires `rules` for 2.
   `Companion(binding, nodes, openers?, plunge_height?, air_limit?)` covers exactly the graph's node names
   (1–256 for v2, 1–64 for v1). Each
-  `Node(motion, exits, roll, budget, blows, milestone?)` covers exactly that node's blow IDs.
+  `Node(motion, exits, roll, budget, blows, milestone?, dodge?)` covers exactly that node's blow IDs.
   Omit milestone for no credit. Empty lists/maps explicitly allow none. All other fields required
   unless marked `?` below. Use snake_case in JSON, Java camelCase, lower-case enum names,
   Graph names for local keys, resource IDs for files. Bounds inclusive and finite.
 * `Binding(stance, rig, main, off?, manifest, required, responses, milestones)` names the animation,
   rig, main and optional second calibration (absent for one implement), and release manifest by ID.
   `required` lists 1–64 graph IDs including self. `responses` maps any of `weapon`, `shield`, `roll`,
-  `perfect_dodge` to a Target. Omission grants nothing. `milestones` lists 0–64 ordered local names,
+  `perfect_dodge` and the [weapon roll variants](#weapon-rolls) to a Target. Omission grants nothing. `milestones` lists 0–64 ordered local names,
   last is finisher, empty disables phrase reward. The light graph's binding governs the style.
 * T2 stages all required graphs transitively in effective pack order. Require declared heavy, ability,
   pair hands and eligible replies, matching rigs, unique names in the milestone list, reachable targets, valid windows
@@ -177,6 +177,145 @@ Reject errors including partial results.
   keeps the last valid bundle or disables the route on first load. Never silently use v1 or an arc.
   Log pack, pair, style, graph/node, file, field, expected revision and reason. Restart for world-start
   registries. Roll back matching peers and data together.
+
+### Weapon rolls
+
+Use `engine_24` on both ends. The server returns the paid roll's duration,
+attack recovery, cooldown and comparison with the base. The protection
+snapshot uses inclusive server ticks. Guard or an early attack exit cuts
+it short without changing the expiry of a dodge already earned.
+
+#### Import a kit roll
+
+The [kit format](../mods/combat/art/README.md#the-roll-file) is a **build-time**
+input. Run `:mods:combat:rollTrial` from the repository root. It bakes the
+three Python files, runs ClipCompiler and writes a pack under
+`mods/combat/build/rollTrial/pack`. With `-Pshots`, BossShots makes its clips
+available and `2 packs slop_testbed:rolls;` enables the data in a new world.
+Hold a dagger, two daggers or an iron sword. The pair has left and right
+drawings only. The stand supplies the borrowed attack clips. Run
+`:mods:combat:test -Pshots --tests '*RollPackTest'` to check the bindings.
+
+[roll_pack.py](../mods/combat/art/roll_pack.py) reads a version 1 sibling
+JSON or the same object from `extras.slop_roll`. If both exist they must
+agree. `way` selects the response. `may_begin_in_air` adds the corresponding
+air response. `step` supplies cumulative root travel and `travel` checks its
+endpoint. Kit `turn` quaternions and `height` describe the drawn silhouette.
+Both are already in the body joints. The importer checks their time rows
+and sets `drawn:true`. This bypasses stance blending and foot and fist
+placement. Never add a second turn or lift. The upright collision box
+follows the step. The first-person drawing leaves aim and horizon alone.
+
+The kit derives steps and gaps from the plants. Plant points and brushes
+are drawing references. During `air` spans [from,to) root motion ignores
+the floor probe and stops at walls. Outside them the player falls if the
+body has no floor, even when the drawing shows a plant. Protection is
+independent. The kit's `protect` gives inclusive start and end, `cost`
+is before equipment and `rest` is cooldown after the full duration.
+
+Each stroke becomes a blow on its named hand's baked track, with the
+direction prefixed to keep IDs unique. Only IDs in `dodge.optional` need
+Attack held during the sweep. The trial splits a 0.7 damage budget across
+the cuts. `leave` is the earliest buffered light exit. Resolve named
+`exits` against the weapon's attack nodes at that tick, specific conditions
+before the generic After roll. The trial borrows the approach cut for singles
+and the previous dagger attacks for the pair. These bindings and prices
+are for rehearsal only.
+
+#### Author a graph directly
+
+Start with a v2 light graph. The runnable placeholder is
+[wheel.json](../mods/combat/src/gametest/resources/data/slop_combat_test/slop_combat/profile/wheel.json)
+and its [graph](../mods/combat/src/gametest/resources/data/slop_combat_test/slop_combat/graph/wheel.json).
+The test stand maps bamboo to this style. Its drawing is the Combat sword trial.
+No shipped weapon has an air roll.
+
+For a style `pack:cut` and drawing `pack:wheel`, export the usual files.
+
+* In `data/pack/slop_combat/weapon/cut.json` route the main-hand item to
+  `pack:cut`. In `moveset/cut.json` set `moves.light` to `pack:cut`.
+  Use the matching main/off binding when authoring a pair. For legacy swings
+  the [separate graph convention](../mods/combat/README.md#roll-responses-in-a-version-2-profile) still works for roll strokes and perfect replies.
+* Put the full-body SLCP in `assets/pack/slop_combat/clip/wheel.clip`.
+  Put the full baked support file in `assets/pack/slop_combat/support/wheel.json`
+  for client sockets and feet. Mark the feet released while inverted.
+  Export its matching `data/pack/slop_combat/path/wheel.json` and
+  `support/wheel.json` with stand, calibrated grip tracks, strike and solid
+  sections and an entry at the first frame. Register the clip ID, duration,
+  sockets, bridges and digest in the style's manifest. Keep the body turn
+  below **out** of the baked tracks and SLCP. A first-person companion can
+  animate hands and items independently. Keep the sight line clear.
+* In `graph/cut.json` add the node below to `nodes`. Make it reachable
+  structurally, e.g. append `{"to":"wheel"}` after the ordinary default
+  in `ways`. Use normal attack nodes for openers. The step uses cumulative
+  blocks from the feet, positive left, up and forward. Use the usual `steer`
+  map to supply more than one curve for the same drawing. Graph `turn`
+  limits following aim. It does not spin the model.
+
+```json
+{"clip":"pack:wheel","ticks":12,"from":0,
+ "step":[[0,0,0,0],[3,0.8,0.4,0],[7,2,0.5,0],[12,3,0,0]]}
+```
+
+In `profile/cut.json` set
+`rules.binding.responses.roll_left` to
+`{"graph":"pack:cut","node":"wheel","entry":"start"}` and use this
+`rules.nodes.wheel` (assuming entry `start` at clip tick 0 and a low attack
+with its own `low` entry). Keep the ordinary profile version, manifest and
+required graph list. A response in a different graph must repeat the same
+target in the destination binding.
+
+```json
+{
+  "motion":{"support":"pack:wheel","carry":0,"trim":0,"air_turn":0,"brake":0},
+  "roll":[],
+  "dodge":{"ticks":12,"cost":20,"recovery":2,"cooldown":8,"protect_from":1,"protect_through":6,
+           "mirror":false,"turn":[[0,0,0,0],[0.5,0,0,-180],[1,0,0,-360]]},
+  "exits":[
+    {"on":"light","open":4,"yield_at":12,"late":0,"when":["crouch"],
+     "target":{"graph":"pack:cut","node":"low","entry":"low"}},
+    {"on":"light","open":4,"yield_at":12,"late":0}
+  ],
+  "budget":{"damage":0,"stagger":0,"push":0,"exhaustion":0,"proc":0,"resource":0,"wear":0},
+  "blows":{}
+}
+```
+
+* Use `roll` as the ground default and `air_roll` as the airborne default.
+  Append `_forward`, `_back`, `_left` or `_right` to override either.
+  The larger component relative to aim selects the variant. Idle rolls back.
+  Left-handed players swap the lateral selection and mirror the drawing.
+  Set `mirror` on a second node to reuse the same clip, path, body turn
+  and base step reflected left to right. Explicit steer curves follow the key.
+  Missing ground responses retain the configured tumble. An air response
+  requires a positive `air_limit` and spends one action until supported.
+  Without one the stock ground grace still applies.
+* `dodge.ticks` is 2–40 game ticks for the entire node. All file times,
+  including blows and exit windows, stretch uniformly. `cost` is 0–10000
+  stamina before the usual equipment modifiers. `recovery` is 0–200 game
+  ticks before an ordinary attack after the roll. Explicit exits can
+  leave earlier. `cooldown` independently sets 0–200 ticks before the next
+  roll, measured from the original end even after guard. Older profiles
+  without `cooldown` use `recovery` for cooldown alone. Protected ages are inclusive from `protect_from`
+  (default 0) to `protect_through` (at most duration, 0 disables).
+  Second rolls halve the span and double cooldown. A guard ends motion,
+  future strikes and protection immediately. An earned grant keeps its expiry.
+* Optional `dodge.turn` has up to 64 increasing
+  `[fraction,yaw,pitch,roll]` keys. Fraction runs from 0 to 1. Use
+  unwrapped degrees within ±1440. Angles interpolate linearly from zero,
+  then hold the last value. Finish upright. The engine uses Y-X-Z rotation
+  about a pivot 0.9 blocks above the feet, with roll around forward.
+  The third-person rig and swept tracks share the turn. Camera and aim stay
+  independent. The upright collision box follows the step including Y,
+  so a ceiling can shorten lift. Use Y keys for a flight phase within a roll,
+  without a separate `flight` landing or `pass`. Blocked travel is discarded.
+* Add ordinary graph blows and matching profile shares for a damaging roll.
+  Leave the node's `roll` windows empty. Buffer attacks with `exits` and
+  yield by the last file tick with zero late time. Sample crouch, movement
+  or rising at exit, including a normal jump out of a carried step.
+  A paid interception with `perfect_dodge` takes priority. The existing
+  `roll` response **without** `dodge` still times a stroke over the stock
+  tumble and leaves travel to it.
 
 ### Context stances
 
@@ -711,7 +850,7 @@ An entry has exactly one of `state`, `action` and `effect`. Without a move only 
 
 The press shares the numbers of the other presses, so it keeps its place among them over a slow line, waits with them after a hitch, and falls under the same limit of 40 a second.
 
-`RunMessage` has since got the way of a step past somebody (`Run.passed`: not looked at yet, the node's own step, or up to 8 corners and whom), so the join check asks for `engine_22`.
+`RunMessage` has since got the way of a step past somebody (`Run.passed`: not looked at yet, the node's own step, or up to 8 corners and whom), so the join check asks for `engine_24`.
 
 **The server checks**, in this order, and believes nothing else: the number; that the player may act; that the slot has an ability for what is in the main hand **now**, and still the same item when it begins; the cooldown; the lock; the sort against what runs; the move's ways in. A press that fails is answered as any refused press, with `EndMessage` `REFUSED`; so is one that counted and can't begin when its turn comes.
 
@@ -751,4 +890,4 @@ Slop Armor keeps its separate key for worn gems.
 6. **Camera and lock.** Optional, first person stays complete. The lock picks, keeps and lets go of an enemy, never works through walls, and turns a blow no further than `turn` allows.
 7. **Bosses and creatures.** Aveline's flight runs as a move, hurts out and back at most once each, shows its way in time and cleans up after death, a restart and a player leaving. Without Slop Combat she does her own attack.
 8. **Abilities.** Game tests cover each sort out of every blow of a combo with the full combo still earned, early and late presses, an ability without a move in the middle of a node, three abilities over two weapons, the optional lock, two weapons of different kinds and two of the same, death and rejoining with a running cooldown, 200 ms of delay, and forged, repeated and flooding messages. A state changes damage dealt and taken, doesn't multiply, is weaker on a boss, and ends on its own player when another kind of weapon is taken, but not with a second one of the same kind. A weapon without an ability behaves to the bit as before: every existing trace and test passes unchanged.
-9. **Passing and facing.** Graphs without `pass` and `face` run as before: every existing trace and test passes unchanged. A player's step passes enemies of every width up to `wide`, on the left or else on the right, and ends behind them, turned to them; it stays in front of one who is too wide, before a wall, a drop, water, lava, in a doorway and in a crowd without room behind the first. It climbs slabs and stairs. At 0, 100 and 200 ms, also on an uneven line, both ends come to the same place and facing with nothing put right, and against one who walks meanwhile with nothing put back. Two players pass each other. The join check asks for `engine_22`.
+9. **Passing and facing.** Graphs without `pass` and `face` run as before: every existing trace and test passes unchanged. A player's step passes enemies of every width up to `wide`, on the left or else on the right, and ends behind them, turned to them; it stays in front of one who is too wide, before a wall, a drop, water, lava, in a doorway and in a crowd without room behind the first. It climbs slabs and stairs. At 0, 100 and 200 ms, also on an uneven line, both ends come to the same place and facing with nothing put right, and against one who walks meanwhile with nothing put back. Two players pass each other. The join check asks for `engine_24`.

@@ -76,6 +76,11 @@ public final class Engine {
         }
 
         @Override
+        public boolean attacking() {
+            return fighter instanceof PlayerMoves.Body player && player.cutting();
+        }
+
+        @Override
         public boolean able(Run run) {
             // Places in another dimension have nothing to do with those here.
             return fighter.body().level() == level && Engine.able(fighter, run);

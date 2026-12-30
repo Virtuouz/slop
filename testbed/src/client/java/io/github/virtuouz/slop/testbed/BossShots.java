@@ -61,6 +61,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.DataPackConfig;
@@ -196,6 +197,10 @@ public final class BossShots implements ClientModInitializer {
                     ResourcePackActivationType.ALWAYS_ENABLED);
         }
         Trace.register(script);
+        ResourceManagerHelper.registerBuiltinResourcePack(
+                ResourceLocation.fromNamespaceAndPath("slop_testbed", "rolls"),
+                FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
+                ResourcePackActivationType.NORMAL);
         Trial.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
@@ -481,6 +486,27 @@ public final class BossShots implements ClientModInitializer {
             game.options.bobView().set(false);
             game.options.fovEffectScale().set(0.0);
             game.options.gamma().set(1.0);
+        } else if (line.equals("zombie_strike")) {
+            // Stage the real melee call on cue, without waiting for a random target choice.
+            server.execute(() -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var nearby =
+                        player.serverLevel()
+                                .getEntitiesOfClass(
+                                        Zombie.class,
+                                        player.getBoundingBox().inflate(3),
+                                        mob ->
+                                                mob.isAlive()
+                                                        && mob.isWithinMeleeAttackRange(player)
+                                                        && mob.hasLineOfSight(player));
+                if (nearby.size() != 1) {
+                    LOGGER.warn("Expected one zombie in melee range, found {}", nearby.size());
+                    return;
+                }
+                var zombie = nearby.getFirst();
+                zombie.swing(InteractionHand.MAIN_HAND);
+                zombie.doHurtTarget(player);
+            });
         } else if (line.startsWith("ability ")) {
             // As its key would, which another part of the game reads.
             if (!OwnMove.ability(Integer.parseInt(line.substring(8)), Steering.NONE)) {

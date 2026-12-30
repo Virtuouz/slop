@@ -46,7 +46,8 @@ Run this once in each clone:
 git config core.hooksPath .githooks
 ```
 
-It turns on the pre-push hook, which runs `./gradlew build` before anything is pushed.
+It turns on the pre-push hook, which runs `./gradlew build` before anything is pushed. The
+orchestrator's own pushes skip it (`--no-verify`) and rely on the `tests` check.
 
 ## Daily commands
 
@@ -90,6 +91,12 @@ several jobs beside each other ([`.github/workflows/build.yml`](.github/workflow
 - **`tests`** is the one check to wait for. It is green only if every chosen part succeeded, and
   its summary shows the reasons, status and elapsed time through Gradle. A rerun uses the newest
   status and reports for each part, keeping the results of parts that did not run again.
+
+During the merge-first pilot ([CLAUDE.md](CLAUDE.md#merge-first-pilot)) issues reach `main`
+together: a pull request from a branch `wave/NNN` carries up to six of them, one commit each, and
+is tested like any other pull request. Nothing in the workflow knows about waves, and `main` still
+gets everything. To switch the pilot off, the orchestrator sets its merge queue back; no file here
+changes.
 
 On a hit the parts start after selection. On a miss one job first fills the shared cache,
 including the formatter and Gradle build cache for core. Each part uploads a Gradle profile

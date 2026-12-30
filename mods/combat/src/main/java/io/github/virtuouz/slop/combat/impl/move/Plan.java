@@ -270,11 +270,86 @@ public record Plan(
                             response.getValue(),
                             plan.id + " responses." + response.getKey(),
                             false);
+                    if (response.getKey().roll()
+                            || response.getKey() == Profile.Response.PERFECT_DODGE) {
+                        var t = response.getValue();
+                        var destination = plans.get(t.graph());
+                        var part = destination.node(t.node());
+                        var rule = destination.rules().nodes().get(t.node());
+                        var entry = supports.get(rule.motion().support()).entries().get(t.entry());
+                        String where = plan.id + " responses." + response.getKey() + " ";
+                        // A snapshot identifies the running graph and node, even for a cross-graph
+                        // exit.
+                        require(
+                                t.equals(
+                                        destination
+                                                .rules()
+                                                .binding()
+                                                .responses()
+                                                .get(response.getKey())),
+                                where + "must also be declared on the destination");
+                        require(entry == part.from(), where + "must start at node origin");
+                        if (response.getKey().roll() && rule.dodge().isPresent()) {
+                            require(
+                                    !response.getKey().air() || rules.airLimit() > 0,
+                                    where + "air roll needs air_limit");
+                            require(
+                                    part.flight().isEmpty()
+                                            && part.pass().isEmpty()
+                                            && rule.roll().isEmpty(),
+                                    where + "use step for roll travel");
+                            require(
+                                    rule.exits().stream()
+                                            .allMatch(x ->
+                                                    x.yieldAt() <= part.ticks() && x.late() == 0),
+                                    where + "exit outside paid clock");
+                            continue;
+                        }
+                        require(
+                                response.getKey() == Profile.Response.ROLL
+                                        || !response.getKey().roll(),
+                                where + "missing dodge");
+                        require(
+                                part.flight().isEmpty() && rule.exits().isEmpty(),
+                                where + "must be a single node");
+                        if (response.getKey() == Profile.Response.ROLL) {
+                            require(part.step().isEmpty(), where + "roll owns travel");
+                        } else require(rule.milestone().isPresent(), where + "missing milestone");
+                    }
                 }
                 for (var n : rules.nodes().entrySet()) {
                     String name = n.getKey();
                     String where = plan.id + " nodes." + name + " ";
                     var node = n.getValue();
+                    if (node.dodge().isPresent()) {
+                        var dodge = node.dodge().get();
+                        var base = io.github.virtuouz.slop.combat.impl.CombatConfig.baseRoll();
+                        var part = plan.node(name);
+                        var steps = new ArrayList<>(part.steer().values());
+                        if (steps.isEmpty() || !part.step().isEmpty()) steps.add(part.step());
+                        for (var step : steps) {
+                            double distance = Dodge.distance(step);
+                            if (Dodge.outside(dodge.ticks(), base.ticks())
+                                    || Dodge.outside(distance, base.distance()))
+                                SlopCombat.LOGGER.warn(
+                                        "{}roll differs by more than 25%: {} ticks / {} blocks, base {} ticks / {} blocks",
+                                        where,
+                                        dodge.ticks(),
+                                        distance,
+                                        base.ticks(),
+                                        base.distance());
+                        }
+                        require(
+                                node.blows().keySet().containsAll(dodge.optional()),
+                                where + "unknown optional stroke");
+                        require(
+                                rules.binding().responses().entrySet().stream()
+                                        .anyMatch(r ->
+                                                r.getKey().roll()
+                                                        && r.getValue().graph().equals(plan.id)
+                                                        && r.getValue().node().equals(name)),
+                                where + "missing roll response");
+                    }
                     node.milestone().ifPresent(milestones::add);
                     plan.checkBake(bundle, name, where);
                     double close = 0;

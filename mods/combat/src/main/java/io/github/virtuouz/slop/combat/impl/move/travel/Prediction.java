@@ -9,8 +9,10 @@ import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.engine.Evade;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
@@ -351,8 +353,33 @@ public final class Prediction {
         return at;
     }
 
+    public boolean airReady(Evade evade) {
+        return movement.ready(evade.bundle().root().profile().rules().orElseThrow());
+    }
+
+    public void dodge(Evade evade, int ticks, int rollNumber) {
+        if (run != null) return;
+        var previous = called;
+        stand = Travel.stand(body);
+        begin(evade.run(body, evade.selected(), action + 1, now, ticks), 0);
+        Sync.trace(body, run, rollNumber, false, "roll", now);
+        called = previous;
+    }
+
+    /** Only after the owner's grant. The normal snapshot reconciles route and start. */
+    public void exit(Evade evade, int ticks) {
+        if (run != null && run.dodge() == null && !run.response(Response.ROLL)) return;
+        stand = Travel.stand(body);
+        begin(evade.run(body, Response.PERFECT_DODGE, action + 1, now, ticks), 0);
+    }
+
     /** The server refused the roll, so there the move still runs. */
     public void rollRefused() {
+        if (run != null && run.dodge() != null) {
+            movement.refused(run.action());
+            action = run.action() - 1;
+            end(End.REFUSED);
+        }
         if (run == null && called != null && now < called.end()) {
             run = called;
             if (Rules.trial(run)) {
@@ -419,7 +446,7 @@ public final class Prediction {
     public boolean travel() {
         stepped = Vec3.ZERO;
         Run move = run == null ? over : run;
-        if (move != null && Rules.trial(move) && Rolling.is(body)) {
+        if (move != null && Rules.trial(move) && move.dodge() == null && Rolling.is(body)) {
             fix = Vec3.ZERO;
             return false;
         }
@@ -496,6 +523,8 @@ public final class Prediction {
 
     /** A tick is over. */
     public void tick(long tick) {
+        // The final turn still belongs to this tick even if goOn ends the move.
+        faced = 0;
         movement.observe(body);
         Was before = past.getLast();
         boolean had = run != null;
@@ -551,7 +580,7 @@ public final class Prediction {
      * it, see {@code LookTurn}; nothing here asks whether it does.
      */
     public double faced() {
-        return run == null ? 0 : faced;
+        return faced;
     }
 
     /** Whether the tick to come turns the move to whom it passed. */

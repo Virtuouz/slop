@@ -2,6 +2,7 @@
 """Keeps an eye on issues, agents' worktrees, pull requests and CI.
 
   init --home DIR --base BRANCH   where worktrees go, and what new branches start from
+       [--local] [--manifest FILE]   merge-first pilot: BRANCH exists only here; issues landed in FILE
   status                          everything at a glance, problems first
   sync [--apply]                  issues whose blockers are all closed become status:ready
   start N                         worktree and branch for issue N, label in-progress
@@ -72,6 +73,7 @@ def fetch():
         data["issues"]["nodes"] += more["nodes"]
         page = more["pageInfo"]
     issues = {}
+    landed = {n for n, row in manifest().items() if row["state"] in LANDED}
     for node in data["issues"]["nodes"]:
         labels = [label["name"] for label in node["labels"]["nodes"]]
         issues[node["number"]] = {
@@ -80,7 +82,8 @@ def fetch():
             "labels": labels,
             "tracking": "type:tracking" in labels,
             "status": next((x[7:] for x in labels if x.startswith("status:")), ""),
-            "blockers": [b["number"] for b in node["blockedBy"]["nodes"] if b["state"] == "OPEN"],
+            # In the pilot a blocker that is on next no longer blocks, though its issue is still open.
+            "blockers": [b["number"] for b in node["blockedBy"]["nodes"] if b["state"] == "OPEN" and b["number"] not in landed],
             "talk": node["comments"]["totalCount"],
         }
     pulls = {}
@@ -99,6 +102,23 @@ def fetch():
     return issues, pulls
 
 
+LANDED = {"integrated", "merged", "verified"}
+
+
+def base_ref():
+    """What worktrees start from: origin/<base>, or the local branch if it is never pushed (next)."""
+    return setting("base") if load().get("local") else "origin/" + setting("base")
+
+
+def manifest():
+    """Issue number to its line in the pilot's manifest. Empty outside the pilot."""
+    path = load().get("manifest")
+    if not path or not Path(path).exists():
+        return {}
+    head, *lines = Path(path).read_text().splitlines()
+    return {int(row[0]): dict(zip(head.split("\t"), row)) for row in (line.split("\t") for line in lines)}
+
+
 def issue_of(branch):
     match = re.match(r"issue-(\d+)(?:-|$)", branch)
     return int(match[1]) if match else None
@@ -115,7 +135,7 @@ def work(number):
     path = folder(number)
     if not (path / ".git").exists():
         return None
-    base = "origin/" + setting("base")
+    base = base_ref()
     changed = [line[3:].split(" -> ")[-1].strip('"') for line in run("git", "status", "--short", "-uall", cwd=path).splitlines()]
     times = [int(run("git", "log", "-1", "--format=%ct", cwd=path)), (path / ".git").stat().st_mtime]
     times += [(path / f).stat().st_mtime for f in changed if (path / f).exists()]
@@ -147,6 +167,9 @@ def problems(issues, pulls):
             found.append((f"conflict{n}{p['commit']}", f"PR #{n} has merge conflicts with {p['base']}"))
         number = issue_of(p["branch"])
         labels = issues.get(number, {}).get("labels", [])
+        if p["branch"].startswith("wave/"):  # a wave needs the owner if any issue in it does
+            wave = p["branch"][5:]
+            labels = [x for n, row in manifest().items() if row["wave"] == wave for x in issues.get(n, {}).get("labels", [])]
         if p["checks"] == "SUCCESS" and not p["conflict"] and p["state"] == "OPEN":
             who = "OWNER must approve" if "needs:owner-approval" in labels else "ready for review"
             found.append((f"green{n}{p['commit']}", f"PR #{n} is green, {who}: {p['title']}"))
@@ -244,7 +267,7 @@ def start(args):
     slug = "-".join(re.sub(r"[^a-z0-9 ]", " ", issue["title"].lower()).split()[:5])
     branch = f"issue-{args.number}-{slug}"
     run("git", "fetch", "origin", cwd=ROOT)
-    run("git", "worktree", "add", "--no-track", "-b", branch, str(path), "origin/" + setting("base"), cwd=ROOT)
+    run("git", "worktree", "add", "--no-track", "-b", branch, str(path), base_ref(), cwd=ROOT)
     relabel(args.number, "ready", "in-progress")
     print(f"{path}\n{branch}")
 
@@ -288,7 +311,31 @@ def watch(args):
     print("\n".join(fresh) or f"Nothing happened in {args.minutes} minutes")
 
 
+def clean_landed(number, row):
+    """A pilot row has no pull request of its own: it may go once its one commit is in main."""
+    path = folder(number)
+    if row["state"] not in ("merged", "verified"):
+        sys.exit(f"#{number} is '{row['state']}': its work is not in main, so the worktree stays")
+    left = run("git", "status", "--short", "-uall", cwd=path)
+    if left:
+        sys.exit("Unsaved files, so the worktree stays:\n" + left)
+    if not run("git", "rev-parse", "HEAD", cwd=path).startswith(row["source"]):
+        sys.exit(f"The worktree has commits after {row['source']}, which are in no wave, so it stays")
+    run("git", "fetch", "origin", cwd=ROOT)
+    if subprocess.run(["git", "merge-base", "--is-ancestor", row["integrated"], "origin/main"], cwd=ROOT).returncode:
+        sys.exit(f"{row['integrated']} is not in main, so the worktree stays")
+    full = run("git", "rev-parse", row["integrated"], cwd=ROOT)
+    if run("git", "log", "origin/main", "--format=%h", "--grep", "This reverts commit " + full, cwd=ROOT):
+        sys.exit(f"{row['integrated']} was reverted on main, so the worktree stays")
+    # The branch stays: it holds the agent's own commits, which a wave does not carry into main.
+    run("git", "worktree", "remove", str(path), cwd=ROOT)
+    print(f"Removed {path}; its branch stays")
+
+
 def clean(args):
+    row = manifest().get(args.number)
+    if row:
+        return clean_landed(args.number, row)
     _, pulls = fetch()
     merged = [p for p in pulls.values() if issue_of(p["branch"]) == args.number and p["state"] == "MERGED"]
     path = folder(args.number)
@@ -309,8 +356,8 @@ def init(args):
     if ROOT == home or ROOT in home.parents:
         sys.exit("Put the worktrees outside the repository")
     home.mkdir(parents=True, exist_ok=True)
-    save(home=str(home), base=args.base)
-    print(f"Worktrees in {home}, starting from origin/{args.base}")
+    save(home=str(home), base=args.base, local=args.local, manifest=args.manifest)
+    print(f"Worktrees in {home}, starting from {base_ref()}")
 
 
 def main():
@@ -324,6 +371,8 @@ def main():
         if action is init:
             command.add_argument("--home", required=True)
             command.add_argument("--base", required=True)
+            command.add_argument("--local", action="store_true")
+            command.add_argument("--manifest")
         if action is sync:
             command.add_argument("--apply", action="store_true")
         if action is watch:

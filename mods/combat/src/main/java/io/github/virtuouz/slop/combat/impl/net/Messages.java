@@ -12,7 +12,6 @@ import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Command;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
-import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -66,18 +65,12 @@ public final class Messages {
                                 Command.ROLL,
                                 message.number(),
                                 0,
-                                () -> {
-                                    boolean accepted =
-                                            Rolls.roll(
-                                                    context.player(),
-                                                    message.number(),
-                                                    message.x(),
-                                                    message.z());
-                                    if (accepted)
-                                        Sync.rollDirection(
-                                                context.player(), message.x(), message.z());
-                                    return accepted;
-                                }));
+                                () ->
+                                        Rolls.roll(
+                                                context.player(),
+                                                message.number(),
+                                                message.x(),
+                                                message.z())));
         // All arrive on the server's thread.
         ServerPlayNetworking.registerGlobalReceiver(
                 AttackMessage.TYPE,

@@ -19,7 +19,7 @@ final class Phrase {
     Phrase(List<String> milestones) {
         this.milestones = List.copyOf(milestones);
         first = "";
-        clicks = 0;
+        clicks = milestones.size();
     }
 
     /** A landing or automatic exit can supply the mark, but cannot add a click. */

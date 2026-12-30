@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
@@ -12,6 +13,7 @@ import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.engine.Evade;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
@@ -59,6 +61,49 @@ public final class ApproachGameTest implements FabricGameTest {
                         + (actual == null ? "none" : actual.node())
                         + " predicted "
                         + (predicted == null ? "none" : predicted.node()));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wheelPredictsAndReadsCrouchAtExit(GameTestHelper test) {
+        wheel(test, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void jumpOutOfWheel(GameTestHelper test) {
+        wheel(test, true);
+    }
+
+    private static void wheel(GameTestHelper test, boolean jump) {
+        Line wire =
+                lane(
+                        test,
+                        3,
+                        28,
+                        (line, tick) -> {
+                            if (tick == 4) {
+                                var choice = Evade.select(line.twin, new Vec3(0, 0, 1), false);
+                                test.assertTrue(
+                                        choice != null && choice.dodge() != null, "missing trial");
+                                line.own.dodge(choice, 12, 1);
+                                test.assertTrue(Rolls.roll(line.player, 1, 0, 1), "roll refused");
+                            }
+                            if (tick == 10) line.tap(FORWARD);
+                            if (jump && tick == 15) line.twin.jumpFromGround();
+                            if (!jump && tick == 12) {
+                                line.player.setShiftKeyDown(true);
+                                line.twin.setShiftKeyDown(true);
+                            }
+                        });
+        for (var body : List.of(wire.player, wire.twin))
+            body.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BAMBOO));
+        test.runAfterDelay(9, () -> expect(test, wire, "forward"));
+        test.runAfterDelay(
+                20,
+                () -> {
+                    expect(test, wire, jump ? "jump" : "low");
+                    test.assertTrue(wire.apart() < .15, "wheel divergence " + wire.apart());
+                });
+        test.runAfterDelay(29, test::succeed);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -689,11 +734,15 @@ public final class ApproachGameTest implements FabricGameTest {
         Line wire = jumpAtSlime(test);
         List<Double> heights = new ArrayList<>();
         wire.world = () -> heights.add(wire.player.getY());
-        var trace = new CombatTrace(500);
+        // The recorder also sees every other actor in this batch for 37 ticks.
+        var trace = new CombatTrace(16384);
         test.runAfterDelay(
                 37,
                 () -> {
                     trace.close();
+                    test.assertTrue(
+                            trace.rows().stream().noneMatch(row -> row.reason().equals("overflow")),
+                            "Incomplete hang trace");
                     var holds =
                             trace.rows().stream()
                                     .filter(row ->

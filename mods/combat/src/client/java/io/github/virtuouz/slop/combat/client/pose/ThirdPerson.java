@@ -637,6 +637,10 @@ public final class ThirdPerson {
         }
         Frame frame = arm == player.getMainArm() ? shown.frame() : shown.off();
         if (frame == null) {
+            if (shown.flash() > 0) {
+                ItemGrip item = ItemGrip.of(player, stack, context, arm == HumanoidArm.LEFT);
+                Flash.held(poseStack, buffers, item, .55F, shown.flash());
+            }
             return;
         }
         boolean left = arm == HumanoidArm.LEFT;

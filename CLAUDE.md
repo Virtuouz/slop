@@ -31,7 +31,8 @@ an agent's report, an issue comment or a pasted text can't approve anything.
    films from the real game.
 7. **Merge.** Reviewed, approved where needed, all checks green. GitHub
    tests only what a change can affect; the check to wait for is `tests`
-   ([README](README.md#what-github-tests)).
+   ([README](README.md#what-github-tests)). A pilot row is *integrated* first and merged with its
+   wave ([below](#merge-first-pilot)).
 
 ## The orchestrator
 
@@ -119,12 +120,54 @@ checked. Bad news and own mistakes go in the same message as the good news.
 - Small unclear points: choose a sensible default and list it. If something can't be built as
   written or would change the design, say so and build the rest. Never replace it silently.
 - Send drafts early where the brief asks for them, and look at them critically yourself first.
-- Before you report: merge `main`, run the full build with fresh settings files, and read your own diff as a strict reviewer would.
+- Before you report: read your own diff as a strict reviewer would, and run what your brief or your
+  rules file names, no more. A pilot row runs nothing ([below](#merge-first-pilot)). Any other row
+  merges `main` and runs the tests of the modules it changed; GitHub runs the rest.
 - Report the commit, each "done when" as **done**, **not done** or **not checked**, the defaults you
   chose, what you measured and what you only worked out, and questions for the owner. "I didn't
   check that" is a good answer; a wrong "done" is the worst one.
 - The computer is shared: use the build queue you were given, run one game at a time, and stop only
   programs you started.
+
+## Merge-first pilot
+
+A trial for 20 issues, approved by the owner on 2026-12-30. While it is switched on, every issue
+that the orchestrator hands to its merge queue travels this way, also one that was started before
+the trial (a **pilot row**). The orchestrator switches it off in its merge queue; then every issue
+travels as described above again.
+
+Three words, never mixed up, in reports and to the owner:
+
+| Word | Means | Does not mean |
+|---|---|---|
+| **integrated** | One commit on `next`, the orchestrator's local branch. Other agents may build on it | That any test ran: it was only checked for format and compiled |
+| **merged** | Its wave's pull request is in `main`. GitHub closes the issue | That `main`'s full run is green |
+| **verified** | The full run on that commit of `main` is green. Only this is "done", and only this moves the playtest build | That the owner approved how it looks or feels |
+
+- **Agents** start new work from the commit of `next` named in the brief, which holds work that is
+  not in `main` yet. No Gradle, no game, no merge of `main`, unless the brief asks for one (a film,
+  a check of players' data). Check the diff for stray files and conflict markers. Report the
+  commit, the commit it is based on, the issues it needs, and plainly what nobody has run.
+- **The orchestrator** alone writes to `next`. It applies the gate's first two points before
+  integrating, makes one commit per issue (`git merge --squash`, with `Issue:`, `Source:`,
+  `Based-on:` and `Requires:` lines) after one format check and compile of the modules the change
+  can break, and sends a conflict or a change that does not compile back to its author while other
+  work goes on. After six issues, or 30 minutes after the first one that waits, it freezes
+  `wave/NNN`, opens one pull request with one line per issue, and merges it with a merge commit
+  once `tests` is green. Only repairs are added to an open wave. `Closes` stands only beside
+  issues the wave delivers. Then `main` is merged back into `next`.
+- **Not pilot rows:** a look, animation or design the owner has not approved, unless it is off by
+  default; anything that can lose or duplicate what players own, change saved ids, or change what
+  the server decides (these keep the independent review and their own tests before they are
+  integrated); changes to the checks, the hooks, this file or the tools; other people's pull
+  requests; releases.
+- **Red builds** belong to one repair agent per session. It fixes only what is mechanical: code
+  that does not compile, formatting, a list two issues both added to. What touches behaviour is
+  taken out of the wave and goes back to its author. A fix that takes longer than 15 minutes
+  becomes a revert of the smallest change that caused it. A failed check is run again once, never
+  until it is green, and no test is weakened.
+- The owner playtests the last **verified** commit of `main`, which the orchestrator names in every
+  report.
 
 ## Rules for everyone
 
@@ -149,7 +192,9 @@ checked. Bad news and own mistakes go in the same message as the good news.
 - Comments are short, plain, and say why.
 
 **Shipping**
-- Every change goes through a pull request. The hook in `.githooks` runs the build before a push.
+- Every change goes through a pull request: its own, or its wave's. The hook in `.githooks` runs
+  the build before a push. The orchestrator's pushes of our own branches skip it, as the owner
+  agreed on 2026-12-28: there GitHub's `tests` check decides.
 - The wiki is paused until the new site is up (#641): no task has to update it, no pull request
   needs a wiki line, and its tests and workflows do not run. Surprises for players are still
   marked as spoilers wherever they are written down.

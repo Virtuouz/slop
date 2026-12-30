@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param second whether a roll may follow another one at once
  */
 public record RollSettingsMessage(
-        float cost, int ticks, int restTicks, float distance, boolean second)
+        float cost, int ticks, int restTicks, float distance, boolean second, float multiplier)
         implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<RollSettingsMessage> TYPE =
             new CustomPacketPayload.Type<>(
@@ -32,6 +32,8 @@ public record RollSettingsMessage(
                     RollSettingsMessage::distance,
                     ByteBufCodecs.BOOL,
                     RollSettingsMessage::second,
+                    ByteBufCodecs.FLOAT,
+                    RollSettingsMessage::multiplier,
                     RollSettingsMessage::new);
 
     @Override

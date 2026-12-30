@@ -69,7 +69,15 @@ class ProfileTest {
                                 .getOrThrow();
                 Profile.Source read =
                         Profile.Source.CODEC.parse(JsonOps.INSTANCE, source).getOrThrow();
-                if (name.equals("guard_reply.json") || name.equals("shield_reply.json")) {
+                if (id.equals(
+                        ResourceLocation.parse("slop_combat:roll/dagger/slop_combat/dagger"))) {
+                    assertEquals(2, read.profile().version());
+                    var binding = read.profile().rules().orElseThrow().binding();
+                    assertEquals("tuck", binding.responses().get(Profile.Response.ROLL).node());
+                    assertEquals(
+                            "reversal",
+                            binding.responses().get(Profile.Response.PERFECT_DODGE).node());
+                } else if (name.equals("guard_reply.json") || name.equals("shield_reply.json")) {
                     assertEquals(2, read.profile().version());
                     var rules = read.profile().rules().orElseThrow();
                     var responses = rules.binding().responses();
