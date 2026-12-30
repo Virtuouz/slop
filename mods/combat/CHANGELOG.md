@@ -1,5 +1,8 @@
 # Unreleased
 
+- Third-person version 2 trials hold the loaded toe or heel through a shortened
+  step and keep the weapon in the corrected grip. No stock weapon opts in.
+
 - Version 2 profiles bind each hand to a calibrated length. Sweeps and spacing
   use the same grip-relative points. Creative range adds nothing to a blade.
   Stock weapons still use version 1.
