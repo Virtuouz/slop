@@ -1,13 +1,13 @@
 """Wrath into middle. Run with Python 3 and a JDK from the repository root."""
 from functools import lru_cache
-from math import asin, atan2, cos, degrees, dist, sin
+from math import asin, atan2, cos, degrees, dist, pi, sin
 from pathlib import Path
 import subprocess
 import tempfile
 
 import throw
 from bake import X, Y, Z, apply, curve, leg, rot
-from sword import BLOCK, BODY, carried, pose
+from sword import BLOCK, carried, pose
 
 OUT = Path("build/review")
 # Work in the model's axes, from the floor at wrath's exit. Down and back are positive.
@@ -59,64 +59,127 @@ def torso(origin, pelvis, chest):
     return limb(origin, chest, 8, a, degrees(atan2(-z, x)))
 
 
+# Hips turn, chest turn, forward lean, bank, hip height, forward, left, head nod.
+# Each line runs from the drive through the brake. The start and finish are shared.
+STANCES = {
+    (1, False): [(-24,-51,13,8,10,0,-1,4), (6,-17,25,1,8.6,1,0,10),
+                 (26,20,32,-8,8,2,1,12), (36,40,20,-8,8.5,2,1,6)],
+    (.5, False): [(-32,-55,10,6,10,0,-1,3), (19,-7,19,0,9,1,0,6),
+                  (46,33,22,-7,8.5,1,1,8), (56,51,12,-6,9,1,1,3)],
+    (0, False): [(-18,-43,16,8,9,0,-1,6), (3,-20,22,0,8,0,0,9),
+                 (20,18,25,-10,7.2,1,1.5,12), (29,37,16,-9,7.5,1,1.5,7)],
+    (1, True): [(-36,-60,26,11,10,-1,0,18), (-8,-27,33,6,10,0,0,20),
+                (22,16,17,-4,10.5,1,0,5), (34,39,29,-10,7.6,2,1,14)],
+    (.5, True): [(-40,-61,24,11,10,-1,0,16), (8,-14,29,5,10,0,0,18),
+                 (43,32,11,-6,11,0,0,3), (51,48,22,-9,8,1,1,11)],
+    (0, True): [(-28,-53,29,11,10,-1,0,20), (-12,-28,36,4,10,0,0,22),
+                (14,12,14,-9,10,0,1,5), (25,33,25,-11,7.2,1,1.5,14)]
+}
+
+
 @lru_cache(None)
-def upper(t):
-    # Use the actual path for both the grip and the tip, even between baked keys.
-    p = pose(t)
-    pelvis, _ = p["hips"]
-    bank, = curve(t, [(8, 0), (9.5, 9), (10.8, 1), (12, -9), (13, -11), (17, -4)])
-    chest = p["chest"] = rot(Z(bank), p["chest"])
+def weapon(t):
     hand, turn = throw.held(t-throw.FROM)
 
-    def steel(length):
-        x, y, z = add(hand, apply(turn, (0, 0, length)))
+    def steel(length, edge=0, flat=0):
+        x, y, z = add(hand, apply(turn, (flat, edge, length)))
         return x*BLOCK, -y*BLOCK, -z*BLOCK
+    return steel
 
-    arm = p["arm_r"]
-    fold = bend(p["elbow_r"])
-    shoulder = sub(steel(0), limb((0, 0, 0), arm, 4, fold)(-1, 9, 0))
+
+@lru_cache(None)
+def upper(t, scale, air):
+    keys = [(-40,-56,17,-5,8.8,1,0,8), *STANCES[scale, air], (34,48,-4,4,11,0,-1,-4)]
+    yaw, heading, lean, bank, height, ahead, left, nod = keys[[k[0] for k in KEYS].index(t)]
+    p = pose(t)
+    pelvis = Y(yaw)
+    p["hips"] = (pelvis, None)
+    p["head"] = rot(Y(heading*.18), X(nod))
+    chest = p["chest"] = rot(Y(heading), X(lean), Z(bank))
+    p["arm_l"] = rot(Y(heading), X(lean), Y(-heading), p["arm_l"])
+    steel = weapon(t)
+    offset = sub(torso((0, 0, 0), pelvis, chest)(0, 12, 0), apply(chest, (-5, 2, 0)))
+    # Work backwards from the fixed fist. Fit the elbow and shoulder to the
+    # desired weight shift, leaving a little give in the pelvis, none in the blade.
+    def fit(v):
+        a, b, c, fold = v
+        arm = rot(X(a), Y(b), Z(c), p["arm_r"])
+        fore = limb((0, 0, 0), arm, 4, -fold*pi/180)
+        fist = fore(-1, 9, 0)
+        elbow = fore(-1, 4, 0)
+        along = sum(i*j for i, j in zip(sub(fist, elbow), sub(steel(.9), steel(0))))
+        tilt = abs(degrees(asin(along/dist(elbow, fist)/(.9*BLOCK))))
+        shoulder = sub(steel(0), fist)
+        hips = add(shoulder, offset)
+        score = dist(hips, (left, -height, -ahead))**2 + .1*max(0, tilt-24)**2
+        score += 2*max(0, elbow[0]+.3)**2 + max(0, -elbow[1])**2
+        score += .00009*sum((i-j)**2 for i, j in zip(v, start))
+        return score, arm, shoulder, hips, tilt
+
+    start = [0, 0, 0, -degrees(bend(p["elbow_r"]))]
+    def solve(v):
+        for step in (20, 10, 5, 2, 1, .5):
+            for _ in range(6):
+                last = v
+                for i in range(4):
+                    choices = [v[:i]+[v[i]+d]+v[i+1:] for d in (0, step, -step)]
+                    v = min((w for w in choices if 10 <= w[3] <= 146), key=lambda w: fit(w)[0])
+                if v == last:
+                    break
+        return v
+
+    v = min(map(solve, [start, [30, 0, 30, 115], [30, -60, -25, 115], [60, 60, 0, 125]]),
+            key=lambda w: fit(w)[0])
+    _, arm, shoulder, hips, tilt = fit(v)
+    assert tilt <= 28
+    p["arm_r"], p["elbow_r"] = arm, X(-v[3])
     neck = sub(shoulder, apply(chest, (-5, 2, 0)))
-    hips = torso(neck, pelvis, chest)(0, 12, 0)
-    elbow = add(shoulder, limb((0, 0, 0), arm, 4, fold)(-1, 4, 0))
-    along = sum(i*j for i, j in zip(sub(steel(0), elbow), sub(steel(.9), steel(0))))
-    assert abs(degrees(asin(along/dist(elbow, steel(0))/(.9*BLOCK)))) <= 28
-    return p, steel, neck, hips
+    return p, steel, neck, hips, yaw, heading, lean
 
 
-def legs(t, scale, air):
-    hips = upper(t)[3]
-    yaw = curve(t, BODY)[3]
+def position(t, scale, air):
     travel = (carried(t)-carried(8))*scale
-    height, = curve(t, [(8, 0), (9.5, 4), (10.8, 5), (12, 3), (13, 0)]) if air else (0,)
-    root = (0, -height, -travel)
-    # The short step still changes lead. Release the trailing foot after the catch.
+    height, = curve(t, [(8, 0), (9.5, 5), (10.8, 7), (12, 3), (13, 0)]) if air else (0,)
+    return 0, -height, -travel
+
+
+@lru_cache(None)
+def legs(t, scale, air):
+    hips, yaw = upper(t, scale, air)[3:5]
+    root = position(t, scale, air)
+    travel = -root[2]
     reach = scale*.6*BLOCK
-    catch = 5.5+reach
-    left = curve(t, [(8, -5, 0), (9.5, 3+reach*.45, 2.7), (10.8, catch, 0)])
-    right = (3.4, 0)
+    catch = reach+5+1.6*scale
+    left = curve(t, [(8, -5, 0), (9.5, 3+reach*.45, 2), (10.8, catch, 0)])
+    right = (1.9, 0)
     if air:
-        left = curve(t, [(8, -5, 0), (9.5, 2+reach*.4, 2.5), (10.8, catch-2, 3),
-                         (12, catch, 1), (13, catch, 0)])
-        right = curve(t, [(8, 3.4, 0), (9.5, -3+reach*.4, 3),
-                          (10.8, reach-5, 4), (12, reach-4, 3), (13, reach-3, 2), (17, reach-3, 0)])
-    elif t > 10.8:
-        right = curve(t, [(10.8, 3.4, 0), (12, 3.4+reach*.2, 1.5), (13, reach-2, 0)])
+        left = curve(t, [(8, -5, 0), (9.5, travel+4, 4), (10.8, reach+4, 4),
+                         (12, catch, 0), (13, catch, 0)])
+        right = curve(t, [(8, 3.4, 0), (9.5, travel-3, 4),
+                          (10.8, reach-3, 3.5), (12, reach-5, 3), (13, reach-4, 1), (17, reach-3, 0)])
+    elif t >= 12 and scale == 0:
+        right = (-2, 1 if t == 12 else 0)
+    if t == 17:
+        right = (reach-3, 0)
     feet = []
     for side, (forward, lift) in zip((-1, 1), (right, left)):
-        target = (side*3.6, -lift, travel-forward)
+        width = 4.2 if side < 0 or t < 10.8 else 5.2
+        target = (side*width, -lift, travel-forward)
         start = add(hips, apply(Y(yaw), (side*1.9, 0, 0)))
-        # Anchor the heel in plan while the square sole rolls onto its lowest corner.
+        # Keep the knees tracking the feet as the pelvis turns.
+        facing = yaw*.35
+        pivot = sub(start, apply(Y(facing), (side*1.9, 0, 0)))
+        anchored = not air and not lift and ((side < 0 and t <= 10.8) or (side > 0 and t >= 10.8))
         heel = add(target, (0, 0, 1.5))
-        anchored = not lift and ((side < 0 and t <= 10.8) or (side > 0 and t >= 10.8))
-        for _ in range(12 if anchored else 1):
-            thigh, knee = leg((hips[0], -hips[1], hips[2]), yaw, (target[0], lift, target[2]), side)
+        for _ in range(16 if anchored else 1):
+            thigh, knee = leg((pivot[0], -pivot[1], pivot[2]), facing, (target[0], lift, target[2]), side)
             foot = limb(start, thigh, 6, bend(knee))
             dx, _, dz = sub(heel, foot(0, 12, 2))
             target = add(target, (dx, 0, dz))
         if anchored:
             assert abs(dx)+abs(dz) < .01, (t, scale, side, dx, dz)
         sole = max((foot(x, 12, z) for x in (-2, 2) for z in (-2, 2)), key=lambda v: v[1])
-        assert abs(sole[1]+lift) < .01, (t, scale, air, side, sole, lift, hips)
+        assert abs(sole[1]+lift) < .01, (t, scale, air, side, sole[1], lift, hips)
         feet.append((foot, sole))
     return root, feet
 
@@ -160,7 +223,7 @@ class Paint {
     }
 }
 """
-W, H, M, TOP = 340, 324, 194, 132
+W, H, M, TOP = 410, 438, 0, 114
 WIDTH, HEIGHT = M+6*W, TOP+len(KEYS)*H
 INK, WHITE, GOLD, LIVE, MINT = "162130", "f4f5ee", "ffc665", "ff674c", "5ce2c1"
 
@@ -179,12 +242,12 @@ def rect(x, y, w, h, color):
 
 def panel(x, y, side, mirror, t, scale, air):
     root, feet = legs(t, scale, air)
-    p, steel, neck, hips = upper(t)
-    camera = rot(X(-13), Y(102 if side else -17))
+    p, steel, neck, hips, yaw, heading, lean = upper(t, scale, air)
+    camera = rot(X(-14), Y(93 if side else 13))
 
     def project(v):
         i, j, depth = apply(camera, v)
-        return x+W/2-mirror*7*(i+(10 if side else -2)), y+278+7*j, depth
+        return x+W/2-mirror*8*(i+(10 if side else 4)), y+338+8*j, depth
 
     def at(v):
         return project(add(root, v))
@@ -199,6 +262,9 @@ def panel(x, y, side, mirror, t, scale, air):
     for a, b, color, width in [(0, -26, "627688", 9), (-12, -21, "8494a0", 26),
                                (-14, -16, "d1b786", 28)]:
         rows.append(draw(color, width, project((0, a, target)), project((0, b, target))))
+    rows.append(draw(WHITE, 2, project((-11, 0, 0)), project((11, 0, 0))))
+    trace = [project(add(position(u, scale, air), weapon(u)(.9))) for u in (8+i/16 for i in range(145))]
+    rows.append(draw("9daab9", 2, *trace))
     faces = []
 
     def block(point, center, radius, levels, color):
@@ -230,16 +296,43 @@ def panel(x, y, side, mirror, t, scale, air):
             assert dist(arm(-1, 9, 0), steel(0)) < .001
         block(arm, sign, 2, [-2, 2, 4, 6, 10], (242, 174, 100) if sign < 0 else (92, 183, 173))
     rows.extend(item for _, item in sorted(faces))
-    # Trace steel over the figure so that the rear view never loses the edge.
-    grip, guard, tip = [at(steel(d)) for d in (0, .2, .9)]
-    color = LIVE if 11.2 <= t < 13 else GOLD
-    dx, dy = sub(tip, grip)[:2]
-    length = dist(grip[:2], tip[:2])
-    cross = (-dy*11/length, dx*11/length)
-    rows.extend([draw(INK, 10, grip, tip), draw(WHITE, 4, grip, tip),
-                 draw(WHITE, 4, sub(guard, cross), add(guard, cross)),
-                 draw(color, 6, guard, tip), draw(WHITE, 9, grip, grip),
-                 draw(color, 10, tip, tip)])
+    # Keep the hidden part of the arc visible across the torso.
+    rows.append(draw("96a6b7", 1, *trace))
+    # The flat faces along X. Pick the leading side of the double edge from tip velocity.
+    velocity = sub(weapon(t+.01)(.9), weapon(t-.01)(.9))
+    direction = sub(steel(.9, 1), steel(.9))
+    lead = 1 if sum(i*j for i, j in zip(velocity, direction)) > 0 else -1
+
+    def blade(z, w=0, depth=0):
+        return at(steel(z, lead*w, depth))
+
+    tip = blade(.9)
+    rows.extend([draw(INK, 14, blade(-.16), blade(.18)),
+                 draw("985634", 9, blade(-.16), blade(.18)),
+                 draw(GOLD, 13, blade(-.16), blade(-.16)),
+                 draw(INK, 11, blade(.16, -.16), blade(.16, .16)),
+                 draw(GOLD, 7, blade(.16, -.16), blade(.16, .16))])
+    for sign, color in ((-1, "a5bed4"), (1, WHITE)):
+        edge = [blade(.18, sign*.056), blade(.75, sign*.045), tip]
+        outline = [blade(.18, 0, .024), *edge]
+        rows.extend([draw(INK, 6, *edge), draw(color, 0, *outline), draw(color, 3, *edge)])
+    rows.append(draw("627688", 2, blade(.18, 0, .024), tip))
+    rows.append(draw(LIVE if 11.2 <= t < 13 else GOLD, 4, blade(.2, .056), blade(.75, .045), tip))
+    rows.append(draw(WHITE, 7, blade(0), blade(0)))
+
+    def angle(a):
+        return f"{abs(round(a))}°"+("R" if a*mirror > 0 else "L")
+
+    start = x+36 if mirror > 0 else x+W-36
+    end = start+mirror*round(-root[2]*8)
+    rows.extend([draw(WHITE, 2, (start, y+377), (start, y+393)),
+                 draw(MINT, 5, (start, y+385), (end, y+385)),
+                 draw(MINT, 9, (end, y+385), (end, y+385)),
+                 label(x+(135 if mirror > 0 else 25), y+391, 16, WHITE, f"{-root[2]/BLOCK:.2f} m   /   post {1.75+root[2]/BLOCK:.2f} m"),
+                 label(x+20, y+420, 16, WHITE, f"Hip {angle(yaw)}    Chest {angle(heading)}    Lean {lean}°")])
+    if air:
+        clearance = -max(sole[1]+root[1] for _, sole in feet)/BLOCK
+        rows.append(label(x+15, y+25, 15, MINT, f"Feet +{abs(clearance):.2f} m"))
     return "".join(rows)
 
 
@@ -247,38 +340,42 @@ def sheet(side, mirror):
     view = "SIDE" if side else "REAR"
     hand = "RIGHT" if mirror == 1 else "LEFT"
     rows = [rect(0, 0, WIDTH, HEIGHT, INK),
-            label(20, 40, 24, WHITE, f"V1    /    WRATH   →   MIDDLE      ·      {view}     /     {hand} HAND"),
-            label(925, 38, 18, GOLD, "EDGE   0.20–0.90"),
-            label(1135, 38, 18, LIVE, "LIVE   11.2 ≤ t < 13"),
-            label(1370, 38, 18, WHITE, "White grip   /   fixed post 1.75 blocks   /   floor bars at contact")]
-    for col, (name, scale) in enumerate([("FULL", 1), ("HALF", .5), ("DENIED", 0)]):
-        x = M+2*W*col
-        rows.append(label(x+15, 82, 22, WHITE, f"{name}    /    {scale*.6:.2f} blocks"))
-        for air in (False, True):
-            u = x+air*W
-            rows.append(label(u+15, 118, 18, MINT if air else GOLD, "B    AIR TUCK" if air else "A    GROUND"))
-            for i, (t, *_) in enumerate(KEYS):
-                rows.append(panel(u, TOP+i*H, side, mirror, t, scale, air))
+            label(20, 36, 24, WHITE, f"V1    /    WRATH   →   MIDDLE      ·      {view}     /     {hand} HAND"),
+            label(910, 35, 18, GOLD, "EDGE   0.20–0.90"),
+            label(1135, 35, 18, LIVE, "LIVE   11.2 ≤ t < 13"),
+            label(1380, 35, 18, WHITE, "Grey tip path   /   white start line   /   green travel   /   1 m = 1 block")]
 
     def swap(s):
         if mirror == 1:
             return s
-        return s.translate(str.maketrans({"R": "L", "L": "R"})) if len(s) == 1 else (
-            s.replace("left", "@").replace("right", "left").replace("@", "right")
-            .replace("Right", "#").replace("Left", "Right").replace("#", "Left"))
+        return (s.replace("left", "@").replace("right", "left").replace("@", "right")
+                .replace("Right", "#").replace("Left", "Right").replace("#", "Left"))
 
-    def direction(angle):
-        return f"{abs(round(angle))}°"+swap("R" if angle > 0 else "L")
-
-    for i, (t, beat, edge, plant, tuck) in enumerate(KEYS):
-        y = TOP+i*H
-        rows.extend([label(16, y+42, 29, WHITE, f"t {t}"),
-                     label(16, y+74, 20, LIVE if t == 12 else WHITE, beat),
-                     label(16, y+114, 16, GOLD, "A  "+swap(plant)),
-                     label(16, y+143, 16, MINT, "B  "+swap(tuck)),
-                     label(16, y+187, 17, WHITE, "Hips   "+direction(curve(t, BODY)[3])),
-                     label(16, y+216, 17, WHITE, "Chest   "+direction(curve(t+.5, BODY)[4])),
-                     label(16, y+259, 16, GOLD, swap(edge))])
+    for col, (t, beat, edge, plant, tuck) in enumerate(KEYS):
+        x = col*W
+        rows.extend([label(x+14, 74, 21, WHITE, f"t {t}    {beat}"),
+                     label(x+14, 100, 17, GOLD, swap(edge))])
+        for row, (scale, air) in enumerate(STANCES):
+            if row and col in (0, 5):
+                continue
+            y = TOP+row*H
+            rows.append(panel(x, y, side, mirror, t, scale, air))
+            rows.append(label(x+W-172, y+25, 16, MINT if air else GOLD, swap(tuck if air else plant)))
+    for row, (scale, air) in enumerate(STANCES):
+        y = TOP+row*H
+        name = {1:"FULL", .5:"HALF", 0:"DENIED"}[scale]
+        mode = "AIR" if air else "GROUND"
+        if not row:
+            rows.append(label(16, y+26, 17, WHITE, "FULL   /   GROUND"))
+            continue
+        rows.extend([label(40, y+174, 26, WHITE, f"{name}   /   {mode}"),
+                     label(40, y+219, 22, MINT, f"{scale*.6:.2f} blocks"),
+                     label(40, y+263, 18, GOLD, swap({1:"Extend the rear leg", .5:"Turn through the hips",
+                           0:"Drop onto the left thigh"}[scale])),
+                     label(5*W+32, y+204, 22, WHITE, f"{name}   /   {mode}"),
+                     label(5*W+32, y+242, 18, MINT if air else GOLD,
+                           swap("Left knee takes the landing" if air else
+                                "Release the right heel" if not scale else "Left foot checks the turn"))])
     return "".join(rows)+"\n"
 
 
