@@ -14,6 +14,9 @@ To choose who gets a tier in a pillager’s place, put `{"tiered":"minecraft:evo
 
 The occupation files are in `data/<namespace>/slop_occupation/`.
 
+### Set a watch
+Give a piglin or pillager the `slop_occupations:scout` occupation, or put the `slop_occupations:alarm` skill in a trade of your own. The scout watches within `range` (40 blocks by default) and needs `windup_ticks` (30 by default) at the alarm. Wire a floor lever to gates or lamps and assign it with `/slop_occupation alarm <mobs> <x> <y> <z>`. The lever must be off and within 32 blocks. One assignment gives one signal.
+
 ### Kinds of gear
 A kind is an item tag `kind/<name>`. Whatever is in it can be drawn, as good as loot is there, and a mob keeps what is in it:
 

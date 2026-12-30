@@ -9,6 +9,7 @@
       "io.github.virtuouz.slop.occupations.impl.OccupationsGameTest",
       "io.github.virtuouz.slop.occupations.impl.VanillaLifeGameTest",
       "io.github.virtuouz.slop.occupations.impl.FightsGameTest",
+      "io.github.virtuouz.slop.occupations.impl.ScoutGameTest",
       "io.github.virtuouz.slop.occupations.impl.UtilitiesGameTest",
       "io.github.virtuouz.slop.occupations.impl.SpecialistsGameTest",
       "io.github.virtuouz.slop.occupations.impl.CastleGameTest",

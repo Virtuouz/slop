@@ -10,8 +10,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
-/** A casting item has a rarity and gems without a blade or a melee attack. */
-public final class MagicWeaponItem extends Item {
+/** Casting items share the magic socket rules, including books without weapon parts. */
+public class MagicWeaponItem extends Item {
+    protected MagicWeaponItem(Properties properties) {
+        super(properties);
+    }
+
     public MagicWeaponItem(Properties properties, ResourceLocation rarity) {
         super(
                 properties.component(

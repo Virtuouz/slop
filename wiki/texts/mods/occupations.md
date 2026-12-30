@@ -30,6 +30,11 @@ These six only appear when placed by a command or a mod. They stay on duty while
 - A **castle brewer** tends a cauldron. Separate it from the witches and other piglins before it heals them. Dodge the purple splash.
 - A **castle miner** taps rock without breaking it until it has an enemy. An angry miner can cut through netherrack for the whole pack. Stone bricks hold.
 
+### Scouts
+A piglin or pillager carrying a horn can stand watch in a place set up by an operator. Scouts never appear at random. Gold armor lets you pass a piglin scout. It won’t barter while on watch.
+
+A cry and pounding footsteps mean you’ve been seen. Follow the runner to the lever. When sparks rise over its head you have a second and a half to kill it. The horn switches on the lever, which can open a pen full of hoglins.
+
 ### What they carry
 Anything you could find in a chest, from our other mods too. With [Slop Fortune](/mods/fortune/) it grows with your own gear: the better you and your friends are equipped, the better they are. What you see on them is what they have. When you kill one, ordinary gear falls {slop_occupations.gear.drop_percent}% of the time, worn.
 

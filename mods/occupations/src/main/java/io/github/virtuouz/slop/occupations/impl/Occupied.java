@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.api.config.ConfigReload;
 import io.github.virtuouz.slop.core.api.mob.Mobs;
 import io.github.virtuouz.slop.core.api.mob.Occupations;
 import io.github.virtuouz.slop.occupations.SlopOccupations;
+import io.github.virtuouz.slop.occupations.skill.Alarm;
 import io.github.virtuouz.slop.occupations.skill.Skill;
 import java.util.List;
 import java.util.Optional;
@@ -126,6 +127,7 @@ public final class Occupied {
 
     private static void change(Mob mob, Optional<ResourceLocation> now) {
         Optional<ResourceLocation> before = of(mob);
+        Alarm.forget(mob);
         mob.setAttached(OCCUPATION, now.orElse(null));
         if (mob.level() instanceof ServerLevel level && level.getEntity(mob.getId()) == mob) {
             start(mob);

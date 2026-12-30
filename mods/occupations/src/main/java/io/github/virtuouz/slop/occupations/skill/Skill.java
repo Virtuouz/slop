@@ -16,6 +16,7 @@ public interface Skill {
     enum Type implements StringRepresentable {
         MELEE("melee", Melee.CODEC),
         DUTY("duty", Duty.CODEC),
+        ALARM("alarm", Alarm.CODEC),
         DIG("dig", Dig.CODEC),
         GLIDE("glide", Glide.CODEC),
         BREW("brew", Brew.CODEC),

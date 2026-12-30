@@ -73,7 +73,8 @@ test('no page tells a tier or a score of gear', () => {
 
 test('a weapon put together here is the one in the item texture', () => {
   for (const { id, kit, blades, handles, data } of gear.types.values()) {
-    const file = path.join(root, `mods/weapons/src/main/resources/assets/slop_weapons/textures/item/${data.item.split(':')[1]}.png`), real = readPng(fs.readFileSync(file), file);
+    const [namespace, item] = data.item.split(':');
+    const file = path.join(root, `mods/${namespace.slice('slop_'.length)}/src/main/resources/assets/${namespace}/textures/item/${item}.png`), real = readPng(fs.readFileSync(file), file);
     const { colors, size } = compose(kit, { blade: blades[0], handle: handles[0], material: 'iron', form: 1 });
     assert.equal(real.width, size[0] ?? size);
     let shape = 0, all = 0;

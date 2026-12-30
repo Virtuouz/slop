@@ -207,6 +207,14 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
     public void bladesAreShapedAndNotCrafted(GameTestHelper helper) {
         var level = helper.getLevel();
         Set<String> shaped = new TreeSet<>();
+        // Ornaments share the loose head item, but are crafted even with Slop Metals.
+        Set<ResourceLocation> ornaments = new TreeSet<>();
+        for (String head : List.of("pronged_crystal", "taloned_orb", "brazier", "halo")) {
+            for (String material : List.of("bone", "lapis", "iron", "copper", "diamond")) {
+                ornaments.add(
+                        ResourceLocation.fromNamespaceAndPath("slop_magic", material + "_" + head));
+            }
+        }
         for (RecipeHolder<?> recipe : level.getRecipeManager().getRecipes()) {
             ItemStack made = recipe.value().getResultItem(level.registryAccess());
             Item item = made.getItem();
@@ -225,6 +233,20 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
                         "Crafted whole: " + recipe.id());
             }
             if (!(item instanceof LooseBlade)) {
+                continue;
+            }
+            if (ornaments.remove(recipe.id())) {
+                WeaponData ornament = Weapons.data(made);
+                ResourceLocation head = ornament.blade().orElseThrow();
+                ResourceLocation material = ornament.material().orElseThrow();
+                helper.assertTrue(
+                        recipe.value() instanceof CraftingRecipe
+                                && head.getNamespace().equals("slop_magic")
+                                && material.equals(weapon(material.getPath()))
+                                && recipe.id()
+                                        .getPath()
+                                        .equals(material.getPath() + "_" + head.getPath()),
+                        "Wrong ornament: " + recipe);
                 continue;
             }
             helper.assertFalse(recipe.value() instanceof CraftingRecipe, "Crafted: " + recipe);
@@ -260,6 +282,7 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
             expected.add(metal + " short_limbs");
             expected.add(metal + " long_limbs");
         }
+        helper.assertTrue(ornaments.isEmpty(), "Missing ornament recipes " + ornaments);
         helper.assertValueEqual(shaped, expected, "shaped blades");
         helper.succeed();
     }

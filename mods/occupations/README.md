@@ -77,6 +77,31 @@ The mining protections above still apply. Piglins keep their usual response to g
 Overworld. Room placement, reinforcements, remembering cleared rooms and hostility past the gate
 belong to the future place system.
 
+## Scouts
+
+A piglin or pillager with a goat horn can stand watch. Scouts only appear by assignment.
+At the first sight of an enemy player within 40 blocks the scout cries out, kicks up dust
+and runs to a lever. Listen for its footsteps. Sparks above its head give you 1½ seconds
+to kill it before the horn sounds and the lever switches on. Hiding after the cry is too late.
+Gold armor keeps a piglin scout calm. It leaves loose items and offered gold alone.
+
+### Try a gate
+
+In the Nether, make a pen with two adjacent fence gates and put hoglins inside.
+Outside each gate place a repeater pointing into it. Join the two inputs with redstone dust
+and put an **off** lever on the floor beside the dust. Leave a clear run to the lever.
+For example, with the gates at (0, 64, 2) and (1, 64, 2), put repeaters at z=1 facing
+the gates, dust at z=0 and the lever at (2, 64, 0). In creative mode use
+
+```mcfunction
+/execute positioned -10 64 0 run slop_occupation spawn minecraft:piglin slop_occupations:scout
+/slop_occupation alarm @e[type=minecraft:piglin,sort=nearest,limit=1] 2 64 0
+```
+
+Switch to survival without gold in sight of the scout. Watch the gates or stop the runner.
+The lever works once per assignment. To reset, switch it off and assign it again.
+An unassigned scout stands idle. The castle has no generated scout post or pen yet.
+
 ## What they look like
 
 Mobs with an occupation have a body of ours, on which any armor sits as on a player: the game's, Slop Armor's and that of
@@ -227,6 +252,7 @@ have it:
 | Skill | What it does |
 |---|---|
 | `slop_occupations:duty` | Keeps idle piglins in place and prevents distance despawn. See below. |
+| `slop_occupations:alarm` | Watches for players within `range` (40 blocks, 1–64) and signals after `windup_ticks` (30, 10–100) on the lever. Takes priority over combat |
 | `slop_occupations:melee` | Lets a mob that only shoots fight hand to hand |
 | `slop_occupations:ranged` | Backs off below `from` blocks. Mobs with a crossbow shoot from `to` blocks |
 | `slop_occupations:defend` | Goes for whoever hurt a friend within `radius` blocks. Piglins do by themselves |
@@ -279,6 +305,7 @@ For operators.
 |---|---|
 | `/slop_occupation spawn <mob> <occupation>` | A new mob with this occupation, never with a tier |
 | `/slop_occupation give <mobs> <occupation>` | Gives it to mobs that are there, or says why not |
+| `/slop_occupation alarm <mobs> <lever>` | Assigns an unpowered floor lever within 32 blocks to each mob with the alarm skill. Give its x y z coordinates |
 | `/slop_occupation take <mobs>` | Makes them ordinary again. They keep their gear |
 | `/slop_occupation show <mobs>` | Which one they have |
 

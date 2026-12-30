@@ -1,5 +1,6 @@
 # Unreleased
 
+- Support casting weapons at the bench and anvil, including magic sockets and grip stones.
 - Use the numbered keys in the tooltip for main-hand spells, use effects and gem skills. Existing items and packs keep their data. The weapon skill key V is retired.
 
 - Add Zergit, a dagger grown from the Host’s Hungerseed after 250 kills. A second dagger helps its biters spread.
