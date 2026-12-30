@@ -921,6 +921,39 @@ section tracks under `art`. The bake owns pose and plant validation. The client 
 local art against the synced index and keeps its previous valid clip set if a reload fails.
 Peer agreement and calibrated contact are still in development. Keep trial packs off live servers.
 
+### Planted feet in a version 2 trial
+
+Use the same P1 file at `data/<pack>/slop_combat/support/<id>.json` and
+`assets/<pack>/slop_combat/support/<id>.json`. The server syncs the gameplay
+index. Only the client needs the dense drawing. A missing or invalid client
+bake logs a warning and leaves the old drawing in place.
+
+For a standing player at normal scale, a plant or pivot holds the named
+toe or heel in the world from its first visible sample. The model uses the
+interpolated feet of the current move and checks for floor under that point.
+A slide follows the track. An authored release eases out the remaining
+offset over at most two clip ticks. Losing the floor clears the contact.
+A new observer picks up the contact where they first see it. The current
+server sends no earlier plant positions.
+
+During a live cut, correction smoothing applies to the body and free joints.
+The implement and its loaded hands use the current path and socket offsets.
+Use a zero primary offset at the painted grip. A second hand can follow a
+moving offset on the same track. Combat still uses the server path.
+
+`PlantedTest` bakes the existing sword with the test contacts from
+`art/test/planted.py` and records the middle cut at eighth ticks in
+`build/planted.csv` in this module. Rebuild the metadata with
+`python3 art/test/planted.py` from this folder. The fixture only labels
+support through the middle cut. Stock assignments are untouched.
+
+To stage the paired test packs after the test, run
+`python3 mods/combat/art/test/planted_pack.py testbed/run/shots` from the root.
+Enable `packs file/p2` and `pack p2 on` in a disposable BossShots world.
+Wait for the client reload before equipping the sword. The trial overrides
+the Slop sword with a light-only style, a stationary stand track and the
+straight sword calibration. Remove both packs to restore stock selection.
+
 ### Visible length in a version 2 trial
 
 Each hand names a calibration through the manifest socket and the profile binding.
