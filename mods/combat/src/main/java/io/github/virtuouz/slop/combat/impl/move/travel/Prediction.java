@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.MoveHeader;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
+import io.github.virtuouz.slop.core.api.combat.Rolling;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -383,6 +384,11 @@ public final class Prediction {
      */
     public boolean travel() {
         stepped = Vec3.ZERO;
+        Run move = run == null ? over : run;
+        if (move != null && Rules.trial(move) && Rolling.is(body)) {
+            fix = Vec3.ZERO;
+            return false;
+        }
         mend();
         if (run == null) {
             return false;
@@ -392,7 +398,10 @@ public final class Prediction {
         if (!carries()) {
             return false;
         }
-        if (stride == null || carriedAt != tick - 1) {
+        // Vanilla applies the jump before travel, even in the middle of a step.
+        if (stride == null
+                || carriedAt != tick - 1
+                || Rules.trial(run) && body.onGround() && body.getDeltaMovement().y > 0) {
             stride = new Stride(body, crowd, body.getDeltaMovement().y);
         }
         Vec3 from = body.position();

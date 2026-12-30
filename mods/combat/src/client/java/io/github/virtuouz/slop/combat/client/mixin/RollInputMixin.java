@@ -2,7 +2,9 @@ package io.github.virtuouz.slop.combat.client.mixin;
 
 import io.github.virtuouz.slop.combat.client.ClientRolls;
 import io.github.virtuouz.slop.combat.client.ClientSteps;
+import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
+import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.KeyboardInput;
@@ -19,15 +21,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class RollInputMixin extends Input {
     @Inject(method = "tick", at = @At("TAIL"))
     private void slop_combat$noSteering(boolean slow, float factor, CallbackInfo info) {
-        if (ClientRolls.moves(Minecraft.getInstance().player)) {
+        var player = Minecraft.getInstance().player;
+        if (ClientRolls.moves(player)) {
             forwardImpulse = 0;
             leftImpulse = 0;
             jumping = false;
             shiftKeyDown = false;
-        } else if (ClientSteps.moves(Minecraft.getInstance().player)
-                || OwnMove.carries(Minecraft.getInstance().player)) {
-            // An attack's step is no run-up for a leap.
+        } else if (ClientSteps.moves(player)) {
             jumping = false;
+        } else if (jumping && player != null && OwnMove.carries(player)) {
+            var seen = ClientRuns.of(player.getId());
+            jumping =
+                    seen != null && Rules.trial(seen.run()) && seen.run().part().flight().isEmpty();
         }
     }
 }

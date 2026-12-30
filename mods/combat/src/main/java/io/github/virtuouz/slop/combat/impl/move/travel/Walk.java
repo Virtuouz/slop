@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.impl.move.travel;
 import io.github.virtuouz.slop.combat.impl.Steps;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.mixin.MovePacketAccessor;
 import java.util.ArrayDeque;
@@ -95,6 +96,17 @@ public final class Walk {
     // The start of the node whose step is off since something else moved the body.
     private double pushed = Double.NaN;
 
+    private double trimStart = Double.NaN;
+    private double scale;
+    private boolean jumping;
+
+    /** Only the swing that took the offer can spend it. */
+    public static void trim(ServerPlayer player, Run move, double factor) {
+        Walk walk = of(player);
+        walk.trimStart = move.start();
+        walk.scale = factor;
+    }
+
     private Walk(ServerPlayer player) {
         this.player = player;
     }
@@ -114,11 +126,14 @@ public final class Walk {
             began = done;
             first = 0;
         }
+        if (now.start() != trimStart) trimStart = Double.NaN;
         run = now;
         last = now;
     }
 
     void rests() {
+        jumping = false;
+        trimStart = Double.NaN;
         run = null;
         ranAt = done;
     }
@@ -144,9 +159,20 @@ public final class Walk {
         if (!carries(tick) || (split && !leaps && wanted.lengthSqr() == 0)) {
             return Vec3.ZERO;
         }
-        if (stride == null || (first && carriedAt != tick - 1)) {
+        if (split && now.start() == trimStart) wanted = wanted.multiply(scale, 1, scale);
+        boolean takeoff =
+                first
+                        && jumping
+                        && !leaps
+                        && !player.level()
+                                .noCollision(player, player.getBoundingBox().move(0, -1e-4, 0));
+        jumping = false;
+        if (takeoff) player.jumpFromGround();
+        if (takeoff || stride == null || (first && carriedAt != tick - 1)) {
             double fall = Stride.STANDING;
-            if (!player.onGround()) {
+            if (takeoff) {
+                fall = player.getDeltaMovement().y;
+            } else if (!player.onGround()) {
                 fall = Stride.falls(player, player.getKnownMovement().y);
             }
             stride = new Stride(player, Crowd.of(player), fall);
@@ -168,7 +194,10 @@ public final class Walk {
                     at.x - from.x, at.y - from.y, at.z - from.z, player.onGround());
         }
         boolean ends = !carries(tick + 1);
-        if (stride.cut() && claim != null && !near(stride.toward(claim), claim)) {
+        if (split && now.start() == trimStart && end == tick) {
+            // The owner knows the drawn step, but only the server sees the offer.
+            correct(tick, true);
+        } else if (stride.cut() && claim != null && !near(stride.toward(claim), claim)) {
             correct(tick, ends);
         }
         return requested;
@@ -327,6 +356,14 @@ public final class Walk {
         if (carries(done + 1)) {
             claim = at;
             fresh = true;
+            if (Rules.trial(run) && run.part().flight().isEmpty()) {
+                // Like vanilla, infer takeoff from the ground edge. Never use the claimed height.
+                jumping |= !packet.isOnGround() && at.y > player.getY();
+                return new ServerboundMovePlayerPacket.Rot(
+                        packet.getYRot(player.getYRot()),
+                        packet.getXRot(player.getXRot()),
+                        player.onGround());
+            }
             return still(packet);
         }
         if (stride == null) {
