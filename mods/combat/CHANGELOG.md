@@ -3,6 +3,8 @@
 - Queue the newest tap or hold up to six ticks before an attack window opens.
   Set `buffer` on the moveset, graph or profile node. Keep the fractional exit time and let
   a profile link enter at a tick or named mark. Try matched links on the sketch mace.
+- Document the limits behind the trial attacks, guards and rolls. No moves changed.
+
 - Rehearse movement attacks with two daggers in the optional sketch packs.
   Give the blades separate paths and split each move’s hit credit among its
   cuts. Spin once with both arms out after a perfect dodge.

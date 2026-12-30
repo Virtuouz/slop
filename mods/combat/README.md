@@ -1000,6 +1000,9 @@ vanilla:
 
 ## Trying a sword drawing
 
+The [animation ledger](../../docs/combat-animation-ledger.md) traces the timing,
+travel and pose choices in the trials and lists what to redraw first.
+
 The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the packed
 move and films first- and third-person views offline. Try the three studies in `art/test` with
 `art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
