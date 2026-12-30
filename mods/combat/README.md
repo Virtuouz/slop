@@ -898,6 +898,36 @@ The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test r
 for development. The game still reads the existing graphs and paths. Adding a profile file has no
 effect in this release.
 
+## Move networking
+
+Update the server and all players together. Configuration requires `slop_combat:engine_17`.
+Use matching jars and packs to roll back. This change does not select any new moves.
+
+The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
+
+- The server numbers received commands across channels within an actor life. Match
+  `CommandReply.command` and `number` to the original input. Graph commands retain the shared
+  attack and ability counter. A nonzero `skip` closes missing graph numbers from `skip` up to
+  but excluding `number`. Duplicates and floods never enter the graph queue. `header.acknowledged`
+  covers only the contiguous prefix of final server decisions. A later receipt can finish first.
+  `header.graphAck` uses the graph counter. A v1 `REFUSED` end names the exact refused input.
+- V1 still delegates immediately to the existing policy, including its own internal waits.
+  Acceptance means that policy took the command. I1/I2 can call `Inbox.retain(player)` during
+  dispatch, check `Inbox.current` before later work and call `Inbox.complete` once at settlement.
+  G1 calls `Sync.invalidate` on an accepted interruption. It closes old pending work even if
+  the guard has already dropped by dispatch time.
+- Bind the validated manifest with `Sync.pin` before trial input. Supply the entry name, clip
+  offset and current support anchors. The default revision is `v1`, with the graph's own offset
+  and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
+  each tick. Wear alone does not advance the equipment revision. Server aim is sampled alongside
+  commands. A changed trial aim also gets its own receipt.
+- N2 should register client receivers for `CommandReply.TYPE` and `SnapshotMessage.TYPE`.
+  The server sends them to subscribers only. A snapshot stands alone, including on late tracking.
+  Use its current stand even if the nested run has a throw lock. Compare the whole visit, revision,
+  branch and timing. The nested run holds the pass route and hand lengths. An absent run still
+  carries guard, roll, wind-up and end state. The owner can send `SnapshotMessage.Request` to
+  recover from lost history. The server answers at most once per tick.
+
 ## For other mods
 
 `io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an

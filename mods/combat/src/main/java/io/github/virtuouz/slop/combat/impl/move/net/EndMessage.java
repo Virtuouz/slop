@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.combat.impl.move.net;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.move.End;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
+import java.util.Optional;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -12,10 +14,14 @@ import net.minecraft.resources.ResourceLocation;
  * itself.
  *
  * @param entity who
- * @param answered as in {@link RunMessage}
+ * @param answered exact refused input for REFUSED, otherwise as in {@link RunMessage}
  */
-public record EndMessage(int entity, int answered, int action, End end)
+public record EndMessage(int entity, int answered, int action, End end, Optional<Visit> visit)
         implements CustomPacketPayload {
+    public EndMessage(int entity, int answered, int action, End end) {
+        this(entity, answered, action, end, Optional.empty());
+    }
+
     public static final CustomPacketPayload.Type<EndMessage> TYPE =
             new CustomPacketPayload.Type<>(
                     ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, "move_end"));
@@ -27,13 +33,15 @@ public record EndMessage(int entity, int answered, int action, End end)
                         to.writeVarInt(message.answered);
                         to.writeVarInt(message.action);
                         to.writeEnum(message.end);
+                        to.writeOptional(message.visit, MoveHeader::writeVisit);
                     },
                     from ->
                             new EndMessage(
                                     from.readVarInt(),
                                     from.readVarInt(),
                                     from.readVarInt(),
-                                    from.readEnum(End.class)));
+                                    from.readEnum(End.class),
+                                    from.readOptional(MoveHeader::readVisit)));
 
     @Override
     public CustomPacketPayload.Type<EndMessage> type() {
