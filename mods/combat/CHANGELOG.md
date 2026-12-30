@@ -14,6 +14,9 @@
 - Update the server and all players together for Combat protocol `engine_17`. Track input
   decisions in order. Correct the step, striking hand and speed even within the same cut.
   Other players follow Passing Cut's turn and see a weapon block already held on arrival.
+- Let packs draw a move separately in first person, with an optional shield pose. Stock moves look the same.
+- Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
+- Check version 2 move bundles and refuse incomplete styles by name. Legacy packs keep their fallback to swings.
 - Keep the first attack press and its direction during a version 2 move in the input trial.
   A tap on impact can now lead to one return. Stock weapons keep their original timing.
 
