@@ -116,6 +116,7 @@ public final class SlopBosses implements ModInitializer {
                 entity instanceof BossPart
                         // A fist that is stuck: a wide swing takes it along as it does her hands.
                         || entity instanceof AttackEffect effect && effect.isKind(Wounds.KIND));
+        EnemyHitboxes.registerOwner(entity -> entity instanceof BossPart part ? part.boss() : null);
         EnemyHitboxes.preventLockWhen(entity ->
                 switch (entity) {
                     case BossPart part -> unavailable(part.boss());

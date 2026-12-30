@@ -4,13 +4,20 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
+import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Graph.Side;
+import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
+import io.github.virtuouz.slop.core.api.combat.Observation;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
@@ -80,7 +87,134 @@ public final class PartCreditGameTest implements FabricGameTest {
                 });
     }
 
-    // C3 will reserve the owner before callbacks. Today all three candidates reach strike.
+    @GameTest(template = EMPTY_STRUCTURE, batch = "part_credit")
+    public void trialPartsPayOneBudgetPerBoss(GameTestHelper helper) {
+        ServerPlayer player =
+                SwingEffectGameTest.player(
+                        helper, SwingEffectGameTest.weapon(helper, List.of("bleeding")));
+        Boss a = beast(helper, 1.5);
+        Boss b = beast(helper, 5.5);
+        helper.runAfterDelay(
+                45,
+                () -> {
+                    helper.assertTrue(Cuts.tap(player), "Cut refused");
+                    var base = Engine.of(player).orElseThrow();
+                    List<Graph.Blow> blows =
+                            List.of(
+                                    blow("half", "main", .5),
+                                    blow("quarter", "main", .25),
+                                    blow("last", "main", .25),
+                                    blow("extra", "main", 1),
+                                    blow("missing", "off", .25));
+                    var strokes = new HashMap<String, Profile.Stroke>();
+                    for (var blow : blows) {
+                        double n = blow.damage();
+                        strokes.put(
+                                blow.id(),
+                                new Profile.Stroke(
+                                        blow.track().equals("off") ? Side.OFF : Side.MAIN,
+                                        "edge",
+                                        "blade",
+                                        Optional.empty(),
+                                        new Profile.Budget(n, n, n, n, n, n, n)));
+                    }
+                    var id = base.plan().id();
+                    var binding =
+                            new Profile.Binding(
+                                    id,
+                                    id,
+                                    id,
+                                    Optional.of(id),
+                                    id,
+                                    List.of(id),
+                                    Map.of(),
+                                    List.of());
+                    var node =
+                            new Profile.Node(
+                                    new Profile.Motion(id, 0, 0, 0, 0),
+                                    List.of(),
+                                    List.of(),
+                                    new Profile.Budget(1, 30, 1, 1, 1, 1, 1),
+                                    strokes,
+                                    Optional.empty());
+                    var profile =
+                            new Profile(
+                                    2,
+                                    Optional.of(
+                                            new Profile.Companion(
+                                                    binding, Map.of(base.node(), node))));
+                    var plan = new Plan(id, base.plan().graph(), base.plan().paths(), profile);
+                    Run run =
+                            Run.begin(base.action(), plan, base.ask(), base.start(), r -> true)
+                                    .orElseThrow();
+                    try (var trace = new CombatTrace(128)) {
+                        for (Boss boss : List.of(a, b)) {
+                            for (BossPart part : boss.parts())
+                                helper.assertTrue(
+                                        EnemyHitboxes.owner(part) == boss, "wrong parent");
+                            helper.assertTrue(
+                                    strike(player, run, blows.get(4), boss, boss.parts().getFirst())
+                                            .empty(),
+                                    "missing hand");
+                            for (int i = 0; i < 3; i++)
+                                partsFirst(
+                                        helper, player, run, boss, blows.get(i), i == 0 ? 15 : 7.5);
+                            helper.assertTrue(
+                                    strike(player, run, blows.get(3), boss, boss).empty(),
+                                    "over budget");
+                            helper.assertTrue(StaggerBars.points(boss) == 30, "per-owner stagger");
+                            var rows =
+                                    trace.rows().stream()
+                                            .filter(row ->
+                                                    row.id()
+                                                            .victim()
+                                                            .map(v ->
+                                                                    v.uuid().equals(boss.getUUID()))
+                                                            .orElse(false))
+                                            .toList();
+                            helper.assertTrue(
+                                    rows.stream()
+                                                    .filter(row ->
+                                                            row.detail()
+                                                                            instanceof
+                                                                            Observation.Result
+                                                                    && row.reason().isEmpty()
+                                                                    && row.id()
+                                                                            .part()
+                                                                            .orElseThrow()
+                                                                            .uuid()
+                                                                            .equals(
+                                                                                    boss.parts()
+                                                                                            .getFirst()
+                                                                                            .getUUID()))
+                                                    .count()
+                                            == 3,
+                                    "trace lost the winning part");
+                            boss.discard();
+                        }
+                        double wear =
+                                trace.rows().stream()
+                                        .map(Observation::detail)
+                                        .filter(Observation.Payment.class::isInstance)
+                                        .map(Observation.Payment.class::cast)
+                                        .filter(payment -> payment.resource().equals("wear"))
+                                        .mapToDouble(Observation.Payment::amount)
+                                        .sum();
+                        helper.assertTrue(wear == 1, "trace wear " + wear);
+                    }
+                });
+        helper.runAfterDelay(
+                75,
+                () -> {
+                    helper.assertTrue(
+                            player.getMainHandItem().getDamageValue() == 1, "one striking hand");
+                    SwingEffectGameTest.ACTED.remove(player.getUUID());
+                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    helper.succeed();
+                });
+    }
+
+    // Direct calls also test the strike boundary independently of the sweep.
     private static void partsFirst(
             GameTestHelper helper,
             ServerPlayer player,

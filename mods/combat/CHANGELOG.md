@@ -1,5 +1,8 @@
 # Unreleased
 
+- Version 2 trials count up to 16 bodies across an action. A blow through several
+  parts of one boss pays once. Split hit costs and effects in profiles and earn a
+  full combo by hitting the named steps in order. Requires Slop Core 0.97.0.
 - Raise a weapon or shield immediately during attacks, abilities and rolls, even in the air.
   Guard ends roll protection, travel and pending hits. Paid costs and the old recovery
   deadline stay. Bind Guard to block in front of a door, or keep using Use.

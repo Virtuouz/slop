@@ -28,6 +28,6 @@ abstract class StrikePushMixin {
             @Local(argsOnly = true) DamageSource source) {
         Strike strike = PlayerStrikes.now(source.getDirectEntity());
         boolean blow = strike != null && strike.deals(source);
-        original.call(self, blow ? strength * strike.once() : strength, x, z);
+        original.call(self, blow ? strength * strike.push() : strength, x, z);
     }
 }

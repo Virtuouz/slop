@@ -1,0 +1,187 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "slop_combat_test:exits",
+      "rig": "slop_combat_test:exits",
+      "main": "slop_combat_test:exits",
+      "manifest": "slop_combat_test:exits",
+      "required": [
+        "slop_combat_test:credit"
+      ],
+      "responses": {},
+      "milestones": [
+        "one",
+        "two",
+        "three"
+      ]
+    },
+    "nodes": {
+      "wrath": {
+        "motion": {
+          "support": "slop_combat_test:exits",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": [
+              "back"
+            ],
+            "target": {
+              "graph": "slop_combat_test:credit",
+              "node": "high",
+              "entry": "start"
+            }
+          },
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": [],
+            "target": {
+              "graph": "slop_combat_test:credit",
+              "node": "middle",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 0.64,
+          "stagger": 0,
+          "push": 1,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wrath0": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {
+              "damage": 1,
+              "stagger": 1,
+              "push": 1,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "milestone": "one"
+      },
+      "middle": {
+        "motion": {
+          "support": "slop_combat_test:exits",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": [
+              "back"
+            ],
+            "target": {
+              "graph": "slop_combat_test:credit",
+              "node": "middle",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": [],
+            "target": {
+              "graph": "slop_combat_test:credit",
+              "node": "high",
+              "entry": "start"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 0.96,
+          "stagger": 0,
+          "push": 1,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "middle": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {
+              "damage": 1,
+              "stagger": 1,
+              "push": 1,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "milestone": "two"
+      },
+      "high": {
+        "motion": {
+          "support": "slop_combat_test:exits",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 0.64,
+          "stagger": 0,
+          "push": 1,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "high": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {
+              "damage": 1,
+              "stagger": 1,
+              "push": 1,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "milestone": "three"
+      }
+    }
+  }
+}

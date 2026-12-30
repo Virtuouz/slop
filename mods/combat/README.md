@@ -1063,9 +1063,34 @@ at 16.5. Version 1 keeps its old order and sight check.
 
 For replay fields implement `Sweep.Collision` with scaled grip-space points and
 world-space collision boxes. Plain `Field` fixtures have no swept solids.
-`Late.Visit` shares reservations between direct and delayed hits. C3 needs to
-carry its owner cap across visits within one action. Keep each blow's cutoff
-local to its visit.
+`Late.Visit` shares attempts between direct and delayed hits. A landing or
+automatic continuation renews attempts and wall cutoffs within the same
+16-body limit. The first part touched reserves its body even on a block or
+an immune target. Set the same `group` on strokes that share one attempt.
+
+### Hit credit in a version 2 trial
+
+Each node sets a `budget`. Multiply each value by the matching stroke's
+`share` to get damage, stagger points, push, exhaustion, proc, resource and
+wear. The first node sets the action limits even on a miss. For example,
+split 30 stagger points with shares 0.5, 0.25 and 0.25 for 15, 7.5 and 7.5.
+A fourth blow has no points left. A second enemy gets its own 30. Keep
+graph damage and stagger consistent with these products to avoid warnings.
+
+Only actual health or absorption loss earns hit credit. Effects read
+`HitShare.of` and resource consumers read `HitShare.resourceOf`. A resource
+share grants no stamina by itself. A guard costs according to the damage
+share. Wear counts once per successful blow of each hand across the crowd.
+A missing hand contributes nothing. Fractional wear and enchantment progress
+carry over, with at most one vanilla call of each kind per eligible hit.
+
+List light steps in `binding.milestones`, for example `["open", "turn", "finish"]`.
+Give each corresponding node its `milestone`. A click must hurt an enemy
+on its marked node. A landing may carry the mark. Two marks in one click,
+a missed step, a shortcut or a repeated step break the sequence. A normal
+woven ability preserves progress without adding a step. A heavy, guard,
+interruption, changed grip or expired link ends the attempt. Completing the
+list pays the full combo once. An empty list grants no full combos.
 
 ### Choosing a return
 
