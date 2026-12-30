@@ -1,0 +1,26 @@
+2 gamerule sendCommandFeedback false;
+3 gamerule announceAdvancements false;
+4 gamerule doMobSpawning false;
+5 gui 2 960 540;
+10 difficulty normal;
+10 time set noon;
+10 gamerule doDaylightCycle false;
+10 gamemode survival @a;
+10 tp @a 0.5 -60 0.5 0 8;
+15 fill -12 -61 -4 12 -61 20 deepslate_tiles;
+16 fill -12 -60 15 12 -53 15 polished_deepslate;
+20 item replace entity @a weapon.mainhand with slop_magic:wand;
+25 hud on;
+30 settle;
+45 tp @a 0.5 -60 0.5 0 8;
+46 item replace entity @a weapon.offhand with slop_magic:spell_book[slop_magic:pages=["slop_magic:bone_fence"]];
+47 config slop_magic_client {"pen_speed":0.5};
+61 press key.use 45;
+63 press key.forward 34;
+65 trace slop_magic:bone_fence 40 0.03 787;
+77 damage @p 1 minecraft:generic;
+84 shot freehand_guide_bone_fence;
+104 shot freehand_end_bone_fence;
+114 shot freehand_result_bone_fence;
+123 item replace entity @a weapon.offhand with air;
+130 config slop_magic_client {}

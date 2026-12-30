@@ -16,6 +16,16 @@ The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_b
 
 [Slop Magic](/mods/magic/) adds the [wand](/gear/weapons/part_wand/) and the [staff](/gear/weapons/staff/). You can swap both the ornament and the handle. Press Attack to fire the ornament. Only the first damaging hit of each shot can trigger weapon effects and lesser spells.
 
+### Arrows and quivers
+
+For eight arrows, put a bundle of heads above a stick or bamboo at the crafting table and a feather below it. Wood gives ordinary flight. Bamboo trades damage for less drop. Broadheads add physical damage. Hooks slow enemies. The slow lasts half as long on bosses. The tooltip previews the numbers for your parts. **For now the arrows fly and hit like ordinary arrows, and quivers cannot hold them yet.**
+
+At a [Slop Metals](/mods/metals/) anvil, hammer one copper or iron ingot into a bundle of broadheads. Add flint for hooks. At a steel anvil or better you can also use diamond, cobalt or bloodiron. Upgrade a bundle at the smithing table just like a blade before you put it on a shaft.
+
+Without Slop Metals, make two bundles at a time. Put two copper ingots, two iron ingots or two diamonds in a row with the middle slot empty. For hooks add one flint below each.
+
+Three leather and two string make a Common quiver. Look in dungeon chests for Uncommon and Rare quivers and arrows with copper or iron heads.
+
 ## strength
 Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. With [Slop Tooltips](/mods/tooltips/), damage at the top includes Sharpness. Bows show draw time and damage for a full draw. Power counts once for the whole shot, even with several arrows. Hold Shift to see how much Smite does against the undead. The table is for weapons made by hand. The best found ones do up to half as much damage again.
 

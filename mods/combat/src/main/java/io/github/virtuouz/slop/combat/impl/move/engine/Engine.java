@@ -222,6 +222,10 @@ public final class Engine {
                 finish(active);
                 continue;
             }
+            if (Travel.split(body)) {
+                tick(active, before, now(body));
+                continue;
+            }
             Stand standing = Travel.standing(body, active.stand);
             active.course.look(standing, new WorldRoom(body), now(body));
             // Only a player's step minds who is in its way.
@@ -232,6 +236,47 @@ public final class Engine {
             Footing footing = Travel.move(body, active.course.run(), active.stand, now(body));
             active.stand = footing.to();
             after(active, before, footing);
+        }
+    }
+
+    private static void tick(Active active, Run before, long tick) {
+        LivingEntity body = active.fighter.body();
+        Course course = active.course;
+        Stand start =
+                Travel.leapt(body, active.stand)
+                        ? Travel.standing(body, active.stand)
+                        : active.stand;
+        Footing initial = new Footing(tick, start, start, body.onGround());
+        course.tick(
+                initial,
+                new WorldField(active.fighter),
+                active,
+                (current, stand, from, to) -> {
+                    Stand here = Travel.standing(body, stand);
+                    course.look(here, new WorldRoom(body), tick);
+                    course.pass(run ->
+                            body instanceof Player
+                                    ? Pass.find(
+                                            run, here, body, Crowd.of(body), new WorldRoom(body))
+                                    : Run.Passed.NONE);
+                    Footing path = Travel.move(body, course.run(), stand, tick, from, to);
+                    active.stand = path.to();
+                    return path;
+                });
+        if (ACTIVE.get(body.getUUID()) != active) return;
+        Run after = course.run();
+        Footing footing = new Footing(tick, start, active.stand, body.onGround());
+        if (course.end() != null) {
+            Travel.moved(body, after, footing);
+            finish(active);
+        } else if (after.start() != before.start()
+                || after.lock() != before.lock()
+                || after.far() != before.far()
+                || after.passed() != before.passed()
+                || after.held() != before.held()) {
+            Sync.changed(active.fighter, after, footing, false);
+        } else {
+            Travel.moved(body, after, footing);
         }
     }
 
