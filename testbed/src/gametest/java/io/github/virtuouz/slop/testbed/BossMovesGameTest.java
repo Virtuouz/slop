@@ -6,6 +6,8 @@ import io.github.virtuouz.slop.bosses.attack.FightFiles;
 import io.github.virtuouz.slop.bosses.attack.MoveAttack;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bosses;
+import io.github.virtuouz.slop.combat.impl.StaggerBars;
+import io.github.virtuouz.slop.combat.impl.net.StaggerMessage;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -322,10 +324,19 @@ public final class BossMovesGameTest implements FabricGameTest {
             if (!filled[0] && MoveDriver.busy(boss)) {
                 filled[0] = true;
                 at[0] = (int) helper.getTick();
-                Stagger.target(boss).orElseThrow().onFull(boss);
+                double capacity = Stagger.target(boss).orElseThrow().capacity(boss);
+                Stagger.add(boss, player, capacity);
+                StaggerMessage full = StaggerBars.view(boss).orElseThrow();
+                place.check(full.state() == StaggerMessage.State.FULL, "Not full " + full);
+                place.check(!boss.isWeak(), "No delay after filling");
+                place.check(full.filled() == StaggerMessage.STEPS, "Short bar " + full);
             } else if (filled[0] && boss.isWeak()) {
                 long took = helper.getTick() - at[0];
                 place.check(place.hits(player) > 0, "Its blow was lost");
+                StaggerMessage locked = StaggerBars.view(boss).orElseThrow();
+                place.check(locked.state() == StaggerMessage.State.LOCKED, "Not locked " + locked);
+                Stagger.add(boss, player, 15);
+                place.check(StaggerBars.points(boss) == 0, "Gained while weak");
                 place.check(took >= 13 && took <= 17, "It fell after " + took + " ticks");
                 place.check(!MoveDriver.busy(boss), "It goes on in its weak state");
                 place.end();
