@@ -1,0 +1,15 @@
+{
+  "revision": "r05",
+  "stance": "c1_test:wrath",
+  "rig": "c1_test:wrath",
+  "stance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "support": {
+    "c1_test:wrath": {
+      "clip": "slop_combat_test:exits",
+      "sha256": "3302d9f781faab4796c272d0d2d2dc9fc590e772a9a557cdde39e92dd82195d2",
+      "ticks": 24,
+      "sockets": {"main": "slop_combat:straight_sword"},
+      "bridges": []
+    }
+  }
+}

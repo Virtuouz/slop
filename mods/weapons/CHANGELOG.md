@@ -1,5 +1,9 @@
 # Unreleased
 
+- With a version 2 Combat profile, draw the weapon at its effective length
+  and show that length in the details. The saved reach roll stays intact.
+  No shipped weapon selects this yet.
+
 - Swords, daggers, hammers and ultra greatswords no longer break blocks, even in Creative. Switch to a tool to mine.
 
 - Clarify weapon stats, inactive effects, gem cooldowns and workbench prompts.

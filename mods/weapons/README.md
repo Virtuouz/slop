@@ -324,6 +324,15 @@ differ, and `first_person` (default 1) for the first person view, where there is
 normal, and the log says so once. `sizes` in a weapon type and `tiers` in a size, from older packs,
 are allowed and do nothing.
 
+Slop Combat's version 2 trial overrides cosmetic size in the hands. No stock
+weapon uses it yet. A straight sword starts at 0.90 blocks from the painted
+grip to the tip. Add the stack's reach bonus in blocks, including the handle,
+and stop at 0.84 or 1.08. For example, a short grip at ×0.98 gives 0.84.
+A long grip at ×1.06 adds 0.445 and shows 1.08. The rest stays on the item
+for use under the old rules. Nothing rewrites a roll. Details show **Blade
+length** in blocks and the workbench compares effective lengths. See
+[calibration](../combat/README.md#visible-length-in-a-version-2-trial).
+
 ## Rolled weapons
 
 `/slopweapons give <from> [type] [rarity]` (operators) gives you a new weapon. `<from>` is a source

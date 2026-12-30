@@ -1,5 +1,9 @@
 # Unreleased
 
+- Version 2 profiles bind each hand to a calibrated length. Sweeps and spacing
+  use the same grip-relative points. Creative range adds nothing to a blade.
+  Stock weapons still use version 1.
+
 - Version 2 trials keep the first attack press and its direction, check the hold on the server
   and choose the next cut from the conditions at the exit. A settled tap can leave
   before the old node ends, including partway through a tick. A roll in a window keeps the
