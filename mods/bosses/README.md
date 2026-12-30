@@ -51,9 +51,22 @@ watch the bank. Sparks mark where the boss means to land. There are 12 ticks of 
 10 ticks to get away after it lands. Building on that spot can stop the jump.
 
 The Beast keeps her own gait and Bula can change angle in the air. Celophane stays rooted.
-If there is no way to fight, a mobile boss can turn to another fighter or end the fight in smoke.
+
+If a wall you put up cuts off the fight, watch for fire on the blocks. At the sound of the anvil
+you have one second (20 ticks) to step back. The boss smashes an opening, even in obsidian.
+Anyone within two blocks of the flying pieces risks 6 damage before armor and a shove.
+The blocks drop as items if block drops are on.
+
+Set `break_out` to false in `config/slop_bosses.json` to turn this off. It defaults to true
+and needs `mobGriefing`. Only full blocks placed by players during the fight count. Each boss
+remembers up to 512 positions within its calm range of home, dropping the oldest first. Replacing a
+block or unloading its chunk clears its permission. The record lives in memory and is lost on
+reset, death, unload or server restart. Block entities, unbreakable blocks, wither-immune blocks
+and blocks in the `slop_bosses:protected` tag are safe.
+
+If there is no way to fight, a mobile boss can turn to another fighter or end the fight in dark smoke.
 It resets as when everyone leaves, with at least five seconds to heal and head home before it can be
-hurt or notice anyone again. No blocks are broken to make a route.
+hurt or notice anyone again.
 
 ### Aveline
 

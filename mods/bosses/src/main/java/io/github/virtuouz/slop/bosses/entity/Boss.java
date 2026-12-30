@@ -1145,6 +1145,7 @@ public class Boss extends Monster implements Animated {
      * first one takes its place there.
      */
     public void giveUp() {
+        terrain.wall.forget();
         terrain.reset();
         fight.clear();
         comeBack();
@@ -1193,7 +1194,7 @@ public class Boss extends Monster implements Animated {
         if (fight.engaged()) {
             if (terrain.mobile(this) && getTarget() != null) {
                 terrain.tick(this, getTarget());
-            } else if (terrain.jumping()) {
+            } else if (terrain.committed()) {
                 terrain.reset();
             }
             return;
@@ -1544,6 +1545,7 @@ public class Boss extends Monster implements Animated {
 
     @Override
     public void die(DamageSource source) {
+        terrain.wall.forget();
         if (!level().isClientSide) {
             // What kills everything ends it for good.
             boolean falls =
@@ -1670,6 +1672,7 @@ public class Boss extends Monster implements Animated {
 
     @Override
     public void remove(RemovalReason reason) {
+        terrain.wall.forget();
         if (!level().isClientSide) {
             breakOff(Ending.UNLOADED);
             behavior.removed(this);

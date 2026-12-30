@@ -5,13 +5,23 @@ import io.github.virtuouz.slop.bosses.entity.Terrain;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.LoggerFactory;
 
@@ -388,5 +398,214 @@ public final class TerrainGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, batch = "terrain", timeoutTicks = 4100)
     public void bulaWithOnePlayer(GameTestHelper helper) {
         new Trial(helper, "bula", false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "terrain", timeoutTicks = 200)
+    public void glassBreaksWithWarning(GameTestHelper helper) {
+        cage(helper, "aveline", Blocks.GLASS, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "terrain", timeoutTicks = 200)
+    public void obsidianBreaksWithWarning(GameTestHelper helper) {
+        cage(helper, "aveline", Blocks.OBSIDIAN, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "terrain", timeoutTicks = 200)
+    public void beastBreaksOut(GameTestHelper helper) {
+        cage(helper, "morwenna_beast", Blocks.GLASS, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "terrain", timeoutTicks = 200)
+    public void bulaBreaksOut(GameTestHelper helper) {
+        cage(helper, "bula", Blocks.GLASS, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "terrain", timeoutTicks = 200)
+    public void mixedWallSpareChest(GameTestHelper helper) {
+        cage(helper, "aveline", Blocks.GLASS, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "no_grief", timeoutTicks = 200)
+    public void noGriefMeansReset(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 789);
+        var rule = scene.level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
+        boolean before = rule.get();
+        Boss boss = scene.still("aveline", 0.5, 0.5);
+        ServerPlayer player = scene.player(6.5, 0.5);
+        scene.after(
+                Scene.ARRIVED,
+                () -> {
+                    wall(scene, boss, player, Blocks.GLASS, false);
+                    corridor(scene);
+                    rule.set(false, scene.level.getServer());
+                });
+        scene.after(
+                Scene.ARRIVED + 110,
+                () -> {
+                    rule.set(before, scene.level.getServer());
+                    scene.check(
+                            scene.level.getBlockState(scene.floor.offset(3, 2, 0)).is(Blocks.GLASS),
+                            "griefing disabled");
+                    scene.check(!boss.fight().engaged(), "did not reset");
+                    scene.end();
+                });
+    }
+
+    private static void place(ServerPlayer player, BlockPos pos, Block block) {
+        BlockItem item = (BlockItem) block.asItem();
+        item.place(
+                new BlockPlaceContext(
+                        player,
+                        InteractionHand.MAIN_HAND,
+                        item.getDefaultInstance(),
+                        new BlockHitResult(pos.getCenter(), Direction.UP, pos, false)));
+    }
+
+    private static void wall(
+            Scene scene, Boss boss, ServerPlayer player, Block block, boolean mixed) {
+        boss.fight().join(player.getUUID(), scene.level.getGameTime());
+        boss.setTarget(player);
+        boss.setNoAi(false);
+        for (int y = 1; y <= (boss.getBbHeight() > 10 ? 25 : 7); y++)
+            for (int z = -3; z <= 3; z++) {
+                BlockPos at = scene.floor.offset(3, y, z);
+                if (mixed && z == -1) Arena.set(scene.level, at, Blocks.STONE.defaultBlockState());
+                else place(player, at, mixed && z == 1 && y == 1 ? Blocks.CHEST : block);
+            }
+        scene.check(
+                scene.level.getBlockState(scene.floor.offset(3, 2, 0)).is(block), "wall missing");
+    }
+
+    private static void cage(GameTestHelper helper, String kind, Block block, boolean mixed) {
+        Scene scene = new Scene(helper, 788);
+        Boss boss = scene.still(kind, 0.5, 0.5);
+        boss.getRandom().setSeed(784);
+        boss.finishArrival();
+        ServerPlayer player = scene.player(6.5, 0.5);
+        ServerPlayer near = scene.player(4.6, 0.5);
+        if (kind.equals("bula")) {
+            scene.move(near, scene.spot(4.6, 0.5).add(0, 8, 0));
+        }
+        BlockPos center = scene.floor.offset(3, kind.equals("bula") ? 10 : 2, 0);
+        scene.after(
+                Scene.ARRIVED,
+                () -> {
+                    wall(scene, boss, player, block, mixed);
+                    if (mixed) {
+                        var chest =
+                                (ChestBlockEntity)
+                                        scene.level.getBlockEntity(center.south().below());
+                        chest.setItem(0, Items.APPLE.getDefaultInstance());
+                    }
+                    boss.fight().join(near.getUUID(), scene.level.getGameTime());
+                    for (BlockPos p :
+                            BlockPos.betweenClosed(
+                                    scene.floor.offset(-3, 1, -3),
+                                    scene.floor.offset(2, kind.equals("bula") ? 25 : 7, 3))) {
+                        BlockPos d = p.subtract(scene.floor);
+                        if (d.getX() == -3
+                                || Math.abs(d.getZ()) == 3
+                                || d.getY() == (kind.equals("bula") ? 25 : 7)) {
+                            if (mixed || kind.equals("bula"))
+                                Arena.set(scene.level, p, Blocks.STONE.defaultBlockState());
+                            else place(player, p.immutable(), block);
+                        }
+                    }
+                });
+        int[] warned = {0};
+        for (int i = 1; i <= 120; i++) {
+            scene.after(
+                    Scene.ARRIVED + i,
+                    () -> {
+                        if (scene.level.getBlockState(center).isAir()) {
+                            scene.check(warned[0] == 20, "warning lasted " + warned[0]);
+                            scene.check(
+                                    !scene.level
+                                            .getEntitiesOfClass(
+                                                    ItemEntity.class,
+                                                    new AABB(center).inflate(3),
+                                                    item -> item.getItem().is(block.asItem()))
+                                            .isEmpty(),
+                                    "missing block drop");
+                            scene.check(
+                                    near.getHealth() < near.getMaxHealth()
+                                            && near.getDeltaMovement().x > 0,
+                                    "no debris hit or push "
+                                            + near.getHealth()
+                                            + " "
+                                            + near.getDeltaMovement());
+                            scene.check(
+                                    player.getHealth() == player.getMaxHealth(),
+                                    "debris reached too far");
+                            if (mixed) {
+                                scene.check(
+                                        scene.level.getBlockState(center.north()).is(Blocks.STONE),
+                                        "arena lost");
+                                scene.check(
+                                        scene.level
+                                                .getBlockState(center.south().below())
+                                                .is(Blocks.CHEST),
+                                        "chest lost");
+                                var chest =
+                                        (ChestBlockEntity)
+                                                scene.level.getBlockEntity(center.south().below());
+                                scene.check(chest.getItem(0).is(Items.APPLE), "contents lost");
+                            }
+                            scene.end();
+                            return;
+                        }
+                        if (boss.terrain().response() == Terrain.Response.BREAK_OUT) warned[0]++;
+                    });
+        }
+        scene.after(
+                Scene.ARRIVED + 121,
+                () ->
+                        scene.check(
+                                false,
+                                "still boxed "
+                                        + boss.terrain().describe(boss)
+                                        + " at "
+                                        + boss.position().subtract(scene.spot(0, 0))
+                                        + " "
+                                        + boss.attacks().running()
+                                        + " warned "
+                                        + warned[0]));
+    }
+
+    private static void corridor(Scene scene) {
+        fill(scene, Blocks.STONE, -15, 1, -3, 12, 7, -3);
+        fill(scene, Blocks.STONE, -15, 1, 3, 12, 7, 3);
+        fill(scene, Blocks.STONE, -15, 7, -2, 12, 7, 2);
+        fill(scene, Blocks.STONE, -15, 1, -2, -15, 6, 2);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "terrain", timeoutTicks = 200)
+    public void corridorWallAndReplacedBlock(GameTestHelper helper) {
+        Scene scene = new Scene(helper, 790);
+        Boss boss = scene.still("aveline", 0.5, 0.5);
+        ServerPlayer player = scene.player(6.5, 0.5);
+        BlockPos center = scene.floor.offset(3, 2, 0);
+        ServerPlayer behind = scene.player(5.1, 0.5);
+        scene.after(
+                Scene.ARRIVED,
+                () -> {
+                    wall(scene, boss, player, Blocks.GLASS, false);
+                    corridor(scene);
+                    fill(scene, Blocks.STONE, 4, 1, -2, 4, 6, 2);
+                    Arena.set(scene.level, center.north(), Blocks.AIR.defaultBlockState());
+                    Arena.set(scene.level, center.north(), Blocks.GLASS.defaultBlockState());
+                });
+        scene.after(
+                Scene.ARRIVED + 105,
+                () -> {
+                    scene.check(scene.level.getBlockState(center).isAir(), "corridor shut");
+                    scene.check(
+                            behind.getHealth() == behind.getMaxHealth(),
+                            "debris crossed the intact second wall");
+                    scene.check(
+                            scene.level.getBlockState(center.north()).is(Blocks.GLASS),
+                            "replacement inherited placement");
+                    scene.end();
+                });
     }
 }

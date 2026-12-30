@@ -336,7 +336,7 @@ public final class Attacks {
             }
         }
         // One of them may have brought the boss down.
-        if (table == null || !free() || boss.terrain().jumping()) {
+        if (table == null || !free() || boss.terrain().committed()) {
             awaited = false;
             return;
         }
@@ -382,7 +382,7 @@ public final class Attacks {
         }
         end(attack, Ending.WHOLE);
         FightTable table = table();
-        if (table == null || !free() || boss.terrain().jumping()) {
+        if (table == null || !free() || boss.terrain().committed()) {
             return;
         }
         if (next != null) {

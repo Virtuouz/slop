@@ -27,6 +27,7 @@ public final class Terrain {
     public enum Reason {
         NONE,
         DELIBERATE_PAUSE,
+        ENCLOSED,
         NO_PATH,
         REPEATED_FAILURE,
         WEDGED,
@@ -40,6 +41,7 @@ public final class Terrain {
         APPROACH,
         ANGLE,
         SWIM,
+        BREAK_OUT,
         JUMP,
         RETARGET,
         RETURN
@@ -50,9 +52,12 @@ public final class Terrain {
     private static final int WARN = 12;
     private static final int AIR = 14;
     private static final int RECOVER = 10;
+    final Barricade wall = new Barricade();
     private Reason reason = Reason.NONE;
     private Response response = Response.WAIT;
     private int stalled;
+    private int blocked;
+    private double closest = Double.MAX_VALUE;
     private int failures;
     private int retry;
     private int queries;
@@ -116,8 +121,12 @@ public final class Terrain {
         return retreat > 0;
     }
 
+    public boolean committed() {
+        return jumping() || wall.busy();
+    }
+
     public boolean steering() {
-        return jumping() || response == Response.ANGLE || response == Response.SWIM;
+        return committed() || response == Response.ANGLE || response == Response.SWIM;
     }
 
     public boolean mobile(Boss boss) {
@@ -152,10 +161,12 @@ public final class Terrain {
     }
 
     void reset() {
+        wall.cancel();
         leap = null;
         goal = previous = failed = null;
         best = Double.MAX_VALUE;
-        stalled = retry = failures = retreat = 0;
+        stalled = retry = failures = retreat = blocked = 0;
+        closest = Double.MAX_VALUE;
         response = Response.WAIT;
         reason = Reason.NONE;
     }
@@ -178,8 +189,14 @@ public final class Terrain {
                 || boss.attacks() != null && boss.attacks().isBusy()) {
             reason = Reason.DELIBERATE_PAUSE;
             leap = null;
+            wall.cancel();
             response = Response.WAIT;
             boss.getNavigation().stop();
+            return;
+        }
+        if (wall.busy()) {
+            wall.tick(boss, target);
+            if (!wall.busy()) reset();
             return;
         }
         if (leap != null) {
@@ -254,6 +271,29 @@ public final class Terrain {
                     return;
                 }
             }
+        }
+        // Circling inside a cage can shorten a path to a succession of different goals.
+        // Only count progress towards the fighter while the wall still cuts off the attack.
+        if (wall.tracked() && !bank && !clear(boss, here, target)) {
+            if (here.distanceTo(target.position()) < closest - 0.5) {
+                closest = here.distanceTo(target.position());
+                blocked = 0;
+            }
+            blocked++;
+        } else {
+            blocked = 0;
+            closest = Double.MAX_VALUE;
+        }
+        int stuck = Math.max(stalled, blocked);
+        if (!bank
+                && stuck >= 40
+                && (stuck % 10 == 0 || stalled >= 90)
+                && (stalled >= 90 || left == 0 && (goal == null || !boss.behavior().hovers()))
+                && wall.begin(boss, target)) {
+            reason = Reason.ENCLOSED;
+            response = Response.BREAK_OUT;
+            goal = null;
+            return;
         }
         if (stalled >= 90) {
             Reason why = reason;
@@ -360,6 +400,17 @@ public final class Terrain {
     }
 
     private static void smoke(Boss boss) {
+        ((ServerLevel) boss.level())
+                .sendParticles(
+                        ParticleTypes.SQUID_INK,
+                        boss.getX(),
+                        boss.getY() + 1.6,
+                        boss.getZ(),
+                        45,
+                        0.7,
+                        0.8,
+                        0.7,
+                        0.03);
         ((ServerLevel) boss.level())
                 .sendParticles(
                         ParticleTypes.CAMPFIRE_COSY_SMOKE,

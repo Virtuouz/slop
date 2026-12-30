@@ -256,6 +256,7 @@
         "xp": 0
       }
     },
+    "break_out": true,
     "bula": {
       "days_he_stays": 1.0,
       "hours_between": 25.0,

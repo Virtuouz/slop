@@ -189,10 +189,15 @@ public final class GazeAttack extends BulaAttack<GazeAttack.Numbers> {
     /** Plan with the same eye and the same cover as the ray. */
     public static boolean clear(Boss boss, Vec3 from, LivingEntity target) {
         Vec3 eye = Bula.eye(boss, 1).add(from.subtract(boss.position()));
+        // His eye can protrude through the wall of a close-fitting cage.
         return boss.level()
-                        .clip(new ThroughLeaves(eye, target.getBoundingBox().getCenter()))
-                        .getType()
-                == HitResult.Type.MISS;
+                                .clip(new ThroughLeaves(from.add(0, boss.getEyeHeight(), 0), eye))
+                                .getType()
+                        == HitResult.Type.MISS
+                && boss.level()
+                                .clip(new ThroughLeaves(eye, target.getBoundingBox().getCenter()))
+                                .getType()
+                        == HitResult.Type.MISS;
     }
 
     /** Where the ray ends: on the spot, or on what stands before it. */
@@ -215,6 +220,7 @@ public final class GazeAttack extends BulaAttack<GazeAttack.Numbers> {
         List<LivingEntity> in =
                 victims(way).stream()
                         .filter(one -> {
+                            if (!clear(boss, boss.position(), one)) return false;
                             AABB box = one.getBoundingBox().inflate(settings.radius());
                             return box.contains(to) || box.clip(eye, to).isPresent();
                         })
