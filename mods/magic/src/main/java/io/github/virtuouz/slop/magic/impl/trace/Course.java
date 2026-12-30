@@ -85,6 +85,73 @@ public final class Course {
         return straight(x, y, step);
     }
 
+    /** Fit the ink to the guide without rotating it or stretching one axis alone. */
+    Course fit(List<TracePoint> trace, double step) {
+        double[] inkX = trace.stream().mapToDouble(TracePoint::x).toArray();
+        double[] inkY = trace.stream().mapToDouble(TracePoint::y).toArray();
+        Bounds horizontal = bounds(inkX);
+        Bounds vertical = bounds(inkY);
+        Bounds targetX = bounds(x);
+        Bounds targetY = bounds(y);
+        double span = Math.max(horizontal.span(), vertical.span());
+        double size = Math.max(targetX.span(), targetY.span());
+        double scale = span == 0 ? 1 : size / span;
+        // Open strokes have a fixed first point. Loops have no privileged corner.
+        double dx =
+                closed() ? targetX.center() - horizontal.center() * scale : x[0] - inkX[0] * scale;
+        double dy =
+                closed() ? targetY.center() - vertical.center() * scale : y[0] - inkY[0] * scale;
+        for (int i = 0; i < inkX.length; i++) {
+            inkX[i] = dx + inkX[i] * scale;
+            inkY[i] = dy + inkY[i] * scale;
+        }
+        return straight(inkX, inkY, step);
+    }
+
+    private record Bounds(double center, double span) {}
+
+    private static Bounds bounds(double[] values) {
+        double low = values[0];
+        double high = low;
+        for (double value : values) {
+            low = Math.min(low, value);
+            high = Math.max(high, value);
+        }
+        return new Bounds((low + high) / 2, high - low);
+    }
+
+    boolean closed() {
+        return distance(size() - 1, x[0], y[0]) < 1e-6;
+    }
+
+    /** On a loop, use the whole stroke to tell the two visits to a crossing apart. */
+    Course startingWith(Course drawn) {
+        int n = size() - 1;
+        if (!closed()) {
+            return this;
+        }
+        double best = Double.POSITIVE_INFINITY;
+        int start = 0;
+        for (int offset = 0; offset < n; offset++) {
+            double sum = 0;
+            for (int i = 0; i < n; i++) {
+                int j = (int) Math.round((double) i * (drawn.size() - 1) / n);
+                sum += distance((i + offset) % n, drawn.x(j), drawn.y(j));
+            }
+            if (sum < best) {
+                best = sum;
+                start = offset;
+            }
+        }
+        double[] shiftedX = new double[size()];
+        double[] shiftedY = new double[size()];
+        for (int i = 0; i <= n; i++) {
+            shiftedX[i] = x[(i + start) % n];
+            shiftedY[i] = y[(i + start) % n];
+        }
+        return new Course(shiftedX, shiftedY, length);
+    }
+
     private static double distance(double[] x, double[] y, int from, int to) {
         return Math.hypot(x[to] - x[from], y[to] - y[from]);
     }

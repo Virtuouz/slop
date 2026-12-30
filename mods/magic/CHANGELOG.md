@@ -1,5 +1,7 @@
 # Unreleased
 
+- Simplify all nine book sigils. Trace to the ring or draw at your own size and let go of Use. Start Corpse Candle or The Long Look at any corner and follow the same direction.
+
 - Clarify spell effects, sigil feedback, wand and staff controls, workbench prompts and the message for missing mods.
 - Casting gear uses the numbered weapon abilities. A keyed effect takes 2 before Left-Behind Shade on 3. Requires Slop Core 0.92.0.
 

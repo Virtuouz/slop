@@ -338,12 +338,18 @@ public final class Tracer {
         List<ResourceLocation> pages = MagicItems.pages(player);
         if (phase == Phase.TRACING) {
             player.setSprinting(false);
-            if (fresh
-                    || client.screen != null
+            if (client.screen != null
                     || !player.isAlive()
                     || Rolling.is(player)
                     || !pages.contains(sign.spell.id())) {
                 stop();
+            } else if (fresh) {
+                // Freehand strokes can end away from the ring. Letting go early still cancels.
+                if (verdict(sign.pen.trace()).passed()) {
+                    finish();
+                } else {
+                    stop();
+                }
             } else if (now() - sign.begun > config().traceSeconds() * 20) {
                 finish();
             }
@@ -409,7 +415,8 @@ public final class Tracer {
     private boolean done() {
         Course line = sign.line;
         if (line.distance(line.size() - 1, sign.pen.x(), sign.pen.y()) > END) {
-            return false;
+            // A quick stroke can pass beside the ring and overshoot before Use comes up.
+            return sign.way.share() == 1 && verdict(sign.pen.trace()).passed();
         }
         return sign.way.share() >= ALMOST || verdict(sign.pen.trace()).passed();
     }
