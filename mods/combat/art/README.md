@@ -241,7 +241,19 @@ settles on release. For a two-tick tap the standing opener picks up at
 clip tick 2, so first live still falls 5.5 ticks after down. This is a
 fixed entry offset. A longer tap delays first live by the extra time held.
 Only use it on a stationary wind-up, before any step, launch or danger.
-Leave it out for a full wind-up. Links still start at the catch.
+Leave it out for a full wind-up. Links default to the catch. To join two poses, set `entries` in the table file.
+Set `buffer` on a Move for a custom early window in game ticks.
+Keys are pairs of source and destination node names. Values are node ticks or
+gameplay marks. Add marks by original drawing cell, including for fallbacks.
+
+```python
+marks = {"two still": {"high": 3}}
+entries = {("s1_still", "s2_still"): "high", ("s2_still", "s3_still"): 1.5}
+```
+
+For the hammer use `film_slice.py --study buffered --rate 8` and
+`links.py --entries` on the take directories. The older `flow` script and
+plain `links.py` assume zero offsets. Remove the table overrides to replay it.
 
 Hold through six samples for the heavy at default settings. Try jumping
 as you press for the flip, or hold sneak and attack for the upward draw.

@@ -81,6 +81,8 @@ def fragments(move, art, reverse=False):
     link = dict(on="light", open=move.live[1], yield_at=leave, late=min(40, ceil(end-leave)),
                 target=dict(graph=ID, node="cut", entry="catch"))
     rule = dict(motion=motion, exits=[link], roll=[], budget=budget, blows=strokes)
+    if move.buffer is not None:
+        rule["buffer"] = move.buffer
     profile = dict(version=2, rules=dict(binding=binding, nodes=dict(cut=rule)))
     if move.weapon:
         move.weapon.fragments(graph, profile)

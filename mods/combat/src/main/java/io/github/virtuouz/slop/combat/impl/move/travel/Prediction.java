@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Evade;
+import io.github.virtuouz.slop.combat.impl.move.engine.Presses;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
@@ -106,6 +107,16 @@ public final class Prediction {
     @Nullable private Graph.Input pressed;
     private int pressedInput;
     private double pressedAt;
+    private double down = Double.NaN;
+    private double pressedDown;
+    private double buffer;
+
+    /** A new down replaces the waiting tap even if it becomes a hold. */
+    public void down() {
+        down = now + 1;
+        if (run != null && down < Rules.open(run)) pressed = null;
+    }
+
     private double freeAt;
     private Steering held = Steering.NONE;
     private Supplier<Optional<Ask>> anew = Optional::empty;
@@ -195,9 +206,14 @@ public final class Prediction {
             return;
         }
         movement.steer(keys);
+        double at = Double.isNaN(down) ? now : down;
+        down = Double.NaN;
         boolean waits = run == null && now < free - 1.0E-6;
         if (run != null || waits) {
-            if (pressed == null && (waits || now >= Rules.open(run) - 1.0E-6)) {
+            double window = waits ? 0 : Presses.buffer(body, run);
+            if (pressed == null && (waits || at >= Rules.open(run) - window - 1.0E-6)) {
+                pressedDown = at;
+                buffer = window;
                 pressed = kind;
                 pressedInput = input;
                 pressedAt = now;
@@ -407,6 +423,7 @@ public final class Prediction {
     }
 
     private void end(End why) {
+        if (why != End.DONE) down = Double.NaN;
         boolean keep = why == End.ROLLED && run != null && Rules.trial(run) && !borrowed;
         if (keep) facts.record(Profile.Condition.ROLL);
         if (why == End.DONE && current != null && !Rules.trial(run)) current.finished = true;
@@ -639,7 +656,8 @@ public final class Prediction {
     private boolean profileFollow() {
         if (ability != null && profileAbility(ability, run, now)) return true;
         if (pressed != null) {
-            var order = Rules.Order.attack(pressed, held, pressedAt, pressedAt);
+            var order =
+                    Rules.Order.attack(pressed, held, pressedDown, pressedAt).buffered(run, buffer);
             double due = order.due(run);
             if (due <= now) {
                 pressed = null;
@@ -706,7 +724,11 @@ public final class Prediction {
         }
         Graph.Input kind = pressed;
         Steering keys = held;
-        Run next = was || kind == null ? null : Rules.link(run, kind, keys, pressedAt).orElse(null);
+        Run next =
+                was || kind == null
+                        ? null
+                        : Rules.link(run, kind, keys, Math.max(pressedAt, Rules.open(run)))
+                                .orElse(null);
         int input = pressedInput;
         if (next != null) {
             begin(next, input);
@@ -970,8 +992,8 @@ public final class Prediction {
                                     .filter(f -> run.time(f.launch()) < then)
                                     .isPresent();
             if (pressed != null
-                    && (pressedAt < Rules.open(run) - 1.0E-6 || pressedAt > Rules.expires(run)))
-                pressed = null;
+                    && (pressedDown < Rules.open(run) - buffer - 1.0E-6
+                            || pressedAt > Rules.expires(run))) pressed = null;
         }
         if (positioned) {
             if (state != null || branch || route) {
@@ -1054,7 +1076,7 @@ public final class Prediction {
         boolean replay =
                 waiting != null
                         && pressedInput > state.header().graphAck()
-                        && pressedAt >= Rules.open(told) - 1.0E-6
+                        && pressedDown >= Rules.open(told) - buffer - 1.0E-6
                         && pressedAt <= told.end();
         if (ability != null && abilityInput <= state.header().graphAck()) ability = null;
         begin(told, message.answered());

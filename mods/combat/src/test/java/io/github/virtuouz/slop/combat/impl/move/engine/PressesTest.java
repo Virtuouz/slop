@@ -34,6 +34,30 @@ class PressesTest {
     }
 
     @Test
+    void newestBufferedDownStartsItsOwnHoldClock() {
+        key.buffer(1, 7);
+        tick(0, 1, true, true, true);
+        tick(1, 1, true, true, true);
+        for (int i = 2; i <= 6; i++) tick(i, 0, true, true, true);
+        assertEquals(List.of("PRESS 3 0", "PRESS 1 1", "HOLD 1 6"), sent);
+    }
+
+    @Test
+    void ordinarySwingReplacesATapAndForgetsItOnGuard() {
+        key.swing(20, 10, 6);
+        key.press(9, 1, () -> false, true);
+        assertFalse(key.coming());
+        key.press(10, 1, () -> false, true);
+        key.tick(10, false, false, HOLD);
+        assertEquals(AttackKey.Kind.LIGHT, key.wanted());
+        key.press(11, 1, () -> false, true);
+        assertNull(key.wanted());
+        assertTrue(key.coming());
+        key.guard(true);
+        assertFalse(key.coming());
+    }
+
+    @Test
     void aTapIsAPressAndARelease() {
         tick(0, 1, true, true, true);
         tick(1, 0, true, true, true);

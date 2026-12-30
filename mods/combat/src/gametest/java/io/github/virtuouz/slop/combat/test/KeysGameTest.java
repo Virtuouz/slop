@@ -485,8 +485,18 @@ public final class KeysGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void aClickFourTicksEarlyIsRefused(GameTestHelper helper) {
-        early(helper, 4, false);
+    public void aClickFourTicksEarlyIsKept(GameTestHelper helper) {
+        early(helper, 4, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixTickBuffer(GameTestHelper helper) {
+        early(helper, 6, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void outsideBuffer(GameTestHelper helper) {
+        early(helper, 7, false);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
@@ -818,8 +828,12 @@ public final class KeysGameTest implements FabricGameTest {
                     helper.assertTrue(
                             next != null
                                     && next.action() == first.run().action() + 1
-                                    && next.start() == first.tick(),
-                            "Struck at " + (first.tick() - fight.begun) + ", then " + next);
+                                    && next.start() == first.run().end()
+                                    && Math.ceil(next.start()) == first.tick(),
+                            "Struck at "
+                                    + (first.tick() - fight.begun)
+                                    + ", next "
+                                    + (next == null ? "missing" : next.start() - fight.begun));
                     double was =
                             PlayerMoves.doing(fight.player, first.run()).orElseThrow().factor();
                     double is = PlayerMoves.doing(fight.player, next).orElseThrow().factor();

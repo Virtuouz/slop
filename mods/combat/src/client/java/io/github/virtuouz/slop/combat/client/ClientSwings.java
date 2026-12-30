@@ -232,6 +232,7 @@ final class ClientSwings {
         }
         ClientSteps.stop();
         key.forget();
+        moves.leave();
         key.busy(ticks + length, length);
     }
 
@@ -514,13 +515,14 @@ final class ClientSwings {
         next.length = started.get().length();
         pending = next;
         last = next;
-        key.busy(ticks + next.length, next.afterHit());
+        key.swing(timer.freeAt(), next.afterHit(), weapon.moveset().buffer());
         Hand hand = weapon.hand(next.swing.step(), heavy);
         PlayerPoses.swing(
                 player,
                 weapon.swing(player, next.swing.step(), heavy, next.swing.way()),
                 weapon.after(player, next.swing.step(), heavy, keys),
-                weapon.moveset().twoHanded());
+                weapon.moveset().twoHanded(),
+                ticks - (timer.freeAt() - next.length));
         ClientSteps.begin(player, next.swing.attack(), next.length);
         hitDue = ticks + next.swing.attack().hitTick(next.length);
         // The server has to know which item is held before it hears of the swing.
@@ -629,7 +631,7 @@ final class ClientSwings {
             }
         }
         hitDue = pending.start + pending.swing.attack().hitTick(pending.length);
-        key.busy(pending.start + pending.length, pending.afterHit());
+        key.swing(timer.freeAt(), pending.afterHit(), pending.weapon.moveset().buffer());
         PlayerPoses.Swing shown =
                 pending.weapon.swing(player, reply.step(), pending.heavy, pending.swing.way());
         PlayerPoses.correct(

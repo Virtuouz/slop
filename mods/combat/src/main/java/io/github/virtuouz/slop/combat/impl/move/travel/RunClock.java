@@ -164,7 +164,8 @@ public final class RunClock {
                                                 graph.edges(),
                                                 Map.copyOf(nodes),
                                                 graph.shoulders(),
-                                                graph.keep()),
+                                                graph.keep(),
+                                                graph.buffer()),
                                         plan.paths());
                     }
                     return new Run(

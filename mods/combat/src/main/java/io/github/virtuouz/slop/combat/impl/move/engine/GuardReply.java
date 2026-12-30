@@ -104,7 +104,10 @@ public final class GuardReply implements Fighter {
         var plan = bundle.plans().get(target.graph());
         var part = plan.node(target.node());
         var node = plan.profile().rules().orElseThrow().nodes().get(target.node());
-        double entry = bundle.supports().get(node.motion().support()).entries().get(target.entry());
+        double entry =
+                target.tick(
+                        bundle.supports().get(node.motion().support()).entries(),
+                        plan.node(target.node()).from());
         int delay = part.ticks() == 7 ? 2 : 0;
         if (entry != part.from()
                 || part.ticks() != 5 + delay

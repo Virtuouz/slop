@@ -298,7 +298,8 @@ public final class BranchReplayGameTest implements FabricGameTest {
     public void correctionKeepsOnlyALegalReturn(GameTestHelper helper) {
         Player body = player(helper);
         Plan plan = sword(helper);
-        for (double speed : new double[] {1.6, 0.8}) {
+        // Tick seven now fits the half-speed buffer. A slower cut still drops it.
+        for (double speed : new double[] {1.6, 0.8, 0.6}) {
             Prediction own = predict(body, plan);
             own.tick(7);
             own.press(Graph.Input.LIGHT, Steering.NONE, 12, 0, Optional::empty);
@@ -309,7 +310,7 @@ public final class BranchReplayGameTest implements FabricGameTest {
             own.told(correction);
             own.told(correction);
             own.tick((long) Math.ceil(accepted.end()));
-            if (speed == 1.6) {
+            if (speed >= 0.8) {
                 helper.assertTrue(
                         own.run() != null
                                 && own.run().action() == 2

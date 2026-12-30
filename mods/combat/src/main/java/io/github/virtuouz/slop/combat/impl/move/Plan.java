@@ -276,7 +276,10 @@ public record Plan(
                         var destination = plans.get(t.graph());
                         var part = destination.node(t.node());
                         var rule = destination.rules().nodes().get(t.node());
-                        var entry = supports.get(rule.motion().support()).entries().get(t.entry());
+                        var entry =
+                                t.tick(
+                                        supports.get(rule.motion().support()).entries(),
+                                        part.from());
                         String where = plan.id + " responses." + response.getKey() + " ";
                         // A snapshot identifies the running graph and node, even for a cross-graph
                         // exit.
@@ -489,18 +492,18 @@ public record Plan(
         var support = plan.rules().nodes().get(t.node()).motion().support();
         var bake = bundle.manifest.support.get(support);
         require(bake != null, where + "missing support for " + t);
-        Double tick = bundle.supports.get(support).entries.get(t.entry());
+        Double tick = t.tick(bundle.supports.get(support).entries, node.from());
         require(
                 tick != null && tick >= node.from() && tick < node.from() + node.ticks(),
                 where + "invalid entry " + t);
         double offset = tick - node.from();
         require(
-                (!late && offset == 0) || bake.bridges.contains(t.entry()),
+                t.numeric() || (!late && offset == 0) || bake.bridges.contains(t.entry()),
                 where + "missing bridge " + t);
         require(
-                node.blows().stream().noneMatch(b -> b.at().first() < offset)
+                node.thrown().stream().noneMatch(toss -> toss.lock().orElse(toss.leave()) < offset)
                         && node.flight().stream().noneMatch(f -> f.launch() < offset),
-                where + "entry skips danger or launch " + t);
+                where + "entry skips throw or launch " + t);
     }
 
     private static void checkCycles(Map<Visit, List<Visit>> next) {

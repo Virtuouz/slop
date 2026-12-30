@@ -78,6 +78,7 @@ public final class OwnMove {
         send(now, new InputMessage(sent, kind, held.code()));
         lastKeys = held;
         double free = Math.max(rolled, locked);
+        if (kind == InputMessage.Kind.PRESS) prediction.down();
         reads(now, kind)
                 .ifPresent(input ->
                         prediction.press(input, held, sent, free, () -> ask(now, input, held)));

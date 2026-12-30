@@ -90,7 +90,8 @@ public final class MoveKeys {
                     run,
                     profile,
                     profile.rules().isPresent()
-                            && Weapon.of(player).flatMap(w -> w.moves().heavy()).isPresent());
+                            && Weapon.of(player).flatMap(w -> w.moves().heavy()).isPresent(),
+                    Presses.buffer(player, run));
         } else if (moved) {
             moved = false;
             presses.finished(key);

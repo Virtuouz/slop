@@ -112,7 +112,10 @@ def stock_roll(folder, source, graph, profile, rules):
             companion["rules"]["binding"]["responses"]["roll"] = target | dict(graph=ID)
 
 
-def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=None):
+def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=None,
+                  entries=None, marks=None):
+    entries = dict(entries or {})
+    marks = dict(marks or {})
     if landing not in ("landed", "supported"):
         raise ValueError("landing is landed or supported")
     heavy = "heavy" in rows
@@ -153,6 +156,11 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
                     if any(any(row[1:4]) for row in support["root"] if row[0] <= tap):
                         raise ValueError("tap would skip part of the standing step")
                     support["entries"]["tap"] = tap
+                support = gltf["extras"]["slop_support"]
+                for mark, tick in marks.pop(" ".join(origin), {}).items():
+                    if mark in support["entries"] or not 0 <= tick < move.keys[-1].tick:
+                        raise ValueError(f"invalid mark {clip} {mark}")
+                    support["entries"][mark] = tick
                 write(folder/f"source/sketch/{clip}.gltf", gltf)
                 art[clip] = gltf["extras"]["slop_support"]
             single, companion = fragments(move, art[clip], motion.reverse)
@@ -182,6 +190,11 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
             if heavy:
                 rule["exits"] += [link | dict(on="heavy") | target
                                   for target in targets("heavy", air)]
+            for exit in rule["exits"]:
+                target = exit["target"]
+                route = key, target["node"]
+                if route in entries:
+                    target["entry"] = entries.pop(route)
             # Graph checks reachability before version 2 reads the ordered exits.
             # Its links stay inside one graph. The exits may cross to the other.
             mine = HEAVY if row == "heavy" else ID
@@ -189,6 +202,8 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
                              if e["target"]["graph"] == mine]
             (strong if row == "heavy" else graph)["nodes"][key] = node
             (rules if row == "heavy" else profile)["rules"]["nodes"][key] = rule
+    if entries or marks:
+        raise ValueError(f"unknown routes {list(entries)} or drawings {list(marks)}")
     # responses = {"perfect_dodge": "one sprint"}: the cell a granted reply begins.
     for reply, cell in (responses or {}).items():
         if reply == "roll" and cell.startswith("stock "):
@@ -242,7 +257,9 @@ def moveset(source):
         if errors:
             raise ValueError("unresolved cells "+", ".join(errors))
         compile_table(folder, list(rows)+["heavy"]*("heavy" in spec), resolved,
-                      spec.get("landing", "landed"), spec.get("tap", 0), spec.get("responses"))
+                      landing=spec.get("landing", "landed"), tap=spec.get("tap", 0),
+                      responses=spec.get("responses"), entries=spec.get("entries"),
+                      marks=spec.get("marks"))
     except Exception as error:
         for kind in ("assets", "data"):
             if (folder/kind).exists():

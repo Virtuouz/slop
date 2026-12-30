@@ -142,7 +142,7 @@ public final class InboxGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void twelveTickTapsMeetTheHighCut(GameTestHelper helper) {
+    public void lastTapPrecedesTheHighCutBuffer(GameTestHelper helper) {
         Peer peer = new Peer(helper, "tap-test");
         peer.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         for (int z = 1; z < 8; z++)
@@ -152,7 +152,7 @@ public final class InboxGameTest implements FabricGameTest {
         for (int i = 0; i < 4; i++) {
             int n = i * 2 + 1;
             helper.runAfterDelay(
-                    2 + i * 12,
+                    2 + Math.min(32, i * 12),
                     () -> {
                         peer.player.setOnGround(true);
                         Inbox.read(peer.player, press(n));
@@ -161,7 +161,7 @@ public final class InboxGameTest implements FabricGameTest {
                     });
             // The embedded connection flushes after game tests run for this tick.
             helper.runAfterDelay(
-                    4 + i * 12,
+                    4 + Math.min(32, i * 12),
                     () -> {
                         var replies =
                                 peer.take(CommandReply.class).stream()

@@ -35,7 +35,18 @@ public record Graph(
         Map<String, List<Vec3>> edges,
         Map<String, Node> nodes,
         double shoulders,
-        int keep) {
+        int keep,
+        Optional<Double> buffer) {
+    public Graph(
+            Optional<Clock> clock,
+            List<WayIn> ways,
+            Map<String, List<Vec3>> edges,
+            Map<String, Node> nodes,
+            double shoulders,
+            int keep) {
+        this(clock, ways, edges, nodes, shoulders, keep, Optional.empty());
+    }
+
     public static final int KEEP = 10;
 
     /** Those of a player. */
@@ -585,7 +596,10 @@ public record Graph(
                                                     .forGetter(Graph::shoulders),
                                             Codec.intRange(0, 40)
                                                     .optionalFieldOf("keep", KEEP)
-                                                    .forGetter(Graph::keep))
+                                                    .forGetter(Graph::keep),
+                                            Codecs.field("buffer", 0, 40)
+                                                    .optionalFieldOf("buffer")
+                                                    .forGetter(Graph::buffer))
                                     .apply(graph, Graph::new),
                     Graph::problem);
 

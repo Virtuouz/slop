@@ -72,6 +72,30 @@ def flow():
     return takes
 
 
+def buffered():
+    """Early downs for the matched links. Keep the last jump in the finisher."""
+    takes = flow()
+    for name, (length, gap, presses, keys) in takes.items():
+        a = presses[0][0]
+        if name == "full":
+            times = (21, 34, 45)
+            keys = keys[:2]+[(46, "jump", 2)]
+        elif name == "wheel":
+            times = (13, 26, 37)
+        elif name == "landed":
+            times = (27, 43, 54)
+        elif name == "crouch":
+            times = (15, 27, 39)
+        elif name.startswith("orbit"):
+            times = (24, 33, 42)
+        elif name == "ram":
+            times = (21, 31, 40)
+        else:
+            times = (a+6, a+15, a+24)
+        takes[name] = length, gap, [presses[0], *((t, 0) for t in times)], keys
+    return takes
+
+
 def solos(vault_only):
     takes = {}
     for i, gap in enumerate((None, 8, None)):
@@ -114,10 +138,12 @@ def shots(stock=False, carry=False, grip=False, both=False, rate=5, study=None):
         takes = {key: TRIAL[key] for key in ("still", "ground", "orbit", "air")}
     views = ("behind", "shoulder", "side", "own")
     if study:
-        takes = flow() if study == "flow" else solos(study == "vault")
+        takes = buffered() if study == "buffered" else flow() if study == "flow" else solos(study == "vault")
         views = ("shoulder", "side", "own", "behind") if study == "solo" else ("shoulder", "side")
     for view in views:
         for name, (length, gap, presses, keys) in takes.items():
+            if study == "buffered" and view != ("side" if name == "orbit_left" else "shoulder"):
+                continue
             add(t, "tick rate 20")
             add(t+1, "tp @e[type=!player] 0 -60 -40")
             add(t+2, "kill @e[type=!player]")
@@ -163,7 +189,7 @@ def shots(stock=False, carry=False, grip=False, both=False, rate=5, study=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--study", choices=("solo", "vault", "flow"))
+    mode.add_argument("--study", choices=("solo", "vault", "flow", "buffered"))
     mode.add_argument("--stock", action="store_true")
     mode.add_argument("--carry", action="store_true")
     mode.add_argument("--grip", action="store_true")

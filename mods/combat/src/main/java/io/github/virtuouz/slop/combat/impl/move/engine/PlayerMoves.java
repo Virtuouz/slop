@@ -282,6 +282,22 @@ public final class PlayerMoves {
                         || weapon != null
                                 && MoveData.declared(
                                         player.registryAccess(), weapon.moves().light());
+        Run active = Engine.of(player).orElse(null);
+        if (active != null
+                && (state.press != null || state.wanted != null || state.counted != null)
+                && weapon != null
+                && state.body != null
+                && state.body.grip.holds(player)
+                && state.ability == null
+                && !state.rolling
+                && may(player)
+                && Presses.early(active, now(player), weapon)) {
+            state.answer(Result.CANCELED);
+            state.press = null;
+            state.counted = null;
+            state.wanted = null;
+            Engine.unpress(player);
+        }
         if (state.press != null
                 && state.press.grip.holds(player)
                 && (trial
@@ -309,9 +325,10 @@ public final class PlayerMoves {
                             from.plan().profile(),
                             from,
                             now(player),
-                            weapon.moves().heavy().isPresent()))
+                            weapon.moves().heavy().isPresent(),
+                            Presses.buffer(weapon, from)))
                 return Inbox.refuse(player, "outside_window");
-            deadline = Rules.attackDeadline(from, now(player));
+            deadline = Rules.attackDeadline(from, now(player), Presses.buffer(weapon, from));
         } else if (trial) {
             // The key can disappear without an up (screen or unfunded hold).
             deadline = now(player) + CombatConfig.get().holdTicks() + EARLY;
@@ -347,9 +364,11 @@ public final class PlayerMoves {
         if (run == null || state.body == null || !state.body.grip.holds(player)) return true;
         if (!state.body.weapon.id().equals(weapon.id())) return false;
         var profile = Rules.trial(run) ? run.plan().profile() : Presses.profile(player, run);
+        double buffer = Presses.buffer(weapon, run);
         return profile.rules().isEmpty()
-                ? soon >= Rules.open(run)
-                : Presses.accepts(profile, run, now(player), weapon.moves().heavy().isPresent());
+                ? now(player) + buffer + EPSILON >= Rules.open(run)
+                : Presses.accepts(
+                        profile, run, now(player), weapon.moves().heavy().isPresent(), buffer);
     }
 
     /** Whether the key was down long enough. The player's game counts the press's own tick too. */
@@ -367,6 +386,7 @@ public final class PlayerMoves {
         }
         Rules.Order order = Rules.Order.attack(input, press.held, press.at, now(player));
         Run from = source(player, state);
+        if (from != null) order = order.buffered(from, Presses.buffer(player, from));
         if (from != null && !Double.isFinite(order.due(from))) {
             state.answer(Result.REFUSED);
             return false;
@@ -407,12 +427,12 @@ public final class PlayerMoves {
                 state.wanted = null;
                 return true;
             }
-            if (state.body == null || !state.body.grip.holds(player) || now < Rules.open(run)) {
+            if (state.body == null || !state.body.grip.holds(player)) {
                 return true;
             }
             state.wanted = null;
             if (!state.body.weapon.id().equals(weapon.id())
-                    || !Engine.press(player, wanted.input, wanted.held)) {
+                    || !Engine.queue(player, wanted.input, wanted.held)) {
                 return false;
             }
             state.counted = wanted;
@@ -1046,7 +1066,7 @@ public final class PlayerMoves {
                 return;
             }
             if (end != End.DONE) {
-                Weaving.cancel(state, Result.CANCELED);
+                state.forgetKeys();
                 Combos.over(player, phrase, false);
                 state.forgetLast();
             } else if (!Weaving.follows(this, run, ability)) {

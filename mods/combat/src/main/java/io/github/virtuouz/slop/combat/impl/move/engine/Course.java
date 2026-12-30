@@ -412,6 +412,7 @@ public final class Course {
                     due.add(new Due(run.time(thrown.back()), Beat.BACK, thrown.track()));
                 });
         for (Graph.Blow blow : run.part().blows()) {
+            if (blow.at().first() < run.tick(run.start())) continue;
             due.add(new Due(run.time(blow.at().first()), Beat.STRIKE, blow.id()));
         }
         due.sort(Comparator.comparingDouble(Due::time));

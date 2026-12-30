@@ -232,6 +232,14 @@ public final class Engine {
         return active != null && active.course.press(input, held, now(body));
     }
 
+    /** PlayerMoves already checked the down against the buffer. Reserve the opening. */
+    static boolean queue(LivingEntity body, Graph.Input input, Steering held) {
+        Active active = ACTIVE.get(body.getUUID());
+        return active != null
+                && active.course.press(
+                        input, held, Math.max(now(body), Rules.open(active.course.run())));
+    }
+
     /** Forgets a press that counted, so that the node ends without following a link. */
     public static void unpress(LivingEntity body) {
         Active active = ACTIVE.get(body.getUUID());

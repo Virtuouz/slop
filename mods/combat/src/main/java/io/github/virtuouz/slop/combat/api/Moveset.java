@@ -39,7 +39,37 @@ public record Moveset(
         Optional<FullCombo> fullCombo,
         Optional<Moves> moves,
         Optional<ResourceLocation> ability,
-        Optional<Integer> impact) {
+        Optional<Integer> impact,
+        double buffer) {
+    public static final double BUFFER = 6;
+
+    public Moveset(
+            boolean twoHanded,
+            double moveSpeed,
+            List<Attack> light,
+            Optional<Attack> heavy,
+            Optional<Guard> block,
+            double comboReset,
+            double grip,
+            Optional<FullCombo> fullCombo,
+            Optional<Moves> moves,
+            Optional<ResourceLocation> ability,
+            Optional<Integer> impact) {
+        this(
+                twoHanded,
+                moveSpeed,
+                light,
+                heavy,
+                block,
+                comboReset,
+                grip,
+                fullCombo,
+                moves,
+                ability,
+                impact,
+                BUFFER);
+    }
+
     /** How far a light combo's damage per time may be from single swings. */
     public static final double BALANCE_TOLERANCE = 0.02;
 
@@ -88,7 +118,10 @@ public record Moveset(
                                                             .forGetter(Moveset::ability),
                                                     DataCodecs.impact(2)
                                                             .optionalFieldOf("impact")
-                                                            .forGetter(Moveset::impact))
+                                                            .forGetter(Moveset::impact),
+                                                    number("buffer", 0, 40)
+                                                            .optionalFieldOf("buffer", BUFFER)
+                                                            .forGetter(Moveset::buffer))
                                             .apply(i, Moveset::new)))
                     .codec();
 
@@ -201,7 +234,8 @@ public record Moveset(
                         fullCombo,
                         moves,
                         ability,
-                        impact);
+                        impact,
+                        buffer);
     }
 
     /**

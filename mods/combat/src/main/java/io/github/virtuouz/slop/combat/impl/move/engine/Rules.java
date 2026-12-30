@@ -46,7 +46,7 @@ public final class Rules {
 
     private Rules() {}
 
-    /** From when on a press counts. An earlier one does nothing, and in a leap none counts. */
+    /** When the exit takes a buffered attack. A legacy leap has no opening. */
     public static double open(Run run) {
         if (trial(run))
             return exits(run).stream()
@@ -147,11 +147,11 @@ public final class Rules {
         return node(run).exits();
     }
 
-    static double attackDeadline(Run run, double down) {
+    static double attackDeadline(Run run, double down, double buffer) {
         return exits(run).stream()
                 .filter(e ->
                         (e.on() == Request.LIGHT || e.on() == Request.HEAVY)
-                                && down >= run.time(e.open()))
+                                && down >= run.time(e.open()) - buffer)
                 .mapToDouble(e -> run.time(e.yieldAt()) + e.late())
                 .max()
                 .orElse(Double.NEGATIVE_INFINITY);
@@ -185,6 +185,18 @@ public final class Rules {
                     down,
                     settled,
                     null);
+        }
+
+        // A buffered down belongs to its own exit's opening. Settlement keeps its real time.
+        public Order buffered(Run run, double buffer) {
+            if (!trial(run)) return this;
+            for (var exit : exits(run)) {
+                if (!offers(exit)) continue;
+                double open = run.time(exit.open());
+                if (down < open && down >= open - buffer)
+                    return new Order(on, keys, open, settled, ability);
+            }
+            return this;
         }
 
         public static Order automatic(Run run) {
@@ -589,7 +601,8 @@ public final class Rules {
     private static double marker(Plan.Bundle bundle, Plan plan, Profile.Target target) {
         var support =
                 plan.profile().rules().orElseThrow().nodes().get(target.node()).motion().support();
-        return bundle.supports().get(support).entries().get(target.entry());
+        return target.tick(
+                bundle.supports().get(support).entries(), plan.node(target.node()).from());
     }
 
     private static void pin(Player player, Plan.Bundle bundle, Profile.Target target, Run next) {

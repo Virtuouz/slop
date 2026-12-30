@@ -16,10 +16,12 @@ attack of the weapon's combo and, at its hit moment, hits up to 16 enemies in it
 see (see below). Holding the key for 0.3 seconds does the heavy attack instead. Holding the key
 longer doesn't repeat. It is the attack key as you have set it, and the use button is left alone.
 
-For ordinary swings and rolls an early click is forgotten. It counts again near the end,
-up to 0.2 seconds before the next swing, so clicking in the rhythm of the swings plays the whole combo
-and clicking faster gains nothing. A key pressed too early and kept down stays without effect until
-you let go: it starts no heavy attack and doesn't mine. Where the movement ends before the weapon is
+You can tap up to six ticks (0.3 seconds) before the next attack window opens.
+Until it opens the newest click replaces the previous one. A released tap is ready
+immediately. Holding counts from the original down, including time in the buffer.
+Rolling, being interrupted or changing weapons clears the waiting attack. A roll itself
+still accepts a fresh press only near its end. Pressing earlier and keeping the key
+down starts no attack. Where the movement ends before the weapon is
 ready again (a roll after the hit, another item in the hand), a click counts, draws the weapon back
 and swings as soon as it is ready.
 
@@ -99,9 +101,9 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
   aimed at.
 - **A step ends where the blade has room,** about a block from whoever stands ahead, and never pushes
   into them. Ledges, walls and crowds stop it.
-- **Clicks** count near the end of each cut. At normal speed the openings are 6.5, 9 and 15
-  ticks into the three cuts. A roll calls a cut off, except less than 2 ticks before
-  the blade lands. Out of a sprint, the air or a roll the phrase begins with its
+- **Clicks** can queue at 0.5, 3 and 9 ticks into the three cuts at normal speed.
+  The windows still open at 6.5, 9 and 15 and the cuts still last 8, 13 and 19 ticks.
+  A roll calls a cut off, except less than 2 ticks before the blade lands. Out of a sprint, the air or a roll the phrase begins with its
   first cut; a falling blow is critical as in vanilla.
 - **What a hit sets off counts by the cut's damage,** where a whole swing is 1: effects, gems and
   spells that count hits get 3.2 a phrase instead of 3. For wear a cut above a swing counts as one, so
@@ -1300,17 +1302,22 @@ list pays the full combo once. An empty list grants no full combos.
 
 ### Choosing a return
 
-The profile on the validated plan supplies the input windows on both sides. Only the first
-eligible down counts. A change of direction can still steer its return. Release settles light. A heavy requires an explicit
-hold message and enough elapsed server ticks, including the down tick. Another numbered down
-cannot replace the press. Without a heavy, down settles immediately. An abandoned opening
+Set `buffer` on a moveset in game ticks (0–40, default 6). A pair inherits the main
+hand setting. Set it on a graph to override the weapon for that move.
+A profile node’s own `buffer` wins over both. Zero disables early queuing. The newest down in the buffer wins. Once the window opens the
+attack is reserved. A change of direction can still steer its return. Release settles light. A heavy requires an explicit
+hold message and enough elapsed server ticks, including the down tick. Without a heavy, down settles immediately. An abandoned opening
 press times out after the hold threshold plus the existing three ticks of network allowance.
 
-In the test style, wrath accepts a press from 3.2 through 18 at speed 1.6. A tap at 5 returns
+In the test style, wrath opens at 3.2 and accepts a buffered press from its start through 18 at speed 1.6. A tap at 5 returns
 at 8. A hold at 5 can settle at 10. At 19 a fresh tap starts wrath. The deadline includes
 the last tick and also applies to settlement. At dispatch the first matching exit wins.
 Omitting its target refuses the request. Each entry takes the current speed and starts
-at the named marker. A live return keeps the action facing. A late one takes current aim.
+at the target’s `entry`. Use a clip marker such as `"catch"` or a node tick such
+as `1.5` (before the node end). Earlier strikes, cues and step travel are skipped.
+A strike spanning entry sweeps only its remaining interval. Throws and launches
+must still be ahead. The usual correction blends during the new clip.
+A live return keeps the action facing. A late one takes current aim.
 
 Roll windows include their start and exclude their end. A roll at 1 in the test flurry
 waits until 3. It cancels later blows and keeps the node for a fresh return within the
@@ -1388,16 +1395,13 @@ existing clip format. To rebuild the stationary exit fixture, run
 `python3 mods/combat/art/test/exits.py` and `:mods:combat:compileTestClips`.
 If the clip changes, update its SHA-256 in the test manifest.
 
-The version 2 input trial keeps the first eligible attack press. A second
-click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
-as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
-can still give a heavy instead. Stock swords keep their original click timing.
+In the sword test a tap as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
+can still give a heavy instead.
 
 For integration, `Presses.provide` takes a lookup for the player and running move. Supply
 the validated profile on both sides. It defaults to `Profile.LEGACY`. The key samples the
 upcoming tick and the server checks its own clock. The trial changes when a press counts.
-The existing server queue still waits for the graph link. Exit selection, late hold expiry
-and prediction of early returns belong to the next stage.
+Both sides use the same opening and fractional exit times.
 
 ### Ground contacts
 
@@ -1478,7 +1482,7 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
   the guard has already dropped by dispatch time.
 - Each terminal `CommandReply` carries a lower-case `reason`. For example, a press
   outside the link window gets `outside_window`, its unmatched release gets
-  `no_press`, and a second press behind a buffered one gets `ignored`. Missing,
+  `no_press`, and a second press after the window has taken one gets `ignored`. Missing,
   duplicate and flooded graph numbers still create no receipt.
 - Bind the validated manifest with `Sync.pin` before trial input. Supply the entry name, clip
   offset and current support anchors. The default revision is `v1`, with the graph's own offset

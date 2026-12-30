@@ -216,8 +216,11 @@ class Move:
     # (name, "main" or "off", from, to, share): each blade's own danger. live spans them all.
     blows: tuple = ()
     beats: tuple = ()  # the five ticks a review shows instead of the ones it would pick
+    buffer: float = None
 
     def __post_init__(self):
+        if self.buffer is not None and not 0 <= self.buffer <= 40:
+            raise ValueError("buffer must be between 0 and 40 game ticks")
         if self.impact is not None and (type(self.impact) is not int or not 0 <= self.impact <= 3):
             raise ValueError("impact must be an integer from 0 to 3")
 

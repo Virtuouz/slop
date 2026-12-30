@@ -152,7 +152,7 @@ Match by visit and blow. Late hit checks and joining spectators never replay mar
 
 These are the stock rules. See [Move profiles](#move-profiles) for the version 2 contract.
 
-1. **Presses.** One counts in the last 4 ticks of a node, or in the last half of the time after its last blow if that is shorter. An earlier one does nothing. The first that counts is kept, and the next node begins exactly at the end of this one, with its fraction.
+1. **Presses.** One counts in the last 4 ticks of a node, or in the last half of the time after its last blow if that is shorter. The newest player down up to `buffer` game ticks earlier waits for that opening (profile node overrides graph, graph overrides moveset, default 6, range 0–40). Once open the attack is reserved, and the next node begins exactly at the end of this one, with its fraction.
 2. **Rolls.** One cancels, except less than 2 ticks before a blade lands: then it waits until that blow is over.
 3. **Slow weapons** gather and recover longer. A strike never takes more than 3 of the game's ticks, unless the file says so.
 4. **Reach** is where the blade passes. The asker's length stretches the edge, never the victim's box.
@@ -392,7 +392,7 @@ ways, steering, flight, turn, clip, track and active spans. Rules 3, 8, 10, 12 a
 
 | Rule | What stays | What changes and who implements it |
 |---|---|---|
-| 1 | Keep one press and its steering | I1 saves the first eligible down. I2 uses ordered `exits` for ask, yield and entry instead of the last four ticks and Graph links. |
+| 1 | Keep one press and its steering | Save the newest down until open. I2 uses ordered `exits` for ask, yield and entry instead of the last four ticks and Graph links. |
 | 2 | Paid rolls cancel future work | I2 uses `roll` windows instead of `roll_until` and repeated two-tick delays. M2 owns motion, G1 guard interruption, G2/K1 replies. |
 | 4 | Sweep the weapon, keep victim boxes | C1 maps each hand's saved roll to visible length about the grip, capped by calibration. C2 uses Stroke.surface on the graph track. No invisible extension or extra step. |
 | 5 | Eye clearance and throw stops | C2 also tests Stroke.solid against collision shapes. First solid ends that stroke, even a shaft brush. Use the wall catch. Ignore noncolliding grass. |
@@ -455,7 +455,7 @@ Openers and exits share the following observations.
 `on` is light, heavy, ability or auto (no press). Ask from open through yield_at,
 then through yield_at + late (0–40 game ticks). Require open ≤ yield_at ≤ node end
 except for the landing hold below.
-Keep the first down eligible for either attack, ignore repeats. Only that down can upgrade on
+Keep the newest attack down in the buffer before open. Once open ignore repeats. That down can upgrade on
 server-verified hold. Dispatch at the later of yield and settlement within the deadline.
 Without a heavy, down settles light immediately. For wrath set open 3.2, yield 8, late 10.
 At speed 1.6, age 18 still counts, 19 needs a fresh opener. Never cut at 5. A pending hold may settle after 8.
@@ -467,7 +467,7 @@ At dispatch choose the first eligible exit with all `when` conditions true (defa
 Latch hurt, blocked, wall and perfect on resolution. Whiff means no contact after the final attempt.
 Sample rising, falling, landed, sprint, supported, air, wading, swimming, moved, stopped, held,
 forward, back, left, right, shield, roll and perfect_dodge at exit using actual travel and controls.
-`Target(graph, node, entry)` names the destination and its gameplay marker. Absent target explicitly
+`Target(graph, node, entry)` names the destination and its gameplay marker or numeric tick relative to the destination node. Absent target explicitly
 refuses. Refuse if none matches. T2 requires a final unconditional case per offered input and
 matching timing among variants. For ability exits match the target graph against the server-resolved
 slot before applying conditions. Moveless abilities retain their own immediate policy. Auto normally fires
@@ -530,8 +530,9 @@ solid sections, gameplay entry offsets and separate cosmetic markers. Use clip t
 above, positions in blocks, normalized xyzw rotations. Bake at quarter ticks and check eighths
 and boundaries. A gameplay marker maps entry name to clip tick. Use node.from for a fresh Graph way.
 A late pickup uses the same marker with a separate bridge from rest.
-An offset must have a compatible catch or a validated bridge before danger, never skip a blow,
-cost or launch. P2 anchors on actual support, releases on lost floor and smooths free joints only.
+Named offsets need a compatible catch or validated bridge. Numeric entries use the
+normal pose correction. Skip earlier beats, travel and danger, keeping only the rest
+of a spanning strike. Never skip a cost, throw lock, release or launch. P2 anchors on actual support, releases on lost floor and smooths free joints only.
 P3 can use independent eye tracks. C1 calibration IDs in `slop_combat/calibration` resolve grip, socket, visible
 length range in blocks and named sections in grip space. Static items have equal min and max. Include radius
 and numerical allowance inside the visible surface. Never derive damage from a cosmetic marker.

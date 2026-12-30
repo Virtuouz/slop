@@ -90,6 +90,47 @@ public final class ExitGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void replaceBeforeOpenAndKeepTheFraction(GameTestHelper test) {
+        Replay tap = new Replay(test, 0, false, 2);
+        Replay hold = new Replay(test, 1, false);
+        Replay swap = new Replay(test, 2, false);
+        Replay stop = new Replay(test, 3, false);
+        test.runAfterDelay(
+                1,
+                () -> {
+                    tap.tap();
+                    hold.tap();
+                    swap.tap();
+                    stop.tap();
+                });
+        test.runAfterDelay(
+                2,
+                () -> {
+                    tap.key(Kind.PRESS, 6, true);
+                    tap.key(Kind.RELEASE, 6, true);
+                    hold.key(Kind.PRESS, 1, true);
+                    swap.player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    Engine.stop(stop.player);
+                });
+        test.runAfterDelay(3, () -> tap.key(Kind.STEER, 2, true));
+        test.runAfterDelay(7, () -> hold.key(Kind.HOLD, 1, true));
+        test.runAfterDelay(
+                9,
+                () -> {
+                    Run middle = tap.expect("middle", 6.4, 1.5, 1);
+                    test.assertTrue(
+                            Math.abs(middle.tick(middle.start() + .6) - 2.25) < .001,
+                            "lost remainder");
+                    hold.expect("shoulder", 8, 1, 1);
+                    test.assertTrue(Staminas.get(hold.player) == 80, "hold charged twice");
+                    test.assertTrue(
+                            Engine.of(swap.player).isEmpty() && Engine.of(stop.player).isEmpty(),
+                            "buffer survived interruption");
+                });
+        test.runAfterDelay(43, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void yieldBeforeNodeEnd(GameTestHelper test) {
         // The sprint opener offers the same R01 exits as wrath but lasts four ticks longer.
         Replay tap = new Replay(test, 0, true);

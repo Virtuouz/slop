@@ -239,7 +239,7 @@ public final class PlayerPoses {
         long equippedAt;
         long holdUntil;
         // When the last swing began, and the dash that it has, if any.
-        long swungAt;
+        double swungAt;
         @Nullable Swing striking;
         final Trail mainTrail = new Trail();
         final Trail otherTrail = new Trail();
@@ -538,13 +538,26 @@ public final class PlayerPoses {
      * @param after the one that would follow it, or null
      */
     public static void swing(Player player, Swing swing, @Nullable Swing after, boolean twoHanded) {
+        State state = state(player);
+        double end = state.striking == null ? ticks : state.swungAt + state.striking.length();
+        swing(player, swing, after, twoHanded, ticks - end);
+    }
+
+    /** The whole tick delivered the swing. Its drawing already crossed the seam. */
+    public static void swing(
+            Player player,
+            Swing swing,
+            @Nullable Swing after,
+            boolean twoHanded,
+            double remainder) {
+        double start = ticks - (remainder > 0 && remainder < 1 ? remainder : 0);
         Shown before = of(player, 0);
         State state = state(player);
         state.twoHanded = twoHanded;
         SwingPose pose = swing.pose(twoHanded);
         for (HandPose one : hands(state, swing.hand())) {
             one.swing(
-                    ticks,
+                    start,
                     before == null ? null : one == state.main ? before.frame() : before.off(),
                     pose,
                     swing.heavy());
@@ -554,8 +567,8 @@ public final class PlayerPoses {
             one.release(ticks);
         }
         BodyMotion.Blow blow = swing.blow();
-        state.body.swing(ticks, blow, blow(after));
-        state.swungAt = ticks;
+        state.body.swing(start, blow, blow(after));
+        state.swungAt = start;
         state.striking = swing;
         state.dash(swing);
         // A light attack swings the game's arm as it begins, a heavy one as it hits.
@@ -855,7 +868,7 @@ public final class PlayerPoses {
         Trail.Stroke stroke =
                 new Trail.Stroke(
                         trail.style(
-                                state.swungAt,
+                                (long) Math.ceil(state.swungAt),
                                 () ->
                                         TrailFiles.styles()
                                                 .player(
@@ -865,7 +878,7 @@ public final class PlayerPoses {
                                                                         : player
                                                                                 .getOffhandItem()))),
                         item.edge().get().family(),
-                        state.swungAt,
+                        (long) Math.ceil(state.swungAt),
                         now,
                         hit,
                         own,

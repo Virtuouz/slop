@@ -36,6 +36,14 @@
             "open": 3.2,
             "yield_at": 8,
             "late": 10,
+            "when": ["right"],
+            "target": {"graph": "slop_combat_test:exits", "node": "middle", "entry": 1.5}
+          },
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
             "when": [],
             "target": {"graph": "slop_combat_test:exits", "node": "middle", "entry": "catch"}
           },
