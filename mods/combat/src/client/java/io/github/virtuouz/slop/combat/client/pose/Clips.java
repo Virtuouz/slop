@@ -1,14 +1,26 @@
 package io.github.virtuouz.slop.combat.client.pose;
 
+import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
+import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
@@ -18,29 +30,98 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The drawn bodies of moves: {@code assets/<pack>/slop_combat/clip/<id>.clip}. Without its file a
- * move still shows: the usual body follows the blade.
+ * The drawn bodies of moves: {@code assets/<pack>/slop_combat/clip/<id>.clip}. Only legacy moves
+ * can use the usual body when the file is missing.
  */
-public final class Clips extends SimplePreparableReloadListener<Map<ResourceLocation, Clip>>
+public final class Clips extends SimplePreparableReloadListener<Clips.Art>
         implements IdentifiableResourceReloadListener {
     private static final String FOLDER = "slop_combat/clip";
     private static final String END = ".clip";
     // A clip is some ten thousand bytes. Nothing a pack brings may fill the memory.
     private static final int LARGEST = 4 << 20;
 
-    private static Map<ResourceLocation, Clip> clips = Map.of();
+    private static Art current = new Art(Map.of(), Map.of(), Map.of());
+
+    record Art(
+            Map<ResourceLocation, Clip> clips,
+            Map<ResourceLocation, String> hashes,
+            Map<ResourceLocation, String> stances) {
+        Optional<String> problem(Plan.Bundle bundle) {
+            var manifest = bundle.manifest();
+            if (!manifest.stanceSha256().equals(stances.get(manifest.stance())))
+                return Optional.of("animation/" + manifest.stance() + " missing or wrong SHA-256");
+            for (var plan : bundle.plans().values()) {
+                for (var entry : plan.profile().rules().orElseThrow().nodes().entrySet()) {
+                    var bake = manifest.support().get(entry.getValue().motion().support());
+                    var clip = clips.get(bake.clip());
+                    String where =
+                            plan.id()
+                                    + " nodes."
+                                    + entry.getKey()
+                                    + " clip/"
+                                    + bake.clip()
+                                    + ".clip";
+                    if (clip == null) return Optional.of(where + " missing");
+                    if (!bake.sha256().equals(hashes.get(bake.clip())))
+                        return Optional.of(where + " wrong SHA-256");
+                    if (clip.own().isEmpty()) return Optional.of(where + " missing own view");
+                    for (var tracks : java.util.List.of(clip.body(), clip.own())) {
+                        for (var track : tracks.entrySet()) {
+                            if (Math.abs(track.getValue().ticks() - bake.ticks()) > 1e-3)
+                                return Optional.of(where + " wrong duration " + track.getKey());
+                        }
+                    }
+                }
+            }
+            return Optional.empty();
+        }
+
+        boolean accepts(RegistryAccess data, Art previous) {
+            boolean valid = true;
+            var profiles = data.registry(MoveData.PROFILES);
+            if (profiles.isEmpty()) return true;
+            for (var id : profiles.get().keySet()) {
+                if (!MoveData.declared(data, id)) continue;
+                var staged = MoveData.bundle(data, id).result();
+                if (staged.isEmpty()) continue;
+                var problem = problem(staged.get());
+                if (problem.isPresent()) {
+                    SlopCombat.LOGGER.error(
+                            "Refused {} revision {}: {}",
+                            id,
+                            staged.get().manifest().revision(),
+                            problem.get());
+                    // A different broken style must not let this reload replace a working one.
+                    if (previous.problem(staged.get()).isEmpty()) valid = false;
+                }
+            }
+            return valid;
+        }
+    }
+
+    static String digest(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
     // Those without a file, or with a broken one, that the log already names.
     private static final Set<ResourceLocation> MISSED = new HashSet<>();
 
     private Clips() {}
 
     public static void register() {
+        MoveData.clientArt(bundle -> current.problem(bundle));
+        ClientPlayConnectionEvents.JOIN.register(
+                (handler, sender, client) -> current.accepts(handler.registryAccess(), current));
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new Clips());
     }
 
     @Nullable
     static Clip get(ResourceLocation id) {
-        Clip clip = clips.get(id);
+        Clip clip = current.clips.get(id);
         if (clip == null && MISSED.add(id)) {
             SlopCombat.LOGGER.warn("There is no clip {}. The usual body follows its blade.", id);
         }
@@ -53,8 +134,9 @@ public final class Clips extends SimplePreparableReloadListener<Map<ResourceLoca
     }
 
     @Override
-    protected Map<ResourceLocation, Clip> prepare(
-            ResourceManager resources, ProfilerFiller profiler) {
+    protected Art prepare(ResourceManager resources, ProfilerFiller profiler) {
+        Map<ResourceLocation, String> hashes = new HashMap<>();
+        Map<ResourceLocation, String> stances = new HashMap<>();
         Map<ResourceLocation, Clip> read = new HashMap<>();
         for (Map.Entry<ResourceLocation, Resource> file :
                 resources.listResources(FOLDER, path -> path.getPath().endsWith(END)).entrySet()) {
@@ -65,19 +147,44 @@ public final class Clips extends SimplePreparableReloadListener<Map<ResourceLoca
                                     path.substring(
                                             FOLDER.length() + 1, path.length() - END.length()));
             try (var from = file.getValue().open()) {
-                read.put(id, Clip.read(from.readNBytes(LARGEST)));
+                byte[] bytes = from.readNBytes(LARGEST + 1);
+                if (bytes.length > LARGEST) throw new IOException("clip exceeds 4 MiB");
+                read.put(id, Clip.read(bytes));
+                hashes.put(id, digest(bytes));
             } catch (IOException | IllegalArgumentException e) {
                 SlopCombat.LOGGER.error(
-                        "Clip {}: {}. The usual body follows its blade.", id, e.getMessage());
+                        "Clip {} from {}: {}", id, file.getValue().sourcePackId(), e.getMessage());
             }
         }
-        return Map.copyOf(read);
+        String folder = "slop_combat/animation";
+        resources
+                .listResources(folder, key -> key.getPath().endsWith(".json"))
+                .forEach((key, file) -> {
+                    String path = key.getPath();
+                    var id = key.withPath(path.substring(folder.length() + 1, path.length() - 5));
+                    try (var from = file.open()) {
+                        byte[] bytes = from.readNBytes(LARGEST + 1);
+                        if (bytes.length > LARGEST) return;
+                        AnimationSet.read(
+                                JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8))
+                                        .getAsJsonObject());
+                        stances.put(id, digest(bytes));
+                    } catch (IOException | RuntimeException error) {
+                        SlopCombat.LOGGER.warn(
+                                "Cannot bind animation {} from {}: {}",
+                                key,
+                                file.sourcePackId(),
+                                error.getMessage());
+                    }
+                });
+        return new Art(Map.copyOf(read), Map.copyOf(hashes), Map.copyOf(stances));
     }
 
     @Override
-    protected void apply(
-            Map<ResourceLocation, Clip> read, ResourceManager resources, ProfilerFiller profiler) {
-        clips = read;
+    protected void apply(Art read, ResourceManager resources, ProfilerFiller profiler) {
+        var level = Minecraft.getInstance().level;
+        if (level != null && !read.accepts(level.registryAccess(), current)) return;
+        current = read;
         MISSED.clear();
     }
 }
