@@ -1,5 +1,8 @@
 # Unreleased
 
+- Turn the sword edge into the cut in third person, including Passing Cut.
+  Timing, reach and hits stay the same.
+
 - In version 2 trials, a wall stops a stroke even at the grip. Noncolliding
   plants are spared. Live and delayed contacts resolve together across actors.
   Stock weapons keep their existing hits.

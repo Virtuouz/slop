@@ -7,6 +7,12 @@ A drawing is a glTF. The compiler turns it into the two files the game reads: th
 | `clips/<pack>/<id>.gltf` | `./gradlew :mods:combat:compileClips` | `src/main/resources` |
 | `test/<pack>/<id>.gltf` | `./gradlew :mods:combat:compileTestClips` | `src/gametest/resources` |
 
+The stock sword and Passing Cut keep their original `main` sweep. The drawing
+applies `main_roll` around local +Z after sampling that sweep. This extra
+track only turns the edge in third person. Rolling each key before interpolation
+would also move the tip between keys. For a new drawing, use the solver's
+roll directly in the blade frame.
+
 Commit the results too. A test fails if they don't fit the drawing.
 
 ## Sketch a sword cut
