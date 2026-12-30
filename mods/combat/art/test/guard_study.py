@@ -28,9 +28,9 @@ WHITE, SOFT, BG = "f3f4ec", "b3c3cf", "101b29"
 # Left foot brakes where it was reaching. The trailing foot closes before
 # the weight comes back. Hips x, height, advance, yaw, chest yaw, lean, bank.
 BRAKE = {
-    6: ((-.2, 8.2, .3, -20, -23, 15, -5), (-40, 19, 18, 68, -88, 29)),
-    8: ((.9, 8.1, 2.5, 12, 18, 17, 3), (-12, 17, 22, 56, -67, 37)),
-    10: ((.7, 8.7, 1, 25, 29, 12, 5), (-10, 19, 26, 65, 32, 72)),
+    6: ((-.2, 8.2, .3, -20, -23, 15, -5), (-44, 19, 18, 62, -102, 23)),
+    8: ((.9, 8.1, 2.5, 12, 18, 17, 3), (-6, 16, 22, 50, -35, 31)),
+    10: ((.7, 8.7, 1, 25, 29, 12, 5), (15, 19, 26, 58, 68, 54)),
 }
 # The blade stays outside the board. A bare hand can instead fold to the ribs.
 SET = {
@@ -40,12 +40,12 @@ SET = {
 }
 # Reply age, torso, left sleeve, shield yaw. From the age-eight brace.
 PUSH = [
-    (0, BRAKE[8][0], (15, 25, -20, 83), 4),
-    (.5, (.2, 7.9, 1.7, 6, 3, 15, -3), (-9, 29, -16, 96), -22),
-    (1, (1, 8.4, 2.9, 18, 29, 17, 4), (14, 14, -12, 44), 0),
-    (1.5, (1.5, 8.8, 3.6, 22, 38, 18, 5), (22, 9, -8, 19), 0),
-    (2, (1.2, 8.5, 3.1, 20, 34, 15, 4), (18, 14, -12, 36), 0),
-    (5, SET[8][0], (12, 22, -20, 79), -6),
+    (0, BRAKE[8][0], (15, 15, -20, 74), -6),
+    (.5, (-1, 8.3, -.6, -5, -12, 7, -4), (-8, 17, -15, 119), -32),
+    (1, (1, 8.9, 3.5, 20, 34, 20, 4), (18, 10, -12, 32), 0),
+    (1.5, (1.5, 9.4, 4.65, 24, 42, 26, 5), (18, 5, -8, 7), 0),
+    (2, (.6, 8.3, 2, 13, 17, 11, 2), (14, 17, -12, 85), 0),
+    (5, SET[8][0], (12, 17, -20, 75), -6),
 ]
 
 
@@ -56,17 +56,17 @@ def pose(age, phase, shield):
             p["arm_l"], p["elbow_l"] = sleeve(-34, 31, -20, 54)
         if shield and age == 6:
             p["arm_l"], p["elbow_l"] = sleeve(-86, 40, -20, 65)
-        return p, -50 if age != 6 else -25
+        return p, -32 if age != 6 else -25
     torso, sword = (BRAKE if phase == "catch" or phase == 0 else SET)[age]
-    support, yaw = ((15, 25, -20, 83), 4) if phase == "catch" else ((12, 22, -20, 79), -6)
+    support, yaw = ((15, 15, -20, 74), -6) if phase == "catch" else ((12, 17, -20, 75), -6)
     if isinstance(phase, int):
         _, torso, support, yaw = PUSH[phase]
     if shield:
         if age == 6:
-            support, yaw = (7, 18, -22, 58), 2
+            support, yaw = (7, 7, -22, 42), -12
             sword = (-13, 24, 18, 70, -20, 75)
             if phase == "set":
-                support, yaw = (9, 20, -20, 60), -10
+                support, yaw = (9, 11, -20, 52), -14
                 sword = (-12, 24, 18, 78, -10, 79)
         elif phase == "catch" or phase == 0:
             sword = (15, 24, 23, 68, 55, 64)
@@ -152,6 +152,41 @@ def block(point, x, y, z, w, h, d, color, cuts=1):
     quad(color, *a)
 
 
+def plate(grip, yaw, phase):
+    # 1.21.1 ShieldModel has a 12 x 22 x 1 plate and 2 x 6 x 6 handle.
+    # shield and shield_blocking thirdperson_lefthand both scale by one.
+    # Art direct the pitch around the handle, tucking the upper rim in.
+    pitch = 0 if phase == "pass" and yaw == -25 else -20 if phase == 1 else -24 if phase in (2, 3) else -26
+    return bend(grip, rot(Y(yaw), X(pitch)))
+
+
+def face(i):
+    p, yaw = pose(8, i, True)
+    left = list(rig(p))[4]
+    return -plate(left(1, 9, 0), yaw, i)(0, 0, -4)[2]
+
+
+def tip(age, phase):
+    p, _ = pose(age, phase, False)
+    right = list(rig(p))[2]
+    return bend(right(-1, 9, 0), p["blade_r"])(0, 0, EDGE[-1][2]/SIZE)
+
+
+def tip_path(age, phase):
+    # Proposed arc between actual tip positions. Keep the steel rigid.
+    points = [tip(age, k) for k in ("pass", "catch", "set")]
+    for i in range(1 if phase == "catch" else 2):
+        a, b = points[i:i+2]
+        x, y = project(apply(view, a))
+        rect(round(x)-3, round(y)-3, 6, 6, GOLD)
+        for n in range(1, 81):
+            t = n/80
+            point = add(tuple(u+(v-u)*t for u, v in zip(a, b)), (0, 3*t*(1-t), -6*t*(1-t)))
+            u, v = project(apply(view, point))
+            stream.write(pack(">BI4i", 4, int(GOLD, 16), round(x), round(y), round(u), round(v)))
+            x, y = u, v
+
+
 def fighter(age, phase, shield):
     p, yaw = pose(age, phase, shield)
     torso, head, right, back, left, front = rig(p)
@@ -193,20 +228,28 @@ def fighter(age, phase, shield):
             quad(GOLD, *(blade(0, x, z+d) for x, d in
                          [(-.25, 0), (.25, 0), (.25, .52), (-.25, .52)]), overlay=True)
     if shield:
-        # Plain 12 by 22 board with a center grip, no skin or item art.
         grip = left(1, 9, 0)
-        board = bend(grip, Y(yaw))
-        assert grip[1] < -11, (age, phase, grip)
+        board = plate(grip, yaw, phase)
+        assert max(board(x, 11, -4)[1] for x in (-6, 6)) < 0, (age, phase, grip)
         live = phase in (2, 3)
         rim = HOT if live else ICE
-        block(board, 0, 0, -1.8, 1, 1, 3.6, "ca8854")
+        block(board, 0, 0, 0, 2, 6, 6, "ca8854")
         block(board, 0, 0, -3.5, 12, 22, 1, rim)
         block(board, 0, 0, -3.5, 10.6, 20.6, 1.1, "ba392d" if live else "287880")
         block(board, 0, 0, -4.2, 1, 20.5, .25, rim)
         block(board, 0, 0, -4.4, 3, 3, .45, rim)
+        axes = [tuple(a-b for a, b in zip(board(*v), grip))
+                for v in ((1,0,0), (0,1,0), (0,0,1))]
+        # Head corners must be behind the plate or outside its inner rim.
+        for x in (-4, 4):
+            for y in (-8, 0):
+                for z in (-4, 4):
+                    delta = tuple(a-b for a, b in zip(head(x, y, z), grip))
+                    assert (sum(a*b for a, b in zip(axes[2], delta)) > -3 or
+                            sum(a*b for a, b in zip(axes[0], delta)) < -6)
         for step in range(-14, 62):
             delta = tuple(a-b for a, b in zip(blade(0, 0, step/4), grip))
-            x, y, z = apply(Y(-yaw), delta)
+            x, y, z = (sum(a*b for a,b in zip(axis, delta)) for axis in axes)
             assert abs(x)>6.8 or abs(y)>11.8 or abs(z+3.5)>1.3, (age, phase, step)
 
 
@@ -275,7 +318,8 @@ class Sheet {
             }else{
                 g.setColor(new Color(color));
                 int x=input.readInt(), y=input.readInt(), size=input.readInt();
-                if(op==1) g.fillRect(x,y,size,input.readInt());
+                if(op==4) g.drawLine(x,y,size,input.readInt());
+                else if(op==1) g.fillRect(x,y,size,input.readInt());
                 else {
                     g.setFont(new Font("SansSerif",op-2,size));
                     g.drawString(input.readUTF(),x,y);
@@ -299,6 +343,14 @@ def label(x, y, size, text, color=WHITE, bold=False):
     stream.write(pack(">BI3iH", 2+bold, int(color, 16), x, y, size, len(data))+data)
 
 
+def project(point):
+    x, y, z = point
+    if perspective:
+        scale = 6.7*55/(55+z)
+        return cx+scale*x, cy-111+scale*(y+14)
+    return cx+(-zoom if profile else zoom)*x, cy+zoom*y
+
+
 def quad(color, *corners, overlay=False):
     points = [apply(view, v) for v in corners]
     a, b, _, d = points
@@ -306,7 +358,7 @@ def quad(color, *corners, overlay=False):
     x, y, z = (u[i-2]*v[i-1]-u[i-1]*v[i-2] for i in range(3))
     brightness = abs(.32*x+.63*y+.7*z)/max(.00001, dist((x,y,z), (0,0,0)))
     shade = tint(color, .53+.64*brightness)
-    coords = [n for x, y, z in points for n in (cx+8*x, cy+8*y, 60-z+(40 if overlay else 0))]
+    coords = [n for x, y, z in points for n in (*project((x,y,z)), 60-z+(40 if overlay else 0))]
     stream.write(pack(">BI12f", 0, int(shade, 16), *coords))
 
 
@@ -320,8 +372,16 @@ def panel(x, y, age, phase, shield, title, note, load):
     rect(x, y, 368, 431, "182737" if not shield else "152c37")
     label(x+14, y+26, 18, title, color, True)
     cx, cy = x+184, y+311
+    if perspective:
+        cy -= 16
+    if phase == "pass" and shield and trace:
+        cx += 16
+    if isinstance(phase, int) and trace:
+        cx += 24
     scene()
     fighter(age, phase, shield)
+    if not shield and phase != "pass":
+        tip_path(age, phase)
     if phase == "pass":
         hips, chest = curve(age, cut.BODY)[3], curve(age+.5, cut.BODY)[4]
     else:
@@ -332,11 +392,13 @@ def panel(x, y, age, phase, shield, title, note, load):
 
 
 def sheet(rear):
-    global view, trace
+    global profile, view, trace, perspective, zoom, cx, cy
+    profile = False
+    perspective, zoom = False, 8
     trace = rear
     view = rot(X(14), Y(145 if rear else -15))
-    stream.write(pack(">ii", 2312, 2020))
-    rect(0, 0, 2312, 2020, BG)
+    stream.write(pack(">ii", 2312, 2370))
+    rect(0, 0, 2312, 2370, BG)
     label(28, 48, 34, "PASSING CUT    /    Catch the guard", WHITE, True)
     label(1890, 46, 24, "V2     /     "+("REAR" if rear else "FRONT")+"     /     DRAFT", SOFT, True)
     label(30, 83, 18, "Read across each trio.  P = pass age just before input.  G = ticks since guard.  Turns are the fighter’s own, relative to the stopped pass.", SOFT)
@@ -361,11 +423,39 @@ def sheet(rear):
                   ["edge left high", "edge across", "point folds in"][i], "Both feet")
     label(28, 1543, 23, "03     PERFECT BLOCK    /    P8", ICE, True)
     label(495, 1543, 18, "Reply ticks from the protected hit.   One outward shove.   Face live [1, 2).   No cover on release.   Hold resumes without rearming.", SOFT)
+    label(408, 161, 17, "Thin gold line follows the tip from the cut.", SOFT)
+    perspective = not rear
+    view = rot(X(6), Y(126 if rear else 0))
+    zoom = 6.5
     for i, (tick, *_) in enumerate(PUSH):
         panel(26+376*i+12*(i//3), 1560, 8, i, True,
               f"+{tick}    /    "+["Catch", "Compress", "Drive", "Reach", "Withdraw", "Hold"][i],
               ["edge high right", "edge clears rim", "blade back", "blade back", "tip out right", "edge out right"][i],
               ["Left plant", "Right loads", "Right drives", "Left takes load", "Left brakes", "Both feet"][i])
+
+
+    profile = True
+    perspective, trace, zoom = False, False, 6.6
+    view = Y(90)
+    reach = [face(i) for i in range(5)]
+    label(28, 2030, 22, "04     SIDE    /    Shield face travel", ICE, True)
+    label(495, 2030, 18, "Floor marks measure forward travel from the loaded face at +0.5.   "
+          f"Full stroke   {(reach[3]-reach[1])*SIZE:.2f} blocks    /    "
+          f"From catch   {(reach[3]-reach[0])*SIZE:.2f} blocks", SOFT)
+    for i, d in enumerate(reach):
+        x = 26+i*454
+        rect(x, 2047, 444, 300, "152c37")
+        cx, cy = x+167, 2284
+        color = HOT if i in (2,3) else ICE
+        label(x+14, 2076, 18, f"+{PUSH[i][0]}", color, True)
+        scene()
+        fighter(8, i, True)
+        start, end = [round(cx+v*zoom) for v in (reach[1], d)]
+        rect(x+28, cy, 388, 2, "61768b")
+        rect(start, cy+10, end-start, 3, color)
+        rect(start, cy+5, 2, 14, WHITE)
+        rect(end, cy-1, 3, 20, color)
+        label(start-15, cy+46, 17, f"{(d-reach[1])*SIZE:.2f} blocks", color, True)
 
 
 if __name__ == "__main__":
