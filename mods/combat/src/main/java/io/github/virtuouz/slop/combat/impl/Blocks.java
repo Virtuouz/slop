@@ -4,6 +4,8 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Guard;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.engine.GuardReply;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
@@ -27,14 +29,18 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -78,6 +84,7 @@ public final class Blocks {
         // When the guard, weapon or shield, last went up, and whether that may be perfect.
         long raisedAt = NEVER;
         boolean fresh;
+        boolean spent;
         long loweredAt = NEVER;
         long brokenUntil = NEVER;
         // Who was blocked when, so that one attack counts once.
@@ -91,8 +98,10 @@ public final class Blocks {
                 Parts.BLOCKS.server(
                         server -> server.getPlayerList().getPlayers().forEach(Blocks::tick)));
         // The state stays, so that leaving neither mends a broken guard nor allows a perfect block.
-        ServerPlayConnectionEvents.DISCONNECT.register(
-                (handler, server) -> drop(handler.player, false));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            GuardReply.cancel(handler.player);
+            drop(handler.player, false);
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> PLAYERS.clear());
     }
 
@@ -103,7 +112,7 @@ public final class Blocks {
     /** Whether a weapon's block is up. */
     public static boolean isUp(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
-        return state != null && state.weapon == player;
+        return state != null && state.weapon == player && !Engine.replying(player);
     }
 
     /** A player's game asks to raise or lower a weapon's block. */
@@ -204,6 +213,7 @@ public final class Blocks {
         State state = state(player);
         long now = now(player);
         state.raisedAt = now;
+        state.spent = false;
         PlayerMoves.guard(player);
         state.fresh =
                 BlockRules.fresh(now, state.loweredAt, CombatConfig.get().block().rearmSeconds());
@@ -213,6 +223,7 @@ public final class Blocks {
     /** A guard went down. */
     public static void lowered(ServerPlayer player) {
         State state = state(player);
+        GuardReply.cancel(player);
         // Not earlier than a roll has put it.
         state.loweredAt = Math.max(state.loweredAt, now(player));
     }
@@ -277,12 +288,13 @@ public final class Blocks {
     public static boolean hit(
             ServerPlayer player, DamageSource source, boolean shield, Amount amount) {
         BlockSettings settings = CombatConfig.get().block();
+        if (Engine.replying(player)) return false;
         if (!shield && player.isBlocking() && settings.shieldAngle() > 180) {
             shield = stops(player, source, settings.shieldAngle());
         }
         State state = PLAYERS.get(player.getUUID());
         if (shield) {
-            shieldHit(player, source, amount.get(), state, settings);
+            shieldHit(player, source, amount, state, settings);
             return true;
         }
         if (state == null || state.weapon == null || !holds(state, player)) {
@@ -294,17 +306,23 @@ public final class Blocks {
     private static void shieldHit(
             ServerPlayer player,
             DamageSource source,
-            float damage,
+            Amount amount,
             @Nullable State state,
             BlockSettings settings) {
-        if (state == null || !counts(player, source, damage, 0) || !first(player, source, state)) {
+        float damage = amount.get();
+        if (state == null) return;
+        boolean counts = counts(player, source, damage, 0) && first(player, source, state);
+        if (eligible(source)
+                && BlockRules.perfect(
+                        now(player),
+                        state.raisedAt,
+                        state.fresh,
+                        settings.shieldPerfectSeconds())) {
+            amount.perfect();
+            if (counts) perfect(player, source, amount, settings, state, true);
             return;
         }
-        if (BlockRules.perfect(
-                now(player), state.raisedAt, state.fresh, settings.shieldPerfectSeconds())) {
-            perfect(player, source, damage, settings);
-            return;
-        }
+        if (!counts) return;
         // A shield never breaks, as in vanilla: it takes what stamina there is.
         double cost =
                 BlockRules.cost(settings, damage, share(source))
@@ -328,10 +346,12 @@ public final class Blocks {
             return false;
         }
         float damage = amount.get();
-        if (BlockRules.perfect(
-                now(player), state.raisedAt, state.fresh, settings.perfectSeconds())) {
+        if (eligible(source)
+                && BlockRules.perfect(
+                        now(player), state.raisedAt, state.fresh, settings.perfectSeconds())) {
+            amount.perfect();
             if (counts(player, source, damage, 0) && first(player, source, state)) {
-                perfect(player, source, damage, settings);
+                perfect(player, source, amount, settings, state, false);
             }
             return true;
         }
@@ -369,6 +389,16 @@ public final class Blocks {
         particles(player, source, ParticleTypes.CRIT, 6, 0.15);
         CombatSignals.BLOCK.invoker().onBlock(player, source, prevented);
         return false;
+    }
+
+    /** A face push can be caught without starting another reply. */
+    public static boolean covers(ServerPlayer player, ServerPlayer attacker) {
+        var source = player.damageSources().playerAttack(attacker);
+        if (player.isBlocking())
+            return stops(player, source, CombatConfig.get().block().shieldAngle());
+        if (!isUp(player)) return false;
+        Guard guard = guard(player, player.getMainHandItem());
+        return guard != null && stops(player, source, guard.angle());
     }
 
     /** What ignores vanilla's shields ignores every block. */
@@ -426,8 +456,37 @@ public final class Blocks {
                 : HitShare.of(source.getEntity());
     }
 
+    private static final TagKey<EntityType<?>> BOSSES =
+            TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse("c:bosses"));
+    private static final TagKey<DamageType> PARRY =
+            TagKey.create(
+                    Registries.DAMAGE_TYPE,
+                    ResourceLocation.parse("slop_combat:perfect_blockable"));
+
+    private static boolean eligible(DamageSource source) {
+        return source.getEntity() == null
+                || !source.getEntity().getType().is(BOSSES)
+                || source.is(PARRY);
+    }
+
+    /** Close the perfect window after the whole group, even on a held return. */
+    public static void spent(ServerPlayer player) {
+        state(player).fresh = false;
+    }
+
     private static void perfect(
-            ServerPlayer player, DamageSource source, float prevented, BlockSettings settings) {
+            ServerPlayer player,
+            DamageSource source,
+            Amount amount,
+            BlockSettings settings,
+            State state,
+            boolean shield) {
+        if (state.spent
+                || source.getEntity() instanceof ServerPlayer attacker && Engine.replying(attacker))
+            return;
+        state.spent = true;
+        GuardReply.queue(player, shield ? player.getUsedItemHand() : null);
+        float prevented = amount.get();
         sound(player, SoundEvents.ANVIL_LAND, 0.35F, 2F);
         sound(player, SoundEvents.AMETHYST_BLOCK_HIT, 1.5F, 1.6F);
         particles(player, source, ParticleTypes.ELECTRIC_SPARK, 16, 0.4);
@@ -501,6 +560,8 @@ public final class Blocks {
 
     /** The damage of the hit being blocked. */
     public interface Amount {
+        default void perfect() {}
+
         float get();
 
         void set(float amount);

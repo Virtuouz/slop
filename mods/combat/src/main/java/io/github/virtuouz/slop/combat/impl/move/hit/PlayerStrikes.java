@@ -1,8 +1,10 @@
 package io.github.virtuouz.slop.combat.impl.move.hit;
 
 import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.Impacts;
 import io.github.virtuouz.slop.combat.impl.Parts;
+import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
@@ -20,6 +22,7 @@ import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatEvents;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.HitShare;
+import io.github.virtuouz.slop.core.api.combat.Immovable;
 import io.github.virtuouz.slop.core.api.combat.OneBlow;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -186,6 +189,43 @@ public final class PlayerStrikes {
         return resolve(player, run, blow, contact, victim) != null;
     }
 
+    /** Only the defending hand's face. A displacement never emits a damaging HIT. */
+    public static void shove(
+            ServerPlayer player, Run run, Graph.Blow blow, Contact contact, Entity victim) {
+        Entity owner = EnemyHitboxes.owner(victim);
+        if (!Engine.replying(player)
+                || !(owner instanceof LivingEntity living)
+                || Immovable.is(living)
+                || Rolls.protects(living)
+                || living.isInvulnerable()
+                || living instanceof ServerPlayer defender
+                        && (!player.server.isPvpAllowed()
+                                || defender.getAbilities().invulnerable
+                                || Blocks.covers(defender, player))
+                || !Targets.sweptUp(player, victim)
+                || player.isAlliedTo(owner)) return;
+        var ledger = state(player).credit;
+        if (ledger == null || !ledger.attempt(Sync.visit(player, run), run, blow, owner.getId()))
+            return;
+        var node = run.plan().profile().rules().orElseThrow().nodes().get(run.node());
+        var paid = ledger.take(owner.getId(), node.budget(), node.blows().get(blow.id()).share());
+        Vec3 away = living.position().subtract(player.position());
+        if (away.horizontalDistanceSqr() < 1e-5 || paid.push() <= 0) return;
+        var trace =
+                CombatEvents.observed()
+                        ? StrikeTrace.begin(player, run, blow, contact, victim, living)
+                        : null;
+        living.knockback(paid.push(), -away.x, -away.z);
+
+        if (living instanceof ServerPlayer) living.hurtMarked = true;
+        boolean opened =
+                blow.interrupts()
+                        && living instanceof Mob mob
+                        && StaggerBars.interrupt(mob, player);
+        if (opened) Engine.stop(living);
+        if (trace != null) trace.result("", "shove", opened, blow);
+    }
+
     @Nullable
     public static Result resolve(
             ServerPlayer player, Run run, Graph.Blow blow, Contact contact, Entity victim) {
@@ -307,6 +347,8 @@ public final class PlayerStrikes {
 
     /** What the action is. A move that no key began is one light click with what the hands hold. */
     private static PlayerMoves.Doing doing(ServerPlayer player, Run run) {
+        if (Engine.replying(player))
+            return new PlayerMoves.Doing(run.plan().id(), Optional.empty(), false, 1, 1);
         return PlayerMoves.doing(player, run)
                 .orElseGet(() ->
                         new PlayerMoves.Doing(

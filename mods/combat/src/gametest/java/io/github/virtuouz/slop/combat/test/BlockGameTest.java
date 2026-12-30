@@ -4,7 +4,9 @@ import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Stamina;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.Rolls;
+import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -29,6 +31,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -153,6 +156,289 @@ public final class BlockGameTest implements FabricGameTest {
     private static void shield(Fight fight) {
         fight.player().setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         fight.player().startUsingItem(InteractionHand.OFF_HAND);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void oneFaceAnswersThreeHits(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                f -> {
+                    var player = f.player();
+                    var mobs =
+                            List.of(
+                                    f.husk(),
+                                    helper.spawnWithNoFreeWill(EntityType.HUSK, PLAYER),
+                                    helper.spawnWithNoFreeWill(EntityType.HUSK, PLAYER));
+                    shield(f);
+                    for (int n = 0; n < 3; n++) {
+                        Mob mob = mobs.get(n);
+                        mob.setNoAi(false);
+                        mob.setNoGravity(true);
+                        mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
+                        mob.setPos(player.position().add((n - 1) * 0.66, 0, 1.25));
+                        f.expect(f.hit(f.sources().mobAttack(mob), DAMAGE), 0, "Protected " + n);
+                        helper.assertTrue(Engine.of(player).isEmpty(), "Early reply");
+                    }
+                    f.expectStamina(100);
+                    f.expectSignals("perfect 10");
+                    helper.assertTrue(
+                            STAGGERED.get(f.husk()).equals(List.of(15.0))
+                                    && !STAGGERED.containsKey(mobs.get(1))
+                                    && !STAGGERED.containsKey(mobs.get(2)),
+                            "Repeated stagger");
+                    double start = player.getZ();
+                    f.after(
+                            1,
+                            () -> {
+                                var reply = Engine.of(player).orElseThrow();
+                                helper.assertTrue(
+                                        reply.node().equals("shove")
+                                                && reply.end() - reply.start() == 5,
+                                        "Wrong reply");
+                                f.expect(f.hit(f.melee(), 2), 2, "Uncovered");
+                            });
+                    f.after(
+                            6,
+                            () -> {
+                                for (Mob mob : mobs) {
+                                    helper.assertTrue(StaggerBars.interrupted(mob), "No opening");
+                                    helper.assertTrue(
+                                            mob.getZ() > start + 1.4,
+                                            "No push " + (mob.getZ() - start));
+                                    helper.assertTrue(
+                                            mob.getHealth() == mob.getMaxHealth(), "Shove damaged");
+                                }
+                                helper.assertTrue(
+                                        Engine.of(player).isEmpty() && player.isBlocking(),
+                                        "Held shield");
+                                helper.assertTrue(
+                                        player.getMainHandItem().getDamageValue() == 0,
+                                        "Sword wore");
+                                f.end();
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void theEdgeAnswersWithoutAPress(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                f -> {
+                    var player = f.player();
+                    f.husk().setPos(player.position().add(0, 0, 1.24));
+                    f.husk().setNoGravity(true);
+                    f.raise(1);
+                    f.expect(f.hit(), 0, "Perfect");
+                    float before = f.husk().getHealth();
+                    f.after(
+                            1,
+                            () -> {
+                                helper.assertTrue(
+                                        Engine.of(player).orElseThrow().node().equals("counter"),
+                                        "Missing cut");
+                                helper.assertFalse(Blocks.isUp(player), "Covered during reply");
+                                helper.assertTrue(f.husk().getHealth() == before, "Early hit");
+                            });
+                    f.after(
+                            6,
+                            () -> {
+                                helper.assertTrue(f.husk().getHealth() < before, "No damage");
+                                helper.assertTrue(
+                                        STAGGERED.get(f.husk()).equals(List.of(15.0)),
+                                        "Second stagger");
+                                helper.assertTrue(
+                                        Blocks.isUp(player) && Engine.of(player).isEmpty(),
+                                        "Guard did not return");
+                                f.expectStamina(100);
+                                f.end();
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aNewGuardCancelsTheCut(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                f -> {
+                    f.raise(1);
+                    f.expect(f.hit(), 0, "Perfect");
+                    f.after(
+                            1,
+                            () -> {
+                                helper.assertTrue(
+                                        Engine.replying(f.player()), "No reply to cancel");
+                                f.lower();
+                                f.raise(2);
+                                helper.assertTrue(
+                                        Blocks.isUp(f.player()) && Engine.of(f.player()).isEmpty(),
+                                        "Guard failed");
+                                f.end();
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aReplacedWeaponLosesTheReply(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                f -> {
+                    f.raise(1);
+                    f.expect(f.hit(), 0, "Perfect");
+                    f.player().setItemSlot(EquipmentSlot.MAINHAND, sword());
+                    f.after(
+                            1,
+                            () -> {
+                                helper.assertTrue(
+                                        Engine.of(f.player()).isEmpty(), "Swapped weapon struck");
+                                f.end();
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aHeldShieldDoesNotRearmAfterAMiss(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                f -> {
+                    shield(f);
+                    f.husk().setPos(f.player().position().add(0, 0, 4));
+                    var arrow = new Arrow(EntityType.ARROW, helper.getLevel());
+                    arrow.setPos(f.husk().position());
+                    f.expect(f.hit(f.sources().arrow(arrow, f.husk()), DAMAGE), 0, "Arrow");
+                    double z = f.husk().getZ();
+                    f.after(
+                            6,
+                            () -> {
+                                helper.assertTrue(f.husk().getZ() == z, "Remote shove");
+                                f.expect(f.hit(), 0, "Held shield");
+                                f.expectSignals("perfect 10", "block 10");
+                                f.expectStamina(92.5);
+                                f.end();
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void shieldAgeEightPays(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                f -> {
+                    shield(f);
+                    f.after(
+                            8,
+                            () -> {
+                                f.expect(f.hit(), 0, "Ordinary shield");
+                                f.expectSignals("block 10");
+                                f.expectStamina(92.5);
+                                f.end();
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void onlyDeclaredBossHitsCanBePerfect(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                f -> {
+                    // The test pack marks bogged as a boss and only mob_projectile as eligible.
+                    Mob boss = helper.spawnWithNoFreeWill(EntityType.BOGGED, PLAYER.add(0, 0, 1.2));
+                    boss.setPos(f.player().position().add(0, 0, 1.2));
+                    boss.setNoGravity(true);
+                    double start = boss.getZ();
+                    f.raise(1);
+                    f.expect(
+                            f.hit(f.sources().mobAttack(boss), DAMAGE),
+                            4,
+                            "Undeclared boss attack");
+                    f.expectSignals("block 6");
+                    f.expectStamina(89);
+                    f.lower();
+                    f.after(
+                            11,
+                            () -> {
+                                shield(f);
+                                f.expect(
+                                        f.hit(f.sources().mobProjectile(boss, boss), DAMAGE),
+                                        0,
+                                        "Declared attack");
+                                f.expectSignals("block 6", "perfect 10");
+                                f.after(
+                                        1,
+                                        () ->
+                                                helper.assertTrue(
+                                                        Engine.replying(f.player()),
+                                                        "Missing reply"));
+                                f.after(
+                                        5,
+                                        () -> {
+                                            helper.assertTrue(
+                                                    boss.getZ() == start
+                                                            && !StaggerBars.interrupted(boss),
+                                                    "Moved or opened a boss");
+                                            f.end();
+                                        });
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void theFaceStopsAtAWall(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                f -> {
+                    var mob = f.husk();
+                    mob.setNoAi(false);
+                    mob.setNoGravity(true);
+                    f.player().setPos(f.player().position().add(0, 0, .17));
+                    mob.setPos(f.player().position().add(0, 0, 1.66));
+                    double start = mob.getZ();
+                    shield(f);
+                    f.expect(f.hit(), 0, "Perfect");
+                    // Put the wall up during the catch.
+                    helper.setBlock(3, 2, 2, net.minecraft.world.level.block.Blocks.STONE);
+                    helper.setBlock(3, 3, 2, net.minecraft.world.level.block.Blocks.STONE);
+                    f.after(1, () -> helper.assertTrue(Engine.replying(f.player()), "No reply"));
+                    f.after(
+                            5,
+                            () -> {
+                                helper.assertTrue(
+                                        mob.getZ() == start && !StaggerBars.interrupted(mob),
+                                        "Pushed through wall");
+                                f.end();
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void shieldInTheMainHandShoves(GameTestHelper helper) {
+        fight(
+                helper,
+                new ItemStack(Items.SHIELD),
+                f -> {
+                    var mob = f.husk();
+                    mob.setNoAi(false);
+                    mob.setNoGravity(true);
+                    mob.setPos(f.player().position().add(0, 0, 1.1));
+                    double start = mob.getZ();
+                    f.player().startUsingItem(InteractionHand.MAIN_HAND);
+                    f.expect(f.hit(), 0, "Perfect");
+                    f.after(
+                            5,
+                            () -> {
+                                helper.assertTrue(
+                                        mob.getZ() > start + .1 && StaggerBars.interrupted(mob),
+                                        "Main shield missed");
+                                f.end();
+                            });
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
