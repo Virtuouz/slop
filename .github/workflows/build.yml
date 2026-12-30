@@ -24,6 +24,8 @@ jobs:
       matrix: ${{ steps.choose.outputs.matrix }}
       any: ${{ steps.choose.outputs.any }}
       plan: ${{ steps.choose.outputs.plan }}
+      key: ${{ steps.key.outputs.key }}
+      hit: ${{ steps.lookup.outputs.cache-hit }}
     steps:
       # The whole history, to find where the branch left main, but without the files of old commits.
       - uses: actions/checkout@v7
@@ -40,35 +42,57 @@ jobs:
       - run: python3 tools/ci/affected.py check
       - run: python3 -m unittest discover -s tools/ci
 
-  # One writer. The cache is saved at the end of this job, before any part starts.
-  dependencies:
-    needs: choose
-    if: needs.choose.outputs.any == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    outputs:
-      key: ${{ steps.key.outputs.key }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - name: Check the art kits
+        run: |
+          for kit in mods/{combat,weapons}/art; do
+            for tests in "$kit" "$kit/test" "$kit/tests"; do
+              if compgen -G "$tests/test*.py" > /dev/null; then
+                python3 -B -m unittest discover -s "$tests"
+              fi
+            done
+          done
       - uses: gradle/actions/wrapper-validation@v6
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 25
+        if: steps.choose.outputs.any == 'true'
       - id: key
+        if: steps.choose.outputs.any == 'true'
         run: echo "key=$KEY" >> "$GITHUB_OUTPUT"
         env:
-          KEY: gradle-linux-jdk25-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
-      - uses: actions/cache@v6
-        id: cache
+          KEY: gradle-v2-linux-jdk25-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+      - uses: actions/cache/restore@v6
+        id: lookup
+        if: steps.choose.outputs.any == 'true'
         with:
+          lookup-only: true
           key: ${{ steps.key.outputs.key }}
           path: |
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2
             ~/.gradle/caches/fabric-loom
+            ~/.gradle/caches/build-cache-1
+
+  # Only a cold run waits for a writer. Include Gradle's cache of compiled core tasks.
+  dependencies:
+    needs: choose
+    if: needs.choose.outputs.any == 'true' && needs.choose.outputs.hit != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          key: ${{ needs.choose.outputs.key }}
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/fabric-loom
+            ~/.gradle/caches/build-cache-1
       # Resolves google-java-format as well as the libraries shared by the mods.
       - if: steps.cache.outputs.cache-hit != 'true'
         run: python3 tools/ci/gradle.py :core:spotlessJava :core:testClasses
@@ -78,7 +102,9 @@ jobs:
   # forgotten.
   part:
     needs: [choose, dependencies]
-    if: needs.choose.outputs.any == 'true'
+    if: >-
+      !cancelled() && needs.choose.result == 'success' && needs.choose.outputs.any == 'true' &&
+      (needs.choose.outputs.hit == 'true' || needs.dependencies.result == 'success')
     name: ${{ matrix.part }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -86,22 +112,25 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.choose.outputs.matrix) }}
     steps:
+      - run: echo "STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: gradle/actions/wrapper-validation@v6
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
       - uses: actions/cache/restore@v6
         with:
-          key: ${{ needs.dependencies.outputs.key }}
+          key: ${{ needs.choose.outputs.key }}
           path: |
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2
             ~/.gradle/caches/fabric-loom
-      - run: python3 tools/ci/gradle.py $TASKS
+            ~/.gradle/caches/build-cache-1
+      - run: |
+          echo "GRADLE_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+          python3 tools/ci/gradle.py --profile --stacktrace $TASKS
         env:
           TASKS: ${{ matrix.tasks }}
       # How it ended and which in-game tests ran, for the verdict below.
@@ -131,7 +160,7 @@ jobs:
             **/build/run/**/logs/
 
   # The one check to wait for. Green only if every chosen part succeeded and the mods that ran in
-  # two halves ran each of their tests. Its summary says what was chosen and why.
+  # several parts ran each of their tests. Its summary says what was chosen and why.
   tests:
     needs: [choose, part]
     if: always()

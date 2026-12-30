@@ -65,28 +65,32 @@ if (file('src/gametest/resources/fabric.mod.json').exists()) {
     // look for them in the Nether, so this data keeps villages, with their water, out of that world.
     sourceSets.gametest.resources.srcDir rootProject.file('testworld')
 
-    // GitHub runs the in-game tests of the slowest mods in two halves: -PtestHalf=1 or 2. The first
-    // half is the classes that tools/ci/halves.json lists, the second is every other class, so a
-    // new one is never left out. Without the option, as in ./gradlew build, all of them run.
+    // The final part takes all classes not listed, including new tests. Without testHalf
+    // (a normal build), leave the entrypoints alone.
     def half = providers.gradleProperty('testHalf').orNull
-    if (half != null && !(half in ['1', '2'])) {
-        throw new GradleException("testHalf is 1 or 2, not ${half}")
-    }
     def halvesFile = rootProject.file('tools/ci/halves.json')
-    def firstHalf = half == null ? null : new groovy.json.JsonSlurper().parse(halvesFile)[project.path]
-    if (firstHalf != null) {
+    def parts = half == null ? null : new groovy.json.JsonSlurper().parse(halvesFile)[project.path]
+    if (parts != null) {
+        def index = half.toInteger() - 1
         tasks.named('processGametestResources') {
             inputs.property('testHalf', half)
-            inputs.property('firstHalf', firstHalf)
+            inputs.property('testParts', parts)
             doLast {
+                // All projects see the property, even those with fewer parts.
+                if (index < 0 || index > parts.size()) {
+                    throw new GradleException("Unknown test part ${half} for ${project.path}")
+                }
                 def file = new File(destinationDir, 'fabric.mod.json')
                 def json = new groovy.json.JsonSlurper().parse(file)
                 def all = json.entrypoints['fabric-gametest']
-                def gone = firstHalf - all
+                def listed = parts.flatten()
+                def gone = listed - all
                 if (gone) {
                     throw new GradleException("tools/ci/halves.json names test classes that ${project.path} doesn't have: ${gone}")
                 }
-                json.entrypoints['fabric-gametest'] = all.findAll { (it in firstHalf) == (half == '1') }
+                json.entrypoints['fabric-gametest'] = all.findAll {
+                    index == parts.size() ? !(it in listed) : (it in parts[index])
+                }
                 file.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)) + '\n'
             }
         }
@@ -94,7 +98,7 @@ if (file('src/gametest/resources/fabric.mod.json').exists()) {
 
     // Which tests ran, and for how long. GitHub compares the list with the tests that exist.
     def testReport = layout.buildDirectory
-        .file("reports/gametest/tests${firstHalf != null ? '-' + half : ''}.xml").get().asFile
+        .file("reports/gametest/tests${parts != null ? '-' + half : ''}.xml").get().asFile
 
     // A run that was killed leaves its world behind, with all its tests had built in it.
     def testWorld = layout.buildDirectory.dir('run/gameTest/world').get().asFile

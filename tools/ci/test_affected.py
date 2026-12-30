@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -60,7 +61,7 @@ class Sandbox:
         self.write('wiki/texts/page.txt', 'text\n')
         self.write('README.md', 'text\n')
         # slow runs its in-game tests in two halves.
-        self.write('tools/ci/halves.json', json.dumps({':mods:slow': ['t.OneGameTest']}))
+        self.write('tools/ci/halves.json', json.dumps({':mods:slow': [['t.OneGameTest']]}))
         self.write('mods/slow/src/gametest/resources/fabric.mod.json', TEST_JSON % '"t.OneGameTest", "t.TwoGameTest"')
         self.write('mods/slow/src/gametest/java/t/OneGameTest.java', test_class('OneGameTest', 'first', 'second@fire'))
         self.write('mods/slow/src/gametest/java/t/TwoGameTest.java', test_class('TwoGameTest', 'third'))
@@ -123,7 +124,7 @@ class ChooseTest(Case):
             {
                 'slow-1': ':mods:slow:build -PtestHalf=1',
                 'slow-2': ':mods:slow:runGameTest -PtestHalf=2',
-                'rest': 'build -x :mods:slow:check',
+                'rest': 'build -x :mods:slow:build',
             },
         )
 
@@ -141,8 +142,25 @@ class ChooseTest(Case):
         plan = self.box.plan()
         self.assertEqual(plan['modules'], [':mods:facts', ':testbed'])
 
+    def test_offline_art_and_docs(self):
+        for path in ('mods/combat/art/kit/Preview.java', 'mods/weapons/art/drafts/models3d/a.json',
+                     'mods/new/art/trial/pack.mcmeta', 'mods/alone/art/pose.py', 'docs/demo.json',
+                     'tools/ci/README.MD', 'docs/example.gradle', 'core/a.markdown'):
+            self.box.write(path, 'x')
+        self.assertEqual(self.box.plan()['parts'], [])
+        self.assertEqual(self.box.plan(event='push')['mode'], 'all')
+        self.box.write('mods/alone/src/main/resources/assets/models/item.json', '{}')
+        self.assertEqual(self.box.plan()['modules'], [':mods:alone', ':testbed'])
+
+    def test_inputs_to_shipped_art(self):
+        for name, path in [('combat', 'art/clips/slop_combat/sword.gltf'), ('graves', 'art/game/clip.json'),
+                           ('weapons', 'src/main/resources/assets/weapon_models/axe.json')]:
+            self.box.write(f'mods/{name}/build.gradle', MOD)
+            self.assertEqual(affected.classify(affected.Repo(self.box.root), f'mods/{name}/{path}')[:2],
+                             ('modules', {f':mods:{name}'}))
+
     def test_unknown_path_means_everything(self):
-        for path in ('odd/file.txt', '.gitignore', 'mods/no-mod-yet/art/a.png', 'testworld/data/a.json'):
+        for path in ('odd/file.txt', '.gitignore', 'mods/no-mod-yet/src/a.png', 'testworld/data/a.json'):
             with self.subTest(path):
                 box = Sandbox()
                 self.addCleanup(box.close)
@@ -278,24 +296,30 @@ class HalvesTest(Case):
     def test_sound(self):
         self.assertEqual(affected.check_halves(self.repo()), [])
 
+    def test_incomplete_or_duplicate_plan_is_rejected(self):
+        plan = affected.full(self.repo(), {})
+        for parts in (plan['parts'][1:], plan['parts'][::2], plan['parts'] + [plan['parts'][0]]):
+            with patch.object(affected, 'full', return_value={'parts': parts}):
+                self.assertTrue(affected.check_halves(self.repo()))
+
     def test_batch_in_both_halves(self):
         self.box.write('mods/slow/src/gametest/java/t/TwoGameTest.java', test_class('TwoGameTest', 'third@fire'))
-        self.assertIn('the batch "fire" is in both halves', '\n'.join(affected.check_halves(self.repo())))
+        self.assertIn('the batch "fire" is in multiple parts', '\n'.join(affected.check_halves(self.repo())))
 
     def test_batch_named_by_a_constant(self):
         source = test_class('TwoGameTest', 'third').replace(
             'EMPTY_STRUCTURE)', 'EMPTY_STRUCTURE, batch = BATCH)'
         ).replace('{\n', '{\n    private static final String BATCH = "fire";\n', 1)
         self.box.write('mods/slow/src/gametest/java/t/TwoGameTest.java', source)
-        self.assertIn('the batch "fire" is in both halves', '\n'.join(affected.check_halves(self.repo())))
+        self.assertIn('the batch "fire" is in multiple parts', '\n'.join(affected.check_halves(self.repo())))
 
     def test_class_that_is_gone(self):
-        self.box.write('tools/ci/halves.json', json.dumps({':mods:slow': ['t.OneGameTest', 't.Gone']}))
+        self.box.write('tools/ci/halves.json', json.dumps({':mods:slow': [['t.OneGameTest', 't.Gone']]}))
         self.assertIn('t.Gone', '\n'.join(affected.check_halves(self.repo())))
 
     def test_empty_half(self):
-        self.box.write('tools/ci/halves.json', json.dumps({':mods:slow': []}))
-        self.assertIn('one half has no tests', '\n'.join(affected.check_halves(self.repo())))
+        self.box.write('tools/ci/halves.json', json.dumps({':mods:slow': [[]]}))
+        self.assertIn('one part has no tests', '\n'.join(affected.check_halves(self.repo())))
 
     def test_class_that_the_game_is_not_told_about(self):
         self.box.write('mods/slow/src/gametest/java/t/NewGameTest.java', test_class('NewGameTest', 'fourth'))
@@ -384,6 +408,40 @@ class VerdictTest(Case):
         self.assertIn(':mods:slow: changed', text)
         self.assertIn('2 + 1 tests ran, 3 exist', text)
 
+    def test_latest_duration_and_failure_details(self):
+        self.box.write('ci/ci-1-rest/elapsed', '600')
+        self.status('rest', 'failure', attempt=2)
+        self.box.write('ci/ci-2-rest/elapsed', '151')
+        self.box.write('ci/ci-2-rest/gradle', '101')
+        self.box.write('ci/ci-2-rest/failures', 'core failed at 22')
+        green, text = self.verdict()
+        self.assertFalse(green)
+        self.assertIn('| `rest` | failure | 2m 31s | 1m 41s |', text)
+        self.assertIn('core failed at 22', text)
+
+    def test_failed_assertion_from_xml(self):
+        self.box.write('core/build/reports/gametest/tests.xml',
+                       '<testsuite><testcase name="broken" time="3"><failure message="(1,2,3) late"/></testcase></testsuite>')
+        with patch('builtins.print') as log:
+            affected.collect(self.box.root, 'rest', 'failure', self.box.root / 'out')
+            log.assert_called_once()
+        self.assertIn(':core broken (3s) (1,2,3) late', (self.box.root / 'out/rest/failures').read_text())
+
+    def test_three_parts_including_remainder(self):
+        self.box.write('tools/ci/halves.json', json.dumps({':mods:slow': [['t.OneGameTest'], ['t.TwoGameTest']]}))
+        self.box.write('mods/slow/src/gametest/resources/fabric.mod.json',
+                       TEST_JSON % '"t.OneGameTest", "t.TwoGameTest", "t.ThreeGameTest"')
+        self.box.write('mods/slow/src/gametest/java/t/ThreeGameTest.java', test_class('ThreeGameTest', 'last'))
+        repo = affected.Repo(self.box.root)
+        self.assertEqual(affected.check_halves(repo), [])
+        self.plan = affected.choose(repo, ['mods/slow/src/main/java/A.java'])
+        self.status('slow-3', 'success')
+        self.assertFalse(self.verdict()[0])
+        self.report('3', 'threegametest.last')
+        self.assertTrue(self.verdict()[0])
+        self.report('3', 'onegametest.first', 'threegametest.last')
+        self.assertIn('ran in multiple parts', self.verdict()[1])
+
     def test_only_the_failed_half_reran(self):
         self.status('slow-1', 'failure', attempt=9)
         self.report('1', 'twogametest.third', attempt=9)
@@ -401,7 +459,7 @@ class VerdictTest(Case):
 
     def test_rerun_cannot_borrow_a_report_or_status(self):
         self.status('slow-2', 'success', attempt=2)
-        self.assertIn('half 2 left no list', self.verdict()[1])
+        self.assertIn('part 2 left no list', self.verdict()[1])
         self.report('2', 'twogametest.third', attempt=3)
         self.assertIn('`slow-2` reported nothing', self.verdict()[1])
 
@@ -441,7 +499,7 @@ class VerdictTest(Case):
         self.report('1', 'onegametest.first')
         green, text = self.verdict()
         self.assertFalse(green)
-        self.assertIn('ran in neither half: onegametest.second', text)
+        self.assertIn('ran in no part: onegametest.second', text)
 
     def test_a_new_test_in_no_half_is_red(self):
         # The class exists, but neither half ran it.
@@ -454,13 +512,13 @@ class VerdictTest(Case):
         (self.ran / 'ci-1-slow-2/mods_slow/tests-2.xml').unlink()
         green, text = self.verdict()
         self.assertFalse(green)
-        self.assertIn('half 2 left no list', text)
+        self.assertIn('part 2 left no list', text)
 
     def test_the_same_tests_in_both_halves_are_red(self):
         self.report('2', 'onegametest.first', 'onegametest.second', 'twogametest.third')
         green, text = self.verdict()
         self.assertFalse(green)
-        self.assertIn('ran in both halves', text)
+        self.assertIn('ran in multiple parts', text)
 
     def test_collect(self):
         self.box.write('mods/slow/build/reports/gametest/tests-1.xml', '<testsuite/>')
@@ -494,14 +552,24 @@ class RealRepoTest(unittest.TestCase):
     def test_wiki_facts_reach_the_tests_that_read_them(self):
         self.assertEqual(affected.classify(self.repo, 'wiki/facts/armor.json')[1], {':mods:armor', ':testbed'})
         self.assertEqual(affected.classify(self.repo, 'wiki/texts/armor.md')[0], 'none')
-        self.assertEqual(affected.classify(self.repo, 'docs/combat-moves/data/sword.json')[1], {':mods:combat'})
+        self.assertEqual(affected.classify(self.repo, 'docs/combat-moves/data/sword.json')[0], 'none')
+
+    def test_large_batch(self):
+        paths = [f'{folder}/src/{i}.java' for folder in self.repo.modules().values()
+                 if folder.startswith('mods/') for i in range(500)]
+        plan = affected.choose(self.repo, paths)
+        self.assertEqual(plan['mode'], 'some')
+        self.assertEqual(set(plan['modules']), set(self.repo.modules()) - {':core'})
+        self.assertLess(len(json.dumps(plan)), 32000)
+        self.assertEqual([p['part'] for p in plan['parts']],
+                         [p['part'] for p in affected.full(self.repo, {})['parts']])
 
     def test_everything_covers_every_module_once(self):
         modules = set(self.repo.modules())
         plan = affected.full(self.repo, {})
         rest = next(p['tasks'] for p in plan['parts'] if p['part'] == 'rest').split()
         self.assertEqual(rest[0], 'build')
-        left_out = {task[: -len(':check')] for task in rest[1:] if task != '-x'}
+        left_out = {task[: -len(':build')] for task in rest[1:] if task != '-x'}
         elsewhere = set()
         for part in plan['parts']:
             if part['part'] != 'rest':
@@ -513,7 +581,10 @@ class RealRepoTest(unittest.TestCase):
         self.assertLessEqual(elsewhere, modules)
         for module in self.repo.halves():
             tasks = [p['tasks'] for p in plan['parts'] if module + ':' in p['tasks'] and p['part'] != 'rest']
-            self.assertEqual(tasks, [f'{module}:build -PtestHalf=1', f'{module}:runGameTest -PtestHalf=2'])
+            expected = [f'{module}:build -PtestHalf=1', f'{module}:runGameTest -PtestHalf=2']
+            if module in (':mods:bosses', ':mods:biomes'):
+                expected.append(f'{module}:runGameTest -PtestHalf=3')
+            self.assertEqual(tasks, expected)
 
     def test_halves_are_sound(self):
         self.assertEqual(affected.check_halves(self.repo), [])
