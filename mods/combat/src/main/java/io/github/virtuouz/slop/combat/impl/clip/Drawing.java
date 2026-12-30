@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.clip;
 
+import io.github.virtuouz.slop.combat.impl.move.BladePath;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
@@ -192,6 +193,10 @@ public final class Drawing {
      * @param mirrored for a left-handed player
      */
     public static Stance body(Clip clip, Plan plan, String node, double tick, boolean mirrored) {
+        return body(clip, plan.paths().get(node), tick, mirrored);
+    }
+
+    public static Stance body(Clip clip, BladePath path, double tick, boolean mirrored) {
         Vector3f hips = place(clip.body().get("hips").at(tick).place(), mirrored);
         Quaternionf pelvis = turn(clip, "hips", tick, mirrored);
         Quaternionf chest = turn(clip, "chest", tick, mirrored);
@@ -217,30 +222,29 @@ public final class Drawing {
                         Stance.hand(other, side, none),
                         Stance.foot(mainLeg),
                         Stance.foot(otherLeg));
-        return held(drawn, plan, node, tick, mirrored);
+        return held(drawn, path, tick, mirrored);
     }
 
     /** The same body with fists and weapons where the path has them. */
     public static Stance held(Stance body, Plan plan, String node, double tick, boolean mirrored) {
-        Stance.Hand main = onPath(body.main(), plan, node, Graph.Side.MAIN, tick, mirrored);
-        Stance.Hand other = onPath(body.other(), plan, node, Graph.Side.OFF, tick, mirrored);
+        return held(body, plan.paths().get(node), tick, mirrored);
+    }
+
+    private static Stance held(Stance body, BladePath path, double tick, boolean mirrored) {
+        Stance.Hand main = onPath(body.main(), path, Graph.Side.MAIN, tick, mirrored);
+        Stance.Hand other = onPath(body.other(), path, Graph.Side.OFF, tick, mirrored);
         return body.hands(main, other);
     }
 
     private static Stance.Hand onPath(
-            Stance.Hand hand,
-            Plan plan,
-            String node,
-            Graph.Side side,
-            double tick,
-            boolean mirrored) {
-        Track track = plan.track(node, side.track());
+            Stance.Hand hand, BladePath path, Graph.Side side, double tick, boolean mirrored) {
+        Track track = path.tracks().get(side.track());
         if (track == null) {
             return hand;
         }
         Track.Pose at = track.at(tick);
         if (side == Graph.Side.MAIN) {
-            at.turn().rotateZ(roll(plan.track(node, "main_roll"), tick));
+            at.turn().rotateZ(roll(path.tracks().get("main_roll"), tick));
         }
         return new Stance.Hand(place(at.place(), mirrored), hand.elbow(), weapon(at, mirrored));
     }

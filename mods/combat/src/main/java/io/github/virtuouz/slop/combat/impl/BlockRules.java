@@ -6,6 +6,10 @@ import net.minecraft.world.phys.Vec3;
 final class BlockRules {
     private BlockRules() {}
 
+    static boolean heavy(float prevented) {
+        return prevented >= 6;
+    }
+
     static long ticks(double seconds) {
         return Math.round(seconds * 20);
     }

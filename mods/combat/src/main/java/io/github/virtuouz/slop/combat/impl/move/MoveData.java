@@ -173,7 +173,7 @@ public final class MoveData {
                 });
     }
 
-    private static BladePath path(RegistryAccess registries, ResourceLocation id) {
+    public static BladePath path(RegistryAccess registries, ResourceLocation id) {
         return registries
                 .registry(PATHS)
                 .flatMap(paths -> paths.getOptional(id))

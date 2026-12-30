@@ -88,13 +88,21 @@ public final class GuardReply implements Fighter {
         var data = player.registryAccess();
         var weapon = Weapon.of(player).orElse(null);
         if (weapon != null && weapon.refusal().isPresent()) return;
+        var custom =
+                weapon == null
+                                || shield == InteractionHand.MAIN_HAND
+                                || shield == null && !off.isEmpty()
+                        ? null
+                        : weapon.moves().guard().orElse(null);
         var root =
-                weapon != null && MoveData.declared(data, weapon.moves().light())
-                        ? weapon.moves().light()
-                        : ResourceLocation.parse(
-                                shield == InteractionHand.MAIN_HAND
-                                        ? "slop_combat:shield_reply"
-                                        : "slop_combat:guard_reply");
+                custom != null
+                        ? custom
+                        : weapon != null && MoveData.declared(data, weapon.moves().light())
+                                ? weapon.moves().light()
+                                : ResourceLocation.parse(
+                                        shield == InteractionHand.MAIN_HAND
+                                                ? "slop_combat:shield_reply"
+                                                : "slop_combat:guard_reply");
         var bundle = MoveData.bundle(data, root).result().orElse(null);
         if (bundle == null) return;
         var target = bundle.root().profile().rules().orElseThrow().binding().responses().get(kind);
@@ -103,8 +111,9 @@ public final class GuardReply implements Fighter {
         var part = plan.node(target.node());
         var node = plan.profile().rules().orElseThrow().nodes().get(target.node());
         double entry = bundle.supports().get(node.motion().support()).entries().get(target.entry());
+        int delay = part.ticks() == 7 ? 2 : 0;
         if (entry != part.from()
-                || part.ticks() != 5
+                || part.ticks() != 5 + delay
                 || plan.graph().clock().isPresent()
                 || part.blows().size() != 1
                 || part.flight().isPresent()
@@ -115,8 +124,8 @@ public final class GuardReply implements Fighter {
         var blow = part.blows().getFirst();
         var stroke = node.blows().get(blow.id());
         var hand = shield == InteractionHand.OFF_HAND ? Graph.Side.OFF : Graph.Side.MAIN;
-        if (blow.at().first() != 1
-                || blow.at().end() != 2
+        if (blow.at().first() != 1 + delay
+                || blow.at().end() != 2 + delay
                 || !face && blow.interrupts()
                 || stroke.hand() != hand
                 || !stroke.surface().equals(face ? "face" : "edge")) return;

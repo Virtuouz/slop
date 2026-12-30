@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -43,7 +45,32 @@ public record AnimationSet(
         double[] block,
         double[] perfect,
         double weight,
+        Map<String, Map<String, ResourceLocation>> guard,
         @Nullable AnimationSet pair) {
+    private static final Codec<Map<String, Map<String, ResourceLocation>>> GUARD =
+            Codec.unboundedMap(
+                    choice(Set.of("empty", "shield")),
+                    Codec.unboundedMap(
+                            choice(
+                                    Set.of(
+                                            "raise",
+                                            "hold",
+                                            "walk",
+                                            "release",
+                                            "recoil_light",
+                                            "recoil_heavy",
+                                            "perfect",
+                                            "broken")),
+                            ResourceLocation.CODEC));
+
+    private static Codec<String> choice(Set<String> choices) {
+        return Codec.STRING.validate(name ->
+                choices.contains(name)
+                        ? com.mojang.serialization.DataResult.success(name)
+                        : com.mojang.serialization.DataResult.error(
+                                () -> "Unknown guard key " + name));
+    }
+
     /**
      * One attack, in each way that is drawn for it.
      *
@@ -78,7 +105,7 @@ public record AnimationSet(
     private static final Set<String> PARTS =
             Set.of(
                     "ready", "fight", "sprint", "light", "heavy", "block", "perfect", "weight",
-                    "pair");
+                    "pair", "guard");
     private static final Set<String> PAIR_PARTS =
             Set.of(
                     "ready",
@@ -217,6 +244,10 @@ public record AnimationSet(
                 block,
                 pose(json, "perfect", block),
                 weight,
+                json.has("guard")
+                        ? GUARD.parse(JsonOps.INSTANCE, json.get("guard"))
+                                .getOrThrow(JsonParseException::new)
+                        : Map.of(),
                 json.has("pair")
                         ? read(object(json.get("pair"), "\"pair\""), "pair: ", PAIR_PARTS, weight)
                         : null);

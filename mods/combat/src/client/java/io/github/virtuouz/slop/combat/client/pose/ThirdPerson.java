@@ -145,7 +145,7 @@ public final class ThirdPerson {
         MovePoses.forget();
         // What a body gets out of fades over the move that it has begun by then.
         if (!Bodies.moves(player)
-                && MovePoses.shows(player)
+                && (MovePoses.shows(player) || PlayerPoses.guardFrame(player, partialTick) != null)
                 && MovePoses.pose(model, player, blades(model, player), yaw, pitch, partialTick)) {
             MOVED.add(model);
             chest = placed(model.body).mul(before.invert(new Matrix4f()));

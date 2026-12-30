@@ -13,7 +13,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param light what a tap begins
  * @param heavy what holding the key begins, if anything
  */
-public record Moves(ResourceLocation light, Optional<ResourceLocation> heavy) {
+public record Moves(
+        ResourceLocation light,
+        Optional<ResourceLocation> heavy,
+        Optional<ResourceLocation> guard) {
+    public Moves(ResourceLocation light, Optional<ResourceLocation> heavy) {
+        this(light, heavy, Optional.empty());
+    }
+
     public static final Codec<Moves> CODEC =
             DataCodecs.strict(
                             RecordCodecBuilder.<Moves>mapCodec(i ->
@@ -25,7 +32,11 @@ public record Moves(ResourceLocation light, Optional<ResourceLocation> heavy) {
                                                     DataCodecs.named(
                                                                     "heavy", ResourceLocation.CODEC)
                                                             .optionalFieldOf("heavy")
-                                                            .forGetter(Moves::heavy))
+                                                            .forGetter(Moves::heavy),
+                                                    DataCodecs.named(
+                                                                    "guard", ResourceLocation.CODEC)
+                                                            .optionalFieldOf("guard")
+                                                            .forGetter(Moves::guard))
                                             .apply(i, Moves::new)))
                     .codec();
 }

@@ -92,11 +92,10 @@ public final class Preview {
                 shield =
                         lines.stream()
                                 .filter(s -> s.startsWith("shield "))
-                                .map(
-                                        s ->
-                                                Arrays.stream(s.substring(7).split(" "))
-                                                        .mapToDouble(Double::parseDouble)
-                                                        .toArray())
+                                .map(s ->
+                                        Arrays.stream(s.substring(7).split(" "))
+                                                .mapToDouble(Double::parseDouble)
+                                                .toArray())
                                 .toArray(double[][]::new);
             } catch (IOException e) {
                 throw new java.io.UncheckedIOException(e);
@@ -324,9 +323,36 @@ public final class Preview {
         /** A plate of 12 by 22 pixels held by a handle at its middle, and a boss on its face. */
         void shield(Vector3f fist, Vector3f handle, Vector3f out, float pixel) {
             var across = new Vector3f(handle).cross(out).normalize();
-            slab(new Vector3f(fist).fma(2.2f * pixel, out), handle, across, out, 11, 6, .7f, pixel, 0x6f5b46);
-            slab(new Vector3f(fist).fma(3.4f * pixel, out), handle, across, out, 2.5f, 2.5f, .6f, pixel, 0xb9c2cc);
-            slab(new Vector3f(fist).fma(1.3f * pixel, out), handle, across, out, 11, 6, .2f, pixel, 0x3d3229);
+            slab(
+                    new Vector3f(fist).fma(2.2f * pixel, out),
+                    handle,
+                    across,
+                    out,
+                    11,
+                    6,
+                    .7f,
+                    pixel,
+                    0x6f5b46);
+            slab(
+                    new Vector3f(fist).fma(3.4f * pixel, out),
+                    handle,
+                    across,
+                    out,
+                    2.5f,
+                    2.5f,
+                    .6f,
+                    pixel,
+                    0xb9c2cc);
+            slab(
+                    new Vector3f(fist).fma(1.3f * pixel, out),
+                    handle,
+                    across,
+                    out,
+                    11,
+                    6,
+                    .2f,
+                    pixel,
+                    0x3d3229);
         }
 
         private void slab(

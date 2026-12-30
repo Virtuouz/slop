@@ -38,17 +38,21 @@ public final class Shows {
             }
         });
         CombatSignals.PERFECT_BLOCK.register((defender, source, prevented) -> {
-            // A shield's is vanilla's to show.
-            if (!(defender instanceof ServerPlayer player) || !Blocks.isUp(player)) {
-                return;
-            }
-            ActionMessage message =
-                    new ActionMessage(player.getId(), ActionMessage.PERFECT, 0, 0, 0, 0);
-            ActionMessage.showOthers(player, message);
-            if (ServerPlayNetworking.canSend(player, ActionMessage.TYPE)) {
-                ServerPlayNetworking.send(player, message);
-            }
+            if (defender instanceof ServerPlayer player)
+                impact(
+                        player,
+                        Blocks.isUp(player) ? ActionMessage.PERFECT : ActionMessage.SHIELD_PERFECT,
+                        0);
         });
+    }
+
+    static void impact(ServerPlayer player, int kind, float prevented) {
+        ActionMessage message =
+                new ActionMessage(
+                        player.getId(), kind, BlockRules.heavy(prevented) ? 1 : 0, 0, 0, 0);
+        ActionMessage.showOthers(player, message);
+        if (ServerPlayNetworking.canSend(player, ActionMessage.TYPE))
+            ServerPlayNetworking.send(player, message);
     }
 
     private static void tick(ServerPlayer player) {

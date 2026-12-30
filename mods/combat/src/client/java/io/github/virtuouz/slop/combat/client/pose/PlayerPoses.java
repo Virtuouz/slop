@@ -148,6 +148,7 @@ public final class PlayerPoses {
     }
 
     private static final class State {
+        final GuardMotion motion = new GuardMotion();
         final HandPose main = new HandPose();
         final HandPose off = new HandPose();
         long holdStart = -1;
@@ -241,7 +242,18 @@ public final class PlayerPoses {
                 || !(client.level.getEntity(message.entity()) instanceof Player p)) {
             return;
         }
-        if (message.kind() == ActionMessage.PERFECT) {
+        String impact =
+                switch (message.kind()) {
+                    case ActionMessage.PERFECT, ActionMessage.SHIELD_PERFECT -> "perfect";
+                    case ActionMessage.BROKEN -> "broken";
+                    case ActionMessage.RECOIL ->
+                            message.step() == 1 ? "recoil_heavy" : "recoil_light";
+                    default -> null;
+                };
+        if (impact != null) {
+            var current = PLAYERS.get(p.getId());
+            if (current != null) current.motion.hit(impact, ticks);
+            if (message.kind() != ActionMessage.PERFECT) return;
             guard(p, Guarding.PERFECT, twoHanded(p));
             OwnMove.perfectBlock(p);
             return;
@@ -327,6 +339,7 @@ public final class PlayerPoses {
             state.paired = false;
             state.grip = null;
         }
+        state.motion.tick(player, set, state.guard, ticks);
         if (state.holdUntil > 0 && ticks > state.holdUntil) {
             release(player);
         }
@@ -614,6 +627,15 @@ public final class PlayerPoses {
                 && (ticks < state.armUntil
                         || state.main.swinging(ticks)
                         || state.off.swinging(ticks));
+    }
+
+    @Nullable
+    static GuardMotion.Frame guardFrame(Player player, float partial) {
+        var state = PLAYERS.get(player.getId());
+        if (state == null
+                || state.rollTicks > 0
+                || state.equipped != player.getMainHandItem().getItem()) return null;
+        return state.motion.at(player, ticks, partial);
     }
 
     /** Whether a player rolls or blocks with a weapon. */

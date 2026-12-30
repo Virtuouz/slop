@@ -446,7 +446,7 @@ def draw(move, motion, off=False, entries=None):
             a, b, c = at(t).eye_off
             left = -a, b, c
         return {"hand_r": (look(yaw, pitch), (-x, y, z)), "elbow_r": (IDENTITY, (-ex, ey, ez)),
-                "hand_l": (IDENTITY, left),
+                "hand_l": (look(*at(t).shield) if at(t).shield else IDENTITY, left),
                 "elbow_l": (IDENTITY, (left[0]+.17, left[1]-.38, left[2]-.37)
                             if at(t).eye_off else (.61, -.8, .31))}
 
