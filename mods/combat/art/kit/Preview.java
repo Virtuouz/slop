@@ -1,0 +1,485 @@
+package io.github.virtuouz.slop.combat.impl.clip;
+
+import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.combat.impl.move.BladePath;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
+import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.Support;
+import io.github.virtuouz.slop.combat.impl.pose.Bend;
+import io.github.virtuouz.slop.combat.impl.pose.Limb;
+import io.github.virtuouz.slop.combat.impl.pose.Stance;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashMap;
+import javax.imageio.ImageIO;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/** A flat-floor rehearsal from the packed joints and the server path. */
+public final class Preview {
+    private static final int W = 360;
+    private static final int H = 272;
+    private static final int INK = 0x101723;
+    private static final int MAIN = 0xd66848;
+    private static final int FREE = 0x5996aa;
+    private static final int STEEL = StudySword.PAINT[2];
+    private static final int LIVE = 0xffcd64;
+
+    private final Path dir;
+    private final boolean mirror;
+    private final Clip clip;
+    private final Plan plan;
+    private final Support support;
+    private final Graph.Span live;
+
+    private final float length;
+    private final String node;
+
+    private static <T> T read(Path dir, String file, Codec<T> codec) throws IOException {
+        var path = dir.resolve("data/sketch/slop_combat/" + file + ".json");
+        return codec.parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(path)))
+                .getOrThrow();
+    }
+
+    private Preview(
+            Path dir,
+            boolean mirror,
+            float length,
+            Plan plan,
+            String node,
+            Clip clip,
+            Support support) {
+        this.dir = dir;
+        this.mirror = mirror;
+        this.length = length;
+        this.plan = plan;
+        this.node = node;
+        this.clip = clip;
+        this.support = support;
+        live = plan.node(node).blows().getFirst().at();
+    }
+
+    private static Preview validate(Path dir, boolean mirror, float length) throws IOException {
+        var id = ResourceLocation.parse("sketch:cut");
+        var graph = read(dir, "graph/cut", Graph.CODEC);
+        var profile = read(dir, "profile/cut", Profile.CODEC);
+        var paths = new HashMap<ResourceLocation, BladePath>();
+        var indexes = new HashMap<ResourceLocation, Plan.SupportIndex>();
+        var supports = new HashMap<ResourceLocation, Support>();
+        var clips = new HashMap<ResourceLocation, Clip>();
+        for (var part : graph.nodes().values()) {
+            var key = part.clip();
+            if (clips.containsKey(key)) continue;
+            String name = key.getPath();
+            var path = read(dir, "path/" + name, BladePath.CODEC);
+            var support = read(dir, "support/" + name, Support.CODEC);
+            var clip =
+                    Clip.read(
+                            Files.readAllBytes(
+                                    dir.resolve(
+                                            "assets/sketch/slop_combat/clip/" + name + ".clip")));
+            SupportBake.validate(support, clip, path);
+            paths.put(key, path);
+            clips.put(key, clip);
+            supports.put(key, support);
+            indexes.put(key, read(dir, "support/" + name, Plan.SupportIndex.CODEC));
+        }
+        var plan =
+                new Plan(id, graph, Plan.of(id, graph, paths::get).getOrThrow().paths(), profile);
+        Plan.bind(
+                        id,
+                        read(dir, "manifest/cut", Plan.Manifest.CODEC),
+                        k -> DataResult.success(plan),
+                        k -> DataResult.success(indexes.get(k)))
+                .getOrThrow();
+        Preview first = null;
+        for (var entry : graph.nodes().entrySet()) {
+            var key = entry.getValue().clip();
+            var preview =
+                    new Preview(
+                            dir,
+                            mirror,
+                            length,
+                            plan,
+                            entry.getKey(),
+                            clips.get(key),
+                            supports.get(key));
+            preview.check();
+            if (first == null) first = preview;
+        }
+        return first;
+    }
+
+    private static void stroke(Graphics2D g, int color, float width, int x, int y, int a, int b) {
+        g.setColor(new Color(color));
+        g.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawLine(x, y, a, b);
+    }
+
+    // Rasterise triangles with depth, so a bent arm can wrap around the chest.
+    private static final class Camera {
+        private final int view;
+        private final Vector3f offset;
+        private final int[] pixels;
+        private final float[] depth = new float[W * H];
+        private final int stride;
+        private final int left;
+
+        Camera(BufferedImage image, int view, Vector3f offset) {
+            this.view = view;
+            this.offset = offset;
+            pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+            stride = image.getWidth();
+            left = W * view;
+            Arrays.fill(depth, Float.NEGATIVE_INFINITY);
+        }
+
+        private Vector3f project(Vector3f point) {
+            if (view == 2) {
+                float zoom = 180 / Math.max(.08f, -point.z);
+                return new Vector3f(W / 2f + zoom * point.x, H / 2f - zoom * point.y, zoom);
+            }
+            var p = new Vector3f(point).add(offset).sub(0, 9, 0);
+            p.rotateY(view == 0 ? (float) Math.PI / 2 : -.72f).rotateX(view == 0 ? -.088f : -.15f);
+            float distance = (view == 0 ? 3.4f : 8f) / (float) Support.PIXEL;
+            float zoom = (view == 0 ? 4.3f : 4.95f) * distance / (distance - p.z);
+            return new Vector3f(W / 2f - zoom * p.x, 151 + zoom * p.y, zoom);
+        }
+
+        private void triangle(Vector3f a, Vector3f b, Vector3f c, int rgb) {
+            float bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y;
+            float det = bx * cy - by * cx;
+            if (Math.abs(det) < .001f) return;
+            int x0 = Math.max(0, (int) Math.min(a.x, Math.min(b.x, c.x)));
+            int y0 = Math.max(0, (int) Math.min(a.y, Math.min(b.y, c.y)));
+            int x1 = Math.min(W - 1, (int) Math.max(a.x, Math.max(b.x, c.x)));
+            int y1 = Math.min(H - 1, (int) Math.max(a.y, Math.max(b.y, c.y)));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++) {
+                    float u = ((x - a.x) * cy - (y - a.y) * cx) / det;
+                    float v = ((y - a.y) * bx - (x - a.x) * by) / det;
+                    if (u < -.0001f || v < -.0001f || u + v > 1.0001f) continue;
+                    float z = a.z + u * (b.z - a.z) + v * (c.z - a.z);
+                    if (z > depth[y * W + x]) {
+                        depth[y * W + x] = z;
+                        pixels[y * stride + left + x] = rgb;
+                    }
+                }
+        }
+
+        private void face(Vector3f a, Vector3f b, Vector3f c, Vector3f d, int color) {
+            var n = new Vector3f(b).sub(a).cross(new Vector3f(d).sub(a)).normalize();
+            float light = .65f + .35f * n.dot(new Vector3f(.48f, -.8f, .36f));
+            int rgb =
+                    view == 3
+                            ? 0
+                            : (int) ((color >> 16) * light) << 16
+                                    | (int) (((color >> 8) & 255) * light) << 8
+                                    | (int) ((color & 255) * light);
+            // The own arm starts behind the eye. Clip before dividing by depth.
+            if (view == 2 && Math.max(Math.max(a.z, b.z), Math.max(c.z, d.z)) > -.08f) {
+                var clipped = new Vector3f[6];
+                int count = 0;
+                var last = d;
+                for (var next : new Vector3f[] {a, b, c, d}) {
+                    if ((next.z <= -.08f) != (last.z <= -.08f)) {
+                        float u = (-.08f - last.z) / (next.z - last.z);
+                        clipped[count++] = project(new Vector3f(last).lerp(next, u));
+                    }
+                    if (next.z <= -.08f) clipped[count++] = project(next);
+                    last = next;
+                }
+                for (int i = 2; i < count; i++)
+                    triangle(clipped[0], clipped[i - 1], clipped[i], rgb);
+                return;
+            }
+            var p = project(a);
+            var r = project(c);
+            triangle(p, project(b), r, rgb);
+            triangle(p, r, project(d), rgb);
+        }
+
+        private void join(Vector3f[] a, Vector3f[] b, int color) {
+            for (int i = 0; i < 4; i++) {
+                int j = (i + 1) % 4;
+                face(a[i], b[i], b[j], a[j], color);
+            }
+        }
+
+        void box(
+                Limb part,
+                float x,
+                float halfWidth,
+                float halfDepth,
+                float low,
+                float high,
+                int color) {
+            var bend = part.bend();
+            Vector3f[] previous = null;
+            for (int i = -1; i <= 6; i++) {
+                float y = i < 0 ? low : i == 6 ? high : bend.joint() + Bend.HALF * (2f * i / 5 - 1);
+                if (i >= 0 && i < 6 && (bend.straight() || y <= low || y >= high)) continue;
+                var ring = new Vector3f[4];
+                for (int k = 0; k < 4; k++)
+                    ring[k] =
+                            part.point(
+                                    new Vector3f(
+                                            x + (k == 1 || k == 2 ? halfWidth : -halfWidth),
+                                            y,
+                                            k < 2 ? -halfDepth : halfDepth));
+                if (previous == null) face(ring[0], ring[1], ring[2], ring[3], color);
+                else join(previous, ring, color);
+                if (i == 6) face(ring[3], ring[2], ring[1], ring[0], color);
+                previous = ring;
+            }
+        }
+
+        void sword(Vector3f fist, Quaternionf turn, float length, int color) {
+            var along = new Quaternionf(turn).rotateX((float) Math.PI / 2);
+            var axis = new Limb(fist, along, Bend.NONE);
+            for (var part : StudySword.PARTS) {
+                box(
+                        axis,
+                        0,
+                        length * part.thickness() / 2,
+                        length * part.width() / 2,
+                        length * part.start(),
+                        length * part.end(),
+                        part.paint() == 2 ? color : StudySword.PAINT[part.paint()]);
+            }
+        }
+    }
+
+    private Vector3f travel(double t) {
+        var p = support.art().root().at(t).place();
+        return new Vector3f((float) (mirror ? -p.x : p.x), (float) -p.y, (float) -p.z)
+                .mul((float) (1 / Support.PIXEL));
+    }
+
+    private Stance pose(double t) {
+        return Drawing.body(clip, plan, node, t, mirror);
+    }
+
+    private Vector3f tip(Stance stance) {
+        return new Vector3f(stance.main().fist())
+                .fma((float) (length / Support.PIXEL), stance.main().blade());
+    }
+
+    private void check() {
+        for (double t = 0; t <= clip.ticks(); t += .125) {
+            var stance = pose(t);
+            var body = stance.solve(mirror ? -1 : 1, false, false);
+            var point = stance.main().fist();
+            var end = tip(stance);
+            // Approximate the trunk by a capsule. Ignore the fist itself.
+            for (int i = 2; i <= 16; i++) {
+                var blade = new Vector3f(point).lerp(end, i / 16f);
+                for (int j = 0; j <= 8; j++) {
+                    var centre = new Vector3f(body.hips()).lerp(body.neck(), j / 8f);
+                    if (blade.distance(centre) < 3) {
+                        throw new IllegalArgumentException(
+                                "blade passes through torso at tick " + t);
+                    }
+                }
+            }
+        }
+    }
+
+    private final Drawing.Plant right = new Drawing.Plant();
+    private final Drawing.Plant left = new Drawing.Plant();
+
+    private Stance.Solved solve(Stance stance, double t) {
+        float scale = (float) (1 / Support.PIXEL);
+        var back = new Matrix4f().translation(0, 24, 0).scale(scale, -scale, -scale);
+        var offset = travel(t);
+        var feet = new Vec3(offset.x / scale, -offset.y / scale, -offset.z / scale);
+        var stand = new Stand(feet, 0, 0);
+        var shift = Drawing.place(support, clip, t, mirror);
+        stance =
+                stance.on(new Vector3f(stance.hips()).add(shift), stance.pelvis(), stance.head())
+                        .feet(
+                                right.place(
+                                        support,
+                                        "right",
+                                        t,
+                                        mirror,
+                                        stand,
+                                        feet,
+                                        back,
+                                        p -> true,
+                                        stance.mainFoot().moved(shift.x, shift.y, shift.z)),
+                                left.place(
+                                        support,
+                                        "left",
+                                        t,
+                                        mirror,
+                                        stand,
+                                        feet,
+                                        back,
+                                        p -> true,
+                                        stance.otherFoot().moved(shift.x, shift.y, shift.z)));
+        var solved = stance.solve(mirror ? -1 : 1, false, false, right.edge(), left.edge());
+        right.solved(solved.mainLeg());
+        left.solved(solved.otherLeg());
+        return solved;
+    }
+
+    private BufferedImage frame(
+            double t, String name, boolean sheet, Stance stance, Stance.Solved solved) {
+        int views = sheet ? 4 : 3;
+        var image = new BufferedImage(W * views, H, BufferedImage.TYPE_INT_RGB);
+        var offset = travel(t).sub(travel(clip.ticks()).mul(.5f));
+        int color = t >= live.first() && t < live.end() ? LIVE : STEEL;
+        var base = image.createGraphics();
+        int side = mirror ? -1 : 1;
+        for (int view = 0; view < views; view++) {
+            var g = (Graphics2D) base.create(W * view, 0, W, H);
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(new Color(view == 3 ? 0xe4e8ea : 0x192433));
+            g.fillRect(1, 1, W - 2, H - 2);
+            var c = new Camera(image, view, offset);
+            if (view == 2) {
+                stroke(g, 0x779098, 1, W / 2 - 5, H / 2, W / 2 + 5, H / 2);
+                stroke(g, 0x779098, 1, W / 2, H / 2 - 5, W / 2, H / 2 + 5);
+                var hands = Drawing.own(clip, t, mirror);
+                for (int i = 0; i < 2; i++) {
+                    for (var quad : hands[i].arm(i == 0 ? side : -side, false).quads()) {
+                        if (!quad.skin()) continue;
+                        var v = quad.corners();
+                        c.face(v[0], v[1], v[2], v[3], i == 0 ? MAIN : FREE);
+                    }
+                }
+                c.sword(hands[0].fist(), hands[0].weapon(), length * .8f / .9375f, color);
+            } else {
+                int floor = Math.round(c.project(new Vector3f(0, 24, 0)).y);
+                stroke(g, view == 3 ? 0xb9c0c6 : 0x516277, 1, 0, floor, W, floor);
+                if (view != 3)
+                    for (int i = 1; i <= 8 && t >= i * .125; i++) {
+                        double past = t - i * .125;
+                        var dot = c.project(tip(pose(past)).add(travel(past)).sub(travel(t)));
+                        g.setColor(new Color(0x70989b));
+                        g.fillOval((int) dot.x, (int) dot.y, 4, 4);
+                    }
+                c.box(new Limb(solved.neck(), solved.head(), Bend.NONE), 0, 4, 4, -8, 0, 0xe2eaf5);
+                c.box(
+                        new Limb(solved.neck(), solved.chest(), solved.waist()),
+                        0,
+                        4,
+                        2,
+                        0,
+                        12,
+                        0x98aaca);
+                c.box(solved.main(), -side, 2, 2, -2, 10, MAIN);
+                c.box(solved.other(), side, 2, 2, -2, 10, FREE);
+                c.box(solved.mainLeg(), 0, 2, 2, 0, 12, 0xbd594a);
+                c.box(solved.otherLeg(), 0, 2, 2, 0, 12, 0x5085af);
+                c.sword(
+                        stance.main().fist(),
+                        stance.main().weapon(),
+                        length / (float) Support.PIXEL,
+                        color);
+            }
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+            g.setColor(new Color(view == 3 ? INK : color));
+            g.drawString(
+                    switch (view) {
+                        case 0 -> name + "  /  SIDE";
+                        case 1 -> "REAR  /  " + (mirror ? "LEFT" : "RIGHT");
+                        case 2 -> "EYE  /  " + t + " t";
+                        default -> "SILHOUETTE   /   " + t + " t";
+                    },
+                    12,
+                    22);
+            g.dispose();
+        }
+        base.dispose();
+        return image;
+    }
+
+    public static void main(String[] args) throws IOException, InterruptedException {
+        var preview =
+                validate(
+                        Path.of(args[0]), Boolean.parseBoolean(args[1]), Float.parseFloat(args[3]));
+        var dir = preview.dir;
+        StudySword.write(dir.resolve("assets"), preview.length);
+        if (args[2].isEmpty()) return;
+        double[] times = {
+            preview.live.first(),
+            (preview.live.first() + preview.live.end()) / 2,
+            preview.live.end()
+        };
+        if (args.length == 7)
+            for (int i = 0; i < 3; i++) times[i] = Double.parseDouble(args[i + 4]);
+        var sheet = new BufferedImage(W * 4, H * 3, BufferedImage.TYPE_INT_RGB);
+        var g = sheet.createGraphics();
+        var encoder =
+                new ProcessBuilder(
+                                System.getenv().getOrDefault("FFMPEG", "ffmpeg"),
+                                "-loglevel",
+                                "error",
+                                "-y",
+                                "-f",
+                                "rawvideo",
+                                "-pixel_format",
+                                "bgr0",
+                                "-video_size",
+                                3 * W + "x" + H,
+                                "-framerate",
+                                "20",
+                                "-i",
+                                "-",
+                                "-threads",
+                                "2",
+                                "-preset",
+                                "veryfast",
+                                "-pix_fmt",
+                                "yuv420p",
+                                dir.resolve("quarter.mp4").toString())
+                        .redirectError(ProcessBuilder.Redirect.INHERIT)
+                        .start();
+        var bytes = ByteBuffer.allocate(W * 3 * H * 4).order(ByteOrder.LITTLE_ENDIAN);
+        try (var stream = encoder.getOutputStream()) {
+            for (int i = 0; i <= preview.clip.ticks() * 4; i++) {
+                double tick = i * .25;
+                var stance = preview.pose(tick);
+                var solved = preview.solve(stance, tick);
+                var frame = preview.frame(tick, args[2], false, stance, solved);
+                bytes.asIntBuffer()
+                        .put(((DataBufferInt) frame.getRaster().getDataBuffer()).getData());
+                stream.write(bytes.array());
+                for (int j = 0; j < 3; j++) {
+                    double t = times[j];
+                    if (t >= tick && t < tick + .25) {
+                        var sample = t == tick ? stance : preview.pose(t);
+                        var body = t == tick ? solved : preview.solve(sample, t);
+                        g.drawImage(preview.frame(t, args[2], true, sample, body), 0, H * j, null);
+                    }
+                }
+            }
+        } finally {
+            g.dispose();
+            encoder.waitFor();
+        }
+        if (encoder.exitValue() != 0) throw new IOException("ffmpeg failed");
+        ImageIO.write(sheet, "png", dir.resolve("sheet.png").toFile());
+    }
+}

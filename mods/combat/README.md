@@ -300,6 +300,27 @@ you stand still. It costs 25 stamina.
 - The view sinks a little in first person, unless view bobbing is off. Others see dust or a splash
   and hear a rustle.
 
+### Perfect dodge hook
+
+A paid roll can earn one `perfect_dodge` confirmation. There is no visible reward yet.
+A near miss, a bare immunity check, a hazard or an ally earns nothing. The
+server checks the whole protected span, including a second roll's shorter protection.
+It checks the hit against other immunity and the damage cooldown before issuing the grant.
+The first qualifying contact wins. A projectile must actually intersect on the game's
+clipped flight path. It still flies through. The check uses base impact without rolling
+critical damage or applying enchantments. Packs can add direct boss attacks to the
+`#slop_combat:blows` damage type tag. Keep lingering hazards out.
+
+`Rolls.perfectDodge(player)` and the owner's `ClientRolls.perfectDodge()` return the
+same kind of read-only `EvadeGrant` or null. The number identifies the paid roll.
+The attacker's entity ID is a cue only. The grant lasts through the later of the roll
+exit and final protected tick (age 8 by default), within this life and world, until
+replaced by a paid roll. Guard stops further interceptions immediately. A dodge already
+earned keeps its original expiry. The client estimates age from its predicted start.
+The future response must validate gear and mark the grant spent on the server before
+dispatch. Keep the first grant recorded to prevent another interception rearming it.
+An in-roll attack must also preserve the existing first-swing dash window.
+
 ## Stamina
 
 You have 100. It comes back at 20 a second, starting a second after you last used some. Only that
@@ -559,7 +580,9 @@ as it would without it. `drawn_animations` turns these off too.
 
 ## Blocking
 
-Hold the use key with a weapon to block. A click that would do something else does that instead:
+Hold **Guard** to block with a shield if equipped, otherwise with your weapon.
+Assign it under Controls → Slop Combat. It starts unbound and works even when you
+are looking at a door. You can still hold the use key with a weapon to block. A click that would do something else does that instead:
 doors, chests, villagers and everything else you can use work as before, as do stripping logs with
 an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 
@@ -579,13 +602,16 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
   either.
 - A weapon's part is taken off **before armor**, where vanilla's shield acts: armor then works on
   the smaller hit and wears less.
-- While blocking you walk at half speed and can't swing, and you can't block during a swing.
+- Raise either guard during a swing, weapon ability, jump or roll. Cover starts at once.
+  You can steer again. The remaining step, future hits, queued attack and combo return
+  are lost. Damage already dealt, knockback, stamina spent and cooldowns stay.
+- Release a held attack and press again when the old move would have ended. Lowering
+  early or changing weapons doesn't shorten that wait. While blocking with a weapon
+  you walk at half speed and can't swing.
 - Shields are vanilla's own, so axes disable them and attackers are pushed back as ever. They block
   from the moment they are raised, not a quarter of a second later.
-- **Rolling** ends your block, also a shield's, and you can't block during a roll. Keep the use key
-  held and the block goes up again when the roll is over, but not as a perfect one: after a roll that
-  ended a block, the 0.5 s count from the roll's end. A hit the roll keeps off is no block and costs
-  nothing.
+- Rolling lowers a block. Raising again during the roll ends its protection and travel.
+  If you roll out of a block the rearm time still counts from the scheduled end of the roll.
 - Each block has its sound and sparks, a perfect one and a broken guard their own. A weapon that
   blocks is held across in front, and glints on a perfect block.
 - The server decides all of it, timed by when it heard of the raise.
@@ -893,6 +919,12 @@ vanilla:
 { "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
 
+## Trying a sword drawing
+
+The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the packed
+move and films first- and third-person views offline. Try the three studies in `art/test` with
+`art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
+
 ## Move profiles for pack authors
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
@@ -919,7 +951,7 @@ For `binding.manifest` equal to `pack:release`, put the release index in
 The matching `support/<id>.json` supplies gameplay entries, sockets and strike and solid
 section tracks under `art`. The bake owns pose and plant validation. The client checks
 local art against the synced index and keeps its previous valid clip set if a reload fails.
-Peer agreement and calibrated contact are still in development. Keep trial packs off live servers.
+Peer agreement is still in development. Keep trial packs off live servers.
 
 ### Planted feet in a version 2 trial
 
@@ -964,9 +996,8 @@ the hand track, at the painted grip. Points in `sections` are blocks from there 
 Give a different shape its own calibration and matching drawing.
 
 - The graph edge must equal the named strike section. Name the whole obstructing
-  section too. `blade` includes the grip. C2 can read it with `Calibration.find`
-  and multiply each point by the hand's `Ask.length`. Keep the sweep's speed
-  bound on the validated graph edge. `Run.edge(blow)` already includes the scale.
+  section too. `blade` includes the grip. Both sections use the length of the
+  striking hand. The sweep bounds each section's speed by its own reach.
 - Set `min`, `base` and `max` in blocks, all equal for a static model. Reserve
   the blow radius plus 1/64 block inside the shortest surface. Loading checks
   the tip bound and section names. Check width, thickness and curved edges against
@@ -980,6 +1011,61 @@ Give a different shape its own calibration and matching drawing.
   inventory details. The optional Fabric object share `slop_combat:blade_length`
   takes registry access, stack and nullable holder and returns an optional length
   in blocks. Other renderers need to honor that length or use a static calibration.
+
+### Sketching a movement table
+
+The [drawing kit](art/README.md#build-a-movement-table) turns light combo steps and movement
+contexts into one trial graph and profile. Check the block player, calibrated sword and
+black silhouettes offline. The trial pack stays under `build/sketch`. Stock attacks are unchanged.
+
+### Choosing the first attack
+
+Graph ways already allow a sprint or air start. For the same movement conditions as exits
+on a fresh attack, add `rules.openers` to its light or heavy profile. See the
+[trial profile](src/gametest/resources/data/slop_combat_test/slop_combat/profile/approach.json)
+and its [graph](src/gametest/resources/data/slop_combat_test/slop_combat/graph/approach.json).
+Each row has `when` and a local graph target with an entry marker. Put the most specific
+row first. Finish with a target without conditions, or `{}` to refuse. Removing the
+table restores Graph ways. A buffered return still consults the predecessor's exits.
+
+- `hop` remembers a rising takeoff with forward travel through the first ten air ticks.
+  It can catch the descent. Use `hop` with `forward` for a running approach, or
+  `air` and `falling` later in the list to catch a ledge drop too. A shove can look
+  like a hop. The [contract](../../docs/combat-engine.md#move-profiles) gives the thresholds.
+- `crouch` reads sneak at the decision. The author can put a full step on a low attack.
+  Ordinary sneak walking resumes when the curve releases the body.
+- `idle` means no direction at the first accepted press. `stopped` means no horizontal
+  travel. A player pressing into a wall can be stopped while holding forward. In the
+  trial `still` requires both. Each node offers four 0.6-block steps over three ticks
+  through `steer`, with no default step. A diagonal takes the sideways step. Give the
+  sideways rules priority too if the cut must match the step.
+
+`ApproachGameTest` equips rabbit hide in the test pack. The player jumps forward and
+taps once in the air, taps for the ground cut, sneaks for the third cut and jumps
+before the last return. The four placeholders use wrath, middle, high and shoulder
+from Combat's current sword. The stationary stand and entry markers are for routing
+tests. No low or aerial choreography or new landing pose is supplied.
+### Walls and contact order in a version 2 trial
+
+During a blow the server sweeps `solid` against block collision shapes. A brush
+with the haft or grip ends that blow, even when the eyes can see the target.
+Only touches strictly before the brush can hit. A later blow can still land.
+Use the `wall` condition for a catch at the exit. Grass without collision
+neither ends the blow nor breaks. The normal sight and throw checks still apply.
+
+The server runs trial actors to a common boundary. Contacts due in that interval
+go by due time, original touch time, solid first, actor ID, visit start, blow
+position in the node, victim owner ID and part ID. An earlier hit can cancel
+the next. A creature's delayed cut uses saved steel and current player motion.
+The original obstruction still counts. A new wall can also prevent the hit.
+For example, a touch at 13.5 with three ticks of delay precedes a live touch
+at 16.5. Version 1 keeps its old order and sight check.
+
+For replay fields implement `Sweep.Collision` with scaled grip-space points and
+world-space collision boxes. Plain `Field` fixtures have no swept solids.
+`Late.Visit` shares reservations between direct and delayed hits. C3 needs to
+carry its owner cap across visits within one action. Keep each blow's cutoff
+local to its visit.
 
 ### Choosing a return
 
@@ -1026,20 +1112,17 @@ unspent. No second dash follows. The first swing uses up the opportunity in ever
 `MotionGameTest` uses flint and a test offer. The step covers 0.75 blocks on its own
 and 1.5 or 4.9 with the offer. The test return starts at clip tick 10 on the rise,
 9 on the way down and 8 on the ground. These are test markers. A1 still owns the
-appearance of the feet in the air and on landing. G1 should clear the move on guard
-so its step ends with it. K1 should leave the roll's movement with the same owner.
+appearance of the feet in the air and on landing. Guard clears the move and its step together. K1 should leave the roll's movement with the same owner.
 
 For integration, C1 should keep the fresh `Wish` at entry when calibrating the hands.
 For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
 at the decision. Keep the fresh `Wish` at entry to measure each hand.
-C2 can latch blade obstruction with `Rules.Facts.record(WALL)`. G1 must invalidate receipts,
-clear attack and ability state and drop the predecessor on guard. K1 supplies a verified
-perfect dodge. A roll alone grants none.
+Guard invalidates receipts, clears attack and ability state and drops the predecessor.
+Only a hostile hit intercepted before cancellation can earn a perfect dodge.
 Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
 packs off live servers until those pieces are in place.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
-for development. The game still reads the existing graphs and paths. Adding a profile file has no
-effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+for development. Omitting a profile keeps the existing graph and path behavior. The [drawing tools](art/README.md#support-for-version-2) can also
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
 
@@ -1061,6 +1144,9 @@ return to the stock path.
 `Footing.forSweep()` extends one straight segment to give the existing sweep its
 per-tick speed bound. Only sample it inside the segment's original time range.
 
+The [drawing tools](art/README.md#support-for-version-2) can also
+export and check a support file with travel, foot contacts, grip sockets, weapon sections
+and entry markers. Existing clips keep their format.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and test reader
 cover opt-in trials. Stock moves still use their existing graphs and paths.
 The [drawing tools](art/README.md#support-for-version-2) export and check travel,
@@ -1096,7 +1182,7 @@ does not select a move profile.
 
 ## Move networking
 
-Update the server and all players together. Configuration requires `slop_combat:engine_17`.
+Update the server and all players together. Configuration requires `slop_combat:engine_18`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
@@ -1110,8 +1196,13 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
 - V1 still delegates immediately to the existing policy, including its own internal waits.
   Acceptance means that policy took the command. The trial retains a deferred decision with
   `Inbox.retain`, checks `Inbox.current` and answers with `Inbox.complete`.
-  G1 calls `Sync.invalidate` on an accepted interruption. It closes old pending work even if
+  `PlayerMoves.guard` stops pending contacts through `Engine.stop` and calls
+  `Sync.invalidate` on an accepted interruption. It closes old pending work even if
   the guard has already dropped by dispatch time.
+- Each terminal `CommandReply` carries a lower-case `reason`. For example, a press
+  outside the link window gets `outside_window`, its unmatched release gets
+  `no_press`, and a second press behind a buffered one gets `ignored`. Missing,
+  duplicate and flooded graph numbers still create no receipt.
 - Bind the validated manifest with `Sync.pin` before trial input. Supply the entry name, clip
   offset and current support anchors. The default revision is `v1`, with the graph's own offset
   and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
@@ -1137,6 +1228,22 @@ still use collision checks. The server alone charges costs and decides hits.
 - `BranchReplayGameTest` covers correction at the same node, a server-only wall during Passing
   Cut, a late observer, a held guard, and command ordering. It compares simulation samples.
   Use a second client under latency to check the rendered grip, foot placement and camera.
+
+The server answers snapshot requests at most once per tick.
+
+### Developer trace
+
+Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
+Construct the entire sample inside the supplier. The adapter publishes through Slop Core
+0.95.0. No capture runs by default. To record on a server or client, create
+`new CombatTrace(limit)`, close it at the end of the take, then call `write(path)` to save
+JSON Lines. `rows()` returns an immutable snapshot. At overflow the last slot marks the
+first lost row. Start a new take after a gap.
+
+The [event contract](../../docs/combat-engine.md#observation-contract) defines the IDs.
+The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
+views offline. Callers supply the IDs and clocks. The recorder sends no packets and
+does not select a move profile.
 
 ## For other mods
 

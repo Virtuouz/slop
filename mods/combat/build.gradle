@@ -17,11 +17,29 @@ sourceSets.test {
     runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
 }
 
-// Some tests also check the kind of weapon that the game tests' pack adds.
-tasks.named('test') { inputs.dir('src/gametest/resources') }
+// Reuse the current sword in the approach trial. The test stand stays at the origin.
+def trialSword = tasks.register('trialSword', Sync) {
+    into layout.buildDirectory.dir('trialSword')
+    from('src/main/resources/data/slop_combat/slop_combat/path/sword.json') {
+        into 'data/slop_combat_test/slop_combat/path'
+        rename { 'approach.json' }
+        filter { line -> line.replace('"tracks": {', '"tracks": {"stand":[[0,0,0,0,0,0,0,1],[80,0,0,0,0,0,0,1]],') }
+    }
+    from('src/main/resources/assets/slop_combat/slop_combat/clip/sword.clip') {
+        into 'assets/slop_combat_test/slop_combat/clip'
+        rename { 'approach.clip' }
+    }
+}
+
+tasks.named('test') {
+    inputs.dir('src/gametest/resources')
+    inputs.files(trialSword)
+    systemProperty 'slop.combat.trial', layout.buildDirectory.dir('trialSword').get().asFile.path
+}
 
 // The moves of a real boss, to try them against players with slow lines.
 tasks.named('processGametestResources') {
+    from(trialSword)
     from(rootProject.file('mods/bosses/src/main/resources/data')) {
         include 'slop_bosses/slop_combat/*/aveline/*.json'
         into 'data'
@@ -44,4 +62,15 @@ tasks.named('processGametestResources') {
 tasks.named('test') {
     systemProperty 'slop.combat.folder', projectDir.path
     inputs.dir('art')
+}
+
+// The offline sketcher uses the same compiler, codecs and pose solver as the tests.
+sourceSets.test.java.srcDir 'art/kit'
+tasks.register('prepareSketch') {
+    dependsOn testClasses
+    def runtime = sourceSets.test.runtimeClasspath
+    def target = layout.buildDirectory.file('sketch.classpath')
+    doLast {
+        target.get().asFile.text = runtime.asPath
+    }
 }

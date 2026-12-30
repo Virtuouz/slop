@@ -169,20 +169,32 @@ public record Run(
 
     /** A profile chooses the graph and catch anew. Keep file times absolute within the node. */
     public Run linked(Plan next, Ask wish, String to, double at, double clip, boolean auto) {
+        return catchAt(
+                auto ? action : action + 1,
+                next,
+                wish,
+                to,
+                at,
+                clip,
+                auto ? before + at - start : 0,
+                auto && hurt);
+    }
+
+    public static Run opening(int action, Plan plan, Ask ask, String to, double at, double clip) {
+        return catchAt(action, plan, ask, to, at, clip, 0, false);
+    }
+
+    private static Run catchAt(
+            int action,
+            Plan next,
+            Ask wish,
+            String to,
+            double at,
+            double clip,
+            double elapsed,
+            boolean hurt) {
         Graph.Node part = next.node(to);
-        double elapsed = auto ? before + at - start : 0;
-        Run result =
-                at(
-                        auto ? action : action + 1,
-                        next,
-                        wish,
-                        to,
-                        -1,
-                        steer(part, wish.held()),
-                        at,
-                        elapsed,
-                        0,
-                        auto && hurt);
+        Run result = at(action, next, wish, to, -1, steer(part, wish.held()), at, elapsed, 0, hurt);
         double offset = clip - part.from();
         if (offset == 0) return result;
         Timing clock = result.timing();
