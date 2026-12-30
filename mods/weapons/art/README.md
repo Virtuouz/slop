@@ -85,7 +85,11 @@ is longer or shorter says so in `blade_offset`. Blade and handle each take their
   fleck such as rust). The same grays with their green at 0, such as `#8C008C`, are light: they take
   the material's light from its rim to its white heart, and shine in the dark. Any other color stays. Every pixel is solid or empty.
 - `<part>_icon.png`: 16 by 16, or 80 by 16, for the smallest inventory size (GUI scale 1).
-- `<part>_depth.png`, optional: the thickness in pixels of the full picture, times 32.
+- `<part>_depth.png` gives thickness as gray, normally 32 per pixel (1 to 7 pixels).
+  With `"deep": true` in the JSON that supplies the grip, use 16 per pixel (1 to 15)
+  for **all** layers of that weapon. For example, gray 192 gives 12 pixels. A missing
+  map and the small icon both give 2. Keep the diagonal from lower left to upper right
+  for the grip, the striking edge and Combat's length measurement.
 - `<handle>.json`, optional: `{"grip": [x, y], "blade_offset": [dx, dy]}` in pixels.
 - `growth/<part>.png` (and `_icon`, `_depth`), optional, for blades and handles: the forms side by side (before, they were the tiers), what lies under
   the part above and what lies over it below. A 32-pixel blade without one takes the blank's.

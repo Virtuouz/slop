@@ -20,7 +20,7 @@ const review = path.join(here, '../../../build/review');
 const F = great.FIELD, families = ['metal', 'bone', 'arcane'];
 const folder = (family) => (family === 'metal' ? '' : family + '/');
 
-/** As in draw.mjs: the thickness of each pixel as gray, 32 a pixel, the rim of thick shapes rounded. */
+/** Deep maps use 16 gray levels per pixel, the rim of thick shapes rounded. */
 function depth(grid, size) {
     const at = (x, y) => (x < 0 || y < 0 || x >= size || y >= size ? null : grid[y * size + x]);
     const out = new Uint8ClampedArray(size * size * 4);
@@ -28,7 +28,7 @@ function depth(grid, size) {
         if (!c) return;
         const x = i % size, y = (i / size) | 0;
         const rim = !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1);
-        const d = Math.min(7, rim && c.d > 2 ? c.d - 2 : c.d) * 32;
+        const d = (rim && c.d > 2 ? c.d - 2 : c.d) * 16;
         out.set([d, d, d, 255], i * 4);
     });
     return out;
@@ -40,18 +40,18 @@ function write() {
         fs.mkdirSync(path.dirname(path.join(drafts, file)), { recursive: true });
         fs.writeFileSync(path.join(drafts, file), encode(size, size, pixels));
     };
-    const part = (name, shapes, stout) => {
-        const big = great.placed(shapes), small = great.slotted(shapes, stout);
+    const part = (name, shapes, head) => {
+        const big = great.placed(shapes, head), small = great.slotted(shapes, head ? 1 : 1.5);
         save(`${name}.png`, F, paint(big, F, F));
         save(`${name}_depth.png`, F, depth(cells(big, F, F), F));
         save(`${name}_icon.png`, 16, paint(small, 16));
     };
     for (const family of families) {
-        for (const [letter, draft] of Object.entries(great.head)) part(`${folder(family)}great_hammer_${letter}`, draft[family]());
-        part(`${folder(family)}great_haft`, great.handle[family](), 1.5);
+        for (const [letter, draft] of Object.entries(great.head)) part(`${folder(family)}great_hammer_${letter}`, draft[family](), true);
+        part(`${folder(family)}great_haft`, great.handle[family](), false);
         // Where the rear hand rests.
-        const u = great.SOCKET + great.HANDS.rear;
-        fs.writeFileSync(path.join(drafts, `${folder(family)}great_haft.json`), JSON.stringify({ grip: [u, F - u].map((x) => +(x * Math.SQRT1_2).toFixed(2)) }) + '\n');
+        const grip = +((great.SOCKET + great.HANDS.rear) * Math.SQRT1_2).toFixed(2);
+        fs.writeFileSync(path.join(drafts, `${folder(family)}great_haft.json`), JSON.stringify({ grip: [grip, F - grip], deep: true }) + '\n');
     }
 }
 
@@ -68,7 +68,7 @@ function weapon(letter, family, end = '') {
         for (let i = 0; i < size * size; i++) {
             if (raw[i * 4 + 3] < 128) continue;
             rgba.set(picture.subarray(i * 4, i * 4 + 4), i * 4);
-            thick[i] = deep ? Math.max(1, Math.min(7, deep[i * 4] >> 5)) : 2;
+            thick[i] = deep ? Math.max(1, deep[i * 4] >> 4) : 2;
             glow[i] = raw[i * 4] === raw[i * 4 + 2] && !raw[i * 4 + 1] ? 1 : 0;
         }
     }
@@ -184,8 +184,33 @@ const PORT = [-cl, -sl, 0, -sl, cl, 0, 0, 0, -1], HIP = [6, 9, 5];
 const along = (at, d) => [at[0] - sl * d, at[1] + cl * d, at[2]];
 
 const night = '#221F28', ground = '#5F5D66', panel = '#4A4853', paper = '#F0ECE4', brass = '#D7B56D', dim = '#B9B4C2', slot = '#8B8B8B';
+// Right hand at rest, standard 70 degree vertical field of view. The hammer model rotates
+// about the grip after WeaponModel moves it to (-.28, -.28). No third-person multiplier.
+function firstPerson(c, steel, top) {
+    const { grip } = JSON.parse(fs.readFileSync(path.join(drafts, 'great_haft.json')));
+    const { rotation, translation, scale } = JSON.parse(fs.readFileSync(
+        path.join(here, '../src/main/resources/assets/slop_weapons/models/item/hammer.json'),
+    )).display.firstperson_righthand;
+    const a = rad(rotation[2]), co = Math.cos(a), si = Math.sin(a);
+    const turn = times(turnY(rotation[1]), [co, -si, 0, si, co, 0, 0, 0, 1]);
+    const butt = great.SOCKET - great.LENGTH + great.HEAD;
+    const project = ([across, along, z]) => {
+        const x = (along + butt + across) * Math.SQRT1_2 - grip[0];
+        const y = (along + butt - across) * Math.SQRT1_2 - (F - grip[1]);
+        const local = [x / F - 0.28, y / F - 0.28, z / F].map((v, i) => v * scale[i]);
+        const [u, v, w] = mul(turn, local).map((v, i) => v + translation[i] / 16 + [0.56, -0.52, -0.72][i]);
+        return [-u / w, -v / w, -1 / w];
+    };
+    const frame = canvas(512, 288, '#82909C');
+    frame.rect(0, 144, 512, 144, '#545A55');
+    frame.rect(250, 144, 13, 1, paper);
+    frame.rect(256, 138, 1, 13, paper);
+    render(frame, steel.map(q => ({ ...q, p: q.p.map(project) })), turnY(0), 144 / Math.tan(rad(35)), 256, 144);
+    c.image(readPng(frame.png(), 'view').data, 512, 288, 2580, top, 1);
+}
+
 function sheet() {
-    const W = 2560, TOP = 96, BAND = 500, c = canvas(W, TOP + 3 * BAND, ground);
+    const W = 3112, TOP = 96, BAND = 500, c = canvas(W, TOP + 3 * BAND, ground);
     c.rect(0, 0, W, TOP, night);
     c.text('Large hammer  /  three heads to choose from', 28, 18, 5, paper);
     c.text('2.5 blocks butt to crown, 1.75 blocks face to face, 40 x 28 pixels at 16 a block. Rendered from the draft files, each pixel a box as thick as its thickness file says.', 28, 68, 2, dim);
@@ -210,8 +235,11 @@ function sheet() {
         head('Three-quarter', 520);
         render(c, steel, quarter, S, 520, base - 20);
         head('From above', 780);
-        render(c, steel, above, S, 780, y + 200);
-        c.text('7 pixels thick at most', 780, y + 250, 1, dim, 0.5);
+        render(c, steel, above, S, 780, y + 148);
+        c.text('Edge on', 780, y + 215, 2, paper, 0.5);
+        render(c, steel, profile, 5, 780, base);
+        head('First person / at rest / 70 degrees', 2836);
+        firstPerson(c, steel, y + 120);
 
         // Held upright, seen from the figure's right, with the frame of the decided size.
         const X = 1010, s = 5;
