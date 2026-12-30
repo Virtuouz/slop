@@ -12,5 +12,6 @@ abstract class FilmDrawnMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void slop_testbed$drawn(CallbackInfo info) {
         Film.drawn();
+        io.github.virtuouz.slop.testbed.DuelClient.drawn();
     }
 }
