@@ -63,6 +63,52 @@ public final class Travel {
         return footing;
     }
 
+    /** Only a pinned trial revision uses fractional travel. */
+    public static boolean split(LivingEntity body) {
+        return Sync.life(body).trial();
+    }
+
+    /** Commit just this interval. Its accepted endpoint becomes the next origin. */
+    public static Footing move(
+            LivingEntity body, Run run, Stand before, long tick, double from, double to) {
+        Vec3 requested;
+        if (body instanceof ServerPlayer player) {
+            requested = Walk.of(player).go(run, before, tick, from, to, true);
+        } else {
+            requested = gone(run, from, to, before.yaw());
+            if (requested.lengthSqr() > 0) body.move(MoverType.SELF, requested);
+        }
+        double at = run.tick((from + to) / 2);
+        Stand look = stand(body);
+        Graph.Turn face = run.part().face().orElse(null);
+        Stand accepted;
+        if (run.passes() && face != null && at >= face.first() && at < face.end()) {
+            Stand full = turned(run, before, look, tick, mark(run, body, Crowd.of(body)));
+            accepted = before.toward(full, to - from).at(look.feet());
+        } else {
+            double limit =
+                    run.part().turn().stream()
+                                    .filter(turn -> at >= turn.first() && at < turn.end())
+                                    .mapToDouble(Graph.Turn::degrees)
+                                    .max()
+                                    .orElse(0)
+                            * (to - from);
+            if (run.part().flight().filter(f -> at >= f.launch()).isPresent()) limit = 0;
+            double yaw = Mth.wrapDegrees(look.yaw() - before.yaw());
+            accepted =
+                    new Stand(
+                            look.feet(),
+                            before.yaw() + Math.clamp(yaw, -limit, limit),
+                            before.pitch()
+                                    + Math.clamp(look.pitch() - before.pitch(), -limit, limit));
+        }
+        return new Footing(tick, before, accepted, body.onGround(), from, to, requested);
+    }
+
+    public static void moved(LivingEntity body, Run run, Footing footing) {
+        Sync.stood(body, run, footing);
+    }
+
     /** Whether a body got further since the last tick than it can have moved. */
     public static boolean leapt(LivingEntity body, Stand last) {
         double speed = body.getRootVehicle().getKnownMovement().length();

@@ -900,6 +900,21 @@ effect in this release. The [drawing tools](art/README.md#support-for-version-2)
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
 
+For a pinned trial revision, the server moves up to each decision and sweeps from the
+feet it reached. At attack speed 2, wrath ends at 6.4. A linked middle cut spends the
+remaining 0.6 tick immediately (0.078 blocks straight ahead on open ground), then asks
+for 0.29 blocks in tick 8. A wall or another body can shorten either step. Removing it
+doesn't restore lost distance. V1 still takes those first 0.368 blocks together in tick 8.
+
+`Course.tick` takes a `Motion` for the trial. It receives absolute times within the tick.
+Use `Footing.segments()` for the accepted path, including a stop or slide, and
+`Footing.at(time)` on each segment. The four-argument footing still spans a whole tick.
+The movement switch follows `Sync.pin`. Restore revision `v1` at a move boundary to
+return to the stock path.
+
+`Footing.forSweep()` extends one straight segment to give the existing sweep its
+per-tick speed bound. Only sample it inside the segment's original time range.
+
 ## Move networking
 
 Update the server and all players together. Configuration requires `slop_combat:engine_17`.

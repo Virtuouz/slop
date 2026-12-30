@@ -125,16 +125,26 @@ public final class Walk {
 
     /** One tick of the body in a move. */
     void go(Run now, Stand before, long tick) {
+        go(now, before, tick, Travel.since(now, tick), tick, false);
+    }
+
+    Vec3 go(Run now, Stand before, long tick, double start, double end, boolean split) {
         runs(now);
         yaw = before.yaw();
-        Past.look(player, tick);
+        if (!split || start == tick - 1 || start == now.start()) Past.look(player, tick);
         if (player.hurtMarked || player.hurtTime >= JUST_HURT || awaits()) {
             pushed = now.start();
         }
-        if (!carries(tick)) {
-            return;
+        boolean first = !split || carriedAt != tick;
+        boolean leaps =
+                split
+                        ? now.part().flight().filter(f -> now.time(f.launch()) < end).isPresent()
+                        : Stride.leaps(now, tick);
+        Vec3 wanted = Travel.gone(now, start, end, before.yaw());
+        if (!carries(tick) || (split && !leaps && wanted.lengthSqr() == 0)) {
+            return Vec3.ZERO;
         }
-        if (stride == null || carriedAt != tick - 1) {
+        if (stride == null || (first && carriedAt != tick - 1)) {
             double fall = Stride.STANDING;
             if (!player.onGround()) {
                 fall = Stride.falls(player, player.getKnownMovement().y);
@@ -144,16 +154,16 @@ public final class Walk {
             way.add(player.position());
         }
         Vec3 from = player.position();
-        stride.go(now, before, tick);
+        Vec3 requested = stride.go(now, before, tick, wanted, leaps, first);
         carriedAt = tick;
         Vec3 at = player.position();
         way.add(at);
-        measure(now, tick);
+        if (!split || end == tick) measure(now, tick);
         if (way.size() > KEPT) {
             way.removeFirst();
         }
         moved();
-        if (!Stride.leaps(now, tick)) {
+        if (!leaps) {
             player.doCheckFallDamage(
                     at.x - from.x, at.y - from.y, at.z - from.z, player.onGround());
         }
@@ -161,6 +171,7 @@ public final class Walk {
         if (stride.cut() && claim != null && !near(stride.toward(claim), claim)) {
             correct(tick, ends);
         }
+        return requested;
     }
 
     /** Finds out by the step itself how far their move is ahead. */
