@@ -212,7 +212,7 @@ public final class Engine {
 
     private static void tick(long now) {
         Late.tick(now);
-        List<Active> trials = new ArrayList<>();
+        List<Active> trials = null;
         // A hit may start or stop another's move.
         for (Active active : List.copyOf(ACTIVE.values())) {
             LivingEntity body = active.fighter.body();
@@ -226,6 +226,7 @@ public final class Engine {
                 continue;
             }
             if (Rules.trial(before)) {
+                if (trials == null) trials = new ArrayList<>();
                 trials.add(active);
                 continue;
             }
@@ -244,7 +245,8 @@ public final class Engine {
             active.stand = footing.to();
             after(active, before, footing);
         }
-        after(trials, now);
+        if (trials != null || Late.waiting())
+            after(trials == null ? new ArrayList<>() : trials, now);
     }
 
     private static void tick(Active active, Run before, long tick) {
@@ -296,7 +298,6 @@ public final class Engine {
 
     /** Every trial reaches the same boundary before any of them chooses a successor. */
     private static void after(List<Active> actors, long now) {
-        if (actors.isEmpty() && !Late.waiting()) return;
         var order = new Late.Order();
         Late.collect(now, order);
         List<Step> steps = new ArrayList<>();

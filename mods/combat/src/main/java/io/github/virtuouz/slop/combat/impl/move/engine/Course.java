@@ -456,11 +456,11 @@ public final class Course {
     }
 
     private Late.Visit visit;
-    private final Set<String> stopped = new HashSet<>();
+    private Set<String> stopped = Set.of();
 
     private void newVisit() {
         visit = null;
-        stopped.clear();
+        stopped = Set.of();
     }
 
     private void trial(
@@ -485,6 +485,7 @@ public final class Course {
             var result = Sweep.trace(attacker, run, blow, footing, begin, stop, field, id -> true);
             var way = new Swept(run, blow, footing, begin, result.stop());
             if (result.stop() < stop) {
+                if (stopped.isEmpty()) stopped = new HashSet<>();
                 stopped.add(blow.id());
                 order.add(
                         way,
