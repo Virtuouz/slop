@@ -172,6 +172,13 @@ public final class Drawing {
         return new Vector3f((float) (mirrored ? -v.x : v.x), (float) -v.y, (float) -v.z);
     }
 
+    // Apply twist after interpolation. Rolling the path keys themselves bends the sweep.
+    public static double roll(@Nullable Track roll, double tick) {
+        if (roll == null) return 0;
+        var turn = roll.at(tick).turn();
+        return 2 * Math.atan2(turn.z, turn.w);
+    }
+
     /** How a weapon on a path is turned in the model. */
     public static Quaternionf weapon(Track.Pose at, boolean mirrored) {
         return Stance.turned(
@@ -232,6 +239,9 @@ public final class Drawing {
             return hand;
         }
         Track.Pose at = track.at(tick);
+        if (side == Graph.Side.MAIN) {
+            at.turn().rotateZ(roll(plan.track(node, "main_roll"), tick));
+        }
         return new Stance.Hand(place(at.place(), mirrored), hand.elbow(), weapon(at, mirrored));
     }
 

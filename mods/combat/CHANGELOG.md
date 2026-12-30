@@ -1,5 +1,7 @@
 # Unreleased
 
+- Turn the sword edge into the cut in third person, including Passing Cut.
+  Timing, reach and hits stay the same.
 - Version 2 trials count up to 16 bodies across an action. A blow through several
   parts of one boss pays once. Split hit costs and effects in profiles and earn a
   full combo by hitting the named steps in order. Requires Slop Core 0.97.0.

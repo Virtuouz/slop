@@ -77,6 +77,7 @@ See [Abilities](../../docs/combat-engine.md#abilities) for the data files.
 
 ## Swords
 
+A sword turns its edge into each cut, including Passing Cut.
 A sword's attacks are drawn moves: the body, the arm and the blade follow one path, and the blade
 hurts whom it passes. This goes for vanilla's swords, other mods' in `#minecraft:swords`, the sword of
 Slop Weapons, and any other item with attack damage that no entry [names](#which-item-uses-which).
