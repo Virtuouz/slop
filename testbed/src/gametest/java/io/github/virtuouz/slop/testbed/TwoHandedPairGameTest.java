@@ -120,6 +120,29 @@ public final class TwoHandedPairGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void eachGreatswordMustQualifyForThePair(GameTestHelper helper) {
+        Item item = WeaponItems.ULTRA_GREATSWORD;
+        ItemStack effect = weapon(helper, item, List.of(LIGHT), List.of());
+        ItemStack gem = weapon(helper, item, List.of(), List.of(GRIP));
+        ItemStack plain = weapon(helper, item, List.of(), List.of());
+        ServerPlayer player = player(helper, effect, effect.copy());
+        helper.assertTrue(paired(player), "Two Featherweights refused");
+        player.setItemSlot(EquipmentSlot.MAINHAND, plain);
+        helper.assertTrue(!paired(player), "Plain main hand paired");
+        player.setItemSlot(EquipmentSlot.MAINHAND, gem.copy());
+        player.setItemSlot(EquipmentSlot.OFFHAND, gem);
+        helper.assertTrue(paired(player), "Two Giant's Grips refused");
+        set(helper, gem, "blood_debt", 0);
+        helper.assertTrue(!paired(player), "Removed gem still counts");
+        set(helper, gem, GRIP, 0);
+        helper.assertTrue(paired(player), "Replaced gem ignored");
+        gem.setDamageValue(gem.getMaxDamage());
+        player.getAttribute(DualWielding.grip()).setBaseValue(10);
+        helper.assertTrue(!paired(player), "Grip revived a broken offhand");
+        done(helper, player);
+    }
+
     private static double damage(ItemStack stack) {
         double[] sum = {0};
         stack.forEachModifier(

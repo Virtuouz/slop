@@ -19,6 +19,8 @@ import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.VanillaAttacks;
 import io.github.virtuouz.slop.combat.impl.clip.Readying;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
+import io.github.virtuouz.slop.combat.impl.dual.Grip;
+import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
@@ -43,7 +45,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
@@ -64,8 +65,7 @@ final class ClientSwings {
     @Nullable private Pending pending;
     // The last swing, also after its hit.
     @Nullable private Pending last;
-    private int slot = -1;
-    private Item held = Items.AIR;
+    @Nullable private Grip grip;
     // Until when the last swing's hit is still coming, for rolls.
     private long hitDue;
     private final MoveKeys moves = new MoveKeys();
@@ -231,7 +231,7 @@ final class ClientSwings {
         key = new AttackKey();
         pending = null;
         last = null;
-        slot = -1;
+        grip = null;
         hitDue = 0;
         tooHeavy = null;
         lockedUntil = 0;
@@ -270,8 +270,9 @@ final class ClientSwings {
     }
 
     /** Why the off hand does nothing, said once for each two weapons. */
-    private void hint(Minecraft client, LocalPlayer player) {
-        if (!ClientPlayNetworking.canSend(AttackMessage.TYPE) || !Dual.of(player).tooHeavy()) {
+    private void hint(Minecraft client, LocalPlayer player, Dual.Result result) {
+        if (!ClientPlayNetworking.canSend(AttackMessage.TYPE) || !result.tooHeavy()) {
+            tooHeavy = null;
             return;
         }
         List<Item> held =
@@ -283,11 +284,13 @@ final class ClientSwings {
     }
 
     // A slot change and a fresh click can arrive together. Forget only the old press.
-    private void equip(LocalPlayer player) {
-        Item item = player.getMainHandItem().getItem();
-        if (slot != player.getInventory().selected || held != item) {
-            slot = player.getInventory().selected;
-            held = item;
+    private void equip(LocalPlayer player, boolean paired) {
+        if (grip == null || !grip.matches(player, paired)) {
+            grip = Grip.of(player, paired);
+            pending = null;
+            last = null;
+            hitDue = 0;
+            PlayerPoses.cancel(player);
             lockedUntil = Math.max(lockedUntil, ticks + MoveKeys.left(player));
             OwnMove.changed(Math.max(lockedUntil, timer.freeAt()) - ticks);
             moves.leave();
@@ -303,7 +306,7 @@ final class ClientSwings {
     }
 
     private boolean attackKey(Minecraft client, LocalPlayer player, int clicks) {
-        equip(player);
+        equip(player, DualWielding.of(player).isPresent());
         Optional<Held> weapon = weapon(client, player);
         if (weapon.isEmpty()) {
             key.leave();
@@ -327,8 +330,9 @@ final class ClientSwings {
         }
         ticks++;
         ClientSteps.tick(player);
-        hint(client, player);
-        equip(player);
+        Dual.Result result = Dual.of(player);
+        hint(client, player, result);
+        equip(player, result.pair().isPresent());
         key.tick(
                 ticks,
                 client.options.keyAttack.isDown(),
@@ -510,15 +514,30 @@ final class ClientSwings {
         if (client.hitResult instanceof EntityHitResult aimed) {
             ids.add(aimed.getEntity().getId());
         }
-        for (Entity target :
-                Targets.in(player, Targets.reaching(player, swing.swing.attack().shape()))) {
-            if (ids.size() >= HitsMessage.MOST) {
-                break;
-            }
-            ids.add(target.getId());
+        Hand hand = swing.weapon.hand(swing.swing.step(), swing.heavy);
+        Attack attack = swing.swing.attack();
+        if (hand != Hand.OFF) collect(player, attack, player.entityInteractionRange(), ids);
+        if (hand != Hand.MAIN) {
+            Attack off =
+                    swing.weapon
+                            .pair()
+                            .orElseThrow()
+                            .offAttack(swing.swing.step(), swing.heavy, swing.keys, attack);
+            collect(
+                    player,
+                    off,
+                    HandSwap.swappedValue(player, Attributes.ENTITY_INTERACTION_RANGE),
+                    ids);
         }
         // Sent for a whiff too: the server holds a roll back until it has heard of the hit.
         ClientPlayNetworking.send(new HitsMessage(swing.number, ids.stream().toList()));
+    }
+
+    private static void collect(Player player, Attack attack, double reach, Set<Integer> ids) {
+        for (Entity target : Targets.in(player, Targets.reaching(reach, attack.shape()))) {
+            if (ids.size() >= HitsMessage.MOST) break;
+            ids.add(target.getId());
+        }
     }
 
     private void answered(SwingReply reply) {

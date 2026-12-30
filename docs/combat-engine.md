@@ -116,6 +116,8 @@ Graphs and paths are read as the world starts and sent to players. A wrong file 
 
 ## Rules
 
+These are the stock rules. See [Move profiles](#move-profiles) for the version 2 contract.
+
 1. **Presses.** One counts in the last 4 ticks of a node, or in the last half of the time after its last blow if that is shorter. An earlier one does nothing. The first that counts is kept, and the next node begins exactly at the end of this one, with its fraction.
 2. **Rolls.** One cancels, except less than 2 ticks before a blade lands: then it waits until that blow is over.
 3. **Slow weapons** gather and recover longer. A strike never takes more than 3 of the game's ticks, unless the file says so.
@@ -133,6 +135,197 @@ Graphs and paths are read as the world starts and sent to players. A wrong file 
 12. **Put elsewhere.** If a body got more than 2 blocks further in a tick than its speed explains, the tick begins at the new place: nobody in between is struck, and the move goes on. In another dimension, or after death, the move ends (`STOPPED`).
 13. **The ended move.** A link still counts `keep` ticks after the end, but the engine forgets a run that is over. **Area 1 remembers it**, in `PlayerMoves`: the last run and its end, as `Fighter.over` gives them. After `DONE` a press goes through `Rules.link` and then `Engine.start(fighter, run)`, and otherwise begins anew with `Ask`. Either way the run faces where the body looks at that moment, because it was free in between. A link that was pressed in time keeps the facing of the running move. The action number goes on either way. Anything but `DONE`, another weapon or a roll forgets it. Area 3 remembers nothing: it sends what `Sync` is told.
 14. **The server decides.** A player's game sends presses and keys, never a move, a place or a hit.
+
+## Move profiles
+
+The numbered rules above describe **v1**. D1–D4 (2026-12-30, #772) authorize the following opt-in
+replacement. T1 supplies types and tests only. No registry, selector, packet, clip or setting changes.
+All Java names below are in `impl.move`. See the [complete test companion](../mods/combat/src/test/resources/profile/sword_heavy.json).
+
+### Files and binding
+
+For graph `pack:cut`, use `data/pack/slop_combat/profile/cut.json`. One companion per graph, including
+heavy, pass and reply graphs. Keep graph and path bytes independent. `Profile.codec(file)` names the
+file on decode errors. `Profile.Source.codec(file)` reads the pair as `{graph, profile?}` for tools.
+T2 can call `new Profile.Source(graph, profile).problem()` on decoded registry values (null means valid).
+Reject errors including partial results.
+
+* No companion, `{}` or `{"version":1}` means `Profile.LEGACY`. Use exactly today's Graph, Plan,
+  Timing, Rules, press gates, late links, roll delays, speed, movement, contact, guard, rewards,
+  selection and fallback. No synthesized windows or extra asset requirements. Existing swings stay swings.
+* `Profile(version, rules)` requires numeric 2 for `rules` and requires `rules` for 2.
+  `Companion(binding, nodes)` covers exactly the graph's node names (1–64). Each
+  `Node(motion, exits, roll, budget, blows, milestone?)` covers exactly that node's blow IDs.
+  Omit milestone for no credit. Empty lists/maps explicitly allow none. All other fields required
+  unless marked `?` below. Use snake_case in JSON, Java camelCase, lower-case enum names,
+  Graph names for local keys, resource IDs for files. Bounds inclusive and finite.
+* `Binding(stance, rig, main, off?, manifest, required, responses, milestones)` names the animation,
+  rig, main and optional second calibration (absent for one implement), and release manifest by ID.
+  `required` lists 1–64 graph IDs including self. `responses` maps any of `weapon`, `shield`, `roll`,
+  `perfect_dodge` to a Target. Omission grants nothing. `milestones` lists 0–64 ordered local names,
+  last is finisher, empty disables phrase reward. The light graph's binding governs the style.
+* T2 stages all required graphs transitively in effective pack order. Require declared heavy, ability,
+  pair hands and eligible replies, matching rigs, unique milestones, reachable targets, valid windows
+  and no automatic cycles. Keep Graph's reachability checks (include structural links for internal
+  branches). Check paths, rest, stand, hand tracks, sockets, hashes, entry bridges and support with P1.
+  Bind by selected style and graph ID. Use a distinct graph ID for incompatible bindings.
+  A v2 required list demands valid v2 companions even for otherwise legacy IDs. Treat a present
+  but unreadable companion as a failed revision. Only absence outside that list or a valid v1
+  companion outside it selects compatibility.
+  Pin manifest revision across data and client art, switch together at a boundary. Invalid declared v2
+  keeps the last valid bundle or disables the route on first load. Never silently use v1 or an arc.
+  Log pack, pair, style, graph/node, file, field, expected revision and reason. Restart for world-start
+  registries. Roll back matching peers and data together.
+
+### Replacements for v2
+
+Times in files are fractional node ticks (0–400, converted with Timing), except `late` in game
+ticks. Intervals are half-open except the inclusive press deadline. Graph still owns the clock,
+ways, steering, flight, turn, clip, track and active spans. Rules 3, 8, 10, 12 and 14 stand.
+
+| Rule | What stays | What changes and who implements it |
+|---|---|---|
+| 1 | Keep one press and its steering | I1 saves the first eligible down. I2 uses ordered `exits` for ask, yield and entry instead of the last four ticks and Graph links. |
+| 2 | Paid rolls cancel future work | I2 uses `roll` windows instead of `roll_until` and repeated two-tick delays. M2 owns motion, G1 guard interruption, G2/K1 replies. |
+| 4 | Sweep the weapon, keep victim boxes | C1 maps each hand's saved roll to visible length about the grip, capped by calibration. C2 uses Stroke.surface on the graph track. No invisible extension or extra step. |
+| 5 | Eye clearance and throw stops | C2 also tests Stroke.solid against collision shapes. First solid ends that stroke, even a shaft brush. Use the wall catch. Ignore noncolliding grass. |
+| 6 | Reserve before callbacks, including denied hits, limit 16 | C2/C3 count distinct victim owners per action. Key by actor life, action, visit, blow ID (or tagged group) and owner. Preserve first part, point, normal and time. |
+| 7 | HitShare and fractional wear | C3 pays each Budget channel by Stroke.share and milestone, replacing automatic damage-based credit. |
+| 9 | Server order and fractional time | N1 stamps one queue. M1/C2 split at decisions and resolve by the order below. G1 defense wins unresolved ties. |
+| 11 | Cumulative steps, one movement authority | M1 spends the remainder in the successor immediately. M2 combines trim, jump and roll. No next-tick debt. |
+| 13 | Policy remembers normal completion, engine forgets | I2 uses explicit expiry and entry, renews speed at yield and hands back a woven predecessor once. N1/N2 replicate identity and correction. |
+
+**Exits.** Up to 64 `Exit(on, open, yield_at, late, when?, target?)` in priority order.
+`on` is light, heavy, ability or auto (no press). Ask from open through yield_at,
+then through yield_at + late (0–40 game ticks). Require open ≤ yield_at ≤ node end.
+Keep the first down eligible for either attack, ignore repeats. Only that down can upgrade on
+server-verified hold. Dispatch at the later of yield and settlement within the deadline.
+Without a heavy, down settles light immediately. For wrath set open 3.2, yield 8, late 10.
+At speed 1.6, age 18 still counts, 19 needs a fresh opener. Never cut at 5. A pending hold may settle after 8.
+A live exit keeps action facing. After DONE a late start takes current look. A paid ability spends cooldown
+on entry. A legal weave supersedes the tap and restores the predecessor's remaining link time only
+on normal completion. Alone requires idle. A finisher ends the phrase. Cancellation clears memory.
+
+At dispatch choose the first eligible exit with all `when` conditions true (default empty).
+Latch hurt, blocked, wall and perfect on resolution. Whiff means no contact after the final attempt.
+Sample rising, falling, landed, sprint, supported, air, wading, swimming, moved, stopped, held,
+forward, back, left, right, shield, roll and perfect_dodge at exit using actual travel and controls.
+`Target(graph, node, entry)` names the destination and its gameplay marker. Absent target explicitly
+refuses. Refuse if none matches. T2 requires a final unconditional case per offered input and
+matching timing among variants. For ability exits match the target graph against the server-resolved
+slot before applying conditions. Moveless abilities retain their own immediate policy. Auto fires
+at yield without a command and has zero late time. Give each new attack its own action,
+each node entry (including flight and auto continuations) a new visit. Continuations retain action
+caps. Freeze speed per visit. Ordinary wear or speed changes do not restart a cut.
+
+**Defense.** Up to 64 sorted disjoint `Window(open, close)` within the node. A roll outside a window
+waits for the next opening or is refused if none remains. For R07 open at 3 so a roll at 1 drops the
+later blows. G1 takes eligible guard immediately from either source, even in a roll. End roll protection,
+buffered commands, voluntary motion, deferred contacts, legacy reports and hand-back. Suppress
+the old attack hold until release. Advance generation. Retain commitments and outside impulse. Lock ordinary
+offense to the old recovery deadline. G2 grants one automatic reply for the first perfect per raise, after the protected
+group (weapon or shield, ages 0–5 or 0–7 inclusive, rearm 10 after lowering). Spend 15 mob stagger
+once. Trial danger [1,2), end 5. No recursion, passive cover or new perfect on held return.
+K1 uses roll for a roll attack and perfect_dodge for one dash only on intercepted hostile offense.
+
+**Motion and art.** `Motion(support, carry, trim, air_turn, brake)` names P1's support sidecar.
+Carry and trim are limits in blocks (0–32), air_turn in degrees/game tick (0–180), brake in node
+ticks. Zero grants no extra travel or turn and zero brake means immediate stop. Rotate cumulative
+differences by permitted facing. Take only excess positive projected speed once within remaining
+distance and stopping room. Brake before reversal. Trim substitutes distance on the same curve.
+Discard denied displacement. Apply outside forces and gravity once. Ordinary jumps keep time and
+spent blows. Only flight launches again. A failed landing falls harmlessly.
+
+P1 owns the generated format at `data/<pack>/slop_combat/support/<id>.json`. Leave SLCP v1 intact.
+Supply cumulative root, pelvis, left/right heel and toe transforms, plant/release/pivot/slide spans, grip sockets, strike and
+solid sections, gameplay entry offsets and separate cosmetic markers. Use clip ticks, feet axes
+above, positions in blocks, normalized xyzw rotations. Bake at quarter ticks and check eighths
+and boundaries. A gameplay marker maps entry name to clip tick. Use node.from for a fresh Graph way.
+A late pickup uses the same marker with a separate bridge from rest.
+An offset must have a compatible catch or a validated bridge before danger, never skip a blow,
+cost or launch. P2 anchors on actual support, releases on lost floor and smooths free joints only.
+P3 can use independent eye tracks. C1 calibration IDs in `slop_combat/calibration` resolve grip, socket, visible
+length range in blocks and named sections in grip space. Static items have equal min and max. Include radius
+and numerical allowance inside the visible surface. Never derive damage from a cosmetic marker.
+
+**Contact and credit.** `Stroke(hand, surface, solid, group?, share)` names main/off implement,
+damaging and obstructing sections (include harmless haft in the latter), optional shared reservation
+group (otherwise independent) and fractions. Both budget and share use
+`Budget(damage, stagger, push, exhaustion, proc, resource, wear)`. Budget stagger is points
+0–1000, others 0–10 times one ordinary swing's amount. Each share is 0–1 of its channel,
+e.g. .5/.25/.25. Use these totals in place of Graph blow damage and stagger for v2. T2 checks the
+Graph values match budget × share for balance warnings. First visit sets the cap. Cap per
+owner per action, wear per striking hand regardless of victims. Limit proc via HitShare.
+Charge heavy or evade once on start even on miss. Pay a phrase once for the full ordered sequence
+of successful milestone IDs. Miss, swap, guard, timeout or invalid branch resets credit.
+Loops, shortcuts and borrowed actions cannot substitute for milestones.
+
+**Order and replication.** N1 sequences down/up, hold, guard, roll, steering, aim and slot together
+per actor life. Stamp server receipt, equipment and generation before deferral. Order observed
+swaps there too. Reject stale work including same-slot changes to item, relevant roll, eligibility,
+shield or breakage. Validate rate, hands, funds, cooldown, aim and hold on server. Live commands
+take the next uncommitted boundary. Forced invalidation precedes guard, evade, grant, ability,
+attack and walking, in that order then by sequence. Split at commands, launch, active, turn,
+landing, obstruction, yield and end. Stop with diagnostic above eight transitions/tick.
+Preview collision in stable actor order, commit vanilla movement once per accepted segment to the
+earliest event, resweep actual endpoints on disagreement. Resolve by due time, original contact
+time, solid first, actor ID, visit, blow order, victim owner then part ID. Recheck after each result
+and recompute remaining motion. Preserve old and current obstruction checks for delayed hits.
+
+N1 negotiates a replacement for engine_16, rejects incompatible peers and sends contiguous ack,
+explicit skips and one terminal disposition per command. Snapshot Visit, equipment and revision,
+State below, pinned speed map, server phase, offset, facing, accepted feet, support anchors, hold,
+roll, guard and cancellation reason on tracking, then on change/drift including turns. Deltas need
+a known base. N2 restores confirmed simulation immediately on mismatch, replays only still-valid
+commands once without spending (64 retained, request full state on overflow). Ignore stale ends,
+duplicate reactions and past cues on join. N1 owns packet formats.
+
+### Observation contract
+
+`TraceEvent(id, sample, reason, detail)` is the shared record for T3's server, client and film.
+Use record field names, lower-case enum names, UUID strings, XYZ triples in world blocks, degrees,
+velocities per game tick, fractional game ticks unless noted. Empty optionals mean unavailable.
+Keep every observation including duplicates. Empty reason means normal, otherwise a stable
+lower-case reason (e.g. expired, ignored, superseded, immune, canceled, missing_history).
+
+* `Actor(uuid, life)` includes a server incarnation renewed on spawn/rejoin/world change.
+  `Visit(actor, generation, action, visit)` pins the server cancellation epoch, increasing action
+  within life and increasing node occurrence within action. Positive counters, zero before assignment.
+  `Id(visit, blow, victim?, part?, kind, occurrence)` uses graph blow name (empty outside a blow),
+  victim owner and actual part as Actors. Server numbers repeated events from 1 per preceding tuple.
+  Local samples without server IDs use occurrence 0. For each blow use one active ID on all views
+  even on a miss. Keep local frame samples keyed to that blow and visit.
+  Forward the same ID on every view. Deduplicate cues by that ID, never frame proximity.
+* `Sample(take, view, observer, row, frame, sequence, equipment, revision, tick, nanos, phase, clip)`
+  records shared take UUID, server/owner/remote/film, observer UUID (zero for server), increasing
+  local row, source frame, input number, equipment revision, manifest revision, local tick and
+  monotonic nanoseconds, node and clip ticks. Frame and sequence −1 if absent, unavailable times
+  −1. Join pending owner predictions by take + Actor + sequence through server disposition to
+  Visit. Use take + Visit + blow for phase comparisons, full Id for event matches. Keep observer
+  and row separate. Report unmatched rows, missing frames and overflow as inconclusive.
+* `TraceEvent.Kind` is the exhaustive vocabulary. Key/send/receive/queue/dispatch/disposition/ack/skip
+  use Input (command, steering code 0–8, slot, receipt/due/dispatch, contiguous ack, raw and
+  filtered jump). Hold/entry/yield/end/cancel/guard/roll/grant/snapshot use State (graph/node,
+  entry, way, steering, start, attacks/s, mirror, effective lengths, pass corners, guard, flight,
+  optional lock). Travel/footing use Motion (segment times, start, requested and accepted endpoints
+  and yaw, velocity, footing and support). Pose/frame use Pose per named joint, anchor, socket or
+  surface and weight. Correction carries feet, yaw and phase deltas and snapshot base.
+* Active/sweep/solid/contact/miss use Sweep with hand, surface, sampled edge, radius, optional
+  box, history tick, signed gap (positive separation), solid and victim times, point and normal.
+  Record every active blow even with no candidates. Emit one terminal miss with empty victim and
+  part if no contact after all pending judgments. A blocked attempt has a contact and defense.
+  Preserve additional victims and parts. Defense/result/impulse/cue use Result with defense,
+  before/after health, absorption and stagger, interrupt, impulse, reaction and cue. Cost/reward
+  use Payment (resource, signed change, hand). Marker is for gaps or events with no detail.
+
+**T3 core interface only.** Publish additive `CombatEvents.observe(Consumer<Observation>)` returning
+an `AutoCloseable` subscription. Core's immutable `Observation` mirrors the above fields using
+core/JDK value types only. T3 adapts at the Combat boundary and in testbed. Fire synchronously
+on the emitting thread. Pass no mutable game objects. Observers cannot veto a result and their
+exceptions must stay inside the sink. No subscribers means no event construction. Keep existing callbacks.
+Recorder off by default, bounded with explicit gap rows. Each subsequent owner emits its fields. No dependency on
+testbed. Bump core and consuming minimums together when added. M2 precedes C3 on version files.
+Keep C3 and G1 PlayerMoves edits separate and merge C3 first.
 
 ## Types
 
