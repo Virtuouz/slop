@@ -1,5 +1,6 @@
 # Unreleased
 
+- Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
 - Update the server and all players together for Combat protocol `engine_17`. Older clients
   see the required protocol at join. Track input decisions in order and send full move state
   to subscribers, including players who start watching during a turn or block. Stock weapons
