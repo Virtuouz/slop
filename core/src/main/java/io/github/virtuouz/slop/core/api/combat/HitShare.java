@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 public final class HitShare {
     @Nullable private static Entity attacker;
     private static double share = 1;
+    private static double resource = 1;
 
     private HitShare() {}
 
@@ -21,7 +22,18 @@ public final class HitShare {
 
     /** For the combat engine: does a hit that counts so much. */
     public static void during(Entity entity, double counts, Runnable hit) {
+        during(entity, counts, counts, hit);
+    }
+
+    /** Credit for resource gains, independent of the effects triggered by this hit. */
+    public static double resourceOf(Entity entity) {
+        return entity == attacker ? resource : 1;
+    }
+
+    public static void during(Entity entity, double counts, double gain, Runnable hit) {
         Entity before = attacker;
+        double saved = resource;
+        resource = gain;
         double shareBefore = share;
         attacker = entity;
         share = counts;
@@ -30,6 +42,7 @@ public final class HitShare {
         } finally {
             attacker = before;
             share = shareBefore;
+            resource = saved;
         }
     }
 }

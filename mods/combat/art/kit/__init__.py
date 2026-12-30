@@ -12,8 +12,9 @@ RES = MOD / "src/main/resources"
 PIXEL = .9375/16
 ZERO = (0, 0, 0)
 IDENTITY = X(0)
-SECTIONS = json.loads((RES/"data/slop_combat/slop_combat/calibration/straight_sword.json")
-                      .read_text())["sections"]
+CALIBRATION = json.loads((RES/"data/slop_combat/slop_combat/calibration/straight_sword.json")
+                          .read_text())
+SECTIONS = CALIBRATION["sections"]
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,10 @@ class Motion:
     tuck: float = 0
     plants: tuple = ()  # point, start, end, optional mode
     edits: dict = field(default_factory=dict)  # tick -> pose overrides
+    dash: bool = False  # finish travel by first live tick
+    bank: float = 0
+    turn: str = ""
+    reverse: bool = False
 
 
 CONTEXTS = {
@@ -132,7 +137,9 @@ def blend(a, b, u):
 def contacts(motion, end, start, stop):
     plants = motion.plants
     if not plants and not motion.tuck:
-        plants = (("right_toe", 0, start), ("left_toe", stop, end))
+        plants = (("left_toe", stop, end),)
+        if start:
+            plants = (("right_toe", 0, start),) + plants
     spans = []
     for foot in ("right", "left"):
         last = 0
@@ -164,9 +171,16 @@ def draw(move, motion):
     end = move.keys[-1].tick
     start, stop = move.live
 
-    spans = contacts(motion, end, start, stop)
+    launch, land = (max(0, start-6), start) if motion.dash else move.live
+    spans = contacts(motion, end, launch, land)
+    if motion.turn and (motion.turn not in ("spin", "flip", "corkscrew")
+                        or motion.plants or not motion.tuck):
+        raise ValueError("turns require free feet and a tuck")
 
-    def at(t):
+    if motion.turn:
+        rotation(motion.turn, start, start, stop)
+
+    def interpolate(t):
         for i, k in enumerate(move.keys[1:]):
             if t <= k.tick:
                 a = move.keys[i].tick
@@ -175,11 +189,27 @@ def draw(move, motion):
                                for name, value in vars(poses[i]).items()})
         return poses[-1]
 
+    def at(t):
+        p = interpolate(t)
+        if motion.dash:
+            weight = sin(pi*t/end)
+            p = replace(p, bank=p.bank+motion.bank*weight)
+        if not motion.reverse:
+            return p
+
+        def reverse(arm):
+            yaw, dip, plane, fold = arm
+            return -yaw, dip, -plane, fold
+
+        x, y, z, yaw, pitch = p.eye
+        return replace(p, twist=-p.twist, bank=-p.bank, arm=reverse(p.arm), free=reverse(p.free),
+                       blade=(-p.blade[0], p.blade[1]), eye=(-x, y, z, -yaw, pitch))
+
     def root(t):
         # Graph compares the starting Vec3 exactly, including the sign of zero.
-        if t <= start:
+        if t <= launch:
             return ZERO, IDENTITY
-        u = min(1, (t-start)/(stop-start))
+        u = min(1, (t-launch)/(land-launch))
         return (motion.step[0]*u, 0, motion.step[1]*u), IDENTITY
 
     def held(t):
@@ -212,10 +242,15 @@ def draw(move, motion):
             if b < t < c:
                 dx, dz = blend(shift(b, (a+b)/2), shift(c, (c+d)/2), (t-b)/(c-b))
                 break
-        lift = sin(pi*min(1, max(0, (t-start)/(stop-start)))) if any(motion.step) else 0
+        lift = sin(pi*min(1, max(0, (t-launch)/(land-launch)))) if any(motion.step) else 0
         tuck = motion.tuck*sin(pi*t/end)
+        stride = side*lift*2
+        if motion.dash:
+            x, z = motion.step
+            dx += stride*x
+            dz += stride*(1-z)
         return (side*3.6+dx, tuck*(1+.42*side)+lift*(2+side),
-                -side*(2+tuck*.6+lift*2)+dz)
+                -side*(2+tuck*.6)+dz-stride)
 
     def pose(t):
         p = at(t)
@@ -226,6 +261,16 @@ def draw(move, motion):
         joints = body((0, p.height, 0), Y(p.twist*.5), rot(Y(p.twist), X(p.lean), Z(p.bank)),
                       rot(Y(.14*p.twist), X(.22*p.lean)), main, (*sleeve(*p.free), IDENTITY), feet)
         del joints["blade_l"]
+        if motion.turn:
+            # Rotate the whole solved drawing around the hips. Joint folds stay local.
+            q = rotation(motion.turn, t, start, stop, motion.reverse)
+            pelvis, position = joints["hips"]
+            # Pivot inversions about the trunk so the crown clears the floor.
+            x, height, z = position
+            lift = 7*(1-apply(q, (0, 1, 0))[1])
+            joints["hips"] = rot(q, pelvis), (x, height+lift/16, z)
+            for name in ("head", "chest", "arm_r", "arm_l", "blade_r", "leg_l", "leg_r"):
+                joints[name] = rot(q, joints[name])
         joints["track_stand"] = IDENTITY, ZERO
         return joints
 
@@ -256,3 +301,45 @@ def cut(start, hit, end, chamber="draw", follow="bury", **cross):
     return (key(0, "guard"), key(start, chamber, "wind"), key(hit, "cross", "pass", **cross),
             key(2*hit-start, follow, "pass"), key(2*hit-start+1, follow, "over", bank=-16),
             key(end, "guard"))
+
+
+def rotation(kind, tick, start, stop, reverse=False):
+    """Finish a revolution at contact, with the live opening in the last quarter."""
+    contact = (start+stop)/2
+    duration = min(contact, 8)
+    u = max(0, min(1, (tick-contact)/duration+1))
+    angle = 360*EASE["settle"](u)
+    if tick == start and (u == 1 or angle < 270):
+        raise ValueError("shorten danger or load longer to strike late in the turn")
+    yaw = -angle if reverse else angle
+    if kind == "spin":
+        return Y(yaw)
+    if kind == "flip":
+        return X(angle)
+    return rot(Y(yaw), X(angle))
+
+
+def spin(tuck=4, **changes):
+    return Motion(turn="spin", tuck=tuck, **changes)
+
+
+def flip(tuck=5, **changes):
+    return Motion(turn="flip", tuck=tuck, **changes)
+
+
+def corkscrew(tuck=4, **changes):
+    return Motion(turn="corkscrew", tuck=tuck, **changes)
+
+
+def lunge(distance=.8, lean=13):
+    return Motion((0, distance), lean=lean, dash=True)
+
+
+def drag(start, distance=.65):
+    return Motion((0, distance), sink=1, edits={
+        start: dict(arm=(110, 58, 20, 34), blade=(155, -32), lean=24)})
+
+
+def low_sweep(start, hit):
+    return Motion(sink=1, edits={start: dict(bank=-22, blade=(-136, -8)),
+                                 hit: dict(height=8, lean=28, blade=(0, -12))})

@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Result;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
@@ -26,10 +27,10 @@ import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.combat.impl.move.travel.WorldRoom;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
+import io.github.virtuouz.slop.core.api.combat.HitShare;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -357,18 +358,25 @@ final class Weaving {
         return true;
     }
 
-    /** A blow is about to be done. */
-    static void strikes(PlayerMoves.Body body) {
-        if (body.borrowed) {
-            Deeds.watch();
-        }
-    }
-
     /** A blow hurt somebody. */
-    static void struck(PlayerMoves.Body body, Run run, Graph.Blow blow, Entity victim) {
+    static void struck(
+            PlayerMoves.Body body, Run run, Graph.Blow blow, PlayerStrikes.Result result) {
         Running woven = body.state.woven;
         if (body.borrowed && woven != null && woven.action == run.action()) {
-            Deeds.hit(body.player, woven.id, woven.ability, woven.kind, blow.id(), victim);
+            Runnable effect =
+                    () ->
+                            Deeds.hit(
+                                    body.player,
+                                    woven.id,
+                                    woven.ability,
+                                    woven.kind,
+                                    blow.id(),
+                                    result.owner(),
+                                    result.loss());
+            var credit = result.credit();
+            if (credit == null) effect.run();
+            else if (credit.proc() > 0)
+                HitShare.during(body.player, credit.proc(), credit.resource(), effect);
         }
     }
 

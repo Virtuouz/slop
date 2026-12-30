@@ -1,0 +1,90 @@
+{
+  "clock": {
+    "swing": 12.5
+  },
+  "ways": [
+    {
+      "to": "wrath"
+    }
+  ],
+  "edges": {
+    "edge": [
+      [
+        0,
+        0,
+        0.2
+      ],
+      [
+        0,
+        0,
+        0.8
+      ]
+    ]
+  },
+  "nodes": {
+    "wrath": {
+      "ticks": 8,
+      "clip": "slop_combat_test:exits",
+      "links": [
+        {
+          "on": "light",
+          "to": "middle"
+        }
+      ],
+      "blows": [
+        {
+          "id": "wrath0",
+          "at": [
+            3.2,
+            5
+          ],
+          "track": "main",
+          "edge": "edge",
+          "radius": 0.05,
+          "damage": 0.64
+        }
+      ]
+    },
+    "middle": {
+      "ticks": 12,
+      "clip": "slop_combat_test:exits",
+      "from": 8,
+      "links": [
+        {
+          "on": "light",
+          "to": "high"
+        }
+      ],
+      "blows": [
+        {
+          "id": "middle",
+          "at": [
+            3,
+            4
+          ],
+          "track": "main",
+          "edge": "edge",
+          "radius": 0.05,
+          "damage": 0.96
+        }
+      ]
+    },
+    "high": {
+      "ticks": 8,
+      "clip": "slop_combat_test:exits",
+      "blows": [
+        {
+          "id": "high",
+          "at": [
+            3,
+            4
+          ],
+          "track": "main",
+          "edge": "edge",
+          "radius": 0.05,
+          "damage": 0.64
+        }
+      ]
+    }
+  }
+}

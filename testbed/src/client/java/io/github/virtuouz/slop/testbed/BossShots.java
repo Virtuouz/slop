@@ -172,6 +172,7 @@ public final class BossShots implements ClientModInitializer {
             script = read(script.substring(1));
         }
         for (String step : script.split(";")) {
+            if (step.isBlank()) continue;
             String[] parts = step.strip().split(" ", 2);
             // An exported tree on the film machine has no Git history.
             if (parts[1].startsWith("revision ")) {
@@ -188,6 +189,12 @@ public final class BossShots implements ClientModInitializer {
                 ResourceLocation.fromNamespaceAndPath("slop_testbed", "moves"),
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.ALWAYS_ENABLED);
+        if (script.contains("box_trial:") || script.contains("pixel_trial:")) {
+            ResourceManagerHelper.registerBuiltinResourcePack(
+                    ResourceLocation.fromNamespaceAndPath("slop_testbed", "weapon_boxes"),
+                    FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
+                    ResourcePackActivationType.ALWAYS_ENABLED);
+        }
         Trace.register(script);
         Trial.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
