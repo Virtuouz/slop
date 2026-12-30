@@ -337,6 +337,35 @@ into more pieces and show more light. It is only for the eye and changes no numb
 A data pack's new blade or handle shows as a plain blank until a resource pack draws it, and a new
 material takes the `color` in its data. How to change or add looks is in [art](art/README.md).
 
+### Optional box models
+
+A resource pack can supply a model for each part of a melee weapon. Keep the pictures in
+`weapon_looks` for slots. If either model is absent or invalid, the whole weapon uses its pictures.
+Loose parts, bows, casting weapons and named overlays keep their existing looks. No shipped weapon
+selects a box model.
+
+Use the part's namespace under `assets/<pack>/weapon_models/`. The game looks in
+`<item>/<family>/`, `<item>/`, `part/<family>/`, then `part/`. The first `<part>.geo.json` selects
+the folder. Put these files together there.
+
+- `<part>.geo.json` has unrotated boxes with whole texel sizes and box UVs. A bone named
+  `f35_teeth` appears in forms 3 through 5. Ordinary bone names show in all forms.
+- `<part>.png` takes the usual material colors. Opaque pixels of the optional
+  `<part>_glowmask.png` light the matching texels at full brightness. A texture or mask can contain five forms side
+  by side. Give the dimensions of one form in the geometry file.
+- `<part>.json` gives the units and sockets. For example, a handle can use
+  `{"texels_per_block":32,"sockets":{"grip":[0,-12,0],"second":[0,-4,0]}}` and a head
+  `{"texels_per_block":32,"sockets":{"tip":[0,30,0]}}`. Both start at the joint. Y runs to
+  the tip, X toward the back, Z through the blade. The kit converts X to Bedrock coordinates
+  only in the geometry file.
+
+Use the same density and `picture_width` on both parts. Width is the number of blocks across
+the equivalent item picture. Its default of 0.85 matches the usual third-person transform.
+The [drafts](art/model3d/build.mjs) already include their full held scale, so they specify that
+width to avoid applying the scale twice. Combat reads the grip-to-tip distance and the back of
+the visible boxes. The second socket is available to tools. Combat still positions the other
+hand with its existing pose. A resource pack never changes hit detection.
+
 ### Size in the hand
 
 Most weapons are held raised so they show from the front and side. How large it looks there is its
