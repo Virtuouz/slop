@@ -1366,6 +1366,17 @@ upcoming tick and the server checks its own clock. The trial changes when a pres
 The existing server queue still waits for the graph link. Exit selection, late hold expiry
 and prediction of early returns belong to the next stage.
 
+### Ground contacts
+
+A move can report where the weapon touched a floor, wall or other solid face.
+A leap also reports its landing on a block. These events change no blocks,
+damage or timing. They play no effects yet.
+
+Set `impact` on the moveset (0–2) or a named graph node (0–3). The node wins.
+The [impact table](../../docs/combat-engine.md#ground-contacts) gives the defaults,
+the speed scale and the fields in a `ground` trace row. Client effects can
+listen with `ClientRuns.onGround`.
+
 ### Developer trace
 
 Core 0.98.0 or later can record live input and refusal reasons, node transitions,
@@ -1414,7 +1425,7 @@ grant unused.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_24`.
+Update the server and all players together. Configuration requires `slop_combat:engine_25`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).

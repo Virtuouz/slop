@@ -59,6 +59,9 @@ move = Move((
   the same pose after danger so a buffered repeat catches. The profile gives
   light a repeat window from the end of danger to the last key, no late bridge.
   `markers` are cosmetic. The gameplay entry is `catch` at zero.
+* Set `impact=0` through `impact=3` on `Move` for the maximum ground impact.
+  Omit it to inherit the weapon's [default](../../../docs/combat-engine.md#ground-contacts).
+  Contact comes from the live sweep or landing. No marker is needed.
 * The first version runs by default. `versions=CONTEXTS` gives still, forward,
   back, side, airborne, crouched and sprinting. Change one with
   `CONTEXTS | {"forward": Motion((0, 1))}`. A motion can change any key by

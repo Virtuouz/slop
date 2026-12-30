@@ -150,6 +150,11 @@ class Move:
     # release). quiet: nothing in it is dangerous, live only names the beat it is about.
     open: bool = False
     quiet: bool = False
+    impact: int = None
+
+    def __post_init__(self):
+        if self.impact is not None and (type(self.impact) is not int or not 0 <= self.impact <= 3):
+            raise ValueError("impact must be an integer from 0 to 3")
 
     def poses(self, motion):
         ticks = [k.tick for k in self.keys]

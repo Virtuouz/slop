@@ -13,6 +13,7 @@ public final class MoveMessages {
         PayloadTypeRegistry.playS2C().register(RunMessage.TYPE, RunMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(EndMessage.TYPE, EndMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(ContactMessage.TYPE, ContactMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(GroundMessage.TYPE, GroundMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(AbilityMessage.TYPE, AbilityMessage.CODEC);
         Sync.register();
     }

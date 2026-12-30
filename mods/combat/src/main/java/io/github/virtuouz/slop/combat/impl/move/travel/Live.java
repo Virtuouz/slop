@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.GroundContact;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
@@ -249,6 +250,32 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
                 .rules()
                 .flatMap(r -> r.nodes().get(run.node()).milestone())
                 .ifPresent(mark -> node(Kind.MILESTONE, run, entry, mark, run.start()));
+    }
+
+    public void ground(GroundContact hit) {
+        var detail =
+                new Sweep(
+                        hit.side(),
+                        hit.state().toString(),
+                        List.of(),
+                        0,
+                        Optional.empty(),
+                        OptionalDouble.empty(),
+                        OptionalDouble.empty(),
+                        OptionalDouble.of(hit.time()),
+                        OptionalDouble.of(hit.time()),
+                        Optional.of(hit.place()),
+                        Optional.of(Vec3.atLowerCornerOf(hit.normal().getNormal())));
+        event(
+                Kind.GROUND,
+                hit.blow(),
+                null,
+                "impact=" + hit.impact() + " speed=" + hit.speed() + " strength=" + hit.strength(),
+                detail,
+                -1,
+                hit.phase(),
+                hit.clip(),
+                1);
     }
 
     public void sweep(Kind kind, Run run, Graph.Blow blow, Victim victim, Contact hit, double at) {

@@ -44,6 +44,8 @@ def fragments(move, art):
     step = [row[:4] for row in art["root"]]
     blow = dict(id="cut", at=move.live, track="main", edge="blade", radius=.01, damage=1, stagger=1)
     node = dict(ticks=end, clip=ID, step=step, blows=[blow])
+    if move.impact is not None:
+        node["impact"] = move.impact
     graph = dict(clock=dict(swing=12.5), ways=[dict(to="cut")],
                  edges=dict(blade=SECTIONS["edge"]), nodes=dict(cut=node))
     binding = dict(stance="slop_combat:sword", rig="sketch:player", main="slop_combat:straight_sword",

@@ -1,5 +1,9 @@
 # Unreleased
 
+- Report weapon contacts with blocks and leap landings to observers and the
+  combat recorder. Set maximum impact in a moveset, graph node or kit move.
+  This adds no visible effect. Update both sides to `engine_25`.
+
 - Import the animator’s roll kit in an optional film pack. Support early
   attack exits, held cuts, flight gaps and separate recovery and cooldown.
   Compare paid rolls with the base on F3 and warn above 25% timing or

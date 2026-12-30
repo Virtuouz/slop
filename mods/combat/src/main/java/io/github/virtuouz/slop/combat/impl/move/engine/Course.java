@@ -51,6 +51,8 @@ public final class Course {
         /** Returns whether it hurt. */
         boolean strike(Run run, Graph.Blow blow, Contact contact);
 
+        default void ground(Run run, String blow, Graph.Side side, Sweep.BlockTouch touch) {}
+
         /** The ways of all blades between two moments of a tick, after those they met. */
         default void swept(List<Swept> ways) {}
 
@@ -73,6 +75,7 @@ public final class Course {
     private boolean freed;
     private boolean looked;
     private boolean passed;
+    private final Set<Graph.Span> grounded = new HashSet<>();
     private final Set<String> struck = new HashSet<>();
     private final Set<Integer> victims = new HashSet<>();
 
@@ -262,6 +265,16 @@ public final class Course {
             } else if (flies) {
                 switch (Rules.landing(run, footing)) {
                     case LANDED -> {
+                        if (field instanceof WorldField world) {
+                            var touch = world.landing(run, footing);
+                            var landing = run.plan().node(run.part().flight().orElseThrow().to());
+                            var side =
+                                    landing.blows().isEmpty()
+                                            ? Graph.Side.MAIN
+                                            : run.plan().side(landing, landing.blows().getFirst());
+                            if (touch != null) striker.ground(run, "", side, touch);
+                        }
+                        grounded.clear();
                         if (Rules.trial(run)) newVisit(true);
                         if (Live.on() && actor instanceof Fighter fighter)
                             Sync.source(fighter.body(), run)
@@ -363,6 +376,7 @@ public final class Course {
         looked = false;
         passed = false;
         freed = false;
+        grounded.clear();
         struck.clear();
         victims.clear();
         striker.beat(run, Beat.NODE, run.node());
@@ -439,6 +453,7 @@ public final class Course {
             return;
         }
         List<Contact> found = new ArrayList<>();
+        List<Ground> touches = new ArrayList<>();
         List<Swept> ways = new ArrayList<>();
         for (Graph.Blow blow : node.blows()) {
             double begin = Math.max(from, run.time(blow.at().first()));
@@ -446,8 +461,8 @@ public final class Course {
             double stop = Math.min(flies ? flying : until, run.time(blow.at().end()));
             if (begin < stop) {
                 ways.add(new Swept(run, blow, footing, begin, stop));
-                found.addAll(
-                        Sweep.find(
+                var result =
+                        Sweep.trace(
                                 attacker,
                                 run,
                                 blow,
@@ -455,11 +470,20 @@ public final class Course {
                                 begin,
                                 stop,
                                 field,
-                                id -> !struck.contains(blow.id() + "/" + id)));
+                                id -> !struck.contains(blow.id() + "/" + id),
+                                !grounded.contains(blow.at()));
+                found.addAll(result.contacts());
+                if (result.ground() != null) touches.add(new Ground(blow, result.ground()));
             }
         }
+        touches.sort(Comparator.comparingDouble(hit -> hit.touch.time()));
+        int next = 0;
         found.sort(Comparator.comparingDouble(Contact::time).thenComparingInt(Contact::victim));
         for (Contact contact : found) {
+            while (next < touches.size() && touches.get(next).touch.time() <= contact.time()) {
+                Ground hit = touches.get(next++);
+                ground(striker, run, hit.blow, hit.touch);
+            }
             if (!victims.contains(contact.victim()) && victims.size() >= MOST_VICTIMS) {
                 continue;
             }
@@ -483,9 +507,20 @@ public final class Course {
                 return;
             }
         }
+        while (next < touches.size()) {
+            Ground hit = touches.get(next++);
+            ground(striker, run, hit.blow, hit.touch);
+        }
         if (!ways.isEmpty()) {
             striker.swept(ways);
         }
+    }
+
+    private record Ground(Graph.Blow blow, Sweep.BlockTouch touch) {}
+
+    private void ground(Striker striker, Run current, Graph.Blow blow, Sweep.BlockTouch touch) {
+        if (grounded.add(blow.at()))
+            striker.ground(current, blow.id(), current.plan().side(current.part(), blow), touch);
     }
 
     private Late.Visit visit;
@@ -519,7 +554,17 @@ public final class Course {
             double stop = Math.min(flies ? flying : until, run.time(blow.at().end()));
             if (begin >= stop) continue;
 
-            var result = Sweep.trace(attacker, run, blow, footing, begin, stop, field, id -> true);
+            var result =
+                    Sweep.trace(
+                            attacker,
+                            run,
+                            blow,
+                            footing,
+                            begin,
+                            stop,
+                            field,
+                            id -> true,
+                            !grounded.contains(blow.at()));
             var way = new Swept(run, blow, footing, begin, result.stop());
             if (result.stop() < stop) {
                 if (stopped.isEmpty()) stopped = new HashSet<>();
@@ -533,7 +578,10 @@ public final class Course {
                         0,
                         false,
                         () -> {
-                            if (end == null && striker.able(run) && world != null) {
+                            if (end == null && striker.able(run)) {
+                                if (result.ground() != null)
+                                    ground(striker, way.run(), blow, result.ground());
+                                if (world == null) return;
                                 if (Live.on())
                                     Sync.source(world.fighter().body(), way.run())
                                             .sweep(

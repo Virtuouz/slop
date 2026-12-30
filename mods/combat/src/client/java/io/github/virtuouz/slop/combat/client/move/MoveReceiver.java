@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.GroundMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
@@ -65,6 +66,8 @@ final class MoveReceiver {
                 EndMessage.TYPE, (message, context) -> end(context.client(), message));
         ClientPlayNetworking.registerGlobalReceiver(
                 ContactMessage.TYPE, (message, context) -> met(context.client(), message));
+        ClientPlayNetworking.registerGlobalReceiver(
+                GroundMessage.TYPE, (message, context) -> ground(context.client(), message));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             CLOCKS.clear();
             ClientTrace.clear();
@@ -231,6 +234,14 @@ final class MoveReceiver {
         if (message.visit().isPresent()) {
             ClientRuns.end(message.entity());
         }
+    }
+
+    private static void ground(Minecraft client, GroundMessage message) {
+        if (client.level == null) return;
+        RunClock clock = CLOCKS.get(client.level.getEntity(message.contact().attacker()));
+        if (clock == null || !clock.first(message)) return;
+        if (Live.on() && client.player != null) ClientTrace.ground(client.player, message);
+        ClientRuns.ground(message);
     }
 
     private static void met(Minecraft client, ContactMessage message) {

@@ -13,6 +13,18 @@ class SketchTest(unittest.TestCase):
     def setUp(self):
         self.move = Move(cut(4, 6, 14), (4, 8), CONTEXTS, {"spark": 6})
 
+    def test_impact(self):
+        def node(move):
+            graph, _ = fragments(move, {"root": []})
+            return graph["nodes"]["cut"]
+
+        self.assertNotIn("impact", node(self.move))
+        for value in range(4):
+            self.assertEqual(value, node(replace(self.move, impact=value))["impact"])
+        for value in (-1, 4, True, 1.5, "2"):
+            with self.assertRaisesRegex(ValueError, "impact"):
+                replace(self.move, impact=value)
+
     def test_one_curve_for_graph_and_support(self):
         art = draw(self.move, CONTEXTS["side"])["extras"]["slop_support"]
         graph, profile = fragments(self.move, art)

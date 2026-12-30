@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.GroundMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.MoveHeader;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
@@ -45,7 +46,7 @@ public final class RunClock {
         return restore(active, plans, origin + active.start());
     }
 
-    private record Hit(Visit visit, String blow, int victim) {}
+    private record Hit(Visit visit, String blow, @Nullable Integer victim) {}
 
     private final LinkedHashSet<Hit> hits = new LinkedHashSet<>();
 
@@ -105,12 +106,19 @@ public final class RunClock {
 
     /** Delayed creature contacts can belong to a preceding visit in the same life. */
     public boolean first(ContactMessage message) {
-        Visit visit = message.visit().orElseThrow();
+        var contact = message.contact();
+        return first(message.visit().orElseThrow(), contact.blow(), contact.victim());
+    }
+
+    public boolean first(GroundMessage message) {
+        return first(message.visit(), message.contact().blow(), null);
+    }
+
+    private boolean first(Visit visit, String blow, @Nullable Integer victim) {
         if (latest == null
                 || !latest.header().visit().actor().equals(visit.actor())
                 || visit.generation() != latest.header().visit().generation()) return false;
-        var contact = message.contact();
-        if (!hits.add(new Hit(visit, contact.blow(), contact.victim()))) return false;
+        if (!hits.add(new Hit(visit, blow, victim))) return false;
         if (hits.size() > 1024) hits.removeFirst();
         return true;
     }
@@ -145,8 +153,8 @@ public final class RunClock {
                                         n.thrown(),
                                         n.blows(),
                                         n.distance(),
-                                        n.pass(),
-                                        n.face()));
+                                        n.passing(),
+                                        n.impact()));
                         plan =
                                 new Plan(
                                         plan.id(),
