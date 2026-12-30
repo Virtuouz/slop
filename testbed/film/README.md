@@ -119,6 +119,8 @@ doubled, take a lower `--rate`. `--commit` films another commit as `film.py --ol
 poses them. Each new take keeps its recording details in `recording.json` and in the frame and tick traces. The combat
 films keep a `.mp4.json` beside each cut. Capture rate is frames per simulation tick times the configured tick rate.
 Playback is 60 fps or 15 for the quarter cut. Supply `-PfilmCommit=<revision>` when filming outside a Git checkout.
+For a BossShots script sent to another machine, prefix the script with `0 revision <commit>;` before sending it.
+The Python tools pass the checkout's revision automatically.
 
 ### Checking a graph without a game
 

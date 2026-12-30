@@ -143,7 +143,8 @@ def play(tree, steps, out, settings=None):
         (run / "config" / name).write_text(text)
     gradle = shlex.split(os.environ.get("SLOP_GRADLE", "./gradlew").replace("{tree}", tree.name))
     log = open(out / f"{tree.name}.log", "w")
-    return subprocess.Popen([*gradle, ":testbed:runBossShots", f"-Pshots={steps}"], cwd=tree, stdout=log,
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tree, text=True).strip()
+    return subprocess.Popen([*gradle, ":testbed:runBossShots", f"-Pshots={steps}", f"-PfilmCommit={revision}"], cwd=tree, stdout=log,
                             stderr=subprocess.STDOUT), log, run / "film"
 
 

@@ -173,6 +173,11 @@ public final class BossShots implements ClientModInitializer {
         }
         for (String step : script.split(";")) {
             String[] parts = step.strip().split(" ", 2);
+            // An exported tree on the film machine has no Git history.
+            if (parts[1].startsWith("revision ")) {
+                System.setProperty("slop.filmCommit", parts[1].substring(9).strip());
+                continue;
+            }
             steps.merge(Integer.valueOf(parts[0]), parts[1], (a, b) -> a + "\n" + b);
         }
         ResourceManagerHelper.registerBuiltinResourcePack(
