@@ -256,10 +256,14 @@ public final class SquadGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "squad_cost", timeoutTicks = 520)
     public void tenSquads(GameTestHelper h) {
-        var field = new Field(h, 270, 30);
+        // The field reaches one chunk from its center. Entity ticking needs two more.
+        // Load them up front so generation cannot consume the measurement window.
+        var center = new ChunkPos(h.absolutePos(new BlockPos(15, 0, 15)));
+        ChunkPos.rangeClosed(center, 3).forEach(chunk -> h.getLevel().getChunk(chunk.x, chunk.z));
         onField(
                 h,
                 () -> {
+                    var field = new Field(h, 270, 30);
                     List<Mob> crowd = new ArrayList<>();
                     for (int i = 0; i < 10; i++)
                         crowd.addAll(
