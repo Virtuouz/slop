@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
+import io.github.virtuouz.slop.combat.impl.clip.Clip;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -18,6 +20,13 @@ public record OwnHold(Vector3f fist, Vector3f forearm, Quaternionf weapon) {
     private static final float AHEAD = -0.05F;
     // As near to the eyes as that the arm may not come, or one would look into it.
     private static final float CLEAR = 0.2F;
+
+    /** Both hands must cover the whole move on its clip clock. */
+    public static boolean covers(@Nullable Clip clip, double end) {
+        return clip != null
+                && !clip.own().isEmpty()
+                && clip.own().values().stream().allMatch(track -> track.ticks() >= end);
+    }
 
     /**
      * @param elbow where it is, from the eyes. Only a wish: the closed fist decides how far the

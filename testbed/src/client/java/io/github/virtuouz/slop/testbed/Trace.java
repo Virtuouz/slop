@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
+import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
@@ -52,6 +53,7 @@ public final class Trace {
     private static final Queue<JsonObject> HURT = new ConcurrentLinkedQueue<>();
     private static final List<String> LINES = new ArrayList<>();
     @Nullable private static File file;
+    @Nullable private static CombatTrace events;
     private static JsonObject body = new JsonObject();
     private static JsonObject own = new JsonObject();
     private static volatile double now = -1;
@@ -151,6 +153,8 @@ public final class Trace {
                 "reach", player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE));
         attributes.addProperty("damage", player.getAttributeValue(Attributes.ATTACK_DAMAGE));
         recording.add("attributes", attributes);
+        if (events != null) events.close();
+        events = new CombatTrace(65536);
         file = to;
         LINES.clear();
         HURT.clear();
@@ -166,6 +170,11 @@ public final class Trace {
         now = -1;
         if (file != null) {
             try {
+                if (events != null) {
+                    events.close();
+                    events.write(file.toPath().resolveSibling("events.jsonl"));
+                    events = null;
+                }
                 Files.writeString(
                         file.toPath().resolveSibling("recording.json"), recording.toString());
                 var ticks = new ArrayList<>(TICKS);

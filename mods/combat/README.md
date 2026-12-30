@@ -1014,7 +1014,17 @@ at the decision. Keep the fresh `Wish` at entry to measure each hand.
 C2 can latch blade obstruction with `Rules.Facts.record(WALL)`. G1 must invalidate receipts,
 clear attack and ability state and drop the predecessor on guard. K1 supplies a verified
 perfect dodge. A roll alone grants none.
+Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
+packs off live servers until those pieces are in place.
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
+for development. The game still reads the existing graphs and paths. Adding a profile file has no
+effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+export and check a support file with travel, foot contacts, grip sockets, weapon sections
+and entry markers. Existing clips keep their format.
 
+A client resource pack can supply [first-person clips](art/README.md#first-person-companions-for-version-2)
+for a move and a separate version for a shield in the off hand. They change only
+your view. The server still tests the same blade. No stock move includes these clips.
 For a pinned trial revision, the server moves up to each decision and sweeps from the
 feet it reached. At attack speed 2, wrath ends at 6.4. A linked middle cut spends the
 remaining 0.6 tick immediately (0.078 blocks straight ahead on open ground), then asks
@@ -1029,6 +1039,39 @@ return to the stock path.
 
 `Footing.forSweep()` extends one straight segment to give the existing sweep its
 per-tick speed bound. Only sample it inside the segment's original time range.
+
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and test reader
+cover opt-in trials. Stock moves still use their existing graphs and paths.
+The [drawing tools](art/README.md#support-for-version-2) export and check travel,
+foot contacts, grip sockets, weapon sections and entry markers alongside the
+existing clip format. To rebuild the stationary exit fixture, run
+`python3 mods/combat/art/test/exits.py` and `:mods:combat:compileTestClips`.
+If the clip changes, update its SHA-256 in the test manifest.
+
+The version 2 input trial keeps the first eligible attack press and its direction. A second
+click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
+as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
+can still give a heavy instead. Stock swords keep their original click timing.
+
+For integration, `Presses.provide` takes a lookup for the player and running move. Supply
+the validated profile on both sides. It defaults to `Profile.LEGACY`. The key samples the
+upcoming tick and the server checks its own clock. The trial changes when a press counts.
+The existing server queue still waits for the graph link. Exit selection, late hold expiry
+and prediction of early returns belong to the next stage.
+
+### Developer trace
+
+Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
+Construct the entire sample inside the supplier. The adapter publishes through Slop Core
+0.95.0. No capture runs by default. To record on a server or client, create
+`new CombatTrace(limit)`, close it at the end of the take, then call `write(path)` to save
+JSON Lines. `rows()` returns an immutable snapshot. At overflow the last slot marks the
+first lost row. Start a new take after a gap.
+
+The [event contract](../../docs/combat-engine.md#observation-contract) defines the IDs.
+The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
+views offline. Callers supply the IDs and clocks. The recorder sends no packets and
+does not select a move profile.
 
 ## Move networking
 
@@ -1073,11 +1116,6 @@ still use collision checks. The server alone charges costs and decides hits.
 - `BranchReplayGameTest` covers correction at the same node, a server-only wall during Passing
   Cut, a late observer, a held guard, and command ordering. It compares simulation samples.
   Use a second client under latency to check the rendered grip, foot placement and camera.
-The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
-for development. The game still reads the existing graphs and paths. Adding a profile file has no
-effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
-export and check a support file with travel, foot contacts, grip sockets, weapon sections
-and entry markers. Existing clips keep their format.
 
 ## For other mods
 

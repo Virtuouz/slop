@@ -73,3 +73,38 @@ including both ends of a plant. Allow one model pixel of grip or body position e
 two degrees of body rotation error, one pixel of height change for a loaded point and
 three pixels of drift per plant or pivot. These are drawing checks. A wall, moving
 floor or jump still needs playback checks against the accepted movement.
+
+## First-person companions for version 2
+
+The test profile in [eye_profile.py](test/eye_profile.py) uses the stock sword graph.
+Only the local hands change. The client looks up two optional SLCP v1 clips by
+the node's clip ID and node name. For clip `slop_combat:sword`, node `middle`,
+the files under `assets/slop_combat/slop_combat/clip/` are
+
+* `eye_v2/sword/middle.clip` for the ordinary cut
+* `eye_v2/sword/middle/shield.clip` for both hands with a vanilla shield in the off hand
+
+Only the second takes over the shield. Without it the plain cut still works and an
+untracked occupied hand stays with the game. Without either the existing embedded
+`own` animation or path estimate plays, including its turn with the body. Item use
+and scoping still take priority. A brace is a drawing and grants no block or cancel.
+
+A3 should bake the four `own` tracks described above. Draw right-handed once.
+Use clip ticks from zero through at least `from + ticks` (8–21 for the middle).
+Keep the same clock through recovery. The last key holds beyond the drawing.
+Match the preceding catch, the next pickup and the rest span. The renderer uses
+the existing blend and grip limits, mirrors once and skips the body yaw offset.
+For the shield, +Z runs up the handle and −Y faces out through the plate.
+The compiler still requires a body. Install only the companion clip from that bake,
+never its path. No companion body, support or damage data is read by this lookup.
+
+To reproduce the trial, run `python3 -B mods/combat/art/test/eye_profile.py`
+with the study's dependencies and run Combat's `OwnHoldTest`. For a local client
+pack put the middle and shield files from `mods/combat/build/eye/` at the paths above.
+For the test catch also install `wrath.clip` as
+`eye_v2/sword/wrath.clip` and `eye_v2/sword/wrath/shield.clip`. This bridges
+the last three ticks of wrath into V6 and holds it through the gap between
+taps. Without it the stock recovery can carry the sword across aim on entry.
+Leave all four out of the release. Compare two taps with a diamond sword, first
+alone and then with a shield, in both main arm settings. The test ending
+folds at middle tick 4 whenever the shield is equipped. It exercises no guard input.
