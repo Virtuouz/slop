@@ -258,7 +258,7 @@ public final class Course {
             } else if (flies) {
                 switch (Rules.landing(run, footing)) {
                     case LANDED -> {
-                        if (Rules.trial(run)) newVisit();
+                        if (Rules.trial(run)) newVisit(true);
                         if (Live.on() && actor instanceof Fighter fighter)
                             Sync.source(fighter.body(), run)
                                     .row(
@@ -353,7 +353,7 @@ public final class Course {
 
     private void enter(Striker striker, Run next) {
         pressed = null;
-        if (Rules.trial(run)) newVisit();
+        if (Rules.trial(run)) newVisit(next.action() == run.action());
         run = next;
         blocked = false;
         looked = false;
@@ -487,8 +487,8 @@ public final class Course {
     private Late.Visit visit;
     private Set<String> stopped = Set.of();
 
-    private void newVisit() {
-        visit = null;
+    private void newVisit(boolean continuation) {
+        visit = continuation && visit != null ? visit.continuation() : null;
         stopped = Set.of();
     }
 
@@ -547,7 +547,7 @@ public final class Course {
             } else ways.add(way);
             for (Contact contact : result.contacts()) {
                 int part = contact.victim();
-                int owner = world == null ? part : world.owner(part);
+                int owner = field.owner(part);
                 order.add(
                         way,
                         attacker,
@@ -562,7 +562,9 @@ public final class Course {
                                 stop(End.STOPPED);
                                 return;
                             }
-                            if (world != null && !world.eligible(part)) return;
+                            if (world != null
+                                    && (!world.eligible(part) || world.owner(part) != owner))
+                                return;
                             if (!visit.reserve(run, blow, owner)) return;
                             met.add(contact);
                             if (striker.strike(run, blow, contact)) run = run.struck();

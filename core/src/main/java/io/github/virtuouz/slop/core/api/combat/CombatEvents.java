@@ -38,6 +38,11 @@ public final class CombatEvents {
         };
     }
 
+    /** Avoid capturing before/after snapshots while nobody is recording. */
+    public static boolean observed() {
+        return !OBSERVERS.isEmpty();
+    }
+
     /** Construct the value once, only if someone is listening. */
     public static void emit(Supplier<Observation> event) {
         if (OBSERVERS.isEmpty()) return;

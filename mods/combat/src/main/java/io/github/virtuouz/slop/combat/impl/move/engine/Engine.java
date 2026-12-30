@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.util.Mth;
@@ -141,6 +142,15 @@ public final class Engine {
      * @return what runs now, or empty if there is no such move, no way into it, or one runs already
      */
     public static Optional<Run> start(Fighter fighter, int action, Ask ask) {
+        return attack(fighter, action, ask, null, null);
+    }
+
+    static Optional<Run> attack(
+            Fighter fighter,
+            int action,
+            Ask ask,
+            @Nullable Graph.Input input,
+            @Nullable Rules.Movement movement) {
         LivingEntity body = fighter.body();
         if (body.level().isClientSide() || ACTIVE.containsKey(body.getUUID())) {
             return Optional.empty();
@@ -148,13 +158,13 @@ public final class Engine {
         Active last = before(body);
         double begins = last == null ? now(body) : last.course.run().end();
         return MoveData.plan(body.level().registryAccess(), ask.move())
-                .flatMap(plan ->
-                        Run.begin(
-                                action,
-                                plan,
-                                ask,
-                                begins,
-                                run -> Leap.room(run, Travel.stand(body), new WorldRoom(body))))
+                .flatMap(plan -> {
+                    Predicate<Run> room =
+                            run -> Leap.room(run, Travel.stand(body), new WorldRoom(body));
+                    return body instanceof Player player && movement != null
+                            ? Rules.begin(player, movement, input, action, plan, ask, begins, room)
+                            : Run.begin(action, plan, ask, begins, room);
+                })
                 .filter(Run::entersInTime)
                 .filter(begun -> start(fighter, begun));
     }

@@ -139,7 +139,7 @@ These are the stock rules. See [Move profiles](#move-profiles) for the version 2
 ## Move profiles
 
 The numbered rules above describe **v1**. D1–D4 (2026-12-30, #772) authorize the following opt-in
-replacement. T1 supplies types and tests only. No registry, selector, packet, clip or setting changes.
+replacement. Stock weapons still use v1.
 All Java names below are in `impl.move`. See the [complete test companion](../mods/combat/src/test/resources/profile/sword_heavy.json).
 
 ### Files and binding
@@ -154,7 +154,7 @@ Reject errors including partial results.
   Timing, Rules, press gates, late links, roll delays, speed, movement, contact, guard, rewards,
   selection and fallback. No synthesized windows or extra asset requirements. Existing swings stay swings.
 * `Profile(version, rules)` requires numeric 2 for `rules` and requires `rules` for 2.
-  `Companion(binding, nodes)` covers exactly the graph's node names (1–64). Each
+  `Companion(binding, nodes, openers?)` covers exactly the graph's node names (1–64). Each
   `Node(motion, exits, roll, budget, blows, milestone?)` covers exactly that node's blow IDs.
   Omit milestone for no credit. Empty lists/maps explicitly allow none. All other fields required
   unless marked `?` below. Use snake_case in JSON, Java camelCase, lower-case enum names,
@@ -194,6 +194,43 @@ ways, steering, flight, turn, clip, track and active spans. Rules 3, 8, 10, 12 a
 | 9 | Server order and fractional time | N1 stamps one queue. M1/C2 split at decisions and resolve by the order below. G1 defense wins unresolved ties. |
 | 11 | Cumulative steps, one movement authority | M1 spends the remainder in the successor immediately. M2 combines trim, jump and roll. No next-tick debt. |
 | 13 | Policy remembers normal completion, engine forgets | I2 uses explicit expiry and entry, renews speed at yield and hands back a woven predecessor once. N1/N2 replicate identity and correction. |
+
+**Openers.** On a fresh player attack, resolve light or heavy as usual. In that graph
+`rules.openers` is an ordered list of up to 64 `Opener(when?, target?)` rows. Absent or empty
+preserves Graph's ordered ways, including their step overrides. Otherwise evaluate once at
+dispatch, after any wait. Use the first row whose conditions all hold. An absent target
+refuses. End with an unconditional row. A later row containing every condition of an earlier
+one is unreachable and fails loading. Use the exit Target format, in the selected graph,
+with the same marker and offset checks. Take that node's steering and step directly.
+Keep structural Graph links for reachability. Abilities, automatic transitions and a live
+or remembered predecessor use their own rules.
+
+```json
+"openers": [
+  {"when":["hop","forward"],"target":{"graph":"pack:cut","node":"aerial","entry":"start"}},
+  {"when":["crouch"],"target":{"graph":"pack:cut","node":"low","entry":"start"}},
+  {"target":{"graph":"pack:cut","node":"cut","entry":"start"}}
+]
+```
+
+Openers and exits share the following observations.
+
+* Direction comes from the accepted down. Diagonals match both axes. `idle` means neither
+  axis. `moved` and `stopped` measure horizontal displacement, including drift or a step.
+  To require both still feet and no input use `["idle","stopped"]`. Put directional rows
+  before a broad `stopped` row so a wall cannot turn a forward press into an idle attack.
+* Read `crouch` from the player's current sneak flag at dispatch. Use normal sneak walking
+  between authored steps. Sneaking adds no multiplier to a step. For a shorter low cut
+  draw shorter steering curves on its node. Normal collision and edge checks still apply.
+* `hop` requires air and a transition from support with a rise over 0.2 blocks and
+  at least 0.08 blocks of forward displacement along yaw in that sample. It lasts for
+  the first ten airborne ticks at most, including descent, and clears on support.
+  Combine with `rising` for early pickup or `forward` to require continued input at press.
+  Walking off a ledge lacks the rise. This infers motion, so an upward shove can qualify.
+  `landed` lasts for the sample that regains support, even between attacks.
+* Openers also see air, rising, falling, supported, sprint, wading, swimming, shield,
+  wall (horizontal collision), held (settled heavy), perfect and roll (unused recent roll,
+  within ten ticks of its end). Visit events such as hurt and whiff belong to exits.
 
 **Exits.** Up to 64 `Exit(on, open, yield_at, late, when?, target?)` in priority order.
 `on` is light, heavy, ability or auto (no press). Ask from open through yield_at,

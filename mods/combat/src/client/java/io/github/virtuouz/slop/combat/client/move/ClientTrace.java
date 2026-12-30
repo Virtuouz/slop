@@ -168,8 +168,9 @@ public final class ClientTrace {
         for (var blow : run.part().blows()) {
             if (!blow.id().equals(contact.blow())) continue;
             double at = run.start() + contact.time();
-            live.sweep(Kind.CONTACT, run, blow, victim, contact, at);
-            live.result(Kind.CUE, run, blow, victim, at, message.hurt(), -1, -1);
+            var hit = Live.Victim.of(run, victim);
+            live.sweep(Kind.CONTACT, run, blow, hit, contact, at);
+            live.result(Kind.CUE, run, blow, hit, at, message.hurt(), -1, -1);
             return;
         }
         live.row(Kind.GAP, "missing_blow", new Marker());

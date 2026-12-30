@@ -1,6 +1,16 @@
 # Unreleased
 
-- Feed live move decisions, strikes, damage, perfect-dodge grants and expiry, and interruptions to the optional recorder. Requires Core 0.98.0. Combat still uses `engine_18`.
+- Feed live move decisions, strikes, damage, perfect-dodge grants and expiry, and interruptions to the optional recorder. Requires Core 0.98.0. Combat uses `engine_19`.
+- Version 2 trials count up to 16 bodies across an action. A blow through several
+  parts of one boss pays once. Split hit costs and effects in profiles and earn a
+  full combo by hitting the named steps in order. Requires Slop Core 0.97.0.
+- Raise a weapon or shield immediately during attacks, abilities and rolls, even in the air.
+  Guard ends roll protection, travel and pending hits. Paid costs and the old recovery
+  deadline stay. Bind Guard to block in front of a door, or keep using Use.
+- Include the reason for refused commands in the server reply.
+- Preview a bent block player and the trial sword in colour and silhouette. Generate
+  movement openers and returns from one table. Add spin, flip, corkscrew, lunge,
+  drag and low sweep helpers for drawing moves.
 
 - In version 2 trials, a wall stops a stroke even at the grip. Noncolliding
   plants are spared. Live and delayed contacts resolve together across actors.
@@ -19,6 +29,9 @@
   Guard ends roll protection, travel and pending hits. Paid costs and the old recovery
   deadline stay. Bind Guard to block in front of a door, or keep using Use.
 - Include the reason for refused commands in the server reply.
+- Version 2 trials can choose an opener by movement. Both openers and returns can
+  read a forward hop, sneak and lack of directional input. Keep vertical speed when
+  starting a step in the air. Existing files retain their graph ways.
 
 - Version 2 trials allow a ground jump during a cut and use the cut's own step for
   post-roll trim. Requires Core 0.96.0. Shipped weapons keep their movement rules.
@@ -47,7 +60,7 @@
   they come into view.
 
 - Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
-- Update the server and all players together for Combat protocol `engine_18`. Older clients
+- Update the server and all players together for Combat protocol `engine_19`. Older clients
   see the required protocol at join. Track input decisions in order. Correct the step,
   striking hand and speed even within the same cut. Send full move state to new observers,
   including Passing Cut's turn and a weapon block already held on arrival.

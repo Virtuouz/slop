@@ -1,0 +1,9 @@
+{
+  "art": {
+    "version": 2,
+    "sockets": {"main": {"track": "main"}},
+    "strike": {"edge": {"track": "main"}},
+    "solid": {"blade": {"track": "main"}},
+    "entries": {"wrath": 0, "middle": 8, "high": 21, "shoulder": 60}
+  }
+}

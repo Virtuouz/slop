@@ -107,9 +107,22 @@ public final class Late {
         private final Set<String> spent = new HashSet<>();
         // A newly placed block can end a delayed stroke even before the player crosses it.
         private final Set<String> stopped = new HashSet<>();
-        private final Set<Integer> owners = new HashSet<>();
+        private final Set<Integer> owners;
 
-        public boolean reserve(Run run, Graph.Blow blow, int owner) {
+        public Visit() {
+            this(new HashSet<>());
+        }
+
+        private Visit(Set<Integer> owners) {
+            this.owners = owners;
+        }
+
+        /** Delayed contacts retain their own attempts and share the action limit. */
+        public Visit continuation() {
+            return new Visit(owners);
+        }
+
+        static String key(Run run, Graph.Blow blow) {
             var stroke =
                     run.plan()
                             .profile()
@@ -119,10 +132,13 @@ public final class Late {
                             .get(run.node())
                             .blows()
                             .get(blow.id());
-            String key = stroke.group().map(g -> "group/" + g).orElse("blow/" + blow.id());
+            return stroke.group().map(g -> "group/" + g).orElse("blow/" + blow.id());
+        }
+
+        public boolean reserve(Run run, Graph.Blow blow, int owner) {
             if (owners.size() >= 16 && !owners.contains(owner)) return false;
             owners.add(owner);
-            return spent.add(key + "/" + owner);
+            return spent.add(key(run, blow) + "/" + owner);
         }
     }
 
@@ -269,7 +285,13 @@ public final class Late {
                 saved.visit.stopped.add(stroke + player.getId());
                 if (Live.on())
                     Sync.source(body, way.run())
-                            .sweep(Kind.SOLID, way.run(), way.blow(), player, null, result.stop());
+                            .sweep(
+                                    Kind.SOLID,
+                                    way.run(),
+                                    way.blow(),
+                                    Live.Victim.of(way.run(), player),
+                                    null,
+                                    result.stop());
             }
         }
         for (Contact contact : result.contacts()) {

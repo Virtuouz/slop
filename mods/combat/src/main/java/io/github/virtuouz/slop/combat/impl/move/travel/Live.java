@@ -22,6 +22,7 @@ import io.github.virtuouz.slop.combat.impl.move.TraceEvent.View;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.MoveHeader;
 import io.github.virtuouz.slop.core.api.combat.CombatEvents;
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -135,7 +136,7 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
     public void event(
             Kind kind,
             String blow,
-            Entity part,
+            Victim victim,
             String reason,
             Detail detail,
             long sequence,
@@ -158,7 +159,8 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
                             System.nanoTime(),
                             phase,
                             clip);
-            Entity owner = owner(part);
+            Entity owner = victim == null ? null : victim.owner();
+            Entity part = victim == null ? null : victim.part();
             var id =
                     new Id(
                             header.visit(),
@@ -180,8 +182,16 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
         });
     }
 
-    static Entity owner(Entity entity) {
-        return entity instanceof EnderDragonPart part ? part.parentMob : entity;
+    /** Remember the credited body before a lethal strike can remove the part. */
+    public record Victim(Entity owner, Entity part) {
+        public static Victim of(Run run, Entity part) {
+            if (part == null) return new Victim(null, null);
+            Entity body =
+                    run.plan().profile().rules().isPresent()
+                            ? EnemyHitboxes.owner(part)
+                            : part instanceof EnderDragonPart dragon ? dragon.parentMob : part;
+            return new Victim(body, part);
+        }
     }
 
     private static Optional<Actor> actor(Entity entity) {
@@ -241,7 +251,7 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
                 .ifPresent(mark -> node(Kind.MILESTONE, run, entry, mark, run.start()));
     }
 
-    public void sweep(Kind kind, Run run, Graph.Blow blow, Entity part, Contact hit, double at) {
+    public void sweep(Kind kind, Run run, Graph.Blow blow, Victim victim, Contact hit, double at) {
         var stroke =
                 run.plan()
                         .profile()
@@ -262,19 +272,19 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
                         hit == null ? OptionalDouble.empty() : OptionalDouble.of(at),
                         Optional.ofNullable(hit).map(Contact::place),
                         Optional.empty());
-        event(kind, blow.id(), part, "", detail, -1, phase, run.part().from() + phase, 1);
+        event(kind, blow.id(), victim, "", detail, -1, phase, run.part().from() + phase, 1);
     }
 
     public void result(
             Kind kind,
             Run run,
             Graph.Blow blow,
-            Entity part,
+            Victim victim,
             double at,
             boolean hurt,
             double health,
             double absorption) {
-        Entity target = owner(part);
+        Entity target = victim.owner();
         boolean measured = kind == Kind.RESULT && target instanceof LivingEntity;
         var detail =
                 new Result(
@@ -293,7 +303,7 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
         event(
                 kind,
                 blow.id(),
-                part,
+                victim,
                 hurt ? "" : "no_damage",
                 detail,
                 -1,

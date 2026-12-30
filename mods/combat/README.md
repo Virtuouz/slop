@@ -971,7 +971,7 @@ server sends no earlier plant positions.
 During a live cut, correction smoothing applies to the body and free joints.
 The implement and its loaded hands use the current path and socket offsets.
 Use a zero primary offset at the painted grip. A second hand can follow a
-moving offset on the same track. Combat still uses the server path.
+moving offset on the same track. Combat uses the server path.
 
 `PlantedTest` bakes the existing sword with the test contacts from
 `art/test/planted.py` and records the middle cut at eighth ticks in
@@ -1012,6 +1012,39 @@ Give a different shape its own calibration and matching drawing.
   takes registry access, stack and nullable holder and returns an optional length
   in blocks. Other renderers need to honor that length or use a static calibration.
 
+### Sketching a movement table
+
+The [drawing kit](art/README.md#build-a-movement-table) turns light combo steps and movement
+contexts into one trial graph and profile. Check the block player, calibrated sword and
+black silhouettes offline. The trial pack stays under `build/sketch`. Stock attacks are unchanged.
+
+### Choosing the first attack
+
+Graph ways already allow a sprint or air start. For the same movement conditions as exits
+on a fresh attack, add `rules.openers` to its light or heavy profile. See the
+[trial profile](src/gametest/resources/data/slop_combat_test/slop_combat/profile/approach.json)
+and its [graph](src/gametest/resources/data/slop_combat_test/slop_combat/graph/approach.json).
+Each row has `when` and a local graph target with an entry marker. Put the most specific
+row first. Finish with a target without conditions, or `{}` to refuse. Removing the
+table restores Graph ways. A buffered return still consults the predecessor's exits.
+
+- `hop` remembers a rising takeoff with forward travel through the first ten air ticks.
+  It can catch the descent. Use `hop` with `forward` for a running approach, or
+  `air` and `falling` later in the list to catch a ledge drop too. A shove can look
+  like a hop. The [contract](../../docs/combat-engine.md#move-profiles) gives the thresholds.
+- `crouch` reads sneak at the decision. The author can put a full step on a low attack.
+  Ordinary sneak walking resumes when the curve releases the body.
+- `idle` means no direction at the first accepted press. `stopped` means no horizontal
+  travel. A player pressing into a wall can be stopped while holding forward. In the
+  trial `still` requires both. Each node offers four 0.6-block steps over three ticks
+  through `steer`, with no default step. A diagonal takes the sideways step. Give the
+  sideways rules priority too if the cut must match the step.
+
+`ApproachGameTest` equips rabbit hide in the test pack. The player jumps forward and
+taps once in the air, taps for the ground cut, sneaks for the third cut and jumps
+before the last return. The four placeholders use wrath, middle, high and shoulder
+from Combat's current sword. The stationary stand and entry markers are for routing
+tests. No low or aerial choreography or new landing pose is supplied.
 ### Walls and contact order in a version 2 trial
 
 During a blow the server sweeps `solid` against block collision shapes. A brush
@@ -1030,9 +1063,34 @@ at 16.5. Version 1 keeps its old order and sight check.
 
 For replay fields implement `Sweep.Collision` with scaled grip-space points and
 world-space collision boxes. Plain `Field` fixtures have no swept solids.
-`Late.Visit` shares reservations between direct and delayed hits. C3 needs to
-carry its owner cap across visits within one action. Keep each blow's cutoff
-local to its visit.
+`Late.Visit` shares attempts between direct and delayed hits. A landing or
+automatic continuation renews attempts and wall cutoffs within the same
+16-body limit. The first part touched reserves its body even on a block or
+an immune target. Set the same `group` on strokes that share one attempt.
+
+### Hit credit in a version 2 trial
+
+Each node sets a `budget`. Multiply each value by the matching stroke's
+`share` to get damage, stagger points, push, exhaustion, proc, resource and
+wear. The first node sets the action limits even on a miss. For example,
+split 30 stagger points with shares 0.5, 0.25 and 0.25 for 15, 7.5 and 7.5.
+A fourth blow has no points left. A second enemy gets its own 30. Keep
+graph damage and stagger consistent with these products to avoid warnings.
+
+Only actual health or absorption loss earns hit credit. Effects read
+`HitShare.of` and resource consumers read `HitShare.resourceOf`. A resource
+share grants no stamina by itself. A guard costs according to the damage
+share. Wear counts once per successful blow of each hand across the crowd.
+A missing hand contributes nothing. Fractional wear and enchantment progress
+carry over, with at most one vanilla call of each kind per eligible hit.
+
+List light steps in `binding.milestones`, for example `["open", "turn", "finish"]`.
+Give each corresponding node its `milestone`. A click must hurt an enemy
+on its marked node. A landing may carry the mark. Two marks in one click,
+a missed step, a shortcut or a repeated step break the sequence. A normal
+woven ability preserves progress without adding a step. A heavy, guard,
+interruption, changed grip or expired link ends the attempt. Completing the
+list pays the full combo once. An empty list grants no full combos.
 
 ### Choosing a return
 
@@ -1091,8 +1149,7 @@ Guard keeps an earned dodge until its original expiry. The recorder shows both e
 Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
 packs off live servers until those pieces are in place.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
-for development. The game still reads the existing graphs and paths. Adding a profile file has no
-effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+for development. Omitting a profile keeps the existing graph and path behavior. The [drawing tools](art/README.md#support-for-version-2) can also
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
 
@@ -1150,7 +1207,7 @@ records both in one process. No extra packets or profile changes are needed.
 
 ## Move networking
 
-Update the server and all players together. Configuration requires `slop_combat:engine_18`.
+Update the server and all players together. Configuration requires `slop_combat:engine_19`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).

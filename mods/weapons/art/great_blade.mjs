@@ -93,7 +93,7 @@ function lid() {
 }
 
 /** The outline of the coulter, for all its materials: back straight, then bent round like a runner. */
-function coulterLine(form, blade) {
+export function coulterLine(form, blade) {
     const g = of(form, [1, 1.08, 1.1, 1.14, 1.2]), dip = of(form, [0, 0.3, 2.4, 2.8, 3.2]), long = of(form, [0, 0.2, 0.4, 0.6, 0.6]);
     // Both finds keep the worn runner. A share carries its weight at the toe.
     // The tine hollows out behind a single hooked point.

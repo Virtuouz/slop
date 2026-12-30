@@ -200,6 +200,7 @@ public final class Blocks {
 
     /** A guard went up: the start of the time in which a block is perfect. */
     public static void raised(ServerPlayer player) {
+        PlayerMoves.guarded(player);
         State state = state(player);
         long now = now(player);
         state.raisedAt = now;
@@ -419,7 +420,10 @@ public final class Blocks {
 
     /** How much of a whole swing the hit is. */
     private static double share(DamageSource source) {
-        return HitShare.of(source.getEntity());
+        var strike = PlayerStrikes.now(source.getEntity());
+        return strike != null && strike.deals(source)
+                ? strike.guard()
+                : HitShare.of(source.getEntity());
     }
 
     private static void perfect(

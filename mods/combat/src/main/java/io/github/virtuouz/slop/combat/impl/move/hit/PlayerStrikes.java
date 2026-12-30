@@ -9,11 +9,16 @@ import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Budget;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
+import io.github.virtuouz.slop.core.api.combat.CombatEvents;
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.combat.OneBlow;
 import java.util.ArrayList;
@@ -64,6 +69,7 @@ public final class PlayerStrikes {
     static final class State {
         final ServerPlayer player;
         int action;
+        @Nullable ActionCredit credit;
         private final Map<Integer, Double> stagger = new HashMap<>();
         // Whom each blow of the action attacked, by the entity's number.
         final Map<String, Set<Integer>> attacked = new HashMap<>();
@@ -127,7 +133,20 @@ public final class PlayerStrikes {
     }
 
     /** Equal for all hits of one blow. */
-    private record Key(int action, String blow) {}
+    private record Key(int action, @Nullable Visit visit, String blow) {}
+
+    /** Actual loss belongs to this call, even when a HIT listener attacks again. */
+    public record Result(Entity owner, float loss, @Nullable Budget credit) {}
+
+    /** Pin the first budget even when the opening node misses. */
+    public static void enter(ServerPlayer player, Run run) {
+        State state = state(player);
+        if (state.action != run.action() || state.credit == null) {
+            state.action = run.action();
+            var rules = run.plan().profile().rules().orElseThrow();
+            state.credit = new ActionCredit(rules.nodes().get(run.node()).budget());
+        }
+    }
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Parts.STRIKES.server(PlayerStrikes::tick));
@@ -164,6 +183,12 @@ public final class PlayerStrikes {
      */
     public static boolean strike(
             ServerPlayer player, Run run, Graph.Blow blow, Contact contact, Entity victim) {
+        return resolve(player, run, blow, contact, victim) != null;
+    }
+
+    @Nullable
+    public static Result resolve(
+            ServerPlayer player, Run run, Graph.Blow blow, Contact contact, Entity victim) {
         Parts.STRIKES.enter();
         try {
             return strikeUnmeasured(player, run, blow, contact, victim);
@@ -172,29 +197,52 @@ public final class PlayerStrikes {
         }
     }
 
-    private static boolean strikeUnmeasured(
+    @Nullable
+    private static Result strikeUnmeasured(
             ServerPlayer player, Run run, Graph.Blow blow, Contact contact, Entity victim) {
+        boolean trial = run.plan().profile().rules().isPresent();
+        Entity owner = trial ? EnemyHitboxes.owner(victim) : body(victim);
+        Visit visit = trial ? Sync.visit(player, run) : null;
+        ActionCredit ledger = null;
+        if (trial) {
+            enter(player, run);
+            ledger = state(player).credit;
+            if (!ledger.attempt(visit, run, blow, owner.getId())) return null;
+        }
         // A blow before may have killed it, or made it a friend.
         if (!Targets.attackable(player, victim)) {
-            return false;
+            return null;
         }
         PlayerMoves.Doing action = doing(player, run);
         boolean off = contact.side() == Graph.Side.OFF;
         // A weapon of a pair that broke strikes no more, and nobody hits with a bare hand instead.
         if (action.pair().isPresent() ? hand(player, off).isEmpty() : off) {
-            return false;
+            return null;
         }
         State state = state(player);
-        if (state.action != run.action()) {
+        if (!trial && (state.action != run.action() || state.credit != null)) {
+            state.credit = null;
             state.action = run.action();
             state.attacked.clear();
             state.stagger.clear();
             state.worn.clear();
         }
-        double damage = blow.damage() * action.factor() * ofPair(action.pair(), off);
+        Budget credit = null;
+        if (trial) {
+            var node = run.plan().profile().rules().orElseThrow().nodes().get(run.node());
+            credit = ledger.take(owner.getId(), node.budget(), node.blows().get(blow.id()).share());
+        }
+        double damage =
+                (trial ? credit.damage() : blow.damage())
+                        * action.factor()
+                        * ofPair(action.pair(), off);
         Strike strike =
                 new Strike(
                         state,
+                        credit,
+                        ledger,
+                        victim,
+                        owner,
                         blow,
                         contact.side(),
                         damage,
@@ -223,24 +271,38 @@ public final class PlayerStrikes {
                 () ->
                         HitShare.during(
                                 player,
-                                blow.share(),
+                                strike.proc(),
+                                strike.resource(),
                                 () ->
                                         OneBlow.during(
-                                                new Key(run.action(), blow.id()),
+                                                new Key(
+                                                        run.action(),
+                                                        visit,
+                                                        trial
+                                                                ? Late.Visit.key(run, blow)
+                                                                : blow.id()),
                                                 off ? () -> HandSwap.run(player, attack) : attack));
+        StrikeTrace trace =
+                trial && CombatEvents.observed() && owner instanceof LivingEntity living
+                        ? StrikeTrace.begin(player, run, blow, contact, victim, living)
+                        : null;
         Strike before = now;
         now = strike;
         try {
             hit.run();
         } finally {
             now = before;
+            if (trial && !strike.harmed()) ledger.denied(owner.getId(), credit);
         }
+        boolean interrupted = false;
         if (blow.interrupts()
                 && strike.dealt() instanceof Mob mob
                 && StaggerBars.interrupt(mob, player)) {
+            interrupted = true;
             Engine.stop(mob);
         }
-        return strike.harmed();
+        if (trace != null) trace.end(strike, interrupted, blow);
+        return strike.harmed() ? new Result(trial ? owner : victim, strike.loss(), credit) : null;
     }
 
     /** What the action is. A move that no key began is one light click with what the hands hold. */

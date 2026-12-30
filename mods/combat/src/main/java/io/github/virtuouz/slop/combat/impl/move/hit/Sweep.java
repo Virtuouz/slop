@@ -121,7 +121,10 @@ public final class Sweep {
                                 run.plan().side(run.part(), blow),
                                 touch.time,
                                 target.id(),
-                                on));
+                                on,
+                                run.plan().profile().rules().isPresent()
+                                        ? touch.place.subtract(on).normalize()
+                                        : Vec3.ZERO));
             }
         }
         return found;

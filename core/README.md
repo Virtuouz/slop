@@ -24,6 +24,11 @@ subscriber the supplier never runs. Follow the [observation contract](../docs/co
 Kinds, views and hands are lower-case strings, resource names include their namespace,
 and points and boxes contain only coordinates.
 
+During a player hit, `HitShare.of(attacker)` gives its effect share and
+`HitShare.resourceOf(attacker)` gives its resource share. The three-argument
+`during` gives both the same value. Outside the hit each returns one.
+`CombatEvents.observed()` lets a producer skip expensive snapshots when idle.
+
 ## Melee weapons
 
 An item that implements `CombatOnly` tells Slop Combat to swing even when aimed at a block.
@@ -731,6 +736,10 @@ For items that are vanilla's or another mod's, there is more:
 `GearGameTest` and `TestGear` in the core's tests are a small mod of this kind.
 
 - `EnemyHitboxes.register` identifies extra enemy hitboxes for swings and the camera.
+  Register a part-to-body function with `EnemyHitboxes.registerOwner` to count multiple
+  hitboxes together. Return null for unrelated entities. `EnemyHitboxes.owner` defaults
+  to the entity itself and recognizes dragon parts. Attack the original part so its
+  protection and forwarding still apply.
   Use `EnemyHitboxes.preventLockWhen` for times when the client can see a part but it cannot
   take damage. `canLock` checks those rules independently of hit detection.
 - `Downed.is(player)` (`api.combat`) says that a player lies on the ground, bleeding out, as Slop
