@@ -32,7 +32,9 @@ final class SlopTitlesSupport {
         return message == null
                 ? null
                 : new ClientTitles.SecondBar(
-                        message.filled() / (float) StaggerMessage.STEPS,
+                        message.state() == StaggerMessage.State.LOCKED
+                                ? ClientTitles.SecondBar.LOCKED
+                                : message.filled() / (float) StaggerMessage.STEPS,
                         message.state() == StaggerMessage.State.FULL);
     }
 }
