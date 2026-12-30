@@ -96,15 +96,20 @@ public final class Stride {
 
     /** Moves the body for one tick. */
     public void go(Run run, Stand before, long tick) {
-        Vec3 wanted = Travel.wanted(run, before, tick);
+        go(run, before, tick, Travel.wanted(run, before, tick), leaps(run, tick), true);
+    }
+
+    /** Gravity belongs to the tick, even when more than one node carries it. */
+    Vec3 go(Run run, Stand before, long tick, Vec3 wanted, boolean leaps, boolean first) {
         Vec3 move;
-        boolean leaps = leaps(run, tick);
         if (leaps) {
             move = stop(clearing(run, before, tick, wanted), Steps.GAP);
             fall = move.y;
         } else {
             wanted = wanted.multiply(slowness(), 1, slowness());
-            move = new Vec3(wanted.x, wanted.y != 0 ? wanted.y : fall, wanted.z);
+            // A second horizontal move still needs a ground check.
+            double down = first ? fall : body.onGround() ? -1.0E-6 : 0;
+            move = new Vec3(wanted.x, wanted.y != 0 ? wanted.y : down, wanted.z);
             // Past somebody it keeps no distance: the way was laid out around them.
             move = run.passes() ? move : keep(run, move);
             move = stop(Steps.stayUp(body, move, lowest()), run.passes() ? Pass.NEAR : Steps.GAP);
@@ -113,12 +118,13 @@ public final class Stride {
         body.move(MoverType.SELF, move);
         Vec3 less = wanted.subtract(body.position().subtract(from));
         cut |= less.horizontalDistance() > EPSILON;
-        if (!leaps) {
+        if (!leaps && first) {
             fall = falls(body, body.verticalCollision ? 0 : fall);
         }
         if (body.onGround()) {
             ground = body.getY();
         }
+        return wanted;
     }
 
     /** Ground below this counts as none: a step climbs down what walking climbs up. */
