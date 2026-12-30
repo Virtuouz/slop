@@ -1,0 +1,11 @@
+{
+  "category":"defense",
+  "size":{
+    "width":{"min":6,"max":9},
+    "length":{"min":6,"max":9},
+    "height":{"min":4,"max":5}
+  },
+  "requires":[{"end_of_main_route":true}],
+  "pieces":{"slop_poi:any":["slop_poi:brazier","slop_poi:barricade"]},
+  "inside":{"boss":{"id":"slop_factions:camp","width":3,"length":3,"height":3}}
+}

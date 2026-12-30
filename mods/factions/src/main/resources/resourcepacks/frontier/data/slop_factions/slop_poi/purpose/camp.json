@@ -1,0 +1,6 @@
+{
+  "shape":"slop_poi:line",
+  "rooms":{"required":[{"id":"slop_factions:gate"},{"id":"slop_factions:camp"}]},
+  "room_count":{"min":2,"max":2},
+  "route_length":{"min":2,"max":2}
+}

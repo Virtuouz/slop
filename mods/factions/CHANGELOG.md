@@ -6,3 +6,6 @@
 - All players, pets and projectiles contribute together. The player who dealt the most damage gets loot credit.
 - Switching off releases faction targets on the next server AI step.
 - Player standing is saved for later. It has no effect yet.
+- Added data-driven squads, patrol coordination and occupation requests in raids. Members help one another until the leader falls.
+- The optional camps and clashes pack adds guarded Slop POI camps and rare night encounters through Slop Events.
+- Region strength counts living squad members even when their chunks unload. Operators can check it and try a patrol or clash with `/slop_factions`.
