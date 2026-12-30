@@ -1,5 +1,9 @@
 # Unreleased
 
+- Correct the step, striking hand and speed when the server chose a different way into the
+  same cut. Other players follow Passing Cut's turn and see a weapon block already held when
+  they come into view.
+
 - Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
 - Update the server and all players together for Combat protocol `engine_17`. Older clients
   see the required protocol at join. Track input decisions in order and send full move state

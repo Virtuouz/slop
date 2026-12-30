@@ -923,12 +923,26 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
   and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
   each tick. Wear alone does not advance the equipment revision. Server aim is sampled alongside
   commands. A changed trial aim also gets its own receipt.
-- N2 should register client receivers for `CommandReply.TYPE` and `SnapshotMessage.TYPE`.
-  The server sends them to subscribers only. A snapshot stands alone, including on late tracking.
-  Use its current stand even if the nested run has a throw lock. Compare the whole visit, revision,
-  branch and timing. The nested run holds the pass route and hand lengths. An absent run still
-  carries guard, roll, wind-up and end state. The owner can send `SnapshotMessage.Request` to
-  recover from lost history. The server answers at most once per tick.
+
+### Client corrections
+
+The owner and spectators subscribe to full snapshots. The owner also listens for terminal
+command replies. A visit identifies one occurrence of a node, even on a loop. The snapshot
+selects the graph, entry, step, steering, hands, speed map, clip offset, pass route and flight
+state. Its current feet and facing are independent of a thrown weapon's lock. Walking corrections
+still use collision checks. The server alone charges costs and decides hits.
+
+- `Prediction` keeps the last 64 command replies, handles gaps and exact refusals and asks for a
+  full snapshot if it loses history. Recheck the waiting attack against the corrected window.
+  Never send it again. A new life, generation, equipment or manifest drops old work.
+- `RunClock` filters old visits, ends and duplicate contacts. `MoveReceiver` restores spectators
+  from the current state, including a weapon block, wind-up or remaining roll time. Shield use
+  still comes from the game's item state. A snapshot plays no past impacts.
+- `Onlooker.player` follows the pass target between updates. The current snapshot in
+  `MoveReceiver.latest` also carries ground and support anchors for presentation.
+- `BranchReplayGameTest` covers correction at the same node, a server-only wall during Passing
+  Cut, a late observer, a held guard, and command ordering. It compares simulation samples.
+  Use a second client under latency to check the rendered grip, foot placement and camera.
 
 ## For other mods
 
