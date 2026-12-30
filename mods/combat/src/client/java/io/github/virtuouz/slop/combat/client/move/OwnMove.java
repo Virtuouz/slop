@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.engine.Evade;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
@@ -169,6 +170,13 @@ public final class OwnMove {
         if (own != null) {
             own.roll();
             ClientRuns.end(player.getId());
+        }
+    }
+
+    public static void exit(Evade evade, int ticks) {
+        if (own != null && player != null && !ClientBlocks.isUp()) {
+            own.exit(evade, ticks);
+            started();
         }
     }
 

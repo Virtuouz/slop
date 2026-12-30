@@ -142,6 +142,20 @@ public final class FirstPerson {
             weapon(player, stack, frame, lowered, shown.flash(), arm, poseStack, buffers, light);
         } else {
             vanilla.run();
+            if (shown.flash() > 0 && posable(player, hand, stack)) {
+                boolean left = arm == HumanoidArm.LEFT;
+                ItemDisplayContext context =
+                        left
+                                ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND
+                                : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
+                poseStack.translate(left ? -REST.x : REST.x, REST.y - .6F * lowered, REST.z);
+                Flash.held(
+                        poseStack,
+                        buffers,
+                        ItemGrip.of(player, stack, context, left),
+                        .34F,
+                        shown.flash());
+            }
         }
         poseStack.popPose();
     }

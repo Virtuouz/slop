@@ -6,7 +6,9 @@ import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.EvadeGrant;
 import io.github.virtuouz.slop.combat.impl.RollCurve;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
+import io.github.virtuouz.slop.combat.impl.move.engine.Evade;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.net.RollMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
@@ -63,6 +65,9 @@ public final class ClientRolls {
     private long pressedAt = -1;
     private int number;
     @Nullable private EvadeGrant grant;
+    // Keep the grant until its recorded expiry even after predicting the exit.
+    private boolean spent;
+    @Nullable private Evade evade;
     // The running roll.
     private long start = -1000;
     // The paid roll starts on the return stream at its acceptance, even after a long stall.
@@ -106,6 +111,11 @@ public final class ClientRolls {
                             && grant.live(rolls.number, rolls.ticks - rolls.accepted)) {
                         rolls.grant = grant;
                         if (Live.on()) ClientTrace.dodge(context.player(), Kind.GRANT, grant);
+                        if (!rolls.canceled
+                                && rolls.evade != null
+                                && rolls.evade.has(Response.PERFECT_DODGE)
+                                && rolls.evade.grip().holds(rolls.player))
+                            PlayerPoses.dodge(rolls.player);
                     }
                 });
         ClientPlayNetworking.registerGlobalReceiver(
@@ -118,6 +128,7 @@ public final class ClientRolls {
         return rolls != null
                         && rolls.player != null
                         && rolls.player.isAlive()
+                        && !rolls.spent
                         && rolls.grant != null
                         && rolls.grant.live(rolls.number, rolls.ticks - rolls.accepted)
                 ? rolls.grant
@@ -188,6 +199,16 @@ public final class ClientRolls {
             return;
         }
         ticks++;
+        if (evade != null && !evade.grip().holds(player)) evade = null;
+        if (ticks - start == settings.ticks()
+                && !canceled
+                && perfectDodge() != null
+                && evade != null
+                && evade.has(Response.PERFECT_DODGE)
+                && evade.grip().holds(player)) {
+            spent = true;
+            OwnMove.exit(evade, settings.ticks());
+        }
         if (Live.on()
                 && grant != null
                 && ticks - accepted == grant.lastAge() + 1L
@@ -270,7 +291,9 @@ public final class ClientRolls {
         sprinted = player.isSprinting();
         player.setSprinting(false);
         canceled = false;
+        evade = Evade.of(player);
         grant = null;
+        spent = false;
         start = ticks;
         accepted = -1000;
         moved = 0;

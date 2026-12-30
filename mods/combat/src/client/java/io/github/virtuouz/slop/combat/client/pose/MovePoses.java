@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.combat.impl.clip.Playing;
 import io.github.virtuouz.slop.combat.impl.clip.Ready;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
@@ -162,6 +163,8 @@ public final class MovePoses {
     private static void tick(ClientLevel level) {
         for (Player player : level.players()) {
             Seen seen = ClientRuns.of(player.getId());
+            // Keep the tumble while the roll alone owns the feet.
+            if (seen != null && seen.run().response(Response.ROLL)) seen = null;
             State state = PLAYERS.get(player.getId());
             if (state == null) {
                 if (seen == null) {

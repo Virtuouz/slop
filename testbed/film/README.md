@@ -18,6 +18,10 @@ computer, or one without a graphics card, makes no difference.
 All need a screen (or Xvfb), and all but the last ffmpeg. If they aren't found by themselves, name them in `DISPLAY` and
 `FFMPEG`. `SLOP_GRADLE` is another command for Gradle.
 
+Use `zombie_strike` with one zombie in melee range and line of sight to time a blow
+against the player. It works with AI off. The zombie swings and makes its melee
+attack on the server.
+
 ## Trails and hits
 
 For five blows against a husk, spider, cow and Barrow Zombie, use

@@ -689,11 +689,15 @@ public final class ApproachGameTest implements FabricGameTest {
         Line wire = jumpAtSlime(test);
         List<Double> heights = new ArrayList<>();
         wire.world = () -> heights.add(wire.player.getY());
-        var trace = new CombatTrace(500);
+        // The recorder also sees every other actor in this batch for 37 ticks.
+        var trace = new CombatTrace(16384);
         test.runAfterDelay(
                 37,
                 () -> {
                     trace.close();
+                    test.assertTrue(
+                            trace.rows().stream().noneMatch(row -> row.reason().equals("overflow")),
+                            "Incomplete hang trace");
                     var holds =
                             trace.rows().stream()
                                     .filter(row ->

@@ -1,9 +1,14 @@
 # Unreleased
 
+- Roll through enemies with two daggers to cut them. Dodge a blow to dash through
+  them on exit. Aim with your look. The chime, flash and motion are placeholders.
+  Any style can opt in through its version 2 roll and perfect dodge responses.
+  Update both sides to `engine_23` for matching roll prediction.
+
 - Let weapons bind guard clips for an empty off hand and a shield, including
   walking feet, recoil by damage stopped and separate reply clips. Try the iron
   sword packs for five- and seven-tick replies. Stock timing and poses stay
-  the same. Update clients and servers together for Combat engine 22.
+  the same. Update clients and servers together for Combat engine 23.
 - Feed live move decisions, strikes, damage, perfect-dodge grants and expiry, and interruptions to the optional recorder. Requires Core 0.98.0. Combat uses `engine_20`.
 - Sword cuts wait in wind-up for the server’s choice. Late confirmations no
   longer rewind matching steps. Both views receive the paid roll’s protection
@@ -14,7 +19,7 @@
 - Packs can draw weapon carries by movement and off hand, including stride loops,
   breathing and guard poses in both views. Stock drawings stay as they were.
   The version 2 stance binding changes the synced profile format. Update server
-  and players together for Combat protocol `engine_22`.
+  and players together for Combat protocol `engine_23`.
 
 - Combat protocol `engine_19` adds live steering to version 2 exits. Update
   server and players together. Trial profiles can catch a landing, branch by
@@ -64,12 +69,11 @@
 - Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
 - Report the first hostile hit avoided by a paid roll to its owner as `perfect_dodge`.
   Guard ends the chance to earn it but keeps an earned dodge until its original expiry.
-  This is an engine hook only. Rolls have no new attack, dash or visible effect yet.
 - Sketch sword moves and movement variants from named poses. Check both views
   offline or rehearse a trial in the film stand. No changes to stock attacks.
 
 - Third-person version 2 trials hold the loaded toe or heel through a shortened
-  step and keep the weapon in the corrected grip. No stock weapon opts in.
+  step and keep the weapon in the corrected grip.
 - Combat protocol `engine_19` adds live steering to version 2 exits. Update
   server and players together. Trial profiles can catch a landing, branch by
   fall height or slide, limit air actions, hang briefly on hit, preserve sprint
@@ -92,7 +96,7 @@
   post-roll trim. Requires Core 0.96.0. Shipped weapons keep their movement rules.
 - Version 2 profiles bind each hand to a calibrated length. Sweeps and spacing
   use the same grip-relative points. Creative range adds nothing to a blade.
-  Stock weapons still use version 1.
+  Ordinary swings keep their version 1 timing.
 
 - Version 2 trials keep the first attack press and its direction, check the hold on the server
   and choose the next cut from the conditions at the exit. A settled tap can leave
@@ -115,7 +119,7 @@
   they come into view.
 
 - Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
-- Update the server and all players together for Combat protocol `engine_22`. Older clients
+- Update the server and all players together for Combat protocol `engine_23`. Older clients
   see the required protocol at join. Track input decisions in order. Correct the step,
   striking hand and speed even within the same cut. Send full move state to new observers,
   including Passing Cut's turn and a weapon block already held on arrival.

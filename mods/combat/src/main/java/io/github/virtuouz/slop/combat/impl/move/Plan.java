@@ -270,6 +270,32 @@ public record Plan(
                             response.getValue(),
                             plan.id + " responses." + response.getKey(),
                             false);
+                    if (response.getKey() == Profile.Response.ROLL
+                            || response.getKey() == Profile.Response.PERFECT_DODGE) {
+                        var t = response.getValue();
+                        var destination = plans.get(t.graph());
+                        var part = destination.node(t.node());
+                        var rule = destination.rules().nodes().get(t.node());
+                        var entry = supports.get(rule.motion().support()).entries().get(t.entry());
+                        String where = plan.id + " responses." + response.getKey() + " ";
+                        // A snapshot identifies the running graph and node, even for a cross-graph
+                        // exit.
+                        require(
+                                t.equals(
+                                        destination
+                                                .rules()
+                                                .binding()
+                                                .responses()
+                                                .get(response.getKey())),
+                                where + "must also be declared on the destination");
+                        require(entry == part.from(), where + "must start at node origin");
+                        require(
+                                part.flight().isEmpty() && rule.exits().isEmpty(),
+                                where + "must be a single node");
+                        if (response.getKey() == Profile.Response.ROLL) {
+                            require(part.step().isEmpty(), where + "roll owns travel");
+                        } else require(rule.milestone().isPresent(), where + "missing milestone");
+                    }
                 }
                 for (var n : rules.nodes().entrySet()) {
                     String name = n.getKey();

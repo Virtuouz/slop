@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.impl.move.travel;
 import io.github.virtuouz.slop.combat.impl.Steps;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
@@ -134,7 +135,9 @@ public final class Stride {
             move = new Vec3(wanted.x, wanted.y != 0 ? wanted.y : down, wanted.z);
             // Past somebody it keeps no distance: the way was laid out around them.
             move = run.passes() ? move : keep(run, move);
-            move = stop(Steps.stayUp(body, move, lowest()), run.passes() ? Pass.NEAR : Steps.GAP);
+            move = Steps.stayUp(body, move, lowest());
+            if (!run.passes() || !run.response(Response.PERFECT_DODGE))
+                move = stop(move, run.passes() ? Pass.NEAR : Steps.GAP);
         }
         Vec3 from = body.position();
         body.move(MoverType.SELF, move);

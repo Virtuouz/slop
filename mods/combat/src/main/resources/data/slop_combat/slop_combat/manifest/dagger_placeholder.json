@@ -1,0 +1,20 @@
+{
+  "revision": "dagger_placeholder_1",
+  "rig": "slop_combat:dagger_placeholder",
+  "stance": "slop_combat:sword",
+  "stance_sha256": "c2a9e5e03d287286e193d37b4c2b05517387635d11d49623f508a90d757c5370",
+  "support": {
+    "slop_combat:dagger_placeholder": {
+      "clip": "slop_combat:dagger_placeholder",
+      "sha256": "3a785d6ccc323083f4376f4d00e29a40a6320dc425a21900a5ac651302844019",
+      "ticks": 12,
+      "sockets": {
+        "main": "slop_combat:dagger_placeholder",
+        "off": "slop_combat:dagger_placeholder"
+      },
+      "bridges": [
+        "start"
+      ]
+    }
+  }
+}

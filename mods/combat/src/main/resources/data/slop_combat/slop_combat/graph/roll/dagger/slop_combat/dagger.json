@@ -1,0 +1,87 @@
+{
+  "clock": {
+    "swing": 10
+  },
+  "ways": [
+    {
+      "to": "tuck"
+    },
+    {
+      "to": "reversal"
+    }
+  ],
+  "edges": {
+    "edge": [
+      [
+        0,
+        0,
+        0.05
+      ],
+      [
+        0,
+        0,
+        0.42
+      ]
+    ]
+  },
+  "nodes": {
+    "tuck": {
+      "ticks": 8,
+      "clip": "slop_combat:dagger_placeholder",
+      "blows": [
+        {
+          "id": "tuck",
+          "at": [
+            0.25,
+            7.75
+          ],
+          "track": "main",
+          "edge": "edge",
+          "radius": 0.095,
+          "damage": 0.7
+        }
+      ]
+    },
+    "reversal": {
+      "ticks": 12,
+      "clip": "slop_combat:dagger_placeholder",
+      "blows": [
+        {
+          "id": "reversal",
+          "at": [
+            0.25,
+            6
+          ],
+          "track": "main",
+          "edge": "edge",
+          "radius": 0.095,
+          "damage": 1.35
+        }
+      ],
+      "step": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0,
+          7
+        ]
+      ],
+      "face": [
+        6,
+        12,
+        45
+      ],
+      "pass": {
+        "reach": 5.5,
+        "behind": 0.85,
+        "wide": 3
+      }
+    }
+  }
+}

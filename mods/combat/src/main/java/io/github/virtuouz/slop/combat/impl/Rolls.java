@@ -2,14 +2,17 @@ package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.ability.States;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.engine.Evade;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage.Protection;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
+import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
@@ -67,6 +70,9 @@ public final class Rolls {
         Protection protection = Protection.NONE;
         int paidNumber;
         @Nullable EvadeGrant grant;
+        @Nullable Evade evade;
+        boolean spent;
+        boolean started;
         int restTicks;
         // Whether the last roll followed another one at once.
         boolean second;
@@ -194,11 +200,12 @@ public final class Rolls {
         }
     }
 
-    /** Read-only until G2/C3 dispatch perfect_dodge. Never rearm a spent roll. */
+    /** Keep the interception even after spending so later blows cannot rearm it. */
     public static @Nullable EvadeGrant perfectDodge(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
         return state != null
                         && state.sameLife(player)
+                        && !state.spent
                         && state.grant != null
                         && state.grant.live(state.paidNumber, state.elapsed(player))
                 ? state.grant
@@ -329,6 +336,9 @@ public final class Rolls {
         state.ticks = config.ticks();
         state.paidNumber = number;
         state.grant = null;
+        state.spent = state.started = false;
+        state.evade = Evade.of(player);
+        Sync.rollDirection(player, (float) direction.x, (float) direction.z);
         // Half the protection and the rest of both: whoever rolled too early is still caught.
         int duration = config.protectedTicks() / (second ? 2 : 1);
         state.protection = new Protection(state.start, state.start + RollCurve.lastAge(duration));
@@ -353,7 +363,35 @@ public final class Rolls {
         }
         CombatSignals.ROLL.invoker().onRoll(player, player.position(), direction);
         RollMotion.route(player, Rolls::trim);
+        stroke(player);
         return true;
+    }
+
+    /** A predecessor can release the slot after the paid roll has started. */
+    public static void stroke(ServerPlayer player) {
+        State s = PLAYERS.get(player.getUUID());
+        if (s == null
+                || s.started
+                || !s.rolls(player)
+                || s.evade == null
+                || !s.evade.has(Response.ROLL)
+                || s.elapsed(player) != 0
+                || Engine.of(player).isPresent()) return;
+        s.started = true;
+        PlayerMoves.respond(player, s.evade, Response.ROLL, s.ticks);
+    }
+
+    public static void exit(ServerPlayer player, Evade evade) {
+        State s = PLAYERS.get(player.getUUID());
+        if (s == null
+                || s.evade != evade
+                || !s.rolls(player)
+                || s.elapsed(player) != s.ticks
+                || perfectDodge(player) == null
+                || !evade.has(Response.PERFECT_DODGE)
+                || !evade.grip().holds(player)) return;
+        s.spent = true;
+        PlayerMoves.respond(player, evade, Response.PERFECT_DODGE, s.ticks);
     }
 
     /** Take one bounded alternative to the drawn step, before any of it moves. */
@@ -425,6 +463,9 @@ public final class Rolls {
             }
             state.groundedAt = player.server.getTickCount();
         }
+        if (state != null && state.evade != null && !state.evade.grip().holds(player)) {
+            state.evade = null;
+        }
         if (Live.on()
                 && state != null
                 && state.grant != null
@@ -454,6 +495,7 @@ public final class Rolls {
         if (!state.over) {
             state.over = true;
             CombatSignals.ROLL_END.invoker().onRollEnd(player);
+            if (state.evade != null && !state.evade.has(Response.ROLL)) exit(player, state.evade);
         }
     }
 

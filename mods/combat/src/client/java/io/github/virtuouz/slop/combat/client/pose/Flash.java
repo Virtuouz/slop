@@ -10,6 +10,13 @@ import org.joml.Vector3f;
 final class Flash {
     private Flash() {}
 
+    /** A tumble can leave both weapons in their ordinary item transforms. */
+    static void held(
+            PoseStack stack, MultiBufferSource buffers, ItemGrip item, float size, double flash) {
+        Vector3f at = new Vector3f(item.blade()).mul(item.length() * .6F).add(item.grip());
+        draw(stack, buffers, at, size, (float) flash);
+    }
+
     static void draw(
             PoseStack poseStack, MultiBufferSource buffers, Vector3f at, float size, float bright) {
         VertexConsumer out = buffers.getBuffer(RenderType.lightning());

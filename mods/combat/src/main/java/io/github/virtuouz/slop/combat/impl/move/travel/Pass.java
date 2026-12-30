@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Room;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
@@ -15,8 +16,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Looks, as a node with a {@code pass} begins, whether its step can go past whoever stands ahead
  * and end behind them. The server and the player's own game both ask here, so nothing has to be
- * said about it unless they come to see it differently. Nobody is pushed: the way is only taken if
- * the body fits all along it.
+ * said about it unless they come to see it differently. Ordinary steps need room around the target.
+ * A perfect dodge runs straight through bodies and still stops at terrain.
  */
 public final class Pass {
     /** So much room is left to whoever is passed. More than a step leaves before it stops. */
@@ -75,6 +76,13 @@ public final class Pass {
                 || !first.foe()
                 || Math.max(first.box().getXsize(), first.box().getZsize()) > pass.wide()) {
             return Run.Passed.NONE;
+        }
+        if (run.response(Response.PERFECT_DODGE)) {
+            // Freeze the ray at launch. Only the turn after crossing may follow a body.
+            double end = nearest + 2 * reach(first.box(), ahead) + pass.behind();
+            double limit = run.step().getLast().at().horizontalDistance();
+            if (end > limit) return Run.Passed.NONE;
+            return new Run.Passed(first.id(), List.of(Vec3.ZERO, ahead.scale(end)));
         }
         boolean right = pass.right() != run.ask().mirrored();
         for (int side : right ? new int[] {-1, 1} : new int[] {1, -1}) {

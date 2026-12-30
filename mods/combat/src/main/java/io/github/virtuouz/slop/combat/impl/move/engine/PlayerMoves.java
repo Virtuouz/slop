@@ -660,6 +660,30 @@ public final class PlayerMoves {
         }
     }
 
+    public static void respond(
+            ServerPlayer player, Evade evade, Profile.Response response, int ticks) {
+        if (!Swings.canFight(player)
+                || !evade.grip().holds(player)
+                || Engine.of(player).isPresent()) return;
+        var state = state(player);
+        state.forgetKeys();
+        state.forgetLast();
+        state.rolling = false;
+        state.counted = null;
+        // Keep the ordered milestones across the exit. The run still gets a fresh hit ledger.
+        var body =
+                state.body != null && state.body.evade == evade
+                        ? state.body
+                        : new Body(player, state, evade.weapon(), evade.grip());
+        body.evade = evade;
+        body.stroke = response == Profile.Response.ROLL;
+        state.body = body;
+        Run run = evade.run(player, response, state.action + 1, now(player), ticks);
+        Sync.pin(player, evade.bundle().manifest().revision(), "", Double.NaN, List.of());
+        state.pinned = true;
+        Engine.start(body, run);
+    }
+
     /** A player in a move, with one weapon, from its beginning to its end. */
     static final class Body implements Fighter, Course.Decisions {
         final ServerPlayer player;
@@ -675,6 +699,8 @@ public final class PlayerMoves {
         // The running action is an ability's: no click of the combo.
         boolean borrowed;
         boolean autoTried;
+        @Nullable Evade evade;
+        boolean stroke;
         @Nullable Rules.Facts facts;
 
         Body(ServerPlayer player, State state, Weapon weapon, Grip grip) {
@@ -748,7 +774,7 @@ public final class PlayerMoves {
 
         @Override
         public double due(Run run) {
-            if (borrowed || state.rolling) return Double.POSITIVE_INFINITY;
+            if (evade != null || borrowed || state.rolling) return Double.POSITIVE_INFINITY;
             double at =
                     autoTried
                             ? Double.POSITIVE_INFINITY
@@ -876,7 +902,8 @@ public final class PlayerMoves {
                 Staminas.spend(player, Math.min(cost, Staminas.get(player)));
             }
             Swings.slow(player, weapon.moveset() == null ? 1 : weapon.moveset().moveSpeed());
-            CombatSignals.SWING.invoker().onSwing(player, heavy);
+            // Neither payment spends the armor trim reserved for the next click.
+            if (evade == null) CombatSignals.SWING.invoker().onSwing(player, heavy);
         }
 
         /** An action is over. What it earns counts from the next one on. */
@@ -908,9 +935,27 @@ public final class PlayerMoves {
 
         @Override
         public void over(Run run, End end) {
+            try {
+                ended(run, end);
+            } finally {
+                if (end == End.ROLLED) Rolls.stroke(player);
+            }
+        }
+
+        private void ended(Run run, End end) {
             finish(end == End.DONE);
             if (trial && end != End.DONE && phrase != null) phrase.reset();
             Swings.slow(player, 1);
+            if (evade != null) {
+                state.rolling = false;
+                state.forgetKeys();
+                state.counted = null;
+                if (stroke && end == End.DONE) Rolls.exit(player, evade);
+                if (Engine.of(player).isEmpty()) Combos.over(player, phrase, false);
+                if (end == End.STOPPED && !grip.holds(player)) state.lockedUntil = run.end();
+                Rolls.moveOver(player, end == End.ROLLED);
+                return;
+            }
             Wanted unspent = state.counted;
             state.counted = null;
             Weaving.Ended ability = Weaving.ended(this, run, end);
@@ -921,7 +966,10 @@ public final class PlayerMoves {
                     state.forgetLast();
                     Combos.over(player, phrase, false);
                     Rolls.moveOver(player, end == End.ROLLED);
-                    if (end == End.ROLLED && ability == null && Rolls.isRolling(player)) {
+                    if (end == End.ROLLED
+                            && ability == null
+                            && Rolls.isRolling(player)
+                            && Engine.of(player).isEmpty()) {
                         facts.record(Profile.Condition.ROLL);
                         state.ended = this;
                         state.last = run;

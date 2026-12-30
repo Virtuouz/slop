@@ -146,9 +146,15 @@ public record Run(
             double before,
             double behind,
             boolean hurt) {
+        // The paid roll is one swing. Its strike follows the whole tumble, even when a
+        // server lengthens rolls. Ordinary weapon timing would stretch just the recovery.
         Timing timing =
-                Timing.of(plan.node(node), plan.graph().clock(), ask.speed(), before)
-                        .behind(behind);
+                response(plan, node, Profile.Response.ROLL)
+                        ? new Timing(
+                                List.of(0.0, plan.node(node).ticks()),
+                                List.of(0.0, Math.rint(20 / ask.speed())))
+                        : Timing.of(plan.node(node), plan.graph().clock(), ask.speed(), before)
+                                .behind(behind);
         return new Run(
                 action, plan, ask, node, way, steered, start, before, behind, timing, null, false,
                 1, hurt);
@@ -160,6 +166,17 @@ public record Run(
             return held.across();
         }
         return node.steer().containsKey(held.along()) ? held.along() : StepWay.NONE;
+    }
+
+    public boolean response(Profile.Response kind) {
+        return response(plan, node, kind);
+    }
+
+    private static boolean response(Plan plan, String node, Profile.Response kind) {
+        var rules = plan.profile().rules().orElse(null);
+        if (rules == null) return false;
+        var target = rules.binding().responses().get(kind);
+        return target != null && target.graph().equals(plan.id()) && target.node().equals(node);
     }
 
     /** By a link: a new action. */
