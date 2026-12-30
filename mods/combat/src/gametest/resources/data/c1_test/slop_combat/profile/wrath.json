@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "c1_test:wrath", "rig": "c1_test:wrath",
+      "main": "slop_combat:straight_sword", "manifest": "c1_test:wrath",
+      "required": ["c1_test:wrath"], "responses": {}, "milestones": []
+    },
+    "nodes": {
+      "wrath": {
+        "motion": {"support": "c1_test:wrath", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [], "roll": [],
+        "budget": {"damage": 0.64, "stagger": 0, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "cut": {
+            "hand": "main", "surface": "edge", "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        }
+      }
+    }
+  }
+}

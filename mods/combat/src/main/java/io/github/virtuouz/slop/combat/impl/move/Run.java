@@ -399,17 +399,21 @@ public record Run(
         return (locked ? lock : body).world(p, part().tilt(), plan.graph().shoulders());
     }
 
+    /** The same grip-space points for spacing and contact. */
+    public List<Vec3> edge(Graph.Blow blow) {
+        double length = ask.length(plan.side(part(), blow));
+        var points = plan.edge(blow);
+        if (length == 1) return points;
+        if (plan.profile().rules().isPresent())
+            return points.stream().map(p -> p.scale(length)).toList();
+        return points.stream().map(p -> new Vec3(p.x, p.y, p.z * length)).toList();
+    }
+
     /** The edge of a blow in the world, point by point. */
     public List<Vec3> edge(Graph.Blow blow, Stand body, double time) {
-        double length = ask.length(plan.side(part(), blow));
         Track.Pose pose = pose(blow.track(), time);
-        return plan.edge(blow).stream()
-                .map(p ->
-                        world(
-                                blow.track(),
-                                pose.point(new Vec3(p.x, p.y, p.z * length)),
-                                body,
-                                time))
+        return edge(blow).stream()
+                .map(p -> world(blow.track(), pose.point(p), body, time))
                 .toList();
     }
 }

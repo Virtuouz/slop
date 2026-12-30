@@ -84,6 +84,7 @@ public final class WeaponModels {
             WeaponLook.Request request,
             Stuff blade,
             Stuff handle,
+            OptionalDouble length,
             OptionalDouble size,
             float first,
             int draw,
@@ -252,6 +253,9 @@ public final class WeaponModels {
                         request,
                         blade,
                         handle,
+                        level == null || loose
+                                ? OptionalDouble.empty()
+                                : Sizes.length(stack, level.registryAccess(), user),
                         size,
                         first,
                         draw,
@@ -284,12 +288,26 @@ public final class WeaponModels {
                         made(files, key.handle()),
                         key.draw());
         BowGems.set(look, key.gems(), key.casting());
+        var outline = look.outline();
+        OptionalDouble size = key.size();
+        float first = key.first();
+        if (key.length().isPresent()) {
+            var shape = outline.or(() -> Sizes.measure(look));
+            if (shape.isPresent()) {
+                outline = shape;
+                double scale = key.length().getAsDouble() / shape.get().length();
+                var transforms = base.getTransforms();
+                size = OptionalDouble.of(scale / transforms.thirdPersonRightHand.scale.x);
+                first = (float) (scale / transforms.firstPersonRightHand.scale.x);
+            }
+        }
         return WeaponModel.of(
                 look,
                 key.blade().family(),
                 key.request().form(),
-                key.size(),
-                key.first(),
+                outline,
+                size,
+                first,
                 base,
                 Minecraft.getInstance()
                         .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)

@@ -921,6 +921,33 @@ section tracks under `art`. The bake owns pose and plant validation. The client 
 local art against the synced index and keeps its previous valid clip set if a reload fails.
 Peer agreement and calibrated contact are still in development. Keep trial packs off live servers.
 
+### Visible length in a version 2 trial
+
+Each hand names a calibration through the manifest socket and the profile binding.
+For example, `slop_combat:straight_sword` reads
+`data/slop_combat/slop_combat/calibration/straight_sword.json`. The socket is the origin of
+the hand track, at the painted grip. Points in `sections` are blocks from there at
+`base` length, with +Z toward the tip. The sword trial uses a straight blade.
+Give a different shape its own calibration and matching drawing.
+
+- The graph edge must equal the named strike section. Name the whole obstructing
+  section too. `blade` includes the grip. C2 can read it with `Calibration.find`
+  and multiply each point by the hand's `Ask.length`. Keep the sweep's speed
+  bound on the validated graph edge. `Run.edge(blow)` already includes the scale.
+- Set `min`, `base` and `max` in blocks, all equal for a static model. Reserve
+  the blow radius plus 1/64 block inside the shortest surface. Loading checks
+  the tip bound and section names. Check width, thickness and curved edges against
+  the art separately. The example uses radius 0.01 and strike Z 0.30 through 0.815.
+- A fresh player visit takes the additive main-hand entity range of each stack
+  separately, even for the other hand. Add that to base and clamp to the range.
+  Creative mode and other changes on the player contribute nothing. The default
+  spacing uses the same points. No step is added.
+- The server sends the two resulting factors with the move. Slop Weapons reads
+  the current visit for a held model and the single weapon's light profile for
+  inventory details. The optional Fabric object share `slop_combat:blade_length`
+  takes registry access, stack and nullable holder and returns an optional length
+  in blocks. Other renderers need to honor that length or use a static calibration.
+
 ### Choosing a return
 
 The profile on the validated plan supplies the input windows on both sides. Only the first
@@ -970,6 +997,8 @@ appearance of the feet in the air and on landing. G1 should clear the move on gu
 so its step ends with it. K1 should leave the roll's movement with the same owner.
 
 For integration, C1 should keep the fresh `Wish` at entry when calibrating the hands.
+For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
+at the decision. Keep the fresh `Wish` at entry to measure each hand.
 C2 can latch blade obstruction with `Rules.Facts.record(WALL)`. G1 must invalidate receipts,
 clear attack and ability state and drop the predecessor on guard. K1 supplies a verified
 perfect dodge. A roll alone grants none.
@@ -998,6 +1027,14 @@ return to the stock path.
 
 `Footing.forSweep()` extends one straight segment to give the existing sweep its
 per-tick speed bound. Only sample it inside the segment's original time range.
+
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and test reader
+cover opt-in trials. Stock moves still use their existing graphs and paths.
+The [drawing tools](art/README.md#support-for-version-2) export and check travel,
+foot contacts, grip sockets, weapon sections and entry markers alongside the
+existing clip format. To rebuild the stationary exit fixture, run
+`python3 mods/combat/art/test/exits.py` and `:mods:combat:compileTestClips`.
+If the clip changes, update its SHA-256 in the test manifest.
 
 The version 2 input trial keeps the first eligible attack press and its direction. A second
 click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
