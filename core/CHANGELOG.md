@@ -1,5 +1,7 @@
 # Unreleased
 
+- Add `CombatOnly` for melee items that reserve the attack key for fighting.
+
 - In 0.93.0, clarify option controls, particle limits and gear effects. Gem tooltips now use sockets and mark inactive gems.
 
 - In 0.92.0, let a release without arrow entities report its first damaging hit through Volley.
