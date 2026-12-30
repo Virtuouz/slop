@@ -30,7 +30,7 @@ The cut takes 1.1 seconds at normal sword speed and deals 3.5 swings of damage, 
 You can still aim with the mouse as your view turns. To turn the view yourself, switch off `turn_look` in your [settings](/settings/combat/). Your next cut goes where you look.
 
 ### Heavy attacks
-Hold the key for {slop_combat.heavy_hold_seconds} s and let the weapon go. It costs {slop_combat.heavy_cost} stamina, takes longer, hits harder and ends the combo. Only heavy attacks and perfect blocks stagger a boss.
+Hold the key for {slop_combat.heavy_hold_seconds} s and let the weapon go. It costs {slop_combat.heavy_cost} stamina, takes longer, hits harder and ends the combo. A heavy attack builds more stagger than a light hit with the same weapon.
 
 {{clip combat/heavy A heavy attack}}
 
@@ -72,7 +72,7 @@ It comes back at {slop_combat.stamina_per_second} a second, starting {slop_comba
 {{diagram stamina}}
 
 ### Stagger
-Bosses have a stagger bar below their health bar. Fill it to stagger them. It falls again if you wait for more than {slop_combat.stagger.fall_delay_seconds} s, and it is larger against a group. One of the game's own bosses, such as the Wither, stops for {slop_combat.stagger.stun_seconds} s and takes more damage.
+Bosses have a stagger bar below their health bar. Light attacks, heavy attacks and perfect blocks fill it. The last light hit in a combo adds more, and hammers build stagger fastest per hit. A single move with several blows can add up to a hammer heavy per boss with the standard weapons. Stripes mean the bar is locked. Once full, it can stay full until the boss finishes its attack. It falls again if you wait for more than {slop_combat.stagger.fall_delay_seconds} s, and it is larger against a group. One of the game's own bosses, such as the Wither, stops for {slop_combat.stagger.stun_seconds} s and takes more damage.
 
 {{diagram stagger}}
 
@@ -81,7 +81,9 @@ This is the bar of the game's own bosses, against one player.
 {{clip combat/stagger A full stagger bar}}
 
 ### Two weapons
-Put a weapon into each hand, and the combo goes back and forth between them. Two weapons do {slop_combat.dual.damage_bonus%} of the damage of one over time, but their block stops only {slop_combat.dual.block_reduction%} of a hit. A two-handed weapon can't be one of a pair, unless a gem or an effect allows it.
+Put a weapon into each hand, and the combo goes back and forth between them. Two weapons do {slop_combat.dual.damage_bonus%} of the damage of one over time, but their block stops only {slop_combat.dual.block_reduction%} of a hit. Each two-handed weapon needs enough Grip, Featherweight or [Giant's Grip](/gear/gems/#giants_grip). You can pair two ultra greatswords this way.
+
+The fifth tap and the heavy attack swing both weapons together. Each can hit or miss on its own. If you swap one weapon and the pair no longer works, hits still to come are lost. Your next combo uses the main hand alone.
 
 {{clip combat/two_weapons Two weapons}}
 
