@@ -7,7 +7,7 @@ Not to be confused with `api.effect.Effects`, the particle shapes the server dra
 `api.gear.effect`, what gear does. This engine is `api.fx` on the server and `client.fx` in the game
 of a player.
 
-**State.** Built: the file format, the layers `ring`, `disc`, `mark`, `flame_sheet` and `fire`, attachment to bones, to
+**State.** Built: the file format, the layers `ring`, `disc`, `mark`, `flame_sheet`, `fire` and `burst`, attachment to bones, to
 a holder and to a spot, the message, the command, budget and levels of detail. Written down here but
 not built yet is marked *(later)*: the format has its place already, so files don't change when it
 comes.
@@ -110,9 +110,40 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 | `slop_core:beam` | *(later)* | From `at` to `far`: core, outer light, width as a number |
 | `slop_core:disc` | built | A filled circle clipped to the floor |
 | `slop_core:mark` | built | A drawing of cracks or furrows in the material under them |
-| `slop_core:burst`, `slop_core:stream` | *(later)* | Particles once, or as long as it lives |
+| `slop_core:burst` | built | One throw of fragments or puffs |
+| `slop_core:stream` | *(later)* | Particles as long as it lives |
 | `slop_core:mesh` | *(later)* | A small model |
 | `slop_core:flicker` | *(later)* | Light on what is around |
+
+**`burst`** throws pieces once. Try `/slop effect play slop_core:burst at ~ ~ ~` standing on
+a solid floor. Step back or use third person. The [example](../core/src/main/resources/assets/slop_core/slop_core/effect/burst.json)
+combines tumbling chips with expanding dust. For splinters try a small `aspect` and `depth`.
+A new picture, a different throw or a mix of layers needs only a resource pack.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `texture` | `surface` takes a quarter-width patch of the hit block's particle sprite. Without a supplied solid block, sample just below the origin once. Air gives no chips. Otherwise use a picture such as `slop_core:effect/dust` | `surface` |
+| `count` | Pieces, 1 to 48 | 12 |
+| `direction` | Nonzero vector in the attachment's axes. Played yaw turns the throw. Use `[0,1,1]` for up and forward | `[0,1,0]` |
+| `cone` | Degrees from the axis to the edge, 0 to 180. A hemisphere is 90 | 60 |
+| `speed` | Maximum blocks per tick, 0 to 4. Pieces start at 55–100% of this times initial strength (capped at 4) | 0.3 |
+| `gravity` | Downward acceleration in blocks per tick squared, −1 to 1 | 0.04 |
+| `size` | Maximum width in blocks, a number clamped to 0–4. Each piece keeps its share of that width | 0.14 |
+| `aspect`, `depth` | Height and thickness divided by width (0.05–8 and 0–4). Zero thickness faces the camera | 1, 0.6 for surface or 0 for pictures |
+| `spin` | Degrees per tick, −360 to 360. Each piece turns at half to full speed | 18 |
+| `lifetime` | Ticks from the effect's start, 1 to 200. Fades over the last four | 16 |
+| `color`, `alpha` | Tint and opacity, both can follow curves. Pieces use the light at launch | white, 1 |
+
+With `"at": {"ground": true}`, the burst samples the floor once at launch. A gap gives no
+throw. An airborne piece follows its own path even if the holder moves. Later strength changes
+affect opacity and curves but leave the launch velocity alone.
+
+Give the effect a finite `life` too. The throw stays at its first visible origin. A late viewer
+sees the path at the current age. There is no collision or change to blocks. Burst layers share
+48 pieces per effect at level 0 and 24 at level 1 (half each count rounded up, in draw order).
+Level 2 and distances over 32 blocks draw none, so a burst cannot carry a warning.
+A solid piece draws three faces (12 vertices), a flat one draws four vertices.
+The example costs 344 / 180 / 0 vertices per frame at the three levels.
 
 ### Ground effects
 

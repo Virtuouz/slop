@@ -48,6 +48,7 @@ public final class FxDraw {
     public float time;
 
     public float partialTick;
+    int number, layer, burstPieces;
     int vertices;
     float width, height;
 

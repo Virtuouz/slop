@@ -470,6 +470,10 @@ with `move(point, yaw)` and call `stop()` when done. Local pictures share the
 usual detail and range limits even if a file is marked as a warning.
 
 A resource pack can hang an effect made of rings and fire on a bone, a mob or a place.
+A resource pack can hang an effect made of rings, fire and bursts on a bone, a mob or a place.
+Try `/slop effect play slop_core:burst at ~ ~ ~` on stone or wood in third person.
+The example mixes two sizes of chips and dust. Bursts share the ground effects call below.
+Yaw turns the throw and the file sets its tilt. Use `ground` to start at the sampled floor.
 Since 0.83.0, set `depth` on a filled ring and its fire fan to give the body thickness and keep fire around its outline.
 `Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set
 its strength and values and to end it softly or at once. The root of a plume follows a moving

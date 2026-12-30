@@ -1,13 +1,18 @@
 package io.github.virtuouz.slop.core.test;
 
 import io.github.virtuouz.slop.core.api.fx.Fx;
+import io.github.virtuouz.slop.core.impl.fx.FxMessage;
+import io.netty.buffer.Unpooled;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** The server's side of effects: what plays, on whom, and when it is over. */
@@ -15,6 +20,38 @@ public final class FxGameTest implements FabricGameTest {
     // The server never reads the file: any name plays.
     private static final ResourceLocation EFFECT =
             ResourceLocation.fromNamespaceAndPath("slop_core", "test/none");
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aLateImpactKeepsItsSurfaceAndDirection(GameTestHelper helper) {
+        Vec3 spot = Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 2, 1)));
+        var surface = Blocks.OAK_PLANKS.defaultBlockState();
+        var target = FxMessage.Target.spot(spot, 35, surface);
+        var message =
+                new FxMessage(
+                        FxMessage.BEGIN,
+                        42,
+                        EFFECT,
+                        target,
+                        null,
+                        7,
+                        .75F,
+                        Map.of("open", 1F),
+                        false);
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            helper.assertTrue(surface.equals(target.surface()), "contact material");
+            FxMessage.CODEC.encode(buffer, message);
+            helper.assertTrue(
+                    message.equals(FxMessage.CODEC.decode(buffer)), "same impact after sending");
+            helper.assertTrue(!buffer.isReadable(), "whole message read");
+        } finally {
+            buffer.release();
+        }
+        Fx.Handle handle = Fx.play(helper.getLevel(), EFFECT, spot, 35, 20, .75F, surface);
+        helper.assertTrue(handle.live(), "impact plays");
+        handle.stop();
+        helper.succeed();
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void effectsOnAHolderEndWithItOrAfterTheirTime(GameTestHelper helper) {

@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.core.api.fx.FxFile;
 import io.github.virtuouz.slop.core.api.fx.Inputs;
 import io.github.virtuouz.slop.core.client.sky.SceneSkies;
 import io.github.virtuouz.slop.core.impl.fx.BuiltInKinds;
+import io.github.virtuouz.slop.core.impl.fx.BurstPlan;
 import io.github.virtuouz.slop.core.impl.fx.FirePlan;
 import io.github.virtuouz.slop.core.impl.fx.FlamePlan;
 import io.github.virtuouz.slop.core.impl.fx.FxMessage;
@@ -150,6 +151,7 @@ public final class FxClient {
         Fx.provide(FxClient::local);
         FxStress.register();
         BuiltInKinds.register();
+        FxLayers.register(BurstPlan.class, BurstLayer::new);
         FxLayers.register(MarkPlan.class, MarkLayer::new);
         FxLayers.register(RoundPlan.class, RoundLayer::new);
         FxLayers.register(RingPlan.class, RingLayer::new);
@@ -511,6 +513,7 @@ public final class FxClient {
     private static FxDraw context(Live live, Vec3 eye, float partialTick) {
         FxDraw d = new FxDraw();
         d.world = live.world;
+        d.number = live.number;
         d.surface = live.first.surface();
         d.eye = eye;
         d.partialTick = partialTick;
@@ -641,6 +644,7 @@ public final class FxClient {
             FxDraw d = piece.d;
             d.at = piece.at;
             d.to = piece.far;
+            d.layer = piece.layer;
             int before = d.vertices;
             try {
                 FxFile.Layer layer = piece.live.playing.file().layers().get(piece.layer);
