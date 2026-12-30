@@ -21,19 +21,19 @@ These four wear armor and turn up less often than guards and marksmen. A group c
 - **Fireworker** (`fireworker`). Watch for a quiver and a raised crossbow with a clear shot. A rocket leaves a trail. Get behind a wall as the rocket flies. The burst leaves the wall standing.
 
 ### Castle piglins
-These six only appear when placed by a command or a mod. They stay on duty while idle. Once killed, they have no replacements. For now gold still calms them.
+These six piglins spawn only through commands or mods. They stay on duty while idle and don’t respawn when killed. Gold armor still keeps them calm.
 
-- A **butcher** works an axe at a chopping block. Draw the pack through a doorway so only one can reach you.
-- A **royal guard** scans the room under a standard. Its whole suit of armor buys time for its companions. Shoot from a distance.
+- A **butcher** swings an axe at a chopping block. Draw the pack through a doorway so only one can reach you.
+- A **royal guard** scans the room under a standard. Its full set of armor buys time for its companions. Shoot from a distance.
 - A **castle marksman** watches from above. Duck behind cover when the crossbow comes up. The rocket can burst among the fighters below.
-- A **castle flier** peers over the edge. The horn gives two seconds of warning. Move after takeoff or face another sword beside you.
+- A **castle flier** peers over the edge. The horn gives two seconds of warning. Step aside after takeoff to dodge its approach.
 - A **castle brewer** tends a cauldron. Separate it from the witches and other piglins before it heals them. Dodge the purple splash.
-- A **castle miner** taps rock without breaking it until it has an enemy. An angry miner can cut through netherrack for the whole pack. Stone bricks hold.
+- A **castle miner** taps rock without breaking it until it has an enemy. Once hostile, it can dig through netherrack to let the group through. Stone bricks stop it.
 
 ### Scouts
-A piglin or pillager carrying a horn can stand watch in a place set up by an operator. Scouts never appear at random. Gold armor lets you pass a piglin scout. It won’t barter while on watch.
+Operators can post a piglin or pillager scout with a horn to stand watch. Scouts never appear at random. Gold armor lets you pass a piglin scout. It won’t barter while on watch.
 
-A cry and pounding footsteps mean you’ve been seen. Follow the runner to the lever. When sparks rise over its head you have a second and a half to kill it. The horn switches on the lever, which can open a pen full of hoglins.
+A cry and pounding footsteps mean you’ve been seen. Follow the runner to the lever. Once sparks appear above its head, you have 1.5 seconds to kill it before it sounds the alarm. The horn switches on the lever, which can open a pen full of hoglins.
 
 ### What they carry
 Anything you could find in a chest, from our other mods too. With [Slop Fortune](/mods/fortune/) it grows with your own gear: the better you and your friends are equipped, the better they are. What you see on them is what they have. When you kill one, ordinary gear falls {slop_occupations.gear.drop_percent}% of the time, worn.

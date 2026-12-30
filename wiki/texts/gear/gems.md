@@ -7,7 +7,7 @@ You set it at a [workbench](/mods/weapons/). A gem that is replaced breaks, so t
 
 Bows take Blood Debt and Left-Behind Shade. You can also set them on rolled metal limbs before stringing. The finished bow shows them at the grip and keeps them through an upgrade. Giant's Grip fits melee weapons only.
 
-Spell books, wands and staffs take Left-Behind Shade. The two hands share the weapon limit. A staff puts the other hand's stones to sleep. Bolts and spells can't pay Blood Debt.
+You can socket Left-Behind Shade in spell books, wands and staffs. Both hands share the active weapon gem limit. While you wield a staff, gems in your off hand are inactive. Bolts and spells can’t pay Blood Debt.
 
 Each gem is a cut stone in dark metal with a shape, a color and a sign of its own. Everyone sees those on your armor; inactive gems are dark.
 

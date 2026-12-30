@@ -1,6 +1,6 @@
 # Player language · #629
 
-**Applied 2026-12-29.** The owner approved T1–T5 on 2026-12-29.
+**Applied 2026-12-29. Updated 2026-12-30** for #550, #631, #553 and #366. The owner approved T1–T5 on 2026-12-29.
 
 1. **Inactive** describes an effect or gem that grants no benefit. **Cooldown** is the wait before reuse. Keep *rest* for sitting at a Vigil and *asleep* for actual sleep.
 2. **Staggered** describes a vulnerable boss. Its meter is the **stagger bar**. Keep Minecraft’s Weakness effect separate.
@@ -153,6 +153,90 @@ Counts record source mentions before the edits. The original inventory predates 
 | Advancement titles (#542) | Keep all thirteen titles | 13 | `metals` ×13 |
 | Recipe hints (#542) | Keep the cooking time, shaping blows and heat labels | 3 | `metals` ×3 |
 | Advancement descriptions (#542) | Keep deep and shapes. See the eleven edits below. | 13 | `metals` ×13 |
+
+## Additions from main · 2026-12-30
+
+These counts cover the incoming texts only. The first five rows count named roles, the pack title and new language keys. The remaining rows count phrases in the cited sources. No advancements changed in this merge. The two new Magic model display sections set item transforms. Core and Weapons gained no English language keys.
+
+| Before | Wording and use | Count | Files |
+|---|---|---:|---|
+| Castle piglins (#550) | Keep butcher, royal guard, castle marksman, castle flier, castle brewer and castle miner | 6 | `mods/occupations.md` |
+| Scout (#631) | Keep scout. Assign the lever to a scout with the alarm skill | 1 | `mods/occupations.md` |
+| Slop Factions camps and clashes (#553) | Keep the pack name and the command word `clash`. Use faction fight in prose | 2 | `Deployment.java`, `mods/factions/src/main/resources/resourcepacks/frontier/pack.mcmeta` |
+| Casting gear (#366) | Keep Wand, Staff, Wand Grip, Gnarled Branch, Pronged Crystal, Taloned Orb, Brazier and Halo | 8 | `magic` ×8 |
+| Workbench labels and input (#366) | Keep Ornament, Copy, Swap and “a wand or staff” | 4 | `magic` ×4 |
+| gem slot | gem socket | 1 | `mods/magic.md` |
+| one slot at Epic | one gem socket at Epic | 1 | `weapons/part_wand.md` |
+| puts the other hand's stones to sleep | gems in your off hand are inactive | 1 | `gear/gems.md` |
+| rests for the same time | shares a cooldown | 1 | `mods/magic.md` |
+| number shown on its tooltip | Weapon ability key shown in its tooltip | 1 | `mods/magic.md` |
+| squads, clashes | squads, faction fights | 1 | `settings/slop_factions.md` |
+| Region strength | Squad members by faction in this region | 1 | `Deployment.java` |
+| a trade of your own | a custom role | 1 | `makers/occupations.md` |
+
+### New prompts and wiki text
+
+The command examples use braces for values inserted by Java. The wiki excerpts omit link formatting.
+
+| Before | After | Source |
+|---|---|---|
+| Quick, light bolt | Fires a fast, low-damage bolt in a straight line | magic · `part.slop_magic.pronged_crystal.basic` |
+| Cone of spirits up to 5 blocks | Launches spirits in a cone up to 5 blocks ahead | magic · `part.slop_magic.taloned_orb.basic` |
+| Slow fireball that bursts on impact | Fires a slow fireball that explodes on impact | magic · `part.slop_magic.brazier.basic` |
+| Ring within 3 blocks | Hits targets in a ring up to 3 blocks around you | magic · `part.slop_magic.halo.basic` |
+| Hold Use for %s s, release for %s | Hold Use for %s s, then release to cast %s | magic · `item.slop_magic.staff.charge` |
+| %s: fire the ornament | %s: use the ornament’s attack | magic · `item.slop_magic.wand.basic` |
+| Put an ornament below | Place an ornament in the bottom slot | magic · `bench.slop_magic.wand` |
+| Put an ornament or book below | Place an ornament or spell book in the bottom slot | magic · `bench.slop_magic.staff` |
+| Needs a plain ornament | Requires a plain ornament | magic · `bench.slop_magic.plain` |
+| Too worn for this ornament | Repair the weapon before fitting this ornament | magic · `bench.slop_magic.worn` |
+| Replaces the staff page | Replaces the spell on the staff | magic · `bench.slop_magic.replace` |
+| Breaks the old ornament | Destroys the old ornament | magic · `bench.slop_magic.breaks` |
+| Region strength | Squad members by faction in this region: | `Deployment.java` |
+| Check Factions, difficulty, squad ID and room to stand. | Couldn’t spawn the patrol. Check that Slop Factions is enabled, the difficulty isn’t Peaceful, the squad ID is valid and there’s room to spawn. | `Deployment.java` |
+| Check Factions, difficulty and open ground. | Couldn’t start a faction fight. Check that Slop Factions is enabled, the difficulty isn’t Peaceful and there’s enough open ground. | `Deployment.java` |
+| Need a scout within 32 blocks of an unpowered floor lever | Select a scout within 32 blocks of an unpowered floor lever. | `OccupationCommand.java` |
+| {count} scouts assigned to {position} | Scouts assigned: {count}. Lever at {position} | `OccupationCommand.java` |
+| Set Left-Behind Shade | Socket Left-Behind Shade | `wiki/texts/mods/magic.md` |
+| Hold the item with Shade in your main hand and press the number shown on its tooltip. Shade uses 2 alone or 3 after one keyed effect. A staff page still charges with Use. Setting it keeps your pages in order. | Hold the item in your main hand and press the Weapon ability key shown in its tooltip. Left-Behind Shade uses 2 on its own or 3 after an effect bound to 2. Socketing the gem keeps your spell pages in order. Hold Use to charge a staff spell. | `wiki/texts/mods/magic.md` |
+| A wand hits less hard and leaves your other hand free for a book. | A wand deals less damage than a staff but leaves your other hand free for a spell book. | `wiki/texts/mods/magic.md` |
+| Quick, light bolt in a straight line | Fast, low-damage bolt in a straight line | `wiki/texts/mods/magic.md` |
+| Slow fireball that bursts on impact | Slow fireball that explodes on impact | `wiki/texts/mods/magic.md` |
+| Put a plain ornament below the weapon and choose Ornament to replace the old head. The old one breaks. Your roll and stones stay. Epic gives one gem slot and Legendary two. | Place a plain ornament in the bottom slot below the weapon. Choose Ornament and press Swap. This destroys the old ornament but keeps your roll and gems. Epic gear has one gem socket and Legendary gear has two. | `wiki/texts/mods/magic.md` |
+| A staff starts with Long Nail. To change its one page, put the staff above a book at the bench. Choose Ornament, pick the spell and press Copy. Keep the book. Hold Use for the time on the staff, aim and release. The spell has {slop_magic.staff_strength%} of a clean trace's strength before rolls. It rests for the same time whichever way you cast it. | A staff holds one spell and starts with Long Nail. At the workbench, place the staff above a spell book. Choose Ornament, select a spell and press Copy. This replaces the staff’s spell and leaves the book intact. Hold Use for the charge time shown in the tooltip, aim and release to cast. Before gear rolls, staff spells have {slop_magic.staff_strength%} of the strength of a clean trace. The staff and book share the spell’s cooldown. | `wiki/texts/mods/magic.md` |
+| Spell books, wands and staffs take Left-Behind Shade. The two hands share the weapon limit. A staff puts the other hand's stones to sleep. Bolts and spells can't pay Blood Debt. | You can socket Left-Behind Shade in spell books, wands and staffs. Both hands share the active weapon gem limit. While you wield a staff, gems in your off hand are inactive. Bolts and spells can’t pay Blood Debt. | `wiki/texts/gear/gems.md` |
+| Quick and straight. A lighter hit than the other ornaments. | Fires a fast bolt in a straight line. It deals less damage than the other ornaments. | `wiki/texts/gear/parts.md` |
+| A slow fireball with a heavy hit. | Fires a slow, hard-hitting fireball. | `wiki/texts/gear/parts.md` |
+| A quick ring all around you. You have to get within three blocks. | Hits targets in a ring up to three blocks around you. | `wiki/texts/gear/parts.md` |
+| Only for ornaments. A staff takes both hands and has one page of its own. | Fits ornaments only. The resulting staff requires both hands and holds one spell. | `wiki/texts/gear/parts.md` |
+| A melee blade or head is the heart of its weapon and stays on it. On melee weapons you can swap the handle, set gems and see the result first | The blade or head stays on a melee weapon. You can swap the handle, socket gems and preview the result | `wiki/texts/gear/weapons.md` |
+| Attack to fire the ornament, with one hit for effects across the whole shot. | Press Attack to fire the ornament. Only the first damaging hit of each shot can trigger weapon effects and lesser spells. | `wiki/texts/gear/weapons.md` |
+| On melee weapons and bows it also decides how a weapon looks. A common one is plain, and with each rarity head and handle become grander, up to a legendary one that nobody mistakes. That is only for the eye. For melee weapons, a new roll at the anvil can make it grander or plainer, and you don't see which before you take it. Named weapons have a look of their own, and the game's own weapons and those of other mods always keep theirs. The page of each kind shows all of them. | Rarity also changes how melee weapons and bows look. Common weapons are plain. Higher rarities have more elaborate designs, up to Legendary. These visual changes are cosmetic. Rerolling a melee weapon at an anvil can change its appearance. You see the result when you take it. Named weapons have unique designs. Vanilla weapons and weapons from other mods keep their original appearance. Each weapon page shows the available designs. | `wiki/texts/gear/weapons.md` |
+| The wand hits less hard than a staff. | A wand deals less damage than a staff. | `wiki/texts/weapons/part_wand.md` |
+| Put a plain ornament below the wand to swap it. The old head breaks. The roll, wear and gems stay with the wand. The prototype wand keeps its own bolt and one slot at Epic. | Place a plain ornament below the wand and choose Ornament, then Swap. This destroys the old ornament. The wand keeps its roll, wear and gems. The prototype wand has its own bolt and one gem socket at Epic. | `wiki/texts/weapons/part_wand.md` |
+| The staff hits harder than a wand but takes both hands. | A staff deals more damage than a wand but requires both hands. | `wiki/texts/weapons/staff.md` |
+| Hold Use for the time shown on the staff and release for Long Nail. To change the spell, put the staff above a book at the bench. Choose Ornament, a page, then Copy. The staff replaces its one page and the book stays whole. | Hold Use for the charge time shown in the tooltip, then release to cast Long Nail. To change the spell, place the staff above a spell book at the workbench. Choose Ornament, select a spell and press Copy. This replaces the staff’s spell and leaves the book intact. | `wiki/texts/weapons/staff.md` |
+| What a spell from a staff is worth. | Staff spell strength as a fraction of a clean trace’s strength. | `wiki/texts/settings/slop_magic.md` |
+| The damage of one blow for the prototype wand and book, which all spells count in. 6 is iron, 8 netherite. | Base damage per blow for the prototype wand and spell book. Spells use this unit of damage. Iron deals 6 per blow and netherite deals 8. | `wiki/texts/settings/slop_magic.md` |
+| The time between two prototype bolts. | Cooldown between prototype wand shots in seconds. | `wiki/texts/settings/slop_magic.md` |
+| Assigns a scout an unpowered floor lever within 32 blocks. Give the lever’s block coordinates. | Assigns an unpowered floor lever to selected scouts within 32 blocks of it. Enter the lever’s block coordinates. | `wiki/texts/commands/slop_occupation.md` |
+| put the `slop_occupations:alarm` skill in a trade of your own | add the `slop_occupations:alarm` skill to a custom role | `wiki/texts/makers/occupations.md` |
+| One assignment gives one signal. | Each assignment triggers the alarm once. | `wiki/texts/makers/occupations.md` |
+| All have weight zero. | All six have a spawn weight of zero. | `wiki/texts/makers/occupations.md` |
+| when both mobs are off teams and neither targets the other | when neither mob belongs to a team and neither targets the other | `wiki/texts/makers/occupations.md` |
+| These six only appear when placed by a command or a mod. They stay on duty while idle. Once killed, they have no replacements. For now gold still calms them. | These six piglins spawn only through commands or mods. They stay on duty while idle and don’t respawn when killed. Gold armor still keeps them calm. | `wiki/texts/mods/occupations.md` |
+| works an axe at a chopping block | swings an axe at a chopping block | `wiki/texts/mods/occupations.md` |
+| Its whole suit of armor buys time for its companions. | Its full set of armor buys time for its companions. | `wiki/texts/mods/occupations.md` |
+| Move after takeoff or face another sword beside you. | Step aside after takeoff to dodge its approach. | `wiki/texts/mods/occupations.md` |
+| An angry miner can cut through netherrack for the whole pack. Stone bricks hold. | Once hostile, it can dig through netherrack to let the group through. Stone bricks stop it. | `wiki/texts/mods/occupations.md` |
+| A piglin or pillager carrying a horn can stand watch in a place set up by an operator. | Operators can post a piglin or pillager scout with a horn to stand watch. | `wiki/texts/mods/occupations.md` |
+| When sparks rise over its head you have a second and a half to kill it. | Once sparks appear above its head, you have 1.5 seconds to kill it before it sounds the alarm. | `wiki/texts/mods/occupations.md` |
+| Start a squad here with a route to the east. | Spawn a squad here to patrol east. | `wiki/texts/commands/slop_factions.md` |
+| Start a fight between two squads on open grass at night. | Start a faction fight between two squads. Try it on open grass at night. | `wiki/texts/commands/slop_factions.md` |
+| Count squad members on each side in this region, including unloaded squads. | Count squad members by faction in this region, including squads in unloaded chunks. | `wiki/texts/commands/slop_factions.md` |
+| Watch for a patrol captain with at least three followers. They catch up with the captain and help anyone in the squad who takes a hit. Kill the captain to break the squad. The survivors can still fight. | A patrol captain leads at least three followers. They catch up to the captain and defend squad members who take a hit. Killing the captain disbands the squad. Survivors can still fight. | `wiki/texts/mods/factions.md` |
+| If the server uses the camps and clashes pack, Slop POI can put a guarded timber camp on the surface. With Slop Events running its director, a distant horn and a flare at night can lead you to two squads fighting. You can leave them to it. | With the Slop Factions camps and clashes pack enabled, Slop POI can generate guarded timber camps on the surface. If the Slop Events director is active, a distant horn and a flare at night can lead you to a faction fight between two squads. You can stay out of the fight. | `wiki/texts/mods/factions.md` |
+| Base values before the ornament changes the speed. Faster ornaments hit less hard and slower ones hit harder. | Base stats before the ornament modifies attack speed. Faster ornaments deal less damage per hit. Slower ones deal more. | `wiki/lib/gear.mjs` |
 
 ## Sentences and prompts
 
@@ -391,7 +475,7 @@ This list protects names even where authorship is uncertain. Keep the spelling, 
 
 ## Source key
 
-Production English only. The 17 files below contain 1,450 keys. Core and all 20 feature mods are in scope. Biomes and Blocks mostly contribute names. Events, Factions, Fortune, Occupations and POI have no production language file. Their visible wording includes mod descriptions, command output where present, event data and wiki guidance.
+Production English only. The 17 files below contain 1,474 keys. Core and all 20 feature mods are in scope. Biomes and Blocks mostly contribute names. Events, Factions, Fortune, Occupations and POI have no production language file. Their visible wording includes mod descriptions, command output where present, event data and wiki guidance.
 
 | Label | Keys | File |
 |---|---:|---|
@@ -404,7 +488,7 @@ Production English only. The 17 files below contain 1,450 keys. Core and all 20 
 | combat | 20 | [mods/combat/src/main/resources/assets/slop_combat/lang/en_us.json](../mods/combat/src/main/resources/assets/slop_combat/lang/en_us.json) |
 | downed | 18 | [mods/downed/src/main/resources/assets/slop_downed/lang/en_us.json](../mods/downed/src/main/resources/assets/slop_downed/lang/en_us.json) |
 | graves | 93 | [mods/graves/src/main/resources/assets/slop_graves/lang/en_us.json](../mods/graves/src/main/resources/assets/slop_graves/lang/en_us.json) |
-| magic | 40 | [mods/magic/src/main/resources/assets/slop_magic/lang/en_us.json](../mods/magic/src/main/resources/assets/slop_magic/lang/en_us.json) |
+| magic | 64 | [mods/magic/src/main/resources/assets/slop_magic/lang/en_us.json](../mods/magic/src/main/resources/assets/slop_magic/lang/en_us.json) |
 | metals | 150 | [mods/metals/src/main/resources/assets/slop_metals/lang/en_us.json](../mods/metals/src/main/resources/assets/slop_metals/lang/en_us.json) |
 | mob-affixes | 125 | [mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/lang/en_us.json](../mods/mob-affixes/src/main/resources/assets/slop_mob_affixes/lang/en_us.json) |
 | packs | 28 | [mods/packs/src/main/resources/assets/slop_packs/lang/en_us.json](../mods/packs/src/main/resources/assets/slop_packs/lang/en_us.json) |
@@ -423,6 +507,7 @@ Production English only. The 17 files below contain 1,450 keys. Core and all 20 
 
 ### Java files cited above
 
+- [Deployment.java](../mods/factions/src/main/java/io/github/virtuouz/slop/factions/Deployment.java)
 - [mods/biomes/src/main/java/io/github/virtuouz/slop/biomes/review/BiomeCommands.java](../mods/biomes/src/main/java/io/github/virtuouz/slop/biomes/review/BiomeCommands.java)
 - [mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/reset/ResetCommand.java](../mods/bosses/src/main/java/io/github/virtuouz/slop/bosses/reset/ResetCommand.java)
 - [mods/events/src/main/java/io/github/virtuouz/slop/events/EventBook.java](../mods/events/src/main/java/io/github/virtuouz/slop/events/EventBook.java)

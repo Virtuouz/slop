@@ -1,6 +1,6 @@
 # Unreleased
 
-- Clarify command messages for disabled and removed occupations.
+- Clarify command messages for scout alarms and disabled or removed occupations.
 - Six piglin occupations for commands and places. Butchers chop at their blocks, royal guards wear full
   armor, marksmen shoot rockets, fliers glide after a horn, brewers can heal witches and miners open
   paths through rock. None spawns at random. Packs can use `duty`, `full_armor` and a brewer’s `patients` tag.

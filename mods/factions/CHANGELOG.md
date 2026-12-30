@@ -1,5 +1,7 @@
 # Unreleased
 
+- Clarify squad counts and the requirements for patrols and faction fights.
+
 - Added Slop Factions for servers, off by default. Illagers and witches fight the monsters of the night near players, outside villages. Requires Slop Core 0.76.0.
 - Data packs can add sides, members and relations. Ordinary tiers join by type. Occupations can choose a side.
 - Only hits between enemy sides trigger the loot and XP rule. Ordinary kills keep their drops, including discs and heads.

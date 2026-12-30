@@ -139,8 +139,10 @@ public final class OccupationCommand {
         for (Mob mob : mobs(context)) {
             if (mob.level() == context.getSource().getLevel() && Alarm.assign(mob, pos)) count++;
         }
-        if (count == 0) throw failure("Need a scout within 32 blocks of an unpowered floor lever");
-        return tell(context, count + " scouts assigned to " + pos.toShortString(), count);
+        if (count == 0)
+            throw failure("Select a scout within 32 blocks of an unpowered floor lever.");
+        return tell(
+                context, "Scouts assigned: " + count + ". Lever at " + pos.toShortString(), count);
     }
 
     private static int take(CommandContext<CommandSourceStack> context)
