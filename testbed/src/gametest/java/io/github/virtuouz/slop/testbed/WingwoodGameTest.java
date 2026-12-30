@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.testbed;
 
 import io.github.virtuouz.slop.biomes.assemble.Assembler;
 import io.github.virtuouz.slop.biomes.growth.Grower;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,6 +14,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -78,44 +81,62 @@ public final class WingwoodGameTest implements FabricGameTest {
                 BlockPos.betweenClosed(
                         center.offset(-wall, 3, -wall), center.offset(wall, 3, wall)))
             level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
-        helper.succeedWhen(() -> {
-            int plants = 0, dark = 0, spawn = 0;
-            BlockPos site = null;
-            var random = RandomSource.create(626);
-            for (BlockPos p :
-                    BlockPos.betweenClosed(
-                            center.offset(-radius, 0, -radius), center.offset(radius, 0, radius))) {
-                int light = level.getBrightness(LightLayer.BLOCK, p);
-                helper.assertTrue(level.getBrightness(LightLayer.SKY, p) == 0, "roof lighting");
-                if (level.getBlockState(p).getLightEmission() > 0) {
-                    plants++;
-                    helper.assertTrue(
-                            light == (level.getBlockState(p).is(coil) ? 7 : 6)
-                                    && level.getBrightness(LightLayer.BLOCK, p.east(3)) >= 3,
-                            "waiting for light on nearby ground");
-                }
-                if (light == 0) dark++;
-                if (SpawnPlacements.isSpawnPositionOk(EntityType.ZOMBIE, level, p)
-                        && SpawnPlacements.checkSpawnRules(
-                                EntityType.ZOMBIE, level, MobSpawnType.NATURAL, p, random)) {
-                    helper.assertTrue(light == 0, "spawn in light");
-                    spawn++;
-                    if (site == null) site = p.immutable();
-                }
+
+        // GameTest ticks can outrun the light worker. Wait for the roof and plants in every
+        // chunk, including the walls outside the test structure.
+        var engine = level.getChunkSource().getLightEngine();
+        var from = new ChunkPos(center.offset(-wall, 0, -wall));
+        var to = new ChunkPos(center.offset(wall, 0, wall));
+        var lighting =
+                CompletableFuture.allOf(
+                                ChunkPos.rangeClosed(from, to)
+                                        .map(chunk -> engine.waitForPendingTasks(chunk.x, chunk.z))
+                                        .toArray(CompletableFuture<?>[]::new))
+                        .orTimeout(15, TimeUnit.SECONDS);
+        level.getServer()
+                .managedBlock(() -> {
+                    engine.tryScheduleUpdate();
+                    return lighting.isDone();
+                });
+        lighting.join();
+
+        int plants = 0, dark = 0, spawn = 0;
+        BlockPos site = null;
+        var random = RandomSource.create(626);
+        for (BlockPos p :
+                BlockPos.betweenClosed(
+                        center.offset(-radius, 0, -radius), center.offset(radius, 0, radius))) {
+            int light = level.getBrightness(LightLayer.BLOCK, p);
+            helper.assertTrue(level.getBrightness(LightLayer.SKY, p) == 0, "roof lighting");
+            if (level.getBlockState(p).getLightEmission() > 0) {
+                plants++;
+                helper.assertTrue(
+                        light == (level.getBlockState(p).is(coil) ? 7 : 6)
+                                && level.getBrightness(LightLayer.BLOCK, p.east(3)) >= 3,
+                        "wrong plant or nearby ground light");
             }
-            helper.assertTrue(
-                    plants >= 200 && spawn == dark && spawn > area / 2,
-                    "plants=" + plants + " spawn=" + spawn);
-            var zombie = EntityType.ZOMBIE.spawn(level, site, MobSpawnType.NATURAL);
-            helper.assertTrue(zombie != null && zombie.isAlive(), "zombie in the patch");
-            zombie.discard();
-            LoggerFactory.getLogger("slop_blocks")
-                    .info(
-                            "Wingwood patches: {} plants, {} dark, {} zombie sites of {}",
-                            plants,
-                            dark,
-                            spawn,
-                            area);
-        });
+            if (light == 0) dark++;
+            if (SpawnPlacements.isSpawnPositionOk(EntityType.ZOMBIE, level, p)
+                    && SpawnPlacements.checkSpawnRules(
+                            EntityType.ZOMBIE, level, MobSpawnType.NATURAL, p, random)) {
+                helper.assertTrue(light == 0, "spawn in light");
+                spawn++;
+                if (site == null) site = p.immutable();
+            }
+        }
+        helper.assertTrue(
+                plants >= 200 && spawn == dark && spawn > area / 2,
+                "plants=" + plants + " spawn=" + spawn);
+        var zombie = EntityType.ZOMBIE.spawn(level, site, MobSpawnType.NATURAL);
+        helper.assertTrue(zombie != null && zombie.isAlive(), "zombie in the patch");
+        zombie.discard();
+        LoggerFactory.getLogger("slop_blocks")
+                .info(
+                        "Wingwood patches: {} plants, {} dark, {} zombie sites of {}",
+                        plants,
+                        dark,
+                        spawn,
+                        area);
+        helper.succeed();
     }
 }
