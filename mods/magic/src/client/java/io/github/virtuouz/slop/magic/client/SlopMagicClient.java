@@ -51,17 +51,21 @@ public final class SlopMagicClient implements ClientModInitializer {
                 },
                 MagicItems.WAND,
                 MagicItems.SPELL_BOOK);
+        ColorProviderRegistry.ITEM.register(
+                (stack, color) -> 0xff000000 | color, MagicItems.PART_WAND, MagicItems.STAFF);
         AimPreview.register(tracer);
         SpellPainters.start();
         EntityRendererRegistry.register(Wick.TYPE, NoopRenderer::new);
         EntityRendererRegistry.register(SkinEntity.TYPE, NoopRenderer::new);
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
-            if (stack.is(MagicItems.WAND)) {
+            if (stack.is(MagicItems.WAND) || stack.is(MagicItems.PART_WAND)) {
                 var options = Minecraft.getInstance().options;
                 TooltipLines.title(
                         lines,
                         Kind.ABILITY,
-                        line("shoot", options.keyAttack.getTranslatedKeyMessage()));
+                        line(
+                                stack.is(MagicItems.WAND) ? "shoot" : "basic",
+                                options.keyAttack.getTranslatedKeyMessage()));
                 TooltipLines.title(
                         lines,
                         Kind.ABILITY,

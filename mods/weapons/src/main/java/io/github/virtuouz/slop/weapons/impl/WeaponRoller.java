@@ -66,7 +66,9 @@ public final class WeaponRoller {
                         ? 1
                         : Math.min(1, WeaponConfig.file().get().otherWeapons().effectPower());
         return all(registries, WeaponRegistries.EFFECTS).stream()
-                .filter(e -> !e.value().oneHanded() || both)
+                .filter(e ->
+                        !e.value().oneHanded()
+                                || both && !(stack.getItem() instanceof CastingWeapon))
                 .filter(e ->
                         GearEffect.unable(e.value(), GearSlot.WEAPON, CombatSignals.isActive())
                                 .isEmpty())

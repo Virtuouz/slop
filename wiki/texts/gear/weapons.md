@@ -4,7 +4,7 @@ material: bone
 
 Each melee weapon of ours is put together from a blade or head and a handle, each of its own material. The two decide what kind of weapon it is. Its materials set how strong it is, and a found one can be better than anything made of the same. Take the one that fits how you fight.
 
-The blade or head is the heart of a weapon and stays on it. On melee weapons you can swap the handle, set gems and see the result first at a [workbench](/mods/weapons/).
+A melee blade or head is the heart of its weapon and stays on it. On melee weapons you can swap the handle, set gems and see the result first at a [workbench](/mods/weapons/).
 
 You can make four plain blades and heads yourself, of copper, iron, diamond, cobalt or bloodiron: a straight blade, a shiv blade for daggers, a maul head and the great blade called Coulter. Hammer them at an anvil of [Slop Metals](/mods/metals/), or without that mod craft them at a table. Then join the blade with a handle at the workbench. A handle of the same metal costs nothing more.
 
@@ -14,6 +14,8 @@ Netherite, wraithsteel and wrathsteel come only from an [upgrade](/mods/metals/)
 
 The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_bow/) have limbs and a grip. The shape of the limbs decides how a bow plays. Only plain limbs can be made. Hammer a pair of either length like a straight blade of copper, iron, diamond, cobalt or bloodiron. Without Slop Metals, craft copper, iron or diamond limbs at a table. String the pair at the workbench with three string and one leather. Bone and arcane bows are crafted whole. Find the other eight shapes, including the Lockjaw and the Harp, as complete bows. Limbs keep their shape and rolls. You can set gems in a bow.
 
+[Slop Magic](/mods/magic/) adds the [wand](/gear/weapons/part_wand/) and the [staff](/gear/weapons/staff/). You can swap both the ornament and the handle. Attack to fire the ornament, with one hit for effects across the whole shot.
+
 ## strength
 Nothing on a weapon says how good it is as a whole. The tooltip has the bare numbers, and what a good one looks like you learn by finding many. With [Slop Tooltips](/mods/tooltips/), damage at the top includes Sharpness. Bows show draw time and damage for a full draw. Power counts once for the whole shot, even with several arrows. Hold Shift to see how much Smite does against the undead. The table is for weapons made by hand. The best found ones do up to half as much damage again.
 
@@ -22,7 +24,7 @@ Hammers and ultra greatswords look larger in the hand. Join a loose Coulter with
 ## rarity
 Rarity is not strength. It says how many effects a weapon has and how many gems it can hold.
 
-It also decides how a weapon looks. A common one is plain, and with each rarity head and handle become grander, up to a legendary one that nobody mistakes. That is only for the eye. For melee weapons, a new roll at the anvil can make it grander or plainer, and you don't see which before you take it. Named weapons have a look of their own, and the game's own weapons and those of other mods always keep theirs. The page of each kind shows all of them.
+On melee weapons and bows it also decides how a weapon looks. A common one is plain, and with each rarity head and handle become grander, up to a legendary one that nobody mistakes. That is only for the eye. For melee weapons, a new roll at the anvil can make it grander or plainer, and you don't see which before you take it. Named weapons have a look of their own, and the game's own weapons and those of other mods always keep theirs. The page of each kind shows all of them.
 
 ## effects
 Effects are paid for with damage, at most {weapons.max_share%} of the weapon's power. A weapon with three effects hits less hard than a plain one that is as good. Melee effects work in the main hand. A shot uses the bow you fired it from. Only the first damaging hit can trigger its effects and gems, even if several arrows hit or one arrow pierces several enemies. After death, logout or reloading the arrow, it still does damage and keeps its enchantments, but the gear effects stop.

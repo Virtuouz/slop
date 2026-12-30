@@ -142,6 +142,10 @@ public final class SpellPainters {
         register(id("warning"), ManyHands::ring);
 
         registerWand(id("tongue"), Wand::tongue);
+        register(id("fireball"), Wand::fireball);
+        register(id("spirits"), Wand::spirits);
+        register(id("ring"), Wand::ring);
+        register(id("flare"), Wand::flare);
         register(id("bolt"), Wand::bolt);
         register(id("fang"), Wand::bolt);
         register(id("spike"), Wand::flight);

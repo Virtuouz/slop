@@ -83,19 +83,24 @@ public final class Volley {
     /** The first arrow to hurt a target spends the hit of the entire volley. */
     public static boolean hit(AbstractArrow arrow, LivingEntity target, float damage) {
         Volley volley = FLIGHT.get(arrow);
-        if (volley == null || volley.spent || damage <= 0) return false;
-        volley.spent = true;
-        ServerPlayer player = volley.owner.get();
+        return volley != null && volley.hit(arrow.getOwner(), target, damage);
+    }
+
+    /** A release without an arrow entity, such as a magic bolt. */
+    public boolean hit(Entity shooter, LivingEntity target, float damage) {
+        if (spent || damage <= 0) return false;
+        spent = true;
+        ServerPlayer player = owner.get();
         if (player == null
-                || player != arrow.getOwner()
+                || player != shooter
                 || !player.isAlive()
                 || player.level() != target.level()
                 || player == target) return false;
         boolean killed = target.isDeadOrDying();
-        volley.withWeapon(() -> {
-            CombatSignals.HIT.invoker().onHit(player, target, damage, volley.heavy, 0);
+        withWeapon(() -> {
+            CombatSignals.HIT.invoker().onHit(player, target, damage, heavy, 0);
             if (killed) EffectEngine.fire(EffectTypes.KILL, player, target);
         });
-        return volley.heavy;
+        return heavy;
     }
 }

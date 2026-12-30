@@ -8,16 +8,17 @@ import java.util.List;
 final class BowGems {
     private BowGems() {}
 
-    static void set(WeaponLook.Result look, List<Integer> gems) {
+    static void set(WeaponLook.Result look, List<Integer> gems, boolean diagonal) {
         for (int i = 0; i < gems.size(); i++) {
             int color = gems.get(i);
             int x = (int) look.gripX();
-            int y = (int) look.gripY() + (i == 0 ? -6 : 5);
+            int y = (int) look.gripY() + (diagonal ? -4 - 3 * i : i == 0 ? -6 : 5);
+            if (diagonal) x += 4 + 3 * i;
             Picture bow = look.picture();
             for (int dy = -2; dy <= 2; dy++) {
                 for (int dx = -2; dx <= 2; dx++) {
                     int distance = Math.abs(dx) + Math.abs(dy);
-                    if (distance > 2) continue;
+                    if (distance > (diagonal ? 1 : 2)) continue;
                     int tint =
                             distance == 2
                                     ? 0x302334
