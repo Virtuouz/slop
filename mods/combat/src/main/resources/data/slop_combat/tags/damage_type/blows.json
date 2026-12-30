@@ -1,0 +1,26 @@
+{
+  "values": [
+    {"id": "slop_bosses:called_burst", "required": false},
+    {"id": "slop_bosses:called_hit", "required": false},
+    {"id": "slop_bosses:called_latch", "required": false},
+    {"id": "slop_bosses:drowned_hands", "required": false},
+    {"id": "slop_bosses:eclipse_dash", "required": false},
+    {"id": "slop_bosses:eclipse_orb", "required": false},
+    {"id": "slop_bosses:eclipse_rising", "required": false},
+    {"id": "slop_bosses:eclipse_scythe", "required": false},
+    {"id": "slop_bosses:falling_firmament", "required": false},
+    {"id": "slop_bosses:giant_fist", "required": false},
+    {"id": "slop_bosses:giant_shock", "required": false},
+    {"id": "slop_bosses:giant_sweep", "required": false},
+    {"id": "slop_bosses:great_beam", "required": false},
+    {"id": "slop_bosses:hand_of_authority", "required": false},
+    {"id": "slop_bosses:lunar_severance", "required": false},
+    {"id": "slop_bosses:nun_ember", "required": false},
+    {"id": "slop_bosses:pale_cavalcade", "required": false},
+    {"id": "slop_bosses:procession_of_the_dead", "required": false},
+    {"id": "slop_bosses:solar_judgment", "required": false},
+    {"id": "slop_bosses:weapon", "required": false},
+    {"id": "slop_bosses:wound_fist", "required": false},
+    {"id": "slop_bosses:wound_uppercut", "required": false}
+  ]
+}

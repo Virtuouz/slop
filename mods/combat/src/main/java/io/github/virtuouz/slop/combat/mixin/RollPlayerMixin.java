@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.mixin;
 
+import io.github.virtuouz.slop.combat.impl.EvadeGrant;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -19,6 +20,8 @@ abstract class RollPlayerMixin {
     private void slop_combat$rollKeepsDamageOff(
             DamageSource source, CallbackInfoReturnable<Boolean> result) {
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && !((Object) this instanceof EvadeGrant.Immunity check
+                        && check.slop_combat$checking(source))
                 && Rolls.protects((Player) (Object) this)) {
             result.setReturnValue(true);
         }

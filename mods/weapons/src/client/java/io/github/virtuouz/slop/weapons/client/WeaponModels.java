@@ -21,6 +21,7 @@ import io.github.virtuouz.slop.weapons.impl.data.Part;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.Seed;
 import io.github.virtuouz.slop.weapons.impl.look.MaterialColors;
+import io.github.virtuouz.slop.weapons.impl.look.WeaponGeometry;
 import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import io.github.virtuouz.slop.weapons.impl.zergit.Zergit;
 import java.io.IOException;
@@ -89,7 +90,8 @@ public final class WeaponModels {
             float first,
             int draw,
             List<Integer> gems,
-            boolean casting) {}
+            boolean casting,
+            boolean bow) {}
 
     private static final Map<ResourceLocation, MaterialColors> HEAD_COLORS =
             new java.util.HashMap<>();
@@ -159,6 +161,7 @@ public final class WeaponModels {
         // Another world may have other materials, other resource packs other pictures.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             MODELS.clear();
+            WeaponBoxes.clear();
             HEAD_COLORS.clear();
         });
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
@@ -173,6 +176,7 @@ public final class WeaponModels {
                             @Override
                             public void onResourceManagerReload(ResourceManager manager) {
                                 MODELS.clear();
+                                WeaponBoxes.clear();
                                 ResourceFiles.STRIPS.clear();
                                 HEAD_COLORS.clear();
                             }
@@ -260,7 +264,8 @@ public final class WeaponModels {
                         first,
                         draw,
                         gems,
-                        stack.getItem() instanceof CastingWeapon),
+                        stack.getItem() instanceof CastingWeapon,
+                        stack.getItem() instanceof DrawnBow),
                 key -> build(key, base));
     }
 
@@ -280,15 +285,19 @@ public final class WeaponModels {
     private static WeaponModel build(Key key, BakedModel base) {
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
         WeaponLook.Files files = new ResourceFiles(resources);
+        var blade = made(files, key.blade());
+        var handle = made(files, key.handle());
+        var boxes =
+                key.casting() || key.bow()
+                        ? Optional.<WeaponBoxes>empty()
+                        : WeaponGeometry.compose(
+                                        files, key.request(), blade.family(), handle.family())
+                                .map(whole ->
+                                        WeaponBoxes.of(whole, blade.colors(), handle.colors()));
         WeaponLook.Result look =
-                WeaponLook.compose(
-                        files,
-                        key.request(),
-                        made(files, key.blade()),
-                        made(files, key.handle()),
-                        key.draw());
+                WeaponLook.compose(files, key.request(), blade, handle, key.draw());
         BowGems.set(look, key.gems(), key.casting());
-        var outline = look.outline();
+        var outline = boxes.map(b -> b.whole().outline()).or(look::outline);
         OptionalDouble size = key.size();
         float first = key.first();
         if (key.length().isPresent()) {
@@ -298,11 +307,19 @@ public final class WeaponModels {
                 double scale = key.length().getAsDouble() / shape.get().length();
                 var transforms = base.getTransforms();
                 size = OptionalDouble.of(scale / transforms.thirdPersonRightHand.scale.x);
-                first = (float) (scale / transforms.firstPersonRightHand.scale.x);
+                first =
+                        boxes.isPresent()
+                                ? Math.min(
+                                        first,
+                                        (float) (scale / transforms.firstPersonRightHand.scale.x))
+                                : look.firstPerson(
+                                        first,
+                                        (float) (scale / transforms.firstPersonRightHand.scale.x));
             }
         }
         return WeaponModel.of(
                 look,
+                boxes,
                 key.blade().family(),
                 key.request().form(),
                 outline,

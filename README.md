@@ -108,8 +108,8 @@ if one is missing. Tests of one batch must stay in one half, which is checked to
 
 ## The last step of every task
 
-Whoever changes the game updates the wiki in the same pull request, or writes into its description
-`Wiki: nothing to change, because …` with a reason. A check asks for one of the two.
+The wiki is paused until the new site is up (#641): pull requests need not update it, and its
+tests and workflows run only when started by hand.
 [wiki/README.md](wiki/README.md#the-last-step-of-every-task) says how; it takes a few minutes.
 
 ## Performance

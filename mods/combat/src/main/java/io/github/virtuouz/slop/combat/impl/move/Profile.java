@@ -111,6 +111,9 @@ public record Profile(int version, Optional<Companion> rules) {
         WALL,
         PERFECT,
         WHIFF,
+        HOP,
+        CROUCH,
+        IDLE,
         RISING,
         FALLING,
         LANDED,
@@ -138,6 +141,21 @@ public record Profile(int version, Optional<Companion> rules) {
         ROLL,
         PERFECT_DODGE;
         static final Codec<Response> CODEC = Codecs.named(values());
+    }
+
+    public record Opener(List<Condition> when, Optional<Target> target) {
+        public static final Codec<Opener> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                DataCodecs.named("when", Condition.CODEC.listOf())
+                                                        .optionalFieldOf("when", List.of())
+                                                        .forGetter(Opener::when),
+                                                DataCodecs.named("target", Target.CODEC)
+                                                        .optionalFieldOf("target")
+                                                        .forGetter(Opener::target))
+                                        .apply(b, Opener::new),
+                        v -> null);
     }
 
     public record Exit(
@@ -392,7 +410,10 @@ public record Profile(int version, Optional<Companion> rules) {
                         v -> null);
     }
 
-    public record Companion(Binding binding, Map<String, Node> nodes) {
+    public record Companion(Binding binding, Map<String, Node> nodes, List<Opener> openers) {
+        public Companion(Binding binding, Map<String, Node> nodes) {
+            this(binding, nodes, List.of());
+        }
 
         public static final Codec<Companion> CODEC =
                 Codecs.record(
@@ -406,11 +427,25 @@ public record Profile(int version, Optional<Companion> rules) {
                                                                 Codec.unboundedMap(
                                                                         Codecs.NAME, Node.CODEC))
                                                         .fieldOf("nodes")
-                                                        .forGetter(Companion::nodes))
+                                                        .forGetter(Companion::nodes),
+                                                DataCodecs.named(
+                                                                "openers",
+                                                                Opener.CODEC.listOf(0, 64))
+                                                        .optionalFieldOf("openers", List.of())
+                                                        .forGetter(Companion::openers))
                                         .apply(b, Companion::new),
-                        v ->
-                                v.nodes.isEmpty() || v.nodes.size() > 64
-                                        ? "nodes: expected 1 to 64"
-                                        : null);
+                        v -> {
+                            if (v.nodes.isEmpty() || v.nodes.size() > 64)
+                                return "nodes: expected 1 to 64";
+                            for (int i = 0; i < v.openers.size(); i++) {
+                                var when = v.openers.get(i).when;
+                                for (int j = 0; j < i; j++)
+                                    if (when.containsAll(v.openers.get(j).when))
+                                        return "unreachable opener " + i;
+                            }
+                            return !v.openers.isEmpty() && !v.openers.getLast().when.isEmpty()
+                                    ? "missing unconditional opener"
+                                    : null;
+                        });
     }
 }

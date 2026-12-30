@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
@@ -62,10 +63,13 @@ public final class Rolls {
         long start;
         int ticks;
         int protectedTicks;
+        int paidNumber;
+        @Nullable EvadeGrant grant;
         int restTicks;
         // Whether the last roll followed another one at once.
         boolean second;
         boolean over = true;
+        boolean canceled;
         long groundedAt = Long.MIN_VALUE / 2;
         int lastNumber;
         // A roll that waits until a blow has landed.
@@ -77,6 +81,10 @@ public final class Rolls {
         }
 
         boolean rolls(ServerPlayer now) {
+            return !canceled && sameLife(now);
+        }
+
+        boolean sameLife(ServerPlayer now) {
             return player == now && now.serverLevel() == level && now.isAlive();
         }
 
@@ -138,13 +146,42 @@ public final class Rolls {
         if (entity instanceof LivingEntity living && States.untouchable(living)) {
             return true;
         }
-        if (!(entity instanceof ServerPlayer player)) {
-            return false;
-        }
+        return entity instanceof ServerPlayer player && protectedRoll(player) != null;
+    }
+
+    private static @Nullable State protectedRoll(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
         return state != null
-                && state.rolls(player)
-                && RollCurve.protects(state.elapsed(player), state.protectedTicks);
+                        && state.rolls(player)
+                        && RollCurve.protects(state.elapsed(player), state.protectedTicks)
+                ? state
+                : null;
+    }
+
+    static void intercepted(ServerPlayer player, Entity attacker) {
+        State state = protectedRoll(player);
+        if (state == null || state.grant != null) {
+            return;
+        }
+        state.grant =
+                new EvadeGrant(
+                        state.paidNumber,
+                        attacker.getId(),
+                        Math.max(state.ticks, state.protectedTicks));
+        if (ServerPlayNetworking.canSend(player, EvadeGrant.TYPE)) {
+            ServerPlayNetworking.send(player, state.grant);
+        }
+    }
+
+    /** Read-only until G2/C3 dispatch perfect_dodge. Never rearm a spent roll. */
+    public static @Nullable EvadeGrant perfectDodge(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null
+                        && state.sameLife(player)
+                        && state.grant != null
+                        && state.grant.live(state.paidNumber, state.elapsed(player))
+                ? state.grant
+                : null;
     }
 
     /**
@@ -173,25 +210,26 @@ public final class Rolls {
         State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
         Vec3 direction = new Vec3(x, 0, z);
         long now = player.server.getTickCount();
-        if (number <= state.lastNumber
-                || !Float.isFinite(x)
-                || !Float.isFinite(z)
-                || direction.lengthSqr() < 1.0E-4
-                || !mayRoll(player)
-                || !grounded(player) && now - state.groundedAt > GROUND_GRACE
-                || !state.rested(now) && !state.allowsSecond(player)
-                || state.waiting != null
-                || Swings.committed(player)
-                || PlayerMoves.mayRoll(player).isEmpty()) {
+        String reason = null;
+        if (number <= state.lastNumber) reason = "ignored";
+        else if (!Float.isFinite(x) || !Float.isFinite(z) || direction.lengthSqr() < 1.0E-4)
+            reason = "invalid_steering";
+        else if (!mayRoll(player)) reason = "inactive";
+        else if (!grounded(player) && now - state.groundedAt > GROUND_GRACE) reason = "airborne";
+        else if (!state.rested(now) && !state.allowsSecond(player)) reason = "recovery";
+        else if (state.waiting != null) reason = "ignored";
+        else if (Swings.committed(player) || PlayerMoves.mayRoll(player).isEmpty())
+            reason = "committed";
+        if (reason != null) {
             refused(player, state);
             reply(player, new RollReply(number, false, false));
-            return false;
+            return Inbox.refuse(player, reason);
         }
         if (PlayerMoves.mayRoll(player).getAsDouble() > now) {
             // The move must not end for a roll that can't be paid.
             if (Staminas.get(player) < of(player).cost()) {
                 reply(player, new RollReply(number, false, true));
-                return false;
+                return Inbox.refuse(player, "stamina");
             }
             state.lastNumber = number;
             state.waiting = new Waiting(number, direction);
@@ -199,6 +237,16 @@ public final class Rolls {
             return true;
         }
         return begin(player, state, number, direction);
+    }
+
+    /** End protection and the dash. Keep the rest clock and any dodge already earned. */
+    public static void guard(ServerPlayer player) {
+        moveOver(player, false);
+        State state = PLAYERS.get(player.getUUID());
+        if (state == null || !state.rolls(player)) return;
+        state.canceled = true;
+        end(player, state);
+        RollMotion.route(player, (body, blocks) -> RollMotion.Result.DECLINED);
     }
 
     /** A move is over, and a roll may have waited for that. */
@@ -227,7 +275,7 @@ public final class Rolls {
         if (!Staminas.spend(player, config.cost())) {
             // Not counted as odd: the player's bar may have been a moment ahead.
             reply(player, new RollReply(number, false, true));
-            return false;
+            return Inbox.refuse(player, "stamina");
         }
         player.resetLastActionTime();
         Swings.cancelForRoll(player);
@@ -246,11 +294,14 @@ public final class Rolls {
         state.level = player.serverLevel();
         state.start = player.server.getTickCount();
         state.ticks = config.ticks();
+        state.paidNumber = number;
+        state.grant = null;
         // Half the protection and the rest of both: whoever rolled too early is still caught.
         state.protectedTicks = config.protectedTicks() / (second ? 2 : 1);
         state.restTicks = config.restTicks() * (second ? 2 : 1);
         state.second = second;
         state.over = false;
+        state.canceled = false;
         reply(player, new RollReply(number, true, false));
         ActionMessage.showOthers(
                 player,

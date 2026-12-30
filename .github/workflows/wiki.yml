@@ -1,12 +1,9 @@
 name: wiki
 
+# Paused on 2026-12-30 until the new site is up (#641): runs only when started by hand.
+# To resume, restore the push, issues and pull_request triggers from this file's history.
 on:
-  push:
-    branches: [main]
-  issues:
-    types: [opened, edited, deleted, transferred, closed, reopened, labeled, unlabeled]
   workflow_dispatch:
-  pull_request:
 
 permissions: {}
 
