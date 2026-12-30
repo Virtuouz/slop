@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "slop_weapons:item/archery/bundle_broadhead_cord",
+    "layer1": "slop_weapons:item/archery/bundle_broadhead_140",
+    "layer2": "slop_weapons:item/archery/bundle_broadhead_190",
+    "layer3": "slop_weapons:item/archery/bundle_broadhead_240"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "slop_weapons:hook": 1
+      },
+      "model": "slop_weapons:item/arrowheads_hook"
+    }
+  ]
+}
