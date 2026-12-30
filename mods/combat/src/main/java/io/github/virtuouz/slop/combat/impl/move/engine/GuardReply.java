@@ -157,7 +157,8 @@ public final class GuardReply implements Fighter {
 
     @Override
     public boolean aims(Entity target) {
-        return Targets.sweptUp(player, target);
+        return Targets.sweptUp(player, target)
+                && player.level().getWorldBorder().isWithinBounds(target.blockPosition());
     }
 
     @Override
