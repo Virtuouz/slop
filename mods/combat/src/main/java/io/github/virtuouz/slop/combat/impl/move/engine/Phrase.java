@@ -19,13 +19,14 @@ final class Phrase {
     Phrase(List<String> milestones) {
         this.milestones = List.copyOf(milestones);
         first = "";
-        clicks = milestones.size();
+        clicks = 0;
     }
 
     /** A landing or automatic exit can supply the mark, but cannot add a click. */
     void visit(@Nullable String next) {
         if (next == null) return;
         if (mark != null) broken = true;
+        else if (step(next) == 1) hurt = 0;
         mark = next;
     }
 
@@ -59,14 +60,9 @@ final class Phrase {
     private int hurt;
     private boolean broken;
 
+    /** Variants share a click number. Only complete() awards credit. */
     int step(String milestone) {
-        int step = milestones.indexOf(milestone) + 1;
-        if (step == 1) {
-            hurt = 0;
-            broken = false;
-        }
-        broken |= step == 0 || step != hurt + 1;
-        return step;
+        return milestones.indexOf(milestone) + 1;
     }
 
     Phrase(Graph graph) {

@@ -88,21 +88,15 @@ public final class GuardReply implements Fighter {
         var data = player.registryAccess();
         var weapon = Weapon.of(player).orElse(null);
         if (weapon != null && weapon.refusal().isPresent()) return;
-        var custom =
-                weapon == null
-                                || shield == InteractionHand.MAIN_HAND
-                                || shield == null && !off.isEmpty()
-                        ? null
-                        : weapon.moves().guard().orElse(null);
+        boolean mainShield = shield == InteractionHand.MAIN_HAND;
         var root =
-                custom != null
-                        ? custom
-                        : weapon != null && MoveData.declared(data, weapon.moves().light())
-                                ? weapon.moves().light()
-                                : ResourceLocation.parse(
-                                        shield == InteractionHand.MAIN_HAND
-                                                ? "slop_combat:shield_reply"
-                                                : "slop_combat:guard_reply");
+                ResourceLocation.parse(
+                        mainShield ? "slop_combat:shield_reply" : "slop_combat:guard_reply");
+        if (weapon != null) {
+            var moves = weapon.moves();
+            if (MoveData.declared(data, moves.light())) root = moves.light();
+            if (!mainShield && (face || off.isEmpty())) root = moves.guard().orElse(root);
+        }
         var bundle = MoveData.bundle(data, root).result().orElse(null);
         if (bundle == null) return;
         var target = bundle.root().profile().rules().orElseThrow().binding().responses().get(kind);

@@ -797,7 +797,7 @@ public final class PlayerMoves {
             boolean heavy = !borrowed && why != null && why.input == Graph.Input.HEAVY;
             if (!borrowed) {
                 boolean anew = phrase == null;
-                if (Rules.trial(run)) {
+                if (trial) {
                     if (anew) {
                         var light =
                                 MoveData.plan(player.registryAccess(), weapon.moves().light())
@@ -811,7 +811,7 @@ public final class PlayerMoves {
                                                 .milestones());
                     }
                     var node = run.plan().profile().rules().orElseThrow().nodes().get(run.node());
-                    int step = node.milestone().map(phrase::step).orElse(0);
+                    int step = phrase.step(node.milestone().orElse(""));
                     click = step == 0 ? click + 1 : step;
                     anew |= step == 1;
                 } else {

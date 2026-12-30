@@ -606,7 +606,7 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 - Both replies take five ticks. Contact starts one tick in and lasts one tick.
   A wall, distance or a sidestep can spoil the reply. You lose cover until
   it ends. Keep holding to resume ordinary guard, or release and raise again
-  to interrupt. The sword clips for these replies are placeholders.
+  to interrupt. The [guard trial](art/README.md#guard-clips) replaces the stock placeholders.
 - Named bosses in `#c:bosses` allow perfect blocks only for damage types
   in `#slop_combat:perfect_blockable` (empty by default). Ordinary blocking
   still applies. A shove can't move an immovable boss.
@@ -1101,6 +1101,46 @@ automatic continuation renews attempts and wall cutoffs within the same
 16-body limit. The first part touched reserves its body even on a block or
 an immune target. Set the same `group` on strokes that share one attempt.
 
+### Guard clips
+
+Add `guard` beside `block` in a moveset's animation file. Either hand state and
+each clip are optional. Keep `block` and `perfect` as the fallback. Here is
+part of the [iron sword trial](art/README.md#guard-clips).
+
+```json
+"guard": {
+  "empty": {
+    "raise": "guard:sword_raise",
+    "hold": "guard:sword_hold",
+    "walk": "guard:sword_walk",
+    "release": "guard:sword_release",
+    "recoil_light": "guard:sword_recoil_light",
+    "recoil_heavy": "guard:sword_recoil_heavy",
+    "perfect": "guard:sword_perfect",
+    "broken": "guard:sword_broken"
+  },
+  "shield": {
+    "raise": "guard:shield_raise",
+    "hold": "guard:shield_hold",
+    "walk": "guard:shield_walk"
+  }
+}
+```
+
+For each ID supply the compiled `clip` with own view in the resource pack and
+its matching `path` in the data pack. The hands follow `main` and, with a shield,
+`off`. Other off-hand items keep the old poses. Guard still covers immediately.
+The raise blends from the current stance over the first tick and settles into
+the hold. The walk loops under the hold, advancing with distance. Draw for
+0.108 blocks per tick with a weapon (half speed) and 0.043 behind a shield
+(one fifth of normal walk). These are reference speeds for the feet.
+
+The server chooses heavy recoil at **6 or more damage points prevented**,
+light below that. For example, a 10-point hit at 60% reduction is heavy.
+Perfect and broken guards have their own reactions. Only actual knockback
+moves the player during recoil. A confirmed reply takes over from the perfect
+pose and follows the step drawn for its node.
+
 ### Automatic guard replies
 
 Set `binding.responses.weapon` and `binding.responses.shield` on a version 2
@@ -1112,7 +1152,14 @@ The shove spends the push budget as knockback strength per body. Set
 `interrupts` to open ordinary enemies for the configured interval.
 Leave out a response to disable it for that style.
 
-Weapons without a version 2 style use `slop_combat:guard_reply`, as do
+A moveset can also name a separate version 2 reply graph in `moves.guard`.
+This takes priority with an empty off hand or an off-hand shield. It lets the
+trial use the stock sword's light and heavy attacks. Put each reply's own
+`clip` on its graph node, with matching motion support and manifest entry.
+For the longer trial the only other timing accepted is seven ticks with
+the blow at `[3, 4]`.
+
+By default weapons without a version 2 style use `slop_combat:guard_reply`, as do
 offhand shields. A main-hand shield uses `slop_combat:shield_reply`.
 The cut uses damage and wear credit. Neither stock reply pays proc,
 resource or combo credit.
@@ -1279,7 +1326,7 @@ does not select a move profile.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_19`.
+Update the server and all players together. Configuration requires `slop_combat:engine_20`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).

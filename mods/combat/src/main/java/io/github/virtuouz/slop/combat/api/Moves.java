@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param light what a tap begins
  * @param heavy what holding the key begins, if anything
+ * @param guard optional version 2 graph for perfect block replies
  */
 public record Moves(
         ResourceLocation light,

@@ -421,8 +421,30 @@ python3 -B "$guard/film_guard.py" sword_set > build/film/guard.shots
   on the iron sword. That is how to film them before the guard itself can play a clip.
   A table of all of them has more nodes than a version 1 graph takes, so there are two
   per kind.
-* The engine reads a guard as one still pose and a perfect block as a second one, `block`
-  and `perfect` in the weapon's animation file, blended in over 2 ticks and flashed for 6.
-  Only the two replies are clips, 5 ticks with danger in [1,2). The other drawings here
-  wait for a guard that can name a clip for its raise, hold, walk, release, recoil by
-  strength and break, each with a variant for a shield.
+
+### Playing the guard trial
+
+Run `:mods:combat:prepareSketch`, then use a disposable BossShots world.
+
+```sh
+mkdir -p build/film
+guard=mods/combat/art/trial/guard
+python3 -B "$guard/stage.py"
+python3 -B "$guard/compare.py" > build/film/guard.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/guard.shots"
+```
+
+The `guard` data and resource packs in `testbed/run/shots` give the iron sword
+its [guard slots](../README.md#guard-clips). Enable both together. Only the
+reply nodes use their authored steps. The guard clips use local poses and
+the walk uses distance travelled. The shield's off-hand track supplies the
+plate angle in both views.
+
+The default is five ticks with contact from 1 to 2. The debug switch in
+BossShots is `trial minecraft:iron_sword guard:seven` for contact from 3 to
+4. Switch back with `trial none`. To film the placeholders in the same world
+use `trial minecraft:iron_sword slop_combat:sword`. To restore stock entirely,
+start without either pack. Pass e.g. `side,own five seven` to `compare.py` for
+only those views and timings. The script uses the real Use key and server
+damage commands. The kit's earlier tap tables are still useful for rehearsing
+one drawing without a hit.

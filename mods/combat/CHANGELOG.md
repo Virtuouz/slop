@@ -1,5 +1,10 @@
 # Unreleased
 
+- Let weapons bind guard clips for an empty off hand and a shield, including
+  walking feet, recoil by damage stopped and separate reply clips. Try the iron
+  sword packs for five- and seven-tick replies. Stock timing and poses stay
+  the same. Update clients and servers together for Combat engine 20.
+
 - Weapon blocks soften knockback and drop the full hurt flash. Shields hold
   firm. Shield shoves stay low and show sparks over interrupted enemies.
 
