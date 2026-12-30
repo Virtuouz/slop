@@ -298,7 +298,9 @@ public final class WeaponModels {
                 double scale = key.length().getAsDouble() / shape.get().length();
                 var transforms = base.getTransforms();
                 size = OptionalDouble.of(scale / transforms.thirdPersonRightHand.scale.x);
-                first = (float) (scale / transforms.firstPersonRightHand.scale.x);
+                first =
+                        look.firstPerson(
+                                first, (float) (scale / transforms.firstPersonRightHand.scale.x));
             }
         }
         return WeaponModel.of(

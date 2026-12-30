@@ -300,6 +300,27 @@ you stand still. It costs 25 stamina.
 - The view sinks a little in first person, unless view bobbing is off. Others see dust or a splash
   and hear a rustle.
 
+### Perfect dodge hook
+
+A paid roll can earn one `perfect_dodge` confirmation. There is no visible reward yet.
+A near miss, a bare immunity check, a hazard or an ally earns nothing. The
+server checks the whole protected span, including a second roll's shorter protection.
+It checks the hit against other immunity and the damage cooldown before issuing the grant.
+The first qualifying contact wins. A projectile must actually intersect on the game's
+clipped flight path. It still flies through. The check uses base impact without rolling
+critical damage or applying enchantments. Packs can add direct boss attacks to the
+`#slop_combat:blows` damage type tag. Keep lingering hazards out.
+
+`Rolls.perfectDodge(player)` and the owner's `ClientRolls.perfectDodge()` return the
+same kind of read-only `EvadeGrant` or null. The number identifies the paid roll.
+The attacker's entity ID is a cue only. The grant lasts through the later of the roll
+exit and final protected tick (age 8 by default), within this life and world, until
+replaced by a paid roll. Guard stops further interceptions immediately. A dodge already
+earned keeps its original expiry. The client estimates age from its predicted start.
+The future response must validate gear and mark the grant spent on the server before
+dispatch. Keep the first grant recorded to prevent another interception rearming it.
+An in-roll attack must also preserve the existing first-swing dash window.
+
 ## Stamina
 
 You have 100. It comes back at 20 a second, starting a second after you last used some. Only that
@@ -898,6 +919,12 @@ vanilla:
 { "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
 
+## Trying a sword drawing
+
+The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the packed
+move and films first- and third-person views offline. Try the three studies in `art/test` with
+`art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
+
 ## Move profiles for pack authors
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
@@ -924,7 +951,40 @@ For `binding.manifest` equal to `pack:release`, put the release index in
 The matching `support/<id>.json` supplies gameplay entries, sockets and strike and solid
 section tracks under `art`. The bake owns pose and plant validation. The client checks
 local art against the synced index and keeps its previous valid clip set if a reload fails.
-Peer agreement and calibrated contact are still in development. Keep trial packs off live servers.
+Peer agreement is still in development. Keep trial packs off live servers.
+
+### Planted feet in a version 2 trial
+
+Use the same P1 file at `data/<pack>/slop_combat/support/<id>.json` and
+`assets/<pack>/slop_combat/support/<id>.json`. The server syncs the gameplay
+index. Only the client needs the dense drawing. A missing or invalid client
+bake logs a warning and leaves the old drawing in place.
+
+For a standing player at normal scale, a plant or pivot holds the named
+toe or heel in the world from its first visible sample. The model uses the
+interpolated feet of the current move and checks for floor under that point.
+A slide follows the track. An authored release eases out the remaining
+offset over at most two clip ticks. Losing the floor clears the contact.
+A new observer picks up the contact where they first see it. The current
+server sends no earlier plant positions.
+
+During a live cut, correction smoothing applies to the body and free joints.
+The implement and its loaded hands use the current path and socket offsets.
+Use a zero primary offset at the painted grip. A second hand can follow a
+moving offset on the same track. Combat still uses the server path.
+
+`PlantedTest` bakes the existing sword with the test contacts from
+`art/test/planted.py` and records the middle cut at eighth ticks in
+`build/planted.csv` in this module. Rebuild the metadata with
+`python3 art/test/planted.py` from this folder. The fixture only labels
+support through the middle cut. Stock assignments are untouched.
+
+To stage the paired test packs after the test, run
+`python3 mods/combat/art/test/planted_pack.py testbed/run/shots` from the root.
+Enable `packs file/p2` and `pack p2 on` in a disposable BossShots world.
+Wait for the client reload before equipping the sword. The trial overrides
+the Slop sword with a light-only style, a stationary stand track and the
+straight sword calibration. Remove both packs to restore stock selection.
 
 ### Visible length in a version 2 trial
 
@@ -936,9 +996,8 @@ the hand track, at the painted grip. Points in `sections` are blocks from there 
 Give a different shape its own calibration and matching drawing.
 
 - The graph edge must equal the named strike section. Name the whole obstructing
-  section too. `blade` includes the grip. C2 can read it with `Calibration.find`
-  and multiply each point by the hand's `Ask.length`. Keep the sweep's speed
-  bound on the validated graph edge. `Run.edge(blow)` already includes the scale.
+  section too. `blade` includes the grip. Both sections use the length of the
+  striking hand. The sweep bounds each section's speed by its own reach.
 - Set `min`, `base` and `max` in blocks, all equal for a static model. Reserve
   the blow radius plus 1/64 block inside the shortest surface. Loading checks
   the tip bound and section names. Check width, thickness and curved edges against
@@ -1001,6 +1060,28 @@ for the full bounds and defaults.
   the same combo number. Keep each name once in `binding.milestones` and each
   blow ID unique in the graph.
 
+### Walls and contact order in a version 2 trial
+
+During a blow the server sweeps `solid` against block collision shapes. A brush
+with the haft or grip ends that blow, even when the eyes can see the target.
+Only touches strictly before the brush can hit. A later blow can still land.
+Use the `wall` condition for a catch at the exit. Grass without collision
+neither ends the blow nor breaks. The normal sight and throw checks still apply.
+
+The server runs trial actors to a common boundary. Contacts due in that interval
+go by due time, original touch time, solid first, actor ID, visit start, blow
+position in the node, victim owner ID and part ID. An earlier hit can cancel
+the next. A creature's delayed cut uses saved steel and current player motion.
+The original obstruction still counts. A new wall can also prevent the hit.
+For example, a touch at 13.5 with three ticks of delay precedes a live touch
+at 16.5. Version 1 keeps its old order and sight check.
+
+For replay fields implement `Sweep.Collision` with scaled grip-space points and
+world-space collision boxes. Plain `Field` fixtures have no swept solids.
+`Late.Visit` shares reservations between direct and delayed hits. C3 needs to
+carry its owner cap across visits within one action. Keep each blow's cutoff
+local to its visit.
+
 ### Choosing a return
 
 The profile on the validated plan supplies the input windows on both sides. Only the first
@@ -1051,8 +1132,8 @@ appearance of the feet in the air and on landing. Guard clears the move and its 
 For integration, C1 should keep the fresh `Wish` at entry when calibrating the hands.
 For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
 at the decision. Keep the fresh `Wish` at entry to measure each hand.
-C2 can latch blade obstruction with `Rules.Facts.record(WALL)`. Guard invalidates receipts and drops the predecessor. K1 supplies a verified
-perfect dodge. A roll alone grants none.
+Guard invalidates receipts, clears attack and ability state and drops the predecessor.
+Only a hostile hit intercepted before cancellation can earn a perfect dodge.
 Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
 packs off live servers until those pieces are in place.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
@@ -1078,6 +1159,9 @@ return to the stock path.
 `Footing.forSweep()` extends one straight segment to give the existing sweep its
 per-tick speed bound. Only sample it inside the segment's original time range.
 
+The [drawing tools](art/README.md#support-for-version-2) can also
+export and check a support file with travel, foot contacts, grip sockets, weapon sections
+and entry markers. Existing clips keep their format.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and test reader
 cover opt-in trials. Stock moves still use their existing graphs and paths.
 The [drawing tools](art/README.md#support-for-version-2) export and check travel,
@@ -1162,6 +1246,22 @@ still use collision checks. The server alone charges costs and decides hits.
 - `BranchReplayGameTest` covers correction at the same node, a server-only wall during Passing
   Cut, a late observer, a held guard, and command ordering. It compares simulation samples.
   Use a second client under latency to check the rendered grip, foot placement and camera.
+
+The server answers snapshot requests at most once per tick.
+
+### Developer trace
+
+Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
+Construct the entire sample inside the supplier. The adapter publishes through Slop Core
+0.95.0. No capture runs by default. To record on a server or client, create
+`new CombatTrace(limit)`, close it at the end of the take, then call `write(path)` to save
+JSON Lines. `rows()` returns an immutable snapshot. At overflow the last slot marks the
+first lost row. Start a new take after a gap.
+
+The [event contract](../../docs/combat-engine.md#observation-contract) defines the IDs.
+The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
+views offline. Callers supply the IDs and clocks. The recorder sends no packets and
+does not select a move profile.
 
 ## For other mods
 

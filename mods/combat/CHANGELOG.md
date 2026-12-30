@@ -13,6 +13,19 @@
   Guard ends roll protection, travel, hit hangs, landing windows, slides and pending hits. Paid costs and the old recovery
   deadline stay. Bind Guard to block in front of a door, or keep using Use.
 - Include the reason for refused commands in the server reply.
+- In version 2 trials, a wall stops a stroke even at the grip. Noncolliding
+  plants are spared. Live and delayed contacts resolve together across actors.
+  Stock weapons keep their existing hits.
+- Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
+- Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
+- Report the first hostile hit avoided by a paid roll to its owner as `perfect_dodge`.
+  Guard ends the chance to earn it but keeps an earned dodge until its original expiry.
+  This is an engine hook only. Rolls have no new attack, dash or visible effect yet.
+- Sketch sword moves and movement variants from named poses. Check both views
+  offline or rehearse a trial in the film stand. No changes to stock attacks.
+
+- Third-person version 2 trials hold the loaded toe or heel through a shortened
+  step and keep the weapon in the corrected grip. No stock weapon opts in.
 
 - Version 2 trials allow a ground jump during a cut and use the cut's own step for
   post-roll trim. Requires Core 0.96.0. Shipped weapons keep their movement rules.
