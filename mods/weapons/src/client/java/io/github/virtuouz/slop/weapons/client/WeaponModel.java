@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.core.client.look.PixelMesh;
 import io.github.virtuouz.slop.core.client.look.Skin;
@@ -7,6 +8,7 @@ import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransform;
@@ -15,14 +17,13 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/**
- * One weapon as a model: every pixel of its picture a box as thick as the picture says, in one
- * plain sprite tinted to the pixel's color.
- */
+/** Every weapon keeps its slot pictures. A complete box model takes over outside the GUI. */
 public final class WeaponModel implements BakedModel, BladeModel {
     // Where vanilla's tools are held, from the item's middle. Slop Combat turns weapons about it.
     private static final float GRIP = -0.28F;
@@ -34,6 +35,23 @@ public final class WeaponModel implements BakedModel, BladeModel {
     private final WeaponModel icon;
     private final Optional<Outline> outline;
     private final Optional<Edge> edge;
+    private final Optional<WeaponBoxes> boxes;
+
+    public boolean drawBoxes(
+            ItemStack stack,
+            ItemDisplayContext context,
+            boolean left,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            int light,
+            int overlay) {
+        if (context == ItemDisplayContext.GUI || boxes.isEmpty()) return false;
+        pose.pushPose();
+        transforms.getTransform(context).apply(left, pose);
+        boxes.get().draw(stack, context, pose, buffers, light, overlay);
+        pose.popPose();
+        return true;
+    }
 
     @Override
     public Optional<Edge> edge() {
@@ -52,7 +70,9 @@ public final class WeaponModel implements BakedModel, BladeModel {
             BakedModel base,
             WeaponModel icon,
             Optional<Outline> outline,
-            Optional<Edge> edge) {
+            Optional<Edge> edge,
+            Optional<WeaponBoxes> boxes) {
+        this.boxes = boxes;
         this.quads = quads;
         this.transforms = transforms;
         this.sprite = sprite;
@@ -70,6 +90,7 @@ public final class WeaponModel implements BakedModel, BladeModel {
      */
     static WeaponModel of(
             WeaponLook.Result look,
+            Optional<WeaponBoxes> boxes,
             String family,
             int form,
             Optional<Outline> outline,
@@ -84,6 +105,7 @@ public final class WeaponModel implements BakedModel, BladeModel {
                         GRIP - (float) (look.gripX() / look.picture().size() - 0.5),
                         GRIP - (float) (0.5 - look.gripY() / look.picture().size()),
                         0);
+        if (boxes.isPresent()) delta.set(GRIP, GRIP, 0);
         float third = (float) size.orElse(1);
         ItemTransforms held =
                 new ItemTransforms(
@@ -103,6 +125,7 @@ public final class WeaponModel implements BakedModel, BladeModel {
                         base,
                         null,
                         Optional.empty(),
+                        Optional.empty(),
                         Optional.empty());
         return new WeaponModel(
                 PixelMesh.of(look.picture(), Skin.tinted(sprite)),
@@ -111,7 +134,8 @@ public final class WeaponModel implements BakedModel, BladeModel {
                 base,
                 icon,
                 outline,
-                look.edge(family, form));
+                boxes.map(b -> b.whole().edge()).or(() -> look.edge(family, form)),
+                boxes);
     }
 
     /** For the smallest inventory size. */
