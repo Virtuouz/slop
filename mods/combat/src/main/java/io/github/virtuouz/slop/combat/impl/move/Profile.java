@@ -1,0 +1,416 @@
+package io.github.virtuouz.slop.combat.impl.move;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+
+/** Companion to a graph. Absence keeps the original graph rules, even for modded graphs. */
+public record Profile(int version, Optional<Companion> rules) {
+    public static final Profile LEGACY = new Profile(1, Optional.empty());
+    private static final Codec<ResourceLocation> ID =
+            ResourceLocation.CODEC.validate(id ->
+                    id.getPath().isEmpty()
+                            ? DataResult.error(() -> "empty resource path")
+                            : DataResult.success(id));
+    private static final Codec<Double> TIME = Codecs.field("tick", 0, Graph.LONGEST);
+    private static final Codec<Double> DISTANCE = Codecs.field("blocks", 0, 32);
+    private static final Codec<Double> FACTOR = Codecs.field("factor", 0, 10);
+
+    private static final Codec<Integer> VERSION =
+            Codec.DOUBLE
+                    .validate(value ->
+                            value == 1 || value == 2
+                                    ? DataResult.success(value)
+                                    : DataResult.error(() -> "version must be 1 or 2"))
+                    .xmap(Double::intValue, Integer::doubleValue);
+
+    public static final Codec<Profile> CODEC =
+            Codec.lazyInitialized(() ->
+                    Codecs.record(
+                            b ->
+                                    b.group(
+                                                    DataCodecs.named("version", VERSION)
+                                                            .optionalFieldOf("version", 1)
+                                                            .forGetter(Profile::version),
+                                                    DataCodecs.named("rules", Companion.CODEC)
+                                                            .optionalFieldOf("rules")
+                                                            .forGetter(Profile::rules))
+                                            .apply(b, Profile::new),
+                            p -> {
+                                if (p.version == 2 && p.rules.isEmpty())
+                                    return "rules required for version 2";
+                                if (p.version == 1 && p.rules.isPresent())
+                                    return "rules require version 2";
+                                return null;
+                            }));
+
+    public static Codec<Profile> codec(String file) {
+        return DataCodecs.named(file, CODEC);
+    }
+
+    /** Pair the two files without consulting the live registries. */
+    public record Source(Graph graph, Profile profile) {
+        public static final Codec<Source> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                DataCodecs.named("graph", Graph.CODEC)
+                                                        .fieldOf("graph")
+                                                        .forGetter(Source::graph),
+                                                Profile.CODEC
+                                                        .optionalFieldOf("profile", LEGACY)
+                                                        .forGetter(Source::profile))
+                                        .apply(b, Source::new),
+                        Source::problem);
+
+        public static Codec<Source> codec(String file) {
+            return DataCodecs.named(file, CODEC);
+        }
+
+        public String problem() {
+            if (profile.rules.isEmpty()) return null;
+            var nodes = profile.rules.get().nodes;
+            if (!nodes.keySet().equals(graph.nodes().keySet()))
+                return "rules.nodes must match graph nodes";
+            for (var entry : nodes.entrySet()) {
+                String where = "rules.nodes." + entry.getKey() + ".";
+                Node node = entry.getValue();
+                Graph.Node base = graph.nodes().get(entry.getKey());
+                for (Exit exit : node.exits) {
+                    if (exit.yieldAt > base.ticks()) return where + "exits.yield_at after end";
+                }
+                for (Window window : node.roll) {
+                    if (window.close > base.ticks()) return where + "roll.close after end";
+                }
+                if (node.blows.size() != base.blows().size())
+                    return where + "blows must match graph";
+                for (Graph.Blow blow : base.blows()) {
+                    if (!node.blows.containsKey(blow.id()))
+                        return where + "blows missing " + blow.id();
+                }
+            }
+            return null;
+        }
+    }
+
+    public enum Request {
+        LIGHT,
+        HEAVY,
+        ABILITY,
+        AUTO;
+        static final Codec<Request> CODEC = Codecs.named(values());
+    }
+
+    public enum Condition {
+        HURT,
+        BLOCKED,
+        WALL,
+        PERFECT,
+        WHIFF,
+        RISING,
+        FALLING,
+        LANDED,
+        SPRINT,
+        SUPPORTED,
+        AIR,
+        WADING,
+        SWIMMING,
+        MOVED,
+        STOPPED,
+        HELD,
+        FORWARD,
+        BACK,
+        LEFT,
+        RIGHT,
+        SHIELD,
+        ROLL,
+        PERFECT_DODGE;
+        static final Codec<Condition> CODEC = Codecs.named(values());
+    }
+
+    public enum Response {
+        WEAPON,
+        SHIELD,
+        ROLL,
+        PERFECT_DODGE;
+        static final Codec<Response> CODEC = Codecs.named(values());
+    }
+
+    public record Exit(
+            Request on,
+            double open,
+            double yieldAt,
+            double late,
+            List<Condition> when,
+            Optional<Target> target) {
+
+        public static final Codec<Exit> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                DataCodecs.named("on", Request.CODEC)
+                                                        .fieldOf("on")
+                                                        .forGetter(Exit::on),
+                                                DataCodecs.named("open", TIME)
+                                                        .fieldOf("open")
+                                                        .forGetter(Exit::open),
+                                                DataCodecs.named("yield_at", TIME)
+                                                        .fieldOf("yield_at")
+                                                        .forGetter(Exit::yieldAt),
+                                                DataCodecs.named(
+                                                                "late", Codecs.field("late", 0, 40))
+                                                        .fieldOf("late")
+                                                        .forGetter(Exit::late),
+                                                DataCodecs.named("when", Condition.CODEC.listOf())
+                                                        .optionalFieldOf("when", List.of())
+                                                        .forGetter(Exit::when),
+                                                DataCodecs.named("target", Target.CODEC)
+                                                        .optionalFieldOf("target")
+                                                        .forGetter(Exit::target))
+                                        .apply(b, Exit::new),
+                        v -> v.open > v.yieldAt ? "open must not exceed yield_at" : null);
+    }
+
+    public record Target(ResourceLocation graph, String node, String entry) {
+
+        public static final Codec<Target> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                DataCodecs.named("graph", ID)
+                                                        .fieldOf("graph")
+                                                        .forGetter(Target::graph),
+                                                DataCodecs.named("node", Codecs.NAME)
+                                                        .fieldOf("node")
+                                                        .forGetter(Target::node),
+                                                DataCodecs.named("entry", Codecs.NAME)
+                                                        .fieldOf("entry")
+                                                        .forGetter(Target::entry))
+                                        .apply(b, Target::new),
+                        v -> null);
+    }
+
+    public record Motion(
+            ResourceLocation support, double carry, double trim, double airTurn, double brake) {
+
+        public static final Codec<Motion> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                DataCodecs.named("support", ID)
+                                                        .fieldOf("support")
+                                                        .forGetter(Motion::support),
+                                                DataCodecs.named("carry", DISTANCE)
+                                                        .fieldOf("carry")
+                                                        .forGetter(Motion::carry),
+                                                DataCodecs.named("trim", DISTANCE)
+                                                        .fieldOf("trim")
+                                                        .forGetter(Motion::trim),
+                                                DataCodecs.named(
+                                                                "air_turn",
+                                                                Codecs.field("air_turn", 0, 180))
+                                                        .fieldOf("air_turn")
+                                                        .forGetter(Motion::airTurn),
+                                                DataCodecs.named("brake", TIME)
+                                                        .fieldOf("brake")
+                                                        .forGetter(Motion::brake))
+                                        .apply(b, Motion::new),
+                        v -> null);
+    }
+
+    public record Budget(
+            double damage,
+            double stagger,
+            double push,
+            double exhaustion,
+            double proc,
+            double resource,
+            double wear) {
+
+        public static final Codec<Budget> CODEC = codec(FACTOR, Codecs.field("stagger", 0, 1000));
+        private static final Codec<Double> FRACTION = Codecs.field("fraction", 0, 1);
+        private static final Codec<Budget> SHARE = codec(FRACTION, FRACTION);
+
+        private static Codec<Budget> codec(Codec<Double> factor, Codec<Double> points) {
+            return Codecs.record(
+                    b ->
+                            b.group(
+                                            DataCodecs.named("damage", factor)
+                                                    .fieldOf("damage")
+                                                    .forGetter(Budget::damage),
+                                            DataCodecs.named("stagger", points)
+                                                    .fieldOf("stagger")
+                                                    .forGetter(Budget::stagger),
+                                            DataCodecs.named("push", factor)
+                                                    .fieldOf("push")
+                                                    .forGetter(Budget::push),
+                                            DataCodecs.named("exhaustion", factor)
+                                                    .fieldOf("exhaustion")
+                                                    .forGetter(Budget::exhaustion),
+                                            DataCodecs.named("proc", factor)
+                                                    .fieldOf("proc")
+                                                    .forGetter(Budget::proc),
+                                            DataCodecs.named("resource", factor)
+                                                    .fieldOf("resource")
+                                                    .forGetter(Budget::resource),
+                                            DataCodecs.named("wear", factor)
+                                                    .fieldOf("wear")
+                                                    .forGetter(Budget::wear))
+                                    .apply(b, Budget::new),
+                    v -> null);
+        }
+    }
+
+    public record Stroke(
+            Graph.Side hand, String surface, String solid, Optional<String> group, Budget share) {
+
+        public static final Codec<Stroke> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                DataCodecs.named("hand", Graph.Side.CODEC)
+                                                        .fieldOf("hand")
+                                                        .forGetter(Stroke::hand),
+                                                DataCodecs.named("surface", Codecs.NAME)
+                                                        .fieldOf("surface")
+                                                        .forGetter(Stroke::surface),
+                                                DataCodecs.named("solid", Codecs.NAME)
+                                                        .fieldOf("solid")
+                                                        .forGetter(Stroke::solid),
+                                                DataCodecs.named("group", Codecs.NAME)
+                                                        .optionalFieldOf("group")
+                                                        .forGetter(Stroke::group),
+                                                DataCodecs.named("share", Budget.SHARE)
+                                                        .fieldOf("share")
+                                                        .forGetter(Stroke::share))
+                                        .apply(b, Stroke::new),
+                        v -> null);
+    }
+
+    public record Node(
+            Motion motion,
+            List<Exit> exits,
+            List<Window> roll,
+            Budget budget,
+            Map<String, Stroke> blows,
+            Optional<String> milestone) {
+
+        public static final Codec<Node> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                DataCodecs.named("motion", Motion.CODEC)
+                                                        .fieldOf("motion")
+                                                        .forGetter(Node::motion),
+                                                DataCodecs.named("exits", Exit.CODEC.listOf(0, 64))
+                                                        .fieldOf("exits")
+                                                        .forGetter(Node::exits),
+                                                DataCodecs.named("roll", Window.CODEC.listOf(0, 64))
+                                                        .fieldOf("roll")
+                                                        .forGetter(Node::roll),
+                                                DataCodecs.named("budget", Budget.CODEC)
+                                                        .fieldOf("budget")
+                                                        .forGetter(Node::budget),
+                                                DataCodecs.named(
+                                                                "blows",
+                                                                Codec.unboundedMap(
+                                                                        Codecs.NAME, Stroke.CODEC))
+                                                        .fieldOf("blows")
+                                                        .forGetter(Node::blows),
+                                                DataCodecs.named("milestone", Codecs.NAME)
+                                                        .optionalFieldOf("milestone")
+                                                        .forGetter(Node::milestone))
+                                        .apply(b, Node::new),
+                        v -> null);
+    }
+
+    public record Window(double open, double close) {
+
+        public static final Codec<Window> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                DataCodecs.named("open", TIME)
+                                                        .fieldOf("open")
+                                                        .forGetter(Window::open),
+                                                DataCodecs.named("close", TIME)
+                                                        .fieldOf("close")
+                                                        .forGetter(Window::close))
+                                        .apply(b, Window::new),
+                        v -> v.open >= v.close ? "roll: open must precede close" : null);
+    }
+
+    public record Binding(
+            ResourceLocation stance,
+            ResourceLocation rig,
+            ResourceLocation main,
+            Optional<ResourceLocation> off,
+            ResourceLocation manifest,
+            List<ResourceLocation> required,
+            Map<Response, Target> responses,
+            List<String> milestones) {
+
+        public static final Codec<Binding> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                DataCodecs.named("stance", ID)
+                                                        .fieldOf("stance")
+                                                        .forGetter(Binding::stance),
+                                                DataCodecs.named("rig", ID)
+                                                        .fieldOf("rig")
+                                                        .forGetter(Binding::rig),
+                                                DataCodecs.named("main", ID)
+                                                        .fieldOf("main")
+                                                        .forGetter(Binding::main),
+                                                DataCodecs.named("off", ID)
+                                                        .optionalFieldOf("off")
+                                                        .forGetter(Binding::off),
+                                                DataCodecs.named("manifest", ID)
+                                                        .fieldOf("manifest")
+                                                        .forGetter(Binding::manifest),
+                                                DataCodecs.named("required", ID.listOf(1, 64))
+                                                        .fieldOf("required")
+                                                        .forGetter(Binding::required),
+                                                DataCodecs.named(
+                                                                "responses",
+                                                                Codec.unboundedMap(
+                                                                        Response.CODEC,
+                                                                        Target.CODEC))
+                                                        .fieldOf("responses")
+                                                        .forGetter(Binding::responses),
+                                                DataCodecs.named(
+                                                                "milestones",
+                                                                Codecs.NAME.listOf(0, 64))
+                                                        .fieldOf("milestones")
+                                                        .forGetter(Binding::milestones))
+                                        .apply(b, Binding::new),
+                        v -> null);
+    }
+
+    public record Companion(Binding binding, Map<String, Node> nodes) {
+
+        public static final Codec<Companion> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                DataCodecs.named("binding", Binding.CODEC)
+                                                        .fieldOf("binding")
+                                                        .forGetter(Companion::binding),
+                                                DataCodecs.named(
+                                                                "nodes",
+                                                                Codec.unboundedMap(
+                                                                        Codecs.NAME, Node.CODEC))
+                                                        .fieldOf("nodes")
+                                                        .forGetter(Companion::nodes))
+                                        .apply(b, Companion::new),
+                        v ->
+                                v.nodes.isEmpty() || v.nodes.size() > 64
+                                        ? "nodes: expected 1 to 64"
+                                        : null);
+    }
+}

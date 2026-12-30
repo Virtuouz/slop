@@ -46,9 +46,15 @@ class Trace:
     """Everything at any time: straight lines between the frames, as the game draws them between its ticks."""
 
     def __init__(self, lines):
-        frames, self.hurts = [], []
+        frames, self.hurts, self.events, self.recording = [], [], [], {}
         for line in lines:
             line = json.loads(line) if isinstance(line, str) else line
+            if "recording" in line:
+                self.recording = line["recording"]
+            if "event" in line:
+                self.events.append(line)
+                if "hurt" not in line:
+                    continue
             if "hurt" in line:
                 self.hurts.append(line)
             elif not frames or line["t"] > frames[-1]["t"] + 1e-6:

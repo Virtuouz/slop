@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.Step;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
+import io.github.virtuouz.slop.combat.impl.dual.Grip;
 import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
@@ -49,9 +50,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.EnderDragonPart;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.phys.AABB;
@@ -133,13 +132,12 @@ public final class Swings {
         Attack attack;
         double length;
         long start;
-        int slot;
+        Grip grip;
         boolean heavy;
-        Item item;
+        Steering keys;
         ResourceLocation moveset;
-        // With a weapon in each hand: the pair, the off hand's item and whom the swing has hurt.
+        // With a weapon in each hand: the pair and whom the swing has hurt.
         @Nullable DualWielding.Pair pair;
-        Item offItem;
         final Set<UUID> hurt = new HashSet<>();
         // What each enemy lost. Both weapons of a pair may hit the same one.
         final Map<LivingEntity, Float> impacts = new HashMap<>();
@@ -278,10 +276,9 @@ public final class Swings {
         swing.attack = started.attack();
         swing.length = started.length();
         swing.start = now;
-        swing.slot = player.getInventory().selected;
-        swing.item = stack.getItem();
+        swing.grip = Grip.of(player, pair.isPresent());
+        swing.keys = held;
         swing.pair = pair.orElse(null);
-        swing.offItem = player.getOffhandItem().getItem();
         swing.moveset = weapon.get().id();
         swing.level = player.serverLevel();
         swing.player = player;
@@ -575,18 +572,8 @@ public final class Swings {
                 && !Held.is(player);
     }
 
-    // Read from the inventory: during a hit the hands answer for each other.
     private static boolean holds(ServerPlayer player, Swing swing) {
-        return holds(player, swing, Hand.MAIN)
-                && (swing.pair == null || holds(player, swing, Hand.OFF));
-    }
-
-    private static boolean holds(ServerPlayer player, Swing swing, Hand hand) {
-        Inventory inventory = player.getInventory();
-        return inventory.selected == swing.slot
-                && (hand == Hand.OFF
-                        ? inventory.offhand.getFirst().is(swing.offItem)
-                        : inventory.items.get(inventory.selected).is(swing.item));
+        return swing.grip.holds(player);
     }
 
     /** Whether nothing happened that ends the swing early. */
@@ -624,7 +611,7 @@ public final class Swings {
         Set<Entity> enemies = new HashSet<>();
         DualWielding.Pair pair = swing.pair;
         if (pair == null) {
-            strike(state, swing, ids, enemies, Hand.MAIN, swing.attack.damage() * stacks, 1);
+            strike(state, swing, ids, enemies, swing.attack, swing.attack.damage() * stacks, 1);
             return;
         }
         Hand struck = pair.hand(swing.step, swing.heavy);
@@ -632,13 +619,17 @@ public final class Swings {
         for (Hand hand : new Hand[] {Hand.MAIN, Hand.OFF}) {
             double share = hand.share(struck);
             // The first hand's hit may have left the second without its weapon.
-            if (share == 0 || !holds(player, swing, hand) || !canFight(player)) {
+            if (share == 0 || !holds(player, swing) || !canFight(player)) {
                 continue;
             }
             double factor =
                     swing.heavy
                             ? Dual.heavyFactor(bonus, pair, hand)
                             : Dual.lightFactor(bonus, pair, hand) * share;
+            Attack attack =
+                    hand == Hand.OFF
+                            ? pair.offAttack(swing.step, swing.heavy, swing.keys, swing.attack)
+                            : swing.attack;
             Runnable strike =
                     () ->
                             strike(
@@ -646,8 +637,8 @@ public final class Swings {
                                     swing,
                                     ids,
                                     enemies,
-                                    hand,
-                                    swing.attack.damage() * factor * stacks,
+                                    attack,
+                                    attack.damage() * factor * stacks,
                                     share);
             if (hand == Hand.OFF) {
                 HandSwap.run(player, strike);
@@ -670,12 +661,12 @@ public final class Swings {
             Swing swing,
             List<Integer> ids,
             Set<Entity> enemies,
-            Hand hand,
+            Attack attack,
             double damage,
             double stagger) {
         ServerPlayer player = swing.player;
-        HitShape shape = Targets.reaching(player, swing.attack.shape());
-        Blow now = new Blow(state, swing, damage, stagger);
+        HitShape shape = Targets.reaching(player, attack.shape());
+        Blow now = new Blow(state, swing, damage, attack.stagger() * stagger);
         try {
             for (int id : ids) {
                 Entity target = swing.level.getEntityOrPart(id);
@@ -699,7 +690,7 @@ public final class Swings {
                     blow = before;
                 }
                 // Something the hit set off may have taken the weapon or the attacker.
-                if (!holds(player, swing, hand) || !canFight(player)) {
+                if (!holds(player, swing) || !canFight(player)) {
                     return;
                 }
             }
@@ -969,9 +960,8 @@ public final class Swings {
                             .invoker()
                             .onHit(swing.player, living, dealt, swing.heavy, swing.step + 1);
                     // Which attacks stagger, and how much, is the moveset's.
-                    double staggers = swing.attack.stagger() * stagger;
-                    if (living instanceof Mob mob && staggers > 0) {
-                        Stagger.add(mob, swing.player, staggers);
+                    if (living instanceof Mob mob && stagger > 0) {
+                        Stagger.add(mob, swing.player, stagger);
                     }
                 }
             }

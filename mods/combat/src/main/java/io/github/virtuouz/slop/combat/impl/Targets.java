@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.api.HitShape;
+import io.github.virtuouz.slop.core.api.combat.CombatOnly;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.Comparator;
 import java.util.List;
@@ -29,7 +30,11 @@ public final class Targets {
 
     /** The shape, longer or shorter if something changed the attacker's reach. */
     public static HitShape reaching(Player attacker, HitShape shape) {
-        double more = attacker.entityInteractionRange() - PLAIN_REACH;
+        return reaching(attacker.entityInteractionRange(), shape);
+    }
+
+    public static HitShape reaching(double reach, HitShape shape) {
+        double more = reach - PLAIN_REACH;
         return more == 0 ? shape : shape.longer(Math.max(more, 0.5 - shape.range()));
     }
 
@@ -66,8 +71,7 @@ public final class Targets {
     /**
      * Whether it is a monster, or a mob that is attacking. Neutral monsters such as endermen only
      * count while they attack. Golems never do: one fighting beside the player is attacking too.
-     * Only asks what the player's game also knows. A swing takes enemies along, and only they keep
-     * a click at a block from mining.
+     * Only asks what the player's game also knows. A swing takes enemies along.
      */
     public static boolean enemy(Entity target) {
         // Another mob's hitbox, such as a part of a long boss.
@@ -86,12 +90,10 @@ public final class Targets {
         return always || mob.isAggressive();
     }
 
-    /**
-     * Whether a click at a block in reach mines it, as usual: no enemy stands where the swing would
-     * go.
-     */
+    /** Only items that can mine need to check for enemies in the way. */
     public static boolean mines(Player attacker, HitShape shape) {
-        return in(attacker, reaching(attacker, shape)).stream().noneMatch(Targets::enemy);
+        return !(attacker.getMainHandItem().getItem() instanceof CombatOnly)
+                && in(attacker, reaching(attacker, shape)).stream().noneMatch(Targets::enemy);
     }
 
     /** Whether no block is between the eyes and at least one of a few points of the box. */

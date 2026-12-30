@@ -10,6 +10,10 @@ With [Slop Magic](../magic/README.md), combine an ornament with a Wand Grip or a
 The weapon workbench can change either part. Wands and staffs use the same rolls, wear,
 anvil and gem limits as other weapons. Their gem sockets accept magic gems.
 
+Our melee weapons never break blocks, even in Creative. A missed swing leaves grass and flowers
+standing. With Slop Combat, holding attack over a block still gives you a heavy attack.
+Switch to a tool to mine.
+
 ## Bows
 
 A short bow or longbow of copper, iron, diamond, cobalt or bloodiron is made of loose limbs, which are shaped like [blades](#blades): at an anvil of
@@ -25,7 +29,7 @@ The bow is exactly its metal's, and like a joined sword it has its one chance to
 Bows of bone, wither bone, boss bone, lapis, amethyst and echo are crafted whole. For a short bow use three strings down the right, two pieces of
 the material at top and bottom center, and leather at middle left.
 
-Use the game's arrows and bow enchantments. A plain
+Use the game's arrows or [fletched arrows](#arrows-and-quivers) and the usual bow enchantments. A plain
 `/give @s slop_weapons:short_bow` gives the iron one.
 
 Hold use for at least four ticks. An iron bow draws in 16 ticks, bone in 14.
@@ -70,6 +74,46 @@ A ranged type whose limbs can be loose says what strings them, the middle slot's
 "minecraft:leather" }, "count": 1 } }`. The loose limbs are a `slop_weapons:blade` item whose `blade` is a limbs part.
 Their picture is `weapon_looks/<item>/loose/<part>.png` in a resource pack, with its `_depth`, `_icon` and a `.json`
 with the `grip`; without them they show the bow's own limbs.
+
+## Arrows and quivers
+
+Shape a bundle of eight broadheads from one copper or iron ingot at an ordinary anvil of
+[Slop Metals](../metals/README.md#anvils). A diamond or an ingot of cobalt or bloodiron needs
+a steel anvil or better. Add one flint for hooks. Either shape takes three blows.
+
+Without Metals make two bundles at once at a crafting table. Put two copper ingots, two iron
+ingots or two diamonds in one row with a space between them. For hooks put one flint below each.
+This leaves the recipes for nuggets and flint and steel alone.
+
+Upgrade a bundle before fletching it. Use a netherite upgrade template and one ingot at a smithing
+table to take diamond to netherite, cobalt to wraithsteel or bloodiron to wrathsteel.
+Put a bundle above a stick or bamboo and a feather below it for eight arrows.
+
+The tooltip previews the parts at full draw. **These arrows still fly and hit like ordinary arrows.
+Quivers do not store arrows yet.**
+
+| Head material | Broadhead physical damage | Hook slow at 20% | Against a boss |
+|---|---|---|---|
+| Copper | +2% | 0.5 s | 0.25 s |
+| Iron | +4% | 1 s | 0.5 s |
+| Diamond, cobalt, bloodiron | +6% | 1.5 s | 0.75 s |
+| Netherite, wraithsteel, wrathsteel | +8% | 2 s | 1 s |
+
+Wood gives ordinary flight. Bamboo lists 20% less drop and 5% less damage at the same launch speed.
+Craft a Common quiver with three leather and two string. Dungeon chests have independent chances of
+eight copper or iron arrows (25%) and an Uncommon or Rare quiver (10%).
+
+Packs set the chances in the `slop_weapons:archery` loot table. Under `data/<pack>/slop_weapons/`,
+`arrow_head/<shape>.json` lists tiers by minimum blade material level, using the lowest tier below
+the first level. Damage and slow are percentages and duration is in ticks. A `shaft/<name>.json`
+names its item and the percentages `less_drop` and `less_damage`. The `slop_weapons:arrow_parts`
+component keeps the IDs even without their pack. An unknown bundle cannot be upgraded or fletched.
+The quiver saves its rarity in `slop_weapons:quiver_rarity`.
+
+```
+/give @s slop_weapons:arrow[slop_weapons:arrow_parts={head:"slop_weapons:hook",material:"slop_weapons:netherite",shaft:"slop_weapons:bamboo"}] 8
+/give @s slop_weapons:quiver[slop_weapons:quiver_rarity="slop_weapons:rare"]
+```
 
 ## How strong a weapon is
 

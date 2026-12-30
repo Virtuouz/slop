@@ -64,6 +64,7 @@ public final class PlayerStrikes {
     static final class State {
         final ServerPlayer player;
         int action;
+        private final Map<Integer, Double> stagger = new HashMap<>();
         // Whom each blow of the action attacked, by the entity's number.
         final Map<String, Set<Integer>> attacked = new HashMap<>();
         final Set<String> worn = new HashSet<>();
@@ -76,6 +77,18 @@ public final class PlayerStrikes {
 
         private State(ServerPlayer player) {
             this.player = player;
+        }
+
+        /** A flurry can earn one hammer heavy, or its strongest blow if a pack gives it more. */
+        double stagger(int victim, double points) {
+            double paid = stagger.getOrDefault(victim, 0.0);
+            double limit = Math.max(40, points);
+            if (paid >= limit) {
+                return 0;
+            }
+            double gain = Math.min(points, limit - paid);
+            stagger.put(victim, paid + gain);
+            return gain;
         }
 
         /** Whether an enchantment's effect on this victim is due. The first blow sets it off. */
@@ -175,6 +188,7 @@ public final class PlayerStrikes {
         if (state.action != run.action()) {
             state.action = run.action();
             state.attacked.clear();
+            state.stagger.clear();
             state.worn.clear();
         }
         double damage = blow.damage() * action.factor() * ofPair(action.pair(), off);
