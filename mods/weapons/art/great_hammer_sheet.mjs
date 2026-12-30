@@ -34,7 +34,7 @@ function depth(grid, size) {
     return out;
 }
 
-function write() {
+export function write() {
     fs.rmSync(drafts, { recursive: true, force: true });
     const save = (file, size, pixels) => {
         fs.mkdirSync(path.dirname(path.join(drafts, file)), { recursive: true });
@@ -46,9 +46,20 @@ function write() {
         save(`${name}_depth.png`, F, depth(cells(big, F, F), F));
         save(`${name}_icon.png`, 16, paint(small, 16));
     };
+    // The chosen head and the haft have a slot icon for each of the five forms, side by side.
+    const icons = (name, forms) => {
+        const strip = new Uint8ClampedArray(80 * 16 * 4);
+        forms.forEach((shapes, form) => {
+            const px = paint(great.slotted(shapes, name.endsWith('haft') ? 1.5 : 1), 16);
+            for (let y = 0; y < 16; y++) strip.set(px.subarray(y * 64, y * 64 + 64), (y * 80 + form * 16) * 4);
+        });
+        fs.writeFileSync(path.join(drafts, `${name}_icon.png`), encode(80, 16, strip));
+    };
     for (const family of families) {
         for (const [letter, draft] of Object.entries(great.head)) part(`${folder(family)}great_hammer_${letter}`, draft[family](), true);
         part(`${folder(family)}great_haft`, great.handle[family](), false);
+        icons(`${folder(family)}great_hammer_c`, great.slots.head[family]);
+        icons(`${folder(family)}great_haft`, great.slots.handle[family]);
         // Where the rear hand rests.
         const grip = +((great.SOCKET + great.HANDS.rear) * Math.SQRT1_2).toFixed(2);
         fs.writeFileSync(path.join(drafts, `${folder(family)}great_haft.json`), JSON.stringify({ grip: [grip, F - grip], deep: true }) + '\n');
@@ -63,7 +74,10 @@ function weapon(letter, family, end = '') {
     const layers = [`great_haft`, `great_hammer_${letter}`].map((name) => folder(family) + name);
     const size = end ? 16 : F, rgba = new Uint8ClampedArray(size * size * 4), thick = new Uint8Array(size * size), glow = new Uint8Array(size * size);
     for (const name of layers) {
-        const raw = file(`${name}${end}.png`).data, picture = tinted(raw, ...colors[family]);
+        // An icon may hold the five forms side by side. The first is the plain one.
+        const read = file(`${name}${end}.png`), raw = new Uint8ClampedArray(size * size * 4);
+        for (let y = 0; y < size; y++) raw.set(read.data.subarray(y * read.width * 4, (y * read.width + size) * 4), y * size * 4);
+        const picture = tinted(raw, ...colors[family]);
         const deep = end ? null : file(`${name}_depth.png`).data;
         for (let i = 0; i < size * size; i++) {
             if (raw[i * 4 + 3] < 128) continue;
@@ -286,5 +300,7 @@ function sheet() {
     fs.writeFileSync(path.join(review, 'hammer-models.png'), c.png());
 }
 
-write();
-sheet();
+if (process.argv[1] === url.fileURLToPath(import.meta.url)) {
+    write();
+    sheet();
+}

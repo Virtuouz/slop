@@ -4,6 +4,10 @@
   walking feet, recoil by damage stopped and separate reply clips. Try the iron
   sword packs for five- and seven-tick replies. Stock timing and poses stay
   the same. Update clients and servers together for Combat engine 21.
+- Feed live move decisions, strikes, damage, perfect-dodge grants and expiry, and interruptions to the optional recorder. Requires Core 0.98.0. Combat uses `engine_20`.
+- Item assignments can give a legacy weapon its own calibrated held length while borrowing another weapon’s swings.
+
+- Combat protocol `engine_19` adds live steering to version 2 exits. Update
 - Packs can draw weapon carries by movement and off hand, including stride loops,
   breathing and guard poses in both views. Stock drawings stay as they were.
   The version 2 stance binding changes the synced profile format. Update server
@@ -69,6 +73,10 @@
   and scale crouch steps. Up to 256 nodes can share named combo steps.
   Stock weapons keep their attacks and timings.
 
+- Raise a weapon or shield immediately during attacks, abilities and rolls, even in the air.
+  Guard ends roll protection, travel and pending hits. Paid costs and the old recovery
+  deadline stay. Bind Guard to block in front of a door, or keep using Use.
+- Include the reason for refused commands in the server reply.
 - Version 2 trials can choose an opener by movement. Both openers and returns can
   read a forward hop, sneak and lack of directional input. Keep vertical speed when
   starting a step in the air. Existing files retain their graph ways.

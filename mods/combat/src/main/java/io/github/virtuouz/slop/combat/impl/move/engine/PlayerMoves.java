@@ -20,10 +20,12 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Result;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
@@ -440,6 +442,18 @@ public final class PlayerMoves {
             return false;
         }
         if (next.isPresent()) {
+            if (!trial && Live.on())
+                Sync.source(player, last)
+                        .row(
+                                TraceEvent.Kind.YIELD,
+                                "",
+                                new TraceEvent.Choice(
+                                        Live.name(wanted.input),
+                                        wanted.held.code(),
+                                        last.hurt() ? List.of("hit") : List.of(),
+                                        next.get().plan().id().toString(),
+                                        next.get().node(),
+                                        ""));
             // The combo goes on.
             state.ended = null;
         }
@@ -571,6 +585,27 @@ public final class PlayerMoves {
         State state = state(player);
         state.movement.guard(player);
         double end = Engine.of(player).map(Run::end).orElse(NEVER);
+        if (Live.on()) {
+            var live = Live.server(player);
+            live.row(
+                    TraceEvent.Kind.GUARD,
+                    Blocks.isUp(player) ? "weapon" : "shield",
+                    new TraceEvent.Marker());
+            Engine.of(player)
+                    .ifPresent(run ->
+                            Sync.source(player, run)
+                                    .node(TraceEvent.Kind.CANCEL, run, "", "guard", now(player)));
+            if (state.press != null || state.hold || state.down != null)
+                live.row(TraceEvent.Kind.CANCEL, "press", new TraceEvent.Marker());
+            if (state.wanted != null || state.pending != null || state.counted != null)
+                live.row(TraceEvent.Kind.CANCEL, "queued", new TraceEvent.Marker());
+            if (state.ability != null)
+                live.row(TraceEvent.Kind.CANCEL, "ability", new TraceEvent.Marker());
+            if (state.woven != null)
+                live.row(TraceEvent.Kind.CANCEL, "weave", new TraceEvent.Marker());
+            if (state.last != null)
+                live.row(TraceEvent.Kind.CANCEL, "link", Live.state(state.last, ""));
+        }
         state.guardUntil =
                 Math.max(
                         state.guardUntil,
@@ -858,6 +893,9 @@ public final class PlayerMoves {
             }
             boolean full =
                     trial ? phrase.complete(normal && hurt && !heavy) : phrase.over(hurt && !heavy);
+            if (Live.on() && full)
+                Live.server(player)
+                        .row(TraceEvent.Kind.MILESTONE, "full_combo", new TraceEvent.Marker());
             if (full && player.isAlive()) {
                 Combos.over(player, phrase, true);
                 weapon.moveset()

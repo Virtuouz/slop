@@ -4,7 +4,10 @@ import com.mojang.datafixers.util.Function3;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.data.Loaded;
+import io.github.virtuouz.slop.combat.impl.data.WeaponEntry;
+import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.core.api.combat.MoveView;
 import java.util.List;
 import java.util.Map;
@@ -73,8 +76,7 @@ public record Calibration(double min, double base, double max, Map<String, List<
 
     private static OptionalDouble visible(
             RegistryAccess data, ItemStack stack, @Nullable LivingEntity holder) {
-        if (data.registry(MoveData.PROFILES).filter(r -> r.size() > 0).isEmpty())
-            return OptionalDouble.empty();
+        if (stack.isEmpty()) return OptionalDouble.empty();
         // The visit pins both hands. Spectators can receive it before the equipment update.
         if (holder != null && MoveView.of(holder).orElse(null) instanceof Seen seen) {
             var run = seen.run();
@@ -90,6 +92,20 @@ public record Calibration(double min, double base, double max, Map<String, List<
                         .orElseGet(OptionalDouble::empty);
             }
         }
+        // A legacy weapon can borrow swings while keeping its own calibrated dimensions.
+        var entry = CombatData.calibrated(data, stack);
+        if (entry.isPresent()
+                && Overrides.current().item(stack).moveset().isEmpty()
+                && CombatData.moveset(data, entry.get().moveset())
+                        .filter(m -> m.moves().isEmpty())
+                        .isPresent()) {
+            return entry.flatMap(WeaponEntry::calibration)
+                    .flatMap(key -> find(data, key))
+                    .map(c -> OptionalDouble.of(c.length(stack)))
+                    .orElseGet(OptionalDouble::empty);
+        }
+        if (data.registry(MoveData.PROFILES).filter(r -> r.size() > 0).isEmpty())
+            return OptionalDouble.empty();
         return Movesets.of(data, stack)
                 .flatMap(style -> style.moveset().moves())
                 .filter(moves -> MoveData.declared(data, moves.light()))

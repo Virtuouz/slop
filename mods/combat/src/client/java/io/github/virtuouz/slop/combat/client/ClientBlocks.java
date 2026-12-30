@@ -2,8 +2,11 @@ package io.github.virtuouz.slop.combat.client;
 
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.client.move.ClientTrace;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.net.BlockMessage;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -113,6 +116,7 @@ public final class ClientBlocks {
             return;
         }
         boolean twoHanded = moveset.get().twoHanded();
+        if (Live.on()) ClientTrace.input(player, Kind.KEY, "guard_up", number + 1, 0, 0, "");
         swings.guard(player);
         up = true;
         slot = player.getInventory().selected;
@@ -148,6 +152,9 @@ public final class ClientBlocks {
     static void lower() {
         if (up) {
             down();
+            if (Live.on() && Minecraft.getInstance().player != null)
+                ClientTrace.input(
+                        Minecraft.getInstance().player, Kind.SEND, "guard_down", number, 0, 0, "");
             ClientPlayNetworking.send(new BlockMessage(number, false));
         }
     }

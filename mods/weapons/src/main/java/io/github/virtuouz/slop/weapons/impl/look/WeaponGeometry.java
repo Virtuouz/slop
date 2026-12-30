@@ -45,6 +45,7 @@ public final class WeaponGeometry {
     public record Facts(
             int density,
             float width,
+            boolean pictureOutline,
             Map<String, Vector3f> sockets,
             Map<String, Section> sections) {
         static final Codec<Facts> CODEC =
@@ -56,6 +57,9 @@ public final class WeaponGeometry {
                                         Codec.floatRange(.01f, 32)
                                                 .optionalFieldOf("picture_width", .85f)
                                                 .forGetter(Facts::width),
+                                        Codec.BOOL
+                                                .optionalFieldOf("picture_outline", false)
+                                                .forGetter(Facts::pictureOutline),
                                         Codec.unboundedMap(Codec.STRING, VECTOR)
                                                 .fieldOf("sockets")
                                                 .forGetter(Facts::sockets),
@@ -92,7 +96,28 @@ public final class WeaponGeometry {
             BladeModel.Outline outline,
             BladeModel.Edge edge,
             Vector3f center,
-            float span) {}
+            float span) {
+        /** A converted blade keeps its original ground contact, projected length and trail. */
+        public Whole calibrated(WeaponLook.Result picture) {
+            if (!head.facts.pictureOutline) return this;
+            var original = picture.outline();
+            if (original.isEmpty()) return this;
+            var shape = original.get();
+            float end = grip.y;
+            for (Box box : head.boxes) end = Math.max(end, box.high.y);
+            if (end <= grip.y) return this;
+            return new Whole(
+                    handle,
+                    head,
+                    grip,
+                    second,
+                    shape.length() / (end - grip.y),
+                    new BladeModel.Outline(0, 0, shape.length(), shape.back()),
+                    picture.edge(edge.family(), edge.form()).orElse(edge),
+                    center,
+                    span);
+        }
+    }
 
     public static Optional<Whole> compose(
             WeaponLook.Files files,

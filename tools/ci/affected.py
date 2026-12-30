@@ -2,7 +2,7 @@
 """Chooses what GitHub builds and tests for a change, and judges the result.
 
   affected.py choose     which parts a pull request needs (EVENT, BASE and HEAD come from GitHub)
-  affected.py check      the halves in halves.json are sound
+  affected.py check      the full partition and test batches are sound
   affected.py collect    gathers what one part ran, for the verdict (PART, STATUS)
   affected.py verdict    green only if every chosen part succeeded and no test was lost (NEEDS)
   affected.py history N  what it would have chosen for the last N merges of main
@@ -20,14 +20,21 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HALVES = 'tools/ci/halves.json'
 
-# Modules that share one job. Those in halves.json get two jobs each, all others share "rest".
-GROUPS = {'combat': [':mods:combat'], 'poi-affixes': [':mods:poi', ':mods:mob-affixes']}
+# Group smaller servers to amortize checkout, cache restore and Gradle startup.
+GROUPS = {
+    'combat': [':mods:combat'],
+    'gear': [':mods:armor', ':mods:weapons', ':mods:magic', ':mods:tooltips'],
+    'world': [':mods:events', ':mods:factions', ':mods:occupations', ':mods:vigils', ':mods:metals'],
+    'survival': [':mods:graves', ':mods:packs', ':mods:downed', ':mods:fortune', ':mods:blocks', ':mods:titles'],
+}
+# The testbed needs all the mods anyway. Keep it with core and any new modules in rest.
 REST = 'rest'
 # What is tested if even the build files can't be read: the same as ./gradlew build.
 LAST_RESORT = [{'part': 'all', 'tasks': 'build'}]
@@ -102,7 +109,9 @@ class Repo:
                 # Files taken straight from another module's folder, by the build file or by a test.
                 text = self.text(module)
                 for other, other_folder in modules.items():
-                    if other not in (module, CORE) and re.search(r'(?<![\w.-])' + re.escape(other_folder) + '/', text):
+                    if other in (module, CORE) or other_folder + '/' not in text:
+                        continue
+                    if re.search(r'(?<![\w.-])' + re.escape(other_folder) + '/', text):
                         needs.add(other)
                 needs.discard(module)
                 links[module] = needs
@@ -142,13 +151,15 @@ class Repo:
         return found
 
     def halves(self):
-        """Module to the test classes of its first half."""
+        """Explicit lists of classes, followed at run time by an implicit remainder."""
         file = self.root / HALVES
         if not file.exists():
             return {}
         plan = json.loads(file.read_text(encoding='utf-8'))
         if not isinstance(plan, dict) or not all(
-            isinstance(v, list) and all(isinstance(c, str) for c in v) for v in plan.values()
+            isinstance(v, list) and v and all(
+                isinstance(group, list) and all(isinstance(c, str) for c in group) for group in v
+            ) for v in plan.values()
         ):
             raise ValueError(f'{HALVES} is not a list of classes for each module')
         return plan
@@ -251,6 +262,16 @@ def classify(repo, path):
     modules = repo.modules()
     name = path.rsplit('/', 1)[-1]
     top = path.split('/', 1)[0]
+    # PRs defer checks of docs (even combat-moves fixtures) to main. Draft weapon
+    # models and trial packs are fixtures too. Shipped models live under src/, outside
+    # this exemption. compileClips reads art/clips and Graves checks its shipped
+    # textures against art/game. Both count even when an input is removed.
+    if top == 'docs' or name.lower().endswith(('.md', '.markdown')):
+        return 'none', set(), 'text or docs'
+    if re.match(r'mods/[^/]+/art/', path) and not path.startswith(
+        ('mods/combat/art/clips/', 'mods/graves/art/game/')
+    ):
+        return 'none', set(), 'offline art'
     if path == '.github/workflows/build.yml':
         return 'all', set(), 'the workflow changed'
     if path.startswith('tools/ci/'):
@@ -264,14 +285,12 @@ def classify(repo, path):
         return 'all', set(), 'a build file changed'
     if top == 'testworld':
         return 'all', set(), 'the world of all in-game tests changed'
-    if name.endswith('.md'):
-        return 'none', set(), 'text'
     if top == 'core':
         return 'all', set(), 'the core changed'
     for module, folder in modules.items():
         if path.startswith(folder + '/'):
             return 'modules', {module}, 'changed'
-    if top in ('wiki', 'docs'):
+    if top == 'wiki':
         readers = repo.readers(path)
         if readers:
             return 'modules', readers, 'reads a changed file of the wiki or the docs'
@@ -300,7 +319,7 @@ def choose(repo, paths):
     if not changed:
         return {
             'mode': 'none',
-            'why': [f'only text, wiki or docs changed ({skipped} files): no in-game tests'],
+            'why': [f'only art, text, wiki or docs changed ({skipped} files): no in-game tests'],
             'modules': [],
             'parts': [],
         }
@@ -326,24 +345,24 @@ def full(repo, reasons):
 
 
 def count(files):
-    shown = ', '.join(files[:3])
+    shown = ', '.join(clean(path)[:160] for path in files[:3])
     return shown if len(files) <= 3 else f'{shown} and {len(files) - 3} more'
 
 
 def parts(repo, chosen, everything):
     """The jobs for the chosen modules. Together they do what ./gradlew build does for them."""
     modules = repo.modules()
-    halves = [m for m in sorted(repo.halves()) if m in modules]
+    halves = repo.halves()
     grouped = {m: part for part, members in GROUPS.items() for m in members if m in modules}
     if set(halves) & set(grouped):
         raise ValueError('a module is in a group and in halves.json')
     result = []
-    for module in halves:
+    for module in sorted(halves):
         if module in chosen:
             short = module.rsplit(':', 1)[-1]
-            # The first half also builds the jar and runs the unit tests.
-            result.append({'part': f'{short}-1', 'tasks': f'{module}:build -PtestHalf=1'})
-            result.append({'part': f'{short}-2', 'tasks': f'{module}:runGameTest -PtestHalf=2'})
+            for number in range(1, len(halves[module]) + 2):
+                task = 'build' if number == 1 else 'runGameTest'
+                result.append({'part': f'{short}-{number}', 'tasks': f'{module}:{task} -PtestHalf={number}'})
     for part, members in GROUPS.items():
         tasks = [f'{m}:build' for m in members if m in chosen and m in modules]
         if tasks:
@@ -351,7 +370,7 @@ def parts(repo, chosen, everything):
     apart = set(halves) | set(grouped)
     if everything:
         # Takes all that the others don't, so that nothing is forgotten.
-        result.append({'part': REST, 'tasks': ' '.join(['build'] + [f'-x {m}:check' for m in sorted(apart)])})
+        result.append({'part': REST, 'tasks': ' '.join(['build'] + [f'-x {m}:build' for m in sorted(apart)])})
     else:
         tasks = [f'{m}:build' for m in sorted(chosen - apart)]
         if tasks:
@@ -390,29 +409,47 @@ def check_halves(repo):
     """Problems with halves.json: an empty list means it is sound."""
     problems = []
     modules = repo.modules()
-    for module, first in sorted(repo.halves().items()):
+    plan = full(repo, {})
+    tasks = {p['part']: p['tasks'].split() for p in plan['parts']}
+    if len(tasks) != len(plan['parts']):
+        problems.append('duplicate part name')
+    # Every exclusion from the aggregate build must have exactly one replacement.
+    builds = [t for part, args in tasks.items() if part != REST for t in args if t.endswith(':build')]
+    rest = tasks[REST]
+    if (rest[:1] != ['build'] or rest[1::2] != ['-x'] * len(builds)
+            or sorted(rest[2::2]) != sorted(builds) or len(set(builds)) != len(builds)
+            or any(t.removesuffix(':build') not in modules for t in builds)):
+        problems.append('parts do not cover the full build exactly once')
+    for module, groups in sorted(repo.halves().items()):
         if module not in modules:
             problems.append(f'{module} is in {HALVES}, but is no module')
             continue
+        short = module.rsplit(':', 1)[-1]
+        for number in range(1, len(groups) + 2):
+            task = 'build' if number == 1 else 'runGameTest'
+            if tasks.get(f'{short}-{number}') != [f'{module}:{task}', f'-PtestHalf={number}']:
+                problems.append(f'{module}: missing or wrong tasks for part {number}')
         classes = repo.test_classes(module)
         registered = repo.registered(module)
         for name in sorted(set(classes) - set(registered)):
             if classes[name]['tests']:
                 problems.append(f'{module}: {name} has tests, but fabric.mod.json does not list it, so they never run')
-        for name in sorted(set(first) - set(registered)):
+        listed = [name for group in groups for name in group]
+        for name in sorted(set(listed) - set(registered)):
             problems.append(f'{module}: {HALVES} names {name}, which fabric.mod.json does not list')
-        if len(set(first)) != len(first):
+        if len(set(listed)) != len(listed):
             problems.append(f'{module}: {HALVES} names a class twice')
-        second = [name for name in registered if name not in first]
-        if not set(first) & set(registered) or not second:
-            problems.append(f'{module}: one half has no tests')
+        remainder = set(registered) - set(listed)
+        if any(not any(classes.get(name, {}).get('tests') for name in group) for group in [*groups, remainder]):
+            problems.append(f'{module}: one part has no tests')
+        side = {name: i for i, group in enumerate(groups) for name in group}
         where = {}
         for name, found in classes.items():
             for batch in found['batches']:
-                where.setdefault(batch, set()).add(1 if name in first else 2)
+                where.setdefault(batch, set()).add(side.get(name, len(groups)))
         for batch, sides in sorted(where.items()):
             if len(sides) > 1:
-                problems.append(f'{module}: the batch "{batch}" is in both halves, but its tests must run together')
+                problems.append(f'{module}: the batch "{batch}" is in multiple parts, but its tests must run together')
     return problems
 
 
@@ -437,12 +474,39 @@ def collect(root, part, status, target):
     repo = Repo(root)
     out = Path(target) / part
     out.mkdir(parents=True, exist_ok=True)
+    now = int(time.time())
+    if os.getenv('STARTED'):
+        (out / 'elapsed').write_text(str(now - int(os.environ['STARTED'])))
+    if os.getenv('GRADLE_STARTED'):
+        (out / 'gradle').write_text(str(now - int(os.environ['GRADLE_STARTED'])))
+    failures = []
     for module, folder in repo.modules().items():
         reports = root / folder / 'build/reports/gametest'
         for report in sorted(reports.glob('*.xml')) if reports.is_dir() else []:
             to = out / folder_name(module)
             to.mkdir(exist_ok=True)
             (to / report.name).write_bytes(report.read_bytes())
+            # Tests deliberately exercise broken listeners. Only the XML tells us
+            # which assertions actually failed, with the random world coordinates.
+            try:
+                for case in ElementTree.parse(report).iter('testcase'):
+                    for failure in case.findall('failure'):
+                        failures.append(clean(f"{module} {case.get('name')} ({case.get('time')}s) "
+                                              f"{failure.get('message')}"))
+            except ElementTree.ParseError:
+                failures.append(f'{module} incomplete game test report')
+        if status != 'success':
+            log = root / folder / 'build/run/gameTest/logs/latest.log'
+            if log.is_file():
+                if not list(reports.glob('*.xml')):
+                    failures.append(f'{module} server left no XML report')
+                for line in log.read_text(errors='replace').splitlines():
+                    if any(mark in line for mark in ('Loading Minecraft', 'Running test batch', 'GAME TESTS COMPLETE',
+                                                      'required tests failed', 'Stopping server', "Can't keep up")):
+                        print(module, clean(line))
+    if failures:
+        print(*failures, sep='\n')
+        (out / 'failures').write_text('\n'.join(failures), encoding='utf-8')
     (out / 'status').write_text(status + '\n', encoding='utf-8')
 
 
@@ -457,35 +521,44 @@ def latest_attempt(ran, part):
 
 
 def lost_tests(repo, plan, attempts):
-    """Problems with the tests of modules that ran in halves."""
+    """Problems with the tests of modules split by class."""
     problems = []
     notes = []
-    for module in sorted(repo.halves()):
+    for module, groups in sorted(repo.halves().items()):
         if module not in plan.get('modules', []):
             continue
         short = module.rsplit(':', 1)[-1]
         sides = []
-        for half in ('1', '2'):
+        for half in range(1, len(groups) + 2):
             folder = attempts.get(f'{short}-{half}')
             file = folder and folder / folder_name(module) / f'tests-{half}.xml'
             if not file or not file.is_file():
-                problems.append(f'{module}: half {half} left no list of the tests it ran')
+                problems.append(f'{module}: part {half} left no list of the tests it ran')
                 continue
             sides.append(set(report_tests(file)))
-        if len(sides) < 2:
+        if len(sides) != len(groups) + 1:
             continue
         exist = existing_tests(repo, module)
-        both = sides[0] & sides[1]
-        missing = exist - sides[0] - sides[1]
-        unknown = (sides[0] | sides[1]) - exist
-        if missing:
-            problems.append(f'{module}: {len(missing)} tests ran in neither half: {count(sorted(missing))}')
-        if both:
-            problems.append(f'{module}: {len(both)} tests ran in both halves: {count(sorted(both))}')
-        if unknown:
-            problems.append(f'{module}: {len(unknown)} tests ran that the sources do not have: {count(sorted(unknown))}')
-        notes.append(f'{module}: {len(sides[0])} + {len(sides[1])} tests ran, {len(exist)} exist')
+        seen = set()
+        repeated = set()
+        for side in sides:
+            repeated.update(side & seen)
+            seen.update(side)
+        for wrong, reason in ((exist - seen, 'ran in no part'), (repeated, 'ran in multiple parts'),
+                              (seen - exist, 'ran that the sources do not have')):
+            if wrong:
+                problems.append(f'{module}: {len(wrong)} tests {reason}: {count(sorted(wrong))}')
+        sizes = ' + '.join(str(len(side)) for side in sides)
+        notes.append(f'{module}: {sizes} tests ran, {len(exist)} exist')
     return problems, notes
+
+
+def duration(folder, name):
+    file = folder and folder / name
+    if not file or not file.is_file():
+        return '—'
+    minutes, seconds = divmod(int(file.read_text()), 60)
+    return f'{minutes}m {seconds:02}s'
 
 
 def verdict(root, needs, ran):
@@ -511,15 +584,21 @@ def verdict(root, needs, ran):
         if result != 'success':
             problems.append(f'the chosen parts ended with `{result}`')
         attempts = {part: latest_attempt(ran, part) for part in chosen}
+        lines += ['| Part | Result | Checkout through Gradle | Gradle |', '|---|---|---:|---:|']
         for part, folder in attempts.items():
             file = folder and folder / 'status'
             status = file.read_text(encoding='utf-8').strip() if file and file.is_file() else 'nothing'
+            lines.append(f"| `{part}` | {clean(status)} | {duration(folder, 'elapsed')} | {duration(folder, 'gradle')} |")
+            if folder and (folder / 'failures').is_file():
+                for failure in (folder / 'failures').read_text(encoding='utf-8').splitlines():
+                    problems.append(f'`{part}` {clean(failure)}')
             if status != 'success':
                 problems.append(f'`{part}` reported {clean(status)}')
+        lines.append('')
         try:
             lost, notes = lost_tests(Repo(root), plan, attempts)
         except Exception as error:  # noqa: BLE001
-            lost, notes = [f'the tests of the halves could not be compared ({type(error).__name__}: {error})'], []
+            lost, notes = [f'the tests of the parts could not be compared ({type(error).__name__}: {error})'], []
         problems += [clean(p) for p in lost]
         lines += [f'- {clean(n)}' for n in notes]
     elif result not in ('skipped', 'success'):
@@ -529,7 +608,7 @@ def verdict(root, needs, ran):
         lines.append('**Failed:**')
         lines += [f'- {p}' for p in problems]
     else:
-        lines.append('**Passed:** every chosen part succeeded.' if chosen else '**Passed:** nothing to test.')
+        lines.append('**Passed:** every chosen part succeeded.' if chosen else '**Passed:** no Gradle parts needed.')
     return not problems, lines
 
 

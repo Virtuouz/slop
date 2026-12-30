@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.joml.Vector3f;
 
-/** Bedrock box UV. Split faces at covered areas and light boundaries, never by color. */
+/** Bedrock box UV. Split faces at flush overlaps and light boundaries, never by color. */
 public final class BoxMesh {
     public record Quad(Vector3f normal, List<Vertex> vertices, boolean glow) {}
 
@@ -16,13 +16,31 @@ public final class BoxMesh {
     private final List<Quad> quads = new ArrayList<>();
     private final List<Box> boxes = new ArrayList<>();
     private final Part part;
+    private final boolean solid;
     private final int[] mask;
 
     private BoxMesh(Whole whole, Part part) {
         this.part = part;
+        // A resource pack may cut windows into the skin. Keep exact clipping in that case.
+        solid = solid(whole.handle()) && solid(whole.head());
         mask = part.mask().map(WeaponLook.Image::argb).orElse(null);
         boxes.addAll(whole.handle().boxes());
         boxes.addAll(whole.head().boxes());
+    }
+
+    private static boolean solid(Part part) {
+        var image = part.image();
+        for (var box : part.boxes()) {
+            int w = Math.round(box.high().x - box.low().x);
+            int h = Math.round(box.high().y - box.low().y);
+            int d = Math.round(box.high().z - box.low().z);
+            for (int row = 0; row < d + h; row++) {
+                int start = (box.v() + row) * image.width() + box.u() + (row < d ? d : 0);
+                int end = start + 2 * (row < d ? w : w + d);
+                for (int i = start; i < end; i++) if ((image.argb()[i] >>> 24) < 128) return false;
+            }
+        }
+        return true;
     }
 
     public static List<Quad> of(Whole whole, Part part) {
@@ -80,6 +98,8 @@ public final class BoxMesh {
                                 0,
                                 Math.round(offset(box, u, end(box, u))),
                                 Math.round(offset(box, v, end(box, v)))));
+        var full = open;
+        boolean flush = false;
         boolean earlier = true;
         for (Box other : boxes) {
             if (other == box) {
@@ -97,6 +117,11 @@ public final class BoxMesh {
                             offset(box, v, end(other, -v)),
                             offset(box, u, end(other, u)),
                             offset(box, v, end(other, v)));
+            if (beyond == 0
+                    && cut.left < full.getFirst().right
+                    && cut.top < full.getFirst().bottom
+                    && cut.right > 0
+                    && cut.bottom > 0) flush = true;
             List<Rect> next = new ArrayList<>();
             for (Rect rect : open) rect.subtract(cut, next);
             if (next.isEmpty()) return;
@@ -116,7 +141,9 @@ public final class BoxMesh {
                         new Vector3f().setComponent(axis(v), Math.signum(v)),
                         box.u() + x,
                         box.v() + y);
-        for (Rect rect : open) emit(face, rect);
+        // A solid crossing this plane hides the extra area. Flush patches must still
+        // be cut out so only one surface owns each pixel.
+        for (Rect rect : flush || !solid ? open : full) emit(face, rect);
     }
 
     private record Face(

@@ -4,7 +4,7 @@
 //
 // For the large hammer (draft C) and the ultra greatsword (the Coulter, as the game has it): the
 // weapon as it is built today, every pixel of a flat picture a box as thick as its thickness file
-// says, beside the model of model3d/, from the same cameras. Nothing here is in the game.
+// says, beside the plain form of the model of model3d/, from the same cameras. Nothing here is in the game.
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
@@ -105,7 +105,7 @@ const lyingOld = (m, turned) => centred(moved(stack(m), held([0, 0, 0], m.unit, 
 function inWorld(w, model, at, to, face) {
     if (model === 'old') return moved(stack(w.old), held([0, 0, 0], w.old.unit, at, to, w.turned ? face.map((v) => -v) : face));
     const all = parts(w.name, model);
-    return moved(all.flatMap((p) => p.quads(model)), held(all[0].sockets.grip, UNIT, at, to, face));
+    return moved(all.flatMap((p) => p.quads(model, 1)), held(all[0].sockets.grip, UNIT, at, to, face));
 }
 const along = (at, to, far) => at.map((v, i) => v + norm(to)[i] * far);
 
@@ -180,11 +180,11 @@ function row(w, y, label, note, quads, world, slots) {
  * drawn ones are, or a haft would be half a pixel.
  */
 function baked(w, family, n, stout) {
-    const all = parts(w.name, family), [[x0, x1], [y0, y1]] = bounds(all), short = 1 / stout ** 0.5;
+    const all = parts(w.name, family), [[x0, x1], [y0, y1]] = bounds(all, 1), short = 1 / stout ** 0.5;
     const mid = [(x0 + x1) / 2, (y0 + y1) / 2, 0];
     const fit = (n - 2.5) / ((((y1 - y0) * short + (x1 - x0) * stout) * UNIT) / Math.SQRT2);
     const lie = chain(held([0, 0, 0], UNIT, [0, 0, 0], [1, 1, 0], [0, 0, w.turned ? -1 : 1]), [stout, 0, 0, 0, 0, short, 0, 0, 0, 0, 1, 0], move(-mid[0], -mid[1], 0));
-    const px = shot(moved(all.flatMap((p) => p.quads(family)), lie), { width: n, height: n, view: move(0, 0, 0), scale: fit, cx: n / 2 - 0.5, cy: n / 2 - 0.5, fine: 4 });
+    const px = shot(moved(all.flatMap((p) => p.quads(family, 1)), lie), { width: n, height: n, view: move(0, 0, 0), scale: fit, cx: n / 2 - 0.5, cy: n / 2 - 0.5, fine: 4 });
     const out = new Uint8ClampedArray(n * n * 4), on = (x, y) => x >= 0 && y >= 0 && px[(y * n + x) * 4 + 3] > 110;
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
         const i = (y * n + x) * 4;
@@ -204,7 +204,7 @@ for (const w of list) {
     c.rect(0, y, W, ROW, ground);
     c.rect(0, y + ROW, W, ROW, other);
     cells.forEach(([words, x, wide]) => c.text(words, x + wide / 2, y + 8, 2, brass, 0.5));
-    const before = meshed(w.old), after = count(parts(w.name, 'metal'));
+    const before = meshed(w.old), after = count(parts(w.name, 'metal'), 1);
     counts.push([w.name, before, after]);
     row(w, y, 'Today', ['flat picture,', 'each pixel a box', `${before.pixels} pixels`, `${before.quads} quads`], lyingOld(w.old, w.turned), (...a) => inWorld(w, 'old', ...a), [['drawn, 16', w.old.icon, 16, 4]]);
     row(w, y + ROW, 'Model', ['boxes with', 'a texture', `${after.boxes} boxes`, `${after.seen} quads`], lying(w.name, 'metal'), (...a) => inWorld(w, 'metal', ...a),
@@ -216,7 +216,7 @@ for (const w of list) {
     y += 44;
     c.rect(0, y, W, LOOK, ground);
     families.forEach((family, i) => {
-        const x = 20 + i * 840, n = count(parts(w.name, family));
+        const x = 20 + i * 840, n = count(parts(w.name, family), 1);
         paste(shot(lying(w.name, family), { width: 820, height: LOOK - 50, view: VIEWS.quarter, scale: w.scale * (w.name === 'great_hammer' ? 1.12 : 1.6) }), 820, LOOK - 50, x, y + 6);
         c.text(`${family}  /  ${n.boxes} boxes, ${n.seen} quads`, x + 410, y + LOOK - 34, 3, paper, 0.5);
     });

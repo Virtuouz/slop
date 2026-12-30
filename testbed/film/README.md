@@ -202,10 +202,23 @@ legacy weapons and pairs. The `stock-moves` log reports the gaps.
 
 ### Comparing combat observations
 
+For legacy swings, the server rows of `ticks.jsonl` include `swingFreeAt`,
+the recovery deadline in ticks from the start of the take. In an uninterrupted
+light chain each new deadline marks the tick the server accepted a swing.
+Compare those ticks, consecutive `at` positions and `serverTick` in the hurt
+rows of `trace.jsonl` at the same tick rate.
+
 A film take also subscribes to core observations through Combat's recorder. It writes
 `events.jsonl` beside `trace.jsonl` and `ticks.jsonl`. The limit is 65,536 rows per take.
-The first lost sample becomes a gap in the last slot. This stream is empty until a producer
-emits observations. An empty file or an empty legacy hurt list cannot establish a miss.
+The first lost sample becomes a gap in the last slot. Combat supplies live server and client rows. An empty
+file or an empty legacy hurt list cannot establish a miss.
+
+For an integrated take with one player, run
+`python3 testbed/film/timeline.py path/to/events.jsonl timeline.png --title "Sword"`.
+The PNG uses elapsed seconds in the recording, including slow tick rates. A local skip has
+no server receipt. A gap invalidates the picture. See
+[How to read a trace](../../docs/combat-engine.md#how-to-read-a-trace).
+In an exported tree put `0 revision <commit>;` before the other BossShots steps.
 
 Use the same take UUID across processes. Save one file per capture. Keep source rows consecutive
 per take, view and observer, and include a sample for each recorded frame. For a complete
@@ -288,3 +301,64 @@ picture of `wiki/clips/zombie/nether_star/cleave.json`. An entry overrides its a
 
 An arena is a round floor of `radius` blocks, mixed from the first block of `floor` and the others (`mixed` is
 their share), with a broken `wall`, pillars and lamps on the sides the camera sees, at a `time` of the day.
+
+## Two clients on delayed links
+
+Run from the repository root on a display or Xvfb. The dedicated server and two
+full Minecraft clients run concurrently in separate temporary directories.
+The server uses the same EULA convention as the stress test, offline profiles,
+loopback only and a fresh flat world. Allow room for three game JVMs.
+Keep the previous take elsewhere before starting. The helper may replace the film folder.
+
+```sh
+./gradlew :testbed:runBossShots "-Pshots=$(cat testbed/film/duel.shots)"
+python3 testbed/film/duel_report.py testbed/run/shots/film/duel
+python3 testbed/film/test_duel.py
+```
+
+The film helper takes the same `duel.shots` file directly. A single row can use
+`duel 150 10 5 roll`. In order, give comma-separated round trips in milliseconds,
+one jitter radius in milliseconds, comma-separated loss percentages and case names.
+Each client has a separate TCP proxy. After login, each direction independently
+schedules reads of up to 1460 bytes at half the round trip plus uniform jitter,
+clamped at zero. A simulated loss delays that segment by one retry interval
+(the larger of 200 ms and a round trip). Later bytes wait behind it. This models
+a TCP stall, without corrupting the stream or simulating congestion control.
+Seeds are fixed, but read boundaries and frame and tick times vary. Each numbered
+JSON records the settings and [reads, retries] for Red up/down then Blue up/down.
+
+Red attacks from 1.9 blocks away. The sword uses the baseline combo. Ultra uses
+its opener. Against a sword opener Blue rolls with two daggers or raises a sword
+guard five local ticks after the scheduled start. Both clients use BossShots
+`press` commands through Keys. Extend `prepare` in `duel.py` with another loadout
+and timed presses, then add its name to the last field. The numbered commands
+and Red and Blue scripts are saved alongside the observations.
+
+`duel.mp4` pairs the nearest captured frames on a shared wall clock at 5 fps
+for the first two seconds per row. Slow renderers can repeat frames. Use
+`table.tsv` and the three raw TSVs for timing. Times are milliseconds from the
+scheduled start. Compare input times too, as a slow client can start late.
+Local tick numbers only compare within one process. A dash means no event.
+
+* Move times are first observations of nodes or swings. Raw move details include
+  the entity, action, node and start tick. Ultra proposes targets (proposed),
+  then the server records damage and the clients receive damage packets.
+* Sword clients receive contacts, including prevented blows. The raw contact
+  ends with whether it hurt. They have no speculative hit effect. The damage column on clients counts
+  completed vanilla damage handlers. Combat may defer that handler for a sword,
+  so use contact for sword confirmation. Estimate runs
+  Sweep against the opposing box on each client's path in this open yard.
+  An estimate can follow confirmation. It measures geometry alone.
+* Mend sums actual root correction steps in blocks. Snap sums vanilla position
+  corrections separately. The table covers 0 to 3500 ms, excluding setup teleports. A teleport can
+  appear at the tail of the preceding raw row.
+* Protected samples come from Rolls on the server. Clients only see poses.
+  Inferred applies the default protection duration to the observed roll,
+  ending on cancellation. Spans show first and last samples. Dodge measures
+  the live grant on server and defender. The attacker receives no grant.
+  Perfect records the server block signal or its visible client pose.
+
+The four final columns give details in the same order as the timestamps.
+Read a sword estimate as action/node/blow and a contact as
+attacker/action/blow/victim/hurt. Match within the row. An action number
+may be reused after a correction. See [the first run](duel.md).

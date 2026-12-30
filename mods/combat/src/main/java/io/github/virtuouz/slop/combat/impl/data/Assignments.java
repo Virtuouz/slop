@@ -34,14 +34,23 @@ public final class Assignments {
             Predicate<ResourceLocation> inTag,
             Optional<WeaponEntry.AttackStats> stats,
             Predicate<ResourceLocation> known) {
+        return assignment(entries, item, inTag, stats, known).map(WeaponEntry::moveset);
+    }
+
+    static Optional<WeaponEntry> assignment(
+            Map<ResourceLocation, WeaponEntry> entries,
+            ResourceLocation item,
+            Predicate<ResourceLocation> inTag,
+            Optional<WeaponEntry.AttackStats> stats,
+            Predicate<ResourceLocation> known) {
         return entries.entrySet().stream()
                 .filter(e ->
                         e.getValue().moveset().equals(Movesets.NONE)
                                 || known.test(e.getValue().moveset()))
                 .flatMap(e -> match(e.getKey(), e.getValue(), item, inTag, stats).stream())
                 .max(ORDER)
-                .map(m -> m.entry().moveset())
-                .filter(moveset -> !moveset.equals(Movesets.NONE));
+                .map(Match::entry)
+                .filter(entry -> !entry.moveset().equals(Movesets.NONE));
     }
 
     private static Optional<Match> match(

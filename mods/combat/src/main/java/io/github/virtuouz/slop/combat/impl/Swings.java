@@ -13,9 +13,11 @@ import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.dual.Grip;
 import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
@@ -452,6 +454,13 @@ public final class Swings {
     }
 
     public static void guard(ServerPlayer player) {
+        if (Live.on()) {
+            State before = PLAYERS.get(player.getUUID());
+            if (before != null && before.holding)
+                Live.server(player).row(TraceEvent.Kind.CANCEL, "wind_up", new TraceEvent.Marker());
+            if (before != null && before.swing != null && !before.swing.over)
+                Live.server(player).row(TraceEvent.Kind.CANCEL, "swing", new TraceEvent.Marker());
+        }
         leave(player);
         State state = PLAYERS.get(player.getUUID());
         if (state == null) return;

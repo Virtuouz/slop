@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
+import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
@@ -169,6 +170,7 @@ public final class WorldFieldGameTest implements FabricGameTest {
         line.mute = true;
         test.setBlock(block, oldWall ? Blocks.STONE : Blocks.SHORT_GRASS);
         var cut = new Cut(body(test, 2.6), line.player, hits);
+        CombatTrace trace = new CombatTrace(16384);
         cut.begin(test);
         test.runAfterDelay(
                 6,
@@ -180,6 +182,27 @@ public final class WorldFieldGameTest implements FabricGameTest {
         test.runAfterDelay(
                 10,
                 () -> {
+                    trace.close();
+                    var observed =
+                            trace.rows().stream()
+                                    .filter(row ->
+                                            row.id()
+                                                    .visit()
+                                                    .actor()
+                                                    .uuid()
+                                                    .equals(cut.body().getUUID()))
+                                    .toList();
+                    test.assertTrue(
+                            observed.stream()
+                                    .anyMatch(row ->
+                                            row.id()
+                                                            .kind()
+                                                            .equals(
+                                                                    oldWall || newWall
+                                                                            ? "solid"
+                                                                            : "contact")
+                                                    && !row.id().blow().isEmpty()),
+                            "Missing stroke " + observed);
                     line.close();
                     test.assertTrue(
                             hits.size() == (oldWall || newWall ? 0 : 1), "delayed hits " + hits);
