@@ -8,6 +8,18 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Observing combat
+
+Since 0.95.0, `api.combat.CombatEvents.observe(consumer)` returns an `AutoCloseable`.
+Close it after the take. A consumer receives immutable `Observation` values synchronously
+on the emitting thread. It cannot veto combat. Keep callbacks short and thread-safe.
+Existing combat callbacks are unchanged.
+
+Use `CombatEvents.emit(() -> ...)` with all sampling inside the supplier. Without a
+subscriber the supplier never runs. Follow the [observation contract](../docs/combat-engine.md#observation-contract).
+Kinds, views and hands are lower-case strings, resource names include their namespace,
+and points and boxes contain only coordinates.
+
 ## Melee weapons
 
 An item that implements `CombatOnly` tells Slop Combat to swing even when aimed at a block.

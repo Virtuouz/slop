@@ -7,7 +7,9 @@
 - Update the server and all players together for Combat protocol `engine_17`. Older clients
   see the required protocol at join. Track input decisions in order and send full move state
   to subscribers, including players who start watching during a turn or block. Stock weapons
-  keep their existing controls and moves.
+  keep their existing controls and moves. Correct steps, hands and speed during a cut.
+  Spectators follow Passing Cut turns and see a weapon block already held on arrival.
+- Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
 
 - Version 2 profiles bind each hand to a calibrated length. Sweeps and spacing
   use the same grip-relative points. Creative range adds nothing to a blade.
@@ -20,9 +22,6 @@
 - Check version 2 bundles and refuse incomplete styles by name. Add shared trace records.
   Spend the remaining part of a tick on the next step and discard blocked distance.
   Stock moves and legacy fallback to swings stay unchanged.
-- Update the server and all players together for Combat protocol `engine_17`. Track input
-  decisions in order. Correct the step, striking hand and speed even within the same cut.
-  Other players follow Passing Cut's turn and see a weapon block already held on arrival.
 
 - Two Featherweight ultra greatswords use the paired hammer motion. Each weapon checks its own reach and shape on shared blows. Replacing either weapon with one that no longer qualifies cancels pending hits and returns you to the main hand’s combo.
 - Light attacks build stagger, especially combo finishers. Hammers build the most.

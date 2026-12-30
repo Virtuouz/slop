@@ -1017,9 +1017,8 @@ return to the stock path.
 
 `Footing.forSweep()` extends one straight segment to give the existing sweep its
 per-tick speed bound. Only sample it inside the segment's original time range.
-The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
-for development. The game still reads the existing graphs and paths. Adding a profile file has no
-effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+
+The [drawing tools](art/README.md#support-for-version-2) can also
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
 
@@ -1066,6 +1065,22 @@ still use collision checks. The server alone charges costs and decides hits.
 - `BranchReplayGameTest` covers correction at the same node, a server-only wall during Passing
   Cut, a late observer, a held guard, and command ordering. It compares simulation samples.
   Use a second client under latency to check the rendered grip, foot placement and camera.
+
+The server answers snapshot requests at most once per tick.
+
+### Developer trace
+
+Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
+Construct the entire sample inside the supplier. The adapter publishes through Slop Core
+0.95.0. No capture runs by default. To record on a server or client, create
+`new CombatTrace(limit)`, close it at the end of the take, then call `write(path)` to save
+JSON Lines. `rows()` returns an immutable snapshot. At overflow the last slot marks the
+first lost row. Start a new take after a gap.
+
+The [event contract](../../docs/combat-engine.md#observation-contract) defines the IDs.
+The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
+views offline. Callers supply the IDs and clocks. The recorder sends no packets and
+does not select a move profile.
 
 ## For other mods
 
