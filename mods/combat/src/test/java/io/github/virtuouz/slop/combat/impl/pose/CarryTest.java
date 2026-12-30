@@ -112,4 +112,48 @@ class CarryTest {
             }
         }
     }
+
+    @Test
+    void twoFistsFollowTheSameShaftAndTheRunBounces() throws IOException {
+        var art = art("hammer");
+        var run = art.loop("run", Role.SUPPORT);
+        assertTrue(run.at(0, 0, 1, 1)[Channel.BLADE.at() + 1] > 0);
+        assertTrue(run.at(0, .5, 1, 1)[Channel.BLADE.at() + 1] < 0);
+        for (var name : art.poses().keySet()) {
+            for (int i = 0; i < 32; i++) {
+                var p = art.loop(name, Role.SUPPORT).at(0, i / 32., 1, 1);
+                for (int side : new int[] {-1, 1}) {
+                    var body =
+                            Skeleton.of(
+                                    p,
+                                    new Gait().at(0),
+                                    side,
+                                    0,
+                                    0,
+                                    false,
+                                    1,
+                                    Holding.BOTH,
+                                    32,
+                                    0,
+                                    true);
+                    var main = Skeleton.fist(body.hand(), -side);
+                    var off = Skeleton.fist(body.other(), side);
+                    assertTrue(off.sub(main).cross(body.blade()).length() < .01, name);
+                    var eyes = OwnView.of(p, side, 1.5F, Holding.BOTH, false);
+                    assertEquals(eyes.main().grip(), eyes.other().grip());
+                }
+            }
+        }
+    }
+
+    @Test
+    void reversedDaggerAndLeadingBladeKeepTheirOwnHands() throws IOException {
+        var art = art("daggers");
+        var p = art.loop("rest", Role.PAIR).at(0, 0, 0, 0);
+        assertTrue(p[Channel.BLADE.at() + 1] < 0 && p[Channel.OTHER_BLADE.at() + 1] > 0);
+        for (int side : new int[] {1, -1}) {
+            var view = OwnView.of(p, side, .75F, Holding.PAIR, true);
+            assertTrue(view.main().grip().x * side > 0 && view.other().grip().x * side < 0);
+        }
+    }
 }

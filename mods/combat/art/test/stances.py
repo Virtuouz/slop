@@ -32,6 +32,15 @@ def pack(folder):
     sword["locomotion"] = loops("sword")
     write(assets/"assets/stance_trial/slop_combat/animation/sword.json", sword)
 
+    hammer = json.loads((RES/ANIMATIONS/"hammer.json").read_text())
+    hammer["locomotion"] = loops("hammer")
+    write(assets/ANIMATIONS/"hammer.json", hammer)
+
+    # Temporary light tracks for the stand, until the dagger drawing lands.
+    daggers = json.loads((RES/ANIMATIONS/"sword.json").read_text())
+    daggers["pair"]["locomotion"] = loops("daggers")
+    write(assets/ANIMATIONS/"dagger.json", daggers)
+
 
 if __name__ == "__main__":
     pack(Path(sys.argv[1]))

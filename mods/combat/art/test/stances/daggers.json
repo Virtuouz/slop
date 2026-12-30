@@ -1,0 +1,128 @@
+{
+  "rows": [
+    {"when": ["air"], "pose": "air"},
+    {"when": ["crouch"], "pose": "low"},
+    {"when": ["supported", "sprint", "moved"], "pose": "run"},
+    {"when": ["supported", "moved"], "pose": "walk"},
+    {"pose": "rest"}
+  ],
+  "poses": {
+    "rest": {
+      "pose": {
+        "hips": [0, -2.4, 0],
+        "lean": [8, 0],
+        "turn": [9, 18],
+        "hand": [7, 15, -1],
+        "blade": [150, -40],
+        "other_hand": [-5, 17, 6],
+        "other_blade": [-6, 52],
+        "view_hand": [0.46, -0.38, 0.68],
+        "view_other": [-0.36, -0.32, 0.84],
+        "view_blade": [76, -20],
+        "view_other_blade": [-8, 70]
+      }
+    },
+    "walk": {
+      "cycle": [
+        {
+          "phase": 0,
+          "pose": {
+            "hips": [0, -2.4, 0],
+            "lean": [8, 0],
+            "turn": [9, 22],
+            "hand": [7, 15, 0],
+            "blade": [150, -36],
+            "other_hand": [-5, 17, 5],
+            "other_blade": [-6, 56],
+            "view_hand": [0.46, -0.38, 0.68],
+            "view_other": [-0.36, -0.32, 0.84],
+            "view_blade": [76, -20],
+            "view_other_blade": [-8, 70]
+          }
+        },
+        {
+          "phase": 0.5,
+          "pose": {
+            "hips": [0, -2.4, 0],
+            "lean": [8, 0],
+            "turn": [9, 14],
+            "hand": [7, 15, -2],
+            "blade": [150, -44],
+            "other_hand": [-5, 17, 7],
+            "other_blade": [-6, 48],
+            "view_hand": [0.46, -0.38, 0.68],
+            "view_other": [-0.36, -0.32, 0.84],
+            "view_blade": [76, -20],
+            "view_other_blade": [-8, 70]
+          }
+        }
+      ]
+    },
+    "run": {
+      "cycle": [
+        {
+          "phase": 0,
+          "pose": {
+            "hips": [0, -2.4, 0],
+            "lean": [8, 0],
+            "turn": [9, 26],
+            "hand": [7, 15, 1],
+            "blade": [150, -32],
+            "other_hand": [-5, 17, 4],
+            "other_blade": [-6, 60],
+            "view_hand": [0.46, -0.38, 0.68],
+            "view_other": [-0.36, -0.32, 0.84],
+            "view_blade": [76, -20],
+            "view_other_blade": [-8, 70]
+          }
+        },
+        {
+          "phase": 0.5,
+          "pose": {
+            "hips": [0, -2.4, 0],
+            "lean": [8, 0],
+            "turn": [9, 10],
+            "hand": [7, 15, -3],
+            "blade": [150, -48],
+            "other_hand": [-5, 17, 8],
+            "other_blade": [-6, 44],
+            "view_hand": [0.46, -0.38, 0.68],
+            "view_other": [-0.36, -0.32, 0.84],
+            "view_blade": [76, -20],
+            "view_other_blade": [-8, 70]
+          }
+        }
+      ]
+    },
+    "low": {
+      "pose": {
+        "hips": [0, -4, 0],
+        "lean": [30, 0],
+        "turn": [9, 18],
+        "hand": [7, 15, -1],
+        "blade": [150, -40],
+        "other_hand": [-5, 17, 6],
+        "other_blade": [-6, 52],
+        "view_hand": [0.46, -0.38, 0.68],
+        "view_other": [-0.36, -0.32, 0.84],
+        "view_blade": [76, -20],
+        "view_other_blade": [-8, 70]
+      }
+    },
+    "air": {
+      "pose": {
+        "hips": [0, -2.4, 0],
+        "lean": [18, 0],
+        "turn": [9, 22],
+        "hand": [7, 15, 0],
+        "blade": [150, -36],
+        "other_hand": [-5, 17, 5],
+        "other_blade": [-6, 56],
+        "view_hand": [0.46, -0.38, 0.68],
+        "view_other": [-0.36, -0.32, 0.84],
+        "view_blade": [76, -20],
+        "view_other_blade": [-8, 70]
+      }
+    }
+  }
+}
