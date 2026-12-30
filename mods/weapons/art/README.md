@@ -29,6 +29,9 @@ node mods/weapons/art/sheets.mjs <folder>   # sheets of all forms, and of metal,
 It rewrites `assets/slop_weapons/weapon_looks/` and the pictures in `textures/item/`. Commit what
 it writes.
 
+Run `node mods/weapons/art/great_hammer_sheet.mjs` for the drafts of the large hammer (#864): it writes
+`art/drafts/great_hammer/` and the sheet `build/review/hammer-models.png`. They are not in the game.
+
 Run `node mods/weapons/art/zergit.mjs` for the Feeder, its biters and its ability icon.
 A named drawing with a matching JSON grip file replaces both parts. Without that file it
 still goes on top. The two numbered pictures show the glass filling and the brood feeding.
