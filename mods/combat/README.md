@@ -921,6 +921,39 @@ section tracks under `art`. The bake owns pose and plant validation. The client 
 local art against the synced index and keeps its previous valid clip set if a reload fails.
 Peer agreement is still in development. Keep trial packs off live servers.
 
+### Planted feet in a version 2 trial
+
+Use the same P1 file at `data/<pack>/slop_combat/support/<id>.json` and
+`assets/<pack>/slop_combat/support/<id>.json`. The server syncs the gameplay
+index. Only the client needs the dense drawing. A missing or invalid client
+bake logs a warning and leaves the old drawing in place.
+
+For a standing player at normal scale, a plant or pivot holds the named
+toe or heel in the world from its first visible sample. The model uses the
+interpolated feet of the current move and checks for floor under that point.
+A slide follows the track. An authored release eases out the remaining
+offset over at most two clip ticks. Losing the floor clears the contact.
+A new observer picks up the contact where they first see it. The current
+server sends no earlier plant positions.
+
+During a live cut, correction smoothing applies to the body and free joints.
+The implement and its loaded hands use the current path and socket offsets.
+Use a zero primary offset at the painted grip. A second hand can follow a
+moving offset on the same track. Combat still uses the server path.
+
+`PlantedTest` bakes the existing sword with the test contacts from
+`art/test/planted.py` and records the middle cut at eighth ticks in
+`build/planted.csv` in this module. Rebuild the metadata with
+`python3 art/test/planted.py` from this folder. The fixture only labels
+support through the middle cut. Stock assignments are untouched.
+
+To stage the paired test packs after the test, run
+`python3 mods/combat/art/test/planted_pack.py testbed/run/shots` from the root.
+Enable `packs file/p2` and `pack p2 on` in a disposable BossShots world.
+Wait for the client reload before equipping the sword. The trial overrides
+the Slop sword with a light-only style, a stationary stand track and the
+straight sword calibration. Remove both packs to restore stock selection.
+
 ### Visible length in a version 2 trial
 
 Each hand names a calibration through the manifest socket and the profile binding.
@@ -997,12 +1030,43 @@ prediction. A second tap at 12 leads to high at 13.5, then automatically to wrat
 at 16. An automatic continuation keeps the action and click. C3 still needs to
 carry the victim cap across that transition. `ExitTest` pins the current reset.
 
+### Jumping and rolling through a cut
+
+In version 2 an ordinary jump can start even while the step carries the player.
+The move keeps its clock, buffered input and spent blows through takeoff, a ceiling
+and landing. Only a flight node supplies its own launch. The exit reads the change in
+height at the feet. A roll still takes the movement keys and suppresses jump.
+
+`motion.trim` limits the total horizontal distance in blocks of a post-roll step.
+Core checks the target and the offer. If the lesser of the limit and the distance to
+the target gap exceeds the drawn distance, the server scales the step along its
+existing curve. It tells the owner where the feet arrived. A wall, a ledge or another
+body can still shorten that step. Zero, no step, a pass or a flight leaves the offer
+unspent. No second dash follows. The first swing uses up the opportunity in every case.
+
+`MotionGameTest` uses flint and a test offer. The step covers 0.75 blocks on its own
+and 1.5 or 4.9 with the offer. The test return starts at clip tick 10 on the rise,
+9 on the way down and 8 on the ground. These are test markers. A1 still owns the
+appearance of the feet in the air and on landing. G1 should clear the move on guard
+so its step ends with it. K1 should leave the roll's movement with the same owner.
+
+For integration, C1 should keep the fresh `Wish` at entry when calibrating the hands.
 For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
 at the decision. Keep the fresh `Wish` at entry to measure each hand.
 G1 must invalidate receipts,
 clear attack and ability state and drop the predecessor on guard. K1 supplies a verified
 perfect dodge. A roll alone grants none.
+Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
+packs off live servers until those pieces are in place.
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
+for development. The game still reads the existing graphs and paths. Adding a profile file has no
+effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+export and check a support file with travel, foot contacts, grip sockets, weapon sections
+and entry markers. Existing clips keep their format.
 
+A client resource pack can supply [first-person clips](art/README.md#first-person-companions-for-version-2)
+for a move and a separate version for a shield in the off hand. They change only
+your view. The server still tests the same blade. No stock move includes these clips.
 For a pinned trial revision, the server moves up to each decision and sweeps from the
 feet it reached. At attack speed 2, wrath ends at 6.4. A linked middle cut spends the
 remaining 0.6 tick immediately (0.078 blocks straight ahead on open ground), then asks
@@ -1021,6 +1085,38 @@ per-tick speed bound. Only sample it inside the segment's original time range.
 The [drawing tools](art/README.md#support-for-version-2) can also
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and test reader
+cover opt-in trials. Stock moves still use their existing graphs and paths.
+The [drawing tools](art/README.md#support-for-version-2) export and check travel,
+foot contacts, grip sockets, weapon sections and entry markers alongside the
+existing clip format. To rebuild the stationary exit fixture, run
+`python3 mods/combat/art/test/exits.py` and `:mods:combat:compileTestClips`.
+If the clip changes, update its SHA-256 in the test manifest.
+
+The version 2 input trial keeps the first eligible attack press and its direction. A second
+click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
+as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
+can still give a heavy instead. Stock swords keep their original click timing.
+
+For integration, `Presses.provide` takes a lookup for the player and running move. Supply
+the validated profile on both sides. It defaults to `Profile.LEGACY`. The key samples the
+upcoming tick and the server checks its own clock. The trial changes when a press counts.
+The existing server queue still waits for the graph link. Exit selection, late hold expiry
+and prediction of early returns belong to the next stage.
+
+### Developer trace
+
+Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
+Construct the entire sample inside the supplier. The adapter publishes through Slop Core
+0.95.0. No capture runs by default. To record on a server or client, create
+`new CombatTrace(limit)`, close it at the end of the take, then call `write(path)` to save
+JSON Lines. `rows()` returns an immutable snapshot. At overflow the last slot marks the
+first lost row. Start a new take after a gap.
+
+The [event contract](../../docs/combat-engine.md#observation-contract) defines the IDs.
+The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
+views offline. Callers supply the IDs and clocks. The recorder sends no packets and
+does not select a move profile.
 
 ## Move networking
 

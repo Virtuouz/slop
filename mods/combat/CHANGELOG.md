@@ -11,6 +11,11 @@
   Spectators follow Passing Cut turns and see a weapon block already held on arrival.
 - Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
 
+- Third-person version 2 trials hold the loaded toe or heel through a shortened
+  step and keep the weapon in the corrected grip. No stock weapon opts in.
+
+- Version 2 trials allow a ground jump during a cut and use the cut's own step for
+  post-roll trim. Requires Core 0.96.0. Shipped weapons keep their movement rules.
 - Version 2 profiles bind each hand to a calibrated length. Sweeps and spacing
   use the same grip-relative points. Creative range adds nothing to a blade.
   Stock weapons still use version 1.
@@ -19,9 +24,29 @@
   and choose the next cut from the conditions at the exit. A settled tap can leave
   before the old node ends, including partway through a tick. A roll in a window keeps the
   combo position. A woven ability returns it once on normal completion.
-- Check version 2 bundles and refuse incomplete styles by name. Add shared trace records.
+- Define version 2 move profiles, check bundles and refuse incomplete styles by name. Add shared trace records.
   Spend the remaining part of a tick on the next step and discard blocked distance.
   Stock moves and legacy fallback to swings stay unchanged.
+- Let packs draw a move separately in first person, with an optional shield pose. Stock moves look the same.
+- Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
+- Check version 2 move bundles and refuse incomplete styles by name. Legacy packs keep their fallback to swings.
+- Keep the first attack press and its direction during a version 2 move in the input trial.
+  A tap on impact can now lead to one return. Stock weapons keep their original timing.
+
+- In version 2 trials, start the next step in the remaining part of the tick. A blocked
+  step loses the distance it could not cover. Stock graphs keep their existing timing.
+
+- Correct the step, striking hand and speed when the server chose a different way into the
+  same cut. Other players follow Passing Cut's turn and see a weapon block already held when
+  they come into view.
+
+- Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
+- Update the server and all players together for Combat protocol `engine_17`. Older clients
+  see the required protocol at join. Track input decisions in order. Correct the step,
+  striking hand and speed even within the same cut. Send full move state to new observers,
+  including Passing Cut's turn and a weapon block already held on arrival.
+- Export and check optional support data for version 2 drawings. Build the exit test fixture
+  from its drawing. Stock clips, paths and controls stay unchanged.
 
 - Two Featherweight ultra greatswords use the paired hammer motion. Each weapon checks its own reach and shape on shared blows. Replacing either weapon with one that no longer qualifies cancels pending hits and returns you to the main hand’s combo.
 - Light attacks build stagger, especially combo finishers. Hammers build the most.

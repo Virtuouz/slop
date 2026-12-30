@@ -199,6 +199,7 @@ public final class Rules {
     public static final class Facts {
         private final EnumSet<Condition> events = EnumSet.noneOf(Condition.class);
         private Vec3 feet;
+        private double rise;
         private boolean ground;
         private boolean landed;
         private boolean moved;
@@ -218,6 +219,7 @@ public final class Rules {
         }
 
         public void observe(Player player) {
+            rise = player.getY() - feet.y;
             landed = !ground && player.onGround();
             ground = player.onGround();
             moved = player.position().subtract(feet).horizontalDistanceSqr() > 1e-8;
@@ -245,8 +247,12 @@ public final class Rules {
                     && !player.isFallFlying()
                     && !player.isPassenger()) {
                 facts.add(Condition.AIR);
-                if (player.getDeltaMovement().y > 0) facts.add(Condition.RISING);
-                if (player.getDeltaMovement().y < 0) facts.add(Condition.FALLING);
+                // Server velocity can still hold the launch speed long after the apex.
+                double vertical = player.getY() - feet.y;
+                if (vertical == 0) vertical = rise;
+                if (vertical == 0) vertical = player.getDeltaMovement().y;
+                if (vertical > 0) facts.add(Condition.RISING);
+                if (vertical < 0) facts.add(Condition.FALLING);
             }
             if (player.isSprinting()) facts.add(Condition.SPRINT);
             if (Blocks.isShield(player.getOffhandItem())) facts.add(Condition.SHIELD);

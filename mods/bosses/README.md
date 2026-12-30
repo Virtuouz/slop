@@ -43,6 +43,31 @@ draw in front of a background, and each scene can end independently.
 
 `/slop_bosses beam` fires [great beams](BEAMS.md).
 
+### When the way is blocked
+
+A walking boss can step up a block and look for another place to strike from. Aveline can bring
+the scythe down on a pillar. A wall can still stop a blow after she raises the blade. In a pool,
+watch the bank. Sparks mark where the boss means to land. There are 12 ticks of warning and
+10 ticks to get away after it lands. Building on that spot can stop the jump.
+
+The Beast keeps her own gait and Bula can change angle in the air. Celophane stays rooted.
+
+If a wall you put up cuts off the fight, watch for fire on the blocks. At the sound of the anvil
+you have one second (20 ticks) to step back. The boss smashes an opening, even in obsidian.
+Anyone within two blocks of the flying pieces risks 6 damage before armor and a shove.
+The blocks drop as items if block drops are on.
+
+Set `break_out` to false in `config/slop_bosses.json` to turn this off. It defaults to true
+and needs `mobGriefing`. Only full blocks placed by players during the fight count. Each boss
+remembers up to 512 positions within its calm range of home, dropping the oldest first. Replacing a
+block or unloading its chunk clears its permission. The record lives in memory and is lost on
+reset, death, unload or server restart. Block entities, unbreakable blocks, wither-immune blocks
+and blocks in the `slop_bosses:protected` tag are safe.
+
+If there is no way to fight, a mobile boss can turn to another fighter or end the fight in dark smoke.
+It resets as when everyone leaves, with at least five seconds to heal and head home before it can be
+hurt or notice anyone again.
+
 ### Aveline
 
 A knight in pale ceremonial armor, with a burned banner for a cape and a broken circlet. She starts
@@ -1101,6 +1126,8 @@ pause. Per stroke:
 | `move` | The move's file |
 | `aim` | `target`, `farthest`, or `neglected`: whoever was left alone longest, but not the one of the stroke before. Settled as the stroke begins |
 | `way` | How it gets into the stroke: `ticks` at least, `turn_most` and `turn_speed` in degrees, and up to `forward` or `back` blocks to stand at `distance`. It doesn't begin if they stand further round, or if a blow would come before it is there |
+| `advance` | Forward travel of this stroke after the entry, in blocks. The boss checks room for that distance. Defaults to 0 |
+| `up` | How far above the boss’s feet the target can stand, in blocks at normal scale. Defaults to 1.25 |
 | `stands` | How many degrees it stands turned at the end against the way its blows went, clockwise from above |
 | `stuck_from`, `stuck_to` | While its weapon is stuck, in ticks of the stroke, attacks `during` this one can come |
 | `threatens` | Whoever is within so many blocks at a blow doesn't count as left alone |
@@ -1158,7 +1185,7 @@ nothing. A file with a mistake is left out whole, and operators are told in the 
 | Command | |
 |---|---|
 | `/slop_bosses move <attack>` | Starts one now, also with nobody in the fight. `stop` breaks all off |
-| `/slop_bosses attacks` | What could come now with what weight and why, what keeps the others back, and the landmarks |
+| `/slop_bosses attacks` | What could come now with what weight and why, what keeps the others back, and the landmarks. For a mobile boss it also shows why it stopped and what it is trying |
 | `/slop_bosses attacks why` | Why the last one was chosen, how likely it was, and how the others stood |
 | `/slop_bosses attacks show <attack>` | Its settings, each with the file it comes from. `boss` shows the boss's own |
 

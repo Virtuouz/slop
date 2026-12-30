@@ -371,12 +371,22 @@ public record Stance(
      * @param armed whether the other hand has a weapon of its own
      */
     public Solved solve(int side, boolean slim, boolean armed) {
+        return solve(side, slim, armed, 0, 0);
+    }
+
+    /** A loaded foot targets the named edge of the sole, two pixels from its centre. */
+    public Solved solve(int side, boolean slim, boolean armed, int near, int far) {
         float aside = slim ? 0.5F : 1;
         Vector3f middle = new Vector3f(hips);
         Quaternionf trunk = new Quaternionf(chest);
         Bend waist = waist(pelvis, trunk);
         Vector3f neck = neck(middle, trunk, waist);
         for (int i = 0; i < TRIES; i++) {
+            if (near != 0 || far != 0) {
+                if (near != 0) lower(middle, mainFoot, -side, near);
+                if (far != 0) lower(middle, otherFoot, side, far);
+                neck = neck(middle, trunk, waist);
+            }
             Vector3f pull = pull(neck, trunk, main.fist, -side, aside);
             Vector3f second = pull(neck, trunk, other.fist, side, aside);
             boolean first = pull.length() >= second.length();
@@ -407,8 +417,8 @@ public record Stance(
                 head,
                 right,
                 left,
-                leg(middle, mainFoot, -side),
-                leg(middle, otherFoot, side),
+                leg(middle, mainFoot, -side, near),
+                leg(middle, otherFoot, side, far),
                 middle,
                 neck.distance(neck(hips, chest, waist(pelvis, chest))));
     }
@@ -514,9 +524,25 @@ public record Stance(
         return Skeleton.elbow(chest, x, shoulder, fist).normalize();
     }
 
-    private Limb leg(Vector3f middle, Foot foot, int x) {
+    // Give a short step to the hips before asking the knee to straighten.
+    private void lower(Vector3f middle, Foot foot, int x, int edge) {
         Vector3f hip = pelvis.transform(new Vector3f(1.9F * x, 0, 0)).add(middle);
-        return Limb.reach(hip, foot.sole, LEG, KNEE, false, foot.knee, 0);
+        Vector3f to = new Vector3f(foot.sole).sub(hip);
+        float distance = to.length();
+        float limit = edge > 0 ? 12.14F : 12.36F;
+        if (distance > limit) middle.fma(1 - limit / distance, to);
+    }
+
+    private Limb leg(Vector3f middle, Foot foot, int x, int edge) {
+        Vector3f hip = pelvis.transform(new Vector3f(1.9F * x, 0, 0)).add(middle);
+        Limb leg = Limb.reach(hip, foot.sole, LEG, KNEE, false, foot.knee, 0);
+        // The calf turns the edge with it. Recompute the centre after each bend.
+        for (int i = 0; edge != 0 && i < 8; i++) {
+            Vector3f centre = leg.end().transform(new Vector3f(0, 0, -edge)).add(foot.sole);
+            if (leg.point(new Vector3f(0, LEG, 0)).distanceSquared(centre) < .0001F) break;
+            leg = Limb.reach(hip, centre, LEG, KNEE, false, foot.knee, 0);
+        }
+        return leg;
     }
 
     /** The hand at the end of an arm. */
