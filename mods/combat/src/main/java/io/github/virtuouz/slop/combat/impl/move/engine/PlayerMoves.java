@@ -231,11 +231,13 @@ public final class PlayerMoves {
             return false;
         }
         Run run = Engine.of(player).orElse(null);
-        return run == null
-                || state.body == null
-                // It is about to be stopped, and this press is the next weapon's.
-                || !state.body.grip.holds(player)
-                || state.body.weapon.id().equals(weapon.id()) && soon >= Rules.open(run);
+        // A changed grip means this press is the next weapon's.
+        if (run == null || state.body == null || !state.body.grip.holds(player)) return true;
+        if (!state.body.weapon.id().equals(weapon.id())) return false;
+        var profile = Presses.profile(player, run);
+        return profile.rules().isEmpty()
+                ? soon >= Rules.open(run)
+                : Presses.accepts(profile, run, now(player), weapon.moves().heavy().isPresent());
     }
 
     /** Whether the key was down long enough. The player's game counts the press's own tick too. */

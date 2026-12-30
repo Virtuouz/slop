@@ -1,5 +1,8 @@
 # Unreleased
 
+- Keep the first attack press and its direction during a version 2 move in the input trial.
+  A tap on impact can now lead to one return. Stock weapons keep their original timing.
+
 - Update the server and all players together for Combat protocol `engine_17`. Older clients
   see the required protocol at join. Track input decisions in order and send full move state
   to subscribers, including players who start watching during a turn or block. Stock weapons

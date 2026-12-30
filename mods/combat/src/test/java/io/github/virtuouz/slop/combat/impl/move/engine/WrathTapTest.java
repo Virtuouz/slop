@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
@@ -15,10 +16,13 @@ import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage.Kind;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -80,6 +84,24 @@ class WrathTapTest {
             List.of(new Message(Kind.PRESS, FORWARD), new Message(Kind.RELEASE, FORWARD));
 
     private static List<Message> tap(Run run, long now) {
+        return tap(run, now, Profile.LEGACY);
+    }
+
+    private static Profile trial() throws IOException {
+        Path file =
+                Path.of(
+                        System.getProperty("slop.combat.folder"),
+                        "src/gametest/resources/profile/wrath_tap.json");
+        Profile profile =
+                Profile.codec(file.toString())
+                        .parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(file)))
+                        .getOrThrow();
+        assertEquals(2, profile.version());
+        assertNull(new Profile.Source(PLAN.graph(), profile).problem());
+        return profile;
+    }
+
+    private static List<Message> tap(Run run, long now, Profile profile) {
         AttackKey key = new AttackKey();
         Presses presses = new Presses();
         List<Message> sent = new ArrayList<>();
@@ -87,7 +109,7 @@ class WrathTapTest {
         // MoveKeys.before translates clocks. ClientSwings.attackKey tests the upcoming tick.
         long ticks = 100;
         if (now < run.end()) {
-            key.busyUntil(ticks + Rules.open(run) - now);
+            presses.before(key, ticks, now, run, profile, heavy);
         }
         assertTrue(key.press(ticks + 1, 1, () -> false, heavy));
         for (int i = 1; i <= 3; i++) {
@@ -106,13 +128,12 @@ class WrathTapTest {
     }
 
     @Test
-    void aSwordWithOrWithoutALoweredShieldLosesTheImpactTap() {
+    void legacySwordWithOrWithoutALoweredShieldKeepsItsGate() {
         Run run = wrath(1.6, 0);
         assertEquals(6.5, Rules.open(run), EPSILON);
         assertEquals(8, run.end(), EPSILON);
         assertEquals(18, run.end() + run.plan().graph().keep(), EPSILON);
         assertEquals(List.of(), tap(run, 4));
-        // I1 will retain this tap for one return. Today even the PRESS is missing.
         assertEquals(List.of(), tap(run, 5));
         assertEquals(TAP, tap(run, 6));
         assertEquals(TAP, tap(run, 7));
@@ -164,5 +185,54 @@ class WrathTapTest {
         assertEquals(List.of(), tap(shifted, 5));
         assertEquals(TAP, tap(shifted, 6));
         middle(shifted, 7, 7.3);
+    }
+
+    @Test
+    void trialSavesTheImpactTapWithoutMovingTheLink() throws IOException {
+        Run run = wrath(1.6, 0);
+        Profile profile = trial();
+        assertEquals(List.of(), tap(run, 2, profile));
+        for (int age : new int[] {3, 4, 5, 6, 7, 18, 19}) {
+            assertEquals(TAP, tap(run, age, profile), "completed " + age);
+        }
+        assertEquals(TAP, tap(wrath(2, 0.9), 3, profile));
+        for (double at :
+                new double[] {3.19, 3.2, 3.21, 6.49, 6.5, 6.51, 7.99, 8, 8.01, 17.99, 18, 18.01}) {
+            assertEquals(
+                    at >= 3.2 && at <= 18, Presses.accepts(profile, run, at, true), "server " + at);
+        }
+        Run slow = wrath(0.8, 0.25);
+        assertFalse(Presses.accepts(profile, slow, slow.time(3.2) - 0.01, true));
+        assertTrue(Presses.accepts(profile, slow, slow.time(3.2), true));
+        assertTrue(Presses.accepts(profile, slow, slow.end() + 10, true));
+        assertFalse(Presses.accepts(profile, slow, slow.end() + 10.01, true));
+    }
+
+    @Test
+    void onlyTheFirstDownCanBecomeHeavy() throws IOException {
+        Profile profile = trial();
+        Run run = wrath(1.6, 0);
+        for (int clicks : new int[] {1, 2}) {
+            Presses presses = new Presses();
+            AttackKey key = new AttackKey();
+            List<Message> sent = new ArrayList<>();
+            for (int age = 4; age < 16; age++) {
+                if (age < 8) presses.before(key, 100 + age, age, run, profile, true);
+                else key.open();
+                assertTrue(key.press(101 + age, age == 4 ? clicks : 0, () -> false, true));
+                key.tick(101 + age, true, false, 6);
+                assertTrue(
+                        presses.tick(
+                                key,
+                                age == 4 ? FORWARD : Steering.NONE,
+                                true,
+                                true,
+                                (kind, direction) -> sent.add(new Message(kind, direction))));
+                if (clicks == 1 && age < 9) assertEquals(List.of(TAP.getFirst()), sent);
+            }
+            assertEquals(
+                    clicks == 1 ? List.of(TAP.getFirst(), new Message(Kind.HOLD, FORWARD)) : TAP,
+                    sent);
+        }
     }
 }
