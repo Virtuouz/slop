@@ -461,6 +461,22 @@ Each player can turn drawn animations off for their own game with `drawn_animati
 `config/slop_combat_client.json`. `turn_look` there (on) lets a move that turns the body to an enemy
 it went past, such as [Passing Cut](#passing-cut), turn the view with it.
 
+### Carry by context
+
+Pack authors can add [stance loops](art/README.md#draw-a-stance) to a drawn weapon.
+A moving carry follows the feet. It can change with sprint, sneak, takeoff, landing
+or a shield, and use a different pose when the second hand supports a shaft or
+holds another weapon. Guard uses the selected pose's block and perfect targets.
+The same pose supplies separate own-view hand and blade channels. Attacks still
+use their usual clips and return to the current carry.
+
+Put ordered `rows` and named `poses` inside `locomotion` in the animation file.
+A [version 2 binding](../../docs/combat-engine.md#context-stances) can instead
+select the file and supply its rows. The first match wins. End with a default.
+Key directions are private to the player. Use measured movement for a carry
+that others can see. No stock weapon opts in. Omit the tables for the original
+stance, breathing and arm swing.
+
 ### Trails and hits
 
 In the same file each player can set these from 0 (off) to 1 (full). Missing fields use the defaults.

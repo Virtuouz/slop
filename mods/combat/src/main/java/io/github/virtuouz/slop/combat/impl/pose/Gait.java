@@ -196,6 +196,15 @@ public final class Gait {
         return Math.clamp(0.6 - 1.3 * speed, 0.28, 0.56);
     }
 
+    /** Unwrapped pairs of steps. The ground clock stops while airborne. */
+    public double phase(double partial) {
+        return mix(last.phase, now.phase, partial);
+    }
+
+    public double amplitude(double partial) {
+        return smooth(mix(last.moving, now.moving, partial));
+    }
+
     /** What is drawn {@code partial} of the way from the last tick to this one. */
     public Step at(double partial) {
         Moment m = now.copy();

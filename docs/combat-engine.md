@@ -178,6 +178,39 @@ Reject errors including partial results.
   Log pack, pair, style, graph/node, file, field, expected revision and reason. Restart for world-start
   registries. Roll back matching peers and data together.
 
+### Context stances
+
+Protocol `engine_20` extends the synced v2 binding. Update both ends. A scalar
+`stance` retains the original manifest check and moveset-based animation lookup.
+To draw a bound file instead, use this value for `rules.binding.stance` in **every**
+graph of the style, including the light graph.
+
+```json
+{"animation":"trial:load","rows":[
+  {"when":["air"],"pose":"lift"},
+  {"when":["crouch"],"pose":"low"},
+  {"when":["supported","sprint","moved"],"pose":"run"},
+  {"when":["supported","moved"],"pose":"walk"},
+  {"pose":"rest"}
+]}
+```
+
+Use 1–64 ordered rows. First match wins. All conditions must hold. End with
+one unconditional row. No repeated conditions, contradictions or earlier
+subset shadows. Allowed movement facts are `supported`, `air`, `hop`, `rising`,
+`falling`, `plunge`, `landed`, `landed_hop`, `landed_sprint`, `slide`, `sprint`,
+`crouch`, `wading`, `swimming`, `shield`, `moved`, `stopped`, `idle`, `forward`,
+`back`, `left` and `right`. A tracking client skips predicates requiring keys,
+including idle. Travel can disagree with keys. Guard overlays the winning pose.
+The off slot selects a variant inside that pose. These rows have no targets,
+events, contacts, input buffering or effect on move selection.
+
+The manifest still contains the scalar animation ID and SHA-256 of its exact
+bytes. The client checks local names in the solo section or, with an off
+calibration, in `pair`. A failed replacement keeps previously accepted bound art.
+Servers need no animation assets. See the [drawing format](../mods/combat/art/README.md#draw-a-stance)
+for cycles, roles and the optional resource-only table.
+
 ### Replacements for v2
 
 Times in files are fractional node ticks (0–400, converted with Timing), except `late` in game

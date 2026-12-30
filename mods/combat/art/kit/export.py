@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -62,12 +63,39 @@ def export(folder, move, motion):
     bundle(folder, graph, profile)
 
 
-def bundle(folder, graph, profile):
+def stage_stance(folder, binding, animation, drawing, rows):
+    """Return the exact animation bytes for both hashes."""
+    namespace, name = animation.split(":")
+    if (not re.fullmatch(r"[a-z0-9_.-]+", namespace) or namespace in (".", "..")
+            or any(not re.fullmatch(r"[a-z0-9_.-]+", part) or part in (".", "..")
+                   for part in name.split("/"))):
+        raise ValueError("invalid stance animation ID")
+    relative = f"assets/{namespace}/slop_combat/animation/{name}.json"
+    stance = (RES/relative).read_bytes() if drawing is None else json.dumps(
+        drawing, indent=2, allow_nan=False).encode()
+    if rows is not None:
+        section = json.loads(stance)
+        if "off" in binding:
+            section = section["pair"]
+        poses = section["locomotion"]["poses"]
+        if not rows or rows[-1].get("when") or any(row["pose"] not in poses for row in rows):
+            raise ValueError("stance needs all named poses and a default")
+        binding["stance"] = dict(animation=animation, rows=rows)
+    else:
+        binding["stance"] = animation
+    if drawing is not None:
+        path = folder/relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(stance)
+    return stance
+
+
+def bundle(folder, graph, profile, *, animation="slop_combat:sword", drawing=None, rows=None):
     java("ClipCompiler", folder/"source", folder)
     data, assets = folder/DATA, folder/ASSETS
     (assets/"support").mkdir()
-    stance = (RES/"assets/slop_combat/slop_combat/animation/sword.json").read_bytes()
     binding = profile["rules"]["binding"]
+    stance = stage_stance(folder, binding, animation, drawing, rows)
     bakes = {}
     digest = sha256(stance+json.dumps([profile, graph]).encode())
     for node in graph["nodes"].values():
@@ -81,7 +109,7 @@ def bundle(folder, graph, profile):
         bakes[key] = dict(clip=key, sha256=sha256(clip).hexdigest(), ticks=node["ticks"],
                           sockets=dict(main=binding["main"]), bridges=[])
         digest.update(clip+support)
-    manifest = dict(revision=digest.hexdigest()[:16], rig=binding["rig"], stance=binding["stance"],
+    manifest = dict(revision=digest.hexdigest()[:16], rig=binding["rig"], stance=animation,
                     stance_sha256=sha256(stance).hexdigest(), support=bakes)
     style = json.loads((RES/"data/slop_combat/slop_combat/moveset/sword.json").read_text())
     style["moves"] = dict(light=ID)

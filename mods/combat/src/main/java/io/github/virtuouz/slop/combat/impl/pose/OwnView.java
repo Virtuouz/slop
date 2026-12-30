@@ -23,7 +23,13 @@ public record OwnView(Held main, @Nullable Held other) {
      * @param blade where the weapon points
      * @param flat where its picture's front faces, see {@link Edge}
      */
-    public record Held(OwnArm arm, Vector3f grip, Vector3f blade, Vector3f flat) {}
+    public record Held(OwnArm arm, Vector3f grip, Vector3f blade, Vector3f flat) {
+        /** Fade the shaft offset along the turning weapon as the drawing takes the grip. */
+        public Vector3f gripDuring(OwnHold drawn, float weight) {
+            float along = new Vector3f(grip).sub(arm.fist()).dot(blade);
+            return new Vector3f(drawn.fist()).fma((1 - weight) * along, drawn.blade());
+        }
+    }
 
     /**
      * @param p a pose's numbers, see {@link Channel}

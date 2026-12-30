@@ -229,7 +229,11 @@ public record Plan(
                         binding.manifest().equals(plans.get(root).rules().binding().manifest()),
                         id + " binding.manifest mismatch");
                 require(binding.rig().equals(manifest.rig), id + " binding.rig mismatch");
-                require(binding.stance().equals(manifest.stance), id + " binding.stance mismatch");
+                require(
+                        binding.stance().animation().equals(manifest.stance)
+                                && binding.stance()
+                                        .equals(plans.get(root).rules().binding().stance()),
+                        id + " binding.stance mismatch");
                 var expected = plans.get(root).rules().binding();
                 require(
                         binding.main().equals(expected.main())

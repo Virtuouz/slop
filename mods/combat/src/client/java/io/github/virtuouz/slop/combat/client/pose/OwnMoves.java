@@ -85,6 +85,7 @@ final class OwnMoves {
             InteractionHand hand,
             ItemStack stack,
             boolean shield,
+            float lowered,
             PoseStack poseStack,
             MultiBufferSource buffers,
             int light) {
@@ -148,13 +149,19 @@ final class OwnMoves {
                         : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
         ItemGrip model = stack.isEmpty() ? null : ItemGrip.of(player, stack, context, left);
         ItemGrip item = plate ? shieldGrip(model) : model;
-        OwnView.Held before = before(player, partial, stack, main, left);
+        var ready = PlayerPoses.of(player, partial);
+        var carry = ready == null ? null : ready.body();
+        OwnView.Held before = before(player, carry, stack, main, left);
+        float down = 0;
+        if (before != null && carry.contextual()) {
+            down = !main && carry.holding() == Holding.PAIR ? lowered : (float) carry.lowered();
+        }
         float hidden = 0;
         OwnHold base;
         if (before != null) {
             base =
                     new OwnHold(
-                            before.arm().fist(),
+                            new Vector3f(before.arm().fist()).add(0, -.7F * down, 0),
                             before.arm().forearm(),
                             MovePoses.weapon(before.blade(), before.flat()));
         } else if (item != null) {
@@ -202,7 +209,9 @@ final class OwnMoves {
                     stack,
                     context,
                     item,
-                    held.fist(),
+                    before != null && carry.contextual()
+                            ? before.gripDuring(held, how)
+                            : held.fist(),
                     held.blade(),
                     held.flat(),
                     scale,
@@ -269,18 +278,19 @@ final class OwnMoves {
     @Nullable
     private static OwnView.Held before(
             AbstractClientPlayer player,
-            float partial,
+            @Nullable PlayerPoses.Body body,
             ItemStack stack,
             boolean main,
             boolean left) {
-        PlayerPoses.Shown shown = PlayerPoses.of(player, partial);
-        PlayerPoses.Body body = shown == null ? null : shown.body();
         if (body == null || player.getMainHandItem().isEmpty()) {
             return null;
         }
         int side = Bodies.side(player);
         ItemStack weapon = player.getMainHandItem();
-        float length = FirstPerson.length(player, weapon, side < 0);
+        float length =
+                !main && body.holding() == Holding.PAIR && !stack.isEmpty()
+                        ? FirstPerson.length(player, stack, left)
+                        : FirstPerson.length(player, weapon, side < 0);
         OwnView view = OwnView.of(body.pose(), side, length, body.holding(), Bodies.slim(player));
         return main ? view.main() : body.holding() == Holding.ONE ? null : view.other();
     }

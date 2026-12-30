@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
@@ -22,6 +23,7 @@ import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Prediction;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -255,12 +257,7 @@ public final class OwnMove {
         Prediction prediction = of(now);
         Run running = prediction.run();
         if (running != null && Rules.trial(running)) {
-            var options = Minecraft.getInstance().options;
-            Steering keys =
-                    Steering.of(
-                            (options.keyUp.isDown() ? 1 : 0) - (options.keyDown.isDown() ? 1 : 0),
-                            (options.keyLeft.isDown() ? 1 : 0)
-                                    - (options.keyRight.isDown() ? 1 : 0));
+            Steering keys = steering();
             if (!keys.equals(lastKeys) && ClientPlayNetworking.canSend(InputMessage.TYPE)) {
                 send(now, new InputMessage(++number, InputMessage.Kind.STEER, keys.code()));
                 lastKeys = keys;
@@ -345,5 +342,17 @@ public final class OwnMove {
     @Nullable
     static Prediction prediction() {
         return own;
+    }
+
+    public static Steering steering() {
+        var options = Minecraft.getInstance().options;
+        return Steering.of(
+                (options.keyUp.isDown() ? 1 : 0) - (options.keyDown.isDown() ? 1 : 0),
+                (options.keyLeft.isDown() ? 1 : 0) - (options.keyRight.isDown() ? 1 : 0));
+    }
+
+    @Nullable
+    public static Set<Profile.Condition> visual(LocalPlayer actor, double plungeHeight) {
+        return actor == player && own != null ? own.visual(steering(), plungeHeight) : null;
     }
 }

@@ -314,13 +314,21 @@ public final class ExitGameTest implements FabricGameTest {
     public void contextAndPrediction(GameTestHelper test) {
         Replay r = new Replay(test, 0, false);
         var player = r.player;
-        var facts = new Rules.Facts(player);
+        var observer = new Rules.Movement(player);
+        var facts = new Rules.Facts(observer);
         var order = Rules.Order.attack(Graph.Input.HEAVY, Steering.of(1, -1), 4, 9);
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
         player.setOnGround(false);
         player.setDeltaMovement(0, -.2, 0);
         facts.observe(player);
         var air = facts.sample(player, r.first, order, r.first.start() + 4);
+        var observed = observer.visual(player, order.keys(), 3);
+        test.assertTrue(
+                air.containsAll(observed)
+                        && observed.containsAll(
+                                Set.of(Condition.SHIELD, Condition.FALLING, Condition.RIGHT))
+                        && !observed.contains(Condition.HELD),
+                "visible air " + observed);
         test.assertTrue(
                 air.containsAll(
                                 Set.of(
@@ -337,6 +345,15 @@ public final class ExitGameTest implements FabricGameTest {
         player.setPos(player.position().add(.3, 0, 0));
         facts.observe(player);
         var ground = facts.sample(player, r.first, order, r.first.end());
+        var drift = observer.visual(player, Steering.NONE, 3);
+        test.assertTrue(
+                drift.containsAll(
+                        Set.of(
+                                Condition.MOVED,
+                                Condition.IDLE,
+                                Condition.LANDED,
+                                Condition.SPRINT)),
+                "idle drift " + drift);
         test.assertTrue(
                 ground.containsAll(
                         Set.of(

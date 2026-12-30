@@ -8,9 +8,11 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
+import io.github.virtuouz.slop.combat.impl.move.Carry;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
+import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,7 +38,7 @@ class ClipsTest {
     private final Map<String, Profile.Node> nodes = new HashMap<>();
     private final Map<String, BladePath> paths = new HashMap<>();
     private final Graph graph;
-    private final Profile.Binding binding;
+    private Profile.Binding binding;
     private final String hash;
 
     ClipsTest() throws IOException {
@@ -120,7 +122,8 @@ class ClipsTest {
     private DataResult<Plan.Bundle> bind() {
         var profile = new Profile(2, Optional.of(new Profile.Companion(binding, nodes)));
         var plan = new Plan(SWORD, graph, paths, profile);
-        var manifest = new Plan.Manifest("test-811", RIG, SWORD, hash, bakes);
+        var manifest =
+                new Plan.Manifest("test-811", RIG, binding.stance().animation(), hash, bakes);
         return Plan.bind(
                 SWORD,
                 manifest,
@@ -251,5 +254,48 @@ class ClipsTest {
                 index,
                 art.parse(NbtOps.INSTANCE, art.encodeStart(NbtOps.INSTANCE, index).getOrThrow())
                         .getOrThrow());
+    }
+
+    @Test
+    void artUsesManifestNameEvenWhenStyleIsDifferent() {
+        var bundle = bind().getOrThrow();
+        var style = ResourceLocation.parse("trial:rapier");
+        assertTrue(
+                new Clips.Art(clips, hashes, Map.of(style, hash))
+                        .problem(bundle)
+                        .orElseThrow()
+                        .contains("animation/" + SWORD));
+        assertTrue(new Clips.Art(clips, hashes, Map.of(SWORD, hash)).problem(bundle).isEmpty());
+    }
+
+    @Test
+    void boundDrawingCanDifferFromGraphAndMustCoverTheTable() {
+        var carry = new Carry(MIDDLE, List.of(new Carry.Row(List.of(), "load")));
+        binding =
+                new Profile.Binding(
+                        carry,
+                        RIG,
+                        MAIN,
+                        Optional.empty(),
+                        binding.manifest(),
+                        List.of(SWORD),
+                        Map.of(),
+                        List.of());
+        var bundle = bind().getOrThrow();
+        var drawing =
+                AnimationSet.read(
+                        JsonParser.parseString(
+                                        """
+                                            {"light":[[{"at":1}]],"locomotion":{"poses":{"load":{"pose":{"hand":[7,13,1],"view_hand":[0.5,-0.4,0.8]}}}}}
+                                        """)
+                                .getAsJsonObject());
+        var art = new Clips.Art(clips, hashes, Map.of(MIDDLE, hash), Map.of(MIDDLE, drawing));
+        assertTrue(art.problem(bundle).isEmpty());
+        var missing = new Clips.Art(clips, hashes, Map.of(MIDDLE, hash), Map.of(SWORD, drawing));
+        assertTrue(missing.problem(bundle).orElseThrow().contains("missing stance pose"));
+        var bad =
+                new Clips.Art(
+                        clips, hashes, Map.of(MIDDLE, "0".repeat(64)), Map.of(MIDDLE, drawing));
+        assertTrue(bad.problem(bundle).orElseThrow().contains("SHA-256"));
     }
 }
