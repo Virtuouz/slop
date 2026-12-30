@@ -101,7 +101,7 @@ public record WeaponType(
                                                     Codec.STRING
                                                             .optionalFieldOf("size")
                                                             .forGetter(WeaponType::size),
-                                                    DataCodecs.number("held_size", 0.1, 4)
+                                                    DataCodecs.number("held_size", 0.1, 5)
                                                             .optionalFieldOf("held_size", 1.0)
                                                             .forGetter(WeaponType::heldSize),
                                                     Codec.BOOL
