@@ -1,0 +1,210 @@
+package io.github.virtuouz.slop.combat.impl.move;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/** The room movement and the player relative to it. All distances are in blocks. */
+public record Support(Art art, Track pelvis, Map<String, Track> feet) {
+    public static final double PIXEL = .9375 / 16;
+    private static final Set<String> POINTS =
+            Set.of("left_heel", "left_toe", "right_heel", "right_toe");
+
+    // Dense tracks may outlast the 512 keys of a reduced blade path.
+    private static final Codec<Track> SAMPLES =
+            Track.Key.CODEC
+                    .listOf(2, (int) Track.LONGEST * 4 + 1)
+                    .xmap(Track::new, Track::keys)
+                    .validate(track -> {
+                        List<Track.Key> keys = track.keys();
+                        for (int i = 0; i < keys.size(); i++) {
+                            var key = keys.get(i);
+                            double norm =
+                                    key.qx() * key.qx()
+                                            + key.qy() * key.qy()
+                                            + key.qz() * key.qz()
+                                            + key.qw() * key.qw();
+                            if (key.tick() != i * .25
+                                    || !Double.isFinite(key.place().length())
+                                    || !(Math.abs(norm - 1) < .0001)
+                                    || (i > 0
+                                            && Track.angle(keys.get(i - 1), key)
+                                                    > Math.toRadians(170))) {
+                                return DataResult.error(
+                                        () -> "invalid quarter-tick transform at " + key.tick());
+                            }
+                        }
+                        return DataResult.success(track);
+                    });
+
+    public enum Mode {
+        PLANT,
+        RELEASE,
+        PIVOT,
+        SLIDE
+    }
+
+    public record Span(String point, Mode mode, double from, double to) {
+        static final Codec<Span> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                Codecs.NAME.fieldOf("point").forGetter(Span::point),
+                                                Codecs.named(Mode.values())
+                                                        .fieldOf("mode")
+                                                        .forGetter(Span::mode),
+                                                TIME.fieldOf("from").forGetter(Span::from),
+                                                TIME.fieldOf("to").forGetter(Span::to))
+                                        .apply(b, Span::new),
+                        s ->
+                                POINTS.contains(s.point) && s.from < s.to
+                                        ? null
+                                        : "invalid support span " + s);
+    }
+
+    /** Which rigid implement the hand holds and where on it, including a sliding grip. */
+    public record Socket(String track, Track offset) {
+        static final Codec<Socket> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                Codecs.NAME
+                                                        .fieldOf("track")
+                                                        .forGetter(Socket::track),
+                                                SAMPLES.fieldOf("offset").forGetter(Socket::offset))
+                                        .apply(b, Socket::new),
+                        s -> null);
+    }
+
+    /** A capsule in the implement's grip space. */
+    public record Section(String track, List<Double> start, List<Double> end, double radius) {
+        static final Codec<Section> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                Codecs.NAME
+                                                        .fieldOf("track")
+                                                        .forGetter(Section::track),
+                                                Codecs.numbers("xyz", 3)
+                                                        .fieldOf("start")
+                                                        .forGetter(Section::start),
+                                                Codecs.numbers("xyz", 3)
+                                                        .fieldOf("end")
+                                                        .forGetter(Section::end),
+                                                Codecs.field("radius", 0, 32)
+                                                        .fieldOf("radius")
+                                                        .forGetter(Section::radius))
+                                        .apply(b, Section::new),
+                        s -> null);
+
+        public Section {
+            start = List.copyOf(start);
+            end = List.copyOf(end);
+        }
+    }
+
+    private static final Codec<Double> TIME = Codecs.field("tick", 0, Track.LONGEST);
+    private static final Codec<Map<String, Double>> MARKERS = Codec.unboundedMap(Codecs.NAME, TIME);
+    private static final Codec<Map<String, Section>> SECTIONS =
+            Codec.unboundedMap(Codecs.NAME, Section.CODEC);
+
+    public record Art(
+            int version,
+            Track root,
+            List<Span> spans,
+            Map<Graph.Side, Socket> sockets,
+            Map<String, Section> strike,
+            Map<String, Section> solid,
+            Map<String, Double> entries,
+            Map<String, Double> cosmetic) {
+        public Art {
+            spans = List.copyOf(spans);
+            sockets = sorted(sockets);
+            strike = sorted(strike);
+            solid = sorted(solid);
+            entries = sorted(entries);
+            cosmetic = sorted(cosmetic);
+        }
+
+        private String problem() {
+            if (root.keys().getFirst().place().length() != 0)
+                return "root must start at the origin";
+            for (String side : List.of("left", "right")) {
+                double next = 0;
+                for (Span span : spans) {
+                    if (span.point.startsWith(side)) {
+                        if (span.from != next) return side + " support gap or overlap at " + next;
+                        next = span.to;
+                    }
+                }
+                if (next != root.ticks()) return side + " support must cover the clip";
+            }
+            for (var socket : sockets.entrySet()) {
+                if (socket.getValue().offset.ticks() != root.ticks())
+                    return socket.getKey() + " socket duration";
+            }
+            for (var marks : List.of(entries, cosmetic)) {
+                for (var mark : marks.entrySet()) {
+                    if (mark.getValue() > root.ticks())
+                        return "marker outside clip: " + mark.getKey();
+                }
+            }
+            return null;
+        }
+    }
+
+    private static <K extends Comparable<K>, V> Map<K, V> sorted(Map<K, V> values) {
+        return Collections.unmodifiableMap(new TreeMap<>(values));
+    }
+
+    public static final Codec<Art> ART =
+            Codecs.record(
+                    b ->
+                            b.group(
+                                            Codecs.field("version", 2, 2)
+                                                    .xmap(Double::intValue, Integer::doubleValue)
+                                                    .fieldOf("version")
+                                                    .forGetter(Art::version),
+                                            SAMPLES.fieldOf("root").forGetter(Art::root),
+                                            Span.CODEC
+                                                    .listOf()
+                                                    .fieldOf("spans")
+                                                    .forGetter(Art::spans),
+                                            Codec.unboundedMap(Graph.Side.CODEC, Socket.CODEC)
+                                                    .fieldOf("sockets")
+                                                    .forGetter(Art::sockets),
+                                            SECTIONS.fieldOf("strike").forGetter(Art::strike),
+                                            SECTIONS.fieldOf("solid").forGetter(Art::solid),
+                                            MARKERS.fieldOf("entries").forGetter(Art::entries),
+                                            MARKERS.fieldOf("cosmetic").forGetter(Art::cosmetic))
+                                    .apply(b, Art::new),
+                    Art::problem);
+
+    public static final Codec<Support> CODEC =
+            Codecs.record(
+                    b ->
+                            b.group(
+                                            ART.fieldOf("art").forGetter(Support::art),
+                                            SAMPLES.fieldOf("pelvis").forGetter(Support::pelvis),
+                                            Codec.unboundedMap(Codecs.NAME, SAMPLES)
+                                                    .fieldOf("feet")
+                                                    .forGetter(Support::feet))
+                                    .apply(b, Support::new),
+                    Support::problem);
+
+    public Support {
+        feet = sorted(feet);
+    }
+
+    private String problem() {
+        if (!feet.keySet().equals(POINTS)) return "need both heels and toes";
+        if (pelvis.ticks() != art.root.ticks()
+                || feet.values().stream().anyMatch(t -> t.ticks() != pelvis.ticks()))
+            return "support duration mismatch";
+        return null;
+    }
+}

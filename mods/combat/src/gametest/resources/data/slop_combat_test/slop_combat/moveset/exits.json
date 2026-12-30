@@ -1,0 +1,6 @@
+{
+  "light": [{"shape": {"type": "arc", "angle": 90, "reach": 2}, "hit_at": 0.3, "duration": 1, "damage": 1}],
+  "heavy": {"shape": {"type": "arc", "angle": 90, "reach": 2}, "hit_at": 0.3, "duration": 1, "damage": 1},
+  "moves": {"light": "slop_combat_test:exits", "heavy": "slop_combat_test:exits_heavy"},
+  "ability": "slop_combat_test:exits"
+}

@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
+import io.github.virtuouz.slop.combat.impl.move.Calibration;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
@@ -67,8 +68,8 @@ public final class Wish {
                         new Ask(
                                 move,
                                 speed,
-                                length(plan, Graph.Side.MAIN, main - PLAIN_REACH),
-                                length(plan, Graph.Side.OFF, off - PLAIN_REACH),
+                                length(player, plan, Graph.Side.MAIN, main - PLAIN_REACH),
+                                length(player, plan, Graph.Side.OFF, off - PLAIN_REACH),
                                 player.getMainArm() == HumanoidArm.LEFT,
                                 from(player, rolled, blocked),
                                 held));
@@ -78,6 +79,16 @@ public final class Wish {
         AttributeInstance range = player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
         AttributeModifier modifier = range == null ? null : range.getModifier(CREATIVE);
         return modifier == null ? 0 : modifier.amount();
+    }
+
+    private static double length(Player player, Plan plan, Graph.Side side, double more) {
+        if (plan.profile().rules().isEmpty()) return length(plan, side, more);
+        var binding = plan.profile().rules().get().binding();
+        boolean main = side == Graph.Side.MAIN;
+        var id = main ? Optional.of(binding.main()) : binding.off();
+        if (id.isEmpty()) return 1;
+        var c = Calibration.find(player.registryAccess(), id.get()).orElseThrow();
+        return c.length(main ? player.getMainHandItem() : player.getOffhandItem()) / c.base();
     }
 
     /** The factor that makes a hand's longest edge so many blocks longer. */

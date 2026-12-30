@@ -8,13 +8,19 @@ import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.MoveHeader;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.function.Function;
@@ -58,8 +64,6 @@ public final class Prediction {
         final int input;
         boolean confirmed;
         double far;
-        // What the server said of its way past somebody, or null.
-        @Nullable Run.Passed passed;
 
         Known(Run run, int input) {
             action = run.action();
@@ -106,6 +110,11 @@ public final class Prediction {
     private double abilityFree;
     // The running move is an ability's, and the node that it hands back to.
     private boolean borrowed;
+    private Rules.Facts facts;
+    private Rules.Facts savedFacts;
+    private double borrowedAt;
+    private double abilityAt;
+    private boolean autoTried;
     @Nullable private Run left;
     private double rollAt = Double.POSITIVE_INFINITY;
     // What a roll called off, until the server has answered.
@@ -177,6 +186,13 @@ public final class Prediction {
             }
             return;
         }
+        if (over != null && Rules.trial(over) && now > Rules.expires(over)) over = null;
+        if (over != null && Rules.trial(over)) {
+            var order = Rules.Order.attack(kind, keys, now, now);
+            facts.observe(body);
+            Rules.link(body, over, order, now, facts).ifPresent(next -> begin(next, input));
+            return;
+        }
         Run next = over == null ? null : Rules.link(over, kind, keys, now).orElse(null);
         if (next != null) {
             begin(next, input);
@@ -202,7 +218,8 @@ public final class Prediction {
             return;
         }
         // A press of the attack key that waited gives way.
-        pressed = null;
+        if (run == null || !Rules.trial(run)) pressed = null;
+        abilityAt = now;
         ability = ask;
         abilityWoven = woven;
         abilityInput = input;
@@ -224,6 +241,10 @@ public final class Prediction {
         boolean woven = abilityWoven;
         int input = abilityInput;
         ability = null;
+        if (from != null && Rules.trial(from)) {
+            facts.observe(body);
+            return profileAbility(ask, from, at);
+        }
         Stand here = stand;
         Run next =
                 ask.get()
@@ -275,6 +296,8 @@ public final class Prediction {
     private void begin(Run next, int input) {
         called = null;
         run = next;
+        facts = Rules.trial(next) ? new Rules.Facts(body) : null;
+        autoTried = false;
         over = null;
         action = next.action();
         looked = false;
@@ -310,6 +333,10 @@ public final class Prediction {
     public void rollRefused() {
         if (run == null && called != null && now < called.end()) {
             run = called;
+            if (Rules.trial(run)) {
+                over = null;
+                facts = new Rules.Facts(body);
+            }
             current = calledAs;
         }
         called = null;
@@ -321,7 +348,9 @@ public final class Prediction {
     }
 
     private void end(End why) {
-        over = why == End.DONE ? run : null;
+        boolean keep = why == End.ROLLED && run != null && Rules.trial(run) && !borrowed;
+        if (keep) facts.record(Profile.Condition.ROLL);
+        over = why == End.DONE || keep ? run : null;
         run = null;
         current = null;
         pressed = null;
@@ -427,6 +456,7 @@ public final class Prediction {
         if (had) {
             Footing footing = new Footing(tick, stand, turned(tick), body.onGround());
             stand = footing.to();
+            if (facts != null) facts.observe(body);
             goOn(footing);
         } else {
             stand = Travel.stand(body);
@@ -440,7 +470,7 @@ public final class Prediction {
                 press(kind, held, pressedInput, freeAt, anew);
             }
         }
-        if (over != null && now > over.end() + over.plan().graph().keep()) {
+        if (over != null && now > Rules.expires(over)) {
             over = null;
         }
         if (current != null && !current.confirmed && now - current.start > UNANSWERED) {
@@ -489,6 +519,8 @@ public final class Prediction {
                     case FLYING -> {}
                 }
                 return;
+            } else if (Rules.trial(run) && !borrowed && profileFollow()) {
+                continue;
             } else if (run.end() <= now) {
                 follow();
             } else {
@@ -497,7 +529,83 @@ public final class Prediction {
         }
     }
 
+    private boolean profileAbility(Supplier<Optional<Ask>> ask, Run from, double at) {
+        Ask wish = ask.get().orElse(null);
+        if (wish == null) return false;
+        var order =
+                new Rules.Order(
+                        Profile.Request.ABILITY, wish.held(), abilityAt, abilityAt, wish.move());
+        double due = order.due(from);
+        if (!Double.isFinite(due)) {
+            ability = null;
+            return false;
+        }
+        if (due > at) return false;
+        ability = null;
+        Run next = Rules.link(body, from, order, run == null ? at : due, facts).orElse(null);
+        if (next == null) return false;
+        savedFacts = facts;
+        begin(next, abilityInput);
+        borrowed = true;
+        borrowedAt = next.start();
+        left = abilityWoven ? from : null;
+        return true;
+    }
+
+    private boolean profileFollow() {
+        if (ability != null && profileAbility(ability, run, now)) return true;
+        if (pressed != null) {
+            var order = Rules.Order.attack(pressed, held, pressedAt, pressedAt);
+            double due = order.due(run);
+            if (due <= now) {
+                pressed = null;
+                Run next = Rules.link(body, run, order, due, facts).orElse(null);
+                if (next != null) {
+                    begin(next, pressedInput);
+                    ability = null;
+                    return true;
+                }
+            }
+        }
+        if (!autoTried) {
+            var order = Rules.Order.automatic(run);
+            double due = order.due(run);
+            if (due <= now) {
+                autoTried = true;
+                Run next = Rules.link(body, run, order, due, facts).orElse(null);
+                if (next != null) {
+                    begin(next, current.input);
+                    ability = null;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private void follow() {
+        if (Rules.trial(run)) {
+            if (!borrowed && profileFollow()) return;
+            Run back =
+                    !borrowed
+                            ? run
+                            : left == null
+                                    ? null
+                                    : Rules.resume(left, run.action(), run.end() - borrowedAt);
+            if (borrowed && back != null) facts = savedFacts;
+            savedFacts = null;
+            Graph.Input pending = pressed;
+            double at = run.end();
+            end(End.DONE);
+            over = back;
+            stand = Travel.stand(body);
+            if (back != null && pending != null) {
+                var order = Rules.Order.attack(pending, held, at, at);
+                Rules.link(body, back, order, at, facts)
+                        .ifPresent(next -> begin(next, pressedInput));
+            }
+            return;
+        }
         // After an ability a press goes on from the node that it came out of.
         boolean was = borrowed;
         Run back = !was ? run : left == null ? null : Rules.handedBack(left, run);
@@ -536,44 +644,155 @@ public final class Prediction {
         }
     }
 
-    /** The server says what this player does. */
-    public void told(RunMessage message) {
-        if (!sane(message)) {
+    // One decision per receipt, including out-of-order decisions above a gap.
+    private static final int HISTORY = 64;
+    private MoveHeader confirmed;
+    private SnapshotMessage lastState;
+    private final LinkedHashMap<Long, CommandReply> replies = new LinkedHashMap<>();
+    private boolean missing;
+
+    private boolean accept(MoveHeader header) {
+        if (!header.visit().actor().uuid().equals(body.getUUID())) return false;
+        if (confirmed != null) {
+            if (RunClock.older(header, confirmed)) return false;
+            if (!header.visit().actor().equals(confirmed.visit().actor())
+                    || header.visit().generation() != confirmed.visit().generation()
+                    || header.equipment() != confirmed.equipment()
+                    || !header.revision().equals(confirmed.revision())) {
+                stop();
+                called = null;
+                known.clear();
+                replies.clear();
+                fix = Vec3.ZERO;
+                action = (int) header.visit().action();
+                lastState = null;
+            }
+        }
+        confirmed = header;
+        return true;
+    }
+
+    /** Terminal receipts can finish out of order. Only graph commands use our numbers. */
+    public void told(CommandReply reply) {
+        if (!accept(reply.header()) || replies.putIfAbsent(reply.sequence(), reply) != null) return;
+        if (replies.size() > HISTORY) {
+            if (replies.pollFirstEntry().getKey() > confirmed.acknowledged()) missing = true;
+        }
+        switch (reply.command()) {
+            case PRESS, RELEASE, HOLD, ABILITY -> {
+                if (reply.skip() > 0) {
+                    refuse(reply.skip(), reply.number());
+                }
+                if (reply.result() != CommandReply.Result.ACCEPTED) {
+                    refuse(reply.number(), (long) reply.number() + 1);
+                }
+            }
+            default -> {}
+        }
+    }
+
+    private void refuse(int first, long after) {
+        if (pressed != null && first <= pressedInput && pressedInput < after) pressed = null;
+        if (ability != null && first <= abilityInput && abilityInput < after) ability = null;
+        if (calledAs != null && first <= calledAs.input && calledAs.input < after) called = null;
+        if (current != null
+                && !current.confirmed
+                && first <= current.input
+                && current.input < after) {
+            told(new EndMessage(body.getId(), current.input, current.action, End.REFUSED));
+        }
+    }
+
+    public boolean needsSnapshot() {
+        boolean request = missing;
+        missing = false;
+        return request;
+    }
+
+    /** The full state is independent of the order of the v1 run and end announcements. */
+    public void told(SnapshotMessage state) {
+        if (lastState != null
+                && lastState.header().visit().equals(state.header().visit())
+                && (state.tick() < lastState.tick()
+                        || state.equals(lastState)
+                        || lastState.active().isEmpty() && state.active().isPresent())) return;
+        if (!accept(state.header())) return;
+        SnapshotMessage previous = lastState;
+        lastState = state;
+        if (state.active().isEmpty()) {
+            if (state.guard() != SnapshotMessage.Guard.DOWN && !confirmed.revision().equals("v1")) {
+                stop();
+                called = null;
+            } else if (state.reason().equals("done")) {
+                if (run != null && run.action() == confirmed.visit().action()) follow();
+            } else if (run != null && run.action() <= confirmed.visit().action()) {
+                stop();
+            }
             return;
         }
+        var active = state.active().get();
+        RunMessage message = active.run();
+        boolean repeat =
+                previous != null
+                        && previous.active().isPresent()
+                        && previous.header().visit().equals(confirmed.visit());
+        boolean changed =
+                previous != null
+                        && previous.active().isPresent()
+                        && (!repeat
+                                || !previous.active().get().entry().equals(active.entry())
+                                || previous.active().get().start() != active.start());
+        if (current != null
+                && current.action > message.action()
+                && current.input > message.answered()) return;
+        if (current != null
+                && (current.action == message.action()
+                        || !current.confirmed && current.input <= message.answered())
+                && current.node.equals(message.node())
+                && (!changed || repeat || !current.confirmed)) {
+            double start = current.start;
+            if (repeat) start += active.start() - previous.active().get().start();
+            if (now < start + message.age() || now - start - message.age() > delay + 3)
+                start = now - message.age();
+            agree(message, current, state, start, changed);
+            return;
+        }
+        if (!changed
+                && known.stream()
+                        .anyMatch(k ->
+                                k.action == message.action()
+                                        && k.node.equals(message.node())
+                                        && k.confirmed)) return;
+        agree(state, active);
+    }
+
+    /** Walk can send a position correction without a new snapshot. */
+    public void place(RunMessage message) {
+        if (!sane(message) || message.locked() || lastState == null || lastState.active().isEmpty())
+            return;
+        RunMessage last = lastState.active().get().run();
+        if (message.action() != last.action()
+                || !message.node().equals(last.node())
+                || message.age() < last.age()) return;
+        if (current != null
+                && current.action == last.action()
+                && current.node.equals(last.node())
+                && RunClock.branch(run, message))
+            place(message.at(), current.start + message.age(), false);
+    }
+
+    /** The server says what this player does. */
+    public void told(RunMessage message) {
+        if (!sane(message)) return;
         boolean answers =
                 current != null && !current.confirmed && message.answered() >= current.input;
         Known same = null;
         for (Known one : known) {
-            if (one.action == message.action() && one.node.equals(message.node())) {
-                same = one;
-            }
+            if (one.action == message.action() && one.node.equals(message.node())) same = one;
         }
-        if (same == null && answers && current.node.equals(message.node())) {
-            // Both began the same thing, only the count is the server's.
-            current.action = message.action();
-            action = message.action();
-            run =
-                    new Run(
-                            message.action(),
-                            run.plan(),
-                            run.ask(),
-                            run.node(),
-                            run.way(),
-                            run.steered(),
-                            run.start(),
-                            run.before(),
-                            run.behind(),
-                            run.timing(),
-                            run.lock(),
-                            run.held(),
-                            run.far(),
-                            run.hurt(),
-                            run.passed());
-            same = current;
-        }
+        if (same == null && answers && current.node.equals(message.node())) same = current;
         if (same != null) {
-            agree(message, same);
+            agree(message, same, null, same.start, false);
         } else if (answers || message.action() >= action && !landsLater(message)) {
             adopt(message);
         }
@@ -586,48 +805,94 @@ public final class Prediction {
                 && run.part().flight().filter(f -> f.to().equals(message.node())).isPresent();
     }
 
-    private void agree(RunMessage message, Known same) {
+    private void agree(
+            RunMessage message,
+            Known same,
+            @Nullable SnapshotMessage state,
+            double start,
+            boolean changed) {
         boolean first = !same.confirmed;
         same.confirmed = true;
         if (first && message.age() <= 1) {
-            double sample = Math.max(0, now - same.start - message.age());
+            double sample = Math.max(0, now - start - message.age());
             delay = delay == 0 ? sample : delay + (sample - delay) * 0.5;
         }
-        boolean shows = same == current;
-        if (shows && message.locked() && run.lock() == null) {
-            run = run.locked(message.at());
+        Stand at = state == null ? message.at() : state.at();
+        double then =
+                start
+                        + (state == null
+                                ? message.age()
+                                : state.tick() - state.active().orElseThrow().start());
+        boolean positioned = state != null || !message.locked();
+        if (same != current) {
+            if (positioned && !first) place(at, then, false);
             return;
         }
-        if (shows && message.held() && !run.held()) {
-            run = run.kept();
-            return;
-        }
-        if (message.locked()) {
-            // Its place is that of the lock.
-            return;
-        }
-        if (message.far() != same.far) {
-            same.far = message.far();
-            if (shows && run.far() != message.far()) {
-                looked = true;
-                run = run.reaching(message.far());
-                place(message, same.start + message.age(), true);
+        var active = state == null ? null : state.active().orElseThrow();
+        boolean branch =
+                changed
+                        || !RunClock.branch(run, message)
+                        || run.start() != start
+                        || active != null
+                                && (!active.timing().equals(run.timing())
+                                        || active.offset() != run.part().from());
+        boolean route = message.passed() != null && !message.passed().same(run.passed());
+        boolean reach = run.far() != message.far() && (state != null || same.far != message.far());
+        same.far = message.far();
+        if (branch
+                || route
+                || reach
+                || run.action() != message.action()
+                || run.held() != message.held()
+                || !Objects.equals(run.lock(), message.locked() ? message.at() : null)) {
+            Run next =
+                    (active == null
+                                    ? message.run(plans, then)
+                                    : RunClock.restore(active, plans, start))
+                            .orElse(null);
+            if (next == null) {
+                stop();
+                return;
             }
-            return;
+            if (!branch && next.passed() == null && run.passed() != null)
+                next = next.passing(run.passed());
+            if (!changed && run.hurt()) next = next.struck();
+            action = same.action = message.action();
+            same.start = start;
+            if (Rules.trial(next) && (facts == null || changed)) facts = new Rules.Facts(body);
+            run = next;
+            passLooked = next.passed() != null;
+            looked =
+                    reach
+                            || run.part()
+                                    .flight()
+                                    .filter(f -> run.time(f.launch()) < then)
+                                    .isPresent();
+            if (pressed != null
+                    && (pressedAt < Rules.open(run) - 1.0E-6 || pressedAt > Rules.expires(run)))
+                pressed = null;
         }
-        Run.Passed said = message.passed();
-        if (said != null && !said.same(same.passed)) {
-            same.passed = said;
-            if (shows && run.part().pass().isPresent() && !said.same(run.passed())) {
-                // The server saw the way differently, and its way counts.
-                passLooked = true;
-                run = run.passing(said);
-                place(message, same.start + message.age(), true);
+        if (positioned) {
+            if (state != null || branch || route) {
+                stand = state != null && then == now ? at : at.at(body.position());
+                // The snapshot is behind our clock. Don't turn back by the line delay each tick.
+                if (run.passes() && then < now && then >= past.getFirst().tick) {
+                    for (Was one : past) {
+                        if (one.tick > then && Travel.faces(run, one.tick)) {
+                            stand =
+                                    Travel.turned(
+                                            run,
+                                            stand,
+                                            stand.at(one.feet),
+                                            one.tick,
+                                            Travel.mark(run, body, crowd));
+                        }
+                    }
+                    stand = stand.at(body.position());
+                }
             }
-            return;
-        }
-        if (!first) {
-            place(message, same.start + message.age(), false);
+            if (!first || branch || route || reach || state != null)
+                place(at, then, branch || route || reach);
         }
     }
 
@@ -650,13 +915,45 @@ public final class Prediction {
         }
     }
 
+    private void place(RunMessage message, double then, boolean anew) {
+        place(message.at(), then, anew);
+    }
+
+    /** Restore first, then offer the one outstanding press allowed by today's policy once. */
+    private void agree(SnapshotMessage state, SnapshotMessage.Active active) {
+        RunMessage message = active.run();
+        double then = now - Math.round(delay);
+        Run told =
+                RunClock.restore(active, plans, then - (state.tick() - active.start()))
+                        .orElse(null);
+        if (told == null) {
+            stop();
+            return;
+        }
+        Graph.Input waiting = pressed;
+        boolean replay =
+                waiting != null
+                        && pressedInput > state.header().graphAck()
+                        && pressedAt >= Rules.open(told) - 1.0E-6
+                        && pressedAt <= told.end();
+        if (ability != null && abilityInput <= state.header().graphAck()) ability = null;
+        begin(told, message.answered());
+        if (replay) pressed = waiting;
+        borrowed = false;
+        left = null;
+        current.confirmed = true;
+        looked = told.part().flight().filter(f -> told.time(f.launch()) < then).isPresent();
+        stand = then == now ? state.at() : state.at().at(body.position());
+        place(state.at(), then, true);
+    }
+
     /**
      * Finds how far the body is from where it should be.
      *
      * @param then when, on this game's clock, the body was where the message says
      * @param anew whether the step since then went wrong, and not only where it began
      */
-    private void place(RunMessage message, double then, boolean anew) {
+    private void place(Stand at, double then, boolean anew) {
         Was was = null;
         for (Was one : past) {
             if (one.tick <= then + 1.0E-6) {
@@ -664,12 +961,13 @@ public final class Prediction {
             }
         }
         if (was == null) {
+            missing = true;
             return;
         }
-        Vec3 off = message.at().feet().subtract(was.feet).subtract(mended.subtract(was.mended));
+        Vec3 off = at.feet().subtract(was.feet).subtract(mended.subtract(was.mended));
         if (anew) {
-            Vec3 way = Travel.gone(run, Math.max(then, run.start()), now, message.at().yaw());
-            Vec3 should = message.at().feet().add(way).add(walked.subtract(was.walked));
+            Vec3 way = Travel.gone(run, Math.max(then, run.start()), now, at.yaw());
+            Vec3 should = at.feet().add(way).add(walked.subtract(was.walked));
             off = should.subtract(body.position());
         }
         // Up and down is for the ground and for gravity.
@@ -679,6 +977,9 @@ public final class Prediction {
 
     /** The server says that a move is over, or never began. */
     public void told(EndMessage message) {
+        if (message.visit().isPresent()
+                && confirmed != null
+                && !confirmed.visit().equals(message.visit().get())) return;
         if (message.end() == End.REFUSED) {
             if (pressed != null && message.answered() == pressedInput) {
                 pressed = null;
@@ -702,6 +1003,7 @@ public final class Prediction {
 
     /** The server confirms a hit. Some links ask for one. */
     public void met(Contact contact, boolean hurt) {
+        if (facts != null && run != null && contact.action() == run.action()) facts.contact();
         if (hurt && run != null && contact.action() == run.action()) {
             run = run.struck();
         }

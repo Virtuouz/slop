@@ -1,7 +1,6 @@
 # Slop Combat
 
-A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. It has
-light and heavy attacks, rolls, stamina, blocks, a weapon in each hand and the bosses' stagger bars.
+Light and heavy attacks, one weapon or a pair, rolls, blocks, stamina and boss stagger bars.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. A player without it is told
 what to install when joining. Fabric API is required, and the Slop core is included.
@@ -17,8 +16,8 @@ attack of the weapon's combo and, at its hit moment, hits up to 16 enemies in it
 see (see below). Holding the key for 0.3 seconds does the heavy attack instead. Holding the key
 longer doesn't repeat. It is the attack key as you have set it, and the use button is left alone.
 
-A click **during a swing or a roll does nothing**, and isn't remembered. It counts again in the last
-0.2 seconds, when the strike is over, so clicking in the rhythm of the swings plays the whole combo
+For ordinary swings and rolls an early click is forgotten. It counts again near the end,
+up to 0.2 seconds before the next swing, so clicking in the rhythm of the swings plays the whole combo
 and clicking faster gains nothing. A key pressed too early and kept down stays without effect until
 you let go: it starts no heavy attack and doesn't mine. Where the movement ends before the weapon is
 ready again (a roll after the hit, another item in the hand), a click counts, draws the weapon back
@@ -99,7 +98,8 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
   aimed at.
 - **A step ends where the blade has room,** about a block from whoever stands ahead, and never pushes
   into them. Ledges, walls and crowds stop it.
-- **Clicks** count in the last 4 ticks of a cut. A roll calls a cut off, except less than 2 ticks before
+- **Clicks** count near the end of each cut. At normal speed the openings are 6.5, 9 and 15
+  ticks into the three cuts. A roll calls a cut off, except less than 2 ticks before
   the blade lands. Out of a sprint, the air, a roll or a perfect block the phrase begins with its
   first cut; a falling blow is critical as in vanilla.
 - **What a hit sets off counts by the cut's damage,** where a whole swing is 1: effects, gems and
@@ -156,7 +156,12 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
 - **Who:** any two weapons with a moveset. One-handed ones pair freely. A two-handed one in either
   hand needs the player's **grip** (the attribute `slop_combat:grip`, 0 unless something raises it)
   to be at least its moveset's `grip` (1), or the item component `slop_combat:one_handed` on that
-  stack. Until then the off hand does nothing and a line above the hotbar says why.
+  stack. With Slop Weapons, Featherweight or Giant's Grip also works. Check **each** weapon. Two
+  ultra greatswords can pair, even with the effect on one and the gem in the other. They use the
+  paired hammer motion unless a resource pack gives them their own.
+- **Main hand only:** if either weapon lacks grip, a line above the hotbar tells you. You keep the
+  main weapon's whole moveset. Changing either weapon so the pair no longer qualifies stops pending
+  hits. Damage already dealt stays and the next combo starts over.
 - **A shield, or anything you can use in the off hand** (food, a totem, a bow, a torch or another
   block) works as ever and is never a pair.
 - **Attacks:** the light combo alternates the hands, the heavy attack uses both. A weapon's hits use
@@ -173,7 +178,9 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
   as with one weapon: effects act from the main hand, gems from both. Numbered abilities always belong to the main hand.
 
 Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
-main hand's third attack with both. The heavy attack is the main hand's.
+third attack of each together (wrapping around shorter combos). The main hand sets the timing
+and step of a shared blow. On a heavy attack each strikes its own heavy, or the off hand's third
+light if it has no heavy. A narrow thrust can miss an enemy the other blade sweeps up.
 
 Attacks that [move you](#steps) do so in a pair too, and a [full combo](#full-combos) earns what the main
 hand's moveset says.
@@ -212,7 +219,8 @@ hand's moveset says.
   format of abilities and of the states they give. The sword's moveset has [Passing Cut](#passing-cut).
 - `moves`: `light` and, if there is one, `heavy`, each the ID of a move in `slop_combat/graph`. The pair
   then does these instead of the attacks above. A moveset takes the same field, and the sword's has
-  it. If a named move is missing, the log says so and the attacks above stay.
+  it. With legacy profiles a missing move leaves the attacks above in place.
+  [Version 2](#move-profiles-for-pack-authors) refuses the incomplete style.
 
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
@@ -887,39 +895,137 @@ vanilla:
 
 ## Move profiles for pack authors
 
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
+No shipped weapon selects it. For graph `pack:cut`, the companion is
+`data/pack/slop_combat/profile/cut.json`. Absent, `{}` and `{"version":1}` keep the old
+rules, including the switch to swings if a named heavy is broken. Omitting the heavy keeps
+a light-only move. A present unreadable companion or a failed version 2 bundle refuses
+both attacks and logs why. Fix the named file and restart the world.
+
+The light profile names the whole style. Include self and all dependencies in `binding.required`
+(directly or through another required graph). Use the same manifest, rig, stance and hand
+calibrations throughout. Include the heavy if named, ability moves and replies. Each graph
+needs its own v2 profile. Each path needs `stand`, `main` and, for two implements, `off`.
+
+For `binding.manifest` equal to `pack:release`, put the release index in
+`data/pack/slop_combat/manifest/release.json`. Its fields are
+
+- `revision` (a nonempty string), `rig`, `stance` and `stance_sha256` for the animation JSON.
+- `support`, keyed by each node's `motion.support` ID. Each value names `clip`, its
+  `sha256` and duration in `ticks`, `sockets` mapping hands to calibration IDs, and
+  `bridges`, the list of entry names validated for late or offset pickup. Hash the exact
+  file bytes and use 64 lower-case hex digits. Give a changed release a new revision.
+
+The matching `support/<id>.json` supplies gameplay entries, sockets and strike and solid
+section tracks under `art`. The bake owns pose and plant validation. The client checks
+local art against the synced index and keeps its previous valid clip set if a reload fails.
+Peer agreement and calibrated contact are still in development. Keep trial packs off live servers.
+
+### Visible length in a version 2 trial
+
+Each hand names a calibration through the manifest socket and the profile binding.
+For example, `slop_combat:straight_sword` reads
+`data/slop_combat/slop_combat/calibration/straight_sword.json`. The socket is the origin of
+the hand track, at the painted grip. Points in `sections` are blocks from there at
+`base` length, with +Z toward the tip. The sword trial uses a straight blade.
+Give a different shape its own calibration and matching drawing.
+
+- The graph edge must equal the named strike section. Name the whole obstructing
+  section too. `blade` includes the grip. C2 can read it with `Calibration.find`
+  and multiply each point by the hand's `Ask.length`. Keep the sweep's speed
+  bound on the validated graph edge. `Run.edge(blow)` already includes the scale.
+- Set `min`, `base` and `max` in blocks, all equal for a static model. Reserve
+  the blow radius plus 1/64 block inside the shortest surface. Loading checks
+  the tip bound and section names. Check width, thickness and curved edges against
+  the art separately. The example uses radius 0.01 and strike Z 0.30 through 0.815.
+- A fresh player visit takes the additive main-hand entity range of each stack
+  separately, even for the other hand. Add that to base and clamp to the range.
+  Creative mode and other changes on the player contribute nothing. The default
+  spacing uses the same points. No step is added.
+- The server sends the two resulting factors with the move. Slop Weapons reads
+  the current visit for a held model and the single weapon's light profile for
+  inventory details. The optional Fabric object share `slop_combat:blade_length`
+  takes registry access, stack and nullable holder and returns an optional length
+  in blocks. Other renderers need to honor that length or use a static calibration.
+
+### Choosing a return
+
+The profile on the validated plan supplies the input windows on both sides. Only the first
+eligible down and its direction count. Release settles light. A heavy requires an explicit
+hold message and enough elapsed server ticks, including the down tick. Another numbered down
+cannot replace the press. Without a heavy, down settles immediately. An abandoned opening
+press times out after the hold threshold plus the existing three ticks of network allowance.
+
+In the test style, wrath accepts a press from 3.2 through 18 at speed 1.6. A tap at 5 returns
+at 8. A hold at 5 can settle at 10. At 19 a fresh tap starts wrath. The deadline includes
+the last tick and also applies to settlement. At dispatch the first matching exit wins.
+Omitting its target refuses the request. Each entry takes the current speed and starts
+at the named marker. A live return keeps the action facing. A late one takes current aim.
+
+Roll windows include their start and exclude their end. A roll at 1 in the test flurry
+waits until 3. It cancels later blows and keeps the node for a fresh return within the
+original deadline. A legal weave supersedes the tap, pays on entry and pauses the
+predecessor's clock until normal completion. Interrupting it discards the return.
+
+During a live move, `Course` moves and sweeps up to the later of `yield_at` and
+settlement. It then asks the player to decide and spends any remaining fraction of
+the tick on the chosen node. A refusal consumes the request. At the same instant a
+legal weave takes priority over an attack, then an automatic exit gets its turn.
+The sprint test opener lasts 12 ticks. A tap at 5 leaves at 8 on both server and
+prediction. A second tap at 12 leads to high at 13.5, then automatically to wrath
+at 16. An automatic continuation keeps the action and click. C3 still needs to
+carry the victim cap across that transition. `ExitTest` pins the current reset.
+
+For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
+at the decision. Keep the fresh `Wish` at entry to measure each hand.
+C2 can latch blade obstruction with `Rules.Facts.record(WALL)`. G1 must invalidate receipts,
+clear attack and ability state and drop the predecessor on guard. K1 supplies a verified
+perfect dodge. A roll alone grants none.
+Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
+packs off live servers until those pieces are in place.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
 for development. The game still reads the existing graphs and paths. Adding a profile file has no
-effect in this release.
+effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+export and check a support file with travel, foot contacts, grip sockets, weapon sections
+and entry markers. Existing clips keep their format.
 
-## Move networking
+A client resource pack can supply [first-person clips](art/README.md#first-person-companions-for-version-2)
+for a move and a separate version for a shield in the off hand. They change only
+your view. The server still tests the same blade. No stock move includes these clips.
+For a pinned trial revision, the server moves up to each decision and sweeps from the
+feet it reached. At attack speed 2, wrath ends at 6.4. A linked middle cut spends the
+remaining 0.6 tick immediately (0.078 blocks straight ahead on open ground), then asks
+for 0.29 blocks in tick 8. A wall or another body can shorten either step. Removing it
+doesn't restore lost distance. V1 still takes those first 0.368 blocks together in tick 8.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_17`.
-Use matching jars and packs to roll back. This change does not select any new moves.
+`Course.tick` takes a `Motion` for the trial. It receives absolute times within the tick.
+Use `Footing.segments()` for the accepted path, including a stop or slide, and
+`Footing.at(time)` on each segment. The four-argument footing still spans a whole tick.
+The movement switch follows `Sync.pin`. Restore revision `v1` at a move boundary to
+return to the stock path.
 
-The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
+`Footing.forSweep()` extends one straight segment to give the existing sweep its
+per-tick speed bound. Only sample it inside the segment's original time range.
 
-- The server numbers received commands across channels within an actor life. Match
-  `CommandReply.command` and `number` to the original input. Graph commands retain the shared
-  attack and ability counter. A nonzero `skip` closes missing graph numbers from `skip` up to
-  but excluding `number`. Duplicates and floods never enter the graph queue. `header.acknowledged`
-  covers only the contiguous prefix of final server decisions. A later receipt can finish first.
-  `header.graphAck` uses the graph counter. A v1 `REFUSED` end names the exact refused input.
-- V1 still delegates immediately to the existing policy, including its own internal waits.
-  Acceptance means that policy took the command. I1/I2 can call `Inbox.retain(player)` during
-  dispatch, check `Inbox.current` before later work and call `Inbox.complete` once at settlement.
-  G1 calls `Sync.invalidate` on an accepted interruption. It closes old pending work even if
-  the guard has already dropped by dispatch time.
-- Bind the validated manifest with `Sync.pin` before trial input. Supply the entry name, clip
-  offset and current support anchors. The default revision is `v1`, with the graph's own offset
-  and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
-  each tick. Wear alone does not advance the equipment revision. Server aim is sampled alongside
-  commands. A changed trial aim also gets its own receipt.
-- N2 should register client receivers for `CommandReply.TYPE` and `SnapshotMessage.TYPE`.
-  The server sends them to subscribers only. A snapshot stands alone, including on late tracking.
-  Use its current stand even if the nested run has a throw lock. Compare the whole visit, revision,
-  branch and timing. The nested run holds the pass route and hand lengths. An absent run still
-  carries guard, roll, wind-up and end state. The owner can send `SnapshotMessage.Request` to
-  recover from lost history. The server answers at most once per tick.
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and test reader
+cover opt-in trials. Stock moves still use their existing graphs and paths.
+The [drawing tools](art/README.md#support-for-version-2) export and check travel,
+foot contacts, grip sockets, weapon sections and entry markers alongside the
+existing clip format. To rebuild the stationary exit fixture, run
+`python3 mods/combat/art/test/exits.py` and `:mods:combat:compileTestClips`.
+If the clip changes, update its SHA-256 in the test manifest.
+
+The version 2 input trial keeps the first eligible attack press and its direction. A second
+click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
+as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
+can still give a heavy instead. Stock swords keep their original click timing.
+
+For integration, `Presses.provide` takes a lookup for the player and running move. Supply
+the validated profile on both sides. It defaults to `Profile.LEGACY`. The key samples the
+upcoming tick and the server checks its own clock. The trial changes when a press counts.
+The existing server queue still waits for the graph link. Exit selection, late hold expiry
+and prediction of early returns belong to the next stage.
+
 ### Developer trace
 
 Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
@@ -933,6 +1039,50 @@ The [event contract](../../docs/combat-engine.md#observation-contract) defines t
 The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
 views offline. Callers supply the IDs and clocks. The recorder sends no packets and
 does not select a move profile.
+
+## Move networking
+
+Update the server and all players together. Configuration requires `slop_combat:engine_17`.
+Use matching jars and packs to roll back.
+
+The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
+
+- The server numbers received commands across channels within an actor life. Match
+  `CommandReply.command` and `number` to the original input. Graph commands retain the shared
+  attack and ability counter. A nonzero `skip` closes missing graph numbers from `skip` up to
+  but excluding `number`. Duplicates and floods never enter the graph queue. `header.acknowledged`
+  covers only the contiguous prefix of final server decisions. A later receipt can finish first.
+  `header.graphAck` uses the graph counter. A v1 `REFUSED` end names the exact refused input.
+- V1 still delegates immediately to the existing policy, including its own internal waits.
+  Acceptance means that policy took the command. The trial retains a deferred decision with
+  `Inbox.retain`, checks `Inbox.current` and answers with `Inbox.complete`.
+  G1 calls `Sync.invalidate` on an accepted interruption. It closes old pending work even if
+  the guard has already dropped by dispatch time.
+- Bind the validated manifest with `Sync.pin` before trial input. Supply the entry name, clip
+  offset and current support anchors. The default revision is `v1`, with the graph's own offset
+  and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
+  each tick. Wear alone does not advance the equipment revision. Server aim is sampled alongside
+  commands. A changed trial aim also gets its own receipt.
+
+### Client corrections
+
+The owner and spectators subscribe to full snapshots. The owner also listens for terminal
+command replies. A visit identifies one occurrence of a node, even on a loop. The snapshot
+selects the graph, entry, step, steering, hands, speed map, clip offset, pass route and flight
+state. Its current feet and facing are independent of a thrown weapon's lock. Walking corrections
+still use collision checks. The server alone charges costs and decides hits.
+
+- `Prediction` keeps the last 64 command replies, handles gaps and exact refusals and asks for a
+  full snapshot if it loses history. Recheck the waiting attack against the corrected window.
+  Never send it again. A new life, generation, equipment or manifest drops old work.
+- `RunClock` filters old visits, ends and duplicate contacts. `MoveReceiver` restores spectators
+  from the current state, including a weapon block, wind-up or remaining roll time. Shield use
+  still comes from the game's item state. A snapshot plays no past impacts.
+- `Onlooker.player` follows the pass target between updates. The current snapshot in
+  `MoveReceiver.latest` also carries ground and support anchors for presentation.
+- `BranchReplayGameTest` covers correction at the same node, a server-only wall during Passing
+  Cut, a late observer, a held guard, and command ordering. It compares simulation samples.
+  Use a second client under latency to check the rendered grip, foot placement and camera.
 
 ## For other mods
 

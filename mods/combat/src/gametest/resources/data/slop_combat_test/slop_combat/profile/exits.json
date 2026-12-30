@@ -1,0 +1,200 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "slop_combat_test:exits",
+      "rig": "slop_combat_test:exits",
+      "main": "slop_combat_test:exits",
+      "manifest": "slop_combat_test:exits",
+      "required": ["slop_combat_test:exits", "slop_combat_test:exits_pass", "slop_combat_test:exits_heavy"],
+      "responses": {},
+      "milestones": []
+    },
+    "nodes": {
+      "wrath": {
+        "motion": {"support": "slop_combat_test:exits", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": ["roll"],
+            "target": {"graph": "slop_combat_test:exits", "node": "middle", "entry": "low"}
+          },
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": ["air", "rising"],
+            "target": {"graph": "slop_combat_test:exits", "node": "middle", "entry": "air"}
+          },
+          {"on": "light", "open": 3.2, "yield_at": 8, "late": 10, "when": ["back"]},
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": [],
+            "target": {"graph": "slop_combat_test:exits", "node": "middle", "entry": "catch"}
+          },
+          {
+            "on": "heavy",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": ["held", "left"],
+            "target": {"graph": "slop_combat_test:exits_heavy", "node": "shoulder", "entry": "loaded"}
+          },
+          {"on": "heavy", "open": 3.2, "yield_at": 8, "late": 10},
+          {
+            "on": "ability",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": [],
+            "target": {"graph": "slop_combat_test:exits_pass", "node": "pass", "entry": "start"}
+          }
+        ],
+        "roll": [{"open": 3, "close": 7}],
+        "budget": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "wrath0": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        }
+      },
+      "middle": {
+        "motion": {"support": "slop_combat_test:exits", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 5.5,
+            "late": 10,
+            "when": [],
+            "target": {"graph": "slop_combat_test:exits", "node": "high", "entry": "start"}
+          }
+        ],
+        "roll": [],
+        "budget": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "middle": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        }
+      },
+      "flurry": {
+        "motion": {"support": "slop_combat_test:exits", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": ["roll"],
+            "target": {"graph": "slop_combat_test:exits", "node": "middle", "entry": "low"}
+          },
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": ["air", "rising"],
+            "target": {"graph": "slop_combat_test:exits", "node": "middle", "entry": "air"}
+          },
+          {"on": "light", "open": 3.2, "yield_at": 8, "late": 10, "when": ["back"]},
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": [],
+            "target": {"graph": "slop_combat_test:exits", "node": "middle", "entry": "catch"}
+          },
+          {
+            "on": "heavy",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": ["held", "left"],
+            "target": {"graph": "slop_combat_test:exits_heavy", "node": "shoulder", "entry": "loaded"}
+          },
+          {"on": "heavy", "open": 3.2, "yield_at": 8, "late": 10},
+          {
+            "on": "ability",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "when": [],
+            "target": {"graph": "slop_combat_test:exits_pass", "node": "pass", "entry": "start"}
+          },
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 12,
+            "late": 0,
+            "target": {"graph": "slop_combat_test:exits", "node": "middle", "entry": "catch"}
+          }
+        ],
+        "roll": [{"open": 3, "close": 7}],
+        "budget": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "flurry0": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          },
+          "flurry1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          },
+          "flurry2": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          },
+          "flurry3": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        }
+      },
+      "high": {
+        "motion": {"support": "slop_combat_test:exits", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 2.5,
+            "late": 0,
+            "target": {"graph": "slop_combat_test:exits", "node": "wrath", "entry": "start"}
+          }
+        ],
+        "roll": [],
+        "budget": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "high": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        }
+      }
+    }
+  }
+}

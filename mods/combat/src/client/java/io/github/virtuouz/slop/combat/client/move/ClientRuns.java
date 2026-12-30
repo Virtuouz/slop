@@ -72,7 +72,10 @@ public final class ClientRuns {
         }
         Onlooker watched = WATCHED.get(entity);
         if (watched != null) {
-            if (ticks > watched.run().end() + FORGOTTEN) {
+            if (!watched.restore(
+                            MoveReceiver.latest(body),
+                            id -> MoveData.plan(body.level().registryAccess(), id))
+                    || ticks > watched.run().end() + FORGOTTEN) {
                 return false;
             }
             stand(body, watched);
@@ -85,7 +88,9 @@ public final class ClientRuns {
         } else if (ticks > seen.run().end() + FORGOTTEN) {
             return false;
         } else {
-            next = faced(entity, Travel.turned(seen.run(), last, Travel.stand(body), ticks));
+            next = Onlooker.player(seen.run(), last, body, ticks);
+            // A full snapshot already put the facing right.
+            if (MoveReceiver.latest(body) == null) next = faced(entity, next);
         }
         if (Travel.leapt(body, last)) {
             seen.leapt(next, ticks);

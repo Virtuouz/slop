@@ -104,6 +104,8 @@ doubled, take a lower `--rate`. `--commit` films another commit as `film.py --ol
 | `presses`, `hits`, `length` | Instead of these two: the ticks of each press and hit from the first press, and the ticks of the whole combo |
 | `hands` | Which hand strikes each blow, `right`, `left` or `both`, if a pair doesn't take turns |
 | `hold` | How many ticks each press lasts, 1 if left out |
+| `profile` | Stock moveset ID for offline graph playback. Takes precedence over `animation` |
+| `inputs`, `fixture`, `scale` | Optional offline commands, world and main edge multiplier, as below |
 | `animation`, `length_out`, `length_own` | For `--data`: the file of its poses, and the weapon's length from outside (pixels) and in the own view (blocks) |
 | `datapack`, `resourcepack` | Folders of packs to film it with |
 | `setup` | Commands before it, such as `config <mod> <json>` |
@@ -114,8 +116,42 @@ doubled, take a lower `--rate`. `--commit` films another commit as `film.py --ol
 `trial none` ends it. Keys, messages and hits are the engine's own. The sword's combo was filmed like this before swords got it.
 
 **Where the numbers come from.** `Trace` in the testbed reads the model, the arms and the items as they are drawn, after everything that
-poses them. So a film measures any kind of animation, whole clips too. `--data` plays the files instead. It knows only the
-format of `slop_combat/animation`. Another format needs another `Source` in `MoveSamples`, and nothing else.
+poses them. Each new take keeps its recording details in `recording.json` and in the frame and tick traces. The combat
+films keep a `.mp4.json` beside each cut. Capture rate is frames per simulation tick times the configured tick rate.
+Playback is 60 fps or 15 for the quarter cut. Supply `-PfilmCommit=<revision>` when filming outside a Git checkout.
+For a BossShots script sent to another machine, prefix the script with `0 revision <commit>;` before sending it.
+The Python tools pass the checkout's revision automatically.
+
+### Checking a graph without a game
+
+`combat.py sword sword_heavy --data` uses the stock sword profile. Without explicit inputs, each press becomes a light
+command six ticks after its listed offset. Hit hints never cause a graph contact. The older key sampler still measures
+legacy jobs and labels them as such. Its hurt times are scheduled estimates.
+
+For a replay on its own, save this as a job file and run
+`./gradlew :testbed:moveSamples -Pjobs=<absolute path>`. Relative output paths start in the testbed.
+
+```json
+{"jobs":[{"profile":"slop_combat:sword","speed":1.6,"ticks":55,"out":"build/film/aside.jsonl",
+          "inputs":[{"tick":6,"input":"light"},{"tick":13,"input":"light"},{"tick":15,"input":"roll"}],
+          "fixture":{"distance":2,"step_aside":7}}]}
+```
+
+Inputs are settled commands in order at whole ticks. Use `light`, `heavy`, `roll` or `stop` (forced interruption).
+The target starts two blocks ahead by default. At `step_aside` it moves two blocks left over one tick. A `wall`
+at e.g. 1.2 blocks ahead stops forward travel and blocks the sweep's sight line. The floor is flat, aim is level
+and the main edge scale defaults to 1. Graph frames start with the first node. They show the exported poses,
+with the last pose held in idle gaps. The `edges` on running frames use the engine's world coordinates.
+The fixture accepts each contact as a hit for branching. Only the game tests exercise real player equipment and
+only a film measures the final drawn item. Check the event rows for input acceptance, nodes, strikes, contacts
+and how each course ended.
+
+`./gradlew :testbed:runGameTest` checks stock assignments with enough grip for two-handed pairs. It resolves
+graph attacks and equipped abilities through server registries and loads each node's clip from the combined
+classpath. A declared graph that falls back fails. Add `-PstockMoves=true` to require graph coverage even for
+legacy weapons and pairs. The `stock-moves` log reports the gaps.
+
+
 `python3 testbed/film/test_combat.py` checks the measures with movements whose numbers are known.
 
 ### Comparing combat observations

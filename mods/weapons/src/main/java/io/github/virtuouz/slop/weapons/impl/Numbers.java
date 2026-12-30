@@ -30,6 +30,7 @@ record Numbers(
         double damage,
         double speed,
         double reach,
+        double length,
         double armor,
         double knockback,
         double blocked,
@@ -53,6 +54,7 @@ record Numbers(
                     0,
                     0,
                     0,
+                    0,
                     stack.getMaxDamage());
         }
         if (stack.getItem() instanceof BowWeapon bow) {
@@ -67,12 +69,14 @@ record Numbers(
                     0,
                     0,
                     0,
+                    0,
                     stack.getMaxDamage());
         }
         return new Numbers(
                 Weapons.PLAYER_DAMAGE + added(stack, Attributes.ATTACK_DAMAGE),
                 Weapons.PLAYER_ATTACK_SPEED + added(stack, Attributes.ATTACK_SPEED),
                 Weapons.PLAYER_REACH + added(stack, Attributes.ENTITY_INTERACTION_RANGE),
+                Sizes.length(stack, registries, null).orElse(0),
                 added(stack, Attributes.ARMOR),
                 added(stack, Attributes.KNOCKBACK_RESISTANCE) * 10,
                 block.stopped(),
@@ -104,6 +108,7 @@ record Numbers(
                                     number(damage),
                                     number(1 / speed))
                             .withColor(0x91c89e));
+        else if (length > 0) add(lines, "length", number(length));
         else add(lines, "reach", number(reach));
         if (blocked > 0) {
             add(lines, "block", rough(blocked), rough(stamina));
@@ -127,7 +132,8 @@ record Numbers(
         List<Component> worse = new ArrayList<>();
         change("damage", before.damage, damage, better, worse);
         change("speed", before.speed, speed, better, worse);
-        change("reach", before.reach, reach, better, worse);
+        if (length > 0 && before.length > 0) change("length", before.length, length, better, worse);
+        else change("reach", before.reach, reach, better, worse);
         // Without a block on one side there is nothing to compare.
         if (blocked > 0 && before.blocked > 0) {
             change(

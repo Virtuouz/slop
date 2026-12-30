@@ -13,8 +13,10 @@ import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
 import io.github.virtuouz.slop.combat.impl.pose.OwnView;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -42,6 +44,36 @@ final class OwnMoves {
         final MovePoses.Mending<OwnHold> other = new MovePoses.Mending<>();
     }
 
+    // Only the local player uses this lookup. A reload replaces the body clip too.
+    private record Eyes(
+            Clip body, Graph.Node part, String node, @Nullable Clip plain, @Nullable Clip shield) {
+        @Nullable
+        private static Clip read(ResourceLocation id, Graph.Node part) {
+            // Clips.get warns for missing required clips. These two are optional.
+            ResourceLocation file = id.withPath("slop_combat/clip/" + id.getPath() + ".clip");
+            if (Minecraft.getInstance().getResourceManager().getResource(file).isEmpty()) {
+                return null;
+            }
+            Clip clip = Clips.get(id);
+            return OwnHold.covers(clip, part.from() + part.ticks()) ? clip : null;
+        }
+    }
+
+    @Nullable private static Eyes eyes;
+
+    /** A shield's handle runs up the plate and its front faces away from the edge. */
+    private static ItemGrip shieldGrip(ItemGrip item) {
+        Matrix4f display = item.display();
+        return new ItemGrip(
+                display.transformPosition(new Vector3f(-.5F, -.5F, -.625F)),
+                display.transformDirection(new Vector3f(0, 1, 0)).normalize(),
+                display.transformDirection(new Vector3f(1, 0, 0)).normalize(),
+                display.transformDirection(new Vector3f(0, 1, 0)).length(),
+                item.outline(),
+                item.edge(),
+                display);
+    }
+
     /**
      * Draws one hand, if the player does a move.
      *
@@ -52,6 +84,7 @@ final class OwnMoves {
             float partial,
             InteractionHand hand,
             ItemStack stack,
+            boolean shield,
             PoseStack poseStack,
             MultiBufferSource buffers,
             int light) {
@@ -64,11 +97,30 @@ final class OwnMoves {
         Run run = now.run();
         boolean main = hand == InteractionHand.MAIN_HAND;
         boolean armed = main || run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
-        if (!armed && !stack.isEmpty()) {
+        Clip body = Clips.get(run.part().clip());
+        if (body != null
+                && (eyes == null
+                        || eyes.body() != body
+                        || eyes.part() != run.part()
+                        || !eyes.node().equals(run.node()))) {
+            ResourceLocation id = run.part().clip();
+            String path = "eye_v2/" + id.getPath() + "/" + run.node();
+            eyes =
+                    new Eyes(
+                            body,
+                            run.part(),
+                            run.node(),
+                            Eyes.read(id.withPath(path), run.part()),
+                            Eyes.read(id.withPath(path + "/shield"), run.part()));
+        }
+        boolean brace = body != null && shield && eyes.shield() != null;
+        Clip eye = body == null ? null : brace ? eyes.shield() : eyes.plain();
+        boolean plate = brace && !main;
+        if (!armed && !plate && !stack.isEmpty()) {
             // A torch or a shield stays as it is.
             return false;
         }
-        Clip clip = Clips.get(run.part().clip());
+        Clip clip = eye == null ? body : eye;
         OwnHold[] drawn = clip == null ? null : Drawing.own(clip, now.tick(), run.ask().mirrored());
         if (drawn == null && !armed) {
             return false;
@@ -76,7 +128,7 @@ final class OwnMoves {
         HumanoidArm arm = main ? player.getMainArm() : player.getMainArm().getOpposite();
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
         OwnHold shown = drawn != null ? drawn[main ? 0 : 1] : usual(run, now.tick(), main, side);
-        if (now.kind() == Playing.Kind.RUNS) {
+        if (eye == null && now.kind() == Playing.Kind.RUNS) {
             float off =
                     (float)
                             Math.toRadians(
@@ -94,7 +146,8 @@ final class OwnMoves {
                 left
                         ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND
                         : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
-        ItemGrip item = stack.isEmpty() ? null : ItemGrip.of(player, stack, context, left);
+        ItemGrip model = stack.isEmpty() ? null : ItemGrip.of(player, stack, context, left);
+        ItemGrip item = plate ? shieldGrip(model) : model;
         OwnView.Held before = before(player, partial, stack, main, left);
         float hidden = 0;
         OwnHold base;
@@ -124,7 +177,22 @@ final class OwnMoves {
             FirstPerson.arm(player, held.arm(side, slim), arm, poseStack, buffers, light);
             poseStack.popPose();
         }
-        if (item != null && armed && !MovePoses.isLoose(player, main)) {
+        if (plate) {
+            FirstPerson.item(
+                    player,
+                    stack,
+                    context,
+                    item,
+                    held.fist(),
+                    held.blade(),
+                    held.flat(),
+                    Mth.lerp(how, 1F, FirstPerson.ONE_HANDED / item.length()),
+                    left,
+                    poseStack,
+                    buffers,
+                    light,
+                    at -> {});
+        } else if (item != null && armed && !MovePoses.isLoose(player, main)) {
             // From the size that the game shows it in to the one that fits the arm.
             float usual = before != null ? FirstPerson.length(player, stack, left) : item.length();
             float length = Mth.lerp(how, usual, FirstPerson.length(player, stack, left));

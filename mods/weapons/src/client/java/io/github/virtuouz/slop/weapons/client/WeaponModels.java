@@ -14,6 +14,7 @@ import io.github.virtuouz.slop.weapons.impl.Sizes;
 import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.arrow.Arrows;
 import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
@@ -37,6 +38,7 @@ import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.TextColor;
@@ -82,21 +84,83 @@ public final class WeaponModels {
             WeaponLook.Request request,
             Stuff blade,
             Stuff handle,
+            OptionalDouble length,
             OptionalDouble size,
             float first,
             int draw,
             List<Integer> gems,
             boolean casting) {}
 
+    private static final Map<ResourceLocation, MaterialColors> HEAD_COLORS =
+            new java.util.HashMap<>();
+
     private WeaponModels() {}
 
+    private static void arrows() {
+        for (Item item : List.of(Arrows.BUNDLE, Arrows.ARROW)) {
+            ItemProperties.register(
+                    item,
+                    Arrows.id("hook"),
+                    (stack, level, user, seed) -> {
+                        var parts = stack.get(Arrows.PARTS);
+                        return parts != null && parts.head().equals(Arrows.id("hook")) ? 1 : 0;
+                    });
+        }
+        ItemProperties.register(
+                Arrows.ARROW,
+                Arrows.id("bamboo"),
+                (stack, level, user, seed) -> {
+                    var parts = stack.get(Arrows.PARTS);
+                    return parts != null && parts.shaft().equals(Optional.of(Arrows.id("bamboo")))
+                            ? 1
+                            : 0;
+                });
+        ItemProperties.register(
+                Arrows.QUIVER,
+                Arrows.id("form"),
+                (stack, level, user, seed) -> {
+                    var world = level == null ? Minecraft.getInstance().level : level;
+                    return world == null
+                            ? 0
+                            : Rarity.form(
+                                            world.registryAccess(),
+                                            WeaponRegistries.RARITIES,
+                                            Optional.ofNullable(stack.get(Arrows.RARITY)))
+                                    / 10F;
+                });
+        // Layer zero is the cord or shaft. The three white masks take steps 2, 3 and 4.
+        ColorProviderRegistry.ITEM.register(
+                (stack, layer) -> {
+                    var parts = stack.get(Arrows.PARTS);
+                    var client = Minecraft.getInstance();
+                    if (parts == null || layer < 1 || layer > 3 || client.level == null) return -1;
+                    var palette =
+                            HEAD_COLORS.computeIfAbsent(
+                                    parts.material(),
+                                    id ->
+                                            colors(
+                                                    new ResourceFiles(client.getResourceManager()),
+                                                    stuff(client.level, Optional.of(id))));
+                    // Keep the one-pixel return of a dark hook visible on a dark slot.
+                    if (layer == 3 && parts.head().equals(Arrows.id("hook")))
+                        return 0xFF000000 | palette.hookEdge();
+                    return 0xFF000000 | palette.ramp()[layer + 1];
+                },
+                Arrows.BUNDLE,
+                Arrows.ARROW);
+    }
+
     static void register() {
+        arrows();
         ColorProviderRegistry.ITEM.register(
                 (stack, color) -> 0xFF000000 | color,
                 Stream.concat(WeaponItems.all().stream(), Stream.of(LooseBlade.ITEM))
                         .toArray(Item[]::new));
         // Another world may have other materials, other resource packs other pictures.
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> MODELS.clear());
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            MODELS.clear();
+            HEAD_COLORS.clear();
+        });
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
                 .registerReloadListener(
                         new SimpleSynchronousResourceReloadListener() {
@@ -110,6 +174,7 @@ public final class WeaponModels {
                             public void onResourceManagerReload(ResourceManager manager) {
                                 MODELS.clear();
                                 ResourceFiles.STRIPS.clear();
+                                HEAD_COLORS.clear();
                             }
                         });
     }
@@ -188,6 +253,9 @@ public final class WeaponModels {
                         request,
                         blade,
                         handle,
+                        level == null || loose
+                                ? OptionalDouble.empty()
+                                : Sizes.length(stack, level.registryAccess(), user),
                         size,
                         first,
                         draw,
@@ -220,12 +288,26 @@ public final class WeaponModels {
                         made(files, key.handle()),
                         key.draw());
         BowGems.set(look, key.gems(), key.casting());
+        var outline = look.outline();
+        OptionalDouble size = key.size();
+        float first = key.first();
+        if (key.length().isPresent()) {
+            var shape = outline.or(() -> Sizes.measure(look));
+            if (shape.isPresent()) {
+                outline = shape;
+                double scale = key.length().getAsDouble() / shape.get().length();
+                var transforms = base.getTransforms();
+                size = OptionalDouble.of(scale / transforms.thirdPersonRightHand.scale.x);
+                first = (float) (scale / transforms.firstPersonRightHand.scale.x);
+            }
+        }
         return WeaponModel.of(
                 look,
                 key.blade().family(),
                 key.request().form(),
-                key.size(),
-                key.first(),
+                outline,
+                size,
+                first,
                 base,
                 Minecraft.getInstance()
                         .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
