@@ -48,33 +48,19 @@ public final class PartCreditGameTest implements FabricGameTest {
                     helper.assertTrue(
                             control.hit
                                     && control.loss > 0
+                                    && control.stagger == 15
                                     && control.procs == 1
                                     && control.equals(direct),
                             "Parent hits " + control + direct);
                     helper.assertTrue(one.empty() && two.empty(), "Extra part credit " + one + two);
 
-                    // C3 will reserve the owner before the first callback. Today each part gets
-                    // its own attempt, and the forwarded attack meets the owner check inside it.
-                    for (Graph.Blow partial :
-                            List.of(
-                                    blow("half", "main", 0.5),
-                                    blow("quarter_one", "main", 0.25),
-                                    blow("quarter_two", "main", 0.25))) {
-                        Entry proxy = strike(player, run, partial, mixed, first);
-                        Entry other = strike(player, run, partial, mixed, second);
-                        Entry body = strike(player, run, partial, mixed, mixed);
-                        helper.assertTrue(
-                                proxy.hit && proxy.loss > 0 && other.empty() && body.empty(),
-                                partial.id()
-                                        + " through two parts then parent "
-                                        + proxy
-                                        + other
-                                        + body);
-                        // C3 shares the stagger budget. Today each damaging blow offers it all.
-                        helper.assertTrue(
-                                proxy.stagger == control.stagger,
-                                "Stagger " + proxy + " vs " + control);
-                    }
+                    // #783 caps this action at 40 per boss. The whole hit already spent 15.
+                    partsFirst(helper, player, run, mixed, blow("half", "main", 0.5), 15);
+                    partsFirst(helper, player, run, mixed, blow("quarter_one", "main", 0.25), 10);
+                    partsFirst(helper, player, run, mixed, blow("quarter_two", "main", 0.25), 0);
+                    helper.assertTrue(
+                            StaggerBars.points(parent) == 15 && StaggerBars.points(mixed) == 40,
+                            "Stagger must stay with each owner");
                     helper.assertTrue(
                             player.getMainHandItem().getDamageValue() == 0,
                             "Wear before the action ended");
@@ -84,13 +70,35 @@ public final class PartCreditGameTest implements FabricGameTest {
         helper.runAfterDelay(
                 75,
                 () -> {
-                    helper.assertTrue(
-                            player.getMainHandItem().getDamageValue() == 2,
-                            "Whole plus three shares should cost two wear");
+                    int wear = player.getMainHandItem().getDamageValue();
+                    LoggerFactory.getLogger(PartCreditGameTest.class)
+                            .info("R09 final wear {}", wear);
+                    helper.assertTrue(wear == 2, "Whole plus three shares should cost two wear");
                     SwingEffectGameTest.ACTED.remove(player.getUUID());
                     helper.getLevel().getServer().getPlayerList().remove(player);
                     helper.succeed();
                 });
+    }
+
+    // C3 will reserve the owner before callbacks. Today all three candidates reach strike.
+    private static void partsFirst(
+            GameTestHelper helper,
+            ServerPlayer player,
+            Run run,
+            Boss boss,
+            Graph.Blow blow,
+            double stagger) {
+        Entry first = strike(player, run, blow, boss, boss.parts().getFirst());
+        Entry second = strike(player, run, blow, boss, boss.parts().get(1));
+        Entry body = strike(player, run, blow, boss, boss);
+        helper.assertTrue(
+                first.hit
+                        && first.loss > 0
+                        && first.stagger == stagger
+                        && first.procs == 1
+                        && second.empty()
+                        && body.empty(),
+                blow.id() + " through two parts then parent " + first + second + body);
     }
 
     private static Boss beast(GameTestHelper helper, double x) {
