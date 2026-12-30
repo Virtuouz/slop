@@ -168,7 +168,7 @@ final class Choice {
         return left;
     }
 
-    private static boolean drawable(
+    static boolean drawable(
             AttackEntry attack, FightTable table, AttackMemory memory, Situation now) {
         return attack.weight() > 0
                 && hard(attack, table, memory, now) == null

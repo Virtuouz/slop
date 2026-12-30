@@ -331,6 +331,9 @@ public abstract class Attack<S> {
      */
     protected final boolean hurt(
             LivingEntity victim, ResourceLocation type, double amount, @Nullable Entity from) {
+        if (boss.terrain().mobile(boss) && !attacks.clear(settings, boss.position(), victim)) {
+            return false;
+        }
         var holder =
                 level.registryAccess()
                         .registryOrThrow(Registries.DAMAGE_TYPE)

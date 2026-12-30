@@ -8,6 +8,7 @@ What a boss does, and how hard, can be in a file of its own instead. [This page]
 The attacks of [Bula](/bosses/bula/), [Morwenna](/bosses/morwenna/) and [Celophane](/bosses/celophane/) have files of their own. What you changed here before, under `morwenna`, `doom` and `lightning`, still counts, until the same number is in `config/slop_bosses/fights/morwenna.json` or `celophane.json`.
 
 - `config_version`: Leave it as it is. The mod uses it to bring an older file up to date.
+- `break_out`: Let a trapped boss smash an opening after a second of warning. Requires `mobGriefing`. Only full blocks placed during the fight by players still online count. Containers stay safe. Each boss remembers up to 512 positions within its calm range of home. The record is lost when the fight resets, the boss dies or unloads, or the server restarts.
 - `weapon_drop_percent`: How often a boss drops its weapon, in percent, with Slop Weapons. What is in the players' bags is in data files instead.
 - `group.health_percent_per_extra_player`: How much more health a boss has for each further player, in percent.
 - `group.combat_health_percent_per_extra_player`: The same with Slop Combat, instead of the line above.

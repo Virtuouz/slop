@@ -256,6 +256,7 @@
         "xp": 0
       }
     },
+    "break_out": true,
     "bula": {
       "days_he_stays": 1.0,
       "hours_between": 25.0,
@@ -498,7 +499,7 @@
   "slop_magic": {
     "blow": 6.0,
     "bolt": {
-      "damage": 4.0,
+      "damage": 2.5,
       "range": 24.0,
       "seconds": 0.6,
       "speed": 40.0

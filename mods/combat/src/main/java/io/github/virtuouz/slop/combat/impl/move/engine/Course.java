@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.move.engine;
 
+import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Beat;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
@@ -140,7 +141,19 @@ public final class Course {
 
     /** One tick, after the body has moved. Returns whom the blades met, in order. */
     public List<Contact> tick(Footing footing, Field field, Striker striker) {
+        return tick(footing, field, striker, null);
+    }
+
+    @FunctionalInterface
+    public interface Motion {
+        Footing move(Run current, Stand before, double from, double to);
+    }
+
+    /** A trial moves only as far as the next decision, then sweeps the accepted path. */
+    public List<Contact> tick(
+            Footing footing, Field field, Striker striker, @Nullable Motion motion) {
         List<Contact> met = new ArrayList<>();
+        int transitions = 0;
         double now = footing.tick();
         double at = Math.max(now - 1, run.start());
         while (end == null) {
@@ -151,19 +164,28 @@ public final class Course {
             boolean flies = run.part().flight().isPresent();
             double until = Math.min(now, Math.min(rollAt, flies ? now : run.end()));
             if (until > at) {
-                release(footing, field, until);
-                beats(striker, at, until);
-                if (end != null) {
-                    break;
+                if (motion != null) {
+                    until = boundary(at, until);
+                    footing = motion.move(run, footing.to(), at, until);
+                    if (end != null) break;
                 }
-                sweep(footing, field, striker, at, until, met);
-                at = until;
+                for (Footing segment : motion == null ? List.of(footing) : footing.segments()) {
+                    double stop = motion == null ? until : segment.end();
+                    release(segment, field, stop);
+                    beats(striker, at, stop);
+                    if (end != null) break;
+                    sweep(segment.forSweep(), field, striker, at, stop, met);
+                    at = stop;
+                    if (end != null) break;
+                }
             }
             if (end != null) {
                 break;
             }
             if (rollAt <= at) {
                 stop(End.ROLLED);
+            } else if (motion != null && at < now && (flies || at < run.end())) {
+                continue;
             } else if (flies) {
                 switch (Rules.landing(run, footing)) {
                     case LANDED -> {
@@ -179,12 +201,48 @@ public final class Course {
                 }
                 break;
             } else if (at >= run.end()) {
+                if (motion != null && ++transitions > 8) {
+                    SlopCombat.LOGGER.warn(
+                            "Too many transitions for actor {} at tick {}", attacker, now);
+                    stop(End.STOPPED);
+                    break;
+                }
                 follow(striker);
             } else {
                 break;
             }
         }
         return met;
+    }
+
+    private double boundary(double at, double until) {
+        for (Graph.Place key : run.step()) {
+            until = earlier(at, until, key.tick());
+        }
+        for (Graph.Blow blow : run.part().blows()) {
+            until = earlier(at, earlier(at, until, blow.at().first()), blow.at().end());
+        }
+        for (Graph.Turn turn : run.part().turn()) {
+            until = earlier(at, earlier(at, until, turn.first()), turn.end());
+        }
+        Graph.Turn face = run.part().face().orElse(null);
+        if (face != null) until = earlier(at, earlier(at, until, face.first()), face.end());
+        Graph.Throw thrown = run.part().thrown().orElse(null);
+        if (thrown != null) {
+            until = earlier(at, earlier(at, until, thrown.leave()), thrown.back());
+            if (thrown.lock().isPresent()) until = earlier(at, until, thrown.lock().get());
+        }
+        Graph.Flight flight = run.part().flight().orElse(null);
+        if (flight != null) {
+            until = earlier(at, until, flight.launch());
+            until = earlier(at, earlier(at, until, flight.land().first()), flight.land().end());
+        }
+        return until;
+    }
+
+    private double earlier(double at, double until, double key) {
+        double time = run.time(key);
+        return time > at && time < until ? time : until;
     }
 
     private void follow(Striker striker) {

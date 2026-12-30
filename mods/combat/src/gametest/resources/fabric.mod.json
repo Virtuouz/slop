@@ -13,6 +13,8 @@
     ],
     "fabric-gametest": [
       "io.github.virtuouz.slop.combat.impl.move.travel.FarGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.InboxGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.WrathTapGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.MoveNetGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.LateGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.OnlookerGameTest",
@@ -20,6 +22,7 @@
       "io.github.virtuouz.slop.combat.impl.move.travel.PassGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.BranchReplayGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.PredictionGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.TravelGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.WeaveNetGameTest",
       "io.github.virtuouz.slop.combat.impl.ability.StateGameTest",
       "io.github.virtuouz.slop.combat.test.AbilityGameTest",
