@@ -1,5 +1,8 @@
 # Unreleased
 
+- In version 2 trials, start the next step in the remaining part of the tick. A blocked
+  step loses the distance it could not cover. Stock graphs keep their existing timing.
+
 - Update the server and all players together for Combat protocol `engine_17`. Older clients
   see the required protocol at join. Track input decisions in order and send full move state
   to subscribers, including players who start watching during a turn or block. Stock weapons
