@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.core.api.unique.Uniques;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.api.score.PowerCurve;
 import io.github.virtuouz.slop.weapons.impl.NamedWeapons;
+import io.github.virtuouz.slop.weapons.impl.arrow.ArrowParts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +35,9 @@ public final class WeaponRegistries {
     public static final ResourceKey<Registry<Loaded<HandleLength>>> HANDLE_LENGTHS =
             key("handle_length");
     public static final ResourceKey<Registry<Loaded<Material>>> MATERIALS = key("material");
+    public static final ResourceKey<Registry<Loaded<ArrowParts.Head>>> ARROW_HEADS =
+            key("arrow_head");
+    public static final ResourceKey<Registry<Loaded<ArrowParts.Shaft>>> SHAFTS = key("shaft");
     public static final ResourceKey<Registry<Loaded<TradeData>>> FAMILIES = key("material_family");
     public static final ResourceKey<Registry<Loaded<Rarity>>> RARITIES = key("rarity");
     public static final ResourceKey<Registry<Loaded<PowerCurve>>> CURVES = key("power_curve");
@@ -59,6 +63,8 @@ public final class WeaponRegistries {
         DynamicRegistries.registerSynced(HEAD_CLASSES, Loaded.codec(HeadClass.CODEC));
         DynamicRegistries.registerSynced(HANDLE_LENGTHS, Loaded.codec(HandleLength.CODEC));
         DynamicRegistries.registerSynced(MATERIALS, Loaded.codec(Material.CODEC));
+        DynamicRegistries.registerSynced(ARROW_HEADS, Loaded.codec(ArrowParts.Head.CODEC));
+        DynamicRegistries.registerSynced(SHAFTS, Loaded.codec(ArrowParts.Shaft.CODEC));
         DynamicRegistries.registerSynced(FAMILIES, Loaded.codec(TradeData.CODEC));
         DynamicRegistries.registerSynced(RARITIES, Loaded.codec(Rarity.CODEC));
         DynamicRegistries.registerSynced(CURVES, Loaded.codec(CurveData.CODEC));
@@ -126,6 +132,8 @@ public final class WeaponRegistries {
         Loaded.report(registries, HEAD_CLASSES, problems);
         Loaded.report(registries, HANDLE_LENGTHS, problems);
         Loaded.report(registries, MATERIALS, problems);
+        Loaded.report(registries, ARROW_HEADS, problems);
+        Loaded.report(registries, SHAFTS, problems);
         Loaded.report(registries, FAMILIES, problems);
         Loaded.report(registries, RARITIES, problems);
         Loaded.report(registries, CURVES, problems);

@@ -43,21 +43,44 @@ public final class Judge {
         if (nonsense(trace)) {
             return Verdict.failed(Verdict.Reason.NONSENSE);
         }
-        Course drawn = Course.of(trace, STEP);
         Course wanted = sigil.course();
-        double end = END * rules.tolerance();
-        int last = drawn.size() - 1;
-        if (wanted.distance(0, drawn.x(0), drawn.y(0)) > end) {
-            return Verdict.failed(Verdict.Reason.STRAYED);
+        double seconds = trace.getLast().time() / 1000.0;
+        // Preserve the grade of a shaky hand on the guide. Extremes distort a bounding box.
+        Course drawn = Course.of(trace, STEP);
+        Verdict guided = grade(wanted, drawn, seconds, rules);
+        if (guided.passed() || seconds < drawn.length() / FASTEST) {
+            return guided;
         }
-        if (drawn.length() < wanted.length() * SHORTEST
-                || wanted.distance(wanted.size() - 1, drawn.x(last), drawn.y(last)) > end) {
+        Course fitted = wanted.fit(trace, STEP);
+        Verdict freehand = grade(wanted.startingWith(fitted), fitted, seconds, rules);
+        if (freehand.passed()) {
+            return freehand;
+        }
+        if (drawn.length() > wanted.length() && drawn.length() <= wanted.length() * LONGEST) {
+            Verdict steady = grade(wanted, drawn.steadied(), seconds, rules);
+            if (steady.passed()) {
+                return new Verdict(
+                        Grade.ROUGH, Verdict.Reason.NONE, steady.average(), steady.worst());
+            }
+        }
+        return guided;
+    }
+
+    private static Verdict grade(Course wanted, Course drawn, double seconds, Rules rules) {
+        if (drawn.length() < wanted.length() * SHORTEST) {
             return Verdict.failed(Verdict.Reason.UNFINISHED);
         }
         if (drawn.length() > wanted.length() * LONGEST) {
             return Verdict.failed(Verdict.Reason.STRAYED);
         }
-        double seconds = trace.getLast().time() / 1000.0;
+        double end = END * rules.tolerance();
+        int last = drawn.size() - 1;
+        if (wanted.distance(0, drawn.x(0), drawn.y(0)) > end) {
+            return Verdict.failed(Verdict.Reason.STRAYED);
+        }
+        if (wanted.distance(wanted.size() - 1, drawn.x(last), drawn.y(last)) > end) {
+            return Verdict.failed(Verdict.Reason.UNFINISHED);
+        }
         if (seconds < drawn.length() / FASTEST) {
             return Verdict.failed(Verdict.Reason.TOO_FAST);
         }
