@@ -2,6 +2,7 @@
 
 - Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.
 
+- Two Featherweight ultra greatswords use the paired hammer motion. Each weapon checks its own reach and shape on shared blows. Replacing either weapon with one that no longer qualifies cancels pending hits and returns you to the main hand’s combo.
 - Light attacks build stagger, especially combo finishers. Hammers build the most.
   A move with many hits has a limit per enemy. A locked bar shows stripes.
 - Keep light and heavy attacks with Slop Weapons melee weapons even when the crosshair moves onto a block.
