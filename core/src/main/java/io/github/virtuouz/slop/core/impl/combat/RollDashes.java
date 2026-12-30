@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.core.impl.combat;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.core.api.combat.RollMotion;
 import io.github.virtuouz.slop.core.api.combat.RollStrikes;
 import io.github.virtuouz.slop.core.impl.Guard;
 import io.github.virtuouz.slop.core.impl.gear.Harm;
@@ -40,8 +41,14 @@ public final class RollDashes {
 
     private static final Map<ResourceLocation, RollStrikes.Stride> STRIDES = new TreeMap<>();
     // Until which tick the next blow counts. A roll that still runs has no end yet.
-    private static final Map<UUID, Integer> ROLLED = new HashMap<>();
+    private static final Map<UUID, Window> ROLLED = new HashMap<>();
     private static final Map<UUID, Dash> DASHES = new HashMap<>();
+
+    private record Window(int until, RollMotion motion) {}
+
+    public static void route(ServerPlayer player, RollMotion motion) {
+        ROLLED.computeIfPresent(player.getUUID(), (id, window) -> new Window(window.until, motion));
+    }
 
     private static final class Dash {
         private final ServerPlayer player;
@@ -61,12 +68,14 @@ public final class RollDashes {
         CombatSignals.ROLL.register((player, start, direction) -> {
             DASHES.remove(player.getUUID());
             if (!STRIDES.isEmpty()) {
-                ROLLED.put(player.getUUID(), Integer.MAX_VALUE);
+                ROLLED.put(player.getUUID(), new Window(Integer.MAX_VALUE, null));
             }
         });
         CombatSignals.ROLL_END.register(player ->
                 ROLLED.computeIfPresent(
-                        player.getUUID(), (id, until) -> player.server.getTickCount() + WINDOW));
+                        player.getUUID(),
+                        (id, window) ->
+                                new Window(player.server.getTickCount() + WINDOW, window.motion)));
         CombatSignals.SWING.register(RollDashes::swing);
         ServerTickEvents.END_SERVER_TICK.register(RollDashes::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -87,9 +96,9 @@ public final class RollDashes {
 
     private static void swing(ServerPlayer player, boolean heavy) {
         // Only the first blow, whether it finds somebody or not.
-        Integer until = ROLLED.remove(player.getUUID());
-        if (until == null
-                || player.server.getTickCount() > until
+        Window window = ROLLED.remove(player.getUUID());
+        if (window == null
+                || player.server.getTickCount() > window.until
                 || player.isPassenger()
                 || player.isFallFlying()
                 || !player.onGround()
@@ -113,9 +122,21 @@ public final class RollDashes {
             return;
         }
         double way = gap(player, target) - GAP;
-        Vec3 along = target.position().subtract(player.position()).multiply(1, 0, 1).normalize();
-        int ticks = (int) Math.ceil(way / SPEED);
-        DASHES.put(player.getUUID(), new Dash(player, along.scale(way / ticks), ticks));
+        RollMotion motion = window.motion;
+        RollMotion.Result result =
+                motion == null
+                        ? RollMotion.Result.DEFAULT
+                        : Guard.get(
+                                motion,
+                                () -> motion.offer(player, way),
+                                RollMotion.Result.DECLINED);
+        if (result == RollMotion.Result.DECLINED) return;
+        if (result == RollMotion.Result.DEFAULT) {
+            Vec3 along =
+                    target.position().subtract(player.position()).multiply(1, 0, 1).normalize();
+            int ticks = (int) Math.ceil(way / SPEED);
+            DASHES.put(player.getUUID(), new Dash(player, along.scale(way / ticks), ticks));
+        }
         RollStrikes.Stride chosen = best;
         Guard.run(chosen, () -> chosen.taken(player, target));
     }

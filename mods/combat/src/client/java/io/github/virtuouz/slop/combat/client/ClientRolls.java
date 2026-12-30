@@ -63,6 +63,7 @@ public final class ClientRolls {
     // Whether it followed another one at once.
     private boolean second;
     private int moved;
+    private long movedAt = Long.MIN_VALUE;
     private boolean moving;
     private boolean sprinted;
     private boolean halting;
@@ -224,6 +225,9 @@ public final class ClientRolls {
     }
 
     private void step() {
+        // Re-entering travel cannot spend another part of the roll.
+        if (movedAt == ticks) return;
+        movedAt = ticks;
         double speed = RollCurve.step(moved++, settings.ticks(), settings.distance() * factor);
         if (player.isInWater() || player.isInLava()) {
             speed *= IN_LIQUID;

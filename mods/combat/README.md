@@ -976,6 +976,27 @@ prediction. A second tap at 12 leads to high at 13.5, then automatically to wrat
 at 16. An automatic continuation keeps the action and click. C3 still needs to
 carry the victim cap across that transition. `ExitTest` pins the current reset.
 
+### Jumping and rolling through a cut
+
+In version 2 an ordinary jump can start even while the step carries the player.
+The move keeps its clock, buffered input and spent blows through takeoff, a ceiling
+and landing. Only a flight node supplies its own launch. The exit reads the change in
+height at the feet. A roll still takes the movement keys and suppresses jump.
+
+`motion.trim` limits the total horizontal distance in blocks of a post-roll step.
+Core checks the target and the offer. If the lesser of the limit and the distance to
+the target gap exceeds the drawn distance, the server scales the step along its
+existing curve. It tells the owner where the feet arrived. A wall, a ledge or another
+body can still shorten that step. Zero, no step, a pass or a flight leaves the offer
+unspent. No second dash follows. The first swing uses up the opportunity in every case.
+
+`MotionGameTest` uses flint and a test offer. The step covers 0.75 blocks on its own
+and 1.5 or 4.9 with the offer. The test return starts at clip tick 10 on the rise,
+9 on the way down and 8 on the ground. These are test markers. A1 still owns the
+appearance of the feet in the air and on landing. G1 should clear the move on guard
+so its step ends with it. K1 should leave the roll's movement with the same owner.
+
+For integration, C1 should keep the fresh `Wish` at entry when calibrating the hands.
 For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
 at the decision. Keep the fresh `Wish` at entry to measure each hand.
 C2 can latch blade obstruction with `Rules.Facts.record(WALL)`. G1 must invalidate receipts,
