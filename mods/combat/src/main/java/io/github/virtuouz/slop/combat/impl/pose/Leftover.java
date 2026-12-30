@@ -89,7 +89,7 @@ public final class Leftover {
         for (Channel channel : Channel.values()) {
             double far =
                     switch (channel) {
-                        case TURN, LEAN, SPIN -> TURN;
+                        case TURN, LEAN, SPIN, EMPTY_ARM -> TURN;
                         case VIEW_HAND, VIEW_OTHER, HOLD, AIM, WALK, DRAG -> VIEW;
                         default -> PLACE;
                     };
@@ -249,7 +249,7 @@ public final class Leftover {
      * @param along what is to be turned
      * @param side anything beside it
      */
-    private static Quaternionf frame(Vector3f along, Vector3f side) {
+    static Quaternionf frame(Vector3f along, Vector3f side) {
         Vector3f across = Weapon.square(side, along);
         return new Quaternionf()
                 .setFromNormalized(new Matrix3f(across, along, new Vector3f(across).cross(along)));

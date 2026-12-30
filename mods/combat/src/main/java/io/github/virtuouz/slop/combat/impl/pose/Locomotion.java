@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 /** Local pose names within one solo or paired animation. No attack clock or events. */
 public record Locomotion(List<Carry.Row> rows, Map<String, Map<Role, Loop>> poses) {
@@ -30,7 +31,42 @@ public record Locomotion(List<Carry.Row> rows, Map<String, Map<Role, Loop>> pose
             @Nullable double[] fight,
             double[] block,
             double[] perfect,
-            double period) {}
+            double period) {
+        /** Smoothstep stops at each extreme, including across the seam. */
+        public double[] at(double time, double stride, double moving, double fighting) {
+            var first = keys.getFirst().pose;
+            double[] result = first.clone();
+            if (keys.size() > 1) {
+                double phase = period > 0 ? time / period : stride;
+                phase -= Math.floor(phase);
+                int i = 0;
+                while (i + 1 < keys.size() && keys.get(i + 1).phase <= phase) i++;
+                var a = keys.get(i);
+                var b = keys.get((i + 1) % keys.size());
+                double t = (phase - a.phase) / ((b.phase == 0 ? 1 : b.phase) - a.phase);
+                result = blend(a.pose, b.pose, t * t * (3 - 2 * t));
+                if (period == 0 && moving < 1) result = blend(first, result, moving);
+            }
+            return fight == null || fighting == 0 ? result : blend(result, fight, fighting);
+        }
+    }
+
+    static double[] blend(double[] a, double[] b, double t) {
+        if (t <= 0) return a.clone();
+        if (t >= 1) return b.clone();
+        double[] result = a.clone();
+        for (int i = 0; i < a.length; i++) result[i] += (b[i] - a[i]) * t;
+        for (var weapon : Weapon.ALL) {
+            var from = Leftover.frame(weapon.blade(a), weapon.edge(a));
+            var to = Leftover.frame(weapon.blade(b), weapon.edge(b));
+            var turn = from.slerp(to, (float) t);
+            weapon.write(
+                    result,
+                    turn.transformUnitPositiveY(new Vector3f()),
+                    turn.transformUnitPositiveX(new Vector3f()));
+        }
+        return result;
+    }
 
     public Loop loop(String name, Role role) {
         return poses.get(name).get(role);

@@ -283,7 +283,12 @@ public final class ThirdPerson {
         model.head.z += (all.neck().z - model.head.z) * how;
         place(model.body, new Limb(all.neck(), all.chest(), all.waist()), how);
         place(side > 0 ? model.rightArm : model.leftArm, all.hand(), how);
-        place(side > 0 ? model.leftArm : model.rightArm, all.other(), how);
+        place(
+                side > 0 ? model.leftArm : model.rightArm,
+                other.isEmpty() && body.holding() == Holding.ONE
+                        ? all.balance(pose, side)
+                        : all.other(),
+                how);
         place(side > 0 ? model.leftLeg : model.rightLeg, all.front(), how * legs);
         place(side > 0 ? model.rightLeg : model.leftLeg, all.rear(), how * legs);
         MOVED.add(model);
@@ -300,7 +305,8 @@ public final class ThirdPerson {
                 (float) body.legs(),
                 body.holding(),
                 mainLength,
-                otherLength);
+                otherLength,
+                body.contextual());
     }
 
     /** Follow the collision shapes under the blade, also between the player and its end. */

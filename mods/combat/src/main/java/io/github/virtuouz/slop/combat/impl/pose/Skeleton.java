@@ -69,24 +69,41 @@ public record Skeleton(
             Holding holding,
             float length,
             float otherLength) {
+        return of(p, step, side, yaw, pitch, slim, legs, holding, length, otherLength, false);
+    }
+
+    public static Skeleton of(
+            double[] p,
+            Gait.Step step,
+            int side,
+            float yaw,
+            float pitch,
+            boolean slim,
+            double legs,
+            Holding holding,
+            float length,
+            float otherLength,
+            boolean authored) {
         int hips = Channel.HIPS.at();
         int turn = Channel.TURN.at();
         int lean = Channel.LEAN.at();
         double aim = Math.clamp(p[Channel.AIM.at()], 0.0, 1.0);
         double moving = step.moving();
         double still = 1 - moving;
+        double pump = authored ? 0 : moving;
+        double sneak = authored ? 0 : step.sneak();
 
         // What the way of moving adds to the hips, and so to everything above them.
         double sunk =
                 legs
-                        * ((step.bounce() - step.drop()) * moving
-                                - 3 * step.sneak()
+                        * ((step.bounce() - step.drop()) * pump
+                                - 3 * sneak
                                 - 3.5 * step.landing()
                                 - 0.6 * step.air());
-        double hipSide = legs * p[hips] * (1 - 0.5 * moving);
-        double hipUp = legs * p[hips + 1] * (1 - 0.6 * moving) + sunk;
-        double hipForward = legs * (p[hips + 2] * (1 - 0.7 * moving) - 2 * step.sneak());
-        double hipTurn = p[turn] * (1 - 0.6 * moving) + 5 * step.swing() * moving;
+        double hipSide = legs * p[hips] * (1 - 0.5 * pump);
+        double hipUp = legs * p[hips + 1] * (1 - 0.6 * pump) + sunk;
+        double hipForward = legs * (p[hips + 2] * (1 - 0.7 * pump) - 2 * sneak);
+        double hipTurn = p[turn] * (1 - 0.6 * pump) + 5 * step.swing() * pump;
         Vector3f middle = place(side, hipSide, 12 + hipUp, hipForward);
 
         float lookYaw = (float) (yaw * aim);
@@ -95,12 +112,12 @@ public record Skeleton(
                 (float)
                         Math.toRadians(
                                 p[lean]
-                                        + moving * step.forward() * (3 + 22 * step.sprint())
-                                        + 22 * step.sneak()
+                                        + pump * step.forward() * (3 + 22 * step.sprint())
+                                        + 22 * sneak
                                         + 10 * step.landing()
                                         + Math.max(0, Math.toDegrees(lookPitch)) * 0.35);
         float chestTurn =
-                side * (float) Math.toRadians(p[turn + 1] - 7 * step.swing() * moving * (1 - aim))
+                side * (float) Math.toRadians(p[turn + 1] - 7 * step.swing() * pump * (1 - aim))
                         + lookYaw;
         Quaternionf chest =
                 new Quaternionf()
@@ -112,7 +129,7 @@ public record Skeleton(
                         .sub(chest.transform(waist.move(new Vector3f(0, 12, 0)), new Vector3f()));
 
         // The arms swing against the legs, less so while they are busy.
-        double swing = step.swing() * moving * (1 - aim);
+        double swing = step.swing() * pump * (1 - aim);
         double far = 1.5 + 5 * step.sprint();
         Vector3f mainHand =
                 hand(
@@ -232,6 +249,22 @@ public record Skeleton(
                 otherBlade,
                 otherFlat,
                 held);
+    }
+
+    /** The free sleeve pivots at the solved shoulder. */
+    public Limb balance(double[] pose, int side) {
+        int at = Channel.EMPTY_ARM.at();
+        float fold = (float) Math.toRadians(pose[at + 3]);
+        if (fold <= 0) return other;
+        var sleeve =
+                new Quaternionf()
+                        .rotationY(
+                                side * (float) Math.toRadians(pose[at] + pose[Channel.SPIN.at()]))
+                        .rotateX((float) Math.toRadians(pose[at + 1] - 90))
+                        .rotateY(side * (float) Math.toRadians(pose[at + 2]))
+                        .rotateX(.58F * fold);
+        var target = new Limb(other.at(), sleeve, new Bend(-fold, ELBOW, 0));
+        return other.mix(target, Math.min(1, (float) pose[at + 3] / 10));
     }
 
     private static Vector3f pointing(
