@@ -355,6 +355,7 @@ public final class Prediction {
 
     /** A guard also cancels the saved roll fallback and any outstanding movement. */
     public void guard() {
+        movement.guard(body);
         stop();
         called = null;
         calledAs = null;

@@ -1,6 +1,6 @@
 # Unreleased
 
-- Combat protocol `engine_18` adds live steering to version 2 exits. Update
+- Combat protocol `engine_19` adds live steering to version 2 exits. Update
   server and players together. Trial profiles can catch a landing, branch by
   fall height or slide, limit air actions, hang briefly on hit, preserve sprint
   and scale crouch steps. Up to 256 nodes can share named combo steps.
@@ -10,7 +10,7 @@
   read a forward hop, sneak and lack of directional input. Keep vertical speed when
   starting a step in the air. Existing files retain their graph ways.
 - Raise a weapon or shield immediately during attacks, abilities and rolls, even in the air.
-  Guard ends roll protection, travel and pending hits. Paid costs and the old recovery
+  Guard ends roll protection, travel, hit hangs, landing windows, slides and pending hits. Paid costs and the old recovery
   deadline stay. Bind Guard to block in front of a door, or keep using Use.
 - Include the reason for refused commands in the server reply.
 
@@ -41,7 +41,7 @@
   they come into view.
 
 - Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
-- Update the server and all players together for Combat protocol `engine_18`. Older clients
+- Update the server and all players together for Combat protocol `engine_19`. Older clients
   see the required protocol at join. Track input decisions in order. Correct the step,
   striking hand and speed even within the same cut. Send full move state to new observers,
   including Passing Cut's turn and a weapon block already held on arrival.

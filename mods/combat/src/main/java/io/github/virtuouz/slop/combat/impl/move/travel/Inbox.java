@@ -145,7 +145,7 @@ public final class Inbox {
             case GUARD_UP, GUARD_DOWN -> "guard_ineligible";
             case ROLL -> "roll_ineligible";
             case HITS -> "invalid_report";
-            case AIM, SWAP -> "ignored";
+            case AIM, SWAP, STEER -> "ignored";
         };
     }
 

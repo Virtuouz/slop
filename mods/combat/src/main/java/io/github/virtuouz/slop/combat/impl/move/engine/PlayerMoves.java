@@ -567,6 +567,7 @@ public final class PlayerMoves {
     /** Defense takes priority over every outstanding link, including a waiting roll. */
     public static void guard(ServerPlayer player) {
         State state = state(player);
+        state.movement.guard(player);
         double end = Engine.of(player).map(Run::end).orElse(NEVER);
         state.guardUntil =
                 Math.max(

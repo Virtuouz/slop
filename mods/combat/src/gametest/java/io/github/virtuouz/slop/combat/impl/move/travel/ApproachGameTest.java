@@ -446,8 +446,7 @@ public final class ApproachGameTest implements FabricGameTest {
         test.runAfterDelay(21, test::succeed);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE)
-    public void hitHoldsTheJumpOnce(GameTestHelper test) {
+    private static Line jumpAtSlime(GameTestHelper test) {
         Line wire =
                 lane(
                         test,
@@ -461,15 +460,137 @@ public final class ApproachGameTest implements FabricGameTest {
                             if (tick == 3 || tick == 15) line.tap(FORWARD);
                             if (tick == 20) line.twin.jumpFromGround();
                         });
-        List<Double> heights = new ArrayList<>();
-        wire.world = () -> heights.add(wire.player.getY());
-        var trace = new CombatTrace(500);
         test.runAfterDelay(
                 18,
                 () -> {
                     var enemy = test.spawnWithNoFreeWill(EntityType.SLIME, new Vec3(3.5, 2, 5.7));
                     enemy.setSize(5, true);
                 });
+        return wire;
+    }
+
+    private static void shield(
+            GameTestHelper test, Line line, String node, Profile.Condition condition) {
+        expect(test, line, node);
+        var run = Engine.of(line.player).orElseThrow();
+        var movement = PlayerMoves.movement(line.player);
+        var facts = new Rules.Facts(movement);
+        var order = Rules.Order.automatic(run);
+        test.assertTrue(
+                facts.sample(line.player, run, order, run.start()).contains(condition),
+                "missing " + condition);
+        line.own.guard();
+        line.player.startUsingItem(InteractionHand.OFF_HAND);
+        test.assertTrue(line.player.isBlocking(), "guard delayed");
+        stopped(test, line);
+        test.assertTrue(
+                !facts.sample(line.player, run, order, run.start()).contains(condition),
+                "kept " + condition);
+        line.player.stopUsingItem();
+    }
+
+    private static void stopped(GameTestHelper test, Line line) {
+        test.assertTrue(
+                line.own.run() == null && !line.own.carries() && Engine.of(line.player).isEmpty(),
+                "move survived guard");
+    }
+
+    private static void equipShield(Line line) {
+        line.player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        line.twin.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guardDuringLanding(GameTestHelper test) {
+        Line wire =
+                lane(
+                        test,
+                        3,
+                        32,
+                        (line, tick) -> {
+                            if (tick == 3) line.twin.jumpFromGround();
+                            if (tick == 6) line.tap();
+                            if (tick == 17) shield(test, line, "land", Profile.Condition.LANDED);
+                        });
+        equipShield(wire);
+        test.runAfterDelay(29, () -> stopped(test, wire));
+        test.runAfterDelay(33, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guardDuringSlide(GameTestHelper test) {
+        Line wire =
+                lane(
+                        test,
+                        3,
+                        40,
+                        (line, tick) -> {
+                            if (tick == 2 || tick == 8 || tick == 20) {
+                                line.player.setShiftKeyDown(tick != 8);
+                                line.twin.setShiftKeyDown(tick != 8);
+                            }
+                            if (tick == 17 || tick == 19) {
+                                line.player.setSprinting(tick == 17);
+                                line.twin.setSprinting(tick == 17);
+                            }
+                            if (tick == 3 || tick == 13) line.tap(FORWARD);
+                            if (tick == 23) shield(test, line, "run", Profile.Condition.SLIDE);
+                        });
+        equipShield(wire);
+        var from = wire.player.position();
+        test.runAfterDelay(
+                36,
+                () -> {
+                    stopped(test, wire);
+                    test.assertTrue(wire.player.getZ() < from.z + 1.19, "slide completed");
+                });
+        test.runAfterDelay(41, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guardDuringHang(GameTestHelper test) {
+        Line wire = jumpAtSlime(test);
+        equipShield(wire);
+        List<Double> heights = new ArrayList<>();
+        wire.world =
+                () -> {
+                    double y = wire.player.getY();
+                    if (!heights.isEmpty()
+                            && y > heights.getFirst() + .1
+                            && y == heights.getLast()) {
+                        expect(test, wire, "jump");
+                        var movement = PlayerMoves.movement(wire.player);
+                        test.assertTrue(movement.hung(), "no hit hang");
+                        wire.own.guard();
+                        wire.player.startUsingItem(InteractionHand.OFF_HAND);
+                        test.assertTrue(
+                                wire.player.isBlocking() && movement.hung(),
+                                "guard delayed or refunded hang");
+                        stopped(test, wire);
+                        wire.player.stopUsingItem();
+                    }
+                    heights.add(y);
+                };
+        test.runAfterDelay(
+                37,
+                () -> {
+                    stopped(test, wire);
+                    int pauses = 0;
+                    for (int i = 1; i < heights.size(); i++)
+                        if (heights.get(i) > heights.getFirst() + .1
+                                && heights.get(i).equals(heights.get(i - 1))) pauses++;
+                    test.assertTrue(
+                            pauses == 1 && wire.player.onGround(), "hang after guard " + heights);
+                });
+        test.runAfterDelay(43, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void hitHoldsTheJumpOnce(GameTestHelper test) {
+        Line wire = jumpAtSlime(test);
+        List<Double> heights = new ArrayList<>();
+        wire.world = () -> heights.add(wire.player.getY());
+        var trace = new CombatTrace(500);
         test.runAfterDelay(
                 37,
                 () -> {

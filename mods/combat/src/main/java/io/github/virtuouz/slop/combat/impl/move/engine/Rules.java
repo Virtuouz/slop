@@ -228,6 +228,15 @@ public final class Rules {
         private int counted = -1;
         private boolean hung;
 
+        // A guard cancels the catch and slide, but does not refund an aerial or a hit hang.
+        public void guard(Player player) {
+            landed = 0;
+            slide = false;
+            sprint = 0;
+            sneaking = player.isShiftKeyDown();
+            keys = null;
+        }
+
         // Sync can publish the opener just before the first NODE callback.
         public int count(Player player, Run run) {
             if (supported(player)) return 0;

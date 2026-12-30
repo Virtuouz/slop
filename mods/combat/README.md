@@ -1113,7 +1113,10 @@ does not select a move profile.
 
 ## Move networking
 
-Update the server and all players together. Configuration requires `slop_combat:engine_18`.
+Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
+the air keeps the action and hang spent until the player lands.
+
+Update the server and all players together. Configuration requires `slop_combat:engine_19`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
