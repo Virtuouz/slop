@@ -8,28 +8,32 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bake import apply, curve, forearms, look
 
 # Right, up, forward from the eye in blocks, then heading, lift and roll.
-# Join the existing wrath and high fists. Let the point lag the hand through lock.
+# Keep the broad side toward the eye. The grip leads the point under the sight.
 MIDDLE = [
-    (0, -.13, -.46, .78, -92, 18, 0),
-    (1, -.08, -.39, .75, -96, 22, 12),
-    (3, .04, -.33, .84, -72, 8, 54),
-    (3.2, .06, -.33, .86, -66, 6, 60),
-    (4, .18, -.35, .91, -32, 5, 68),
-    (5, .33, -.37, .85, 74, 16, 43),
-    (7, .49, -.39, .76, 91, 32, 24),
-    (9, .58, -.31, .73, 65, 52, 22),
-    (13, .54, -.18, .74, 30, 98, 0),
+    (0, -.29, -.18, .94, -95, -19, 0),
+    (1, -.30, -.17, .95, -96, -25, 6),
+    (3, -.25, -.40, .98, -101, 6, 8),
+    (3.2, -.255, -.59, .97, -101, 24, 10),
+    (3.65, -.035, -.77, .67, -109, 58, 10),
+    (4, .29, -.40, .63, -94, 23, 6),
+    (4.5, .56, -.38, .62, -96, 22, 4),
+    (4.7, .68, -.43, .69, -94, 26, 0),
+    (5, .62, -.32, .68, -90, 65, 0),
+    (7, .47, -.30, .78, -91, 121, 0),
+    (9, .41, -.26, .80, -90, 124, 0),
+    (13, .34, -.16, .78, -90, 123, 4),
 ]
-FOLD = MIDDLE[:5] + [
-    (5, .32, -.38, .79, 16, 19, 55),
+FOLD = MIDDLE[:6] + [
+    (4.5, .34, -.40, .74, -35, -8, 25),
+    (5, .32, -.38, .79, 16, 15, 55),
     (7, .44, -.36, .68, 46, 56, 50),
     (13, .42, -.39, .70, 34, 64, 46),
 ]
 # Shield grip runs up the plate. Turn the near corner away from the cut.
 CARRY = [
-    (0, -.69, -.91, .53, 0, 90, -32),
-    (3, -.75, -.87, .55, 0, 90, -35),
-    (4, -.72, -.79, .55, 0, 90, -32),
+    (0, -.54, -1.00, .65, 0, 90, -30),
+    (3, -.65, -.96, .60, 0, 90, -35),
+    (4, -.72, -.90, .55, 0, 90, -32),
     (7, -.63, -.72, .56, 0, 90, -32),
     (13, -.61, -.74, .52, 0, 90, -36),
 ]
@@ -60,6 +64,8 @@ def cross(a, b):
 
 
 def pose(t, keys):
+    if keys is FOLD and t <= 4:
+        keys = MIDDLE
     x, y, z, heading, lift, roll = curve(t, keys)
     q = look(heading, lift, roll)
 
@@ -67,11 +73,21 @@ def pose(t, keys):
         a, b, d = apply(q, v)
         return -a, b, d
 
-    return (x, y, z), axis((0, 0, 1)), axis((0, 1, 0))
+    blade = axis((0, 0, 1))
+    # Keep the tip on one arc while the fist ducks under the practice post.
+    if (keys is MIDDLE or keys is FOLD) and 3.2 < t < 4:
+        u = (t-3.2)/.8
+        start, end = tip(3.2, MIDDLE), tip(4, MIDDLE)
+        px = start[0] + (end[0]-start[0])*u*(.72+.28*u)
+        py = start[1] + (end[1]-start[1])*u*(1.4-.4*u)
+        depth = (z+.72*blade[2])/FOCUS
+        x = (px-W/2)*depth-.72*blade[0]
+        y = (H/2-py)*depth-.72*blade[1]
+    return (x, y, z), blade, axis((0, 1, 0))
 
 
 def track(keys, side, before=None):
-    elbow = forearms(13, lambda t: pose(t, keys)[:2], side)
+    elbow = forearms(13, lambda t: pose(t, keys)[:2], side, tilts=(-19, -10, 0, 10, 19))
 
     def sample(t):
         if before and t <= 4:
@@ -80,9 +96,14 @@ def track(keys, side, before=None):
         joint = elbow(t)
         arm = unit(add(hand, joint, -1))
         # The solver can anticipate a different ending. Start both at the same elbow.
-        if before and t < 5:
+        if before and t < 4.4:
             delta = add(before(4)[3], unit(add(pose(4, keys)[0], elbow(4), -1)), -1)
-            arm = unit(add(arm, delta, 5-t))
+            arm = unit(add(arm, delta, (4.4-t)/.4))
+            joint = add(hand, arm, -.5)
+        # At the left catch keep the elbow just right of the breastbone.
+        if side == 1 and joint[0] < .018:
+            x = 2*(hand[0]-.018)
+            arm = add((x, 0, 0), unit((0, *arm[1:])), sqrt(1-x*x))
             joint = add(hand, arm, -.5)
         wrist = degrees(asin(dot(arm, blade)))
         return hand, blade, edge, arm, joint, wrist
@@ -97,7 +118,7 @@ gd.gdImagePngPtr.restype = c.c_void_p
 gd.gdImageStringFT.restype = c.c_char_p
 S = 2
 W, H = 480, 270
-WIDTH, HEIGHT = 2020, 1390
+WIDTH, HEIGHT = 2512, 1390
 PAPER, INK, MUTED = 0x10191F, 0xF5F0DC, 0xA5B7BE
 GOLD, LIVE, COLD = 0xEDBE74, 0xFF693E, 0x69E3DB
 FOCUS = H/2/tan(radians(35))
@@ -245,15 +266,46 @@ def shield(sample, raised):
     arm(sample)
 
 
+def tip(t, keys):
+    hand, blade, _ = pose(t, keys)
+    return project(add(hand, blade, .72))
+
+
+def trace(t, guard):
+    keys = FOLD if guard else MIDDLE
+    end = 4 if guard else 5
+
+    def point(at):
+        return tuple(round(S*(a+b)) for a, b in zip(origin, tip(at, keys)))
+
+    gd.gdImageSetThickness(page, 3)
+    a = point(0)
+    for i in range(1, 651):
+        b = point(i/50)
+        gd.gdImageLine(page, *a, *b, LIVE if 3.2 < i/50 <= end else 0xA6CCD4)
+        a = b
+    gd.gdImageSetThickness(page, 1)
+    gd.gdImageFilledEllipse(page, *point(t), 18, 18, PAPER)
+    gd.gdImageFilledEllipse(page, *point(t), 12, 12, LIVE if 3.2 <= t <= end else INK)
+
+
+def speed(i):
+    a, b = tip((i-1)/100, MIDDLE), tip((i+1)/100, MIDDLE)
+    return sum((x-y)**2 for x, y in zip(a, b))
+
+
+PEAK = max(range(401, 500), key=speed)/100
 ROWS = [
     ("01    /    FROM WRATH", GOLD, [
         (0, "Catch left", "Right sole loaded. Point stays left."),
         (1, "Tighten", "Hips turn right. Fist lifts first."),
+        (2, "Drive", "Right foot pushes. Point turns up."),
         (3, "Lock", "Left heel lands. Chest pulls through."),
         (3.2, "Open", "Elbow clears rim. Edge turns right."),
     ]),
     ("02    /    FINISH THE MIDDLE", LIVE, [
         (4, "Pass", "Reach below aim. Slice across the waist."),
+        (PEAK, "Fastest", "Grip leads. Point whips up on the right."),
         (5, "Last edge", "Left thigh brakes the chest. Tip runs on."),
         (7, "Check", "Left knee sinks. Steel rolls up outside."),
         (13, "Gather high", "Weight left. Point over right shoulder."),
@@ -273,6 +325,7 @@ def render(t, right, left, guard):
     room(t)
     shield(left, guard)
     sword(right, not guard and 3.2 <= t <= 5)
+    trace(t, guard)
     for d in (-10, 4):
         rect(x+W//2+d, y+H//2-1, 7, 2, 0xFFFFFF)
         rect(x+W//2-1, y+H//2+d, 2, 7, 0xFFFFFF)
@@ -287,7 +340,7 @@ def main():
     margins = []
     drawing = False
     for guard, pair in enumerate(paths):
-        for t in sorted([i/8 for i in range(105)] + [3.2]):
+        for t in sorted([i/40 for i in range(521)] + [3.2, PEAK]):
             right, left = [sample(t) for sample in pair]
             for side, sample in [(1, right), (-1, left)]:
                 hand, _, _, along, joint, wrist = sample
@@ -302,13 +355,14 @@ def main():
     rect(0, 0, WIDTH, HEIGHT, PAPER)
     label(32, 52, "Middle from the left", 37, INK, True)
     label(503, 50, "OWN VIEW     /     RIGHT HAND     /     70°     /     20 TPS", 17, MUTED, True)
-    label(1240, 49, "Orange edge live  3.2–5", 19, LIVE, True)
-    label(1540, 49, "Turquoise rim guards immediately", 19, COLD, True)
+    label(1570, 49, "Orange edge live  3.2–5", 19, LIVE, True)
+    label(1950, 49, "Turquoise rim guards immediately", 19, COLD, True)
+    label(1120, 49, "Thin line   /   tip path     •   current tip", 19, MUTED)
     for row, (name, color, cards) in enumerate(ROWS):
         y = 110 + row*391
         label(32, y-14, name, 18, color, True)
         for col, (t, title, action) in enumerate(cards):
-            x = 32+col*492
+            x = 32+col*492+(246 if row == 2 else 0)
             origin = x, y
             guard = row == 2
             right, left = [sample(t) for sample in paths[guard]]
@@ -319,7 +373,7 @@ def main():
     rect(32, 1268, WIDTH-64, 1, 0x46606B)
     label(32, 1306, "WRISTS    /    R and L show tilt from square. Limit 28°.", 18, INK, True)
     label(760, 1306, "ELBOWS    /    Stay on their own side, below and behind each fist.", 18, INK, True)
-    label(32, 1348, f"Every ⅛ tick    /    Peak tilt {max(tilt):.1f}°    •    Minimum elbow gaps in blocks"
+    label(32, 1348, f"Every 1/40 tick    /    Peak tilt {max(tilt):.1f}°    •    Minimum elbow gaps in blocks"
           f"    /    {min(side):.3f} from centre    •    {min(low):.3f} below    •    {min(back):.3f} behind", 17, MUTED)
     label(1260, 1348, "V6    /    Gold band at waist    •    Footwork is intent only    •    No hit test", 17, MUTED)
     out = canvas(WIDTH, HEIGHT)
