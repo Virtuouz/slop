@@ -6,8 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.combat.api.Arc;
 import io.github.virtuouz.slop.combat.api.Attack;
+import io.github.virtuouz.slop.combat.api.Circle;
 import io.github.virtuouz.slop.combat.api.FullCombo;
+import io.github.virtuouz.slop.combat.api.HitShape;
+import io.github.virtuouz.slop.combat.api.Line;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.StepMotion;
@@ -26,8 +30,10 @@ import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import javax.imageio.ImageIO;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import org.joml.FrustumIntersection;
@@ -51,6 +57,55 @@ class CoulterTest {
         try (var in = CoulterTest.class.getResourceAsStream(path)) {
             return JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8))
                     .getAsJsonObject();
+        }
+    }
+
+    @Test
+    void replayTheOriginalUltraAgainstMovingTargets() throws IOException {
+        var moves =
+                Moveset.CODEC
+                        .parse(JsonOps.INSTANCE, read("data", "slop_combat/moveset"))
+                        .getOrThrow();
+        double speed = read("data", "slop_weapons/weapon_type").get("attack_speed").getAsDouble();
+        assertEquals(.8, speed);
+        var sweep = new Arc(3.5, 210, 3);
+        List<HitShape> original =
+                List.of(
+                        sweep,
+                        sweep,
+                        new Circle(3.4, 0, 2),
+                        new Arc(3.8, 42, 4),
+                        sweep,
+                        new Line(4.6, 1));
+        var ticks = List.of(7, 7, 9, 10, 9, 7);
+        var random = new Random(902);
+        for (int i = 0; i < original.size(); i++) {
+            var attack = i < 5 ? moves.light().get(i) : moves.heavy().orElseThrow();
+            int hit = attack.hitTick(attack.duration() * 20 / speed);
+            assertEquals(ticks.get(i).intValue(), hit);
+            assertEquals(original.get(i), attack.shape());
+            for (int n = 0; n < 1000; n++) {
+                var start =
+                        new Vec3(
+                                random.nextDouble(-5, 5),
+                                random.nextDouble(-3, 3),
+                                random.nextDouble(-5, 5));
+                var velocity = new Vec3(random.nextDouble(-.2, .2), 0, random.nextDouble(-.2, .2));
+                var box = AABB.ofSize(start, .6, 1.8, .6);
+                float yaw = random.nextFloat() * 360, pitch = random.nextFloat() * 90 - 45;
+                double extra = random.nextDouble(-.2, .5);
+                assertEquals(
+                        original.get(i)
+                                .longer(extra)
+                                .hits(
+                                        Vec3.ZERO,
+                                        yaw,
+                                        pitch,
+                                        box.move(velocity.scale(ticks.get(i)))),
+                        attack.shape()
+                                .longer(extra)
+                                .hits(Vec3.ZERO, yaw, pitch, box.move(velocity.scale(hit))));
+            }
         }
     }
 

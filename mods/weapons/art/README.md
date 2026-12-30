@@ -32,10 +32,18 @@ it writes.
 Run `node mods/weapons/art/great_hammer_sheet.mjs` for the drafts of the large hammer (#864): it writes
 `art/drafts/great_hammer/` and the sheet `build/review/hammer-models.png`. They are not in the game.
 
-Run `node mods/weapons/art/model3d/build.mjs` for weapons as real models (#873): boxes with a texture
-in place of a picture with a thickness. It writes `art/drafts/models3d/`, and
-`weapons3d_sheet.mjs` the sheet `build/review/weapons-3d.png`. They are not in the game. See
-[the proposal](../../../docs/weapon-models-3d.md).
+Run `node mods/weapons/art/model3d/build.mjs` for weapons as real models (#873, #889): boxes with
+a texture in place of a picture with a thickness. It writes the ultra greatsword (Coulter and long
+handle) and the large hammer C with its haft, each in metal, bone and arcane and in all five forms,
+to `art/drafts/models3d/`, the hammer's slot icons for the five forms to `art/drafts/great_hammer/`,
+and the sheet `build/review/889.png`. A part is one model: `p.form(3, 5)` in its file puts what
+follows on a bone named `f35_form`, which the game shows in forms III to V. All forms share the
+part's texture, sockets and calibration. With a weapon's name it writes that weapon and a quick
+picture. `weapons3d_sheet.mjs` compares the plain form with today's flat picture. The shipped copies are in
+`assets/slop_weapons/weapon_models`. Copy each part’s geometry, texture, mask and facts there
+after art approval. Keep `"picture_outline":true` on the three shipped Coulter heads.
+The Great Hammer uses the metal calibration under `data/slop_weapons/slop_combat/calibration`
+and the drawings under `weapon_looks/great_hammer`. See [the proposal](../../../docs/weapon-models-3d.md).
 
 Run `node mods/weapons/art/zergit.mjs` for the Feeder, its biters and its ability icon.
 A named drawing with a matching JSON grip file replaces both parts. Without that file it

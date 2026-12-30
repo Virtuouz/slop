@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
+import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
@@ -74,6 +75,11 @@ public final class Trace {
                 line.addProperty("age", ClientRuns.now() - seen.run().start());
             }
         } else {
+            // A legacy swing sets a new recovery deadline on the tick the server accepts it.
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                double free = Swings.freeAt(serverPlayer);
+                if (free > serverStart) line.addProperty("swingFreeAt", round(free - serverStart));
+            }
             Engine.of(player)
                     .ifPresent(run -> {
                         line.addProperty("node", run.node());

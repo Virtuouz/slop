@@ -120,10 +120,12 @@ def old_tree(ref):
     shutil.copytree(ROOT / "testbed/src/client", tree / "testbed/src/client")
     recording = Path("testbed/src/main/java/io/github/virtuouz/slop/testbed/Recording.java")
     (tree / recording).parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ROOT / recording, tree / recording)
+    for source in (recording, recording.with_name("Duel.java")):
+        shutil.copyfile(ROOT / source, tree / source)
     about = tree / "testbed/src/main/resources/fabric.mod.json"
     text = json.loads(about.read_text())
-    text["mixins"] = json.loads((ROOT / "testbed/src/main/resources/fabric.mod.json").read_text())["mixins"]
+    # Comparisons only copy client mixins. The dedicated duel server stays in the current tree.
+    text["mixins"] = [{"config": "slop_testbed.film.mixins.json", "environment": "client"}]
     about.write_text(json.dumps(text, indent=2))
     return tree
 

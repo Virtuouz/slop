@@ -29,7 +29,17 @@ class KindsTest {
 
     /** Take one out once there is a kind for it. */
     private static final Set<String> KNOWN_GAPS =
-            Set.of("straight + long", "short + long", "hammer + short", "great_blade + short");
+            Set.of(
+                    "straight + long",
+                    "short + long",
+                    "hammer + short",
+                    "great_blade + short",
+                    "short + great",
+                    "straight + great",
+                    "great_hammer + long",
+                    "great_blade + great",
+                    "great_hammer + short",
+                    "hammer + great");
 
     private static Kinds ours;
 
@@ -41,6 +51,19 @@ class KindsTest {
                 kinds(
                         read("slop_weapons/weapon_type", WeaponType.CODEC),
                         read("slop_weapons/part", Part.CODEC));
+    }
+
+    @Test
+    void trialPartsAreIsolatedFromRollsAndSwaps() {
+        var kind = ours.of(id("great_hammer")).orElseThrow();
+        assertTrue(kind.twoHanded());
+        assertEquals(0, kind.type().weight());
+        assertEquals(List.of("great_haft"), names(kind, Part.Slot.HANDLE));
+        assertEquals(List.of("great_hammer_c"), names(kind, Part.Slot.BLADE));
+        for (var fitting : List.of(kind.blades().getFirst(), kind.handles().getFirst())) {
+            assertEquals(0, fitting.part().weight());
+            assertTrue(fitting.part().foundOnly());
+        }
     }
 
     @Test
