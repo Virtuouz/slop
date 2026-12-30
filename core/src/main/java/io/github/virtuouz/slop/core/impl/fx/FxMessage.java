@@ -8,6 +8,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,11 +39,21 @@ public record FxMessage(
     /**
      * A mob or a place.
      *
-     * @param entity its number in this player's game, or -1 for a place
+     * @param entity its number in this player's game, or negative for a place
      */
     public record Target(int entity, Vec3 place, float yaw) {
         public static Target of(net.minecraft.world.entity.Entity entity) {
             return new Target(entity.getId(), entity.position(), entity.getYRot());
+        }
+
+        // Negative targets already carry a position and yaw. Keep -1 for a plain spot.
+        static Target spot(Vec3 at, float yaw, @Nullable BlockState surface) {
+            return new Target(surface == null ? -1 : -2 - Block.getId(surface), at, yaw);
+        }
+
+        @Nullable
+        public BlockState surface() {
+            return entity < -1 ? Block.stateById(-2 - entity) : null;
         }
 
         public boolean isPlace() {
@@ -60,7 +72,7 @@ public record FxMessage(
             int entity = buf.readVarInt() - 1;
             return entity >= 0
                     ? new Target(entity, Vec3.ZERO, 0)
-                    : new Target(-1, buf.readVec3(), buf.readFloat());
+                    : new Target(entity, buf.readVec3(), buf.readFloat());
         }
     }
 

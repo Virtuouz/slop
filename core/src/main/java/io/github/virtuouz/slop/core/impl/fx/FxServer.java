@@ -21,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -48,6 +49,7 @@ public final class FxServer {
         @Nullable final Entity second;
         final Vec3 at;
         final float yaw;
+        @Nullable BlockState surface;
         final long since;
         final long forgetAt;
         float strength = 1;
@@ -80,7 +82,9 @@ public final class FxServer {
                     FxMessage.BEGIN,
                     number,
                     effect,
-                    first == null ? new FxMessage.Target(-1, at, yaw) : FxMessage.Target.of(first),
+                    first == null
+                            ? FxMessage.Target.spot(at, yaw, surface)
+                            : FxMessage.Target.of(first),
                     second == null ? null : FxMessage.Target.of(second),
                     level.getGameTime() - since,
                     strength,
@@ -190,7 +194,22 @@ public final class FxServer {
             @Nullable Entity second,
             float yaw,
             int remembered) {
+        return begin(level, effect, first, at, second, yaw, remembered, 1, null);
+    }
+
+    public static Fx.Handle begin(
+            ServerLevel level,
+            ResourceLocation effect,
+            @Nullable Entity first,
+            @Nullable Vec3 at,
+            @Nullable Entity second,
+            float yaw,
+            int remembered,
+            float strength,
+            @Nullable BlockState surface) {
         Playing playing = new Playing(level, effect, first, at, second, yaw, remembered);
+        playing.strength = strength;
+        playing.surface = surface;
         if (first != null && (first.isRemoved() || second != null && second.isRemoved())) {
             playing.live = false;
             return playing;

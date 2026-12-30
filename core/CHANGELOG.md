@@ -1,5 +1,8 @@
 # Unreleased
 
+- Add ground attachments, discs, travelling rings and temporary floor marks drawn from strokes.
+  `Fx.play` can send the impact strength and surface with the direction in one message.
+
 - In 0.98.0, expose combat observer presence and the current take UUID. Include input context, exit choices and roll protection in observations.
 - In 0.97.0, add optional hitbox owners, separate resource shares in `HitShare`
   and an observer check for combat diagnostics.

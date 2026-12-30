@@ -7,7 +7,7 @@ Not to be confused with `api.effect.Effects`, the particle shapes the server dra
 `api.gear.effect`, what gear does. This engine is `api.fx` on the server and `client.fx` in the game
 of a player.
 
-**State.** Built: the file format, the layers `ring`, `flame_sheet` and `fire`, attachment to bones, to
+**State.** Built: the file format, the layers `ring`, `disc`, `mark`, `flame_sheet` and `fire`, attachment to bones, to
 a holder and to a spot, the message, the command, budget and levels of detail. Written down here but
 not built yet is marked *(later)*: the format has its place already, so files don't change when it
 comes.
@@ -57,7 +57,7 @@ picks a point of one of them.
 | `turn` | `[pitch, yaw, roll]` in degrees, after the offset |
 | `late` | Ticks by which its turning is followed late and softly. Its place is followed at once |
 | `else` | Another attachment, used when the bone is not there (or not drawn) |
-| `ground` | *(later)* true: the point drops onto the ground below it; a ring or wall follows the ground piece by piece |
+| `ground` | Drop the point onto the surface below it. A ring follows each step |
 | `reach` | *(later)* Blocks: the point lies this far ahead of where the attachment looks, or at the first block in the way. For where a beam strikes |
 
 A mob's model tells the engine where its bones are through `FxBones` (Slop Bosses does it for every
@@ -103,15 +103,78 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 
 | Kind | State | Is |
 |---|---|---|
-| `slop_core:ring` | built | A ring or halo in a plane, with a gap that can open |
+| `slop_core:ring` | built | A halo with a gap that can open, or a wave travelling across the floor |
 | `slop_core:flame_sheet` | built | Fire as a sheet: a fan around a point or a wall along a line. The flame is worked out anew all the time, never a film that repeats |
 | `slop_core:fire` | built | Heat left in the world along a moving path, with optional sparks and smoke |
 | `slop_core:ribbon` | *(later)* | The path a point or an edge has taken |
 | `slop_core:beam` | *(later)* | From `at` to `far`: core, outer light, width as a number |
-| `slop_core:disc` | *(later)* | A mark lying on the ground, following its height |
+| `slop_core:disc` | built | A filled circle clipped to the floor |
+| `slop_core:mark` | built | A drawing of cracks or furrows in the material under them |
 | `slop_core:burst`, `slop_core:stream` | *(later)* | Particles once, or as long as it lives |
 | `slop_core:mesh` | *(later)* | A small model |
 | `slop_core:flicker` | *(later)* | Light on what is around |
+
+### Ground effects
+
+Use `"at": {"ground": true}` on a file or layer to drop its point up to three blocks.
+If the point has no support it draws nothing. Discs, marks and travelling rings always follow
+the floor. A textured ring with `ground` follows it too, ignoring depth and tilt. Each piece
+finds its own support up to one block above or three below the origin, even across a hole.
+It stops at exposed edges, leaves vertical faces bare and sits 0.006 blocks above the top.
+The sampler uses collision boxes, the visible thickness of snow and the local fluid height
+for water. Marks skip water. A stationary layer remembers columns on first use, so it will
+not track a floor rebuilt during the effect.
+
+```json
+{
+  "life": {"hold": 160, "end": 0},
+  "at": {"ground": true},
+  "layers": [
+    {"kind": "slop_core:disc", "radius": 1, "color": "#3b2121",
+     "fill": {"by": "age", "points": [[0, 0.5], [8, 0]]}},
+    {"kind": "slop_core:mark", "arms": 7, "scatter": 0.55, "size": 0.12,
+     "length": {"by": "strength", "points": [[1, 0.5], [2, 0.85], [3, 1.6]]},
+     "duration": {"by": "strength", "points": [[1, 60], [2, 120], [3, 160]]},
+     "fade": 24, "strokes": [{"points": [
+       {}, {"left": 0.1, "forward": 0.4}, {"forward": 1, "width": 0}
+     ]}]},
+    {"kind": "slop_core:ring", "radius": 3, "speed": 0.25,
+     "width": 0.35, "fade": 4, "color": "#ffce93"}
+  ]
+}
+```
+
+Each layer works alone. Give the file a finite life long enough for the longest layer.
+The surface is a picture only. No changes to blocks, collision or saves.
+
+* **Disc** takes a `radius` and a `fill` opacity (default 1), both numbers.
+  A constant `rim` from 0 to 1 multiplies opacity at the edge (default 1).
+* **Travelling ring** uses `radius` in place of the textured ring's `texture`, `inner` and
+  `outer`. The leading edge runs from zero to that radius at `speed` blocks a tick
+  (0.001 to 8, default 0.25). The band trails it by `width` blocks (a number, default 0.3)
+  and fades over the last `fade` ticks (default 4). `alpha` defaults to 1.
+  Both round layers accept a `color` (white by default), cap radius at 8 blocks and use
+  `pieces` (12 to 96, defaults 48 disc, 64 wave) sectors, halved at each lower detail
+  down to eight.
+* **Mark** repeats the drawing in `strokes` around the impact `arms` times (1 to 16,
+  default 1). `direction` adds degrees to the played yaw. `scatter` from 0 to 1
+  varies arm length and spacing deterministically. Both default to zero.
+  Each stroke joins two or more `points`. Each point gives `left` and `forward` from
+  −1 to 1 (default 0) in multiples of `length` and `width` from 0 to 2 (default 1)
+  in multiples of `size`. Both `length` and `size` take numbers in blocks (defaults 1
+  and 0.12, capped at 8 and 1). Give a branch its own stroke starting on the main
+  stroke. A stroke's `until` works like a layer's. At most 96 segments across all arms.
+  At full detail each segment has a split and four sloping faces, at lower detail
+  only the split. `lift` sets the highest ridge in blocks (0 to 0.25, default 0.08).
+  `duration` is a number in ticks (default 120) including `fade` (default 24).
+  Keep size, length and position steady to reuse the clipped drawing every frame.
+  The client uses each block's particle sprite with local lighting.
+
+See the [test files](../testbed/src/main/resources/assets/slop_testbed/slop_core/effect/)
+and [ground shots](../testbed/film/ground.shots) for a branching star, a scored line,
+a shaded disc and a double wave. A single furrow has one arm.
+
+### Textured rings
 
 **`ring`** lies in the plane left/up of its attachment by default and is seen from both sides.
 
@@ -278,9 +341,15 @@ halo.end();                // softly: the file's `end`
 halo.stop();               // at once
 
 Fx.play(level, effect, place, yaw, 200);      // at a spot, remembered 200 ticks for who comes late
+Fx.play(level, effect, place, yaw, 160, 3F, state); // initial strength and contact BlockState
 Fx.once(holder, effect, 40);                  // on a holder; the server forgets it after 40 ticks
 Fx.between(first, second, effect);            // on two targets (later: for beams)
 ```
+
+For a ground hit, pass the horizontal direction as mob yaw, strength 1 to 3 and the
+surface block state. All arrive together, including for late viewers. Layers can read
+`FxDraw.surface` and the usual `strength` input. The mark uses the supplied material at
+the contact and samples neighbouring blocks independently.
 
 Each call is an effect of its own, also with a file that plays on the holder already.
 
@@ -362,6 +431,13 @@ only a shader gives (bending what is behind it, for one), it gets a plain form f
 - **Budget.** The nearest 8 effects may be at level 0, the nearest 24 at level 1 or better, the rest
   at level 2; beyond 64 the farthest are left out (warnings never). At most 4 fire pictures are
   worked out for one picture of the game; more take turns, and far ones are worked out less often.
+- **Ground marks** share this budget. At most 48 ordinary mark layers draw on All, 24 on
+  Decreased and 12 on Minimal. A shader pack lowers this one more step, down to 12.
+  At capacity the oldest starts a six-tick fade. Overflow drops the oldest immediately.
+  Warnings bypass this limit and are submitted after ordinary effects. Clipping can split a
+  sector or a stroke into several quads. A fixed disc or mark keeps the clipped geometry.
+  An expanding ring clips each frame against cached columns. For textured ground rings
+  keep the footprint within 16 blocks of the centre on each axis.
 - **Settings**, the game's own: *Particles: Decreased* raises every level by one, *Minimal* draws
   all at level 2. *Hide Lightning Flashes* halves added light and lets nothing become brighter in
   less than 6 ticks.

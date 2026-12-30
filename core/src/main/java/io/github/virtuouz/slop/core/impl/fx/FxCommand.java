@@ -13,6 +13,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -135,9 +136,22 @@ public final class FxCommand {
     private static int at(CommandContext<CommandSourceStack> context, Vec3 place, float strength) {
         ResourceLocation effect = ResourceLocationArgument.getId(context, "effect");
         CommandSourceStack source = context.getSource();
+        BlockPos floor = BlockPos.containing(place.add(0, -.01, 0));
+        var chunk =
+                source.getLevel()
+                        .getChunkSource()
+                        .getChunkNow(floor.getX() >> 4, floor.getZ() >> 4);
         BEGUN.add(
-                Fx.play(source.getLevel(), effect, place, source.getRotation().y, REMEMBERED)
-                        .strength(strength));
+                Fx.play(
+                        source.getLevel(),
+                        effect,
+                        place,
+                        source.getRotation().y,
+                        REMEMBERED,
+                        strength,
+                        chunk == null
+                                ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
+                                : chunk.getBlockState(floor)));
         return said(context, 1);
     }
 

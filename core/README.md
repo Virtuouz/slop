@@ -469,6 +469,10 @@ fresh fire rises from the stopped source. A pack sets the colors from hot to col
 The client draws the effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
 and how to add a kind of layer. Try one with `/slop effect play <id> on <entity>`.
 
+For [ground effects](../docs/effects.md#ground-effects), use `Fx.play(level, id, place, yaw, ticks, strength, surface)`
+with a block state at the contact. A `disc`, travelling `ring` or `mark` follows the floor and
+clips at edges. Draw a new mark with strokes and points in the file. The floor itself stays intact.
+
 Since 0.86.0, operators can [measure fire](../docs/effects.md#measuring-fire-on-your-machine)
 with `/slop effect stress`. The scenes play only on that client, at all three levels of Particles,
 with an empty scene for each. In 0.90.0 the run takes about six minutes and includes free fire

@@ -5,6 +5,11 @@ public interface FxLayer {
     /** Once a tick, before the pictures of that tick. */
     default void tick(FxDraw at) {}
 
+    /** True when the layer clips each piece to the floor instead of dropping only its origin. */
+    default boolean projectsGround() {
+        return false;
+    }
+
     void draw(FxDraw at);
 
     /** The effect is over. */

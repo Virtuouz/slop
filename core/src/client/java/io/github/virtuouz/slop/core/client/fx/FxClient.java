@@ -9,8 +9,10 @@ import io.github.virtuouz.slop.core.impl.fx.BuiltInKinds;
 import io.github.virtuouz.slop.core.impl.fx.FirePlan;
 import io.github.virtuouz.slop.core.impl.fx.FlamePlan;
 import io.github.virtuouz.slop.core.impl.fx.FxMessage;
+import io.github.virtuouz.slop.core.impl.fx.MarkPlan;
 import io.github.virtuouz.slop.core.impl.fx.Playing;
 import io.github.virtuouz.slop.core.impl.fx.RingPlan;
+import io.github.virtuouz.slop.core.impl.fx.RoundPlan;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -142,6 +144,8 @@ public final class FxClient {
     public static void register() {
         FxStress.register();
         BuiltInKinds.register();
+        FxLayers.register(MarkPlan.class, MarkLayer::new);
+        FxLayers.register(RoundPlan.class, RoundLayer::new);
         FxLayers.register(RingPlan.class, RingLayer::new);
         FxLayers.register(FirePlan.class, FireLayer::new);
         FxLayers.register(FlamePlan.class, FlameSheetLayer::new);
@@ -300,7 +304,8 @@ public final class FxClient {
                         d.at = frame(live, layer.at(), 1);
                         d.to = layer.far() == null ? null : frame(live, layer.far(), 1);
                         try {
-                            live.layers[i].tick(d);
+                            d.ground = layer.at().ground();
+                            if (drop(d, layer, live.layers[i])) live.layers[i].tick(d);
                         } catch (RuntimeException failed) {
                             broke(live, i, failed);
                         }
@@ -439,6 +444,7 @@ public final class FxClient {
     private static FxDraw context(Live live, Vec3 eye, float partialTick) {
         FxDraw d = new FxDraw();
         d.world = live.world;
+        d.surface = live.first.surface();
         d.eye = eye;
         d.partialTick = partialTick;
         d.time = ticks + partialTick;
@@ -471,6 +477,18 @@ public final class FxClient {
         d.alpha = live.playing.level(partialTick);
         d.added = soft() ? 0.5F : 1;
         return d;
+    }
+
+    private static boolean drop(FxDraw d, FxFile.Layer layer, FxLayer renderer) {
+        if (d.ground && !renderer.projectsGround()) {
+            d.at = Ground.drop(d.world, d.at);
+            if (d.at == null) return false;
+        }
+        if (layer.far() != null && layer.far().ground()) {
+            d.to = Ground.drop(d.world, d.to);
+            if (d.to == null) return false;
+        }
+        return true;
     }
 
     private static void draw(WorldRenderContext context) {
@@ -527,15 +545,39 @@ public final class FxClient {
                 pieces.add(new Piece(live, i, d, at, far, at.at().distanceToSqr(eye)));
             }
         }
-        // Layers that hang at one place keep the order of their file.
-        pieces.sort((a, b) -> Double.compare(b.distance, a.distance));
+        List<Piece> marks = new ArrayList<>();
+        for (Piece piece : pieces) {
+            if (piece.live.layers[piece.layer] instanceof MarkLayer mark
+                    && !piece.live.playing.file().warning()
+                    && mark.active(piece.d)) marks.add(piece);
+        }
+        int limit = 48 >> Math.min(2, plainer);
+        if (marks.size() >= limit) {
+            marks.sort((a, b) -> Float.compare(a.d.in.get("age"), b.d.in.get("age")));
+            // At capacity the oldest starts closing, leaving room for the next impact.
+            for (int i = limit - 1; i < marks.size(); i++) {
+                Piece old = marks.get(i);
+                MarkLayer mark = (MarkLayer) old.live.layers[old.layer];
+                mark.retire(old.d, i >= limit);
+            }
+        }
+        // Same place keeps file order. Warnings go over ordinary effects.
+        pieces.sort((a, b) -> {
+            int warning =
+                    Boolean.compare(
+                            a.live.playing.file().warning(), b.live.playing.file().warning());
+            return warning != 0 ? warning : Double.compare(b.distance, a.distance);
+        });
         for (Piece piece : pieces) {
             FxDraw d = piece.d;
             d.at = piece.at;
             d.to = piece.far;
             int before = d.vertices;
             try {
-                piece.live.layers[piece.layer].draw(d);
+                FxFile.Layer layer = piece.live.playing.file().layers().get(piece.layer);
+                d.ground = layer.at().ground();
+                FxLayer renderer = piece.live.layers[piece.layer];
+                if (drop(d, layer, renderer)) renderer.draw(d);
             } catch (RuntimeException failed) {
                 broke(piece.live, piece.layer, failed);
             }

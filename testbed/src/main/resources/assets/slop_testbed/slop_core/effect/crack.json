@@ -1,0 +1,29 @@
+{
+  "life": {"hold": 160, "end": 0},
+  "at": {"ground": true},
+  "layers": [
+    {
+      "kind": "slop_core:mark",
+      "duration": {"by": "strength", "points": [[1, 60], [2, 120], [3, 160]]},
+      "fade": 26,
+      "size": {"by": "strength", "points": [[1, 0.055], [3, 0.2]]},
+      "length": {"by": "strength", "points": [[1, 0.55], [2, 0.95], [3, 1.85]]},
+      "arms": 8, "direction": 12, "scatter": 0.63, "lift": 0.12,
+      "strokes": [
+        {"points": [
+          {"width": 1.7},
+          {"forward": 0.19, "left": -0.024, "width": 1.3},
+          {"forward": 0.34, "left": 0.063, "width": 0.8},
+          {"forward": 0.57, "left": -0.029, "width": 0.61},
+          {"forward": 0.66, "left": 0.039, "width": 0.37},
+          {"forward": 1, "left": -0.074, "width": 0}
+        ]},
+        {"until": 1, "points": [
+          {"forward": 0.34, "left": 0.063, "width": 0.45},
+          {"forward": 0.44, "left": 0.18, "width": 0.27},
+          {"forward": 0.61, "left": 0.21, "width": 0}
+        ]}
+      ]
+    }
+  ]
+}

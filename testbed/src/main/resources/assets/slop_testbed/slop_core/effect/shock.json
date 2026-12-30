@@ -1,0 +1,12 @@
+{
+  "life": {"hold": 24, "end": 0},
+  "at": {"ground": true},
+  "layers": [
+    {"kind": "slop_core:ring", "radius": 2, "speed": 0.1, "width": 0.42,
+      "fade": 5, "color": "#f5c48d", "alpha": 0.93},
+    {"kind": "slop_core:ring", "radius": 2, "speed": 0.1, "width": 0.125,
+      "fade": 6, "color": "#f5c48d", "until": 1},
+    {"kind": "slop_core:ring", "radius": 1.45, "speed": 0.0725, "width": 0.15,
+      "fade": 9, "color": "#ffdcaa", "alpha": 0.66, "until": 0}
+  ]
+}

@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.impl.fx.FxServer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -65,6 +66,20 @@ public final class Fx {
     public static Handle play(
             ServerLevel level, ResourceLocation effect, Vec3 at, float yaw, int remembered) {
         return FxServer.begin(level, effect, null, at, null, yaw, remembered);
+    }
+
+    /**
+     * At an impact. Yaw points along the stroke. Strength and surface travel in the first message.
+     */
+    public static Handle play(
+            ServerLevel level,
+            ResourceLocation effect,
+            Vec3 at,
+            float yaw,
+            int remembered,
+            float strength,
+            BlockState surface) {
+        return FxServer.begin(level, effect, null, at, null, yaw, remembered, strength, surface);
     }
 
     /** From one to another, for layers that lie between two points. Lives as long as both do. */
