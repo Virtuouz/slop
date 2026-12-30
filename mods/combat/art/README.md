@@ -147,6 +147,47 @@ steps = {"one": dict(
   connectivity. The ordered profile exits select the attack. These are
   light-only sketch packs with trial damage and timing. Test one at a time.
 
+## Draw a cut the body can hold
+
+[trial/sword](trial/sword) is the sword's first slice, drawn with the parts below.
+`python3 -B "$art/sketch.py" set "$art/trial/sword/slice.py" --stage` builds it and leaves it in
+the film stand as data and resource packs called `sketch`, bound to the iron sword. Nothing
+of it ships.
+
+```python
+from kit import Motion, Move, full, held, key, swing
+
+HIGH = full(height=11.6, twist=62, hand=(70, -52, 80), blade=(152, 28), feet=((0, 0, 0), (0, 1, -2.5)))
+LOW = full(height=8, twist=-62, hand=(-30, 76, 35), blade=(-95, -14), feet=((0, 0, 0), (2, 0, 5)))
+keys = (key(0, "guard"), held(3, "strike", **HIGH),
+        *swing(5, 7.5, HIGH, LOW, via=(5, 20), parts=5, past=.06, brake=2,
+               mid=dict(hand=(10, 55, 25))),
+        key(18, "guard"))
+move = Move(keys, live=(5.5, 7.5), leave=10, versions={"still": Motion((0, .2), over=(4, 7))})
+```
+
+* `swing` keeps the blade on one flat circle through its start, `via` and its end (`arc`),
+  at an even pace, so the edge leads. `full` is the guard with your changes. Give the fist
+  as `hand=(right, down, fold)` from the shoulder. `square` slides it the least way off the
+  blade's line and `grip` picks the elbow, because a closed fist holds the blade within 26°
+  of square to the forearm. The hand goes first and the blade follows a quarter turn behind.
+  An arm stretched along its own blade cannot be drawn. Keep both away from straight up
+  and straight down, where a heading means nothing.
+* A Pose also takes `feet` (right then left, pixels left, up and forward of its mark),
+  `shift` (hips left and forward) and `head` (degrees right and down). A planted foot stays
+  on the floor where it came down while the body travels over it. A free one flies to its
+  next mark. The hips sink by themselves as far as a planted leg needs.
+* `Motion(over=(from, to))` eases the step across those ticks instead of the live interval.
+  `Move(leave=tick)` lets a saved press go at that tick. The rest of the clip stays open as
+  the late window, so a chain never waits for the return to guard.
+* A table may say `landing = "supported"`. After an aerial cell the next press on the
+  ground then takes the Landed cell. `landed` alone is true for one tick.
+* `sketch.py bake file.py --beats 3 5.5 6.5 9.5` draws those ticks as the rows of the sheet.
+  `review.py table.py out.png --chain "one rising" "two landed"` draws five beats of every
+  cell, the chain as a strip, and writes the counted bars beside it as `out.txt`: load
+  against live span, tip speeds, stillness, chest and hips, kinks, edge and grip. A line
+  starting with FLAG needs a look.
+
 ## Pose a turn or a step
 
 ```python

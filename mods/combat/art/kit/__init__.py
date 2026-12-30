@@ -1,10 +1,10 @@
 """One implement, right-handed master. The player mirrors it at playback."""
 from dataclasses import dataclass, field, replace
-from math import isfinite, pi, sin
+from math import asin, atan2, cos, degrees, isfinite, pi, radians, sin, sqrt
 from pathlib import Path
 import json
 
-from bake import X, Y, Z, apply, arm, bake, body, edges, forearms, look, rot, sleeve, support
+from bake import X, Y, Z, apply, arm, bake, body, edges, forearms, look, mul, rot, sleeve, support
 
 MOD = Path(__file__).resolve().parents[2]
 ROOT = MOD.parents[1]
@@ -27,6 +27,9 @@ class Pose:
     eye: tuple
     free: tuple = (-48, 46, -20, 55)
     bank: float = 0
+    feet: tuple = ((0, 0, 0), (0, 0, 0))  # right then left: pixels left, up, forward of its mark
+    shift: tuple = (0, 0)  # hips, pixels left and forward of the root
+    head: tuple = (0, 0)  # degrees right and down, beyond what the chest gives it
 
 
 SWORD = {
@@ -76,6 +79,7 @@ class Motion:
     bank: float = 0
     turn: str = ""
     reverse: bool = False
+    over: tuple = ()  # ticks from and to for the step, eased, instead of the live interval
 
 
 CONTEXTS = {
@@ -96,6 +100,7 @@ class Move:
     versions: dict
     markers: dict = field(default_factory=dict)
     style: dict = field(default_factory=lambda: SWORD)
+    leave: float = None  # a saved press goes at this tick instead of the last key
 
     def poses(self, motion):
         ticks = [k.tick for k in self.keys]
@@ -107,6 +112,8 @@ class Move:
             raise ValueError("put pose keys on quarter ticks")
         if not 0 < self.live[0] < self.live[1] < ticks[-1]:
             raise ValueError("exit has no catch after the live interval")
+        if self.leave is not None and not self.live[1] <= self.leave <= ticks[-1]:
+            raise ValueError("leave after danger and before the last key")
         if not motion.edits.keys() <= set(ticks):
             raise ValueError("variant changes a missing key")
         poses = []
@@ -116,8 +123,11 @@ class Move:
             if k.ease not in EASE:
                 raise ValueError(f"unknown ease {k.ease} at tick {k.tick}")
             p = replace(self.style[k.pose], **(k.changes | motion.edits.get(k.tick, {})))
-            for part, size in (("arm", 4), ("free", 4), ("blade", 2), ("eye", 5)):
+            for part, size in (("arm", 4), ("free", 4), ("blade", 2), ("eye", 5), ("shift", 2),
+                               ("head", 2), ("feet", 6)):
                 values = getattr(p, part)
+                if part == "feet":
+                    values = sum(values, ()) if len(values) == 2 else ()
                 if len(values) != size or not all(map(isfinite, values)):
                     raise ValueError(f"{part} needs {size} numbers at tick {k.tick}")
             if not 0 <= p.arm[3] <= 149:
@@ -136,6 +146,9 @@ def blend(a, b, u):
 
 def contacts(motion, end, start, stop):
     plants = motion.plants
+    if motion.reverse:
+        swap = {"l": "right", "r": "left"}
+        plants = tuple((swap[p[0][0]]+p[0][p[0].index("_"):], *p[1:]) for p in plants)
     if not plants and not motion.tuck:
         plants = (("left_toe", stop, end),)
         if start:
@@ -172,6 +185,10 @@ def draw(move, motion):
     start, stop = move.live
 
     launch, land = (max(0, start-6), start) if motion.dash else move.live
+    if motion.over:
+        launch, land = motion.over
+        if not 0 <= launch < land <= end:
+            raise ValueError("step outside the clip")
     spans = contacts(motion, end, launch, land)
     if motion.turn and (motion.turn not in ("spin", "flip", "corkscrew")
                         or motion.plants or not motion.tuck):
@@ -202,14 +219,19 @@ def draw(move, motion):
             return -yaw, dip, -plane, fold
 
         x, y, z, yaw, pitch = p.eye
+        (a, b, c), (d, e, f) = p.feet
         return replace(p, twist=-p.twist, bank=-p.bank, arm=reverse(p.arm), free=reverse(p.free),
-                       blade=(-p.blade[0], p.blade[1]), eye=(-x, y, z, -yaw, pitch))
+                       blade=(-p.blade[0], p.blade[1]), eye=(-x, y, z, -yaw, pitch),
+                       feet=((-d, e, f), (-a, b, c)), shift=(-p.shift[0], p.shift[1]),
+                       head=(-p.head[0], p.head[1]))
 
     def root(t):
         # Graph compares the starting Vec3 exactly, including the sign of zero.
         if t <= launch:
             return ZERO, IDENTITY
         u = min(1, (t-launch)/(land-launch))
+        if motion.over:
+            u = EASE["settle"](u)
         return (motion.step[0]*u, 0, motion.step[1]*u), IDENTITY
 
     def held(t):
@@ -222,44 +244,64 @@ def draw(move, motion):
 
     def foot(t, side):
         name = "right" if side < 0 else "left"
-        # Hold the middle of a loaded interval fixed in room space.
+        # A loaded foot stays where it came down in the room. A free one flies to its next mark.
         anchors = [(0, 0)]
         for span in spans:
             if span["point"].startswith(name) and span["mode"] in ("plant", "pivot"):
                 anchors.append((span["from"], span["to"]))
         anchors.append((end, end))
 
-        def shift(tick, anchor):
-            x, _, z = root(tick)[0]
-            ax, _, az = root(anchor)[0]
-            return (ax-x)/PIXEL, (z-az)/PIXEL
+        def mark(tick):
+            return at(tick).feet[side > 0]
 
+        def room(tick, floor=0):
+            (x, _, z), (a, b, c) = root(tick)[0], mark(tick)
+            return side*3.6+a+x/PIXEL, b*floor, side*2+c+z/PIXEL
+
+        x, y, z = room(t, 1)
         for a, b in anchors:
             if a <= t <= b:
-                dx, dz = shift(t, (a+b)/2)
-                return side*3.6+dx, 0, -side*2+dz
-        for (a, b), (c, d) in zip(anchors, anchors[1:]):
-            if b < t < c:
-                dx, dz = blend(shift(b, (a+b)/2), shift(c, (c+d)/2), (t-b)/(c-b))
+                # A loaded foot is on the floor, whatever height its mark has at that tick.
+                x, y, z = room(a) if 0 < a or b < end else room(a, 1)
                 break
-        lift = sin(pi*min(1, max(0, (t-launch)/(land-launch)))) if any(motion.step) else 0
+        else:
+            for (a, b), (c, d) in zip(anchors, anchors[1:]):
+                if b < t < c:
+                    w = EASE["settle"]((t-b)/(c-b))
+                    p, q = room(a, a == b), room(c, c == d)
+                    drift = blend(mark(b), mark(c), w)
+                    x, y, z = (blend(i, j, w)+k-m for i, j, k, m in zip(p, q, mark(t), drift))
+                    y += sin(pi*w)*min(2.5, .25*((q[0]-p[0])**2+(q[2]-p[2])**2)**.5)
+                    break
         tuck = motion.tuck*sin(pi*t/end)
-        stride = side*lift*2
-        if motion.dash:
-            x, z = motion.step
-            dx += stride*x
-            dz += stride*(1-z)
-        return (side*3.6+dx, tuck*(1+.42*side)+lift*(2+side),
-                -side*(2+tuck*.6)+dz-stride)
+        rx, _, rz = root(t)[0]
+        return x-rx/PIXEL, y+tuck*(1+.42*side), -(z-rz/PIXEL+side*tuck*.6)
+
+    short = {}
 
     def pose(t):
         p = at(t)
         upper, elbow, blade = held(t)
         recovery = EASE["settle"](max(0, (t-stop)/(end-stop)))
-        main = upper, elbow, rot(blade, Y(180), Z(roll(t)+unwind*recovery), Y(180))
+        # The solver counts the roll in the blade's own frame, as arm() leaves it.
+        main = upper, elbow, rot(blade, Z(roll(t)+unwind*recovery))
         feet = [foot(t, side) for side in (-1, 1)]
-        joints = body((0, p.height, 0), Y(p.twist*.5), rot(Y(p.twist), X(p.lean), Z(p.bank)),
-                      rot(Y(.14*p.twist), X(.22*p.lean)), main, (*sleeve(*p.free), IDENTITY), feet)
+        for side, sole in zip((-1, 1), feet):
+            # The hips sink as far as a loaded leg needs. Only a foot out of reach sideways fails.
+            hip = apply(Y(p.twist*.5), (1.9*side, 0, 0))
+            dx, dz = (c-a-b for a, b, c in zip((p.shift[0], -p.shift[1]), hip[::2], sole[::2]))
+            name = "right" if side < 0 else "left"
+            if any(s["point"].startswith(name) and s["mode"] != "release"
+                   and s["from"] <= t <= s["to"] for s in spans):
+                far = dx*dx+dz*dz
+                if far > 11.2**2:
+                    short.setdefault(name, []).append((sqrt(far), t))
+                else:
+                    p = replace(p, height=min(p.height, sole[1]+sqrt(11.6**2-far)))
+        joints = body((p.shift[0], p.height, -p.shift[1]), Y(p.twist*.5),
+                      rot(Y(p.twist), X(p.lean), Z(p.bank)),
+                      rot(Y(.14*p.twist+p.head[0]), X(.22*p.lean+p.head[1])), main,
+                      (*sleeve(*p.free), IDENTITY), feet)
         del joints["blade_l"]
         if motion.turn:
             # Rotate the whole solved drawing around the hips. Joint folds stay local.
@@ -293,7 +335,12 @@ def draw(move, motion):
                   sockets={"main": ("main", lambda t: (ZERO, IDENTITY))},
                   strike={"edge": section("edge", .01)}, solid={"blade": section("blade", .02)},
                   entries={"catch": 0}, cosmetic=move.markers)
-    return bake(end, pose, own, support=art)
+    drawing = bake(end, pose, own, support=art)
+    if short:
+        raise ValueError("bring the hips over the foot or free it: "+"; ".join(
+            f"{name} foot up to {max(rows)[0]:.1f} pixels from its hip at tick {max(rows)[1]:g}, "
+            f"over 11 from {rows[0][1]:g} to {rows[-1][1]:g}" for name, rows in short.items()))
+    return drawing
 
 
 def cut(start, hit, end, chamber="draw", follow="bury", **cross):
@@ -343,3 +390,141 @@ def drag(start, distance=.65):
 def low_sweep(start, hit):
     return Motion(sink=1, edits={start: dict(bank=-22, blade=(-136, -8)),
                                  hit: dict(height=8, lean=28, blade=(0, -12))})
+
+
+def aim(heading, elevation):
+    """A unit line (right, up, ahead) for a blade heading and elevation in degrees."""
+    h, e = radians(heading), radians(elevation)
+    return sin(h)*cos(e), sin(e), cos(h)*cos(e)
+
+
+def arc(start, via, end, parts=4, past=0):
+    """Blade headings and elevations on the one flat circle through three of them.
+
+    A cut that stays in its plane keeps its edge leading. Gives parts+1 pairs from start
+    to end, the heading running on without a jump, and one more beyond the end by the
+    fraction past for the brake."""
+    a, v, b = aim(*start), aim(*via), aim(*end)
+    p, q = [j-i for i, j in zip(a, v)], [j-i for i, j in zip(a, b)]
+    n = [p[(i+1) % 3]*q[(i+2) % 3]-p[(i+2) % 3]*q[(i+1) % 3] for i in range(3)]
+    size = sqrt(sum(i*i for i in n))
+    if size < 1e-6:
+        raise ValueError("give three different blade lines for an arc")
+    n = [i/size for i in n]
+    off = sum(i*j for i, j in zip(n, a))
+    centre = [i*off for i in n]
+    e1 = [i-j for i, j in zip(a, centre)]
+    radius = sqrt(sum(i*i for i in e1))
+    e1 = [i/radius for i in e1]
+    e2 = [n[(i+1) % 3]*e1[(i+2) % 3]-n[(i+2) % 3]*e1[(i+1) % 3] for i in range(3)]
+
+    def angle(point):
+        d = [i-j for i, j in zip(point, centre)]
+        return atan2(sum(i*j for i, j in zip(d, e2)), sum(i*j for i, j in zip(d, e1))) % (2*pi)
+
+    total = angle(b)
+    if angle(v) > total:
+        raise ValueError("arc turned over, check the middle blade line")
+    points, last = [], start[0]
+    for i in [*range(parts+1)]+([parts*(1+past)] if past else []):
+        x, y, z = (c+radius*(cos(total*i/parts)*f+sin(total*i/parts)*g)
+                   for c, f, g in zip(centre, e1, e2))
+        heading = degrees(atan2(x, z))
+        last += (heading-last+180) % 360-180
+        points.append((round(last, 2), round(degrees(asin(max(-1, min(1, y)))), 2)))
+    return points
+
+
+def strain(pose):
+    """Degrees by which the fist would have to open: the blade further than 26 from square
+    to the forearm. The solver turns arm and blade to make up for it, off the drawing."""
+    heading, dip, plane, fold = pose.arm
+    upper = rot(Y(heading), X(dip-90), Y(plane), X(.58*fold))
+    forearm = apply(mul(upper, X(-fold)), (0, 1, 0))
+    blade = apply(rot(Y(pose.blade[0]), X(-pose.blade[1]), Y(180)), (0, 0, 1))
+    return max(0, abs(degrees(asin(sum(a*b for a, b in zip(forearm, blade)))))-26)
+
+
+def grip(heading, dip, fold, blade, prefer=-20):
+    """An arm for where the fist goes: degrees right and down from the shoulder and how far
+    the elbow folds. Picks the elbow's plane that keeps the given blade square in the fist,
+    as near to prefer as that allows. Negative swings the right elbow out to the right."""
+    def cost(plane):
+        arm = heading, dip, plane, fold
+        return 4*strain(replace(SWORD["guard"], arm=arm, blade=blade))+.05*abs(plane-prefer)
+
+    return heading, dip, min(range(-110, 61, 2), key=cost), fold
+
+
+def square(hand, blade, most=.3):
+    """Slide the fist the least way that lets it stay closed: off the blade's own line, so
+    that the line from the shoulder to the fist is near enough square to the blade.
+    hand is degrees right, degrees down and the fold."""
+    heading, dip, fold = hand
+    h, b = aim(heading, -dip), aim(*blade)
+    along = sum(i*j for i, j in zip(h, b))
+    if abs(along) <= most:
+        return hand
+    # Keep the part across the blade and as much along it as a closed fist allows.
+    across = [i-along*j for i, j in zip(h, b)]
+    size = sqrt(sum(i*i for i in across)) or 1
+    keep = most if along > 0 else -most
+    x, y, z = (sqrt(1-most*most)*i/size+keep*j for i, j in zip(across, b))
+    turned = degrees(atan2(x, z))
+    turned += round((heading-turned)/360)*360
+    return turned, -degrees(asin(max(-1, min(1, y)))), fold
+
+
+def _follow(heading, dip, fold, blade, plane):
+    # Along a cut the elbow may not flip to save a few degrees.
+    near = grip(heading, dip, fold, blade, plane)
+    return heading, dip, max(plane-35, min(plane+35, near[2])), fold
+
+
+def swing(start, end, a, b, via, parts=4, past=0, brake=1.5, mid=None, pose="guard"):
+    """Keys of one cut from tick start to end, in one plane, at an even pace.
+
+    a and b are pose changes with the fist as hand=(right, down, fold) and the blade line.
+    Everything in them moves evenly from a to b, the blade on the arc through via, the elbow
+    following the grip. mid bends other parts at the half-way point. The first key is the
+    load itself, at start, eased by wind. past adds the brake beyond the end over that
+    many ticks. Use live from one of the inner keys."""
+    line = arc(a["blade"], via, b["blade"], parts, past)
+    keys, plane = [], a.get("plane", -20)
+    for i, point in enumerate(line):
+        u = i/parts if i <= parts else 1+past
+        w = sin(pi*min(1, u))
+        tick = start+(end-start)*min(1, u)+(brake if i > parts else 0)
+        changes = {}
+        for name in a:
+            if name in ("blade", "plane"):
+                continue
+            value = blend(a[name], b[name], u)
+            if mid and name in mid:
+                half = blend(a[name], b[name], .5)
+                if isinstance(value, tuple):
+                    value = tuple(v+w*(m-h) for v, m, h in zip(value, mid[name], half))
+                else:
+                    value += w*(mid[name]-half)
+            changes[name] = value
+        arm = (grip if i == 0 else _follow)(*square(changes.pop("hand"), point), point, plane)
+        plane = arm[2]
+        keys.append(key(tick, pose, "wind" if i == 0 else "over" if i > parts else "pass",
+                        arm=arm, blade=point, **changes))
+    return keys
+
+
+def held(tick, ease="settle", pose="guard", plane=-20, **changes):
+    """One key with the fist given as hand=(right, down, fold), like the ends of a swing."""
+    changes.pop("plane", None)
+    arm = grip(*square(changes.pop("hand"), changes["blade"]), changes["blade"], plane)
+    return key(tick, pose, ease, arm=arm, **changes)
+
+
+def full(**changes):
+    """Every part a swing moves, as the guard has it, with these changes."""
+    guard = SWORD["guard"]
+    heading, dip, _, fold = guard.arm
+    return dict(height=guard.height, twist=guard.twist, lean=guard.lean, bank=guard.bank,
+                shift=guard.shift, head=guard.head, hand=(heading, dip, fold), blade=guard.blade,
+                free=guard.free, eye=guard.eye, feet=guard.feet) | changes

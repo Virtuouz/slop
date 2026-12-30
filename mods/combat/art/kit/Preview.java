@@ -402,7 +402,7 @@ public final class Preview {
             g.setColor(new Color(view == 3 ? INK : color));
             g.drawString(
                     switch (view) {
-                        case 0 -> name + "  /  SIDE";
+                        case 0 -> name + "  /  SIDE  /  " + t + " t";
                         case 1 -> "REAR  /  " + (mirror ? "LEFT" : "RIGHT");
                         case 2 -> "EYE  /  " + t + " t";
                         default -> "SILHOUETTE   /   " + t + " t";
@@ -427,9 +427,12 @@ public final class Preview {
             (preview.live.first() + preview.live.end()) / 2,
             preview.live.end()
         };
-        if (args.length == 7)
-            for (int i = 0; i < 3; i++) times[i] = Double.parseDouble(args[i + 4]);
-        var sheet = new BufferedImage(W * 4, H * 3, BufferedImage.TYPE_INT_RGB);
+        // Any number of beats may follow the length: one row of the sheet each.
+        if (args.length > 4) {
+            times = new double[args.length - 4];
+            for (int i = 0; i < times.length; i++) times[i] = Double.parseDouble(args[i + 4]);
+        }
+        var sheet = new BufferedImage(W * 4, H * times.length, BufferedImage.TYPE_INT_RGB);
         var g = sheet.createGraphics();
         var encoder =
                 new ProcessBuilder(
@@ -466,7 +469,7 @@ public final class Preview {
                 bytes.asIntBuffer()
                         .put(((DataBufferInt) frame.getRaster().getDataBuffer()).getData());
                 stream.write(bytes.array());
-                for (int j = 0; j < 3; j++) {
+                for (int j = 0; j < times.length; j++) {
                     double t = times[j];
                     if (t >= tick && t < tick + .25) {
                         var sample = t == tick ? stance : preview.pose(t);

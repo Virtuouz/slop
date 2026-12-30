@@ -1,6 +1,7 @@
 """A self-contained trial in the film stand's disposable world."""
 from hashlib import sha256
 import json
+from math import ceil
 import os
 import shlex
 import shutil
@@ -48,7 +49,9 @@ def fragments(move, art):
     budget = dict.fromkeys("damage stagger push exhaustion proc resource wear".split(), 1)
     stroke = dict(hand="main", surface="edge", solid="blade", share=budget)
     motion = dict(support=ID, carry=0, trim=0, air_turn=0, brake=0)
-    link = dict(on="light", open=move.live[1], yield_at=end, late=0,
+    # Leaving early keeps the rest of the clip as the window for a late press.
+    leave = end if move.leave is None else move.leave
+    link = dict(on="light", open=move.live[1], yield_at=leave, late=min(40, ceil(end-leave)),
                 target=dict(graph=ID, node="cut", entry="catch"))
     rule = dict(motion=motion, exits=[link], roll=[], budget=budget, blows=dict(cut=stroke))
     profile = dict(version=2, rules=dict(binding=binding, nodes=dict(cut=rule)))
@@ -69,6 +72,8 @@ def bundle(folder, graph, profile):
     stance = (RES/"assets/slop_combat/slop_combat/animation/sword.json").read_bytes()
     binding = profile["rules"]["binding"]
     bakes = {}
+    # Every drawing starts in the ready stance, so a late press may pick it up from rest.
+    late = any(e["late"] for rule in profile["rules"]["nodes"].values() for e in rule["exits"])
     digest = sha256(stance+json.dumps([profile, graph]).encode())
     for node in graph["nodes"].values():
         key = node["clip"]
@@ -79,7 +84,8 @@ def bundle(folder, graph, profile):
         support = (data/f"support/{name}.json").read_bytes()
         (assets/f"support/{name}.json").write_bytes(support)
         bakes[key] = dict(clip=key, sha256=sha256(clip).hexdigest(), ticks=node["ticks"],
-                          sockets=dict(main=binding["main"]), bridges=[])
+                          sockets=dict(main=binding["main"]),
+                          bridges=["catch"] if late else [])
         digest.update(clip+support)
     manifest = dict(revision=digest.hexdigest()[:16], rig=binding["rig"], stance=binding["stance"],
                     stance_sha256=sha256(stance).hexdigest(), support=bakes)

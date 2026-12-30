@@ -82,13 +82,19 @@ def table(source, steps, dash=.8):
     return lines, resolved, errors
 
 
-def compile_table(folder, rows, resolved):
+def compile_table(folder, rows, resolved, landing="landed"):
+    if landing not in ("landed", "supported"):
+        raise ValueError("landing is landed or supported")
+
     def name(r, c):
         return f"s{rows.index(r)+1}_{c}"
 
-    def targets(row):
+    def targets(row, air=False):
         for column in COLUMNS:
-            yield dict(when=[] if column == "still" else [column],
+            # landed is true for one tick. After an aerial, supported lets any press on the
+            # ground take the landing cell.
+            when = [landing] if air and column == "landed" else [column]
+            yield dict(when=[] if column == "still" else when,
                        target=dict(graph=ID, node=name(row, column), entry="catch"))
 
     graph = profile = None
@@ -114,7 +120,8 @@ def compile_table(folder, rows, resolved):
             node["clip"] = rule["motion"]["support"] = "sketch:"+clip
             node["blows"][0]["id"] = key
             rule["blows"] = {key: rule["blows"]["cut"]}
-            rule["exits"] = [rule["exits"][0] | target for target in targets(following)]
+            rule["exits"] = [rule["exits"][0] | target
+                             for target in targets(following, column in ("rising", "falling"))]
             # Graph checks reachability before version 2 reads the ordered exits.
             node["links"] = [dict(on="light", to=e["target"]["node"]) for e in rule["exits"]]
             graph["nodes"][key] = node
@@ -137,7 +144,7 @@ def moveset(source):
         lines, resolved, errors = table(source, rows, spec.get("dash", .8))
         if errors:
             raise ValueError("unresolved cells "+", ".join(errors))
-        compile_table(folder, list(rows), resolved)
+        compile_table(folder, list(rows), resolved, spec.get("landing", "landed"))
     except Exception as error:
         for kind in ("assets", "data"):
             if (folder/kind).exists():

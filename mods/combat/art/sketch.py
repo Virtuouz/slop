@@ -1,5 +1,6 @@
 """Bake a trusted Python move file and show the packed result."""
 import argparse
+import json
 from pathlib import Path
 import runpy
 import shutil
@@ -11,11 +12,11 @@ from kit import ROOT, CALIBRATION
 from kit.export import export, java, play, prepare
 
 
-def render(folder, name, mirror):
-    java("Preview", folder, str(mirror), name.upper(), str(CALIBRATION["base"]))
+def render(folder, name, mirror, beats=()):
+    java("Preview", folder, str(mirror), name.upper(), str(CALIBRATION["base"]), *map(str, beats))
 
 
-def sketch(source, move, context, mirror):
+def sketch(source, move, context, mirror, beats=()):
     start = perf_counter()
     if not context.isidentifier() or context not in move.versions:
         raise ValueError(f"choose one of {list(move.versions)}")
@@ -31,7 +32,7 @@ def sketch(source, move, context, mirror):
             (folder/name).unlink(missing_ok=True)
         export(folder, move, move.versions[context])
         baked = perf_counter()
-        render(folder, source.stem, mirror)
+        render(folder, source.stem, mirror, beats)
         message = (f"{source.stem} {context} passed packed grip, foot contacts, torso screen, "
                    f"catch and bundle checks. Live ticks {move.live}. "
                    f"Bake {baked-start:.2f}s, check and render {perf_counter()-baked:.2f}s.")
@@ -43,6 +44,19 @@ def sketch(source, move, context, mirror):
     return folder
 
 
+def stage(folder):
+    """Leave a built table in the stand's run folder. It stays until the next stage or play."""
+    for kind, target, version in (("data", "datapacks", 48), ("assets", "resourcepacks", 34)):
+        pack = ROOT/"testbed/run/shots"/target/"sketch"
+        if pack.exists():
+            shutil.rmtree(pack)
+        pack.mkdir(parents=True)
+        (pack/"pack.mcmeta").write_text(json.dumps(
+            dict(pack=dict(pack_format=version, description="Combat sketch"))))
+        shutil.copytree(folder/kind, pack/kind)
+        print(pack)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["bake", "play", "set"])
@@ -51,6 +65,10 @@ def main():
     group.add_argument("--context")
     group.add_argument("--all", action="store_true")
     parser.add_argument("--left", action="store_true")
+    parser.add_argument("--beats", nargs="+", type=float, default=(),
+                        help="ticks for the rows of the sheet instead of the three live beats")
+    parser.add_argument("--stage", action="store_true",
+                        help="with set: leave the table in the film stand as packs called sketch")
     parser.add_argument("--helper", type=Path, help="optional BossShots queue script")
     args = parser.parse_args()
     if args.command == "play" and (args.left or args.all):
@@ -60,14 +78,17 @@ def main():
         if args.left or args.context or args.all:
             parser.error("set builds all cells from the right-handed master")
         prepare(args.helper)
-        return moveset(args.source)
+        moveset(args.source)
+        if args.stage:
+            stage(ROOT/"build/sketch"/args.source.stem/"set")
+        return
     move = runpy.run_path(str(args.source))["move"]
     prepare(args.helper)
     if not move.versions:
         parser.error("give the move at least one version")
     contexts = move.versions if args.all else [args.context or next(iter(move.versions))]
     for context in contexts:
-        folder = sketch(args.source, move, context, args.left)
+        folder = sketch(args.source, move, context, args.left, args.beats)
         if args.command == "play":
             play(folder, move, args.helper)
 
