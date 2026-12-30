@@ -151,6 +151,7 @@ public final class Prediction {
     private Vec3 fix = Vec3.ZERO;
     // How many ticks a message takes to the server and the answer back.
     private double delay;
+    private double speed;
 
     public Prediction(
             Player body, Crowd crowd, Function<ResourceLocation, Optional<Plan>> plans, long now) {
@@ -334,6 +335,11 @@ public final class Prediction {
     private void begin(Run next, int input) {
         called = null;
         run = next;
+        speed =
+                Travel.speed(
+                        next,
+                        body.isSprinting(),
+                        body.position().subtract(body.xo, body.yo, body.zo));
         if (Rules.trial(next)) movement.enter(body, next);
         if (Rules.trial(next)) Sync.trace(body, next, input, false, "", next.start());
         facts = Rules.trial(next) ? new Rules.Facts(movement) : null;
@@ -484,9 +490,17 @@ public final class Prediction {
         }
         Vec3 from = body.position();
         Stand before = new Stand(from, stand.yaw(), stand.pitch());
-        if (hang.holds(run, tick))
-            stride.go(run, before, tick, Travel.wanted(run, before, tick), false, false);
-        else stride.go(run, before, tick);
+        double start = Travel.since(run, tick);
+        boolean hanging = hang.holds(run, tick);
+        stride.go(
+                run,
+                before,
+                tick,
+                Travel.gone(run, start, tick, before.yaw(), speed),
+                !hanging && Stride.leaps(run, tick),
+                !hanging,
+                start,
+                tick);
         carriedAt = tick;
         stepped = body.position().subtract(from);
         // It ends without sliding on. The keys take over from a stand.
@@ -861,7 +875,8 @@ public final class Prediction {
             if (repeat) start += active.start() - previous.active().get().start();
             // A late confirmation still describes our original step. Rewinding it both
             // repeats travel and shuts an input window that has already opened.
-            start = Math.min(start, now - message.age());
+            // A takeoff snapshot can arrive before travel. Skipping a sample here loses its lift.
+            if (!run.lifts()) start = Math.min(start, now - message.age());
             // A new server visit can confirm the return we already took. Keep
             // its collision history instead of replaying the full drawn step.
             boolean correction = changed && (repeat || current.confirmed || Rules.trial(run));
@@ -1096,6 +1111,9 @@ public final class Prediction {
      * @param anew whether the step since then went wrong, and not only where it began
      */
     private void place(Stand at, double then, boolean anew) {
+        // We have no matching history for a server sample ahead of this lift.
+        // Comparing it to the previous tick would add the next stride twice.
+        if (run != null && run.lifts() && then > now && !anew) return;
         Was was = null;
         for (Was one : past) {
             if (one.tick <= then + 1.0E-6) {
@@ -1108,7 +1126,7 @@ public final class Prediction {
         }
         Vec3 off = at.feet().subtract(was.feet).subtract(mended.subtract(was.mended));
         if (anew) {
-            Vec3 way = Travel.gone(run, Math.max(then, run.start()), now, at.yaw());
+            Vec3 way = Travel.gone(run, Math.max(then, run.start()), now, at.yaw(), speed);
             Vec3 should = at.feet().add(way).add(walked.subtract(was.walked));
             off = should.subtract(body.position());
         }

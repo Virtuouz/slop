@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
@@ -22,6 +24,33 @@ class DistanceTest {
     private static final ResourceLocation ID = ResourceLocation.parse("test:keeps");
     private static final Vec3 FROM = new Vec3(0, 0, 0);
     private static final AABB OWN = new AABB(-0.3, 0, -0.3, 0.3, 1.8, 0.3);
+
+    @Test
+    void sprintBorrowsFromTheStepWithoutChangingItsReachOrLift() {
+        var graph =
+                Graph.CODEC
+                        .parse(
+                                JsonOps.INSTANCE,
+                                JsonParser.parseString(
+                                        """
+                                        {"ways":[{"to":"up"}],"nodes":{"up":{"ticks":8,"clip":"test:up",
+                                        "step":[[0,0,0,0],[1,0,0,0.05],[5,0,0,4]],"inherit_speed":true,
+                                        "lift":[[0,0],[1,0.5],[4,0]],"blows":[]}}}
+                                        """))
+                        .getOrThrow();
+        var plan = new Plan(ID, graph, Map.of());
+        var ask = new Ask(ID, 1.6, 1, 1, false, Set.of(), Steering.NONE);
+        Run run = Run.begin(1, plan, ask, 0, r -> true).orElseThrow();
+        Vec3 last = new Vec3(0, .9, .28);
+        double speed = Travel.speed(run, true, last);
+        assertEquals(.28, speed, 1e-8);
+        assertEquals(0, Travel.speed(run, false, last));
+        assertEquals(.4, Travel.speed(run, true, last.scale(10)));
+        Vec3 first = Travel.gone(run, 0, .25, 0, speed).add(Travel.gone(run, .25, 1, 0, speed));
+        assertEquals(.28, first.z, 1e-8);
+        assertEquals(.5, first.y, 1e-8);
+        assertEquals(4, first.add(Travel.gone(run, 1, 5, 0, speed)).z, 1e-8);
+    }
 
     private static Graph.Blow blow(String id, String track, double first, double end) {
         return new Graph.Blow(

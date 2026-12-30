@@ -36,6 +36,16 @@ class SketchTest(unittest.TestCase):
         self.assertEqual(art["entries"][rule["exits"][0]["target"]["entry"]], 0)
         self.assertEqual(art["cosmetic"], {"spark": 6})
 
+    def test_ride_preserves_the_root_and_exports_height_once(self):
+        motion = Motion((0, 2), lift=((2, 0), (4, 1), (10, 0)), inherit_speed=True)
+        art = draw(self.move, motion)["extras"]["slop_support"]
+        node = fragments(self.move, art, motion)[0]["nodes"]["cut"]
+        self.assertTrue(node["inherit_speed"])
+        self.assertEqual(node["lift"], motion.lift)
+        self.assertEqual(max(row[2] for row in art["root"]), 1)
+        self.assertTrue(all(row[2] == 0 for row in node["step"]))
+        self.assertEqual(node["step"][-1][3], 2)
+
     def test_effects(self):
         from kit import fx
 

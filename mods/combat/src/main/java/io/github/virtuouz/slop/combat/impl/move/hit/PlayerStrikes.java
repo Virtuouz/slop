@@ -386,6 +386,9 @@ public final class PlayerStrikes {
         for (Graph.Place place : run.step()) {
             top = Math.max(top, place.at().y);
         }
+        if (run.lifts()) {
+            for (Graph.Height key : run.part().stride().lift()) top = Math.max(top, key.blocks());
+        }
         double fell = top - run.stepped(time).y;
         // The node before this one was the flight, and it is over.
         boolean landed = run.before() > 0;

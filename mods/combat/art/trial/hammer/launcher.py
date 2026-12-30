@@ -49,7 +49,8 @@ keys = phrase(
     hold(20.5, "settle", "crouch"),
 )
 move = Move(keys, live=(7, 9), leave=11, weapon=HAMMER, style=STYLE, versions={
-    "crouched": Motion((0, .4), over=(6.5, 10), plants=(
+    "crouched": Motion((0, .4), over=(6.5, 10),
+                       lift=((8, 0), (9, 5/16), (11, 11/16), (13, 11/16), (16, 0)), plants=(
         ("right_toe", 0, 1), ("left_toe", 0, 1), ("right_toe", 5, 6.25), ("left_toe", 5, 6.25),
         ("right_toe", 19.5, 20.5), ("left_toe", 19.5, 20.5))),
 })

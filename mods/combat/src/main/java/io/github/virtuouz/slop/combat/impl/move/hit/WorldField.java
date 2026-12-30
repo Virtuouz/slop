@@ -96,7 +96,7 @@ public record WorldField(Fighter fighter) implements Sweep.Collision {
     private static double landingSpeed(Run run, Footing footing) {
         double end = footing.end();
         double from = Math.max(footing.begin(), end - .001);
-        var landing = run.plan().node(run.part().flight().orElseThrow().to());
+        var landing = run.landingNode();
         // Follow the arriving weapon on the flight clip, before the landing pose takes over.
         String track = "main";
         Vec3 point = Vec3.ZERO;

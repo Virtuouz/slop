@@ -25,7 +25,7 @@ public record GroundContact(
         var stack = side == Graph.Side.MAIN ? body.getMainHandItem() : body.getOffhandItem();
         var override = run.part().impact();
         if (blow.isEmpty()) {
-            var landing = run.plan().node(run.part().flight().orElseThrow().to());
+            var landing = run.landingNode();
             override = landing.impact().or(() -> run.part().impact());
         }
         int impact =

@@ -39,8 +39,8 @@ def java(tool, *args):
                          .replace("grip out of reach at", "grip impossible at tick"))
 
 
-def fragments(move, art, reverse=False):
-    """reverse: a pair's mirrored cell, in which the blows change hands with the drawing."""
+def fragments(move, art, motion=None):
+    """motion.reverse: a pair's mirrored cell, in which the blows change hands with the drawing."""
     end = move.keys[-1].tick
     step = [row[:4] for row in art["root"]]
     kind = move.kind
@@ -55,7 +55,7 @@ def fragments(move, art, reverse=False):
         budget["damage"] = end/swing
     blows, strokes = [], {}
     for name, hand, start, stop, weight in rows:
-        if reverse and kind and kind.pair:
+        if motion and motion.reverse and kind and kind.pair:
             hand = "off" if hand == "main" else "main"
         part = 1 if len(rows) == 1 else weight/whole
         blows.append(dict(id=name, at=move.live if not move.blows else (start, stop), track=hand, edge="blade", radius=radius,
@@ -64,6 +64,15 @@ def fragments(move, art, reverse=False):
         strokes[name] = dict(hand=hand, surface=prefix+"edge", solid=prefix+"blade",
                              share=dict.fromkeys(channels, part))
     node = dict(ticks=end, clip=ID, step=step, blows=blows)
+    if motion and (motion.travel or motion.lift):
+        lift = motion.lift or tuple((t, y) for t, y, _ in motion.travel)
+        up = [i for i, (_, y) in enumerate(lift) if y]
+        if up:
+            node["lift"] = lift[max(0, up[0]-1):up[-1]+2]
+            for key in step:
+                key[2] = 0
+    if motion and motion.inherit_speed:
+        node["inherit_speed"] = True
     if move.impact is not None:
         node["impact"] = move.impact
     graph = dict(clock=dict(swing=swing), ways=[dict(to="cut")],
@@ -75,12 +84,12 @@ def fragments(move, art, reverse=False):
         binding["main"] = "sketch:"+kind.name
         if kind.pair:
             binding["off"] = "sketch:"+kind.name
-    motion = dict(support=ID, carry=0, trim=0, air_turn=0, brake=0)
+    movement = dict(support=ID, carry=0, trim=0, air_turn=0, brake=0)
     # Leaving early keeps the rest of the clip as the window for a late press.
     leave = end if move.leave is None else move.leave
     link = dict(on="light", open=move.live[1], yield_at=leave, late=min(40, ceil(end-leave)),
                 target=dict(graph=ID, node="cut", entry="catch"))
-    rule = dict(motion=motion, exits=[link], roll=[], budget=budget, blows=strokes)
+    rule = dict(motion=movement, exits=[link], roll=[], budget=budget, blows=strokes)
     if move.buffer is not None:
         rule["buffer"] = move.buffer
     profile = dict(version=2, rules=dict(binding=binding, nodes=dict(cut=rule)))
@@ -91,7 +100,7 @@ def fragments(move, art, reverse=False):
 
 def export(folder, move, motion):
     gltf = draw(move, motion)
-    graph, profile = fragments(move, gltf["extras"]["slop_support"], motion.reverse)
+    graph, profile = fragments(move, gltf["extras"]["slop_support"], motion)
     # What only the rehearsal's picture needs goes beside the drawing, not into it.
     shield = gltf["extras"].pop("slop_shield", None)
     notes = [f"shield {' '.join(f'{v:.5f}' for v in row)}" for row in shield or ()]

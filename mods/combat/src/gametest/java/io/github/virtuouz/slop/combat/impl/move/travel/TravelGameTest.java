@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Course;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.hit.Sweep;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import java.util.List;
 import java.util.Set;
@@ -20,6 +21,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -37,6 +39,115 @@ public final class TravelGameTest implements FabricGameTest, Course.Striker {
     @Override
     public boolean strike(Run run, Graph.Blow blow, Contact contact) {
         return false;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void delayedMidairPacketCannotLiftReleasedFeet(GameTestHelper helper) {
+        helper.setBlock(3, 1, 1, Blocks.STONE);
+        Line line = new Line(helper, new Vec3(3.5, 2, 1.5), 0, false, (peer, tick) -> {});
+        line.pause();
+        ServerPlayer body = line.player;
+        Vec3 start = body.position();
+        Plan plan = BranchReplayGameTest.vault(helper);
+        var ask = new Ask(plan.id(), 1.6, 1, 1, false, Set.of(Graph.From.SPRINT), Steering.NONE);
+        Run run =
+                Run.begin(1, plan, ask, body.server.getTickCount() - 3, leap -> true).orElseThrow();
+        Walk walk = Walk.of(body);
+        walk.runs(run);
+        body.connection.handleMovePlayer(
+                new ServerboundMovePlayerPacket.Pos(start.x, start.y + 1.34375, start.z, false));
+        walk.rests();
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    helper.assertTrue(
+                            Math.abs(body.getY() - start.y) < 1e-5, "replayed airborne position");
+                    line.close();
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void liftMovesBladeAndBodyAndLandsOnce(GameTestHelper helper) {
+        Plan plan = BranchReplayGameTest.vault(helper);
+        var ask = new Ask(plan.id(), 1.6, 1, 1, false, Set.of(Graph.From.SPRINT), Steering.NONE);
+        Run run = Run.begin(1, plan, ask, 0, leap -> true).orElseThrow();
+        for (int lane : List.of(1, 4, 7)) {
+            boolean roof = lane == 4;
+            boolean ledge = lane == 7;
+            for (int z = 0; z < 7; z++) {
+                if (!ledge || z < 3) helper.setBlock(lane, 1, z, Blocks.STONE);
+                if (roof) helper.setBlock(lane, 4, z, Blocks.STONE);
+            }
+            Line line =
+                    new Line(
+                            helper,
+                            new Vec3(lane + .5, 2, ledge ? 2 : 1.5),
+                            0,
+                            false,
+                            (peer, tick) -> {});
+            ServerPlayer player = line.player;
+            try {
+                player.setKnownMovement(new Vec3(0, 0, .28));
+                Sync.pin(player, "vault", "", 0, List.of());
+                Vec3 start = player.position();
+                Course course = new Course(player.getId(), run);
+                for (int tick = 1; tick <= 6; tick++) {
+                    if (lane == 1 && tick == 2) {
+                        // First positions from an owner ahead of the server on a link.
+                        player.setPos(player.position().add(0, .098, 0));
+                        player.setOnGround(false);
+                    }
+                    Stand before = Travel.stand(player);
+                    Footing initial = new Footing(tick, before, before, player.onGround());
+                    course.tick(
+                            initial,
+                            new WorldField(line.hero),
+                            this,
+                            (current, stand, from, to) ->
+                                    Travel.move(player, current, stand, initial.tick(), from, to));
+                    double up = player.getY() - start.y;
+                    if (tick == 1)
+                        helper.assertTrue(
+                                Math.abs(player.getZ() - start.z - .28) < 1e-5,
+                                "lost sprint " + (player.getZ() - start.z));
+                    if (tick == 4) {
+                        helper.assertTrue(
+                                up > 0
+                                        && (roof
+                                                ? up < .3
+                                                : ledge
+                                                        ? up < 1.34
+                                                        : Math.abs(up - 1.34375) < 1e-5),
+                                "peak in lane " + lane + " was " + up);
+                        helper.assertTrue(
+                                Math.abs(player.getBoundingBox().minY - start.y - up) < 1e-5,
+                                "hurt box stayed down");
+                        var blow = run.part().blows().getFirst();
+                        Stand here = Travel.stand(player);
+                        double tip = run.edge(blow, here, tick).getLast().y;
+                        double low = run.edge(blow, here.at(start), tick).getLast().y;
+                        helper.assertTrue(Math.abs(tip - low - up) < 1e-5, "blade stayed down");
+                    }
+                }
+                helper.assertTrue(
+                        player.onGround() && Math.abs(player.getY() - start.y) < 1e-5,
+                        "missed floor");
+                helper.assertTrue(!ledge || player.getZ() < start.z + 2, "went off edge");
+                helper.assertTrue(landings == 1, "landings in lane " + lane + " " + landings);
+                landings = 0;
+            } finally {
+                line.close();
+            }
+        }
+        helper.succeed();
+    }
+
+    private int landings;
+
+    @Override
+    public void ground(Run run, String blow, Graph.Side side, Sweep.BlockTouch touch) {
+        if (blow.isEmpty()) landings++;
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

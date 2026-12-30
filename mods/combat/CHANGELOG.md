@@ -1,5 +1,8 @@
 # Unreleased
 
+- Let attack steps lift the player and carry sprint speed into the first tick.
+  Report landings and keep the drawn legs during released spans. Try the
+  vault, launcher and finisher in the hammer rehearsal.
 - Queue the newest tap or hold up to six ticks before an attack window opens.
   Set `buffer` on the moveset, graph or profile node. Keep the fractional exit time and let
   a profile link enter at a tick or named mark. Try matched links on the sketch mace.

@@ -1090,8 +1090,9 @@ offset over at most two clip ticks. Losing the floor clears the contact.
 A new observer picks up the contact where they first see it. The current
 server sends no earlier plant positions.
 
-During an ordinary jump, a version 2 clip with both feet released throughout
-keeps its drawn legs. A linked cut can blend the hand from the previous pose
+In the air a version 2 clip keeps its drawn legs while both feet are
+released. A plant earlier or later in the clip doesn't interrupt the tuck.
+A linked cut can blend the hand from the previous pose
 during the load. It locks to the socket half a tick before the first blow
 at the latest.
 
@@ -1340,8 +1341,38 @@ carry the victim cap across that transition. `ExitTest` pins the current reset.
 
 In version 2 an ordinary jump can start even while the step carries the player.
 The move keeps its clock, buffered input and spent blows through takeoff, a ceiling
-and landing. Only a flight node supplies its own launch. The exit reads the change in
-height at the feet. The stock tumble still takes the movement keys and suppresses jump.
+and landing. A flight or a step with `lift` supplies its own launch while it
+carries the player. The exit reads the change in height at the feet. The stock
+tumble still takes the movement keys and suppresses jump.
+
+A graph node can give its own `step` two optional fields alongside it.
+
+```json
+{
+  "step": [[0, 0, 0, 0], [1, 0, 0, 0.05], [4, 0, 0, 2], [6, 0, 0, 3]],
+  "lift": [[1, 0], [2, 0.34375], [3, 1.34375], [4, 1.34375], [6, 0]],
+  "inherit_speed": true
+}
+```
+
+- `lift` gives pairs of node tick and height above takeoff in blocks. Use
+  increasing ticks inside the step, zero at either end and positive heights
+  up to 32 between them. Leave step Y at zero. Straight lines join the keys.
+  The player, collision box and weapon rise together. There is no protection
+  from hits. A low ceiling or the edge of the floor can cut the rise short.
+  Touchdown on a block reports a landing in the same node. Linking out early
+  gives the next move control immediately.
+- `inherit_speed` needs a forward step from tick zero. Out of a sprint, the
+  first game tick can borrow forward distance from the rest of the step to
+  match incoming speed up to 0.4 blocks per tick. The endpoint stays put.
+- A step selected by steering or a way in replaces the node's own step and
+  its options. Use neither option with a pass or flight. Old steps keep
+  their own Y values.
+- In the drawing kit use `Motion(lift=..., inherit_speed=True)` or supply
+  combined height and forward keys with `travel`. The exporter takes the
+  lifted height out of the drawing once. Try the trial hammer on a mace.
+  Sprint and tap to vault, crouch and tap for the launcher, or tap three
+  times from standing for the finisher.
 
 `motion.trim` limits the total horizontal distance in blocks of a post-roll step.
 Core checks the target and the offer. If the lesser of the limit and the distance to

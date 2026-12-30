@@ -147,6 +147,66 @@ public record Graph(
                 DataCodecs.named("step", KEYS).optionalFieldOf("step", List.of());
     }
 
+    public record Height(double tick, double blocks) {
+        static final Codec<Height> CODEC =
+                Codecs.numbers("[tick, height]", 2)
+                        .xmap(
+                                row -> new Height(row.getFirst(), row.getLast()),
+                                key -> List.of(key.tick, key.blocks));
+    }
+
+    /** A node's own step. A selected replacement path replaces all three fields. */
+    public record Step(List<Place> path, List<Height> lift, boolean inheritSpeed) {
+        static final MapCodec<Step> CODEC =
+                RecordCodecBuilder.mapCodec(b ->
+                        b.group(
+                                        Place.STEP.forGetter(Step::path),
+                                        Height.CODEC
+                                                .listOf(3, 1601)
+                                                .optionalFieldOf("lift", List.of())
+                                                .forGetter(Step::lift),
+                                        Codec.BOOL
+                                                .optionalFieldOf("inherit_speed", false)
+                                                .forGetter(Step::inheritSpeed))
+                                .apply(b, Step::new));
+
+        public double height(double tick) {
+            if (lift.isEmpty() || tick <= lift.getFirst().tick) return 0;
+            Height last = lift.getFirst();
+            for (Height key : lift) {
+                if (tick <= key.tick) {
+                    double part = (tick - last.tick) / (key.tick - last.tick);
+                    return last.blocks + part * (key.blocks - last.blocks);
+                }
+                last = key;
+            }
+            return 0;
+        }
+
+        private String problem(double ticks) {
+            String wrong = stepProblem(path, ticks);
+            if (wrong != null || lift.isEmpty() && !inheritSpeed) return wrong;
+            if (path.isEmpty()) return "lift and inherit_speed need a step";
+            if (inheritSpeed && (path.getFirst().tick != 0 || path.getLast().at.z <= 0))
+                return "inherit_speed needs a forward step from tick zero";
+            if (lift.isEmpty()) return null;
+            if (path.stream().anyMatch(p -> p.at.y != 0)) return "lift replaces step Y";
+            double last = -1;
+            for (Height key : lift) {
+                if (key.tick < path.getFirst().tick
+                        || key.tick > path.getLast().tick
+                        || key.tick <= last) return "lift ticks must rise within the step";
+                boolean edge = key == lift.getFirst() || key == lift.getLast();
+                if (edge ? key.blocks != 0 : key.blocks <= 0 || key.blocks > FARTHEST)
+                    return "lift must rise from zero and land at zero within "
+                            + FARTHEST
+                            + " blocks";
+                last = key.tick;
+            }
+            return null;
+        }
+    }
+
     /** From a tick on, until just before another. */
     public record Span(double first, double end) {
         static final Codec<Span> CODEC =
@@ -399,7 +459,7 @@ public record Graph(
             List<Turn> turn,
             double tilt,
             Optional<Double> rollUntil,
-            List<Place> step,
+            Step stride,
             Map<StepWay, List<Place>> steer,
             List<Link> links,
             Optional<Flight> flight,
@@ -414,6 +474,46 @@ public record Graph(
 
         public Optional<Turn> face() {
             return passing.face();
+        }
+
+        public List<Place> step() {
+            return stride.path;
+        }
+
+        public Node(
+                double ticks,
+                ResourceLocation clip,
+                double from,
+                Optional<Span> rest,
+                List<Turn> turn,
+                double tilt,
+                Optional<Double> rollUntil,
+                List<Place> step,
+                Map<StepWay, List<Place>> steer,
+                List<Link> links,
+                Optional<Flight> flight,
+                Optional<Throw> thrown,
+                List<Blow> blows,
+                Optional<Double> distance,
+                Passing passing,
+                Optional<Integer> impact) {
+            this(
+                    ticks,
+                    clip,
+                    from,
+                    rest,
+                    turn,
+                    tilt,
+                    rollUntil,
+                    new Step(step, List.of(), false),
+                    steer,
+                    links,
+                    flight,
+                    thrown,
+                    blows,
+                    distance,
+                    passing,
+                    impact);
         }
 
         /** A node as it was before there were passes. */
@@ -476,7 +576,7 @@ public record Graph(
                                                 Codecs.field("roll_until", 0, LONGEST)
                                                         .optionalFieldOf("roll_until")
                                                         .forGetter(Node::rollUntil),
-                                                Place.STEP.forGetter(Node::step),
+                                                Step.CODEC.forGetter(Node::stride),
                                                 DataCodecs.named(
                                                                 "steer",
                                                                 Codec.unboundedMap(
@@ -542,7 +642,7 @@ public record Graph(
             }
             var pass = pass();
             var face = face();
-            if (pass.isPresent() && (flight.isPresent() || step.size() < 2)) {
+            if (pass.isPresent() && (flight.isPresent() || step().size() < 2)) {
                 return "pass: needs a step of the node's own, and no flight";
             }
             if (face.isPresent()
@@ -562,7 +662,10 @@ public record Graph(
                     return "steer: " + problem;
                 }
             }
-            return stepProblem(step, ticks);
+            if ((flight.isPresent() || pass.isPresent())
+                    && (!stride.lift.isEmpty() || stride.inheritSpeed))
+                return "flight and pass cannot use lift or inherit_speed";
+            return stride.problem(ticks);
         }
     }
 

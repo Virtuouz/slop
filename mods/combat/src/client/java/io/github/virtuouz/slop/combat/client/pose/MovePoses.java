@@ -255,15 +255,9 @@ public final class MovePoses {
         if (run.dodge() != null && run.dodge().drawn()) return true;
         if (run.plan().profile().version() != 2) return false;
         Clip clip = Clips.get(run.part().clip());
-        return clip != null && freeFeet(ThirdPerson.support(run, clip));
-    }
-
-    private static boolean freeFeet(@Nullable Support support) {
-        if (support == null) return false;
-        for (var span : support.art().spans()) {
-            if (span.mode() != Support.Mode.RELEASE) return false;
-        }
-        return true;
+        Support support = clip == null ? null : ThirdPerson.support(run, clip);
+        return support != null
+                && support.art().freeFeet(run.part().from() + run.tick(ClientRuns.now()));
     }
 
     /**
@@ -562,7 +556,9 @@ public final class MovePoses {
         }
         // Keep the turn of a free spin. Mixing toward a moving blade can reverse at 180 degrees.
         Mending.By<Stance> blend =
-                support != null && running && !freeFeet(support) ? Stance::caught : Stance::mended;
+                support != null && running && !support.art().freeFeet(now.tick())
+                        ? Stance::caught
+                        : Stance::mended;
         if (run.part().pass().isPresent()) blend = MovePoses::intoPass;
         Stance shown = state.body.at(now, time, drawing, blend);
         float how = (float) now.weight();

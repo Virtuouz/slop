@@ -163,7 +163,7 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
                     support["entries"][mark] = tick
                 write(folder/f"source/sketch/{clip}.gltf", gltf)
                 art[clip] = gltf["extras"]["slop_support"]
-            single, companion = fragments(move, art[clip], motion.reverse)
+            single, companion = fragments(move, art[clip], motion)
             weapon = move.kind
             node = single["nodes"].pop("cut")
             rule = companion["rules"]["nodes"].pop("cut")

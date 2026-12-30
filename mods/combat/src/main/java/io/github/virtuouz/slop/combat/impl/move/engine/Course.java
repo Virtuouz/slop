@@ -75,6 +75,7 @@ public final class Course {
     private boolean freed;
     private boolean looked;
     private boolean passed;
+    private boolean landedStep;
     private final Set<Graph.Span> grounded = new HashSet<>();
     private final Set<String> struck = new HashSet<>();
     private final Set<Integer> victims = new HashSet<>();
@@ -235,6 +236,14 @@ public final class Course {
                 }
                 for (Footing segment : motion == null ? List.of(footing) : footing.segments()) {
                     double stop = motion == null ? until : segment.end();
+                    if (!landedStep
+                            && run.lifts()
+                            && segment.ground()
+                            && segment.to().feet().y < segment.from().feet().y
+                            && stop > run.time(run.part().stride().lift().getFirst().tick())
+                            && at < run.time(run.part().stride().lift().getLast().tick())) {
+                        landedStep = landing(field, striker, segment);
+                    }
                     release(segment, field, stop);
                     beats(striker, at, stop);
                     if (end != null) break;
@@ -265,15 +274,8 @@ public final class Course {
             } else if (flies) {
                 switch (Rules.landing(run, footing)) {
                     case LANDED -> {
-                        if (field instanceof WorldField world) {
-                            var touch = world.landing(run, footing);
-                            var landing = run.plan().node(run.part().flight().orElseThrow().to());
-                            var side =
-                                    landing.blows().isEmpty()
-                                            ? Graph.Side.MAIN
-                                            : run.plan().side(landing, landing.blows().getFirst());
-                            if (touch != null) striker.ground(run, "", side, touch);
-                        }
+                        landing(field, striker, footing);
+                        landedStep = false;
                         grounded.clear();
                         if (Rules.trial(run)) newVisit(true);
                         if (Live.on() && actor instanceof Fighter fighter)
@@ -314,7 +316,24 @@ public final class Course {
         return met;
     }
 
+    private boolean landing(Field field, Striker striker, Footing footing) {
+        if (!(field instanceof WorldField world)) return false;
+        var touch = world.landing(run, footing);
+        if (touch == null) return false;
+        var landing = run.landingNode();
+        var side =
+                landing.blows().isEmpty()
+                        ? Graph.Side.MAIN
+                        : run.plan().side(landing, landing.blows().getFirst());
+        striker.ground(run, "", side, touch);
+        return true;
+    }
+
     private double boundary(double at, double until) {
+        if (run.lifts()) {
+            for (Graph.Height key : run.part().stride().lift())
+                until = earlier(at, until, key.tick());
+        }
         for (Graph.Place key : run.step()) {
             until = earlier(at, until, key.tick());
         }
@@ -369,6 +388,7 @@ public final class Course {
     }
 
     private void enter(Striker striker, Run next) {
+        landedStep = false;
         pressed = null;
         if (Rules.trial(run)) newVisit(next.action() == run.action());
         run = next;

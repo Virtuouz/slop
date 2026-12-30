@@ -132,6 +132,8 @@ class Motion:
     reverse: bool = False
     over: tuple = ()  # ticks from and to for the step, eased, instead of the live interval
     travel: tuple = ()  # tick, lift and forward in blocks, taken out of the solved drawing
+    lift: tuple = ()  # tick and height in blocks, preserving horizontal travel
+    inherit_speed: bool = False
     orbit: tuple = ()  # blocks to the point ahead and degrees around it to the left, for step
 
 
@@ -410,6 +412,12 @@ def draw(move, motion, off=False, entries=None):
         return (motion.step[0]*u, 0, motion.step[1]*u), IDENTITY
 
     def travel(t):
+        if motion.lift:
+            (x, _, z), q = root(t)
+            for (a, low), (b, high) in zip(motion.lift, motion.lift[1:]):
+                if a <= t <= b:
+                    return (x, low+(high-low)*(t-a)/(b-a), z), q
+            return root(t)
         if not motion.travel:
             return root(t)
         for (a, h, z), (b, up, forward) in zip(motion.travel, motion.travel[1:]):
@@ -549,7 +557,7 @@ def draw(move, motion, off=False, entries=None):
                 joints[name] = rot(q, joints[name])
             if move.weapon:
                 joints["hips"] = joints["hips"][0], move.weapon.around(p, yaw, q, joints["hips"][1])
-        if motion.travel:
+        if motion.travel or motion.lift:
             # Keep the solved world pose. The player now carries part of the hips' path.
             pelvis, pos = joints["hips"]
             joints["hips"] = pelvis, tuple(x+a-b for x, a, b in zip(pos, root(t)[0], travel(t)[0]))

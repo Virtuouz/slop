@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.OptionalDouble;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -67,6 +68,9 @@ public final class Stride {
     // What the node that began then keeps.
     private double keptFor = Double.NaN;
     private double distance;
+    private double liftStart = Double.NaN;
+    private double floor;
+    private double cap;
 
     /**
      * @param fall the speed upward that the body has, below 0 if it falls
@@ -81,6 +85,7 @@ public final class Stride {
     /** Whether the run's step has the body in this tick. The keys are the player's otherwise. */
     public static boolean carries(Run run, long tick) {
         List<Graph.Place> step = run.step();
+        if (lifting(run, Travel.since(run, tick), tick)) return true;
         int first = 0;
         int last = step.size() - 1;
         while (first < last && step.get(first).at().equals(step.get(first + 1).at())) {
@@ -96,8 +101,14 @@ public final class Stride {
         while (step.get(last).at().equals(step.get(last - 1).at())) {
             last--;
         }
-        return run.time(step.get(first).tick()) < tick
+        return (run.inheritsSpeed() ? run.start() : run.time(step.get(first).tick())) < tick
                 && run.time(step.get(last).tick()) > Travel.since(run, tick);
+    }
+
+    static boolean lifting(Run run, double from, double to) {
+        if (!run.lifts()) return false;
+        var lift = run.part().stride().lift();
+        return run.time(lift.getFirst().tick()) < to && run.time(lift.getLast().tick()) > from;
     }
 
     /** Whether the body is in the air by its own leap, or takes off in this tick. */
@@ -117,11 +128,28 @@ public final class Stride {
 
     /** Moves the body for one tick. */
     public void go(Run run, Stand before, long tick) {
-        go(run, before, tick, Travel.wanted(run, before, tick), leaps(run, tick), true);
+        go(
+                run,
+                before,
+                tick,
+                Travel.wanted(run, before, tick),
+                leaps(run, tick),
+                true,
+                Travel.since(run, tick),
+                tick);
     }
 
     /** Gravity belongs to the tick, even when more than one node carries it. */
-    Vec3 go(Run run, Stand before, long tick, Vec3 wanted, boolean leaps, boolean first) {
+    Vec3 go(
+            Run run,
+            Stand before,
+            long tick,
+            Vec3 wanted,
+            boolean leaps,
+            boolean first,
+            double start,
+            double end) {
+        boolean lifting = lifting(run, start, end);
         Vec3 move;
         var roll = run.dodge();
         boolean drawn = roll != null && (roll.drawn() || !roll.air().isEmpty());
@@ -139,9 +167,45 @@ public final class Stride {
             // A second horizontal move still needs a ground check.
             double down = first ? fall : body.onGround() ? -1.0E-6 : 0;
             move = new Vec3(wanted.x, wanted.y != 0 ? wanted.y : down, wanted.z);
+            if (lifting) {
+                if (liftStart != run.start()) {
+                    liftStart = run.start();
+                    // A linked move can arrive after its first airborne position. Measure
+                    // from the supporting block so that sample doesn't lift the whole arc.
+                    double peak =
+                            run.part().stride().lift().stream()
+                                    .mapToDouble(Graph.Height::blocks)
+                                    .max()
+                                    .orElseThrow();
+                    double gap =
+                            Entity.collideBoundingBox(
+                                            body,
+                                            new Vec3(0, -peak - EPSILON, 0),
+                                            body.getBoundingBox(),
+                                            body.level(),
+                                            List.of())
+                                    .y;
+                    floor = body.getY() + (gap < -peak ? 0 : gap);
+                    ground = floor;
+                    cap = Double.POSITIVE_INFINITY;
+                }
+                // Hold the height across flat keys. Don't bank lift lost under a ceiling.
+                double height = Math.min(cap, run.stepped(end).y);
+                double up = floor + height - body.getY();
+                if (height == 0) up -= 1e-6;
+                move = new Vec3(move.x, up, move.z);
+                fall = STANDING;
+            }
             // Past somebody it keeps no distance: the way was laid out around them.
             move = run.passes() ? move : keep(run, move);
-            if (!drawn) move = Steps.stayUp(body, move, lowest());
+            if (!drawn) {
+                Vec3 safe = Steps.stayUp(body, move, lowest());
+                if (lifting && safe.subtract(move).horizontalDistance() > EPSILON) {
+                    cap = Math.max(0, body.getY() - floor);
+                    safe = new Vec3(safe.x, Math.min(0, safe.y), safe.z);
+                }
+                move = safe;
+            }
             if (!run.passes() || !run.response(Response.PERFECT_DODGE))
                 move = stop(move, run.passes() ? Pass.NEAR : Steps.GAP);
         }
@@ -149,7 +213,11 @@ public final class Stride {
         body.move(MoverType.SELF, move);
         Vec3 less = wanted.subtract(body.position().subtract(from));
         cut |= less.horizontalDistance() > EPSILON;
-        if (!leaps && first) {
+        if (lifting && move.y > 0 && body.verticalCollision) {
+            cap = Math.max(0, body.getY() - floor);
+            cut = true;
+        }
+        if (!lifting && !leaps && first) {
             fall = falls(body, body.verticalCollision ? 0 : fall);
         }
         if (body.onGround()) {
