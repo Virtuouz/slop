@@ -22,7 +22,7 @@ def mark(row):
     if kind == "entry":
         return "node", detail["node"]
     if kind == "yield":
-        return "node", "to " + detail.get("node", reason)
+        return "node", "to " + (detail["node"] if "request" in detail else reason)
     if kind == "end":
         return "node", reason
     if kind in ("guard", "roll", "cancel", "solid", "defense", "gap"):

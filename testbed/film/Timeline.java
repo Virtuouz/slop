@@ -63,6 +63,7 @@ class Timeline {
             g.setColor(new Color(0x53627a));
             g.drawLine(150, y, 1540, y);
             int[] right = new int[9];
+            List<Runnable> labels = new ArrayList<>();
             for (var mark : marks) {
                 if (!mark.view.equals(view)) continue;
                 int x = 150 + (int) (1270 * mark.time / span);
@@ -78,8 +79,13 @@ class Timeline {
                 g.drawLine(x, y, x, at);
                 g.setColor(ink(mark.color));
                 g.fillOval(x - 4, y - 4, 9, 9);
-                label(g, mark.text, left, at + 5, 16, mark.color);
+                labels.add(() -> {
+                    g.setColor(new Color(0x101926));
+                    g.fillRect(left - 2, at - 10, width + 4, 20);
+                    label(g, mark.text, left, at + 5, 16, mark.color);
+                });
             }
+            labels.forEach(Runnable::run);
         }
         g.dispose();
         ImageIO.write(out, "png", new File(args[0]));

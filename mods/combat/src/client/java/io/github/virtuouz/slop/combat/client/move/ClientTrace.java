@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client.move;
 
+import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Actor;
@@ -61,16 +62,10 @@ public final class ClientTrace {
             int steering,
             int slot,
             String reason) {
-        var state = MoveReceiver.latest(player);
-        var header =
-                state == null
-                        ? new MoveHeader(
-                                new Visit(new Actor(player.getUUID(), 0), 0, 0, 0), 0, "", 0, 0)
-                        : state.header();
-        source(player, header)
+        source(player, header(player))
                 .input(
                         kind,
-                        number,
+                        -1,
                         new Input(
                                 command,
                                 steering,
@@ -85,6 +80,21 @@ public final class ClientTrace {
                                 reason.isEmpty() ? "" : "refused",
                                 Live.context(player)),
                         reason);
+    }
+
+    // A local interruption can precede the server's terminal answer.
+    public static void guard(LocalPlayer player, boolean rolling) {
+        var live = source(player, header(player));
+        var seen = ClientRuns.of(player.getId());
+        if (seen != null) live.row(Kind.CANCEL, "predicted_guard", Live.state(seen.run(), ""));
+        if (rolling) live.row(Kind.CANCEL, "predicted_roll", new Marker());
+    }
+
+    private static MoveHeader header(LocalPlayer player) {
+        var state = MoveReceiver.latest(player);
+        return state == null
+                ? new MoveHeader(new Visit(new Actor(player.getUUID(), 0), 0, 0, 0), 0, "", 0, 0)
+                : state.header();
     }
 
     static void snapshot(
@@ -134,9 +144,7 @@ public final class ClientTrace {
                             seen.run(),
                             seen.entry(),
                             Live.name(message.end()),
-                            message.end() == io.github.virtuouz.slop.combat.impl.move.End.DONE
-                                    ? seen.run().end()
-                                    : Double.NaN);
+                            message.end() == End.DONE ? seen.run().end() : Double.NaN);
     }
 
     static void met(Minecraft client, ContactMessage message) {
@@ -150,6 +158,7 @@ public final class ClientTrace {
         var contact = message.contact();
         var victim = client.level.getEntity(contact.victim());
         var live = source(client.player, seen.header());
+        if (victim == null) live.row(Kind.GAP, "missing_victim", new Marker());
         Run run = seen.run();
         for (var blow : run.part().blows()) {
             if (!blow.id().equals(contact.blow())) continue;

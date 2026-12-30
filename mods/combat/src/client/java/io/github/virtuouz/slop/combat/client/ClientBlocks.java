@@ -116,12 +116,12 @@ public final class ClientBlocks {
             return;
         }
         boolean twoHanded = moveset.get().twoHanded();
+        if (Live.on()) ClientTrace.input(player, Kind.KEY, "guard_up", number + 1, 0, 0, "");
         swings.guard(player);
         up = true;
         slot = player.getInventory().selected;
         weapon = stack;
         PlayerPoses.guard(player, PlayerPoses.Guarding.UP, twoHanded);
-        if (Live.on()) ClientTrace.input(player, Kind.KEY, "guard_up", number + 1, 0, 0, "");
         ClientPlayNetworking.send(new BlockMessage(++number, true));
     }
 
@@ -152,6 +152,9 @@ public final class ClientBlocks {
     static void lower() {
         if (up) {
             down();
+            if (Live.on() && Minecraft.getInstance().player != null)
+                ClientTrace.input(
+                        Minecraft.getInstance().player, Kind.SEND, "guard_down", number, 0, 0, "");
             ClientPlayNetworking.send(new BlockMessage(number, false));
         }
     }

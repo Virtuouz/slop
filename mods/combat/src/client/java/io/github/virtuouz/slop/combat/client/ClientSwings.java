@@ -166,6 +166,7 @@ final class ClientSwings {
     private double guardUntil;
 
     void guard(LocalPlayer player) {
+        if (Live.on()) ClientTrace.guard(player, ClientRolls.rolling());
         guardUntil = Math.max(guardUntil, Math.max(timer.freeAt(), ticks + MoveKeys.left(player)));
         guardUntil = Math.max(guardUntil, ticks + ClientRolls.guard());
         pending = null;

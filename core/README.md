@@ -15,6 +15,10 @@ Close it after the take. A consumer receives immutable `Observation` values sync
 on the emitting thread. It cannot veto combat. Keep callbacks short and thread-safe.
 Existing combat callbacks are unchanged.
 
+Since 0.97.0, guard hot paths with `CombatEvents.observing()` before allocating
+a callback. `CombatEvents.take()` identifies the interval from first subscription until
+the last listener closes. Overlapping observers on both integrated threads share it.
+
 Use `CombatEvents.emit(() -> ...)` with all sampling inside the supplier. Without a
 subscriber the supplier never runs. Follow the [observation contract](../docs/combat-engine.md#observation-contract).
 Kinds, views and hands are lower-case strings, resource names include their namespace,

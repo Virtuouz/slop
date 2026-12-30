@@ -1,5 +1,7 @@
 # Unreleased
 
+- Feed live move decisions, strikes, damage and interruptions to the optional recorder. Requires Core 0.97.0. Combat still uses `engine_18`.
+
 - In version 2 trials, a wall stops a stroke even at the grip. Noncolliding
   plants are spared. Live and delayed contacts resolve together across actors.
   Stock weapons keep their existing hits.

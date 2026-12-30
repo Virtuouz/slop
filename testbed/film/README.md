@@ -158,8 +158,15 @@ legacy weapons and pairs. The `stock-moves` log reports the gaps.
 
 A film take also subscribes to core observations through Combat's recorder. It writes
 `events.jsonl` beside `trace.jsonl` and `ticks.jsonl`. The limit is 65,536 rows per take.
-The first lost sample becomes a gap in the last slot. This stream is empty until a producer
-emits observations. An empty file or an empty legacy hurt list cannot establish a miss.
+The first lost sample becomes a gap in the last slot. Combat supplies live server and client rows. An empty
+file or an empty legacy hurt list cannot establish a miss.
+
+For an integrated take with one player, run
+`python3 testbed/film/timeline.py path/to/events.jsonl timeline.png --title "Sword"`.
+The PNG uses elapsed seconds in the recording, including slow tick rates. A local skip has
+no server receipt. A gap invalidates the picture. See
+[How to read a trace](../../docs/combat-engine.md#how-to-read-a-trace).
+In an exported tree put `0 revision <commit>;` before the other BossShots steps.
 
 Use the same take UUID across processes. Save one file per capture. Keep source rows consecutive
 per take, view and observer, and include a sample for each recorded frame. For a complete
