@@ -151,6 +151,15 @@ public final class ClientStagger {
                 x + WIDTH,
                 y + 4,
                 message.state() == StaggerMessage.State.LOCKED ? LOCKED : EMPTY);
+        if (message.state() == StaggerMessage.State.LOCKED) {
+            for (int i = 1; i + 2 <= WIDTH; i += 6) {
+                graphics.fill(x + i, y + 1, x + i + 2, y + 4, FILL);
+            }
+            return;
+        }
+        if (filled > 0 && !full) {
+            filled = Math.max(5, filled);
+        }
         int edge = full ? (pulse ? PULSE_EDGE : FULL_EDGE) : FILL_EDGE;
         int body = full ? (pulse ? PULSE : FULL) : FILL;
         graphics.fill(x, y + 1, x + filled, y + 2, edge);

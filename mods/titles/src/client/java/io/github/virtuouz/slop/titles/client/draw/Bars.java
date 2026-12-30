@@ -443,7 +443,16 @@ public final class Bars {
             double time,
             boolean still) {
         room.back().ifPresent(back -> picture(painter, back, y, time, still));
+        if (bar.filled() == ClientTitles.SecondBar.LOCKED) {
+            for (int x = 1; x + 2 <= room.width(); x += 6) {
+                painter.box(room.x() + x, y + room.y(), 2, room.height(), 0xFFA89D92, 0xFF796F67);
+            }
+            return;
+        }
         int filled = Math.round(room.width() * Math.clamp(bar.filled(), 0F, 1F));
+        if (bar.filled() > 0 && !bar.full()) {
+            filled = Math.min(room.width(), Math.max(5, filled));
+        }
         List<Integer> ink = bar.full() ? room.full() : room.ink();
         int upper = (room.height() + 1) / 2;
         painter.box(room.x(), y + room.y(), filled, upper, ink.get(0), ink.get(0));
