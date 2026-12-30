@@ -341,8 +341,21 @@ material takes the `color` in its data. How to change or add looks is in [art](a
 
 A resource pack can supply a model for each part of a melee weapon. Keep the pictures in
 `weapon_looks` for slots. If either model is absent or invalid, the whole weapon uses its pictures.
-Loose parts, bows, casting weapons and named overlays keep their existing looks. No shipped weapon
-selects a box model.
+Loose parts, bows, casting weapons and named overlays keep their existing looks. The Coulter on a Long Handle uses boxes in every form and material family.
+Ploughshare, Tine, a Short Haft or a named overlay keeps the whole weapon flat.
+
+The **Great Hammer (Trial)** uses head C and the Great Haft. On the metal
+head, pointed leaves flank the drum from form II and a gold ring floats
+around the spire in V. Give it with
+`/give @s slop_weapons:great_hammer`. To see the last arcane form, use
+
+```
+/give @s slop_weapons:great_hammer[slop_weapons:weapon={base:{damage:1.0d},rarity:"slop_weapons:legendary",material:"slop_weapons:lapis",blade:"slop_weapons:great_hammer_c",handle:"slop_weapons:great_haft"}]
+```
+
+It has its own fittings, no recipe, no loot weight and no Combat tab entry. The hammer
+moveset is a stand-in. Its own carry and swings are still to come. The regular hammer stays.
+The model has five forms of drawn slot icons. Its large flat fallback uses the plain drawing.
 
 Use the part's namespace under `assets/<pack>/weapon_models/`. The game looks in
 `<item>/<family>/`, `<item>/`, `part/<family>/`, then `part/`. The first `<part>.geo.json` selects
@@ -362,7 +375,10 @@ the folder. Put these files together there.
 Use the same density and `picture_width` on both parts. Width is the number of blocks across
 the equivalent item picture. Its default of 0.85 matches the usual third-person transform.
 The [drafts](art/model3d/build.mjs) already include their full held scale, so they specify that
-width to avoid applying the scale twice. Combat reads the grip-to-tip distance and the back of
+width to avoid applying the scale twice. For the Coulter this is 0.85 × 2.685,
+or 2.28225. On a converted head, `"picture_outline": true` matches the longest box to
+the projected length of the 64-pixel drawing and keeps its ground contact and trail
+for each form. The Great Hammer uses 4 blocks across (0.85 × 4.70588235). Combat reads the grip-to-tip distance and the back of
 the visible boxes. The second socket is available to tools. Combat still positions the other
 hand with its existing pose. A resource pack never changes hit detection.
 

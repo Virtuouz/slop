@@ -1,5 +1,7 @@
 # Unreleased
 
+- Item assignments can give a legacy weapon its own calibrated held length while borrowing another weapon’s swings.
+
 - Combat protocol `engine_19` adds live steering to version 2 exits. Update
   server and players together. Trial profiles can catch a landing, branch by
   fall height or slide, limit air actions, hang briefly on hit, preserve sprint
