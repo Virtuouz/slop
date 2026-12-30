@@ -183,7 +183,7 @@ public final class BossShots implements ClientModInitializer {
                 ResourceLocation.fromNamespaceAndPath("slop_testbed", "moves"),
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.ALWAYS_ENABLED);
-        Trace.register();
+        Trace.register(script);
         Trial.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {

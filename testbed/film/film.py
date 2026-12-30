@@ -118,6 +118,9 @@ def old_tree(ref):
         subprocess.run(["git", "worktree", "add", "--detach", str(tree), commit], cwd=ROOT, check=True)
     shutil.rmtree(tree / "testbed/src/client", ignore_errors=True)
     shutil.copytree(ROOT / "testbed/src/client", tree / "testbed/src/client")
+    recording = Path("testbed/src/main/java/io/github/virtuouz/slop/testbed/Recording.java")
+    (tree / recording).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / recording, tree / recording)
     about = tree / "testbed/src/main/resources/fabric.mod.json"
     text = json.loads(about.read_text())
     text["mixins"] = json.loads((ROOT / "testbed/src/main/resources/fabric.mod.json").read_text())["mixins"]
@@ -168,6 +171,14 @@ def label(text, width, path):
                      + chunk(b"IDAT", zlib.compress(b"".join(b"\0" + r for r in rows))) + chunk(b"IEND", b""))
 
 
+def recordings(name, takes, out):
+    """Keep each take's provenance even when the individual pictures are removed."""
+    records = {take: json.loads((folder / "recording.json").read_text()) for take, folder in takes.items()
+               if (folder / "recording.json").exists()}
+    for suffix, fps in (("", 60), ("_quarter", 15)):
+        (out / f"{name}{suffix}.mp4.json").write_text(json.dumps({"playback_fps": fps, "takes": records}, indent=2))
+
+
 def cut(name, rows, views, out):
     """The clips of one move from its pictures: old above new, the views side by side. And a sheet of single frames."""
     made, graph, inputs, strips = [], [], [], []
@@ -197,6 +208,7 @@ def cut(name, rows, views, out):
         subprocess.run([ffmpeg(), "-y", "-loglevel", "error", *[a for i in inputs for a in i], "-filter_complex",
                         whole + tail, *options, str(out / (name + suffix))], check=True)
         print(out / (name + suffix))
+    recordings(name, {f"{title}/{view}": folder / view for title, folder in rows for view in views}, out)
     for strip in strips:
         strip.unlink()
 
