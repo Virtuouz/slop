@@ -1,5 +1,14 @@
 # Unreleased
 
+- Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
+- Update the server and all players together for Combat protocol `engine_17`. Older clients
+  see the required protocol at join. Track input decisions in order and send full move state
+  to subscribers, including players who start watching during a turn or block. Stock weapons
+  keep their existing controls and moves.
+
+- Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.
+
+- Two Featherweight ultra greatswords use the paired hammer motion. Each weapon checks its own reach and shape on shared blows. Replacing either weapon with one that no longer qualifies cancels pending hits and returns you to the main hand’s combo.
 - Light attacks build stagger, especially combo finishers. Hammers build the most.
   A move with many hits has a limit per enemy. A locked bar shows stripes.
 - Keep light and heavy attacks with Slop Weapons melee weapons even when the crosshair moves onto a block.

@@ -7,6 +7,8 @@ Spells from a book, cast by tracing their sigils with the mouse in the middle of
 Spell books and the prototype wand start at Epic. Socket [Left-Behind Shade](/gear/gems/) at the weapon workbench to mark a place you can return to in a fight. Hold the item in your main hand and press the Weapon ability key shown in its tooltip. Left-Behind Shade uses **2** on its own or **3** after an effect bound to **2**. Socketing the gem keeps your spell pages in order. Hold Use to charge a staff spell.
 
 ### Ornaments
+Attack with the prototype wand to fire a bolt for {slop_magic.bolt.damage} damage every {slop_magic.bolt.seconds} seconds before armor. No book or charge is needed. A plain iron sword deals more than twice as much damage per second with repeated light attacks.
+
 Craft an ornament with an amethyst shard and copper, iron, diamond, bone or lapis. Put it in the [weapon workbench](/mods/weapons/) and join it to a Wand Grip for a wand or a Gnarled Branch for a two-handed staff. Attack to fire. A wand deals less damage than a staff but leaves your other hand free for a spell book.
 
 | Ornament | Attack |
@@ -22,7 +24,7 @@ Place a plain ornament in the bottom slot below the weapon. Choose Ornament and 
 A staff holds one spell and starts with Long Nail. At the workbench, place the staff above a spell book. Choose Ornament, select a spell and press Copy. This replaces the staff’s spell and leaves the book intact. Hold Use for the charge time shown in the tooltip, aim and release to cast. Before gear rolls, staff spells have {slop_magic.staff_strength%} of the strength of a clean trace. The staff and book share the spell’s cooldown.
 
 ### Casting
-Hold the use key, trace the sigil, let it end in the ring. The spell then waits in your hand until you attack. A rough trace is worth {slop_magic.rough_strength%}, a clean one {slop_magic.clean_strength%} and a flawless one {slop_magic.flawless_strength%}. Rolling cancels the sigil. Taking a hit doesn’t. Once cast, the spell stays on cooldown even if you switch items, die or log out.
+Hold Use and trace the bright line to the ring. You can also draw at your own size and let go of Use when you finish. The ink keeps its color as you draw. Start at any corner of Corpse Candle’s triangle or The Long Look’s hourglass and follow the direction shown. Letting go with an unfinished trace cancels it. The spell then waits in your hand until you attack. A rough trace is worth {slop_magic.rough_strength%}, a clean one {slop_magic.clean_strength%} and a flawless one {slop_magic.flawless_strength%}. Rolling cancels the sigil. Taking a hit doesn’t. Once cast, the spell stays on cooldown even if you switch items, die or log out.
 
 ### Reading a fight
 Red means damage, green utility, gold a buff and violet control. The bindings are ivory for your spells, turquoise for a friend's and scarlet for an enemy's. Look at the wrists, the ribs, the seams of a skin, the head of the nail or the root of the tongue.

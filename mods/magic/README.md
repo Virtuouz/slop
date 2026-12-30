@@ -23,10 +23,11 @@ with all four found spells. In the world, dungeon and stronghold library chests 
 of a book with one of the four, equally likely. The loot table is `slop_magic:found`. None has a recipe.
 With [Slop Tooltips](../tooltips/README.md), a bolt marks each wand control.
 The prototype wand still comes from the creative tab or a command.
+Its bolt damage comes from `bolt.damage` in `config/slop_magic.json`. On an existing server, set it to `2.5` and run `/slop reload` to adopt the new default.
 
 | Key | What it does |
 |---|---|
-| Attack | Fires the ornament. The prototype shoots a bolt for 4 damage every 0.6 seconds |
+| Attack | Fires the ornament. The prototype shoots a bolt for 2.5 damage every 0.6 seconds |
 | Use, held | Traces the sigil of the chosen spell |
 | Attack, with a spell in the hand | Releases it where you look |
 | G ("Next option") | Chooses the next of the book's spells. J goes back, and so does Left Alt with the mouse wheel, either way |
@@ -78,8 +79,10 @@ don't pay Blood Debt.
 1. **Hold the use key.** The view stops and the sigil appears. The pen is already at its start, and the
    bright part shows the way. You walk at 40% speed and can't sprint or jump. If the click opens a door or
    a trade, it does that instead.
-2. **Trace it with the mouse.** It is done when the pen reaches the ring at the end. The line turns red
-   where it is too far off. Letting go of the key or a roll calls it off, at no cost. Damage doesn't.
+2. **Trace it with the mouse.** Follow the bright line to the ring, or draw the same shape at a
+   comfortable size and let go of Use when you finish. Your ink stays the spell’s color
+   even away from the guide. Start the triangle (Corpse Candle) or hourglass (The Long Look) anywhere. Keep the direction
+   shown and finish the loop. Letting go before you finish or rolling cancels for free. Damage doesn't.
 3. **Aim and release it.** The spell waits in the hand for 4 seconds, as a small sigil below the crosshair
    in a ring that runs out. You can walk, run and roll with it. The attack key releases it.
 
@@ -151,6 +154,11 @@ and hides give way to the camera. Sounds are the game's.
 
 ## How a trace is judged
 
+The judge tries the guide first. If the trace misses, it moves and scales the whole stroke to fit.
+It keeps the proportions and direction. On a closed loop it also lines up the starting point.
+If both checks fail on a long, shaky stroke, the judge averages nearby points and checks the
+guide once more. This can rescue a rough cast only.
+
 The trace and the sigil are laid against each other from start to end, never backwards, so that they fit as
 closely as possible (dynamic time warping), and the distance left between them on average makes the grade.
 The distance where they fit worst has a limit too, so a shaking hand is forgiven, but not a part left out,
@@ -183,7 +191,7 @@ cooldown or puts a spell into the hand.
 | `judging.tolerance` | **The one to try first.** Multiplies all distances: 2 forgives twice as much (0.1 to 5) | `1` |
 | `judging.rough_distance`, `clean_distance`, `flawless_distance` | How far off a trace may be on average for each result, where 1 is half the sigil's width | `0.16`, `0.07`, `0.032` |
 | `judging.worst_factor` | How many times as far it may be off where it fits worst | `1.8` |
-| `judging.flawless_seconds_per_length` | The most time a flawless trace takes. The sigils are 3.3 to 7.8 long | `0.7` |
+| `judging.flawless_seconds_per_length` | The most time a flawless trace takes. The sigils are 3.2 to 7.8 long | `0.7` |
 | `trace_seconds` | How long a sigil may take before it is judged as it is | `8` |
 | `wait_seconds` | How long the spell waits in the hand | `4` |
 | `fizzle_seconds` | The cooldown of a failed or lost spell | `1.5` |
@@ -192,7 +200,7 @@ cooldown or puts a spell into the hand.
 | `rough_strength`, `clean_strength`, `flawless_strength` | What the results are worth | `0.7`, `1`, `1.25` |
 | `staff_strength` | Staff spell strength as a fraction of a clean trace’s strength | `0.75` |
 | `blow` | The damage of one blow for the prototype and book. 6 is iron, 8 netherite | `6` |
-| `bolt` | Prototype bolt (the Crystal and Brazier also use its speed and range) `damage`, `seconds` between two, `speed` and `range` in blocks | `4`, `0.6`, `40`, `24` |
+| `bolt` | Prototype bolt (the Crystal and Brazier also use its speed and range) `damage`, `seconds` between two, `speed` and `range` in blocks | `2.5`, `0.6`, `40`, `24` |
 
 `config/slop_magic_client.json` is each player's own:
 
@@ -241,7 +249,7 @@ This one blows enemies in front of you back and makes them bleed. `data/mypack/s
 ```
 
 Its sigil is a line from its first point to its last, `data/mypack/slop_magic/sigil/wind.json`. Points go from -1
-to 1, to the right and down. `smooth` makes a curve through them. It is also the spell's icon.
+to 1, to the right and down. `smooth` makes a curve through them. It is also the spell's icon. Repeat the first point at the end to allow any start along the loop.
 
 ```json
 { "smooth": true, "points": [[-0.85, 0.35], [-0.5, -0.45], [0, -0.5], [0.2, 0.05], [-0.1, 0.4], [0.4, 0.55], [0.85, 0.1]] }
@@ -426,3 +434,10 @@ server's time includes drawing:
 | Bone Fence, all 20 standing all the time | 0.33 | 24.5 |
 | Many Hands | 0.10 | 4.9 |
 | All five by their cooldowns, and shots | 0.27 | 18.4 |
+
+### Checking freehand ink
+
+Run [freehand.shots](art/freehand.shots) with BossShots in a disposable testbed world with default
+settings. It sets half pen speed and resets the client settings afterward. In `freehand_end_bone_fence`,
+the whole small gate should be violet, including the side away from the guide. In
+`freehand_result_bone_fence`, check for a grade and a spell waiting below the crosshair.

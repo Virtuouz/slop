@@ -2,7 +2,10 @@ package io.github.virtuouz.slop.combat.impl.clip;
 
 import static io.github.virtuouz.slop.combat.impl.clip.Gltf.require;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
+import io.github.virtuouz.slop.combat.impl.move.Support;
 import io.github.virtuouz.slop.combat.impl.move.Track;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +37,7 @@ public final class ClipCompiler {
     /**
      * @param clip empty if the file draws no player, only tracks of its own
      */
-    public record Compiled(Optional<Clip> clip, BladePath path) {}
+    public record Compiled(Optional<Clip> clip, BladePath path, Optional<Support> support) {}
 
     private ClipCompiler() {}
 
@@ -86,7 +89,25 @@ public final class ClipCompiler {
                                 name + " must end when the blades do"));
             }
         });
-        return new Compiled(clip, path);
+        var extras =
+                JsonParser.parseString(new String(gltf, StandardCharsets.UTF_8))
+                        .getAsJsonObject()
+                        .get("extras");
+        if (extras == null
+                || !extras.isJsonObject()
+                || !extras.getAsJsonObject().has("slop_support")) {
+            return new Compiled(clip, path, Optional.empty());
+        }
+        var art =
+                Support.ART
+                        .parse(JsonOps.INSTANCE, extras.getAsJsonObject().get("slop_support"))
+                        .getOrThrow(why -> new IllegalArgumentException("slop_support: " + why));
+        Clip packed =
+                Clip.read(
+                        clip.orElseThrow(() ->
+                                        new IllegalArgumentException("support needs a player"))
+                                .write());
+        return new Compiled(clip, path, Optional.of(SupportBake.bake(art, packed, path)));
     }
 
     private static Track blade(Map<String, List<Track.Key>> body, String side) {
@@ -217,6 +238,13 @@ public final class ClipCompiler {
         return text.append("\n  }\n}\n").toString();
     }
 
+    public static String json(Support support) {
+        return Support.CODEC
+                        .encodeStart(JsonOps.INSTANCE, support)
+                        .getOrThrow(IllegalArgumentException::new)
+                + "\n";
+    }
+
     private static String number(float value) {
         return value == Math.rint(value)
                 ? Integer.toString((int) value)
@@ -261,6 +289,16 @@ public final class ClipCompiler {
             files.put(
                     resources.resolve("data/" + pack + "/slop_combat/path/" + id + ".json"),
                     json(compiled.path()).getBytes(StandardCharsets.UTF_8));
+            compiled.support()
+                    .ifPresent(support ->
+                            files.put(
+                                    resources.resolve(
+                                            "data/"
+                                                    + pack
+                                                    + "/slop_combat/support/"
+                                                    + id
+                                                    + ".json"),
+                                    json(support).getBytes(StandardCharsets.UTF_8)));
             compiled.clip()
                     .ifPresent(clip ->
                             files.put(
