@@ -283,7 +283,30 @@ final class ClientSwings {
         }
     }
 
+    // A slot change and a fresh click can arrive together. Forget only the old press.
+    private void equip(LocalPlayer player, boolean paired) {
+        if (grip == null || !grip.matches(player, paired)) {
+            grip = Grip.of(player, paired);
+            pending = null;
+            last = null;
+            hitDue = 0;
+            PlayerPoses.cancel(player);
+            lockedUntil = Math.max(lockedUntil, ticks + MoveKeys.left(player));
+            OwnMove.changed(Math.max(lockedUntil, timer.freeAt()) - ticks);
+            moves.leave();
+            timer.resetCombo();
+            ClientSteps.stop();
+            key.leave();
+            key.forget();
+            // The old weapon's swing is gone from sight, though its time still has to pass.
+            if (!ClientRolls.rolling()) {
+                key.open();
+            }
+        }
+    }
+
     private boolean attackKey(Minecraft client, LocalPlayer player, int clicks) {
+        equip(player, DualWielding.of(player).isPresent());
         Optional<Held> weapon = weapon(client, player);
         if (weapon.isEmpty()) {
             key.leave();
@@ -309,24 +332,7 @@ final class ClientSwings {
         ClientSteps.tick(player);
         Dual.Result result = Dual.of(player);
         hint(client, player, result);
-        boolean paired = result.pair().isPresent();
-        if (grip == null || !grip.matches(player, paired)) {
-            grip = Grip.of(player, paired);
-            pending = null;
-            last = null;
-            hitDue = 0;
-            PlayerPoses.cancel(player);
-            lockedUntil = Math.max(lockedUntil, ticks + MoveKeys.left(player));
-            OwnMove.changed(Math.max(lockedUntil, timer.freeAt()) - ticks);
-            moves.leave();
-            timer.resetCombo();
-            ClientSteps.stop();
-            key.forget();
-            // The old weapon's swing is gone from sight, though its time still has to pass.
-            if (!ClientRolls.rolling()) {
-                key.open();
-            }
-        }
+        equip(player, result.pair().isPresent());
         key.tick(
                 ticks,
                 client.options.keyAttack.isDown(),

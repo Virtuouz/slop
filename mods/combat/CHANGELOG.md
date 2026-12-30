@@ -1,6 +1,7 @@
 # Unreleased
 
 - Two Featherweight ultra greatswords use the paired hammer motion. Each weapon checks its own reach and shape on shared blows. Replacing either weapon with one that no longer qualifies cancels pending hits and returns you to the main hand’s combo.
+- Keep light and heavy attacks with Slop Weapons melee weapons even when the crosshair moves onto a block.
 
 - Clarify target lock, Passing Cut and the message for missing mods.
 
