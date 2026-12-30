@@ -104,6 +104,7 @@ public final class PlayerMoves {
         final Map<Integer, Doing> doing = new HashMap<>();
         // A weapon that was put away in the middle of a move still has to run out.
         double lockedUntil = NEVER;
+        double guardUntil = NEVER;
         double rollUsed = NEVER;
         double blockedAt = NEVER;
         // An ability's press that waits for its turn, and the ability whose move runs.
@@ -223,12 +224,12 @@ public final class PlayerMoves {
         return switch (message.kind()) {
             case PRESS -> press(player, state, Steering.of(message.held()));
             case RELEASE ->
-                    state.press != null
-                            && (!state.hold || !state.profiled)
-                            && settle(player, state, Graph.Input.LIGHT);
+                    state.press == null || state.hold && state.profiled
+                            ? Inbox.refuse(player, "no_press")
+                            : settle(player, state, Graph.Input.LIGHT);
             case HOLD -> {
                 if (state.press == null || state.hold) {
-                    yield false;
+                    yield Inbox.refuse(player, "no_press");
                 }
                 if (state.profiled && state.pending == null && source(player, state) != null)
                     state.pending = Inbox.retain(player);
@@ -266,14 +267,19 @@ public final class PlayerMoves {
                         || state.profiled
                         || Engine.of(player)
                                 .filter(r -> Presses.profile(player, r).rules().isPresent())
-                                .isPresent())) return false;
+                                .isPresent())) return Inbox.refuse(player, "ignored");
         if (state.press != null) state.answer(Result.CANCELED);
         state.press = null;
         state.hold = false;
         state.profiled = trial;
-        if (weapon == null || !may(player) || !counts(player, state, weapon)) {
-            return false;
-        }
+        if (weapon == null) return Inbox.refuse(player, "no_weapon");
+        if (!may(player)) return Inbox.refuse(player, recovering(player) ? "recovery" : "busy");
+        if (!counts(player, state, weapon))
+            return Inbox.refuse(
+                    player,
+                    state.counted != null || state.wanted != null || state.ability != null
+                            ? "ignored"
+                            : "outside_window");
         player.resetLastActionTime();
         double deadline = Double.POSITIVE_INFINITY;
         if (from != null) {
@@ -282,7 +288,8 @@ public final class PlayerMoves {
                             from.plan().profile(),
                             from,
                             now(player),
-                            weapon.moves().heavy().isPresent())) return false;
+                            weapon.moves().heavy().isPresent()))
+                return Inbox.refuse(player, "outside_window");
             deadline = Rules.attackDeadline(from, now(player));
         } else if (trial) {
             // The key can disappear without an up (screen or unfunded hold).
@@ -295,7 +302,8 @@ public final class PlayerMoves {
     }
 
     static boolean may(ServerPlayer player) {
-        return Swings.canFight(player)
+        return !recovering(player)
+                && Swings.canFight(player)
                 && !player.isUsingItem()
                 && !Blocks.isUp(player)
                 && player.getMainHandItem().isItemEnabled(player.serverLevel().enabledFeatures());
@@ -331,7 +339,7 @@ public final class PlayerMoves {
         state.hold = false;
         if (!press.grip.holds(player) || now(player) > press.deadline) {
             state.answer(Result.EXPIRED);
-            return false;
+            return Inbox.refuse(player, "expired");
         }
         Rules.Order order = Rules.Order.attack(input, press.held, press.at, now(player));
         Run from = source(player, state);
@@ -354,11 +362,14 @@ public final class PlayerMoves {
         if (weapon == null
                 || !wanted.grip.holds(player)
                 || !may(player)
-                || weapon.move(wanted.input).isEmpty()
-                || wanted.input == Graph.Input.HEAVY
-                        && Staminas.get(player) < CombatConfig.get().heavyCost()) {
+                || weapon.move(wanted.input).isEmpty()) {
             state.wanted = null;
-            return false;
+            return Inbox.refuse(player, "ineligible");
+        }
+        if (wanted.input == Graph.Input.HEAVY
+                && Staminas.get(player) < CombatConfig.get().heavyCost()) {
+            state.wanted = null;
+            return Inbox.refuse(player, "stamina");
         }
         double now = now(player) + EPSILON;
         Run run = Engine.of(player).orElse(null);
@@ -529,8 +540,35 @@ public final class PlayerMoves {
      */
     public static boolean free(ServerPlayer player, double ticks) {
         State state = PLAYERS.get(player.getUUID());
-        return Engine.of(player).isEmpty()
+        return !recovering(player)
+                && Engine.of(player).isEmpty()
                 && (state == null || now(player) + ticks + EPSILON >= state.lockedUntil);
+    }
+
+    /** Defense takes priority over every outstanding link, including a waiting roll. */
+    public static void guard(ServerPlayer player) {
+        State state = state(player);
+        double end = Engine.of(player).map(Run::end).orElse(NEVER);
+        state.guardUntil =
+                Math.max(
+                        state.guardUntil,
+                        Math.max(Math.max(end, Swings.freeAt(player)), Rolls.endsAt(player)));
+        state.forgetKeys();
+        state.forgetLast();
+        state.counted = null;
+        state.rolling = false;
+        state.linkAt = Double.NaN;
+        state.blockedAt = NEVER;
+        Rolls.guard(player);
+        Swings.guard(player);
+        Engine.stop(player);
+        Sync.invalidate(player, "guard");
+    }
+
+    /** The usual early allowance cannot shorten a canceled move. */
+    static boolean recovering(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null && now(player) + EPSILON < state.guardUntil;
     }
 
     /** When a roll asked for now may begin, or empty if the move doesn't allow it. */

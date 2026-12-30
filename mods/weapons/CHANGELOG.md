@@ -1,5 +1,7 @@
 # Unreleased
 
+- Packs can draw weapons up to 15 pixels thick with `"deep": true` in the grip file and set `held_size` up to 5. The shipped hammer stays the same.
+
 - With a version 2 Combat profile, draw the weapon at its effective length
   and show that length in the details. The saved reach roll stays intact.
   No shipped weapon selects this yet.

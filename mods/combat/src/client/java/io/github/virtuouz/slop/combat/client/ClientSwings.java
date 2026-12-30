@@ -160,10 +160,25 @@ final class ClientSwings {
         this.stamina = stamina;
     }
 
-    /** Whether the last swing or a move is still running, and so no block can go up. */
-    boolean swinging() {
-        LocalPlayer player = Minecraft.getInstance().player;
-        return !timer.free(ticks, 0) || player != null && MoveKeys.moving(player);
+    private double guardUntil;
+
+    void guard(LocalPlayer player) {
+        guardUntil = Math.max(guardUntil, Math.max(timer.freeAt(), ticks + MoveKeys.left(player)));
+        guardUntil = Math.max(guardUntil, ticks + ClientRolls.guard());
+        pending = null;
+        last = null;
+        hitDue = 0;
+        holding = 0;
+        told = false;
+        key.guard(Minecraft.getInstance().options.keyAttack.isDown());
+        moves.leave();
+        timer.resetCombo();
+        ClientSteps.stop();
+        PlayerPoses.cancel(player);
+        PlayerPoses.stopRoll(player);
+        PlayerPoses.release(player);
+        MovePoses.release(player);
+        OwnMove.guard(guardUntil - ticks);
     }
 
     static ClientSwings register(StaminaBar stamina) {
@@ -227,6 +242,7 @@ final class ClientSwings {
     }
 
     private void reset() {
+        guardUntil = 0;
         timer = new SwingTimer();
         key = new AttackKey();
         pending = null;
@@ -306,6 +322,7 @@ final class ClientSwings {
     }
 
     private boolean attackKey(Minecraft client, LocalPlayer player, int clicks) {
+        if (key.suppressed() || ticks + 1 < guardUntil) return true;
         equip(player, DualWielding.of(player).isPresent());
         Optional<Held> weapon = weapon(client, player);
         if (weapon.isEmpty()) {
