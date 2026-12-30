@@ -69,6 +69,24 @@ public final class BeastBehavior extends BossBehavior {
         return true;
     }
 
+    /** Only the part of a burst she can take before locking the blade counts. */
+    public static boolean reaches(Boss boss, Object settings, Vec3 from, LivingEntity target) {
+        if (!(settings instanceof SwipesAttack.Numbers swipe)) {
+            return true;
+        }
+        Vec3 across = target.position().subtract(from).multiply(1, 0, 1);
+        double burst = swipe.burstSpeed() * (swipe.warnSeconds() - swipe.lockSeconds());
+        return target.getBoundingBox().minY < from.y + Arc.HIGH
+                && target.getBoundingBox().maxY > from.y + Arc.LOW
+                && across.length()
+                        <= swipe.reach() * boss.getScale()
+                                + Ground.way(
+                                        boss,
+                                        from,
+                                        across.normalize(),
+                                        Math.min(burst, across.length()));
+    }
+
     /** She moves by herself, below. */
     @Override
     public boolean chases(Boss boss) {
@@ -197,7 +215,9 @@ public final class BeastBehavior extends BossBehavior {
             gaitLeft = 0;
             return;
         }
-        move(boss, target);
+        if (!boss.terrain().steering()) {
+            move(boss, target);
+        }
     }
 
     private void watch(Boss boss, LivingEntity target) {

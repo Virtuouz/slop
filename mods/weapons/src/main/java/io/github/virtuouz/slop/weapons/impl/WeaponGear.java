@@ -13,6 +13,8 @@ import io.github.virtuouz.slop.core.api.gear.GemData;
 import io.github.virtuouz.slop.core.api.gear.Loaded;
 import io.github.virtuouz.slop.core.api.gear.Rarity;
 import io.github.virtuouz.slop.core.api.gear.Volley;
+import io.github.virtuouz.slop.weapons.impl.arrow.ArrowParts;
+import io.github.virtuouz.slop.weapons.impl.arrow.Arrows;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.Material;
 import io.github.virtuouz.slop.weapons.impl.data.Part;
@@ -124,12 +126,14 @@ public final class WeaponGear implements GearMod {
 
     @Override
     public Optional<ResourceLocation> material(ItemStack stack) {
+        if (stack.is(Arrows.BUNDLE)) return Arrows.bundle(stack).map(ArrowParts::material);
         return ofParts(stack) ? Weapons.data(stack).material() : Optional.empty();
     }
 
     @Override
     public Optional<ItemStack> withMaterial(
             ItemStack stack, ResourceLocation material, HolderLookup.Provider registries) {
+        if (stack.is(Arrows.BUNDLE)) return Arrows.upgrade(stack, material, registries);
         WeaponData data = Weapons.data(stack);
         // A named weapon is its recipe.
         if (!ofParts(stack)
