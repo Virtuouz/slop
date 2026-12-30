@@ -1,5 +1,9 @@
 # Unreleased
 
+- In version 2 trials, a wall stops a stroke even at the grip. Noncolliding
+  plants are spared. Live and delayed contacts resolve together across actors.
+  Stock weapons keep their existing hits.
+
 - Version 2 profiles bind each hand to a calibrated length. Sweeps and spacing
   use the same grip-relative points. Creative range adds nothing to a blade.
   Stock weapons still use version 1.

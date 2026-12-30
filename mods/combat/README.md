@@ -919,7 +919,7 @@ For `binding.manifest` equal to `pack:release`, put the release index in
 The matching `support/<id>.json` supplies gameplay entries, sockets and strike and solid
 section tracks under `art`. The bake owns pose and plant validation. The client checks
 local art against the synced index and keeps its previous valid clip set if a reload fails.
-Peer agreement and calibrated contact are still in development. Keep trial packs off live servers.
+Peer agreement is still in development. Keep trial packs off live servers.
 
 ### Visible length in a version 2 trial
 
@@ -931,9 +931,8 @@ the hand track, at the painted grip. Points in `sections` are blocks from there 
 Give a different shape its own calibration and matching drawing.
 
 - The graph edge must equal the named strike section. Name the whole obstructing
-  section too. `blade` includes the grip. C2 can read it with `Calibration.find`
-  and multiply each point by the hand's `Ask.length`. Keep the sweep's speed
-  bound on the validated graph edge. `Run.edge(blow)` already includes the scale.
+  section too. `blade` includes the grip. Both sections use the length of the
+  striking hand. The sweep bounds each section's speed by its own reach.
 - Set `min`, `base` and `max` in blocks, all equal for a static model. Reserve
   the blow radius plus 1/64 block inside the shortest surface. Loading checks
   the tip bound and section names. Check width, thickness and curved edges against
@@ -947,6 +946,28 @@ Give a different shape its own calibration and matching drawing.
   inventory details. The optional Fabric object share `slop_combat:blade_length`
   takes registry access, stack and nullable holder and returns an optional length
   in blocks. Other renderers need to honor that length or use a static calibration.
+
+### Walls and contact order in a version 2 trial
+
+During a blow the server sweeps `solid` against block collision shapes. A brush
+with the haft or grip ends that blow, even when the eyes can see the target.
+Only touches strictly before the brush can hit. A later blow can still land.
+Use the `wall` condition for a catch at the exit. Grass without collision
+neither ends the blow nor breaks. The normal sight and throw checks still apply.
+
+The server runs trial actors to a common boundary. Contacts due in that interval
+go by due time, original touch time, solid first, actor ID, visit start, blow
+position in the node, victim owner ID and part ID. An earlier hit can cancel
+the next. A creature's delayed cut uses saved steel and current player motion.
+The original obstruction still counts. A new wall can also prevent the hit.
+For example, a touch at 13.5 with three ticks of delay precedes a live touch
+at 16.5. Version 1 keeps its old order and sight check.
+
+For replay fields implement `Sweep.Collision` with scaled grip-space points and
+world-space collision boxes. Plain `Field` fixtures have no swept solids.
+`Late.Visit` shares reservations between direct and delayed hits. C3 needs to
+carry its owner cap across visits within one action. Keep each blow's cutoff
+local to its visit.
 
 ### Choosing a return
 
@@ -978,7 +999,7 @@ carry the victim cap across that transition. `ExitTest` pins the current reset.
 
 For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
 at the decision. Keep the fresh `Wish` at entry to measure each hand.
-C2 can latch blade obstruction with `Rules.Facts.record(WALL)`. G1 must invalidate receipts,
+G1 must invalidate receipts,
 clear attack and ability state and drop the predecessor on guard. K1 supplies a verified
 perfect dodge. A roll alone grants none.
 

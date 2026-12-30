@@ -8,10 +8,12 @@ import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Field;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Room;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Swept;
+import io.github.virtuouz.slop.combat.impl.move.hit.Late;
 import io.github.virtuouz.slop.combat.impl.move.hit.Sweep;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
@@ -22,6 +24,7 @@ import java.util.List;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.function.Function;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -161,12 +164,37 @@ public final class Course {
     /** A trial moves only as far as the next decision, then sweeps the accepted path. */
     public List<Contact> tick(
             Footing footing, Field field, Striker striker, @Nullable Motion motion) {
+        return tick(footing, field, striker, motion, null);
+    }
+
+    /** Pause at a shared boundary until contacts from all actors have run. */
+    static final class Slice {
+        final Late.Order order;
+        Footing path;
+        double at;
+        double until;
+        int transitions;
+        boolean planning;
+
+        Slice(Late.Order order, Footing path, Run run) {
+            this.order = order;
+            this.path = path;
+            at = Math.max(path.tick() - 1, run.start());
+        }
+    }
+
+    List<Contact> tick(
+            Footing footing,
+            Field field,
+            Striker striker,
+            @Nullable Motion motion,
+            @Nullable Slice slice) {
         List<Contact> met = new ArrayList<>();
         Object actor = field instanceof WorldField world ? world.fighter() : striker;
         Decisions decisions = actor instanceof Decisions policy ? policy : null;
-        int transitions = 0;
+        int transitions = slice == null ? 0 : slice.transitions;
         double now = footing.tick();
-        double at = Math.max(now - 1, run.start());
+        double at = slice == null ? Math.max(now - 1, run.start()) : slice.at;
         while (end == null) {
             if (!striker.able(run)) {
                 stop(End.STOPPED);
@@ -182,6 +210,14 @@ public final class Course {
             if (until > at) {
                 if (motion != null) {
                     until = boundary(at, until);
+                    if (slice != null) {
+                        if (slice.planning) {
+                            slice.transitions = transitions;
+                            slice.until = until;
+                            break;
+                        }
+                        until = Math.min(until, slice.until);
+                    }
                     footing = motion.move(run, footing.to(), at, until);
                     if (end != null) break;
                 }
@@ -190,9 +226,14 @@ public final class Course {
                     release(segment, field, stop);
                     beats(striker, at, stop);
                     if (end != null) break;
-                    sweep(segment.forSweep(), field, striker, at, stop, met);
+                    sweep(segment.forSweep(), field, striker, at, stop, met, slice);
                     at = stop;
                     if (end != null) break;
+                }
+                if (slice != null) {
+                    slice.at = at;
+                    slice.path = footing;
+                    break;
                 }
             }
             if (end != null) {
@@ -212,6 +253,7 @@ public final class Course {
             } else if (flies) {
                 switch (Rules.landing(run, footing)) {
                     case LANDED -> {
+                        if (Rules.trial(run)) newVisit();
                         run = run.landed(run.part().flight().orElseThrow().to(), now);
                         blocked = false;
                         looked = false;
@@ -282,6 +324,7 @@ public final class Course {
 
     private void enter(Striker striker, Run next) {
         pressed = null;
+        if (Rules.trial(run)) newVisit();
         run = next;
         blocked = false;
         looked = false;
@@ -343,7 +386,8 @@ public final class Course {
             Striker striker,
             double from,
             double until,
-            List<Contact> met) {
+            List<Contact> met,
+            @Nullable Slice slice) {
         Graph.Node node = run.part();
         double flying = until;
         if (node.thrown().isPresent() && node.thrown().get().lock().isPresent()) {
@@ -354,6 +398,12 @@ public final class Course {
             } else {
                 flying = from;
             }
+        }
+        if (Rules.trial(run)) {
+            Late.Order order = slice == null ? new Late.Order() : slice.order;
+            trial(footing, field, striker, from, until, flying, met, order);
+            if (slice == null) order.before(until);
+            return;
         }
         List<Contact> found = new ArrayList<>();
         List<Swept> ways = new ArrayList<>();
@@ -403,5 +453,84 @@ public final class Course {
         if (!ways.isEmpty()) {
             striker.swept(ways);
         }
+    }
+
+    private Late.Visit visit;
+    private final Set<String> stopped = new HashSet<>();
+
+    private void newVisit() {
+        visit = null;
+        stopped.clear();
+    }
+
+    private void trial(
+            Footing footing,
+            Field field,
+            Striker striker,
+            double from,
+            double until,
+            double flying,
+            List<Contact> met,
+            Late.Order order) {
+        if (visit == null) visit = new Late.Visit();
+        WorldField world = field instanceof WorldField w ? w : null;
+        List<Swept> ways = new ArrayList<>();
+        for (Graph.Blow blow : run.part().blows()) {
+            if (stopped.contains(blow.id())) continue;
+            double begin = Math.max(from, run.time(blow.at().first()));
+            boolean flies = run.plan().flies(run.part(), blow.track());
+            double stop = Math.min(flies ? flying : until, run.time(blow.at().end()));
+            if (begin >= stop) continue;
+
+            var result = Sweep.trace(attacker, run, blow, footing, begin, stop, field, id -> true);
+            var way = new Swept(run, blow, footing, begin, result.stop());
+            if (result.stop() < stop) {
+                stopped.add(blow.id());
+                order.add(
+                        way,
+                        attacker,
+                        result.stop(),
+                        0,
+                        0,
+                        0,
+                        false,
+                        () -> {
+                            if (end == null
+                                    && striker.able(run)
+                                    && world != null
+                                    && world.fighter() instanceof PlayerMoves.Body player
+                                    && player.facts != null)
+                                player.facts.record(Profile.Condition.WALL);
+                        });
+            }
+            if (begin >= result.stop()) continue;
+            if (world != null && !(world.fighter().body() instanceof Player)) {
+                Late.save(world, way, visit, result.bounds(), order);
+            } else ways.add(way);
+            for (Contact contact : result.contacts()) {
+                int part = contact.victim();
+                int owner = world == null ? part : world.owner(part);
+                order.add(
+                        way,
+                        attacker,
+                        contact.time(),
+                        0,
+                        owner,
+                        part,
+                        true,
+                        () -> {
+                            if (end != null) return;
+                            if (!striker.able(run)) {
+                                stop(End.STOPPED);
+                                return;
+                            }
+                            if (world != null && !world.eligible(part)) return;
+                            if (!visit.reserve(run, blow, owner)) return;
+                            met.add(contact);
+                            if (striker.strike(run, blow, contact)) run = run.struck();
+                        });
+            }
+        }
+        if (!ways.isEmpty()) striker.swept(ways);
     }
 }
