@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.GearLoot;
 import io.github.virtuouz.slop.core.api.loot.LootRequests;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.arrow.Arrows;
 import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.gem.Gems;
@@ -43,6 +44,7 @@ public final class WeaponItems {
         register(id("long_bow"), LONG_BOW);
         Registry.register(BuiltInRegistries.ITEM, LooseBlade.id(), LooseBlade.ITEM);
         Bones.register();
+        Arrows.register();
         PackItems.register();
         Workbench.register();
         TwoHanded.register();

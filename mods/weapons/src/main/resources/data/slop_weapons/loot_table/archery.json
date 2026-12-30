@@ -1,0 +1,121 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.25
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "slop_weapons:arrow",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "slop_weapons:arrow_parts": {
+                  "head": "slop_weapons:broadhead",
+                  "material": "slop_weapons:copper",
+                  "shaft": "slop_weapons:wood"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "slop_weapons:arrow",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "slop_weapons:arrow_parts": {
+                  "head": "slop_weapons:hook",
+                  "material": "slop_weapons:copper",
+                  "shaft": "slop_weapons:wood"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "slop_weapons:arrow",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "slop_weapons:arrow_parts": {
+                  "head": "slop_weapons:broadhead",
+                  "material": "slop_weapons:iron",
+                  "shaft": "slop_weapons:wood"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "slop_weapons:arrow",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "slop_weapons:arrow_parts": {
+                  "head": "slop_weapons:hook",
+                  "material": "slop_weapons:iron",
+                  "shaft": "slop_weapons:wood"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:set_count",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.1
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "slop_weapons:quiver",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "slop_weapons:quiver_rarity": "slop_weapons:uncommon"
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "slop_weapons:quiver",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "slop_weapons:quiver_rarity": "slop_weapons:rare"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

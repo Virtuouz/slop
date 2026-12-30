@@ -10,6 +10,7 @@ import static io.github.virtuouz.slop.magic.test.Casters.player;
 import io.github.virtuouz.slop.core.api.combat.Immovable;
 import io.github.virtuouz.slop.core.api.combat.WithoutSwing;
 import io.github.virtuouz.slop.magic.api.SpellStates;
+import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.github.virtuouz.slop.magic.impl.cast.Runs;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
@@ -401,7 +402,11 @@ public final class SpellGameTest implements FabricGameTest {
         helper.runAfterDelay(
                 3,
                 () -> {
-                    near(helper, lost(mob), 3 * 4 * 0.5, "The damage of three shots");
+                    near(
+                            helper,
+                            lost(mob),
+                            3 * MagicConfig.get().bolt().damage() * 0.5,
+                            "The damage of three shots");
                     player.kill();
                 });
         helper.runAfterDelay(

@@ -27,14 +27,14 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * Plays light combos from their files without the game and writes the same lines as the film's
+ * Plays graphs and legacy light combos without the game and writes the same frames as the film's
  * {@code Trace}: {@code ./gradlew :testbed:moveSamples -Pjobs=<file>}. {@code
  * testbed/film/combat.py --data} does that and measures them. Somebody stands there and aims level,
  * and nobody slows the weapon by being hit.
  */
 public final class MoveSamples {
     static final double LEAD = 6;
-    private static final int PER_TICK = 10;
+    static final int PER_TICK = 10;
     private static final double PIXEL = 1 / Gait.PIXELS;
 
     /**
@@ -42,9 +42,6 @@ public final class MoveSamples {
      * Another kind of file needs another one of these.
      */
     interface Source {
-        /** Told of every tick, and of the blow that begins in it, or null. */
-        void tick(int tick, BodyMotion.Blow begins, BodyMotion.Blow next);
-
         Skeleton body(double time);
 
         /** From the grip to the tip in pixels, and in one's own view in blocks. */
@@ -69,8 +66,7 @@ public final class MoveSamples {
             motion.use(0, set);
         }
 
-        @Override
-        public void tick(int tick, BodyMotion.Blow begins, BodyMotion.Blow next) {
+        void tick(int tick, BodyMotion.Blow begins, BodyMotion.Blow next) {
             motion.tick(tick, false);
             if (begins != null) {
                 motion.swing(tick, begins, next);
@@ -119,6 +115,37 @@ public final class MoveSamples {
     }
 
     static List<String> play(JsonObject job) throws IOException {
+        boolean graph = job.has("profile");
+        var info = Recording.start(graph ? "graph" : "legacy keys", "body + own", 20, PER_TICK);
+        info.addProperty("network", "offline");
+        info.addProperty(
+                "profile",
+                graph
+                        ? job.get("profile").getAsString()
+                        : Path.of(job.get("moveset").getAsString()).getFileName().toString());
+        var attributes = new JsonObject();
+        attributes.add("speed", job.get("speed"));
+        attributes.addProperty("scale", job.has("scale") ? job.get("scale").getAsDouble() : 1);
+        info.add("attributes", attributes);
+        if (job.has("main")) info.add("main", job.get("main"));
+        List<String> lines;
+        if (graph) {
+            info.add("inputs", job.get("inputs"));
+            if (job.has("fixture")) info.add("fixture", job.get("fixture"));
+            lines = new GraphSamples(job).play();
+        } else {
+            var inputs = new JsonArray();
+            info.add("inputs", inputs);
+            info.add("pair", job.get("pair"));
+            lines = legacy(job, inputs);
+        }
+        var first = JsonParser.parseString(lines.getFirst()).getAsJsonObject();
+        first.add("recording", info);
+        lines.set(0, first.toString());
+        return lines;
+    }
+
+    private static List<String> legacy(JsonObject job, JsonArray inputs) throws IOException {
         Moveset moves =
                 Moveset.CODEC
                         .parse(JsonOps.INSTANCE, json(Path.of(job.get("moveset").getAsString())))
@@ -132,12 +159,12 @@ public final class MoveSamples {
                                 .map(attack -> new DualStyle.Strike(Hand.MAIN, attack))
                                 .toList();
         Holding holding = pair ? Holding.PAIR : moves.twoHanded() ? Holding.BOTH : Holding.ONE;
-        Source source = new Keys(job, pair ? set.pair() : set, holding);
-        return samples(source, strikes, 20 / job.get("speed").getAsDouble());
+        Keys source = new Keys(job, pair ? set.pair() : set, holding);
+        return samples(source, strikes, 20 / job.get("speed").getAsDouble(), inputs);
     }
 
     private static List<String> samples(
-            Source source, List<DualStyle.Strike> strikes, double swing) {
+            Keys source, List<DualStyle.Strike> strikes, double swing, JsonArray inputs) {
         List<BodyMotion.Blow> blows = new ArrayList<>();
         List<Attack> attacks = new ArrayList<>();
         int[] steps = new int[Hand.values().length];
@@ -178,6 +205,7 @@ public final class MoveSamples {
                     double far = step.get().distance();
                     walk = new StepMotion(way, far, window.ticks(), Vec3.ZERO, Vec3.ZERO);
                 }
+                inputs.add(tick);
                 began = tick;
                 next += begins.length();
                 done++;
@@ -199,27 +227,27 @@ public final class MoveSamples {
                 double share = (double) part / PER_TICK;
                 double time = tick + share;
                 double z = before + (at - before) * share;
-                lines.add(line(time, source, z));
+                lines.add(line(time, source, new Vec3(0, 0, z), new Vec3(0, 0, 2)).toString());
             }
         }
         return lines;
     }
 
-    private static String line(double time, Source source, double z) {
+    static JsonObject line(double time, Source source, Vec3 feet, Vec3 mark) {
         Skeleton body = source.body(time);
         OwnView view = source.own(time);
         float length = (float) source.length(false);
         float ownLength = (float) source.length(true);
         JsonObject line = new JsonObject();
         line.addProperty("t", time);
-        line.add("at", array(0, 0, z));
+        line.add("at", array(feet.x, feet.y, feet.z));
         JsonObject places = new JsonObject();
-        places.add("neck", world(body.neck(), z));
-        places.add("crown", world(new Vector3f(body.neck()).add(0, -8, 0), z));
-        limb(places, "right", body.hand(), body.rear(), -1, z);
-        limb(places, "left", body.other(), body.front(), 1, z);
+        places.add("neck", world(body.neck(), feet));
+        places.add("crown", world(new Vector3f(body.neck()).add(0, -8, 0), feet));
+        limb(places, "right", body.hand(), body.rear(), -1, feet);
+        limb(places, "left", body.other(), body.front(), 1, feet);
         Vector3f grip = Skeleton.fist(body.hand(), -1).fma(-body.held(), body.blade());
-        weapon(places, "right", grip, body.blade(), length, z);
+        weapon(places, "right", grip, body.blade(), length, feet);
         JsonObject own = new JsonObject();
         own(own, "right", view.main(), ownLength);
         if (view.other() != null) {
@@ -227,19 +255,19 @@ public final class MoveSamples {
         }
         if (source.pair()) {
             Vector3f other = Skeleton.fist(body.other(), 1);
-            weapon(places, "left", other, body.otherBlade(), length, z);
+            weapon(places, "left", other, body.otherBlade(), length, feet);
         }
         line.add("body", places);
         line.add("own", own);
         JsonObject target = new JsonObject();
         target.addProperty("id", 1);
-        target.add("at", array(0, 0, 2));
+        target.add("at", array(mark.x, mark.y, mark.z));
         target.addProperty("height", 1.95);
         target.addProperty("red", 0);
         JsonArray targets = new JsonArray();
         targets.add(target);
         line.add("targets", targets);
-        return line.toString();
+        return line;
     }
 
     private static void own(JsonObject to, String side, OwnView.Held held, float length) {
@@ -252,30 +280,30 @@ public final class MoveSamples {
         to.add(side + "_forearm", array(arm.x, arm.y, arm.z));
     }
 
-    private static void limb(JsonObject to, String side, Limb arm, Limb leg, int out, double z) {
-        to.add(side + "_shoulder", world(arm.at(), z));
-        to.add(side + "_elbow", world(arm.point(new Vector3f(out, 4, 0)), z));
-        to.add(side + "_fist", world(arm.point(new Vector3f(out, 9, 0)), z));
-        to.add(side + "_hip", world(leg.at(), z));
-        to.add(side + "_knee", world(leg.point(new Vector3f(0, 6, 0)), z));
+    private static void limb(JsonObject to, String side, Limb arm, Limb leg, int out, Vec3 feet) {
+        to.add(side + "_shoulder", world(arm.at(), feet));
+        to.add(side + "_elbow", world(arm.point(new Vector3f(out, 4, 0)), feet));
+        to.add(side + "_fist", world(arm.point(new Vector3f(out, 9, 0)), feet));
+        to.add(side + "_hip", world(leg.at(), feet));
+        to.add(side + "_knee", world(leg.point(new Vector3f(0, 6, 0)), feet));
         for (int i = 0; i < 4; i++) {
             Vector3f corner = new Vector3f(i % 2 == 0 ? -2 : 2, 12, i < 2 ? -2 : 2);
-            to.add(side + "_sole" + i, world(leg.point(corner), z));
+            to.add(side + "_sole" + i, world(leg.point(corner), feet));
         }
     }
 
     private static void weapon(
-            JsonObject to, String side, Vector3f grip, Vector3f blade, float length, double z) {
-        to.add(side + "_grip", world(grip, z));
-        to.add(side + "_tip", world(new Vector3f(grip).fma(length, blade), z));
+            JsonObject to, String side, Vector3f grip, Vector3f blade, float length, Vec3 feet) {
+        to.add(side + "_grip", world(grip, feet));
+        to.add(side + "_tip", world(new Vector3f(grip).fma(length, blade), feet));
     }
 
     /** From the model, whose y goes down from the neck, to somebody who looks along z. */
-    private static JsonArray world(Vector3f at, double z) {
-        return array(at.x * PIXEL, (24 - at.y) * PIXEL, -at.z * PIXEL + z);
+    private static JsonArray world(Vector3f at, Vec3 feet) {
+        return array(at.x * PIXEL + feet.x, (24 - at.y) * PIXEL + feet.y, -at.z * PIXEL + feet.z);
     }
 
-    private static JsonArray array(double... numbers) {
+    static JsonArray array(double... numbers) {
         JsonArray array = new JsonArray();
         for (double number : numbers) {
             array.add(Math.round(number * 1E5) / 1E5);

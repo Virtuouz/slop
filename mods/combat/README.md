@@ -156,7 +156,12 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
 - **Who:** any two weapons with a moveset. One-handed ones pair freely. A two-handed one in either
   hand needs the player's **grip** (the attribute `slop_combat:grip`, 0 unless something raises it)
   to be at least its moveset's `grip` (1), or the item component `slop_combat:one_handed` on that
-  stack. Until then the off hand does nothing and a line above the hotbar says why.
+  stack. With Slop Weapons, Featherweight or Giant's Grip also works. Check **each** weapon. Two
+  ultra greatswords can pair, even with the effect on one and the gem in the other. They use the
+  paired hammer motion unless a resource pack gives them their own.
+- **Main hand only:** if either weapon lacks grip, a line above the hotbar tells you. You keep the
+  main weapon's whole moveset. Changing either weapon so the pair no longer qualifies stops pending
+  hits. Damage already dealt stays and the next combo starts over.
 - **A shield, or anything you can use in the off hand** (food, a totem, a bow, a torch or another
   block) works as ever and is never a pair.
 - **Attacks:** the light combo alternates the hands, the heavy attack uses both. A weapon's hits use
@@ -173,7 +178,9 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
   as with one weapon: effects act from the main hand, gems from both. Numbered abilities always belong to the main hand.
 
 Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
-main hand's third attack with both. The heavy attack is the main hand's.
+third attack of each together (wrapping around shorter combos). The main hand sets the timing
+and step of a shared blow. On a heavy attack each strikes its own heavy, or the off hand's third
+light if it has no heavy. A narrow thrust can miss an enemy the other blade sweeps up.
 
 Attacks that [move you](#steps) do so in a pair too, and a [full combo](#full-combos) earns what the main
 hand's moveset says.
@@ -892,6 +899,36 @@ for development. The game still reads the existing graphs and paths. Adding a pr
 effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
+
+## Move networking
+
+Update the server and all players together. Configuration requires `slop_combat:engine_17`.
+Use matching jars and packs to roll back. This change does not select any new moves.
+
+The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
+
+- The server numbers received commands across channels within an actor life. Match
+  `CommandReply.command` and `number` to the original input. Graph commands retain the shared
+  attack and ability counter. A nonzero `skip` closes missing graph numbers from `skip` up to
+  but excluding `number`. Duplicates and floods never enter the graph queue. `header.acknowledged`
+  covers only the contiguous prefix of final server decisions. A later receipt can finish first.
+  `header.graphAck` uses the graph counter. A v1 `REFUSED` end names the exact refused input.
+- V1 still delegates immediately to the existing policy, including its own internal waits.
+  Acceptance means that policy took the command. I1/I2 can call `Inbox.retain(player)` during
+  dispatch, check `Inbox.current` before later work and call `Inbox.complete` once at settlement.
+  G1 calls `Sync.invalidate` on an accepted interruption. It closes old pending work even if
+  the guard has already dropped by dispatch time.
+- Bind the validated manifest with `Sync.pin` before trial input. Supply the entry name, clip
+  offset and current support anchors. The default revision is `v1`, with the graph's own offset
+  and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
+  each tick. Wear alone does not advance the equipment revision. Server aim is sampled alongside
+  commands. A changed trial aim also gets its own receipt.
+- N2 should register client receivers for `CommandReply.TYPE` and `SnapshotMessage.TYPE`.
+  The server sends them to subscribers only. A snapshot stands alone, including on late tracking.
+  Use its current stand even if the nested run has a throw lock. Compare the whole visit, revision,
+  branch and timing. The nested run holds the pass route and hand lengths. An absent run still
+  carries guard, roll, wind-up and end state. The owner can send `SnapshotMessage.Request` to
+  recover from lost history. The server answers at most once per tick.
 
 ## For other mods
 
