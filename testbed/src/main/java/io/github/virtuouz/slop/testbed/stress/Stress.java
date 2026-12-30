@@ -561,6 +561,11 @@ public final class Stress implements ModInitializer {
             Recorder.stop();
             if (trace != null) {
                 trace.close();
+                var rows = trace.rows();
+                long gaps = rows.stream().filter(row -> row.id().kind().equals("gap")).count();
+                table.add(name, "check", "trace_rows", rows.size());
+                table.add(name, "check", "trace_gaps", gaps);
+                LOG.info("{} trace rows {} gaps {}", name, rows.size(), gaps);
                 trace = null;
             }
             if (shot.players() != players.size() || shot.ticks() != MEASURE) {
@@ -601,7 +606,9 @@ public final class Stress implements ModInitializer {
         Recorder.stop();
         table.add(now.name, shot);
         outcomes(now.name);
-        if (phase == 0 && Files.exists(Path.of("combat-load"))) {
+        if (phase == 0
+                && (Boolean.getBoolean("slop.stress.combat")
+                        || Files.exists(Path.of("combat-load")))) {
             // step increments phase once more, retiring the general stress driver.
             phase = PHASES.size();
             CombatLoad combat = new CombatLoad();

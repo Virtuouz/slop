@@ -192,6 +192,7 @@ tasks.register('stressServer', net.fabricmc.loom.task.prod.ServerProductionRunTa
     }
     jvmArgs.addAll(
         '-Xms2G', '-Xmx2G',
+        "-Dslop.stress.combat=${perfProperty('combatLoad')}".toString(),
         "-Dslop.stress=${new File(stressDir, 'results')}".toString(),
         "-Dslop.stress.scale=${perfProperty('perf_scale') ?: '1'}".toString(),
         "-Dslop.stress.against=${perfProperty('perf_against') ? rootProject.file(perfProperty('perf_against')) : ''}".toString())

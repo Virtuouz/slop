@@ -1,5 +1,6 @@
 # Unreleased
 
+- In 0.98.0, expose combat observer presence and the current take UUID. Include input context, exit choices and roll protection in observations.
 - In 0.97.0, add optional hitbox owners, separate resource shares in `HitShare`
   and an observer check for combat diagnostics.
 

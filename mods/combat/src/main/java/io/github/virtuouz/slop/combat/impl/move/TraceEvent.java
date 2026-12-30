@@ -18,6 +18,8 @@ public record TraceEvent(Id id, Sample sample, String reason, Detail detail) {
     }
 
     public enum Kind {
+        CHOICE,
+        MILESTONE,
         KEY,
         SEND,
         RECEIVE,
@@ -34,6 +36,7 @@ public record TraceEvent(Id id, Sample sample, String reason, Detail detail) {
         GUARD,
         ROLL,
         GRANT,
+        EXPIRE,
         TRAVEL,
         FOOTING,
         POSE,
@@ -97,8 +100,58 @@ public record TraceEvent(Id id, Sample sample, String reason, Detail detail) {
             double dispatched,
             long acknowledged,
             boolean rawJump,
-            boolean jump)
-            implements Detail {}
+            boolean jump,
+            int number,
+            String result,
+            List<String> context)
+            implements Detail {
+        public Input {
+            context = List.copyOf(context);
+        }
+
+        public Input(
+                String command,
+                int steering,
+                int slot,
+                double received,
+                double due,
+                double dispatched,
+                long acknowledged,
+                boolean rawJump,
+                boolean jump) {
+            this(
+                    command,
+                    steering,
+                    slot,
+                    received,
+                    due,
+                    dispatched,
+                    acknowledged,
+                    rawJump,
+                    jump,
+                    -1,
+                    "",
+                    List.of());
+        }
+    }
+
+    public record Choice(
+            String request,
+            int steering,
+            List<String> context,
+            String graph,
+            String node,
+            String entry)
+            implements Detail {
+        public Choice {
+            context = List.copyOf(context);
+        }
+    }
+
+    /** Last age is inclusive, measured from the paid roll on this side. */
+    public record Dodge(int roll, int attacker, int lastAge) implements Detail {}
+
+    public record Protection(double start, double protectedUntil, double end) implements Detail {}
 
     public record State(
             ResourceLocation graph,

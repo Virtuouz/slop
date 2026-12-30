@@ -12,10 +12,12 @@ import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Swept;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
 import io.github.virtuouz.slop.combat.impl.move.hit.Late;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Pass;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
@@ -81,15 +83,30 @@ public final class Engine {
 
         @Override
         public void beat(Run run, Beat beat, String name) {
+            if (Live.on()) {
+                if (beat == Beat.NODE) Sync.entered(fighter.body(), run);
+                else if (beat == Beat.STRIKE) {
+                    for (var blow : run.part().blows())
+                        if (blow.id().equals(name))
+                            Sync.source(fighter.body(), run)
+                                    .sweep(
+                                            Kind.ACTIVE,
+                                            run,
+                                            blow,
+                                            null,
+                                            null,
+                                            run.time(blow.at().first()));
+                } else
+                    Sync.source(fighter.body(), run)
+                            .node(Kind.MILESTONE, run, "", Live.name(beat), now(fighter.body()));
+            }
             fighter.beat(run, beat, name);
         }
 
         @Override
         public boolean strike(Run run, Graph.Blow blow, Contact contact) {
             Entity victim = victim(contact.victim());
-            boolean hurt = victim != null && fighter.strike(run, blow, contact, victim);
-            Sync.met(fighter, run, contact, hurt);
-            return hurt;
+            return Sync.strike(fighter, run, blow, contact, victim);
         }
 
         @Override
@@ -170,6 +187,7 @@ public final class Engine {
         ACTIVE.put(body.getUUID(), active);
         Footing footing = new Footing(now(body), active.stand, active.stand, body.onGround());
         Sync.changed(fighter, run, footing, before(body) != null);
+        if (Live.on()) Sync.entered(body, run);
         fighter.beat(run, Beat.NODE, run.node());
         if (run.start() < now(body) && ACTIVE.get(body.getUUID()) == active) {
             // What is left of the tick in which the last move ended.
@@ -414,6 +432,14 @@ public final class Engine {
         }
         Run run = active.course.run();
         End end = active.course.end();
+        if (Live.on())
+            Sync.source(body, run)
+                    .node(
+                            Kind.END,
+                            run,
+                            "",
+                            Live.name(end),
+                            end == End.DONE ? run.end() : now(body));
         if (end != End.DONE) {
             Late.drop(body);
         }

@@ -1,10 +1,13 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.client.move.ClientTrace;
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.EvadeGrant;
 import io.github.virtuouz.slop.combat.impl.RollCurve;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.net.RollMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
@@ -100,6 +103,7 @@ public final class ClientRolls {
                     if (context.player() == rolls.player
                             && grant.live(rolls.number, rolls.ticks - rolls.start)) {
                         rolls.grant = grant;
+                        if (Live.on()) ClientTrace.dodge(context.player(), Kind.GRANT, grant);
                     }
                 });
         ClientPlayNetworking.registerGlobalReceiver(
@@ -182,6 +186,12 @@ public final class ClientRolls {
             return;
         }
         ticks++;
+        if (Live.on()
+                && grant != null
+                && ticks - start == grant.lastAge() + 1L
+                && player.isAlive()) {
+            ClientTrace.dodge(player, Kind.EXPIRE, grant);
+        }
         if (halting) {
             // Nobody is steering: the last step doesn't slide on past the roll's distance.
             halting = false;
@@ -263,6 +273,7 @@ public final class ClientRolls {
         moved = 0;
         moving = true;
         PlayerPoses.roll(player, direction.x, direction.z, settings.ticks());
+        if (Live.on()) ClientTrace.input(player, Kind.KEY, "roll", number + 1, 0, 0, "");
         ClientPlayNetworking.send(
                 new RollMessage(++number, (float) direction.x, (float) direction.z));
     }
