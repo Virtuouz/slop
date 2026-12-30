@@ -43,6 +43,7 @@ public record AnimationSet(
         double[] block,
         double[] perfect,
         double weight,
+        @Nullable Locomotion locomotion,
         @Nullable AnimationSet pair) {
     /**
      * One attack, in each way that is drawn for it.
@@ -77,7 +78,15 @@ public record AnimationSet(
 
     private static final Set<String> PARTS =
             Set.of(
-                    "ready", "fight", "sprint", "light", "heavy", "block", "perfect", "weight",
+                    "ready",
+                    "fight",
+                    "sprint",
+                    "light",
+                    "heavy",
+                    "block",
+                    "perfect",
+                    "weight",
+                    "locomotion",
                     "pair");
     private static final Set<String> PAIR_PARTS =
             Set.of(
@@ -90,6 +99,7 @@ public record AnimationSet(
                     "heavy",
                     "block",
                     "perfect",
+                    "locomotion",
                     "weight");
 
     private static double[] plain() {
@@ -206,6 +216,7 @@ public record AnimationSet(
         if (!(weight >= 0 && weight <= 1)) {
             throw new JsonParseException(in + "\"weight\" must be from 0 to 1");
         }
+        double[] perfect = pose(json, "perfect", block);
         return new AnimationSet(
                 ready,
                 fight,
@@ -215,8 +226,11 @@ public record AnimationSet(
                 both,
                 heavy,
                 block,
-                pose(json, "perfect", block),
+                perfect,
                 weight,
+                json.has("locomotion")
+                        ? Locomotion.read(json, !in.isEmpty(), ready, fight, block, perfect)
+                        : null,
                 json.has("pair")
                         ? read(object(json.get("pair"), "\"pair\""), "pair: ", PAIR_PARTS, weight)
                         : null);
@@ -255,7 +269,7 @@ public record AnimationSet(
         return new Drawn(ways);
     }
 
-    private static double[] pose(JsonObject json, String name, double[] rest) {
+    static double[] pose(JsonObject json, String name, double[] rest) {
         double[] pose = rest.clone();
         if (json.has(name)) {
             Map<Channel, double[]> given = channels(object(json.get(name), name), name);
@@ -332,7 +346,7 @@ public record AnimationSet(
         return number;
     }
 
-    private static double number(JsonElement json, String which) {
+    static double number(JsonElement json, String which) {
         if (!json.isJsonPrimitive() || !json.getAsJsonPrimitive().isNumber()) {
             throw new JsonParseException(which + " must be a number");
         }

@@ -732,4 +732,22 @@ class BodyTest {
         assertEquals(.4, pair.ready()[Channel.VIEW_HAND.at()]);
         assertEquals(-.3, pair.ready()[Channel.VIEW_OTHER.at()]);
     }
+
+    @Test
+    void rejectBrokenLoopsBeforePlayback() {
+        for (String bad :
+                List.of(
+                        "{'poses':{}}",
+                        "{'poses':{'x':{'pose':{}}},'rows':[{'pose':'missing'}]}",
+                        "{'poses':{'x':{'pose':{'aim':1e500}}}}",
+                        "{'poses':{'x':{'pose':{},'variants':{'pair':{'pose':{}}}}}}",
+                        "{'poses':{'x':{'pose':{},'cycle':[]}}}",
+                        "{'poses':{'x':{'cycle':[{'phase':0,'pose':{}},{'phase':0,'pose':{}}]}}}",
+                        "{'poses':{'x':{'cycle':[{'phase':0,'pose':{}},{'phase':1,'pose':{}}]}}}")) {
+            assertThrows(
+                    JsonParseException.class,
+                    () -> read("{'light':[[{'at':1}]],'locomotion':" + bad + "}"),
+                    bad);
+        }
+    }
 }
