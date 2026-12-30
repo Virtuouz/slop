@@ -48,9 +48,9 @@ and swings as soon as it is ready.
 - **Spared:** villagers, traders, animals and neutral mobs that aren't attacking, golems, your own
   pets, allies of your team, armor stands, boats and other things that aren't alive are only hit
   when you aim at them.
-- **Mining:** a click at a block in reach mines it, unless an enemy is where the swing would go.
-  Holding on to mine never turns into a heavy attack, also when you move onto the block within the
-  0.3 seconds.
+- **Mining** with a melee weapon from Slop Weapons is off. Tap to swing or hold for a heavy
+  attack even when aiming at a block. With vanilla swords and axes a click at a block still mines
+  it unless an enemy is where the swing would go.
 - **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
 - Batting back a ghast's fireball happens at once, as in vanilla.
 
@@ -86,7 +86,8 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
 |---|---|---|---|---|
 | Time at 1.6 swings a second | 8 ticks | 13 | 19 | 18.75 |
 | The blade passes | tick 3 to 5 | 3 to 5 | 7 to 9 | 3 to 5 |
-| Damage | 0.75 | 0.95 | 1.5 | 1.7, and 15 stagger |
+| Damage | 0.75 | 0.95 | 1.5 | 1.7 |
+| Stagger | 5 | 5 | 10 | 15 |
 | Step toward the enemy, at most | 0.7 blocks | 0.6 | 0.9 | 0.9 |
 
 - **As strong as before.** The three taps take 40 ticks and do 3.2 swings' damage, as the three swings
@@ -155,7 +156,12 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
 - **Who:** any two weapons with a moveset. One-handed ones pair freely. A two-handed one in either
   hand needs the player's **grip** (the attribute `slop_combat:grip`, 0 unless something raises it)
   to be at least its moveset's `grip` (1), or the item component `slop_combat:one_handed` on that
-  stack. Until then the off hand does nothing and a line above the hotbar says why.
+  stack. With Slop Weapons, Featherweight or Giant's Grip also works. Check **each** weapon. Two
+  ultra greatswords can pair, even with the effect on one and the gem in the other. They use the
+  paired hammer motion unless a resource pack gives them their own.
+- **Main hand only:** if either weapon lacks grip, a line above the hotbar tells you. You keep the
+  main weapon's whole moveset. Changing either weapon so the pair no longer qualifies stops pending
+  hits. Damage already dealt stays and the next combo starts over.
 - **A shield, or anything you can use in the off hand** (food, a totem, a bow, a torch or another
   block) works as ever and is never a pair.
 - **Attacks:** the light combo alternates the hands, the heavy attack uses both. A weapon's hits use
@@ -172,7 +178,9 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
   as with one weapon: effects act from the main hand, gems from both. Numbered abilities always belong to the main hand.
 
 Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
-main hand's third attack with both. The heavy attack is the main hand's.
+third attack of each together (wrapping around shorter combos). The main hand sets the timing
+and step of a shared blow. On a heavy attack each strikes its own heavy, or the off hand's third
+light if it has no heavy. A narrow thrust can miss an enemy the other blade sweeps up.
 
 Attacks that [move you](#steps) do so in a pair too, and a [full combo](#full-combos) earns what the main
 hand's moveset says.
@@ -583,9 +591,19 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 
 ## Stagger
 
-Heavy attacks and perfect blocks fill a boss's stagger bar, light attacks don't. A heavy attack adds
-its moveset's `stagger` (sword 15, hammer 22.5, axe 18, dagger 9), a perfect block 15. Some weapon
-effects add points too.
+Light attacks fill a boss's stagger bar a little. Finish the combo for a bigger gain.
+A perfect block adds 15. Some weapon effects add points too.
+
+| Weapon | Light hits in order | Heavy hit |
+|---|---|---|
+| Dagger | 3, 3, 3, 6 | 9 |
+| Sword | 5, 5, 10 | 15 |
+| Axe | 6, 12 | 18 |
+| Hammer | 16, 24 | 40 |
+
+For player moves with several blows, each enemy can take up to 40 points from the move,
+or as much as its strongest landed blow if a pack gives it more. Each new attack in a
+combo starts afresh. A striped bar is locked. Wait until it clears to build stagger again.
 
 - **Who has one:** the Wither, the Warden and the Elder Guardian (the entity tag
   `slop_combat:staggerable`), and the mobs another mod registers. Ordinary mobs and players have
@@ -702,10 +720,10 @@ one, put a file at the same path into your data pack.
   "move_speed": 0.6,
   "combo_reset": 1.0,
   "light": [
-    { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "hit_ticks": 7, "duration": 1.0, "damage": 0.95 },
-    { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "hit_ticks": 7, "duration": 1.0, "damage": 1.05 }
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "hit_ticks": 7, "duration": 1.0, "damage": 0.95, "stagger": 16 },
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "hit_ticks": 7, "duration": 1.0, "damage": 1.05, "stagger": 24 }
   ],
-  "heavy": { "shape": { "type": "arc", "reach": 3.5, "angle": 90 }, "hit_at": 0.65, "hit_ticks": 4, "duration": 1.6, "damage": 1.8, "stagger": 22.5 },
+  "heavy": { "shape": { "type": "arc", "reach": 3.5, "angle": 90 }, "hit_at": 0.65, "hit_ticks": 4, "duration": 1.6, "damage": 1.8, "stagger": 40 },
   "block": { "angle": 120, "reduction": 0.6 }
 }
 ```

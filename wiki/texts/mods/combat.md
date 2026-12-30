@@ -7,6 +7,8 @@ Fighting with a rhythm: combos, heavy attacks, rolls, blocks, stamina and a stag
 ### Attacking
 Each tap plays the next attack of the weapon's combo and hits everything in its path. Hold the key for a heavy attack, which costs stamina. Clicking faster than the weapon swings gains nothing. Keep the rhythm and one attack flows into the next. A heavy weapon needs a moment to wind up, but its strike is as fast as any.
 
+With a melee weapon from [Slop Weapons](/mods/weapons/), you can aim straight at a block and still swing. Hold attack for a heavy blow. Switch to a pickaxe to mine.
+
 ### Combat camera
 An optional view over the shoulder. With the camera on, Z follows an enemy even in first person. M changes targets, including the hands of a boss. Hold a movement key with M to choose a direction. Flick the mouse or press Z again to let go.
 
@@ -19,7 +21,7 @@ A streak follows the edge of a swinging weapon. The material gives it color and 
 When you deal damage, your swing can hang for a moment and sparks fly. An enemy can flinch or duck and still fight. Only a strong blow, Knockback or a sprint lifts it off its feet. These effects leave the timing of your next attack alone. You can turn each one down or off in your settings.
 
 ### Two weapons
-Put a weapon into each hand and both fight. A two-handed weapon needs both hands, unless a gem or an effect says otherwise.
+Put a weapon into each hand to alternate attacks. Each two-handed weapon needs enough Grip, Featherweight or Giant's Grip. If either fails that check, you fight with the main hand alone.
 
 ### Rolling and blocking
 A roll keeps every hit off you for a moment. Blocking with a weapon takes away part of a hit, and a shield all of it. Raise either just before the hit for a perfect block, which costs nothing.
@@ -27,7 +29,7 @@ A roll keeps every hit off you for a moment. Blocking with a weapon takes away p
 Whoever is held, possessed or in [Coffin Sleep](/gear/gems/#coffin_sleep), neither swings, blocks nor rolls.
 
 ### Stagger
-Heavy attacks and perfect blocks fill a boss's stagger bar. When the bar fills, the boss is staggered.
+Light attacks, heavy attacks and perfect blocks fill a boss's stagger bar. Finish a combo for extra stagger. Hammers add the most per hit. Stripes mean the bar is locked. Some bosses finish their attack before they stagger.
 
 ### More
 [Combat](/combat/) explains all of it with drawings, and here are the [settings](/settings/combat/).

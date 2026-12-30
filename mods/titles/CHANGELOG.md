@@ -1,5 +1,7 @@
 # Unreleased
 
+- Show stripes on locked secondary bars and make the first gain easier to see.
+
 - Clarify title card commands and file checks.
 
 - Title cards for biomes and dimensions entered, places, bosses that arrive and what data packs and

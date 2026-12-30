@@ -1,5 +1,7 @@
 # Unreleased
 
+- Swords, daggers, hammers and ultra greatswords no longer break blocks, even in Creative. Switch to a tool to mine.
+
 - Clarify weapon stats, inactive effects, gem cooldowns and workbench prompts.
 
 - Support casting weapons at the bench and anvil, including magic sockets and grip stones.

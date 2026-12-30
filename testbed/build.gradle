@@ -44,6 +44,7 @@ tasks.named('processResources') {
 
 // What the tests of single mods have too. The population of Biomes is counted with Mob Affixes here.
 tasks.named('processGametestResources') {
+    from('film/combat.json') { into 'stand' }
     into('data') { with places }
     from(rootProject.file('mods/factions/src/main/resources/resourcepacks/frontier/data')) { into 'data' }
     from(rootProject.file('mods/biomes/src/gametest/resources/data')) {
@@ -75,6 +76,8 @@ tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
 
 // The settings and commands of all mods, for the wiki. See WikiFactsGameTest.
 tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
+    systemProperty 'slop.stockMoves', project.findProperty('stockMoves') ?: 'false'
+    systemProperty 'slop.filmCommit', project.findProperty('filmCommit') ?: ''
     systemProperty 'slop.wiki.facts', rootProject.file('wiki/facts').absolutePath
     systemProperty 'slop.wiki.mods', rootProject.file('mods').absolutePath
 }
@@ -102,10 +105,16 @@ loom.runs {
     }
 }
 
+// Unit tests keep their samples in memory and may run in an exported tree without Git.
+tasks.named('test') {
+    systemProperty 'slop.filmCommit', 'in-memory-test'
+}
+
 // Plays combos from their files without starting the game. testbed/film/combat.py --data calls it.
 tasks.register('moveSamples', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'io.github.virtuouz.slop.testbed.MoveSamples'
+    systemProperty "slop.filmCommit", project.findProperty("filmCommit") ?: ""
     args providers.gradleProperty('jobs').getOrElse('')
 }
 

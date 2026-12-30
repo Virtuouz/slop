@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.testbed;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.file.Files;
@@ -26,6 +27,17 @@ class MoveSamplesTest {
             if (!job.has("animation")) {
                 continue;
             }
+            if (job.has("profile")) {
+                var inputs = new JsonArray();
+                for (var press : job.getAsJsonArray("presses")) {
+                    var input = new JsonObject();
+                    input.addProperty("tick", MoveSamples.LEAD + press.getAsInt());
+                    input.addProperty("input", "light");
+                    inputs.add(input);
+                }
+                job.add("inputs", inputs);
+                job.addProperty("ticks", job.get("length").getAsInt() + 26);
+            }
             job.addProperty("pair", job.has("off"));
             for (String file : List.of("animation", "moveset")) {
                 job.addProperty(file, root.resolve(job.get(file).getAsString()).toString());
@@ -40,6 +52,7 @@ class MoveSamplesTest {
                     hits++;
                     continue;
                 }
+                if (at.has("event")) continue;
                 double t = at.get("t").getAsDouble();
                 assertTrue(t > last, name + " goes back at " + t);
                 last = t;

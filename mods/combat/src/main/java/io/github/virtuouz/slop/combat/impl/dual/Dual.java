@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.DamagePerTime;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.data.DualEntry;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -103,6 +104,9 @@ public final class Dual {
         // What can be used, such as a shield, a bow or food, stays what it is.
         if (main.isEmpty()
                 || off.isEmpty()
+                || broken(main)
+                || broken(off)
+                || !main.isItemEnabled(player.level().enabledFeatures())
                 || off.getUseAnimation() != UseAnim.NONE
                 || !off.isItemEnabled(player.level().enabledFeatures())) {
             return Result.NONE;
@@ -128,7 +132,9 @@ public final class Dual {
             return Result.TOO_HEAVY;
         }
 
-        DualStyle style = style(player, main, off, first.get(), second.get(), overrides);
+        Optional<DualStyle> authored =
+                style(player, main, off, first.get(), second.get(), overrides);
+        DualStyle style = authored.orElseGet(() -> DualStyle.guess(mainSet, offSet));
         double mainSpeed = speed(player, main);
         double offSpeed = speed(player, off);
         ResourceLocation mainItem = BuiltInRegistries.ITEM.getKey(main.getItem());
@@ -170,8 +176,13 @@ public final class Dual {
                                 hands,
                                 mainSpeed,
                                 offSpeed,
-                                (mainSpeed + offSpeed) / 2 * style.speed())),
+                                (mainSpeed + offSpeed) / 2 * style.speed(),
+                                authored.isPresent() ? Optional.empty() : Optional.of(offSet))),
                 false);
+    }
+
+    private static boolean broken(ItemStack stack) {
+        return stack.isDamageableItem() && stack.getDamageValue() >= stack.getMaxDamage();
     }
 
     private static boolean held(Player player, Moveset moveset) {
@@ -189,8 +200,8 @@ public final class Dual {
         return HandSwap.value(player, Attributes.ATTACK_SPEED, main, stack, ItemStack.EMPTY);
     }
 
-    /** The config's pair, else the best pair file, else the guess. */
-    private static DualStyle style(
+    /** The config's pair, else the best pair file. */
+    private static Optional<DualStyle> style(
             Player player,
             ItemStack main,
             ItemStack off,
@@ -211,7 +222,7 @@ public final class Dual {
                                                                 .map(DualEntry::style),
                                                 Optional::of));
         if (said.isPresent()) {
-            return said.get();
+            return said;
         }
         DualEntry best = null;
         ResourceLocation bestId = null;
@@ -237,7 +248,7 @@ public final class Dual {
                 bestExactness = exactness;
             }
         }
-        return best != null ? best.style() : DualStyle.guess(mainSet.moveset(), offSet.moveset());
+        return Optional.ofNullable(best).map(DualEntry::style);
     }
 
     private static int match(DualEntry.Side side, ItemStack stack, Movesets.Found found) {
@@ -255,7 +266,13 @@ public final class Dual {
     public static double lightFactor(double bonus, DualWielding.Pair pair, Hand hand) {
         // Of attacks that the player can direct, the strongest choices count.
         List<Double> shares = pair.hands().stream().map(hand::share).toList();
-        DamagePerTime own = DamagePerTime.most(pair.weapon().moveset().light(), shares);
+        var attacks = pair.weapon().moveset().light();
+        if (hand == Hand.OFF && pair.wovenOff().isPresent()) {
+            var off = pair.wovenOff().get().light();
+            attacks = new ArrayList<>(attacks);
+            attacks.set(attacks.size() - 1, off.get(2 % off.size()));
+        }
+        DamagePerTime own = DamagePerTime.most(attacks, shares);
         return own.damage() <= 0
                 ? 0
                 : bonus * ownSpeed(pair, hand) / pair.speed() * own.time() / own.damage();
