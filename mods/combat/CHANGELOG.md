@@ -4,19 +4,15 @@
   and choose the next cut from the conditions at the exit. A settled tap can leave
   before the old node ends, including partway through a tick. A roll in a window keeps the
   combo position. A woven ability returns it once on normal completion.
-- Check version 2 bundles and refuse incomplete styles by name. Add shared trace records.
+- Define version 2 move profiles, check bundles and refuse incomplete styles by name. Add shared trace records.
   Spend the remaining part of a tick on the next step and discard blocked distance.
   Stock moves and legacy fallback to swings stay unchanged.
-- Update the server and all players together for Combat protocol `engine_17`. Track input
-  decisions in order. Correct the step, striking hand and speed even within the same cut.
-  Other players follow Passing Cut's turn and see a weapon block already held on arrival.
-- Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
 - Update the server and all players together for Combat protocol `engine_17`. Older clients
-  see the required protocol at join. Track input decisions in order and send full move state
-  to subscribers, including players who start watching during a turn or block. Stock weapons
-  keep their existing controls and moves.
-
-- Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.
+  see the required protocol at join. Track input decisions in order. Correct the step,
+  striking hand and speed even within the same cut. Send full move state to new observers,
+  including Passing Cut's turn and a weapon block already held on arrival.
+- Export and check optional support data for version 2 drawings. Build the exit test fixture
+  from its drawing. Stock clips, paths and controls stay unchanged.
 
 - Two Featherweight ultra greatswords use the paired hammer motion. Each weapon checks its own reach and shape on shared blows. Replacing either weapon with one that no longer qualifies cancels pending hits and returns you to the main hand’s combo.
 - Light attacks build stagger, especially combo finishers. Hammers build the most.
