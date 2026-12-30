@@ -1,5 +1,11 @@
 # Unreleased
 
+- Box a boss in during a fight and it can smash a way out. Fire marks the wall a second before
+  it bursts. Step back to dodge the pieces. The new `break_out` setting respects `mobGriefing`.
+
+- Mobile bosses look for another angle, climb out of pools or end an unreachable fight in smoke.
+  Aveline can aim overhead at a pillar, and solid walls stop her scythe.
+
 - Clarify death messages, stagger, cooldowns and arena commands.
 
 - Slop Combat can track a single hand or other hitbox when the boss can take damage. Needs Slop Core 0.89.0.

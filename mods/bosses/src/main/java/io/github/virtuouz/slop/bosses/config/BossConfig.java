@@ -37,7 +37,8 @@ public record BossConfig(
         Optional<MorwennaConfig> morwenna,
         Optional<DoomSettings> doom,
         Optional<LightningSettings> lightning,
-        WanderSettings bula) {
+        WanderSettings bula,
+        boolean breakOut) {
     private static final List<Double> TWO_PHASES = List.of(0.66, 0.33);
 
     /**
@@ -229,7 +230,8 @@ public record BossConfig(
                     Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
-                    WanderSettings.DEFAULT);
+                    WanderSettings.DEFAULT,
+                    true);
 
     static final Codec<BossConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -260,7 +262,9 @@ public record BossConfig(
                                             .optionalFieldOf("lightning")
                                             .forGetter(BossConfig::lightning),
                                     Settings.setting("bula", WanderSettings.CODEC, DEFAULT.bula)
-                                            .forGetter(BossConfig::bula))
+                                            .forGetter(BossConfig::bula),
+                                    Settings.setting("break_out", Codec.BOOL, DEFAULT.breakOut)
+                                            .forGetter(BossConfig::breakOut))
                             .apply(i, BossConfig::new));
 
     private static ConfigFile<BossConfig> file;
