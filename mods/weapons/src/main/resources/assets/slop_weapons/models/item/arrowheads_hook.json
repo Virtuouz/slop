@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "slop_weapons:item/archery/bundle_hook_cord",
+    "layer1": "slop_weapons:item/archery/bundle_hook_140",
+    "layer2": "slop_weapons:item/archery/bundle_hook_190",
+    "layer3": "slop_weapons:item/archery/bundle_hook_240"
+  }
+}
