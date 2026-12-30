@@ -37,7 +37,7 @@ class ProfileTest {
     }
 
     @Test
-    void shippedPlansAreUnchanged() throws IOException {
+    void stockPlansStayLegacyAndRepliesUseBudgets() throws IOException {
         int count = 0;
         try (var files = Files.walk(DATA)) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
@@ -69,7 +69,31 @@ class ProfileTest {
                                 .getOrThrow();
                 Profile.Source read =
                         Profile.Source.CODEC.parse(JsonOps.INSTANCE, source).getOrThrow();
-                assertEquals(Profile.LEGACY, read.profile(), name);
+                if (name.equals("guard_reply.json") || name.equals("shield_reply.json")) {
+                    assertEquals(2, read.profile().version());
+                    var rules = read.profile().rules().orElseThrow();
+                    var responses = rules.binding().responses();
+                    assertEquals("shove", responses.get(Profile.Response.SHIELD).node());
+                    if (name.equals("guard_reply.json"))
+                        assertEquals("counter", responses.get(Profile.Response.WEAPON).node());
+                    for (var target : responses.values()) {
+                        var node = rules.nodes().get(target.node());
+                        var part = read.graph().nodes().get(target.node());
+                        assertEquals(0, node.budget().stagger());
+                        assertTrue(node.exits().isEmpty() && node.milestone().isEmpty());
+                        assertEquals(1, part.blows().size());
+                        var blow = part.blows().getFirst();
+                        assertEquals(
+                                target.node().equals("shove") ? "face" : "edge",
+                                node.blows().get(blow.id()).surface());
+                        for (double speed : new double[] {.8, 1.6}) {
+                            var timing = Timing.of(part, read.graph().clock(), speed, 0);
+                            assertEquals(1, timing.real(blow.at().first()));
+                            assertEquals(2, timing.real(blow.at().end()));
+                            assertEquals(5, timing.real(part.ticks()));
+                        }
+                    }
+                } else assertEquals(Profile.LEGACY, read.profile(), name);
                 assertEquals(read, roundTrip(NbtOps.INSTANCE, Profile.Source.CODEC, read));
                 Profile.Source copy = roundTrip(JsonOps.INSTANCE, Profile.Source.CODEC, read);
                 assertEquals(read, copy);

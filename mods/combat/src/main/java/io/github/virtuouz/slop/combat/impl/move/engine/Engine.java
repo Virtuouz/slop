@@ -55,6 +55,7 @@ public final class Engine {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ACTIVE.clear();
             Late.clear();
+            GuardReply.clear();
         });
     }
 
@@ -177,6 +178,13 @@ public final class Engine {
         return true;
     }
 
+    public static boolean replying(LivingEntity body) {
+        Active active = ACTIVE.get(body.getUUID());
+        return active != null
+                && active.fighter instanceof GuardReply
+                && active.fighter.body() == body;
+    }
+
     /** What this body does now. */
     public static Optional<Run> of(LivingEntity body) {
         return Optional.ofNullable(ACTIVE.get(body.getUUID())).map(active -> active.course.run());
@@ -221,6 +229,7 @@ public final class Engine {
     }
 
     private static void tick(long now) {
+        GuardReply.flush();
         Late.tick(now);
         List<Active> trials = null;
         // A hit may start or stop another's move.
@@ -257,6 +266,7 @@ public final class Engine {
         }
         if (trials != null || Late.waiting())
             after(trials == null ? new ArrayList<>() : trials, now);
+        GuardReply.flush();
     }
 
     private static void tick(Active active, Run before, long tick) {

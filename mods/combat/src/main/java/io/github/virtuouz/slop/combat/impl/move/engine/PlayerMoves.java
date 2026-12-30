@@ -161,7 +161,7 @@ public final class PlayerMoves {
                 server -> server.getPlayerList().getPlayers().forEach(PlayerMoves::tick));
         CombatSignals.PERFECT_BLOCK.register((defender, source, prevented) -> {
             blocked(source.getEntity(), true);
-            if (defender instanceof ServerPlayer player) {
+            if (defender instanceof ServerPlayer player && !GuardReply.pending(player)) {
                 state(player).blockedAt = now(player);
             }
         });
@@ -200,7 +200,7 @@ public final class PlayerMoves {
         return run;
     }
 
-    private static State state(ServerPlayer player) {
+    static State state(ServerPlayer player) {
         State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
         if (state.player != player) {
             // Somebody new, or the same one after death. The number of the action goes on.
@@ -317,7 +317,8 @@ public final class PlayerMoves {
     }
 
     static boolean may(ServerPlayer player) {
-        return !recovering(player)
+        return !Engine.replying(player)
+                && !recovering(player)
                 && Swings.canFight(player)
                 && !player.isUsingItem()
                 && !Blocks.isUp(player)

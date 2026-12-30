@@ -284,6 +284,10 @@ public final class Sync {
         }
     }
 
+    public static MoveHeader identity(ServerPlayer player) {
+        return observe(player).header();
+    }
+
     static Life observe(ServerPlayer player) {
         Life life = life(player);
         Gear old = life.gear;

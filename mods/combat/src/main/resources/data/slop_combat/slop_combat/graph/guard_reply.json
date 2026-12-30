@@ -1,0 +1,129 @@
+{
+  "ways": [
+    {
+      "to": "counter"
+    },
+    {
+      "to": "shove"
+    }
+  ],
+  "edges": {
+    "edge": [
+      [
+        0,
+        0,
+        0.3
+      ],
+      [
+        0,
+        0,
+        0.815
+      ]
+    ],
+    "face": [
+      [
+        -0.52,
+        -0.15,
+        0
+      ],
+      [
+        0.52,
+        -0.15,
+        0
+      ]
+    ]
+  },
+  "nodes": {
+    "counter": {
+      "ticks": 5,
+      "tilt": 15,
+      "clip": "slop_combat:guard_reply",
+      "step": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0.2
+        ],
+        [
+          2,
+          0,
+          0,
+          0.55
+        ],
+        [
+          5,
+          0,
+          0,
+          0.55
+        ]
+      ],
+      "blows": [
+        {
+          "id": "counter",
+          "at": [
+            1,
+            2
+          ],
+          "track": "main",
+          "edge": "edge",
+          "radius": 0.05,
+          "damage": 0.75
+        }
+      ],
+      "from": 0
+    },
+    "shove": {
+      "ticks": 5,
+      "tilt": 15,
+      "clip": "slop_combat:guard_reply",
+      "step": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0.2
+        ],
+        [
+          2,
+          0,
+          0,
+          0.55
+        ],
+        [
+          5,
+          0,
+          0,
+          0.55
+        ]
+      ],
+      "blows": [
+        {
+          "id": "shove",
+          "at": [
+            1,
+            2
+          ],
+          "track": "off",
+          "edge": "face",
+          "radius": 0.1,
+          "damage": 0,
+          "interrupts": true
+        }
+      ],
+      "from": 0
+    }
+  }
+}
