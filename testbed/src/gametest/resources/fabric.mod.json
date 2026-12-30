@@ -10,6 +10,7 @@
       "io.github.virtuouz.slop.events.UniqueSourcesGameTest",
       "io.github.virtuouz.slop.testbed.BowCombatGameTest",
       "io.github.virtuouz.slop.testbed.WeaponMovesetGameTest",
+      "io.github.virtuouz.slop.testbed.LoadedProfilesGameTest",
       "io.github.virtuouz.slop.testbed.HitDelayGameTest",
       "io.github.virtuouz.slop.testbed.SwingEffectGameTest",
       "io.github.virtuouz.slop.testbed.BlockMovesGameTest",
