@@ -1,5 +1,7 @@
 # Unreleased
 
+- Simplify the book sigils. Smaller traces keep their color and a shaky stroke can still earn Rough. Trace to the ring or draw at your own size and let go of Use. Start Corpse Candle or The Long Look at any corner and follow the same direction.
+
 - Lower the prototype wand’s default bolt damage from 4 to 2.5. Crafted wands and sigil strengths stay the same. Existing servers keep their saved value. To adopt the new default, set `bolt.damage` to `2.5` in `config/slop_magic.json` and run `/slop reload`.
 - Clarify spell effects, sigil feedback, wand and staff controls, workbench prompts and the message for missing mods.
 - Casting gear uses the numbered weapon abilities. A keyed effect takes 2 before Left-Behind Shade on 3. Requires Slop Core 0.92.0.
