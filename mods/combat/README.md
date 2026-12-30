@@ -885,6 +885,12 @@ vanilla:
 { "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
 
+## Move profiles for pack authors
+
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
+for development. The game still reads the existing graphs and paths. Adding a profile file has no
+effect in this release.
+
 ## For other mods
 
 `io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an
