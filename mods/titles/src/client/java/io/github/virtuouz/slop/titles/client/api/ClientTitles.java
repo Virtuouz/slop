@@ -21,10 +21,12 @@ public final class ClientTitles {
     /**
      * A thin second bar under a boss bar.
      *
-     * @param filled from 0 to 1
+     * @param filled from 0 to 1, or {@link SecondBar#LOCKED} while closed
      * @param full whether it is full and has its effect now
      */
-    public record SecondBar(float filled, boolean full) {}
+    public record SecondBar(float filled, boolean full) {
+        public static final float LOCKED = -1F;
+    }
 
     private ClientTitles() {}
 
