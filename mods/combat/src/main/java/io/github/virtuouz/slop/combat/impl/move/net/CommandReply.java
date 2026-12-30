@@ -25,7 +25,8 @@ public record CommandReply(
         int slot,
         float yaw,
         float pitch,
-        Result result)
+        Result result,
+        String reason)
         implements CustomPacketPayload {
     public enum Command {
         PRESS,
@@ -71,6 +72,7 @@ public record CommandReply(
                         out.writeFloat(m.yaw);
                         out.writeFloat(m.pitch);
                         out.writeEnum(m.result);
+                        out.writeUtf(m.reason, 48);
                     },
                     in ->
                             new CommandReply(
@@ -87,7 +89,8 @@ public record CommandReply(
                                     in.readByte(),
                                     in.readFloat(),
                                     in.readFloat(),
-                                    in.readEnum(Result.class)));
+                                    in.readEnum(Result.class),
+                                    in.readUtf(48)));
 
     @Override
     public Type<CommandReply> type() {
