@@ -40,7 +40,17 @@ public final class Playing {
      * @param change counts the times at which the clip went on elsewhere than it was
      * @param mended how much of the difference at that time is made up for, 0 to 1
      */
-    public record Now(Kind kind, Run run, double tick, double weight, int change, double mended) {}
+    public record Now(Kind kind, Run run, double tick, double weight, int change, double mended) {
+        /** A new cut can take the blade from the last catch until it needs the exact socket. */
+        public boolean locksHands(double time) {
+            if (change == 0) return weight >= 1;
+            if (mended >= 1 || run.part().thrown().isPresent()) return true;
+            for (var blow : run.part().blows()) {
+                if (time + READY >= run.time(blow.at().first())) return true;
+            }
+            return run.part().blows().isEmpty();
+        }
+    }
 
     private final Deque<Run> runs = new ArrayDeque<>();
     private boolean running;

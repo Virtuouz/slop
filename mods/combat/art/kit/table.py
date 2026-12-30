@@ -91,8 +91,7 @@ def compile_table(folder, rows, resolved, landing="landed"):
 
     def targets(row, air=False):
         for column in COLUMNS:
-            # landed is true for one tick. After an aerial, supported lets any press on the
-            # ground take the landing cell.
+            # Opt in to a catch even after the four-tick landing window.
             when = [landing] if air and column == "landed" else [column]
             yield dict(when=[] if column == "still" else when,
                        target=dict(graph=ID, node=name(row, column), entry="catch"))

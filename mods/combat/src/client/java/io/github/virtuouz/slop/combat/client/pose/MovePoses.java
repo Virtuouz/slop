@@ -226,10 +226,22 @@ public final class MovePoses {
             }
         }
         if (!player.onGround() && !flies && !player.getAbilities().flying) {
-            walk = 1;
+            walk = seen != null && freeFeet(seen.run()) ? 0 : 1;
         }
         state.walkBefore = state.walk;
         state.walk += (float) Math.clamp(walk - state.walk, -0.34, 0.34);
+    }
+
+    // A drawn tuck belongs to the jump even when the move supplies no launch.
+    private static boolean freeFeet(Run run) {
+        if (run.plan().profile().version() != 2) return false;
+        Clip clip = Clips.get(run.part().clip());
+        Support support = clip == null ? null : ThirdPerson.support(run, clip);
+        if (support == null) return false;
+        for (var span : support.art().spans()) {
+            if (span.mode() != Support.Mode.RELEASE) return false;
+        }
+        return true;
     }
 
     /**
@@ -498,8 +510,7 @@ public final class MovePoses {
         float legs = rides ? 0 : how;
         Stance all = base.mix(shown, how, legs);
         int mainEdge = 0, otherEdge = 0;
-        // The initial pickup ends before danger. A corrected visit already holds the blade.
-        boolean locked = running && support != null && (how >= 1 || now.change() != 0);
+        boolean locked = running && support != null && now.locksHands(time);
         boolean shared = false;
         if (support != null) {
             Vec3 origin = player.getPosition(partial).add(offset(player));

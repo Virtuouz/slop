@@ -2,9 +2,6 @@
 
 Rows are the combo steps, columns what the feet are doing at the press."""
 dash = .8
-# Today's engine calls a landing only the tick of touchdown. After an aerial the next press
-# on the ground is the landing cut.
-landing = "supported"
 one = dict(still="one.py still", forward="one.py forward", back="back.py", left="side.py",
            right="mirror one left", sprint="fallback one forward", rising="hop.py",
            falling="drop.py", landed="landing.py", crouch="low.py",

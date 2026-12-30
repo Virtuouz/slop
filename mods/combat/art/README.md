@@ -139,7 +139,7 @@ steps = {"one": dict(
   current row. Do not send held directions to a stationary strike.
 * Check `report.txt` for each authored, carried, fallback or missing cell.
   A missing reference or a cycle fails the command. The engine accepts
-  up to 64 nodes, enough for five full rows of eleven cells.
+  up to 256 nodes in a version 2 graph.
 * `data/sketch/slop_combat` contains the graph, profile, manifest, paths,
   supports and iron sword trial. `assets` holds the matching clips, supports
   and study model. Openers sample row one. Every light return samples the
@@ -153,6 +153,36 @@ steps = {"one": dict(
 `python3 -B "$art/sketch.py" set "$art/trial/sword/slice.py" --stage` builds it and leaves it in
 the film stand as data and resource packs called `sketch`, bound to the iron sword. Nothing
 of it ships.
+
+After `:mods:combat:prepareSketch`, run these from the repository root. Set
+`FFMPEG` to the encoder path for the offline sheet if needed.
+
+```sh
+art=mods/combat/art
+sword=$art/trial/sword
+mkdir -p build/film
+python3 -B -m unittest discover -s "$art/test"
+python3 -B "$art/review.py" "$sword/slice.py" build/review/sword.png \
+    --chain "one rising" "two landed" "three crouch" "one rising"
+python3 -B "$art/sketch.py" set "$sword/slice.py" --stage
+python3 -B "$sword/film_slice.py" > build/film/trial.shots
+python3 -B "$sword/film_slice.py" --stock > build/film/stock.shots
+```
+
+Give each script to [BossShots](../../../testbed/film/README.md) in a separate
+disposable world. Move the first recording out of `testbed/run/shots/film/slice`
+before starting the next. The scripts use the stand's shoulder, side and own
+views against a stationary husk, with combat effects turned down. Encode each
+numbered PNG sequence at 60 fps for normal speed or 24 fps for 0.4×. Check
+`ticks.jsonl` on both sides before labelling a take. The trial needs both packs.
+If the client joins before the resource pack loads it can initially report
+missing clips. Wait for the reload before equipping the sword.
+
+The landing cut takes a tap within four ticks of touchdown. Automatic landing
+would spend no tap. The trial uses light returns so each of the four presses
+chooses a step. For the standing phrase, tap after danger closes at 7.5 and
+6.5 ticks into the first two cuts. Buffered taps leave at 10 and 9.
+The damage is for rehearsal. The graph can warn about balance.
 
 ```python
 from kit import Motion, Move, full, held, key, swing
@@ -181,11 +211,11 @@ move = Move(keys, live=(5.5, 7.5), leave=10, versions={"still": Motion((0, .2), 
   `Move(leave=tick)` lets a saved press go at that tick. The rest of the clip stays open as
   the late window, so a chain never waits for the return to guard.
 * A table may say `landing = "supported"`. After an aerial cell the next press on the
-  ground then takes the Landed cell. `landed` alone is true for one tick.
+  ground then takes the Landed cell. `landed` lasts four ticks including touchdown.
 * `sketch.py bake file.py --beats 3 5.5 6.5 9.5` draws those ticks as the rows of the sheet.
   `review.py table.py out.png --chain "one rising" "two landed"` draws five beats of every
   cell, the chain as a strip, and writes the counted bars beside it as `out.txt`: load
-  against live span, tip speeds, stillness, chest and hips, kinks, edge and grip. A line
+  against live span, tip speeds, stillness, chest and hips, kinks, edge, flat-floor crossings and grip. A line
   starting with FLAG needs a look.
 
 ## Pose a turn or a step

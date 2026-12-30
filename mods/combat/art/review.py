@@ -63,33 +63,34 @@ def measure(folder, move, motion):
     twist = [p.twist for p in poses]
     lean = [p.lean for p in poses]
     chest = max(max(twist)-min(twist), max(lean)-min(lean))+turn
-    lift = max(max(y for _, y, _ in p.feet) for p in poses)
     notes = []
-    kink = lead = 0
+    kink = lead = (0, 0)
     for i in live:
         u, v = ([q-p for p, q in zip(tips[j], tips[j+1])] for j in (max(0, i-1), i))
         dot = sum(p*q for p, q in zip(u, v))/max(1e-9, sqrt(sum(p*p for p in u)*sum(q*q for q in v)))
         way = sqrt(sum(q*q for q in v))
         if way*4 > .3*fast and sqrt(sum(q*q for q in u))*4 > .3*fast:
-            kink = max(kink, degrees(acos(max(-1, min(1, dot)))))
+            kink = max(kink, (degrees(acos(max(-1, min(1, dot)))), i/4))
         # The edge is the blade's own up. Count how far the tip's way lies off it.
         if way*4 > .5*fast:
             edge, flat = (abs(sum(p*q for p, q in zip(axis, v))) for axis in edges[i])
-            lead = max(lead, degrees(atan2(flat, edge)))
+            lead = max(lead, (degrees(atan2(flat, edge)), i/4))
     # Stillness is of the pose: the feet may carry it meanwhile.
     calm = [sqrt(sum((q-p)**2 for p, q in zip(a, b)))*4 for a, b in zip(held, held[1:])]
     still = max((j-i for i in range(len(calm)) for j in range(i, len(calm)+1)
                  if j <= round(b*4)+16 and all(s < .12*fast for s in calm[i:j])), default=0)/4
     travel = root[-1][1:4]
     grip = max((strain(p), k.tick) for p, k in zip(poses, move.keys))
+    low, tick = min((tip[1], row[0]) for tip, row in zip(tips, root))
     bars = [
+        (f"tip below flat floor by {-low:.2f} blocks at tick {tick:g}", low >= 0),
         ("load at least twice the live span", a >= 2*(b-a)),
         ("tip fastest at least three times slowest", fast >= 3*max(slow, 1e-6)),
         ("a beat of near stillness, two ticks", still >= 2),
         ("chest turns or folds 60 degrees", chest >= 60),
-        ("hips rise or sink 3 px", max(height)-min(height) >= 3 or motion.tuck >= 3 or lift >= 3),
-        ("no kink in the live path (under 40 degrees a quarter tick)", kink < 40),
-        ("edge leads (within 30 degrees)", lead < 30),
+        ("hips rise or sink 3 px", max(height)-min(height) >= 3),
+        ("no kink in the live path (under 40 degrees a quarter tick)", kink[0] < 40),
+        ("edge leads (within 30 degrees)", lead[0] < 30),
         (f"blade square to the forearm (off by {grip[0]:.0f} degrees at key {grip[1]:g})",
          grip[0] < 8),
     ]
@@ -100,7 +101,8 @@ def measure(folder, move, motion):
             f"{end if move.leave is None else move.leave:g}, travel left {travel[0]:.2f} forward "
             f"{travel[2]:.2f}, tip {fast:.2f} blocks a tick at most, slowest before the end of danger "
             f"{slow:.2f}, stillness {still:g}, chest {chest:.0f} degrees, hips "
-            f"{max(height)-min(height):.1f} px, kink {kink:.0f}, edge off {lead:.0f}"), notes
+            f"{max(height)-min(height):.1f} px, kink {kink[0]:.0f} at {kink[1]:g}, "
+            f"edge off {lead[0]:.0f} at {lead[1]:g}"), notes
 
 
 def main():
@@ -146,6 +148,7 @@ def main():
     w, h = round(W*s), round(H*s)
     rows = []
     top = 30
+    width = 11*w
     if args.chain:
         rows.append(f"text 8 20 16 THE CHAIN: {'  >  '.join(args.chain)}   "
                     "(rear view: anticipation, first live, follow-through of each)")
@@ -157,7 +160,9 @@ def main():
             for beat in (0, 1, 3):
                 rows.append(f"paste {x} {top} {w} {h} {W} {H*beat} {W} {H} {sheet}")
                 x += w
+        width = max(width, x)
         top += h+34
+    failed = None in drawn.values()
     drawn = {k: v for k, v in drawn.items() if v}
     for name, (sheet, times) in drawn.items():
         rows.append(f"text 8 {top-8} 14 {name.upper()}  {kinds[name]}   beats "
@@ -169,12 +174,14 @@ def main():
         rows.append(f"paste {10*w} {top} {w} {h} {W*3} {H} {W} {H} {sheet}")
         top += h+26
     layout = base/"layout.txt"
-    layout.write_text("\n".join([f"{11*w} {top}"]+rows)+"\n")
+    layout.write_text("\n".join([f"{width} {top}"]+rows)+"\n")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     java("Review", layout, args.out)
     text = "\n".join(report)+"\n"
     args.out.with_suffix(".txt").write_text(text)
     print(text, args.out)
+    if failed:
+        raise SystemExit("Some cells failed to render. Check the report.")
 
 
 if __name__ == "__main__":

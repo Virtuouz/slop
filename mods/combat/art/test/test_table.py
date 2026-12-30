@@ -55,6 +55,34 @@ class TableTest(unittest.TestCase):
             rotation("spin", 1, 1, 6)
 
     @unittest.skipUnless(CLASSPATH.exists(), "requires prepareSketch")
+    def test_sword_slice(self):
+        source = SOURCE.parents[1]/"trial/sword/slice.py"
+        spec = runpy.run_path(str(source))
+        steps = spec["steps"]
+        _, cells, errors = table(source, steps, spec["dash"])
+        self.assertFalse(errors)
+        with tempfile.TemporaryDirectory() as d:
+            compile_table(Path(d), list(steps), cells, spec.get("landing", "landed"))
+            data = Path(d)/DATA
+            graph = json.loads((data/"graph/cut.json").read_text())["nodes"]
+            rules = json.loads((data/"profile/cut.json").read_text())["rules"]
+            self.assertEqual(len(graph), 33)
+            choices = rules["openers"]
+            for when, node, clip, leave in [
+                    ("rising", "s1_rising", "s1_rising", 8),
+                    ("landed", "s2_landed", "s1_landed", 8.5),
+                    ("crouch", "s3_crouch", "s3_crouch", 12),
+                    ("rising", "s1_rising", "s1_rising", 8)]:
+                target = next(c for c in choices if c["when"] == [when])
+                self.assertEqual(target["target"]["node"], node)
+                self.assertEqual(graph[node]["clip"], "sketch:"+clip)
+                choices = rules["nodes"][node]["exits"]
+                for choice in choices:
+                    self.assertEqual(choice["open"], graph[node]["blows"][0]["at"][1])
+                    self.assertEqual(choice["yield_at"], leave)
+                    self.assertLess(leave, graph[node]["ticks"])
+
+    @unittest.skipUnless(CLASSPATH.exists(), "requires prepareSketch")
     def test_bundle(self):
         _, cells, _ = table(SOURCE, self.steps)
         with tempfile.TemporaryDirectory() as d:
