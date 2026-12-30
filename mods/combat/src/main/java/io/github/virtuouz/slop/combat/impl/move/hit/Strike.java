@@ -168,7 +168,10 @@ public final class Strike {
                     .invoker()
                     .onHit(player(), living, lost, action.heavy(), action.click());
             if (living instanceof Mob mob && blow.stagger() > 0) {
-                Stagger.add(mob, player(), blow.stagger());
+                double gain = state.stagger(mob.getId(), blow.stagger());
+                if (gain > 0) {
+                    Stagger.add(mob, player(), gain);
+                }
             }
         }
         return hurt;

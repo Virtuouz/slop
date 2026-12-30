@@ -171,6 +171,13 @@ class Bar(unittest.TestCase):
             self.assertTrue(all(b["press"] < b["hit"] < length for b in blows), name)
             self.assertIn(move["class"], self.known["bar"])
 
+    def test_graph_events_do_not_create_frames_or_hits(self):
+        trace = measure.Trace([frame(1), {"event": "STRIKE", "t": 1.5}, frame(2),
+                               {"event": "CONTACT", "t": 2.1, "hurt": 7}, {"event": "ROLLED", "t": 2.2}, frame(3)])
+        self.assertEqual(3, len(trace.frames))
+        self.assertEqual(3, len(trace.events))
+        self.assertEqual([2.1], measure.blows(trace, 3))
+
     def test_a_script_films_every_take(self):
         jobs = [(n, m) for n, m in self.known["moves"].items()]
         steps = combat.script(jobs, combat.TAKES, 5).split(";")
