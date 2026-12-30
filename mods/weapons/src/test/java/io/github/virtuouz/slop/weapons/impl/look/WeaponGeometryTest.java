@@ -69,6 +69,7 @@ class WeaponGeometryTest {
                         assertEquals(-44, sockets.get("lead_far").y);
                         assertEquals(1.875, whole.outline().length() * 4, .00001);
                     }
+                    int quads = 0;
                     boolean lit = false;
                     for (var part : List.of(whole.head(), whole.handle())) {
                         var geo =
@@ -92,6 +93,7 @@ class WeaponGeometryTest {
                         }
                         assertEquals(expected, part.boxes().size());
                         var mesh = BoxMesh.of(whole, part);
+                        quads += mesh.size();
                         assertFalse(mesh.isEmpty());
                         lit |= mesh.stream().anyMatch(BoxMesh.Quad::glow);
                         for (var quad : mesh) {
@@ -110,6 +112,9 @@ class WeaponGeometryTest {
                             int texel = (int) (v * height) * width + (int) (u * width);
                             assertEquals((mask.get().argb()[texel] >>> 24) >= 128, quad.glow());
                         }
+                    }
+                    if (hammer && family.equals("metal") && form == 5) {
+                        assertEquals(789, quads);
                     }
                     assertEquals(family.equals("arcane") || hammer && family.equals("metal"), lit);
                 }

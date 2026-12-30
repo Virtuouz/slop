@@ -344,7 +344,9 @@ A resource pack can supply a model for each part of a melee weapon. Keep the pic
 Loose parts, bows, casting weapons and named overlays keep their existing looks. The Coulter on a Long Handle uses boxes in every form and material family.
 Ploughshare, Tine, a Short Haft or a named overlay keeps the whole weapon flat.
 
-The **Great Hammer (Trial)** uses head C and the Great Haft. Give it with
+The **Great Hammer (Trial)** uses head C and the Great Haft. On the metal
+head, pointed leaves flank the drum from form II and a gold ring floats
+around the spire in V. Give it with
 `/give @s slop_weapons:great_hammer`. To see the last arcane form, use
 
 ```

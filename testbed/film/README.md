@@ -202,6 +202,12 @@ legacy weapons and pairs. The `stock-moves` log reports the gaps.
 
 ### Comparing combat observations
 
+For legacy swings, the server rows of `ticks.jsonl` include `swingFreeAt`,
+the recovery deadline in ticks from the start of the take. In an uninterrupted
+light chain each new deadline marks the tick the server accepted a swing.
+Compare those ticks, consecutive `at` positions and `serverTick` in the hurt
+rows of `trace.jsonl` at the same tick rate.
+
 A film take also subscribes to core observations through Combat's recorder. It writes
 `events.jsonl` beside `trace.jsonl` and `ticks.jsonl`. The limit is 65,536 rows per take.
 The first lost sample becomes a gap in the last slot. This stream is empty until a producer
