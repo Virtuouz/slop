@@ -27,3 +27,49 @@ Bake it down to this:
 - A node called `track_<name>` with a place and a turn becomes a path of its own: a thrown weapon, a claw, a tail. Along +Z, in blocks from the feet. A file may have only these, for a creature.
 
 What isn't right is refused with the reason.
+
+## Support for version 2
+
+[The test drawing](test/support.py) holds one implement in two hands. Run
+`python3 mods/combat/art/test/support.py` to rebuild its unit test fixture.
+For a new drawing pass `support=support(...)` to `bake`. Without that argument the
+compiler emits only the existing path and SLCP v1 clip. With it, the glTF carries
+`extras.slop_support` and the compiler also writes
+`data/<pack>/slop_combat/support/<id>.json`. Use that ID in the node's
+`motion.support`. No weapon opts in by shipping this file.
+
+Use clip ticks throughout, including across nodes. The input becomes the sidecar's
+`art` object. Use version 2 and supply all the following fields, even empty maps.
+
+* `root(t)` returns cumulative position and turn from the start of the room drawing.
+  Start at the origin. Use the same function to subtract travel when drawing the legs.
+  For a node's travel take differences from its start. Do not add travel to the blade path.
+* `spans` lists `point`, `mode`, `from`, `to` for each foot in time order. Cover each
+  foot from zero to the end without gaps. The point is `left_heel`, `left_toe`,
+  `right_heel` or `right_toe`. Use `plant` for load, `pivot` for turning about the point,
+  `slide` for deliberate travel and `release` for a free foot. Switch at the named tick.
+* `sockets` maps each held hand (`main` right, `off` left) to a path track name and
+  a function of time returning a position and turn in that track's grip space.
+  In JSON each value has `track` and `offset`. Use zero offset and identity rotation
+  at the primary fist. For a second hand on the shaft use the same track and draw
+  its offset, including any slide. For twins use separate tracks.
+* `strike` and `solid` map section names to capsules with `track`, local xyz
+  `start` and `end`, and `radius`. +Z follows the implement. Include harmless
+  shaft in the solid check. Match the profile's surface and solid names.
+* `entries` maps gameplay names to clip ticks. `cosmetic` is a separate map for cues.
+  Checking whether an entry skips danger, needs a bridge or matches another node
+  requires the graph and belongs to bundle validation.
+
+The compiler derives `pelvis` and `feet` (the four named points) from the packed
+clip, relative to the root. Heel and toe are the centres of the sole's back and
+front edges. All transforms use quarter-tick rows
+`[tick,x,y,z,qx,qy,qz,qw]`, blocks and unit quaternions. +X left, +Y up, +Z forward.
+One source hip unit is 16 pixels, so multiply by .9375 to get blocks. The sidecar
+has already done this. Mirror once on playback.
+
+Read with `Support.CODEC`. Run `SupportBake.validate(support, clip, path)` with the
+unpacked SLCP and matching path. It checks eighth ticks and marker and span boundaries,
+including both ends of a plant. Allow one model pixel of grip or body position error,
+two degrees of body rotation error, one pixel of height change for a loaded point and
+three pixels of drift per plant or pivot. These are drawing checks. A wall, moving
+floor or jump still needs playback checks against the accepted movement.

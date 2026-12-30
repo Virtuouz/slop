@@ -3,6 +3,9 @@
 - Version 2 profiles bind each hand to a calibrated length. Sweeps and spacing
   use the same grip-relative points. Creative range adds nothing to a blade.
   Stock weapons still use version 1.
+- Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
+
+- Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.
 
 - Version 2 trials keep the first attack press and its direction, check the hold on the server
   and choose the next cut from the conditions at the exit. A settled tap can leave
