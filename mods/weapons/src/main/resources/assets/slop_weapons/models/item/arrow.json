@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "slop_weapons:item/archery/shaft_wood",
+    "layer1": "slop_weapons:item/archery/head_broadhead_140",
+    "layer2": "slop_weapons:item/archery/head_broadhead_190",
+    "layer3": "slop_weapons:item/archery/head_broadhead_240"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "slop_weapons:bamboo": 1
+      },
+      "model": "slop_weapons:item/arrow_bamboo"
+    },
+    {
+      "predicate": {
+        "slop_weapons:hook": 1
+      },
+      "model": "slop_weapons:item/arrow_hook"
+    },
+    {
+      "predicate": {
+        "slop_weapons:hook": 1,
+        "slop_weapons:bamboo": 1
+      },
+      "model": "slop_weapons:item/arrow_hook_bamboo"
+    }
+  ]
+}

@@ -81,8 +81,6 @@ public final class Tracer {
         Verdict.Reason reason = Verdict.Reason.NONE;
         List<TracePoint> drawn = List.of();
         double ended;
-        // How far drawn points are from the sigil. They never move, so it is worked out once.
-        private final Map<TracePoint, Double> off = new HashMap<>();
 
         Sign(MagicData.Known spell, int number, double begun, double reach) {
             this.spell = spell;
@@ -91,10 +89,6 @@ public final class Tracer {
             line = spell.sigil().course(FINE);
             pen = new Pen(line);
             way = new Follower(line, reach);
-        }
-
-        double off(TracePoint point) {
-            return off.computeIfAbsent(point, p -> spell.sigil().course().nearest(p.x(), p.y()));
         }
     }
 
@@ -338,12 +332,18 @@ public final class Tracer {
         List<ResourceLocation> pages = MagicItems.pages(player);
         if (phase == Phase.TRACING) {
             player.setSprinting(false);
-            if (fresh
-                    || client.screen != null
+            if (client.screen != null
                     || !player.isAlive()
                     || Rolling.is(player)
                     || !pages.contains(sign.spell.id())) {
                 stop();
+            } else if (fresh) {
+                // Freehand strokes can end away from the ring. Letting go early still cancels.
+                if (verdict(sign.pen.trace()).passed()) {
+                    finish();
+                } else {
+                    stop();
+                }
             } else if (now() - sign.begun > config().traceSeconds() * 20) {
                 finish();
             }
@@ -409,7 +409,8 @@ public final class Tracer {
     private boolean done() {
         Course line = sign.line;
         if (line.distance(line.size() - 1, sign.pen.x(), sign.pen.y()) > END) {
-            return false;
+            // A quick stroke can pass beside the ring and overshoot before Use comes up.
+            return sign.way.share() == 1 && verdict(sign.pen.trace()).passed();
         }
         return sign.way.share() >= ALMOST || verdict(sign.pen.trace()).passed();
     }
