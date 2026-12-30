@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.Support;
 import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import io.github.virtuouz.slop.combat.impl.move.travel.Stride;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
@@ -24,6 +25,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -41,6 +43,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
@@ -85,6 +88,8 @@ public final class MovePoses {
         float bodyYaw;
 
         // The clip's own stance as it was drawn last, and what a jump of it makes up for.
+        final Drawing.Plant right = new Drawing.Plant();
+        final Drawing.Plant left = new Drawing.Plant();
         final Mending<Stance> body = new Mending<>();
         final OwnMoves.State own = new OwnMoves.State();
         // The same for the way it faces.
@@ -462,6 +467,27 @@ public final class MovePoses {
         boolean armed = run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
         boolean rides = player.isPassenger();
         Stance drawing = drawing(player, state, now, base, side, armed, look, down, partial, time);
+        boolean running = now.kind() == Playing.Kind.RUNS;
+        Clip clip = run.plan().profile().version() == 2 ? Clips.get(run.part().clip()) : null;
+        Support support =
+                clip != null
+                                && !paper
+                                && !rides
+                                && now.kind() != Playing.Kind.HELD
+                                && Math.abs(player.getScale() - 1) < .01
+                        ? ThirdPerson.support(run, clip)
+                        : null;
+        if (support != null) {
+            var shift = Drawing.place(support, clip, now.tick(), run.ask().mirrored());
+            drawing =
+                    drawing.on(
+                                    new Vector3f(drawing.hips()).add(shift),
+                                    drawing.pelvis(),
+                                    drawing.head())
+                            .feet(
+                                    drawing.mainFoot().moved(shift.x, shift.y, shift.z),
+                                    drawing.otherFoot().moved(shift.x, shift.y, shift.z));
+        }
         Stance shown =
                 state.body.at(
                         now,
@@ -471,21 +497,101 @@ public final class MovePoses {
         float how = (float) now.weight();
         float legs = rides ? 0 : how;
         Stance all = base.mix(shown, how, legs);
-        Stance.Solved solved = all.solve(side, slim, armed);
+        int mainEdge = 0, otherEdge = 0;
+        // The initial pickup ends before danger. A corrected visit already holds the blade.
+        boolean locked = running && support != null && (how >= 1 || now.change() != 0);
+        boolean shared = false;
+        if (support != null) {
+            Vec3 origin = player.getPosition(partial).add(offset(player));
+            Matrix4f back = new Matrix4f(IN_WORLD).invert();
+            Stand accepted = stand(state, partial);
+            Predicate<Vec3> floor =
+                    point ->
+                            player.onGround()
+                                    && player.level()
+                                            .getBlockCollisions(
+                                                    player,
+                                                    new AABB(point, point).inflate(.025, .06, .025))
+                                            .iterator()
+                                            .hasNext();
+            boolean mirror = run.ask().mirrored();
+            if (!running) {
+                all =
+                        all.feet(
+                                state.right.keep(origin, back, floor, all.mainFoot()),
+                                state.left.keep(origin, back, floor, all.otherFoot()));
+            } else {
+                all =
+                        all.feet(
+                                state.right.place(
+                                        support,
+                                        "right",
+                                        now.tick(),
+                                        mirror,
+                                        accepted,
+                                        origin,
+                                        back,
+                                        floor,
+                                        all.mainFoot()),
+                                state.left.place(
+                                        support,
+                                        "left",
+                                        now.tick(),
+                                        mirror,
+                                        accepted,
+                                        origin,
+                                        back,
+                                        floor,
+                                        all.otherFoot()));
+            }
+            mainEdge = state.right.edge();
+            otherEdge = state.left.edge();
+            Seen seen = ClientRuns.of(player.getId());
+            if (locked && seen != null) {
+                var sockets = support.art().sockets();
+                shared = sockets.containsKey(Graph.Side.OFF);
+                all =
+                        all.hands(
+                                Drawing.place(
+                                        seen,
+                                        now,
+                                        time,
+                                        sockets.get(Graph.Side.MAIN),
+                                        all.main(),
+                                        origin,
+                                        back),
+                                Drawing.place(
+                                        seen,
+                                        now,
+                                        time,
+                                        sockets.get(Graph.Side.OFF),
+                                        all.other(),
+                                        origin,
+                                        back));
+            }
+        } else if (!paper) {
+            state.right.clear();
+            state.left.clear();
+        }
+        Stance.Solved solved = all.solve(side, slim, armed || shared, mainEdge, otherEdge);
+        if (support != null) {
+            state.right.solved(solved.mainLeg());
+            state.left.solved(solved.otherLeg());
+        }
         // Early on, what little the two ways of building a body differ by fades in as well.
         float built = Math.min(1, 4 * how);
         into(model.head, new Limb(solved.neck(), solved.head(), Bend.NONE), built);
         into(model.body, new Limb(solved.neck(), solved.chest(), solved.waist()), built);
-        into(main, solved.main(), built);
-        into(other, solved.other(), built);
+        into(main, solved.main(), locked ? 1 : built);
+        into(other, solved.other(), shared ? 1 : built);
         if (!rides || solved.hips().distance(all.hips()) > 0.01F) {
             // A leg that was straight would snap at the knee as soon as the hips sink a little.
-            into(mainLeg, solved.mainLeg(), how);
-            into(otherLeg, solved.otherLeg(), how);
+            into(mainLeg, solved.mainLeg(), running && mainEdge != 0 ? 1 : how);
+            into(otherLeg, solved.otherLeg(), running && otherEdge != 0 ? 1 : how);
         }
         drawn = player;
         stance = all;
-        amount = how;
+        amount = locked ? 1 : how;
         pair = armed;
         return true;
     }

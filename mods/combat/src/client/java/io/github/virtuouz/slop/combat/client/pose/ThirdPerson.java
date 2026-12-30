@@ -1,8 +1,15 @@
 package io.github.virtuouz.slop.combat.client.pose;
 
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.impl.clip.Clip;
+import io.github.virtuouz.slop.combat.impl.clip.SupportBake;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.Support;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.BladeGround;
 import io.github.virtuouz.slop.combat.impl.pose.Channel;
@@ -14,8 +21,11 @@ import io.github.virtuouz.slop.combat.impl.pose.RollPose;
 import io.github.virtuouz.slop.combat.impl.pose.RollPose.Part;
 import io.github.virtuouz.slop.combat.impl.pose.Shaft;
 import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
+import java.io.IOException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.model.PlayerModel;
@@ -23,6 +33,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -40,6 +51,44 @@ import org.joml.Vector3f;
 public final class ThirdPerson {
     // A hand is this far from its shoulder, in the model's pixels.
     private static final float ARM = 10;
+
+    // The synced support index only carries gameplay fields. Use the matching client bake.
+    private record Bake(Clip clip, Optional<Support> support) {}
+
+    private static final HashMap<ResourceLocation, Bake> BAKES = new HashMap<>();
+
+    @Nullable
+    static Support support(Run run, Clip clip) {
+        var id =
+                run.plan()
+                        .profile()
+                        .rules()
+                        .orElseThrow()
+                        .nodes()
+                        .get(run.node())
+                        .motion()
+                        .support();
+        Bake cached = BAKES.get(id);
+        if (cached == null || cached.clip() != clip) {
+            var file = id.withPath(path -> "slop_combat/support/" + path + ".json");
+            try (var reader =
+                    net.minecraft.client.Minecraft.getInstance()
+                            .getResourceManager()
+                            .openAsReader(file)) {
+                Support support =
+                        Support.CODEC
+                                .parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+                                .getOrThrow();
+                SupportBake.validate(support, clip, run.plan().paths().get(run.node()));
+                cached = new Bake(clip, Optional.of(support));
+            } catch (IOException | RuntimeException bad) {
+                SlopCombat.LOGGER.warn("Cannot draw support {} for {}", file, run.plan().id(), bad);
+                cached = new Bake(clip, Optional.empty());
+            }
+            BAKES.put(id, cached);
+        }
+        return cached.support().orElse(null);
+    }
 
     // The middle of the fist, from where the game puts an item.
     static final Vector3f FIST = new Vector3f(0, -0.125F, 0.0625F);
