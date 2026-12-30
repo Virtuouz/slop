@@ -15,6 +15,7 @@
       "io.github.virtuouz.slop.testbed.SwingEffectGameTest",
       "io.github.virtuouz.slop.testbed.BlockMovesGameTest",
       "io.github.virtuouz.slop.testbed.SwingBodyGameTest",
+      "io.github.virtuouz.slop.testbed.PartCreditGameTest",
       "io.github.virtuouz.slop.testbed.WeaponRewardGameTest",
       "io.github.virtuouz.slop.testbed.ItemAbilityGameTest",
       "io.github.virtuouz.slop.testbed.RollBossGameTest",
