@@ -1,5 +1,8 @@
 # Unreleased
 
+- Light attacks build stagger, especially combo finishers. Hammers build the most.
+  A move with many hits has a limit per enemy. A locked bar shows stripes.
+
 - Clarify target lock, Passing Cut and the message for missing mods.
 
 - Show the number and any rebound key for each ability on item tooltips. All nine slots can be used, including spells and gem skills.
