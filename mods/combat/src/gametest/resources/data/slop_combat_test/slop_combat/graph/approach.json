@@ -1,0 +1,222 @@
+{
+  "ways": [{"to": "ground"}],
+  "edges": {"edge": [[0, 0, 0.3], [0, 0, 0.815]]},
+  "nodes": {
+    "ground": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 13,
+      "from": 8,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "aerial"}],
+      "blows": [{"id": "ground", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 0.95, "stagger": 5}]
+    },
+    "aerial": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 8,
+      "from": 0,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "low"}],
+      "blows": [{"id": "aerial", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 0.75, "stagger": 5}]
+    },
+    "low": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 19,
+      "from": 21,
+      "tilt": 40,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "jump"}],
+      "blows": [{"id": "low", "at": [7.2, 9], "track": "main", "edge": "edge", "radius": 0.01, "damage": 1.5, "stagger": 10}]
+    },
+    "jump": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 18.75,
+      "from": 60,
+      "tilt": 40,
+      "rest": [78.75, 80],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "left"}],
+      "blows": [{"id": "jump", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 1.7, "stagger": 15}]
+    },
+    "left": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 13,
+      "from": 8,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "right"}],
+      "blows": [{"id": "left", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 0.95, "stagger": 5}]
+    },
+    "right": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 8,
+      "from": 0,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "forward"}],
+      "blows": [{"id": "right", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 0.75, "stagger": 5}]
+    },
+    "forward": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 19,
+      "from": 21,
+      "tilt": 40,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "back"}],
+      "blows": [{"id": "forward", "at": [7.2, 9], "track": "main", "edge": "edge", "radius": 0.01, "damage": 1.5, "stagger": 10}]
+    },
+    "back": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 18.75,
+      "from": 60,
+      "tilt": 40,
+      "rest": [78.75, 80],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "run"}],
+      "blows": [{"id": "back", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 1.7, "stagger": 15}]
+    },
+    "run": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 13,
+      "from": 8,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "rise"}],
+      "blows": [{"id": "run", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 0.95, "stagger": 5}]
+    },
+    "rise": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 8,
+      "from": 0,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "fall"}],
+      "blows": [{"id": "rise", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 0.75, "stagger": 5}]
+    },
+    "fall": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 19,
+      "from": 21,
+      "tilt": 40,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "land"}],
+      "blows": [{"id": "fall", "at": [7.2, 9], "track": "main", "edge": "edge", "radius": 0.01, "damage": 1.5, "stagger": 10}]
+    },
+    "land": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 13,
+      "from": 8,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "drift"}],
+      "blows": [{"id": "land", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 0.95, "stagger": 5}]
+    },
+    "drift": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 8,
+      "from": 0,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "still"}],
+      "blows": [{"id": "drift", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 0.75, "stagger": 5}]
+    },
+    "still": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 19,
+      "from": 21,
+      "tilt": 40,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [{"on": "light", "to": "roll"}],
+      "blows": [{"id": "still", "at": [7.2, 9], "track": "main", "edge": "edge", "radius": 0.01, "damage": 1.5, "stagger": 10}]
+    },
+    "roll": {
+      "clip": "slop_combat_test:approach",
+      "ticks": 13,
+      "from": 8,
+      "rest": [40, 46],
+      "steer": {
+        "left": [[0, 0, 0, 0], [3, 0.6, 0, 0]],
+        "right": [[0, 0, 0, 0], [3, -0.6, 0, 0]],
+        "forward": [[0, 0, 0, 0], [3, 0, 0, 0.6]],
+        "back": [[0, 0, 0, 0], [3, 0, 0, -0.6]]
+      },
+      "links": [],
+      "blows": [{"id": "roll", "at": [3.2, 5], "track": "main", "edge": "edge", "radius": 0.01, "damage": 0.95, "stagger": 5}]
+    }
+  }
+}

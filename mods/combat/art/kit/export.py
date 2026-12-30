@@ -1,0 +1,133 @@
+"""A self-contained trial in the film stand's disposable world."""
+from hashlib import sha256
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+
+from bake import write
+from kit import MOD, RES, ROOT, SECTIONS, draw
+
+ID = "sketch:cut"
+DATA = "data/sketch/slop_combat"
+ASSETS = "assets/sketch/slop_combat"
+CLASSPATH = MOD/"build/sketch.classpath"
+
+
+def prepare(helper):
+    if not CLASSPATH.exists():
+        command = os.environ.get("SLOP_GRADLE", "./gradlew").replace("{tree}", ROOT.name)
+        gradle = [sys.executable, helper, "gradle"] if helper else shlex.split(command)
+        subprocess.run([*gradle, ":mods:combat:prepareSketch"], cwd=ROOT, check=True)
+
+
+def java(tool, *args):
+    result = subprocess.run(["java", "-Djava.awt.headless=true", "-cp", CLASSPATH.read_text(),
+                             "io.github.virtuouz.slop.combat.impl.clip."+tool, *args],
+                            capture_output=True, text=True)
+    if result.returncode:
+        cause = result.stderr.splitlines()
+        message = next((s for s in cause if "Exception" in s or "Error" in s), result.stderr)
+        message = message.split(".gltf: ")[-1].split("Exception: ")[-1].split(" missed input:")[0]
+        raise ValueError(message.replace("drifts at", "foot slides at tick")
+                         .replace("lifts at", "foot lifts at tick")
+                         .replace("grip out of reach at", "grip impossible at tick"))
+
+
+def fragments(move, art):
+    end = move.keys[-1].tick
+    step = [row[:4] for row in art["root"]]
+    blow = dict(id="cut", at=move.live, track="main", edge="blade", radius=.01, damage=1, stagger=1)
+    node = dict(ticks=end, clip=ID, step=step, blows=[blow])
+    graph = dict(clock=dict(swing=12.5), ways=[dict(to="cut")],
+                 edges=dict(blade=SECTIONS["edge"]), nodes=dict(cut=node))
+    binding = dict(stance="slop_combat:sword", rig="sketch:player", main="slop_combat:straight_sword",
+                   manifest=ID, required=[ID], responses={}, milestones=[])
+    budget = dict.fromkeys("damage stagger push exhaustion proc resource wear".split(), 1)
+    stroke = dict(hand="main", surface="edge", solid="blade", share=budget)
+    motion = dict(support=ID, carry=0, trim=0, air_turn=0, brake=0)
+    link = dict(on="light", open=move.live[1], yield_at=end, late=0,
+                target=dict(graph=ID, node="cut", entry="catch"))
+    rule = dict(motion=motion, exits=[link], roll=[], budget=budget, blows=dict(cut=stroke))
+    profile = dict(version=2, rules=dict(binding=binding, nodes=dict(cut=rule)))
+    return graph, profile
+
+
+def export(folder, move, motion):
+    gltf = draw(move, motion)
+    graph, profile = fragments(move, gltf["extras"]["slop_support"])
+    write(folder/"source/sketch/cut.gltf", gltf)
+    bundle(folder, graph, profile)
+
+
+def bundle(folder, graph, profile):
+    java("ClipCompiler", folder/"source", folder)
+    data, assets = folder/DATA, folder/ASSETS
+    (assets/"support").mkdir()
+    stance = (RES/"assets/slop_combat/slop_combat/animation/sword.json").read_bytes()
+    binding = profile["rules"]["binding"]
+    bakes = {}
+    digest = sha256(stance+json.dumps([profile, graph]).encode())
+    for node in graph["nodes"].values():
+        key = node["clip"]
+        if key in bakes:
+            continue
+        name = key.split(":")[1]
+        clip = (assets/f"clip/{name}.clip").read_bytes()
+        support = (data/f"support/{name}.json").read_bytes()
+        (assets/f"support/{name}.json").write_bytes(support)
+        bakes[key] = dict(clip=key, sha256=sha256(clip).hexdigest(), ticks=node["ticks"],
+                          sockets=dict(main=binding["main"]), bridges=[])
+        digest.update(clip+support)
+    manifest = dict(revision=digest.hexdigest()[:16], rig=binding["rig"], stance=binding["stance"],
+                    stance_sha256=sha256(stance).hexdigest(), support=bakes)
+    style = json.loads((RES/"data/slop_combat/slop_combat/moveset/sword.json").read_text())
+    style["moves"] = dict(light=ID)
+    style.pop("ability", None)
+    weapon = dict(items="minecraft:iron_sword", moveset=ID, priority=1000)
+    for kind, value in (("graph", graph), ("profile", profile), ("manifest", manifest),
+                        ("moveset", style), ("weapon", weapon)):
+        path = data/kind/"cut.json"
+        path.parent.mkdir()
+        path.write_text(json.dumps(value, indent=2)+"\n")
+
+
+def play(folder, move, helper):
+    sys.path.insert(0, str(ROOT/"testbed/film"))
+    import combat
+
+    run = ROOT/"testbed/run/shots"
+    job = dict(main="minecraft:iron_sword", presses=[0], hits=[sum(move.live)/2],
+               length=move.keys[-1].tick, datapack="sketch", resourcepack="sketch")
+    script = combat.script([("sketch", job)], combat.QUICK, 10)
+    lines = []
+    for line in script.split(";"):
+        if " film " in line:
+            tick, _, take, _ = line.split()
+            when = int(tick)+combat.LEAD+round(sum(move.live)/2)
+            # Bracket the requested pose. Input and presentation need not share a tick.
+            for delay in (0, 2, 4):
+                lines.append(f"{when+delay} shot sketch_{take.split('/')[-1]}_{delay}")
+            continue
+        lines.append(line)
+    shots = folder/"play.shots"
+    shots.write_text(";".join(sorted(lines, key=lambda s: int(s.split()[0]))))
+    staged = []
+    try:
+        for kind, target, version in (("data", "datapacks", 48), ("assets", "resourcepacks", 34)):
+            pack = run/target/"sketch"
+            pack.mkdir(parents=True)
+            staged.append(pack)
+            (pack/"pack.mcmeta").write_text(json.dumps(
+                dict(pack=dict(pack_format=version, description="Combat sketch"))))
+            shutil.copytree(folder/kind, pack/kind)
+        if helper:
+            subprocess.run([sys.executable, helper, "film", shots], cwd=ROOT, check=True)
+        else:
+            subprocess.run(["./gradlew", ":testbed:runBossShots", f"-Pshots=@{shots}"],
+                           cwd=ROOT, check=True)
+    finally:
+        for pack in staged:
+            shutil.rmtree(pack)

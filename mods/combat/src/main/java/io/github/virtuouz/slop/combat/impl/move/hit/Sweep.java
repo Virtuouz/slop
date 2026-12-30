@@ -15,6 +15,7 @@ import java.util.function.IntPredicate;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Whom an edge meets on its way between two moments of a tick. It steps so far as nothing can have
@@ -40,18 +41,70 @@ public final class Sweep {
             double until,
             Field field,
             IntPredicate counts) {
-        List<Contact> found = new ArrayList<>();
-        List<Piece> pieces = pieces(run, blow, footing, from, until);
+        if (run.plan().profile().rules().isPresent())
+            return trace(attacker, run, blow, footing, from, until, field, counts).contacts();
+        var pieces = pieces(run, blow, footing, from, until, null, reach(run, blow));
+        if (pieces.isEmpty()) return new ArrayList<>();
+        return contacts(attacker, run, blow, footing, field, counts, pieces, bounds(pieces), until);
+    }
+
+    /** A world (or replay) with calibrated obstruction geometry. */
+    public interface Collision extends Field {
+        List<Vec3> solid(Run run, Graph.Blow blow);
+
+        List<AABB> blocks(AABB bounds);
+    }
+
+    public record Result(List<Contact> contacts, double stop, AABB bounds) {}
+
+    public static Result trace(
+            int attacker,
+            Run run,
+            Graph.Blow blow,
+            Footing footing,
+            double from,
+            double until,
+            Field field,
+            IntPredicate counts) {
+        double stop = until;
+        List<Piece> pieces = pieces(run, blow, footing, from, until, null, reach(run, blow));
         if (pieces.isEmpty()) {
-            return found;
+            return new Result(List.of(), stop, new AABB(Vec3.ZERO, Vec3.ZERO));
         }
-        AABB all = pieces.stream().map(Piece::box).reduce(AABB::minmax).orElseThrow();
+        AABB all = bounds(pieces);
+        if (run.plan().profile().rules().isPresent() && field instanceof Collision scene) {
+            var points = scene.solid(run, blow);
+            double radius = points.stream().mapToDouble(Vec3::length).max().orElseThrow();
+            var path = pieces(run, blow, footing, from, until, points, radius);
+            for (AABB block : scene.blocks(bounds(path))) {
+                Touch wall = first(run, blow, footing, path, new Target(0, block, block), points);
+                if (wall != null) stop = Math.min(stop, wall.time);
+            }
+        }
+        if (stop == from) return new Result(List.of(), stop, all);
+        return new Result(
+                contacts(attacker, run, blow, footing, field, counts, pieces, all, stop),
+                stop,
+                all);
+    }
+
+    private static List<Contact> contacts(
+            int attacker,
+            Run run,
+            Graph.Blow blow,
+            Footing footing,
+            Field field,
+            IntPredicate counts,
+            List<Piece> pieces,
+            AABB all,
+            double stop) {
+        List<Contact> found = new ArrayList<>();
         for (Target target : field.near(all)) {
             if (!counts.test(target.id())) {
                 continue;
             }
-            Touch touch = first(run, blow, footing, pieces, target);
-            if (touch == null) {
+            Touch touch = first(run, blow, footing, pieces, target, null);
+            if (touch == null || touch.time >= stop) {
                 continue;
             }
             AABB box = target.at(touch.time - (footing.tick() - 1));
@@ -68,10 +121,17 @@ public final class Sweep {
                                 run.plan().side(run.part(), blow),
                                 touch.time,
                                 target.id(),
-                                on));
+                                on,
+                                run.plan().profile().rules().isPresent()
+                                        ? touch.place.subtract(on).normalize()
+                                        : Vec3.ZERO));
             }
         }
         return found;
+    }
+
+    private static AABB bounds(List<Piece> pieces) {
+        return pieces.stream().map(Piece::box).reduce(AABB::minmax).orElseThrow();
     }
 
     /** When a thrown weapon meets a solid block, or {@code until}. */
@@ -132,8 +192,22 @@ public final class Sweep {
      */
     private record Piece(double from, double until, double speed, AABB box) {}
 
+    /** A null section uses the graph edge directly, including for stock attacks. */
+    private static List<Vec3> sample(
+            Run run, Graph.Blow blow, Footing footing, double time, @Nullable List<Vec3> section) {
+        Stand stand = footing.at(time);
+        if (section == null) return run.edge(blow, stand, time);
+        return section.stream().map(p -> run.world(blow.track(), p, stand, time)).toList();
+    }
+
     private static List<Piece> pieces(
-            Run run, Graph.Blow blow, Footing footing, double from, double until) {
+            Run run,
+            Graph.Blow blow,
+            Footing footing,
+            double from,
+            double until,
+            @Nullable List<Vec3> section,
+            double radius) {
         Track track = run.track(blow.track());
         double clip = run.part().from();
         TreeSet<Double> corners = new TreeSet<>(List.of(until));
@@ -150,7 +224,7 @@ public final class Sweep {
             if (corner <= at || corner > until) {
                 continue;
             }
-            double speed = fastest(run, blow, footing, track, at, corner);
+            double speed = fastest(run, radius, footing, track, at, corner);
             double middle = (at + corner) / 2;
             // No point gets further from where it is in the middle.
             double far = speed * (corner - at) / 2 + blow.radius() + NEAR + TINY;
@@ -159,7 +233,7 @@ public final class Sweep {
                             at,
                             corner,
                             speed,
-                            hull(run.edge(blow, footing.at(middle), middle)).inflate(far)));
+                            hull(sample(run, blow, footing, middle, section)).inflate(far)));
             at = corner;
         }
         return pieces;
@@ -176,11 +250,22 @@ public final class Sweep {
     /** The first moment at which the edge touches the target, or null. */
     static Touch first(
             Run run, Graph.Blow blow, Footing footing, double from, double until, Target target) {
-        return first(run, blow, footing, pieces(run, blow, footing, from, until), target);
+        return first(
+                run,
+                blow,
+                footing,
+                pieces(run, blow, footing, from, until, null, reach(run, blow)),
+                target,
+                null);
     }
 
     private static Touch first(
-            Run run, Graph.Blow blow, Footing footing, List<Piece> pieces, Target target) {
+            Run run,
+            Graph.Blow blow,
+            Footing footing,
+            List<Piece> pieces,
+            Target target,
+            @Nullable List<Vec3> section) {
         AABB everywhere = target.from().minmax(target.to());
         double shift = target.shift().length();
         for (Piece piece : pieces) {
@@ -191,7 +276,7 @@ public final class Sweep {
             double fastest = piece.speed + shift;
             double at = piece.from;
             while (at < piece.until) {
-                List<Vec3> edge = run.edge(blow, footing.at(at), at);
+                List<Vec3> edge = sample(run, blow, footing, at, section);
                 AABB box = target.at(at - (footing.tick() - 1));
                 Vec3 place = closest(edge, box);
                 double left = Math.sqrt(box.distanceToSqr(place)) - blow.radius();
@@ -206,10 +291,9 @@ public final class Sweep {
 
     /** More than any point of the edge does, in blocks a tick. */
     private static double fastest(
-            Run run, Graph.Blow blow, Footing footing, Track track, double from, double until) {
+            Run run, double radius, Footing footing, Track track, double from, double until) {
         double middle = run.part().from() + run.tick((from + until) / 2);
         int i = track.before(middle);
-        double radius = reach(run, blow);
         double speed = 0;
         double around = 0;
         if (i + 1 < track.keys().size()) {

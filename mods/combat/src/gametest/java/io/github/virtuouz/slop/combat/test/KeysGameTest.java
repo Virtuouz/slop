@@ -763,9 +763,9 @@ public final class KeysGameTest implements FabricGameTest {
         helper.assertTrue(fight.husk.getHealth() == before, "Vanilla's attack hurt");
         fight.tap();
         helper.assertFalse(Swings.attack(fight.player, 2, 0), "Today's swing began in a move");
-        helper.assertFalse(
+        helper.assertTrue(
                 io.github.virtuouz.slop.combat.impl.Blocks.raise(fight.player, 1),
-                "A block went up in a move");
+                "Guard refused during a move");
         fight.end();
     }
 

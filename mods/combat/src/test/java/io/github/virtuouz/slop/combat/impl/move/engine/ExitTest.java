@@ -53,7 +53,7 @@ class ExitTest {
     }
 
     @Test
-    void automaticContinuationCurrentlyResetsVictimCap() throws IOException {
+    void automaticContinuationKeepsVictimCap() throws IOException {
         var id = ResourceLocation.parse("slop_combat_test:exits");
         var path = read("path", BladePath.CODEC);
         var plan =
@@ -113,8 +113,7 @@ class ExitTest {
                 assertEquals(16, crowd.hit.size());
             }
         }
-        // C3 must carry the cap across the whole action. Today a seventeenth victim gets hit.
-        assertEquals(17, crowd.hit.size());
+        assertEquals(16, crowd.hit.size());
     }
 
     @Test

@@ -365,4 +365,21 @@ class AttackKeyTest {
         key.press(4, 1, () -> false, false);
         assertEquals(Steering.NONE, key.steering(Steering.NONE));
     }
+
+    @Test
+    void guardConsumesTheOldHoldUntilUpEvenAcrossAWeaponChange() {
+        AttackKey key = new AttackKey();
+        key.press(1, 1, () -> false, true);
+        key.guard(true);
+        key.leave();
+        for (int t = 2; t < 20; t++) {
+            assertTrue(key.press(t, 0, () -> true, true));
+            key.tick(t, true, false, 6);
+            assertFalse(key.coming());
+        }
+        key.tick(20, false, false, 6);
+        assertFalse(key.coming());
+        key.press(21, 1, () -> false, true);
+        assertTrue(key.coming());
+    }
 }
