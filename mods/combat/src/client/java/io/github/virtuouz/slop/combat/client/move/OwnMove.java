@@ -17,7 +17,6 @@ import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
-import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
 import io.github.virtuouz.slop.combat.impl.move.travel.Prediction;
 import java.util.Optional;
@@ -25,11 +24,12 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * This player's own moves: tells the server what is pressed, and shows at once what will come of
- * it. {@link Prediction} does the reckoning. Only on the game's main thread.
+ * This player's own moves: predicts travel and key windows. Only full snapshots choose the visible
+ * cut. {@link Prediction} does the reckoning. Only on the game's main thread.
  */
 public final class OwnMove {
     private static final double NEVER = -1.0E9;
@@ -38,8 +38,6 @@ public final class OwnMove {
     @Nullable private static Prediction own;
     private static int number;
     private static Steering lastKeys;
-    // What is shown of it.
-    @Nullable private static Run shown;
 
     // From when on the hands are free, after a roll or for another weapon.
     private static double rolled = NEVER;
@@ -71,7 +69,7 @@ public final class OwnMove {
         reads(now, kind)
                 .ifPresent(input ->
                         prediction.press(input, held, sent, free, () -> ask(now, input, held)));
-        show();
+        started();
         return true;
     }
 
@@ -114,7 +112,7 @@ public final class OwnMove {
                                 sent,
                                 Math.max(rolled, locked),
                                 () -> wish(now, move, held)));
-        show();
+        started();
         return true;
     }
 
@@ -163,7 +161,7 @@ public final class OwnMove {
         rolled = ClientRuns.now() + ticks;
         if (own != null) {
             own.roll();
-            show();
+            ClientRuns.end(player.getId());
         }
     }
 
@@ -172,7 +170,7 @@ public final class OwnMove {
         rolled = NEVER;
         if (own != null) {
             own.rollRefused();
-            show();
+            started();
         }
     }
 
@@ -192,7 +190,7 @@ public final class OwnMove {
         locked = Math.max(locked, ClientRuns.now() + busy);
         if (own != null) {
             own.stop();
-            show();
+            ClientRuns.end(player.getId());
         }
     }
 
@@ -202,7 +200,7 @@ public final class OwnMove {
         blocked = NEVER;
         if (own != null) {
             own.guard();
-            show();
+            ClientRuns.end(player.getId());
         }
     }
 
@@ -231,7 +229,7 @@ public final class OwnMove {
         if (carried) {
             player.calculateEntityAnimation(false);
         }
-        show();
+        started();
         return carried;
     }
 
@@ -263,15 +261,15 @@ public final class OwnMove {
         LookTurn.tick(now, prediction);
         if (!now.isAlive()) {
             prediction.stop();
+            ClientRuns.end(now.getId());
         }
-        show();
+        started();
     }
 
     /** Off the server, which forgets the numbers too. */
     static void forget() {
         player = null;
         own = null;
-        shown = null;
         guardUntil = NEVER;
         number = 0;
         rolled = rollUsed = blocked = locked = NEVER;
@@ -282,24 +280,17 @@ public final class OwnMove {
         return player != null && player.getId() == entity;
     }
 
-    static void told(RunMessage message) {
-        if (own != null) {
-            own.told(message);
-            show();
-        }
-    }
-
     static void told(EndMessage message) {
         if (own != null) {
             own.told(message);
-            show();
+            started();
         }
     }
 
     static void met(ContactMessage message) {
         if (own != null) {
             own.met(message.contact(), message.hurt());
-            show();
+            started();
         }
     }
 
@@ -307,7 +298,6 @@ public final class OwnMove {
     private static Prediction of(LocalPlayer now) {
         if (own == null || player != now) {
             player = now;
-            shown = null;
             own =
                     new Prediction(
                             now,
@@ -318,19 +308,19 @@ public final class OwnMove {
         return own;
     }
 
-    private static void show() {
-        if (own == null || own.run() == shown) {
-            return;
-        }
-        shown = own.run();
-        if (shown == null) {
-            ClientRuns.end(player.getId());
-        } else {
-            if (shown.start() >= rolled) {
-                rollUsed = rolled;
-                blocked = NEVER;
-            }
-            ClientRuns.set(player.getId(), shown, own.stand());
+    /** Input, jumping and recovery use our movement clock even while the blade waits. */
+    public static @Nullable Run predicted(Player body) {
+        return player == body && own != null ? own.run() : null;
+    }
+
+    public static boolean waiting(Player body) {
+        return player == body && own != null && own.waiting();
+    }
+
+    private static void started() {
+        if (own.run() != null && own.run().start() >= Math.max(rolled, blocked)) {
+            rollUsed = rolled;
+            blocked = NEVER;
         }
     }
 

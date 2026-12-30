@@ -86,6 +86,7 @@ public final class DuelClient implements ClientModInitializer {
         filming = ms < 2000;
         if (ClientRolls.perfectDodge() != null) Duel.event("dodge", game.player.getId());
         for (var player : game.level.players()) {
+            Duel.span(player, ClientRuns.protection(player));
             var seen = ClientRuns.of(player.getId());
             Duel.move(player, seen == null ? null : seen.run());
             if (player.getGameProfile().getName().equals("Red") && seen != null) {

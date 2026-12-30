@@ -1,5 +1,10 @@
 # Unreleased
 
+- Sword cuts wait in wind-up for the server’s choice. Late confirmations no
+  longer rewind matching steps. Both views receive the paid roll’s protection
+  in server ticks. A delayed request no longer ages the local dodge cue.
+  Update server and players together for Combat protocol `engine_20`.
+
 - Combat protocol `engine_19` adds live steering to version 2 exits. Update
   server and players together. Trial profiles can catch a landing, branch by
   fall height or slide, limit air actions, hang briefly on hit, preserve sprint

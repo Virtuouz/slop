@@ -333,19 +333,32 @@ Local tick numbers only compare within one process. A dash means no event.
 * Sword clients receive contacts, including prevented blows. The raw contact
   ends with whether it hurt. They have no speculative hit effect. The damage column on clients counts
   completed vanilla damage handlers. Combat may defer that handler for a sword,
-  so use contact for sword confirmation. Estimate runs
+  so use contact for sword confirmation. The harness alone runs `sweep_estimate` using
   Sweep against the opposing box on each client's path in this open yard.
   An estimate can follow confirmation. It measures geometry alone.
 * Mend sums actual root correction steps in blocks. Snap sums vanilla position
   corrections separately. The table covers 0 to 3500 ms, excluding setup teleports. A teleport can
   appear at the tail of the preceding raw row.
-* Protected samples come from Rolls on the server. Clients only see poses.
-  Inferred applies the default protection duration to the observed roll,
+* `server_span` records the same inclusive server ticks read by Rolls and
+  received by both clients. The wall times of `protected` sample Rolls on
+  the server. The harness column `pose_inference` applies the default
+  protection duration to the observed pose in each client,
   ending on cancellation. Spans show first and last samples. Dodge measures
   the live grant on server and defender. The attacker receives no grant.
   Perfect records the server block signal or its visible client pose.
 
-The four final columns give details in the same order as the timestamps.
+Raw Red rows include numbered command replies and correction targets
+(local tick, comparison tick, whether travel was recomputed, server feet and
+remaining correction). The four columns before `server_span` give details in
+the same order as the timestamps.
 Read a sword estimate as action/node/blow and a contact as
 attacker/action/blow/victim/hurt. Match within the row. An action number
 may be reused after a correction. See [the first run](duel.md).
+
+Compare two reports with `python3 testbed/film/duel_compare.py before/table.tsv after/table.tsv`.
+Wrong cuts are Red action/node pairs missing from the server. Repeats count
+additional starts of a matching pair. Phantom contacts count extra confirmations
+on either client, including duplicates. Extra sweeps count Red's unmatched
+geometry estimates separately. Mend is Red's sum. Span disagreements count
+clients whose received ticks differ, with `?` for missing measurements.
+See [the delayed confirmation runs](duel-917.md).

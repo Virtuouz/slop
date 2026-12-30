@@ -30,6 +30,20 @@ public final class RunClock {
 
     private SnapshotMessage latest;
     private Visit ended;
+    private Visit showing;
+    private double origin;
+
+    /** Both player views start from the same visit. A delayed update cannot rewind its blade. */
+    public Optional<Run> display(Function<ResourceLocation, Optional<Plan>> plans, long now) {
+        if (latest == null || latest.active().isEmpty()) return Optional.empty();
+        Visit visit = latest.header().visit();
+        if (visit.equals(ended)) return Optional.empty();
+        var active = latest.active().get();
+        double received = now - latest.tick();
+        origin = visit.equals(showing) ? Math.min(origin, received) : received;
+        showing = visit;
+        return restore(active, plans, origin + active.start());
+    }
 
     private record Hit(Visit visit, String blow, int victim) {}
 

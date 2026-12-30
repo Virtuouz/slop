@@ -6,9 +6,9 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage.Protection;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
-import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
@@ -62,7 +62,7 @@ public final class Rolls {
         @Nullable ServerLevel level;
         long start;
         int ticks;
-        int protectedTicks;
+        Protection protection = Protection.NONE;
         int paidNumber;
         @Nullable EvadeGrant grant;
         int restTicks;
@@ -149,11 +149,17 @@ public final class Rolls {
         return entity instanceof ServerPlayer player && protectedRoll(player) != null;
     }
 
+    /** Keep the last paid span for snapshots, including a late observer. */
+    public static Protection protection(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null && state.sameLife(player) ? state.protection : Protection.NONE;
+    }
+
     private static @Nullable State protectedRoll(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
         return state != null
                         && state.rolls(player)
-                        && RollCurve.protects(state.elapsed(player), state.protectedTicks)
+                        && state.protection.covers(player.server.getTickCount())
                 ? state
                 : null;
     }
@@ -167,7 +173,7 @@ public final class Rolls {
                 new EvadeGrant(
                         state.paidNumber,
                         attacker.getId(),
-                        Math.max(state.ticks, state.protectedTicks));
+                        Math.max(state.ticks, (int) (state.protection.last() - state.start)));
         if (ServerPlayNetworking.canSend(player, EvadeGrant.TYPE)) {
             ServerPlayNetworking.send(player, state.grant);
         }
@@ -245,6 +251,10 @@ public final class Rolls {
         State state = PLAYERS.get(player.getUUID());
         if (state == null || !state.rolls(player)) return;
         state.canceled = true;
+        state.protection =
+                new Protection(
+                        state.start,
+                        Math.min(state.protection.last(), player.server.getTickCount() - 1L));
         end(player, state);
         RollMotion.route(player, (body, blocks) -> RollMotion.Result.DECLINED);
     }
@@ -297,21 +307,13 @@ public final class Rolls {
         state.paidNumber = number;
         state.grant = null;
         // Half the protection and the rest of both: whoever rolled too early is still caught.
-        state.protectedTicks = config.protectedTicks() / (second ? 2 : 1);
+        int duration = config.protectedTicks() / (second ? 2 : 1);
+        state.protection = new Protection(state.start, state.start + RollCurve.lastAge(duration));
         state.restTicks = config.restTicks() * (second ? 2 : 1);
         state.second = second;
         state.over = false;
         state.canceled = false;
         reply(player, new RollReply(number, true, false));
-        ActionMessage.showOthers(
-                player,
-                new ActionMessage(
-                        player.getId(),
-                        ActionMessage.ROLL,
-                        0,
-                        config.ticks(),
-                        (float) direction.x,
-                        (float) direction.z));
         if (!player.isInvisible()) {
             player.serverLevel()
                     .playSound(

@@ -64,6 +64,7 @@ public final class Prediction {
         // The number of the message that led to it.
         final int input;
         boolean confirmed;
+        boolean finished;
         double far;
 
         Known(Run run, int input) {
@@ -152,6 +153,11 @@ public final class Prediction {
     @Nullable
     public Run run() {
         return run;
+    }
+
+    /** The blade waits for the server even though the feet and input windows run ahead. */
+    public boolean waiting() {
+        return current != null && !current.confirmed;
     }
 
     public void steer(Steering keys) {
@@ -371,6 +377,7 @@ public final class Prediction {
     private void end(End why) {
         boolean keep = why == End.ROLLED && run != null && Rules.trial(run) && !borrowed;
         if (keep) facts.record(Profile.Condition.ROLL);
+        if (why == End.DONE && current != null && !Rules.trial(run)) current.finished = true;
         over = why == End.DONE || keep ? run : null;
         run = null;
         current = null;
@@ -796,10 +803,26 @@ public final class Prediction {
                 && (!changed || repeat || !current.confirmed)) {
             double start = current.start;
             if (repeat) start += active.start() - previous.active().get().start();
-            if (now < start + message.age() || now - start - message.age() > delay + 3)
-                start = now - message.age();
-            agree(message, current, state, start, changed);
+            // A late confirmation still describes our original step. Rewinding it both
+            // repeats travel and shuts an input window that has already opened.
+            start = Math.min(start, now - message.age());
+            // A new server visit can confirm the return we already took. Keep
+            // its collision history instead of replaying the full drawn step.
+            boolean correction = changed && (repeat || current.confirmed || Rules.trial(run));
+            agree(message, current, state, start, correction);
             return;
+        }
+        // A stall can outlast the whole step. Compare its recorded feet without
+        // adopting the opener again. Trial nodes can revisit the same action.
+        if (current == null && confirmed.revision().equals("v1")) {
+            for (Known pastRun : known) {
+                if (pastRun.finished
+                        && pastRun.action == message.action()
+                        && pastRun.node.equals(message.node())) {
+                    agree(message, pastRun, state, pastRun.start, false);
+                    return;
+                }
+            }
         }
         if (!changed
                 && known.stream()
@@ -935,9 +958,28 @@ public final class Prediction {
                     stand = stand.at(body.position());
                 }
             }
-            if (!first || branch || route || reach || state != null)
-                place(at, then, branch || route || reach);
+            boolean reroute = branch || route || reach;
+            if (!first || reroute || state != null) {
+                place(at, then, reroute);
+                if (state != null && !reroute && !Rules.trial(run) && echo(at, then))
+                    fix = Vec3.ZERO;
+            }
         }
+    }
+
+    // Once the step releases, Walk can accept movement again. A snapshot can echo
+    // the exact position we sent mid-correction. Don't walk back to it.
+    private boolean echo(Stand at, double then) {
+        if (fix.lengthSqr() < 1e-6 || Stride.carries(run, now + 1)) return false;
+        // Larger differences matter through the server's last carried tick.
+        if (fix.lengthSqr() > Walk.NEAR * Walk.NEAR && Stride.carries(run, (long) Math.ceil(then)))
+            return false;
+        for (Was one : past.reversed()) {
+            if (one.tick < run.start()) break;
+            if (one.feet.distanceToSqr(at.feet()) < 1e-8
+                    && one.mended.subtract(mended).distanceToSqr(fix) < 1e-8) return true;
+        }
+        return false;
     }
 
     /** The server does something else than this game thought. */

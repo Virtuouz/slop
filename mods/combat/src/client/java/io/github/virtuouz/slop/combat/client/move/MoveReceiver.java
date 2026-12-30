@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.ClientBlocks;
+import io.github.virtuouz.slop.combat.client.ClientRolls;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
@@ -47,7 +48,6 @@ final class MoveReceiver {
                     Prediction own = OwnMove.prediction();
                     if (own != null) {
                         own.told(message);
-                        show(context.client(), own);
                     }
                 });
         // Changes and late joins also send a v1 run. Walk alone sends a bare position fix.
@@ -70,21 +70,6 @@ final class MoveReceiver {
         });
     }
 
-    private static void show(Minecraft client, Prediction own) {
-        if (client.player == null || !OwnMove.is(client.player.getId())) return;
-        int id = client.player.getId();
-        // A snapshot already on the wire must not restart a step under predicted cover.
-        if (own.run() != null && (ClientBlocks.isUp() || client.player.isBlocking())) own.guard();
-        if (own.run() == null) {
-            ClientRuns.end(id);
-        } else {
-            Seen seen = ClientRuns.of(id);
-            if (seen == null || seen.run() != own.run()) ClientRuns.set(id, own.run(), own.stand());
-            seen = ClientRuns.of(id);
-            if (!seen.stand().equals(own.stand())) seen.moved(own.stand(), ClientRuns.now());
-        }
-    }
-
     private static void snapshot(Minecraft client, SnapshotMessage state) {
         int id = state.entity();
         if (client.level == null
@@ -94,14 +79,19 @@ final class MoveReceiver {
         SnapshotMessage previous = clock.latest();
         if (!clock.accept(state)) return;
         if (body == client.player) {
-            if (OwnMove.is(id)) {
-                Prediction own = OwnMove.prediction();
-                own.told(state);
-                show(client, own);
+            if (!OwnMove.is(id)) return;
+            Prediction own = OwnMove.prediction();
+            own.told(state);
+            if (ClientBlocks.isUp() || client.player.isBlocking()) {
+                own.guard();
+                ClientRuns.end(id);
+                return;
             }
-            return;
-        }
-        if (body instanceof Player player) status(player, previous, state);
+            if (ClientRolls.moves(body)) {
+                ClientRuns.end(id);
+                return;
+            }
+        } else if (body instanceof Player player) status(player, previous, state);
         if (state.active().isEmpty()) {
             ClientRuns.end(id);
             return;
@@ -113,10 +103,7 @@ final class MoveReceiver {
         }
         long now = ClientRuns.now();
         Run run =
-                RunClock.restore(
-                                active,
-                                key -> MoveData.plan(body.level().registryAccess(), key),
-                                now - (state.tick() - active.start()))
+                clock.display(key -> MoveData.plan(body.level().registryAccess(), key), now)
                         .orElse(null);
         if (run == null) {
             ClientRuns.end(id);
@@ -129,9 +116,11 @@ final class MoveReceiver {
                                 .visit()
                                 .actor()
                                 .equals(state.header().visit().actor()))) ClientRuns.end(id);
-        ClientRuns.set(id, run, state.at());
+        // Travel has its own prediction clock. Only a server visit may put a cut on screen.
+        var at = body == client.player ? OwnMove.prediction().stand() : state.at();
+        ClientRuns.set(id, run, at);
         seen = ClientRuns.of(id);
-        if (!seen.stand().equals(state.at())) seen.moved(state.at(), now);
+        if (!seen.stand().equals(at)) seen.moved(at, now);
     }
 
     static SnapshotMessage latest(LivingEntity body) {
@@ -207,7 +196,8 @@ final class MoveReceiver {
         }
         if (OwnMove.is(message.entity())) {
             OwnMove.told(message);
-        } else if (message.visit().isPresent()) {
+        }
+        if (message.visit().isPresent()) {
             ClientRuns.end(message.entity());
         }
     }
