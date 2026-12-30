@@ -14,8 +14,14 @@ A wounded mob tries to run at {slop_factions.flee_percent}% health. If an enemy 
 
 Ordinary kills still work. A skeleton shooting a creeper can still drop a music disc.
 
-{{clip factions/clash A fight outside the gate}}
+{{clip factions/clash A fight between two squads}}
 
 ### Who stays out
 
 Bosses, endermen, pets and mobs with a name stay out. A [tier](/tiers/) below miniboss still fights by the kind of mob it is. A raid takes priority. Villages are protected from new fights unless you allow them in settings.
+
+### Squads
+
+Watch for a patrol captain with at least three followers. They catch up with the captain and help anyone in the squad who takes a hit. Kill the captain to break the squad. The survivors can still fight.
+
+With Slop Occupations, look for guards and marksmen in patrols and raids. If the server uses the camps and clashes pack, Slop POI can put a guarded timber camp on the surface. With Slop Events running its director, a distant horn and a flare at night can lead you to two squads fighting. You can leave them to it.

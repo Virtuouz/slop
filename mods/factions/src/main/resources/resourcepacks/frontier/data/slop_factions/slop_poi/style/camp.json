@@ -1,0 +1,14 @@
+{
+  "blocks":{
+    "wall":[{"id":"minecraft:stripped_spruce_log"}],
+    "base":[{"id":"minecraft:cobblestone"}],
+    "trim":[{"id":"minecraft:dark_oak_log"}],
+    "floor":[{"id":"minecraft:spruce_planks"}],
+    "roof":[{"id":"minecraft:gray_wool"}],
+    "wood":[{"id":"minecraft:spruce_planks"}],
+    "cloth":[{"id":"minecraft:black_wool"}]
+  },
+  "roof_shapes":[{"id":"slop_poi:steep"}],
+  "window_shapes":[{"id":"slop_poi:slit"}],
+  "outside":{"walls":{"support":"slop_poi:timber"},"roof":{"pitch":1,"belfry":false}}
+}

@@ -1,0 +1,10 @@
+{
+  "quiet": true,
+  "director": {"kind":"small","weight":1,"pause_seconds":14400},
+  "conditions": {
+    "dimension":"minecraft:overworld", "floor":"natural", "home_blocks":64,
+    "from":14000, "to":21000
+  },
+  "radius":48,
+  "phases":[{"name":"Clash","ticks":400}]
+}
