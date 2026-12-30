@@ -15,6 +15,8 @@ Her scythe hits where you see it, and one stroke runs into the next. Watch the b
 out of its reach. When she brings it down over her head it sticks in the ground for a second. That is your
 chance.
 
+Standing on a pillar can put you in the path of an overhead cut. A solid wall between you and Aveline can stop the blade even after she starts her swing.
+
 More players are no way out: then most of her strokes are wide ones, and she turns from one of you to the next.
 
 In her second stage she fights in another way. The claw does not obey her: it hooks, tears and strikes

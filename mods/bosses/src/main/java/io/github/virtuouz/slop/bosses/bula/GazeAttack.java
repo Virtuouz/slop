@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.bosses.SlopBosses;
 import io.github.virtuouz.slop.bosses.attack.AttackEffect;
 import io.github.virtuouz.slop.bosses.attack.Clip;
 import io.github.virtuouz.slop.bosses.attack.Terrain;
+import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.Bula;
 import io.github.virtuouz.slop.bosses.entity.Bula.Instrument;
 import java.util.HashMap;
@@ -183,6 +184,15 @@ public final class GazeAttack extends BulaAttack<GazeAttack.Numbers> {
         Vec3 to = spot.add(speed);
         double height = Terrain.height(level, to.x, to.z, near);
         spot = new Vec3(to.x, Double.isNaN(height) ? spot.y : height, to.z);
+    }
+
+    /** Plan with the same eye and the same cover as the ray. */
+    public static boolean clear(Boss boss, Vec3 from, LivingEntity target) {
+        Vec3 eye = Bula.eye(boss, 1).add(from.subtract(boss.position()));
+        return boss.level()
+                        .clip(new ThroughLeaves(eye, target.getBoundingBox().getCenter()))
+                        .getType()
+                == HitResult.Type.MISS;
     }
 
     /** Where the ray ends: on the spot, or on what stands before it. */

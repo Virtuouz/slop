@@ -420,7 +420,9 @@ public class Bula extends BossBehavior {
         LivingEntity target = boss.getTarget();
         if (target != null) {
             Vec3 across = target.position().subtract(boss.position()).multiply(1, 0, 1);
-            if (across.length() > APART && !attacks.still()) {
+            if (boss.terrain().steering() && !attacks.still()) {
+                way = boss.terrain().flight(boss, CLOSE_IN);
+            } else if (across.length() > APART && !attacks.still()) {
                 way = across.normalize().scale(CLOSE_IN);
             }
             if (attacks.turns()) {

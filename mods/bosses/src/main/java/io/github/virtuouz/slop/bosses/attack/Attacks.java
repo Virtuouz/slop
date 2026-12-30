@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.bosses.attack;
 
 import io.github.virtuouz.slop.bosses.Parts;
 import io.github.virtuouz.slop.bosses.SlopBosses;
+import io.github.virtuouz.slop.bosses.beast.BeastBehavior;
+import io.github.virtuouz.slop.bosses.bula.GazeAttack;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver;
@@ -21,6 +23,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -158,6 +161,42 @@ public final class Attacks {
     }
 
     // What goes on
+
+    boolean clear(Object settings, Vec3 from, LivingEntity target) {
+        return settings instanceof GazeAttack.Numbers
+                ? GazeAttack.clear(boss, from, target)
+                : boss.terrain().clear(boss, from, target);
+    }
+
+    public boolean resting() {
+        // The first pause starts later in this tick, when the draw sees the new target.
+        if (!hadTarget && boss.getTarget() != null) {
+            FightTable table = table();
+            if (table != null && !table.steady() && !table.fromReady() && table.firstPause() > 0) {
+                return true;
+            }
+        }
+        return memory.opening > 0 || memory.pause > 0 || next != null;
+    }
+
+    /** Test the same hard limits as the draw, without drawing or changing its focus. */
+    public boolean reaches(Vec3 from, LivingEntity target) {
+        FightTable table = table();
+        if (table == null || resting()) {
+            return false;
+        }
+        Situation probe = new Situation();
+        probe.origin = from;
+        probe.opponent = target;
+        probe.collect();
+        for (AttackEntry entry : table.attacks()) {
+            if ((entry.weight() > 0 || entry.first())
+                    && Choice.hard(entry, table, memory, probe) == null) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /** The names of those that go on, also those of which only something is left. */
     public List<String> running() {
@@ -297,7 +336,7 @@ public final class Attacks {
             }
         }
         // One of them may have brought the boss down.
-        if (table == null || !free()) {
+        if (table == null || !free() || boss.terrain().jumping()) {
             awaited = false;
             return;
         }
@@ -343,7 +382,7 @@ public final class Attacks {
         }
         end(attack, Ending.WHOLE);
         FightTable table = table();
-        if (table == null || !free()) {
+        if (table == null || !free() || boss.terrain().jumping()) {
             return;
         }
         if (next != null) {
@@ -471,6 +510,47 @@ public final class Attacks {
         return table == null || table.phaseStarts().isEmpty() ? null : table.phaseStarts();
     }
 
+    /** Before dropping a group rule, see whether its move can reach another fighter. */
+    private void seekFocus(FightTable table) {
+        if (focus == null
+                || table.rules().isEmpty()
+                || table.nobodyAlone() == 0
+                || drawn != null
+                || resting()
+                || situation.busy()
+                || situation.players() < 2) {
+            return;
+        }
+        for (SortRule rule : table.rules()) {
+            if (!rule.forPlayers(situation.players()) || !rule.presses(table, memory.recent)) {
+                continue;
+            }
+            if (canOffer(table, rule)) {
+                return;
+            }
+            LivingEntity original = focus;
+            for (LivingEntity other : others(table)) {
+                situation.refresh();
+                focus = other;
+                if (canOffer(table, rule)) {
+                    return;
+                }
+            }
+            situation.refresh();
+            focus = original;
+        }
+    }
+
+    private boolean canOffer(FightTable table, SortRule rule) {
+        for (AttackEntry entry : table.attacks()) {
+            if (entry.sorts().contains(rule.sort())
+                    && Choice.drawable(entry, table, memory, situation)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void choose(FightTable table) {
         // Each that finds no way to begin leaves the turn to another.
         for (int i = 0; i <= table.attacks().size(); i++) {
@@ -480,6 +560,7 @@ public final class Attacks {
                 // Its numbers have changed since.
                 drawn = null;
             }
+            seekFocus(table);
             Choice.Decision decision = Choice.decide(table, memory, situation, chance, drawn);
             for (LivingEntity other : others(table)) {
                 if (decision.pick() != null || decision.awaited() != null || situation.busy()) {
@@ -568,6 +649,9 @@ public final class Attacks {
         }
         if (saved == null && entry.restsFromStart()) {
             memory.past(entry.restsWith()).cooldown = entry.cooldown();
+        }
+        if (boss.terrain().mobile(boss) && !attack.isFree()) {
+            boss.getNavigation().stop();
         }
         memory.begun(table, entry.name());
         situation.refresh();
@@ -873,6 +957,9 @@ public final class Attacks {
                             + ": "
                             + state);
         }
+        if (boss.terrain().mobile(boss)) {
+            lines.add(boss.terrain().describe(boss));
+        }
         return lines;
     }
 
@@ -961,8 +1048,15 @@ public final class Attacks {
         @Nullable private Surroundings around;
         private int players = -1;
 
+        @Nullable private Vec3 origin;
+        @Nullable private LivingEntity opponent;
+
         void refresh() {
             lookAbout();
+            collect();
+        }
+
+        private void collect() {
             measured.clear();
             around = null;
             entries.clear();
@@ -997,6 +1091,9 @@ public final class Attacks {
 
         @Override
         public double distance() {
+            if (origin != null) {
+                return origin.distanceTo(opponent.position());
+            }
             return focus == null ? Double.NaN : boss.distanceTo(focus);
         }
 
@@ -1020,7 +1117,28 @@ public final class Attacks {
 
         @Override
         public boolean wants(AttackEntry attack) {
-            return attack.kind().wants(boss, attack.settings());
+            if (!attack.kind().wants(boss, attack.settings())) {
+                return false;
+            }
+            LivingEntity target = origin == null ? focus : opponent;
+            if (target == null
+                    || !boss.terrain().mobile(boss)
+                    || boss.isNoAi()
+                    || !attack.kind().needsTarget()) {
+                return true;
+            }
+            Vec3 from = origin == null ? boss.position() : origin;
+            if (origin == null && boss.isInWater() && target.getY() > from.y + 0.5) {
+                return false;
+            }
+            if (!clear(attack.settings(), from, target)) {
+                return false;
+            }
+            if (!BeastBehavior.reaches(boss, attack.settings(), from, target)) {
+                return false;
+            }
+            return !(attack.settings() instanceof MoveSettings move)
+                    || MoveAttack.reaches(boss, move.strokes().getFirst(), from, target, stands);
         }
 
         @Override
