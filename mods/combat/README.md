@@ -156,7 +156,12 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
 - **Who:** any two weapons with a moveset. One-handed ones pair freely. A two-handed one in either
   hand needs the player's **grip** (the attribute `slop_combat:grip`, 0 unless something raises it)
   to be at least its moveset's `grip` (1), or the item component `slop_combat:one_handed` on that
-  stack. Until then the off hand does nothing and a line above the hotbar says why.
+  stack. With Slop Weapons, Featherweight or Giant's Grip also works. Check **each** weapon. Two
+  ultra greatswords can pair, even with the effect on one and the gem in the other. They use the
+  paired hammer motion unless a resource pack gives them their own.
+- **Main hand only:** if either weapon lacks grip, a line above the hotbar tells you. You keep the
+  main weapon's whole moveset. Changing either weapon so the pair no longer qualifies stops pending
+  hits. Damage already dealt stays and the next combo starts over.
 - **A shield, or anything you can use in the off hand** (food, a totem, a bow, a torch or another
   block) works as ever and is never a pair.
 - **Attacks:** the light combo alternates the hands, the heavy attack uses both. A weapon's hits use
@@ -173,7 +178,9 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
   as with one weapon: effects act from the main hand, gems from both. Numbered abilities always belong to the main hand.
 
 Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
-main hand's third attack with both. The heavy attack is the main hand's.
+third attack of each together (wrapping around shorter combos). The main hand sets the timing
+and step of a shared blow. On a heavy attack each strikes its own heavy, or the off hand's third
+light if it has no heavy. A narrow thrust can miss an enemy the other blade sweeps up.
 
 Attacks that [move you](#steps) do so in a pair too, and a [full combo](#full-combos) earns what the main
 hand's moveset says.
@@ -884,6 +891,12 @@ vanilla:
 ```json
 { "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
+
+## Move profiles for pack authors
+
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
+for development. The game still reads the existing graphs and paths. Adding a profile file has no
+effect in this release.
 
 ## For other mods
 

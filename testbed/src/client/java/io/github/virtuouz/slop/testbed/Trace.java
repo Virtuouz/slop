@@ -3,9 +3,12 @@ package io.github.virtuouz.slop.testbed;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import java.io.File;
@@ -22,9 +25,11 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -73,12 +78,18 @@ public final class Trace {
                         line.addProperty("age", player.getServer().getTickCount() - run.start());
                     });
         }
+
         TICKS.add(line.toString());
     }
 
     private Trace() {}
 
-    static void register() {
+    private static String schedule;
+    private static JsonObject recording;
+    private static boolean firstFrame;
+
+    static void register(String script) {
+        schedule = script;
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (now >= 0) {
                 for (var player : server.getPlayerList().getPlayers()) {
@@ -106,11 +117,45 @@ public final class Trace {
         });
     }
 
-    static void start(File to) {
+    static void start(File to, String name, String camera, int samples) {
+        var game = Minecraft.getInstance();
+        var player = game.player;
+        recording =
+                Recording.start("render", camera, game.level.tickRateManager().tickrate(), samples);
+        recording.addProperty("take", name);
+        recording.addProperty("network", "integrated");
+        recording.addProperty("inputs", schedule);
+        recording.addProperty(
+                "packs", game.getResourcePackRepository().getSelectedIds().toString());
+        recording.addProperty(
+                "main",
+                BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()).toString());
+        recording.addProperty(
+                "off", BuiltInRegistries.ITEM.getKey(player.getOffhandItem().getItem()).toString());
+        var pair = DualWielding.of(player);
+        var found =
+                pair.map(DualWielding.Pair::weapon)
+                        .or(() -> Movesets.of(player.registryAccess(), player.getMainHandItem()));
+        recording.addProperty("profile", found.map(f -> f.id().toString()).orElse("none"));
+        recording.addProperty(
+                "route",
+                Weapon.of(player)
+                        .map(w -> w.moves().toString())
+                        .orElse(found.isPresent() ? "legacy" : "none"));
+        var attributes = new JsonObject();
+        attributes.addProperty(
+                "speed",
+                pair.map(DualWielding.Pair::speed)
+                        .orElseGet(() -> player.getAttributeValue(Attributes.ATTACK_SPEED)));
+        attributes.addProperty(
+                "reach", player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE));
+        attributes.addProperty("damage", player.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        recording.add("attributes", attributes);
         file = to;
         LINES.clear();
         HURT.clear();
         TICKS.clear();
+        firstFrame = true;
         serverStart = Minecraft.getInstance().getSingleplayerServer().getTickCount();
         now = 0;
         body = new JsonObject();
@@ -121,7 +166,17 @@ public final class Trace {
         now = -1;
         if (file != null) {
             try {
-                Files.write(file.toPath().resolveSibling("ticks.jsonl"), TICKS);
+                Files.writeString(
+                        file.toPath().resolveSibling("recording.json"), recording.toString());
+                var ticks = new ArrayList<>(TICKS);
+                if (!ticks.isEmpty()) {
+                    var first =
+                            com.google.gson.JsonParser.parseString(ticks.getFirst())
+                                    .getAsJsonObject();
+                    first.add("recording", recording);
+                    ticks.set(0, first.toString());
+                }
+                Files.write(file.toPath().resolveSibling("ticks.jsonl"), ticks);
                 Files.write(
                         file.toPath(),
                         LINES,
@@ -249,6 +304,10 @@ public final class Trace {
         float partial = game.getTimer().getGameTimeDeltaPartialTick(false);
         JsonObject line = new JsonObject();
         line.addProperty("t", round(time));
+        if (firstFrame) {
+            line.add("recording", recording);
+            firstFrame = false;
+        }
         line.addProperty("pictures", pictures);
         line.add("at", array(game.player.getPosition(partial)));
         line.addProperty("look", round(game.player.getViewYRot(partial)));

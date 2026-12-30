@@ -18,6 +18,7 @@
       "io.github.virtuouz.slop.combat.impl.move.travel.OnlookerGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.PastGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.PassGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.BranchReplayGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.PredictionGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.WeaveNetGameTest",
       "io.github.virtuouz.slop.combat.impl.ability.StateGameTest",
