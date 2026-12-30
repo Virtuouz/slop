@@ -118,6 +118,9 @@ def old_tree(ref):
         subprocess.run(["git", "worktree", "add", "--detach", str(tree), commit], cwd=ROOT, check=True)
     shutil.rmtree(tree / "testbed/src/client", ignore_errors=True)
     shutil.copytree(ROOT / "testbed/src/client", tree / "testbed/src/client")
+    recording = Path("testbed/src/main/java/io/github/virtuouz/slop/testbed/Recording.java")
+    (tree / recording).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / recording, tree / recording)
     about = tree / "testbed/src/main/resources/fabric.mod.json"
     text = json.loads(about.read_text())
     text["mixins"] = json.loads((ROOT / "testbed/src/main/resources/fabric.mod.json").read_text())["mixins"]
@@ -140,7 +143,8 @@ def play(tree, steps, out, settings=None):
         (run / "config" / name).write_text(text)
     gradle = shlex.split(os.environ.get("SLOP_GRADLE", "./gradlew").replace("{tree}", tree.name))
     log = open(out / f"{tree.name}.log", "w")
-    return subprocess.Popen([*gradle, ":testbed:runBossShots", f"-Pshots={steps}"], cwd=tree, stdout=log,
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tree, text=True).strip()
+    return subprocess.Popen([*gradle, ":testbed:runBossShots", f"-Pshots={steps}", f"-PfilmCommit={revision}"], cwd=tree, stdout=log,
                             stderr=subprocess.STDOUT), log, run / "film"
 
 
@@ -166,6 +170,14 @@ def label(text, width, path):
     chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, 26, 8, 2, 0, 0, 0))
                      + chunk(b"IDAT", zlib.compress(b"".join(b"\0" + r for r in rows))) + chunk(b"IEND", b""))
+
+
+def recordings(name, takes, out):
+    """Keep each take's provenance even when the individual pictures are removed."""
+    records = {take: json.loads((folder / "recording.json").read_text()) for take, folder in takes.items()
+               if (folder / "recording.json").exists()}
+    for suffix, fps in (("", 60), ("_quarter", 15)):
+        (out / f"{name}{suffix}.mp4.json").write_text(json.dumps({"playback_fps": fps, "takes": records}, indent=2))
 
 
 def cut(name, rows, views, out):
@@ -197,6 +209,7 @@ def cut(name, rows, views, out):
         subprocess.run([ffmpeg(), "-y", "-loglevel", "error", *[a for i in inputs for a in i], "-filter_complex",
                         whole + tail, *options, str(out / (name + suffix))], check=True)
         print(out / (name + suffix))
+    recordings(name, {f"{title}/{view}": folder / view for title, folder in rows for view in views}, out)
     for strip in strips:
         strip.unlink()
 
