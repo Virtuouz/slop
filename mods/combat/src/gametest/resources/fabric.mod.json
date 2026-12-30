@@ -17,6 +17,7 @@
       "io.github.virtuouz.slop.combat.impl.move.travel.InboxGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.WrathTapGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.ExitGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.DistanceGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.MoveNetGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.LateGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.OnlookerGameTest",

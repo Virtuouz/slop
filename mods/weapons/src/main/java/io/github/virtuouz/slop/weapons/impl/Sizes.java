@@ -1,18 +1,26 @@
 package io.github.virtuouz.slop.weapons.impl;
 
+import com.mojang.datafixers.util.Function3;
+import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
 import io.github.virtuouz.slop.weapons.impl.data.Named;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponSize;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponType;
+import io.github.virtuouz.slop.weapons.impl.look.WeaponLook;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Which size a weapon is held at: the one on the stack, else the named weapon's, else that of its
@@ -25,6 +33,37 @@ public final class Sizes {
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
 
     private Sizes() {}
+
+    /** Combat owns the synced profile. Without one the usual cosmetic sizes apply. */
+    @SuppressWarnings("unchecked")
+    public static OptionalDouble length(
+            ItemStack stack, HolderLookup.Provider registries, @Nullable LivingEntity holder) {
+        if (registries instanceof RegistryAccess data
+                && FabricLoader.getInstance().getObjectShare().get("slop_combat:blade_length")
+                        instanceof Function3<?, ?, ?, ?> lookup) {
+            return ((Function3<RegistryAccess, ItemStack, LivingEntity, OptionalDouble>) lookup)
+                    .apply(data, stack, holder);
+        }
+        return OptionalDouble.empty();
+    }
+
+    /** Project the furthest painted corner onto the grip diagonal, including small models. */
+    public static Optional<BladeModel.Outline> measure(WeaponLook.Result look) {
+
+        int n = look.picture().size();
+        double end = 0;
+        for (int i = 0; i < n * n; i++) {
+            if (look.picture().colors()[i] != 0)
+                end = Math.max(end, i % n - i / n + 1 - look.gripX() + look.gripY());
+        }
+        if (end <= 0) return Optional.empty();
+        return Optional.of(
+                new BladeModel.Outline(
+                        (float) (look.gripX() / n - .5),
+                        (float) (.5 - look.gripY() / n),
+                        (float) (end / (Math.sqrt(2) * n)),
+                        List.of()));
+    }
 
     /** A size's name; without a namespace it is one of ours. */
     static String full(String name) {

@@ -72,6 +72,7 @@ public final class WeaponModel implements BakedModel, BladeModel {
             WeaponLook.Result look,
             String family,
             int form,
+            Optional<Outline> outline,
             OptionalDouble size,
             float first,
             BakedModel base,
@@ -109,7 +110,7 @@ public final class WeaponModel implements BakedModel, BladeModel {
                 sprite,
                 base,
                 icon,
-                look.outline(),
+                outline,
                 look.edge(family, form));
     }
 
