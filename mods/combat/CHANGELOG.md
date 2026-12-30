@@ -1,20 +1,14 @@
 # Unreleased
 
-- Keep the first attack press and its direction during a version 2 move in the input trial.
-  A tap on impact can now lead to one return. Stock weapons keep their original timing.
-- Correct the step, striking hand and speed when the server chose a different way into the
-  same cut. Other players follow Passing Cut's turn and see a weapon block already held when
-  they come into view.
-- In version 2 trials, start the next step in the remaining part of the tick. A blocked
-  step loses the distance it could not cover. Stock graphs keep their existing timing.
-
-- Update the server and all players together for Combat protocol `engine_17`. Older clients
-  see the required protocol at join. Track input decisions in order and send full move state
-  to subscribers, including players who start watching during a turn or block. Stock weapons
-  keep their existing controls and moves.
-
-- Check version 2 move bundles and refuse incomplete styles by name. Legacy packs keep their fallback to swings.
-- Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.
+- Version 2 trials keep the first attack press and its direction, check the hold on the server
+  and choose the next cut from the conditions at the exit. A roll in a window keeps the
+  combo position. A woven ability returns it once on normal completion.
+- Check version 2 bundles and refuse incomplete styles by name. Add shared trace records.
+  Spend the remaining part of a tick on the next step and discard blocked distance.
+  Stock moves and legacy fallback to swings stay unchanged.
+- Update the server and all players together for Combat protocol `engine_17`. Track input
+  decisions in order. Correct the step, striking hand and speed even within the same cut.
+  Other players follow Passing Cut's turn and see a weapon block already held on arrival.
 
 - Two Featherweight ultra greatswords use the paired hammer motion. Each weapon checks its own reach and shape on shared blows. Replacing either weapon with one that no longer qualifies cancels pending hits and returns you to the main hand’s combo.
 - Light attacks build stagger, especially combo finishers. Hammers build the most.

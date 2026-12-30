@@ -1,0 +1,15 @@
+{
+  "revision": "exits",
+  "stance": "slop_combat_test:exits",
+  "rig": "slop_combat_test:exits",
+  "stance_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "support": {
+    "slop_combat_test:exits": {
+      "clip": "slop_combat_test:exits",
+      "sha256": "3302d9f781faab4796c272d0d2d2dc9fc590e772a9a557cdde39e92dd82195d2",
+      "ticks": 24,
+      "sockets": {"main": "slop_combat_test:exits"},
+      "bridges": ["catch", "loaded", "low", "air", "start"]
+    }
+  }
+}

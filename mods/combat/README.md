@@ -1,7 +1,6 @@
 # Slop Combat
 
-A combat engine: movesets, one- and two-handed weapons, rolls, blocks, stamina and stagger. It has
-light and heavy attacks, rolls, stamina, blocks, a weapon in each hand and the bosses' stagger bars.
+Light and heavy attacks, one weapon or a pair, rolls, blocks, stamina and boss stagger bars.
 
 For Fabric on Minecraft 1.21.1. The server and every player need it. A player without it is told
 what to install when joining. Fabric API is required, and the Slop core is included.
@@ -17,8 +16,8 @@ attack of the weapon's combo and, at its hit moment, hits up to 16 enemies in it
 see (see below). Holding the key for 0.3 seconds does the heavy attack instead. Holding the key
 longer doesn't repeat. It is the attack key as you have set it, and the use button is left alone.
 
-A click **during a swing or a roll does nothing**, and isn't remembered. It counts again in the last
-0.2 seconds, when the strike is over, so clicking in the rhythm of the swings plays the whole combo
+For ordinary swings and rolls an early click is forgotten. It counts again near the end,
+up to 0.2 seconds before the next swing, so clicking in the rhythm of the swings plays the whole combo
 and clicking faster gains nothing. A key pressed too early and kept down stays without effect until
 you let go: it starts no heavy attack and doesn't mine. Where the movement ends before the weapon is
 ready again (a roll after the hit, another item in the hand), a click counts, draws the weapon back
@@ -99,7 +98,8 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
   aimed at.
 - **A step ends where the blade has room,** about a block from whoever stands ahead, and never pushes
   into them. Ledges, walls and crowds stop it.
-- **Clicks** count in the last 4 ticks of a cut. A roll calls a cut off, except less than 2 ticks before
+- **Clicks** count near the end of each cut. At normal speed the openings are 6.5, 9 and 15
+  ticks into the three cuts. A roll calls a cut off, except less than 2 ticks before
   the blade lands. Out of a sprint, the air, a roll or a perfect block the phrase begins with its
   first cut; a falling blow is critical as in vanilla.
 - **What a hit sets off counts by the cut's damage,** where a whole swing is 1: effects, gems and
@@ -919,19 +919,38 @@ For `binding.manifest` equal to `pack:release`, put the release index in
 The matching `support/<id>.json` supplies gameplay entries, sockets and strike and solid
 section tracks under `art`. The bake owns pose and plant validation. The client checks
 local art against the synced index and keeps its previous valid clip set if a reload fails.
-Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
-packs off live servers until those pieces are in place.
+Peer agreement and calibrated contact are still in development. Keep trial packs off live servers.
 
-The version 2 input trial keeps the first eligible attack press and its direction. A second
-click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
-as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
-can still give a heavy instead. Stock swords keep their original click timing.
+### Choosing a return
 
-For integration, `Presses.provide` takes a lookup for the player and running move. Supply
-the validated profile on both sides. It defaults to `Profile.LEGACY`. The key samples the
-upcoming tick and the server checks its own clock. The trial changes when a press counts.
-The existing server queue still waits for the graph link. Exit selection, late hold expiry
-and prediction of early returns belong to the next stage.
+The profile on the validated plan supplies the input windows on both sides. Only the first
+eligible down and its direction count. Release settles light. A heavy requires an explicit
+hold message and enough elapsed server ticks, including the down tick. Another numbered down
+cannot replace the press. Without a heavy, down settles immediately. An abandoned opening
+press times out after the hold threshold plus the existing three ticks of network allowance.
+
+In the test style, wrath accepts a press from 3.2 through 18 at speed 1.6. A tap at 5 returns
+at 8. A hold at 5 can settle at 10. At 19 a fresh tap starts wrath. The deadline includes
+the last tick and also applies to settlement. At dispatch the first matching exit wins.
+Omitting its target refuses the request. Each entry takes the current speed and starts
+at the named marker. A live return keeps the action facing. A late one takes current aim.
+
+Roll windows include their start and exclude their end. A roll at 1 in the test flurry
+waits until 3. It cancels later blows and keeps the node for a fresh return within the
+original deadline. A legal weave supersedes the tap, pays on entry and pauses the
+predecessor's clock until normal completion. Interrupting it discards the return.
+
+For now, set `yield_at` to the node end. The server can follow a live attack at a
+fractional node end, but `Course` has no earlier callback for the policy. Prediction can
+choose an earlier yield, so those profiles can disagree with the server. An automatic
+continuation at node end keeps the action number and click. It starts a new course and
+does not yet share its predecessor's victim cap.
+
+For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
+at the decision. C1 should keep the fresh `Wish` at entry when calibrating the hands.
+C2 can latch blade obstruction with `Rules.Facts.record(WALL)`. G1 must invalidate receipts,
+clear attack and ability state and drop the predecessor on guard. K1 supplies a verified
+perfect dodge. A roll alone grants none.
 
 For a pinned trial revision, the server moves up to each decision and sweeps from the
 feet it reached. At attack speed 2, wrath ends at 6.4. A linked middle cut spends the
@@ -951,7 +970,7 @@ per-tick speed bound. Only sample it inside the segment's original time range.
 ## Move networking
 
 Update the server and all players together. Configuration requires `slop_combat:engine_17`.
-Use matching jars and packs to roll back. This change does not select any new moves.
+Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
 
@@ -962,8 +981,8 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
   covers only the contiguous prefix of final server decisions. A later receipt can finish first.
   `header.graphAck` uses the graph counter. A v1 `REFUSED` end names the exact refused input.
 - V1 still delegates immediately to the existing policy, including its own internal waits.
-  Acceptance means that policy took the command. I1/I2 can call `Inbox.retain(player)` during
-  dispatch, check `Inbox.current` before later work and call `Inbox.complete` once at settlement.
+  Acceptance means that policy took the command. The trial retains a deferred decision with
+  `Inbox.retain`, checks `Inbox.current` and answers with `Inbox.complete`.
   G1 calls `Sync.invalidate` on an accepted interruption. It closes old pending work even if
   the guard has already dropped by dispatch time.
 - Bind the validated manifest with `Sync.pin` before trial input. Supply the entry name, clip
