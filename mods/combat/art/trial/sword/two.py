@@ -1,17 +1,17 @@
 """Step 2. Waist-high back cut from left to right. The chest is thrown open, both arms wide."""
 from kit import Motion, Move, full, held, key, swing
 
-COIL = full(height=7.6, twist=-66, lean=16, bank=-10, shift=(1.5, 0), head=(16, 2),
-            hand=(-50, 50, 62), blade=(-112, 4), free=(-60, 30, -30, 80),
-            eye=(-.5, -.3, .62, -100, 10), feet=((0, 0, 0), (0, 0, 0)))
-OPEN = full(height=11.6, twist=58, lean=-8, bank=10, shift=(-1.5, 1), head=(-12, -4),
-            hand=(80, 30, 12), blade=(150, 40), free=(-96, 6, 0, 8),
-            eye=(.72, -.2, .6, 96, 30), feet=((-3, 0, 3), (0, 0, 0)))
+COIL = full(height=7.6, twist=-80, lean=18, bank=-16, shift=(2.5, 0), head=(22, 2),
+            hand=(-70, 44, 44), blade=(-140, 8), free=(30, 30, -20, 40),
+            eye=(-.85, -.3, .55, -110, 10), feet=((0, 0, 0), (0, 0, 0)))
+OPEN = full(height=11.6, twist=72, lean=-10, bank=12, shift=(-2, 1), head=(-16, -4),
+            hand=(80, 30, 12), blade=(150, 40), free=(-100, 0, 0, 6),
+            eye=(.7, -.45, .6, 80, 16), feet=((-4, 0, 2), (0, 0, 0)))
 keys = (
     key(0, "guard"),
-    held(2.5, "strike", **COIL | dict(twist=-60, blade=(-106, 8))),
-    *swing(4.5, 6.5, COIL, OPEN, via=(0, 6), parts=4, past=.08, brake=2,
-           mid=dict(hand=(8, 58, 34), eye=(.1, -.34, .88, 0, 10))),
+    held(2.5, "strike", **COIL | dict(twist=-72, blade=(-134, 12))),
+    *swing(4.5, 6.5, COIL, OPEN, via=(0, 6), parts=8, past=.08, brake=2,
+           mid=dict(hand=(8, 58, 34), eye=(-.1, -.5, .78, 20, 12))),
     key(16, "guard"),
 )
 move = Move(keys, live=(4.5, 6.5), leave=9, versions={

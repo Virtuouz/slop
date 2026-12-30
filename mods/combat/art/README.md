@@ -341,3 +341,19 @@ taps. Without it the stock recovery can carry the sword across aim on entry.
 Leave all four out of the release. Compare two taps with a diamond sword, first
 alone and then with a shield, in both main arm settings. The test ending
 folds at middle tick 4 whenever the shield is equipped. It exercises no guard input.
+
+## Turn the way, and give the held press its own row
+
+- `Motion(orbit=(far, degrees))` bends the step into a part of a circle to the left around a
+  point `far` blocks ahead. The drawn body turns to keep that point in front of it and comes
+  back with the return. The action's own facing does not change: the engine's step has no turn.
+  A mirrored cell goes around to the right.
+- `Pose(face=degrees)` turns the whole drawn body right of the action's facing for one key.
+- `swing(..., ramp=.3)` lets the blade gather speed over the first part of its way and then
+  keep it. `ramp=0` is the old even pace.
+- A part edited at two ticks of a version is carried through the keys between them.
+- A table may have `heavy = {...}` beside `steps`: the held press's cells by column. They are
+  packed as a second graph, `sketch:heavy`, which the trial moveset names for the heavy. Every
+  light cell can leave into it, and a heavy leaves into step one.
+- The review counts two more bars for the own view: no fist over the aim, and no steel lying
+  on the aim for more than a tick outside danger.

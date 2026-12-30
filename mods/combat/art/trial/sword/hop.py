@@ -1,18 +1,18 @@
-"""Rising 1. Knees tucked, one level turn, the blade a flat disc that opens in its last quarter."""
+"""Rising 1. The knees snap up on the press. One level turn with the blade held out as a
+wide disc, which opens across the front in the last quarter."""
 from kit import Move, full, held, key, spin, swing
 
-TUCK = ((0, 5, 2), (0, 6.5, -1))
-COIL = full(height=12, twist=-44, lean=12, bank=0, shift=(0, 0), head=(20, 0),
-            hand=(-40, 55, 60), blade=(-96, 2), free=(40, 30, -30, 100),
-            eye=(-.66, -.2, .5, -120, 6), feet=TUCK)
-FLUNG = full(height=12, twist=40, lean=4, bank=8, shift=(0, 0), head=(-10, 0),
-             hand=(70, 52, 18), blade=(150, 2), free=(-100, 10, 0, 10),
-             eye=(.6, -.3, .7, 70, 20), feet=((0, 2, -3), (0, 3, 3)))
+COIL = full(height=13.5, twist=-30, lean=10, bank=0, shift=(0, 0), head=(24, 0),
+            hand=(-95, 48, 60), blade=(-95, 0), free=(60, 40, -30, 90),
+            eye=(-.9, -.3, .5, -100, 6), feet=((0, 7, 3), (0, 8.5, 0)))
+FLUNG = full(height=12.5, twist=54, lean=2, bank=10, shift=(0, 0), head=(-14, 0),
+             hand=(60, 55, 18), blade=(124, 2), free=(-110, -12, 0, 8),
+             eye=(.7, -.5, .6, 80, 14), feet=((0, 3, -3), (0, 4.5, 3)))
 keys = (
     key(0, "guard"),
-    held(2, "strike", **COIL | dict(twist=-36, blade=(-90, 6))),
-    *swing(4.5, 6.5, COIL, FLUNG, via=(0, 0), parts=4, past=.05, brake=1.5,
-           mid=dict(hand=(20, 72, 30), eye=(.15, -.3, .8, -20, 30))),
-    key(14, "guard"),
+    held(1.25, "strike", **COIL | dict(height=13, blade=(-90, 4))),
+    *swing(3, 5, COIL, FLUNG, via=(0, 0), parts=8, past=.06, brake=1.5,
+           mid=dict(hand=(10, 68, 28), eye=(-.1, -.5, .78, 20, 12))),
+    key(12, "guard"),
 )
-move = Move(keys, live=(4.5, 6.5), leave=8, versions={"rising": spin(tuck=1)})
+move = Move(keys, live=(3.5, 5), leave=6.75, versions={"rising": spin(tuck=.5)})

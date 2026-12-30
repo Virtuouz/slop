@@ -5,15 +5,20 @@ import shutil
 
 from bake import write
 from kit import CALIBRATION, ROOT, draw
-from kit.export import ID, bundle, fragments, java
+from kit.export import HEAVY, ID, bundle, fragments, java
 
 COLUMNS = "roll rising falling landed crouch sprint back left right forward still".split()
 DIRECTIONS = dict(left=(1, 0), right=(-1, 0), forward=(0, 1), back=(0, -1), sprint=(0, 1))
 
 
-def table(source, steps, dash=.8):
+def table(source, steps, dash=.8, heavy=None):
+    """The heavy row, if given, is one more row named heavy. Its cells are the heavy press's
+    own answers by column, and it is not a step of the light chain."""
     if not .5 <= dash <= 1.5 or not steps:
         raise ValueError("give at least one step and a dash of .5 to 1.5 blocks")
+    if heavy is not None and "heavy" in steps:
+        raise ValueError("heavy names the heavy row, give the step another name")
+    steps = dict(steps) | ({} if heavy is None else dict(heavy=heavy))
     rows = list(steps)
     for key, row in steps.items():
         if not isinstance(key, str) or not key.isidentifier():
@@ -85,21 +90,25 @@ def table(source, steps, dash=.8):
 def compile_table(folder, rows, resolved, landing="landed"):
     if landing not in ("landed", "supported"):
         raise ValueError("landing is landed or supported")
+    heavy = "heavy" in rows
+    rows = [r for r in rows if r != "heavy"]
 
     def name(r, c):
-        return f"s{rows.index(r)+1}_{c}"
+        return f"heavy_{c}" if r == "heavy" else f"s{rows.index(r)+1}_{c}"
 
     def targets(row, air=False):
         for column in COLUMNS:
             # Opt in to a catch even after the four-tick landing window.
             when = [landing] if air and column == "landed" else [column]
             yield dict(when=[] if column == "still" else when,
-                       target=dict(graph=ID, node=name(row, column), entry="catch"))
+                       target=dict(graph=HEAVY if row == "heavy" else ID,
+                                   node=name(row, column), entry="catch"))
 
-    graph = profile = None
+    graph = profile = strong = rules = None
     art = {}
-    for i, row in enumerate(rows):
-        following = rows[(i+1) % len(rows)]
+    for i, row in enumerate(rows+["heavy"]*heavy):
+        # A heavy ends its phrase: the next light begins the chain again.
+        following = rows[0] if row == "heavy" else rows[(i+1) % len(rows)]
         for column in COLUMNS:
             cell = row, column
             key = name(*cell)
@@ -116,16 +125,32 @@ def compile_table(folder, rows, resolved, landing="landed"):
                 graph, profile = single, companion
                 graph["ways"] = [dict(to=name(rows[0], "still"))]
                 profile["rules"]["openers"] = list(targets(rows[0]))
+            elif row == "heavy" and strong is None:
+                strong, rules = single, companion
+                strong["ways"] = [dict(to=name("heavy", "still"))]
+                rules["rules"]["openers"] = list(targets("heavy"))
             node["clip"] = rule["motion"]["support"] = "sketch:"+clip
             node["blows"][0]["id"] = key
             rule["blows"] = {key: rule["blows"]["cut"]}
-            rule["exits"] = [rule["exits"][0] | target
-                             for target in targets(following, column in ("rising", "falling"))]
+            air = column in ("rising", "falling")
+            link = rule["exits"][0]
+            rule["exits"] = [link | target for target in targets(following, air)]
+            if heavy:
+                rule["exits"] += [link | dict(on="heavy") | target
+                                  for target in targets("heavy", air)]
             # Graph checks reachability before version 2 reads the ordered exits.
-            node["links"] = [dict(on="light", to=e["target"]["node"]) for e in rule["exits"]]
-            graph["nodes"][key] = node
-            profile["rules"]["nodes"][key] = rule
-    bundle(folder, graph, profile)
+            # Its links stay inside one graph. The exits may cross to the other.
+            mine = HEAVY if row == "heavy" else ID
+            node["links"] = [dict(on=e["on"], to=e["target"]["node"]) for e in rule["exits"]
+                             if e["target"]["graph"] == mine]
+            (strong if row == "heavy" else graph)["nodes"][key] = node
+            (rules if row == "heavy" else profile)["rules"]["nodes"][key] = rule
+    if heavy:
+        for companion in (profile, rules):
+            companion["rules"]["binding"]["required"] = [ID, HEAVY]
+        bundle(folder, graph, profile, strong, rules)
+    else:
+        bundle(folder, graph, profile)
     java("Preview", folder, "false", "", str(CALIBRATION["base"]))
 
 
@@ -140,10 +165,11 @@ def moveset(source):
     try:
         spec = runpy.run_path(str(source))
         rows = spec["steps"]
-        lines, resolved, errors = table(source, rows, spec.get("dash", .8))
+        lines, resolved, errors = table(source, rows, spec.get("dash", .8), spec.get("heavy"))
         if errors:
             raise ValueError("unresolved cells "+", ".join(errors))
-        compile_table(folder, list(rows), resolved, spec.get("landing", "landed"))
+        compile_table(folder, list(rows)+["heavy"]*("heavy" in spec), resolved,
+                      spec.get("landing", "landed"))
     except Exception as error:
         for kind in ("assets", "data"):
             if (folder/kind).exists():

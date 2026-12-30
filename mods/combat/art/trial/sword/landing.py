@@ -1,21 +1,22 @@
-"""Landed 1. A deep knee takes the landing. The body uncoils into a cut that climbs to the left."""
+"""Landed 1. The knees take the landing at once, deep and wide, the blade out low on the
+right. The body uncoils into a cut that climbs to the left."""
 from kit import Motion, Move, full, held, key, swing
 
-DEEP = full(height=6, twist=58, lean=34, bank=12, shift=(-1.5, 0), head=(-14, 0),
-            hand=(40, 62, 20), blade=(150, -10), free=(-40, 70, 0, 20),
-            eye=(.7, -.5, .5, 120, -20), feet=((0, 0, 0), (0, 0, 0)))
-TALL = full(height=10.6, twist=-50, lean=-10, bank=-10, shift=(1.5, 1), head=(14, -8),
-            hand=(-46, -44, 50), blade=(-140, 30), free=(-150, 40, 10, 12),
-            eye=(-.6, .2, .56, -100, 60), feet=((0, 0, 0), (0, 0, 3)))
+DEEP = full(height=4.8, twist=72, lean=30, bank=14, shift=(-1.5, 0), head=(-22, 0),
+            hand=(70, 66, 16), blade=(112, -4), free=(-60, 60, 0, 30),
+            eye=(.85, -.6, .5, 100, -4), feet=((-3, 0, -1), (2, 0, 2)))
+TALL = full(height=11.4, twist=-72, lean=-12, bank=-12, shift=(1.5, 1), head=(18, -8),
+            hand=(-60, -12, 46), blade=(-128, 48), free=(-140, 20, 10, 8),
+            eye=(-.7, -.5, .6, -70, 30), feet=((-3, 0, -1), (2, 0, 4)))
 keys = (
     key(0, "guard"),
-    held(2, "strike", **DEEP | dict(height=6.5, blade=(144, -4))),
-    *swing(4, 6, DEEP, TALL, via=(40, -30), parts=4, past=.04, brake=2.5,
-           mid=dict(hand=(-50, 30, 40), eye=(.1, -.3, .88, 0, 20))),
-    key(15, "guard"),
+    held(1.25, "strike", **DEEP | dict(height=5.2, blade=(106, 0))),
+    *swing(3.5, 5.5, DEEP, TALL, via=(0, 16), parts=8, past=.04, brake=2.5,
+           mid=dict(hand=(0, 40, 36), eye=(.1, -.55, .78, -20, 14))),
+    key(14, "guard"),
 )
-move = Move(keys, live=(4, 6), leave=8.5, versions={
-    "landed": Motion((0, .25), over=(3.5, 6), plants=(
-        ("right_toe", 0, 6, "pivot"), ("right_toe", 11, 15),
-        ("left_toe", 0, .5), ("left_toe", 2, 3.5), ("left_toe", 5.5, 15))),
+move = Move(keys, live=(4, 5.5), leave=7.75, versions={
+    "landed": Motion((0, .25), over=(3.5, 5.5), plants=(
+        ("right_toe", 1.25, 5, "pivot"), ("right_toe", 11, 14),
+        ("left_toe", 1.25, 3.5), ("left_toe", 5.25, 14))),
 })

@@ -12,6 +12,7 @@ from bake import write
 from kit import MOD, RES, ROOT, SECTIONS, draw
 
 ID = "sketch:cut"
+HEAVY = "sketch:heavy"
 DATA = "data/sketch/slop_combat"
 ASSETS = "assets/sketch/slop_combat"
 CLASSPATH = MOD/"build/sketch.classpath"
@@ -65,7 +66,9 @@ def export(folder, move, motion):
     bundle(folder, graph, profile)
 
 
-def bundle(folder, graph, profile):
+def bundle(folder, graph, profile, strong=None, rules=None):
+    """One light graph. With strong and rules a heavy graph beside it, which the moveset
+    names for the held press. Both share the manifest and the bakes."""
     java("ClipCompiler", folder/"source", folder)
     data, assets = folder/DATA, folder/ASSETS
     (assets/"support").mkdir()
@@ -73,9 +76,11 @@ def bundle(folder, graph, profile):
     binding = profile["rules"]["binding"]
     bakes = {}
     # Every drawing starts in the ready stance, so a late press may pick it up from rest.
-    late = any(e["late"] for rule in profile["rules"]["nodes"].values() for e in rule["exits"])
-    digest = sha256(stance+json.dumps([profile, graph]).encode())
-    for node in graph["nodes"].values():
+    both = [profile]+[rules]*bool(rules)
+    late = any(e["late"] for p in both for rule in p["rules"]["nodes"].values()
+               for e in rule["exits"])
+    digest = sha256(stance+json.dumps([profile, graph, rules, strong]).encode())
+    for node in [*graph["nodes"].values(), *(strong["nodes"].values() if strong else ())]:
         key = node["clip"]
         if key in bakes:
             continue
@@ -90,7 +95,7 @@ def bundle(folder, graph, profile):
     manifest = dict(revision=digest.hexdigest()[:16], rig=binding["rig"], stance=binding["stance"],
                     stance_sha256=sha256(stance).hexdigest(), support=bakes)
     style = json.loads((RES/"data/slop_combat/slop_combat/moveset/sword.json").read_text())
-    style["moves"] = dict(light=ID)
+    style["moves"] = dict(light=ID, heavy=HEAVY) if strong else dict(light=ID)
     style.pop("ability", None)
     weapon = dict(items="minecraft:iron_sword", moveset=ID, priority=1000)
     for kind, value in (("graph", graph), ("profile", profile), ("manifest", manifest),
@@ -98,6 +103,9 @@ def bundle(folder, graph, profile):
         path = data/kind/"cut.json"
         path.parent.mkdir()
         path.write_text(json.dumps(value, indent=2)+"\n")
+    for kind, value in (("graph", strong), ("profile", rules)):
+        if value:
+            (data/kind/"heavy.json").write_text(json.dumps(value, indent=2)+"\n")
 
 
 def play(folder, move, helper):

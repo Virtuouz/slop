@@ -82,14 +82,31 @@ def measure(folder, move, motion):
     travel = root[-1][1:4]
     grip = max((strain(p), k.tick) for p, k in zip(poses, move.keys))
     low, tick = min((tip[1], row[0]) for tip, row in zip(tips, root))
+    # The own view: a fist over the aim, or steel lying on it for long, hides the target.
+    from kit import aim, blend
+    covered, lain = [], 0
+    for (k, p), (l, q) in zip(zip(move.keys, poses), zip(move.keys[1:], poses[1:])):
+        steps = round((l.tick-k.tick)*4)
+        for i in range(steps):
+            x, y, z, yaw, pitch = blend(p.eye, q.eye, i/steps)
+            now = k.tick+i/4
+            if z > .1 and sqrt(x*x+y*y)/z < .3:
+                covered.append(now)
+            along = aim(yaw, pitch)
+            near = min(sqrt((x+j*.1*along[0])**2+(y+j*.1*along[1])**2)/max(.1, z+j*.1*along[2])
+                       for j in range(2, 9))
+            lain += near < .06 and not a <= now <= b
     bars = [
+        (f"own view: fist over the aim at tick {covered[0] if covered else 0:g}", not covered),
+        (f"own view: steel lies on the aim for {lain/4:g} ticks outside danger", lain <= 4),
         (f"tip below flat floor by {-low:.2f} blocks at tick {tick:g}", low >= 0),
         ("load at least twice the live span", a >= 2*(b-a)),
         ("tip fastest at least three times slowest", fast >= 3*max(slow, 1e-6)),
         ("a beat of near stillness, two ticks", still >= 2),
         ("chest turns or folds 60 degrees", chest >= 60),
         ("hips rise or sink 3 px", max(height)-min(height) >= 3),
-        ("no kink in the live path (under 40 degrees a quarter tick)", kink[0] < 40),
+        ("no kink in the live path (under 40 degrees a quarter tick beyond its turn)",
+         kink[0] < 40+(90/min((a+b)/2, 8) if motion.turn else 0)),
         ("edge leads (within 30 degrees)", lead[0] < 30),
         (f"blade square to the forearm (off by {grip[0]:.0f} degrees at key {grip[1]:g})",
          grip[0] < 8),
@@ -115,7 +132,7 @@ def main():
     args = parser.parse_args()
     prepare(None)
     spec = runpy.run_path(str(args.source))
-    lines, resolved, errors = table(args.source, spec["steps"], spec.get("dash", .8))
+    lines, resolved, errors = table(args.source, spec["steps"], spec.get("dash", .8), spec.get("heavy"))
     if errors:
         raise SystemExit("\n".join(lines))
     kinds = {line.split("  ")[0]: line.split("  ", 1)[1] for line in lines}
@@ -152,16 +169,17 @@ def main():
     if args.chain:
         rows.append(f"text 8 20 16 THE CHAIN: {'  >  '.join(args.chain)}   "
                     "(rear view: anticipation, first live, follow-through of each)")
-        x = 0
-        for name in args.chain:
+        # Twice the size of the cells below, cut close around the figure.
+        big, tall = width//6, round(width/6*210/250)
+        for i, name in enumerate(args.chain):
             if not drawn.get(same[name]):
                 continue
             sheet, _ = drawn[same[name]]
-            for beat in (0, 1, 3):
-                rows.append(f"paste {x} {top} {w} {h} {W} {H*beat} {W} {H} {sheet}")
-                x += w
-        width = max(width, x)
-        top += h+34
+            for j, beat in enumerate((0, 1, 3)):
+                n = 3*i+j
+                rows.append(f"paste {n % 6*big} {top+n//6*tall} {big} {tall} "
+                            f"{W+55} {H*beat+30} 250 210 {sheet}")
+        top += tall*((3*len(args.chain)+5)//6)+34
     failed = None in drawn.values()
     drawn = {k: v for k, v in drawn.items() if v}
     for name, (sheet, times) in drawn.items():

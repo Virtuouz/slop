@@ -79,52 +79,71 @@ public final class Preview {
     }
 
     private static Preview validate(Path dir, boolean mirror, float length) throws IOException {
-        var id = ResourceLocation.parse("sketch:cut");
-        var graph = read(dir, "graph/cut", Graph.CODEC);
-        var profile = read(dir, "profile/cut", Profile.CODEC);
+        var root = ResourceLocation.parse("sketch:cut");
         var paths = new HashMap<ResourceLocation, BladePath>();
         var indexes = new HashMap<ResourceLocation, Plan.SupportIndex>();
         var supports = new HashMap<ResourceLocation, Support>();
         var clips = new HashMap<ResourceLocation, Clip>();
-        for (var part : graph.nodes().values()) {
-            var key = part.clip();
-            if (clips.containsKey(key)) continue;
-            String name = key.getPath();
-            var path = read(dir, "path/" + name, BladePath.CODEC);
-            var support = read(dir, "support/" + name, Support.CODEC);
-            var clip =
-                    Clip.read(
-                            Files.readAllBytes(
-                                    dir.resolve(
-                                            "assets/sketch/slop_combat/clip/" + name + ".clip")));
-            SupportBake.validate(support, clip, path);
-            paths.put(key, path);
-            clips.put(key, clip);
-            supports.put(key, support);
-            indexes.put(key, read(dir, "support/" + name, Plan.SupportIndex.CODEC));
+        var plans = new java.util.LinkedHashMap<ResourceLocation, Plan>();
+        // The light graph, and the heavy one beside it if the table has a heavy row.
+        for (String file : new String[] {"cut", "heavy"}) {
+            if (!Files.exists(dir.resolve("data/sketch/slop_combat/graph/" + file + ".json")))
+                continue;
+            var id = ResourceLocation.parse("sketch:" + file);
+            var graph = read(dir, "graph/" + file, Graph.CODEC);
+            var profile = read(dir, "profile/" + file, Profile.CODEC);
+            for (var part : graph.nodes().values()) {
+                var key = part.clip();
+                if (clips.containsKey(key)) continue;
+                String name = key.getPath();
+                var path = read(dir, "path/" + name, BladePath.CODEC);
+                var support = read(dir, "support/" + name, Support.CODEC);
+                var clip =
+                        Clip.read(
+                                Files.readAllBytes(
+                                        dir.resolve(
+                                                "assets/sketch/slop_combat/clip/"
+                                                        + name
+                                                        + ".clip")));
+                SupportBake.validate(support, clip, path);
+                paths.put(key, path);
+                clips.put(key, clip);
+                supports.put(key, support);
+                indexes.put(key, read(dir, "support/" + name, Plan.SupportIndex.CODEC));
+            }
+            plans.put(
+                    id,
+                    new Plan(
+                            id,
+                            graph,
+                            Plan.of(id, graph, paths::get).getOrThrow().paths(),
+                            profile));
         }
-        var plan =
-                new Plan(id, graph, Plan.of(id, graph, paths::get).getOrThrow().paths(), profile);
         Plan.bind(
-                        id,
+                        root,
                         read(dir, "manifest/cut", Plan.Manifest.CODEC),
-                        k -> DataResult.success(plan),
+                        k ->
+                                plans.containsKey(k)
+                                        ? DataResult.success(plans.get(k))
+                                        : DataResult.error(() -> "missing graph " + k),
                         k -> DataResult.success(indexes.get(k)))
                 .getOrThrow();
         Preview first = null;
-        for (var entry : graph.nodes().entrySet()) {
-            var key = entry.getValue().clip();
-            var preview =
-                    new Preview(
-                            dir,
-                            mirror,
-                            length,
-                            plan,
-                            entry.getKey(),
-                            clips.get(key),
-                            supports.get(key));
-            preview.check();
-            if (first == null) first = preview;
+        for (var plan : plans.values()) {
+            for (var entry : plan.graph().nodes().entrySet()) {
+                var key = entry.getValue().clip();
+                var preview =
+                        new Preview(
+                                dir,
+                                mirror,
+                                length,
+                                plan,
+                                entry.getKey(),
+                                clips.get(key),
+                                supports.get(key));
+                preview.check();
+                if (first == null) first = preview;
+            }
         }
         return first;
     }

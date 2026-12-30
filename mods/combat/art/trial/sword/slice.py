@@ -13,6 +13,11 @@ steps = {
         sprint="fallback two forward", rising="mirror one rising"),
     "three": {c: "fallback one "+c for c in one} | dict(
         still="three.py still", forward="carry", back="carry", left="fallback one left",
-        right="carry", sprint="fallback three forward", rising="drop.py",
+        right="fallback one right", sprint="fallback three forward", rising="drop.py",
         crouch="circle.py"),
 }
+# The held press. In the air the tucked flip, on the ground the skyward draw, which stands in
+# for the heavies not drawn yet.
+heavy = {c: "fallback heavy crouch" for c in one} | dict(
+    crouch="draw.py", still="fallback heavy crouch", rising="flip.py",
+    falling="fallback heavy rising")
