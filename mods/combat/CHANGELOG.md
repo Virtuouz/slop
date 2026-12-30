@@ -1,5 +1,7 @@
 # Unreleased
 
+- Report the first hostile hit avoided by a paid roll to its owner as `perfect_dodge`.
+  This is an engine hook only. Rolls have no new attack, dash or visible effect yet.
 - Sketch sword moves and movement variants from named poses. Check both views
   offline or rehearse a trial in the film stand. No changes to stock attacks.
 
