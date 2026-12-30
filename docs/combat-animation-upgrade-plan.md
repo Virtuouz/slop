@@ -193,7 +193,187 @@ A gameplay skeleton can sample parent chains like the research benchmark. It add
 
 ## 4. Animation direction
 
-Adopt the review's five visual lessons as tests of original work. Predict the next side from the catch. Recover from a roll onto the driving foot. Let a hammer head trail the hands. Give each passing blade its own lane. Remove all effects without losing the threat. No video timestamps are gameplay timings.
+**Aim at a dark fantasy fighter, not a fencing manual.** The engine rows in §3 and §5 stand. Their purpose is not to replay each weapon's current clips. Each weapon gets a play style of its own down to its animations, and the feet choose the attack. A hop may power a cut. A blade may pull its fighter across the floor. Nothing here has to be possible for a person. It has to be readable, heavy and worth picking the weapon up for.
+
+**"Cool" is these eight tests.** Judge every cell of the tables below on a pose sheet and again in Fm, effects off. One failure rejects the move.
+
+| Test | A move passes when | Reject when |
+|---|---|---|
+| C1 Strike silhouette | At the first live tick, filled black from the rear three-quarter camera at eight blocks, the weapon and at least one limb stand clear of the torso and the weapon kind can be named. | Weapon overlaps the body. Two weapons' sheets for the same cell get confused in a shuffled set. |
+| C2 Exaggeration | The load takes the hands behind the body's midline or above the head. Chest turns at least 60° from load to end on a light, 90° on a heavy or finisher. Hips rise or sink at least 3 px of 16. The weapon carries on a quarter of its arc past the target. | Arms swing under a still trunk. The cut stops at the target. |
+| C3 The body travels | With any movement key held the root moves at least 0.5 block and both feet leave their marks. Without input the fighter may plant. | A held direction produces the planted version. |
+| C4 Air | Every weapon has at least one cell that leaves the floor by its own force, and each aerial holds a clear apex pose for 2 ticks. | An aerial is the ground clip with dangling legs. |
+| C5 Spins and inversions | Used where the identity below grants them. A full turn takes at most 8 ticks at speed 1 and the strike lands in its last quarter. The own view never rolls and never turns with the body. | A spin delays the answer to a press. A turn the identity forbids. A camera that follows it. |
+| C6 Speed contrast | The load lasts at least twice the live span. The tip's fastest phase is at least three times its slowest. One beat of near stillness, 2 ticks or more, sits at the load or the end, never both. | Even-speed arcs. A strike slowed to show it off. |
+| C7 Reads in blocks | The pose works with straight arms, closed fists and a head that cannot tilt far, from behind at play distance. The own view is drawn for itself: the weapon leaves the frame to load and re-enters to strike, crosshair clear at contact. | The idea depends on fingers, a bent spine or a camera the player doesn't have. |
+| C8 Chains | The end pose is the load of at least two other cells of the same weapon. Nothing returns to the ready stance inside a phrase. | A neutral reset between two attacks. |
+
+**What stays.** Long wind-up, fast strike, and heavy weapons that feel fast because every end is the next beginning. One follow-through is the next load. Hits come from the visible weapon and reach never exceeds it, so range comes from the feet. A grounded foot is anchored where it stands. The own view is authored apart from the body. Players get the fidelity of our bosses. The threat survives with every effect removed. The blocky arm and the [player arm rules](animation.md#players-a-fist-never-opens-an-elbow-stays-home) stand. The review's five visual lessons remain tests: predict the next side from the catch, recover from a roll onto the driving foot, let a hammer head trail the hands, give each passing blade its own lane, remove all effects without losing the threat. The three move studies below remain valid. They are the **Still** column of their weapons.
+
+**What is dropped.** Historical fencing as the source of moves. Keep it as a library for Still cells only. Planted feet as a virtue. Force that must come from the ground. One step per blow as a ceiling. Refusing spins, flips and air because a fighter would not do them. Sober recoveries of equal length. The idea that a rebuilt weapon owes its old move list anything, except the ultra greatsword, whose timing and character are a contract.
+
+### Movement is the input
+
+**Rows count, columns steer.** One attack input and one heavy input, `light` and `heavy` in the contract (today a tap and a hold of the same key. A separate heavy key changes nothing here). Each press plays the next combo step. The fighter's movement at dispatch chooses which version of that step. No other keys, no sequences to memorise. An aerial or a crouch cut counts as a step like any other, so a phrase can change context on every press.
+
+| Context | True when | Means on every weapon |
+|---|---|---|
+| Still | No movement key held, on the ground. | The planted version. Largest arc, no travel beyond the weapon's own step. The only standing attack. |
+| Forward | Forward held, not sprinting. | Advancing version with a utility dash. Closes distance, commits. |
+| Back | Back held. | Retreating cut that makes space. The body leaves first, the weapon covers the exit. |
+| Side | Left or right held. Mirrored art. | Stepping off the line into the flank. The cut travels across the body's path. |
+| Sprint | Sprinting on the ground. | The momentum entry. The run pays for the cut and the fighter passes or brakes through it. |
+| Rising | Airborne by own jump or own launch, moving up. | The hop aerial. Quick, level or upward, keeps horizontal speed. |
+| Falling | Airborne, moving down. | The descending aerial. Weapon and body come down together and the move changes on landing. |
+| Landed | Within 4 game ticks after touchdown. | The catch. Knees take the landing and uncoil into the next cut. Speed from the hop is kept. |
+| Crouch | Sneak held on the ground. | Low sweep on light, launcher on heavy. Hits low, ducks high, can send the fighter up. |
+| After roll | The `roll` response window. | Rises from the roll on the driving foot. Low to high. |
+
+When several are true take the first of: After roll, Rising, Falling, Landed, Crouch, Sprint, Back, Side, Forward, Still. Diagonals take Back before Side before Forward.
+
+**Rules.**
+
+1. **Every step answers every direction.** A cell is one of three kinds. *Authored*: its own move. *Carried*: the Still strike of that step with feet, lean and travel re-aimed by the authoring kit (#856) into the held direction, at the weapon's dash length. *Falls back to*: plays the named cell unchanged. Forward, Back and Side are never fallbacks to Still, so a held key always moves the body (C3).
+2. **Utility dash.** A step's dash covers 0.5 to 1.5 blocks in at most 6 game ticks, finishes before the live span opens and never turns the facing. Each weapon states its length. Signature movement (the ultra's fifth, the dagger dash, sprint passes) may reach 3 blocks. Nothing goes farther. Dashes stop at walls and at ledges while crouched. No dash homes.
+3. **Hop or fall.** A hop is air begun by the fighter's own jump or a move's launch, less than 1.5 blocks below takeoff. It offers Rising, then Falling, then Landed. Air entered any other way (a ledge, a knock) offers Falling only. Three blocks or more below the last support turns a Falling cell into its plunge: the pose holds until the floor, then strikes. Fall damage is untouched. One aerial per airtime, plus the landing it leads into. Rising is also the habit vanilla players have from bunny hopping, Falling the one they have from jump crits.
+4. **Crouch.** Outside a move sneaking is as slow as vanilla. Inside a crouch cell the body travels by the cell's own dash at full speed, so crouching mid-combo costs no tempo. Sneak pressed within 4 ticks of sprinting is a slide: the crouch cell keeps the run's speed for up to 1.5 blocks. The hurt box is vanilla's sneaking box and no lower. A crouch heavy may launch its fighter into Rising.
+5. **Chains.** The step counter runs on through every context and wraps after the finisher. A cell without art of its own for a later step falls back up its column to step 1, so a context always has an answer. A press saved in the air dispatches on the context true at dispatch, so a press made late in a fall becomes the Landed catch. The owner's chain on the sword: sprint-jump, press on the way up (step 1 Rising, level spin cut), land and press (step 2, falls back to Landed 1, uncoiling rising cut), hold sneak and press (step 3 Crouch, floor-wide sweep that ends coiled), jump and press (step 1 Rising again, or hold for the heavy). Four presses, four contexts, no ready stance in between.
+6. **Learning without a manual.** The grammar is one sentence: *what your feet are doing is what the cut does*. It means the same on every weapon. The ready stance previews the cell: the weapon sinks when sneaking, trails when sprinting, lifts in the air. Vanilla habits already land on cells. No cell needs timing tighter than the ordinary exit window. Nothing is ever refused for a wrong context, a fallback plays. A weapon's first ◆ cells are the ones a new player finds by accident.
+
+**Needed from the engine.** Exits already sample `rising`, `falling`, `landed`, `sprint`, `forward`, `back`, `left`, `right`, `moved`, `stopped`, `roll` and `perfect_dodge`. #855 adds openers by context and a crouch condition, #856 the variants. Beyond those:
+
+1. **Own jump and drop.** Conditions `hop` (air begun by the actor's jump or a `flight` launch, less than 1.5 blocks below takeoff) and `plunge` (at least 3 blocks below the last support). Today `rising`, `falling` and `air` cannot tell a jump from a ledge or a knock.
+2. **Landing as an event.** An `auto` exit with `when: landed` that fires at touchdown instead of at `yield_at`, for a node entered from an ordinary jump. Today only a `flight` node has `land` and `to`. With it, a node span that holds its last pose until that exit fires, bounded by the 400-tick limit.
+3. **A defined `landed`.** True for 4 game ticks after touchdown (trial value in the profile rules), remembering whether the air was a hop and whether sprint was held through it. A press saved in the air must be eligible for the Landed exit.
+4. **Air budget.** A per-actor count of aerial actions since last support, usable as a condition and reset on `supported`. One optional bounded hang per airtime: a node field that caps fall speed for at most n node ticks. `Motion` has no vertical term outside `flight`.
+5. **Keys, not travel, for direction.** Pin `forward`, `back`, `left`, `right` to the held keys relative to the look at dispatch (walking into a wall still counts) and `moved`, `stopped` to actual travel. The contract says "actual travel and controls" for the whole list.
+6. **Sprint that survives.** Starting a move must not clear sprint. `sprint` is true if sprinting at dispatch or within the 4 ticks before it. A `slide` condition: sneak pressed within 4 ticks of sprint.
+7. **Crouch inside a phrase.** #855's crouch condition on every exit, not only openers. During a crouch node travel comes from the node's `carry`, not sneak speed, and that carry respects vanilla's sneak edge guard.
+8. **Directional variants from one source.** #856 must re-aim root travel and lean to forward, back, left and right while keeping the strike surface fixed to the facing, and emit them as distinct exit targets with matching timing.
+9. **One milestone per step.** Variants of the same combo step in any node or graph share a milestone name. T2 demands unique milestones today, so a movement-chosen version would reset the phrase and the ultra's stacking reward.
+10. **Room for the variants.** Ten contexts times five steps and a heavy exceeds 64 nodes in one graph. Either variants of a node do not count against the limit, or the step counter and milestones carry across the graphs a binding requires.
+11. **Stance by context.** `Binding.stance` as a map over the same conditions (sneak, sprint, air), pose only, no gameplay. It is the teaching device of rule 6.
+
+### Weapon identities
+
+Each weapon owns a plane of motion and a way of moving its fighter. Two weapons may never share both. ◆ marks the first playable slice of that weapon. *carried* and *falls back to* are defined in rule 1. "falls back to: Still 1" names column and step. The sheets in [combat-moves.md](combat-moves.md) describe today's moves and yield to these tables weapon by weapon at promotion. An unmarked authored cell is direction for later PRs under the same art row. Dash lengths are trial values.
+
+#### Sword, with and without shield
+
+**Fantasy:** the complete killer, never where the last cut ended. Everything is available and nothing is extreme. **Rhythm:** quick, quick, long. Restarts from any context without a seam. **Trick:** the orbit. Every Side cut steps a quarter circle around whatever the fighter looks at, so the sword fights in rings around an enemy. Dash 0.8. **Air and crouch:** one level spin on the way up, an edge that lands with the boots, a floor-wide sweep and a heavy that draws the fighter into the air. **Never:** head over heels, a dragging blade, or two cuts from the same planted feet while a key is held. Diagonal lines only. Level rings belong to the greatsword.
+
+The steel is the same with and without a shield. The shield arm trails as a counterweight in every cell and comes forward only to guard. A perfect block answers by itself: the rim punches out behind one driving stride, the target is shoved back and the sword is already loaded for step 1.
+
+| | Still | Forward | Back | Side | Sprint | Rising | Falling | Landed | Crouch | After roll |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ◆ Diagonal from the right shoulder, hips snap, blade ends low left. | ◆ Skipping lunge, rear leg straight behind, same diagonal lands with the lead foot. | ◆ Back-skip while the tip flicks up under the chin. | ◆ Quarter orbit, blade trailing across the flank it passes. | Passing cut: run through, blade held level behind the hip. | ◆ Knees tucked, one level spin, blade a flat disc around the body. | Blade high behind the head, drops with the body, edge lands with the boots. | ◆ Deep knee takes the landing, body uncoils into a rising cut. | ◆ Free hand on the floor, shin-high sweep through a half circle. | Up off the outside foot, cut climbs from knees to shoulder. |
+| 2 | ◆ Waist-high back cut left to right, chest thrown open. | carried | carried | Orbit continues, back cut delivered over the leading shoulder. | falls back to: Forward 2 | falls back to: Rising 1, mirrored | falls back to: Falling 1 | falls back to: Landed 1 | Rises out of the crouch, upward slash from knee to sky. | falls back to: After roll 1 |
+| 3 | ◆ Up on the toes, long overhead, blade buries to knee height. | Leaping overhead: both feet leave, land with the edge. | Overhead falls while the feet slide back out of reach. | carried | falls back to: Forward 3 | ◆ Overhead begun at the top of the hop, blade hung behind the head. | falls back to: Falling 1 | falls back to: Landed 1 | ◆ Full-circle floor sweep on one knee, ends coiled to spring. | falls back to: After roll 1 |
+| Heavy | Blade loaded behind the back, released as one long lunging cut. | Running thrust, body a straight line behind the point. | falls back to: Still | falls back to: Still | falls back to: Forward | falls back to: Falling | Point-down plunge, lands kneeling, wrenches free. | falls back to: Still | ◆ Skyward draw: upward cut that lifts the fighter into a hop. | falls back to: Still |
+
+#### Ultra greatsword
+
+**Fantasy:** an executioner hauling a slab too heavy to carry. It is thrown, and the fighter follows it. **Rhythm:** a slow count of four that answers every press at once with a lift, then the directed fifth. **Trick:** the drag. The point rests on the ground between cuts and the blade leads the body. The last blow is a movement the player directs. **Air and crouch:** the one weapon that goes head over heels, in the heavy's front flip. In the air the fighter hangs from the blade, never the reverse. **Never:** light, upright at rest, twirled in the hand, or quick little steps. Never a floating ring. That is the greatsword.
+
+Every cell marked *Preserved* is today's move under the preservation contract in §5: comparison beats, durations and requested advances unchanged. Apply C1–C8 to them only through the blind A/B there. The held thrust keeps its place after the fourth light. Everything else in the table is added around them.
+
+| | Still | Forward | Back | Side | Sprint | Rising | Falling | Landed | Crouch | After roll |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ◆ Preserved. Dragged blade torn off the ground into a flat sweep. | falls back to: Still 1 (already advances 0.5) | carried | carried | ◆ Preserved. Blade ploughs behind the run, the wide brake swings it past. | ◆ Point stays planted, fighter vaults over the pommel and tears it after. | ◆ Preserved. Wound up in the air, lands and unwinds slantwise. | Knees deep from the landing, blade hauled off the floor into the sweep. | ◆ Flat of the blade skims the floor in a wide ankle-height drag. | ◆ Preserved. Roll leaves the blade behind, stand and let it follow. |
+| 2 | ◆ Preserved. Level return, body leaning far away from the blade. | falls back to: Still 2 | carried | carried | falls back to: Still 2 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Landed 1 | falls back to: Crouch 1 | falls back to: After roll 1 |
+| 3 | ◆ Preserved. Whirlwind, whole body turns under the level blade. | falls back to: Still 3 | carried | carried | falls back to: Still 3 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Landed 1 | falls back to: Still 3 | falls back to: After roll 1 |
+| 4 | ◆ Preserved. Overhead from full stretch into a deep crouch. | falls back to: Still 4 | carried | carried | falls back to: Still 4 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Landed 1 | falls back to: Still 4 | falls back to: After roll 1 |
+| 5 | ◆ Preserved. Dash cut: two blocks leaning, blade cuts low as the feet stop. | falls back to: Still 5 | ◆ Preserved. The directed finish thrown backward as a short hop. | ◆ Preserved. The directed finish taken two blocks to the side. | falls back to: Still 5 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Landed 1 | falls back to: Still 5 | falls back to: After roll 1 |
+| Heavy | ◆ Preserved. Front flip slam: body goes over the hilt, feet land, then the blade. | falls back to: Still (already travels 2.6) | falls back to: Still | falls back to: Still | falls back to: Still | falls back to: Still | falls back to: Falling 1 | falls back to: Still | Shoulder under the flat, heaves the slab upward as a launcher. | falls back to: Still |
+
+#### Greatsword
+
+**Fantasy:** a grand waltz with a partner heavier than the dancer. The blade never stops and never comes back the way it went. **Rhythm:** legato rings, one long silence while the blade goes round overhead. **Trick:** a dash-step on every swing, the heavy included. With no key held it goes along the look. A held key redirects it, so the fighter changes ground with each blow and never fights from the same tile twice. Dash 1.2. At touching range it brakes into a pivot. **Air and crouch:** the ring carries on overhead through a hop with the body hung under it like a bell. Crouched, the fighter ducks beneath their own blade. **Never:** dragging, touching the ground, a halt, or going head over heels. Level and tilted rings only.
+
+| | Still | Forward | Back | Side | Sprint | Rising | Falling | Landed | Crouch | After roll |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ◆ Dash-step along the look, cut rises from low right to the brow. | ◆ Longer glide, rising cut arrives with the lead foot. | ◆ Glides back, rising cut sweeps the ground just left. | ◆ Glides across the line, cut rises along the flank. | Blade streams behind, first braking step throws it forward and up. | ◆ Ring passes overhead once, body hanging beneath like a bell. | Blade falls over the shoulder, feet are down before the edge. | falls back to: Still 2 | Ducks under the ring as it drops to knee height. | Up off the outside foot into a wide low ring. |
+| 2 | ◆ Step to the other side, ringed back cut level through. | carried | carried | carried | falls back to: Forward 2 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Still 3 | falls back to: Crouch 1 | falls back to: After roll 1 |
+| 3 | ◆ Full ring at chest height, hips a quarter turn ahead. | carried | Ring thrown wide while the feet withdraw two short steps. | Travelling ring: a full turn that moves a block sideways. | falls back to: Forward 3 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Still 3 | falls back to: Crouch 1 | falls back to: After roll 1 |
+| 4 | Point swings into line, thrust over the crossed arms. | Thrust rides the dash, arrives at full stretch. | carried | carried | falls back to: Forward 4 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Still 4 | falls back to: Still 4 | falls back to: After roll 1 |
+| Heavy | Pommel at the shoulder, then a vertical release behind a long dash. | carried | carried | carried | falls back to: Forward | Vertical ring begun in the hop, cut lands with the feet. | falls back to: Rising | falls back to: Still | Rising vertical ring from the knee that lifts the fighter. | falls back to: Still |
+
+#### Twin greatswords
+
+**Fantasy:** a threshing machine with a person for an axle. Two blades too long to pass near the body, so they orbit at arm's length on opposite sides. **Rhythm:** overlapping. One blade is always cutting while the other loads, so the gaps are half as long as a single greatsword's and nothing lands together until the scissors. **Trick:** the counter-turn. The blades pull in opposite directions and a held key lets one win: the body turns half a circle per blow and drifts that way. Dash 0.9. **Air and crouch:** in a hop the body lies level between the blades like a propeller's hub. Crouched, both points stab the ground behind and fling the fighter forward. **Never:** a scaled dagger clip, a blade near the chest, both blades on one line before the finisher, or the waltz's single silence.
+
+| | Still | Forward | Back | Side | Sprint | Rising | Falling | Landed | Crouch | After roll |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ◆ Low outside cut from one blade while the other climbs high. | ◆ Half turn forward, low blade leads, high blade follows round. | carried | ◆ Counter-turn: the near blade wins and drags the body sideways. | Both blades trail wide like wings, then clap forward at knee height. | ◆ Body level between the blades, one full propeller turn. | Both blades overhead, crossed, driven down either side of the landing. | falls back to: Still 2 | Both points stab behind, arms fling the fighter forward and low. | falls back to: Still 1 |
+| 2 | ◆ Exchange: the high blade falls, the low one rises outside it. | carried | Exchange made while backing, blades crossing in front as a fence. | carried | falls back to: Forward 2 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Still 3 | falls back to: Crouch 1 | falls back to: Still 2 |
+| 3 | ◆ Staggered scissors: blades close from both sides a beat apart. | Scissors closed at the end of a lunging stride. | carried | carried | falls back to: Forward 3 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Still 3 | falls back to: Still 3 | falls back to: Still 3 |
+| Heavy | Both arms flung wide, two full turns, blades at different heights. | The two turns travel two blocks along the look. | falls back to: Still | carried | falls back to: Forward | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Still | falls back to: Crouch 1 | falls back to: Still |
+
+Two eligible ultras take this table with their own calibration, a slower clock and the outside exchange only. Their follow-up stays in W3.
+
+#### Dual daggers
+
+**Fantasy:** the thing that was in front of you and is now behind you. A predator that lives inside the other fighter's reach. **Rhythm:** bursts of three with the pauses made by movement, never by recovery. **Trick:** the roll is an attack. It goes low past the target with a lead cut and a trailing cut, and a perfect dodge releases an airborne dash along the held direction. Dash 1.0. **Air and crouch:** the most airborne weapon. It may corkscrew and go head over heels. Crouched it runs on three points with one blade on the floor. **Never:** standing square in front and trading, an arc wider than the shoulders, both blades on one lane, or a heavy landing.
+
+| | Still | Forward | Back | Side | Sprint | Rising | Falling | Landed | Crouch | After roll |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ◆ Lead hook across the throat line, rear blade cocked at the ear. | ◆ Darts in under the lead hook, shoulder almost touching. | ◆ Springs back, both blades crossing in front as it leaves. | ◆ Slips past the shoulder, lead blade dragged along the ribs. | Low run, both blades trailing, opens them through the pass. | ◆ Corkscrew: body turns on its long axis, blades cut in turn. | ◆ Head-first dive, blades together, tucks and lands in a roll. | falls back to: After roll 1 | Three-point scuttle, one blade on the floor, hamstring cut. | ◆ Out of the tuck facing back, reverse stab behind the hip. |
+| 2 | ◆ Trailing cross from the other hand, hips already leaving. | carried | carried | Second slip continues round to the back. | falls back to: Forward 2 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: After roll 1 | falls back to: Crouch 1 | Low chase: two skimming steps and a rising hook. |
+| 3 | ◆ Both blades punch in, then rip apart outward. | Leaps onto the target's line, both blades driven down. | Backflip off the double cut, lands a block and a half away. | carried | falls back to: Forward 3 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: After roll 1 | Springs from the crouch, twin upward rip that leaves the floor. | falls back to: After roll 1 |
+| Roll | ◆ Low lateral tuck past the target, lead cut then trailing cut. | ◆ Tuck straight through the lane, cuts left and right of it. | Tuck away, one blade flicked back along the floor. | falls back to: Still | falls back to: Forward | falls back to: Falling 1 | falls back to: Falling 1 | falls back to: Still | falls back to: Still | falls back to: Still |
+| Perfect dodge | ◆ Airborne dash along the look, body level, blades leading like horns. | ◆ The same dash, a block longer. | Dash thrown backward, blades crossed toward the threat. | Dash across the lane, one blade trailing through it. | falls back to: Forward | falls back to: Still | falls back to: Still | falls back to: Still | falls back to: Still | falls back to: Still |
+| Heavy | Both blades reversed, hammered down together from a short jump. | carried | falls back to: Back 3 | carried | falls back to: Forward | Spinning rise, blades out, a turn and a half, cuts on the last half. | falls back to: Falling 1 | falls back to: Still | falls back to: Crouch 3 | falls back to: Still |
+
+Protection, damage and token rules of the roll and the dash stay as trialled in the table under "Weapon trials" below. The dash follows the held key and never homes.
+
+#### Solo dagger
+
+**Fantasy:** the knife in the alley. One point, one free hand, and patience. **Rhythm:** stop and start. A long stillness, a single exact stab, stillness again. **Trick:** the free hand. It posts on the floor, braces the pommel and pushes off the target, and Forward steps in until the shoulders touch. Dash 1.2 forward, 0.6 otherwise. **Air and crouch:** one plunging point with both hands on the pommel. Crouched it waits coiled with the free hand down. **Never:** a flurry, a roll that cuts, a wide slash, or a second blade's rhythm. Point first, always. Whatever the pair does in threes this does once.
+
+| | Still | Forward | Back | Side | Sprint | Rising | Falling | Landed | Crouch | After roll |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ◆ Short outside slash at the wrist line, body barely moves. | ◆ Step in to touching, stab under the ribs, free hand on the shoulder. | ◆ Free hand shoves off, the knife flicks as the body leaves. | ◆ Slip to the flank, stab delivered backhand behind the elbow. | Runs past the hip and hooks the point in behind. | Free hand reaches up, the knife hand punches straight overhead. | ◆ Both hands on the pommel, whole body behind the falling point. | Lands on the free hand, sweeps the point across the ankles. | ◆ Coiled on the free hand, springs out along the floor point first. | falls back to: Crouch 1 |
+| 2 | ◆ Tight return over the forearm, elbow tucked. | carried | carried | carried | falls back to: Forward 2 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Landed 1 | falls back to: Crouch 1 | falls back to: Crouch 1 |
+| 3 | ◆ Straight thrust from the hip, free hand thrown back. | Thrust driven two steps deep, shoulder behind it. | carried | carried | falls back to: Forward 3 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Landed 1 | falls back to: Crouch 1 | falls back to: Crouch 1 |
+| Heavy | Free hand braces the pommel, both arms drive the point home. | carried | falls back to: Still | falls back to: Still | falls back to: Forward | falls back to: Falling 1 | falls back to: Falling 1 | falls back to: Still | Rising stab from the floor that carries the fighter upright. | falls back to: Still |
+
+#### Hammer
+
+**Fantasy:** the head has the will. Two and a half blocks of weapon with a 1.75-block head, and the fighter is the smaller object on the end of it. **Rhythm:** a pendulum. A long moving gather, a moment hung at the top, then the crash. **Trick:** the head trails the hands and throws the fighter. The gather is carried while walking or sliding, and after a hit on the ground the fighter vaults over the planted head into the air. Dash 0.6, the vault 1.5. **Air and crouch:** in the air the body turns around the head, never the head around the body. The crouch is the scoop, the rising launcher. **Never:** a head that leads the hands, a hammer held still aloft, quick alternating blows, or a level ring. Vertical planes only. The haft never hurts.
+
+| | Still | Forward | Back | Side | Sprint | Rising | Falling | Landed | Crouch | After roll |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ◆ Scoop: head dragged off the floor behind, swung up under the chin. | ◆ Two dragging strides, scoop rises at the end of them. | Head heaved up between as the feet go back. | Step across, scoop rises along the vacated line. | Head bounces along behind the run, the brake swings it up. | Hands go up first, the head follows late through the hop. | ◆ Overhead drop: body folds around the head, all of it lands at once. | ◆ Head planted, fighter vaults over it and hauls it after. | ◆ Deep squat, scoop from behind the heels that lifts both feet. | Roll ends under the haft, shoulder heaves the head up. |
+| 2 | ◆ Overhead drop from the top of the scoop, knees to the floor. | carried | carried | carried | falls back to: Forward 2 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Landed 1 | falls back to: Crouch 1 | falls back to: After roll 1 |
+| 3 | ◆ Head rebounds off the ground, second drop from higher. | Rebound carries the fighter a stride, drop lands ahead. | carried | carried | falls back to: Forward 3 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Landed 1 | falls back to: Crouch 1 | falls back to: After roll 1 |
+| Heavy | Low moving gather, head behind the knee, released as a tall drop. | The gather slides forward, released at the end of the slide. | carried | carried | falls back to: Forward | Forward somersault around the head, drop lands under it. | falls back to: Rising | falls back to: Still | falls back to: Crouch 1 | falls back to: Still |
+
+On a miss the head buries and the fighter rebounds sideways around it. On a hit the catch is short. Ground effects need a landing. High stagger sits on the head alone.
+
+#### Axe
+
+**Fantasy:** the butcher at the block. The axe bites, stays in, and is torn out. **Rhythm:** uneven pairs, ONE and, a chop and its rip on a single press. **Trick:** the bite moves the fighter. While the head is in, a held key decides the rip: Forward hauls the fighter past the target, Back tears out with a step away, Side swings the body round the stuck head like a gate on a hinge. Dash 0.6, the haul 1.0. **Air and crouch:** a falling chop with both feet off the floor. Crouched, the beard hooks an ankle and pulls. **Never:** a clean line that flows through, a spin, a thrust, or a blow that does not stop in something. Where the sword passes, the axe stays.
+
+| | Still | Forward | Back | Side | Sprint | Rising | Falling | Landed | Crouch | After roll |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ◆ Falling chop with a stamp, head stays in, torn back to the hip. | ◆ Chop, then the fighter hauls past on the buried head. | ◆ Chop, then rips free with the whole weight stepping away. | ◆ Chop, then swings round the stuck head a quarter circle. | Running chop that drags the fighter to a stop on its bite. | Chop thrown upward under the jaw, feet leave after it. | ◆ Both hands, both feet off the floor, chop lands before the boots. | Stamp of the landing drives the chop down with it. | ◆ Beard hooks low behind the ankle and wrenches backward. | Rises chopping upward from the knee, beard first. |
+| 2 | ◆ Cross chop from the other shoulder, shorter, no bite. | carried | carried | carried | falls back to: Forward 2 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Landed 1 | falls back to: Crouch 1 | falls back to: After roll 1 |
+| 3 | ◆ Buried chop from full height, then the long rip free. | falls back to: Forward 1 | falls back to: Back 1 | falls back to: Side 1 | falls back to: Forward 1 | falls back to: Rising 1 | falls back to: Falling 1 | falls back to: Landed 1 | falls back to: Crouch 1 | falls back to: After roll 1 |
+| Heavy | Hand slides to the end of the haft, one enormous felling blow. | carried | falls back to: Still | carried | falls back to: Forward | falls back to: Falling 1 | falls back to: Falling 1 | falls back to: Still | falls back to: Crouch 1 | falls back to: Still |
+
+A bite needs something to stop in. On a miss the head swings through and the rip becomes a short recovery. The fighter is never held by air.
+
+#### Mixed pairs
+
+**Fantasy:** a fighter with two different thoughts. **Rhythm:** the main hand keeps its own weapon's count and the off hand speaks in the rests. **Trick:** the off hand never copies. It fills the main hand's recovery with its own weapon's shortest cell, and movement decides which hand opens: Forward and Sprint lead with the main hand, Back and Side with the off hand. **Air and crouch:** the main weapon's cells, with the off hand added on the landing. **Never:** mirrored hands, two identical arcs, or a pair that looks like a twin set of either weapon.
+
+The main hand uses its own table above. The off hand adds the rows below, shown for sword with an off-hand dagger, the reference pair. Each approved combination gets its own calibration and replaces only these rows.
+
+| | Still | Forward | Back | Side | Sprint | Rising | Falling | Landed | Crouch | After roll |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Off 1, after main 1 | ◆ Dagger stabs through the gap the sword's diagonal just left. | carried | ◆ Opens instead: dagger flicks out as the body leaves. | ◆ Opens instead: dagger slips in along the orbit. | falls back to: Forward | falls back to: Landed | falls back to: Landed | ◆ Sword takes the landing cut, dagger follows under it. | Dagger posts point down on the floor as the sword sweeps. | falls back to: Still |
+| Off 2, after main 2 | Dagger hooks back across while the sword climbs to high. | carried | carried | carried | falls back to: Forward | falls back to: Landed, off 1 | falls back to: Landed, off 1 | falls back to: Landed, off 1 | falls back to: Crouch, off 1 | falls back to: Still |
+| Exchange, after main 3 | ◆ Sword falls, dagger rises inside it, hands cross and part. | carried | carried | carried | falls back to: Forward | falls back to: Still | falls back to: Still | falls back to: Still | falls back to: Still | falls back to: Still |
 
 ### Three move studies
 
@@ -254,6 +434,8 @@ Adopt §5.5's room-space workflow. Change its first-person deferral. Draft the e
 * **P** previews rear three-quarter, side, defender, observer and own view at speed, then steps frames. Scrub the exact trace with sole, socket, accepted root, hurt box and sweep overlays. Restore sound, then trails from the resolved samples, then optional flash and shake. Trial a single half-tick cosmetic accent on a confirmed heavy catch after active time. Drop it on another live window, correction or defense. No simulation pause, stacked crowd freeze, delayed input or repeated cue. Reject any effect that hides a live hit.
 
 ### Weapon trials and limits of reuse
+
+The trial decisions below stand. Where a row names moves, the tables under "Weapon identities" now say what they look like and which contexts choose them.
 
 | Review §6 | Decision and reason |
 |---|---|
@@ -333,32 +515,34 @@ T3 owns logging infrastructure. Each subsequent file owner emits its own fields.
 
 ### Performance and integration PRs
 
-Each art ID owns its own source stem, glTF, generated path, clip and marker data in the contributing namespace. Use Combat's `art/test` and game-test packs for drafts. The owner reviews sheets before full animation. Every film includes an early pose draft and final in-game approval. Keep stock assignments untouched until explicit promotion. Separate own keys by source file and let the body owner bake the combined output. Fm applies to every move in a row. Reuse the film fixture with a separate manifest per ID. Each row excludes runtime changes unless named.
+Each art ID owns its own source stem, glTF, generated path, clip and marker data in the contributing namespace. Use Combat's `art/test` and game-test packs for drafts. The owner reviews sheets before full animation. Every film includes an early pose draft and final in-game approval. Keep stock assignments untouched until explicit promotion. Separate own keys by source file and let the body owner bake the combined output. Fm applies to every move in a row. An art row delivers its ◆ cells of §4 first and is judged by C1–C8 there. Its remaining authored cells follow as further PRs under the same ID, and the size estimate covers the ◆ cells. Reuse the film fixture with a separate manifest per ID. Each row excludes runtime changes unless named.
 
 | PR | Owned stem or symbol and move | Waits / size | Proof and owner view |
 |---|---|---|---|
-| A1 A | `return`, sword wrath → middle → high, sprint entry, tucked return and low roll exit. Include landing and late pickup. | V1, P1, I2 L | Fm at age 5 and late, jump, short wall. Same primary cut both loads. |
-| A2 A | `rim`, support carry for all sword cuts, weapon catch and rising reply, shield brace and shove. | V2, A1, G2 L | Fm plus front rim at R03–04, wall and immovable target. |
-| A3 A | `eye_return`, eye pickup, shoulder conversion, pass cancel and shove. S assembles final bakes after A1 and A2 hand off their sources. | V6, P3 M | Fm with own view large, crosshair and wrist plot. |
+| A1 A | `return`, the ◆ cells of the sword table in §4: Still 1–3, Forward, Back and Side 1, Rising 1 and 3, Landed 1, Crouch 1 and 3, crouch heavy. Then sprint entry and low roll exit. Include late pickup. | V1, P1, I2 L | Fm at age 5 and late, jump, short wall. Same primary cut both loads. |
+| A2 A | `rim`, trailing shield arm for every sword cell A1 delivers, weapon catch and rising reply, shield brace and the shove of §4. | V2, A1, G2 L | Fm plus front rim at R03–04, wall and immovable target. |
+| A3 A | `eye_return`, own view of A1's ◆ cells per C5 and C7, eye pickup, shoulder conversion, pass cancel and shove. S assembles final bakes after A1 and A2 hand off their sources. | V6, P3 M | Fm with own view large, crosshair and wrist plot. |
 | S C | Final sword bake and trial `graph/sword_trial`, `sword_heavy_trial`, `passing_cut_trial` and moveset. Integrate art and effects-off stand. No ultra. | A1–A3, T2–T3, P2, N2, M2, #785 L | Five-second exchange in §6. R01–06, R10, X1–2 dedicated. Fm. |
-| U1 A | `ultra_open`, ultra light one into two, trailing pickup and opposite catches. | S, V3, #788 L | Fm against original from three blocks and touching. Blind preference. |
-| U2 A | `ultra_turn`, third light, lifting heel through spin. | U1 M | Fm high angle plus side, rotation and sole plots. |
-| U3 A | `ultra_down`, fourth light, short plant and blocked shaft catches. | U2 L | Fm §4, R06 and X1, clean miss punish. |
+| U1 A | `ultra_open`, ultra light one into two, trailing pickup and opposite catches. Preserved cells of the ultra table in §4, plus Rising 1 and Crouch 1 as additions. | S, V3, #788 L | Fm against original from three blocks and touching. Blind preference. |
+| U2 A | `ultra_turn`, third light, lifting heel through spin. Carried Back and Side versions of steps 1–3. | U1 M | Fm high angle plus side, rotation and sole plots. |
+| U3 A | `ultra_down`, fourth light, short plant and blocked shaft catches. Landed 1 out of the preserved falling cleave. | U2 L | Fm §4, R06 and X1, clean miss punish. |
 | B1 A/C | Bosses `checked_first.mjs`, isolated fight layer and generated trial assets for Aveline first → answer. No global sheet overwrite. | U3, #783–784 M | Fm at 0° and 180° entry, whiff, interrupt, X3. |
 | K1 R/C | `Rolls.protects`, `RollPlayerMixin`, new `EvadeGrant`, `PlayerMoves.roll`. Start dagger action during roll. No trim writer. | G2, M2, C3, D4 L | R07 empty/hostile/three blows, one token. None. |
-| K2 A | `dagger_pass`, dual dagger tuck, two cuts, low chase, reversal, offensive dash and empty exit. Trial `dual/daggers`. | V4, K1, B1 L | Fm from opponent side, glancing hands, low doorway, R07–10. |
+| K2 A | `dagger_pass`, the ◆ cells of the dual dagger table in §4: Still 1–3, Forward, Back and Side 1, corkscrew, dive, both rolls, reversal and the airborne dash. Then low chase and empty exit. Trial `dual/daggers`. | V4, K1, B1 L | Fm from opponent side, glancing hands, low doorway, R07–10. |
 | F P | `ClientImpacts`, `Meetings`, `MoveTrails`, trial sound and accent data, blind comparison manifest. No action clock edits. | S, U3, B1, K2, Q M | All replays, owner A/B and cost gate. Fm with cues restored one at a time. |
-| U4 A | `ultra_finish` forward/back/left/right fifth, then `ultra_point` thrust in a second PR. Include eye and guard catches. | F, then finish L + L | Fm each against #788, slope, wall, backward hop and hold. Repeat blind gate. |
-| W1 C/A | Weapons `WeaponItems.register`, new `greatsword` kind, head, tags, original model and assignment in trial pack. Leave ultra item alone. | F, T2 M | Reload and old-world test, size and grip picture. |
-| W2 A | `great_steps`, ordinary greatsword rising dash, ringed return, vertical heavy, dash on every exit attack. | W1 L | Fm three blocks, touching, wall behind victim. Each requests dash, brake reads in place. |
-| W3 A | `twin_greatswords` graph and dual file, low/high exchange and scissors. Separate `twin_ultras` calibration and heavier outside exchange in follow-up. | W2, K2, #789, U4 for ultras L each | Fm front plus overhead, mirrored narrow left/right targets, R08 swap mid-finish. |
-| H1 A | `hammer_lift`, large hammer moving gather and scoop with low carry. Own head calibration. | V5, F L | Fm silhouette at rest and sprint. R05 head versus haft. |
-| H2 A/C | `hammer_drop`, overhead slam, hit catch, miss rebound and landing, head-only stagger data. | H1, #783 L | Fm roof, floor miss and two parts, R09 bar. |
-| L1 A | `dagger_solo`, solo dagger outside slash, short return and thrust, heavy point. | F, K2 L | Fm walking vs standing, thin moving box and mirrored grip. |
-| L2 A | `axe_stamp` axe chop and rip, then `pair_exchange` sword main/off exchange and separate mixed pair calibrations per approved combination. | F, C3 L per profile | Fm both hand orders, roll exit and R05/R08. No retirement on missing art. |
+| U4 A | `ultra_finish` forward/back/left/right fifth, then `ultra_point` thrust in a second PR. Include eye and guard catches. Crouch heavy of the ultra table last. | F, then finish L + L | Fm each against #788, slope, wall, backward hop and hold. Repeat blind gate. |
+| W1 C/A | Weapons `WeaponItems.register`, new `greatsword` kind, head, tags, original model and assignment in trial pack. Ready stance per the greatsword identity in §4. Leave ultra item alone. | F, T2 M | Reload and old-world test, size and grip picture. |
+| W2 A | `great_steps`, the ◆ cells of the greatsword table in §4: Still 1–3, Forward, Back and Side 1, Rising 1. Then vertical heavy. Dash on every swing, redirected by the held key. | W1 L | Fm three blocks, touching, wall behind victim. Each requests dash, brake reads in place. |
+| W3 A | `twin_greatswords` graph and dual file, the ◆ cells of the twin table in §4: low/high exchange, scissors, counter-turn and propeller. Separate `twin_ultras` calibration and heavier outside exchange in follow-up. | W2, K2, #789, U4 for ultras L each | Fm front plus overhead, mirrored narrow left/right targets, R08 swap mid-finish. |
+| H1 A | `hammer_lift`, large hammer moving gather and the scoop cells of the hammer table in §4 (Still, Forward and Crouch 1) with low carry. Own head calibration. | V5, F L | Fm silhouette at rest and sprint. R05 head versus haft. |
+| H2 A/C | `hammer_drop`, the drop cells of the hammer table in §4 (Still 2–3, Falling 1), the vault of Landed 1, hit catch, miss rebound, head-only stagger data. | H1, #783 L | Fm roof, floor miss and two parts, R09 bar. |
+| L1 A | `dagger_solo`, the ◆ cells of the solo dagger table in §4: outside slash, short return and thrust, step-in, shove-off, slip, plunge and coiled spring. Then heavy point. | F, K2 L | Fm walking vs standing, thin moving box and mirrored grip. |
+| L2 A | `axe_stamp`, the ◆ cells of the axe table in §4 with the three directed rips, then `pair_exchange`, the ◆ off-hand rows of the mixed pair table, and separate mixed pair calibrations per approved combination. | F, C3 L per profile | Fm both hand orders, roll exit and R05/R08. No retirement on missing art. |
 | L3 C | One promotion PR per accepted profile. Own its stock `weapon/`, `moveset/`, `dual/`, graph references and corresponding selection tests. No shared codec removal. | Gates below M each | Loaded profile suite, no fallback, old saves and settings, full Fm comparison. |
 
 **Conversion order and stop rules.** Review delivery 0–2 adopted with T1 and real trace first. Keep the current clips until the input replay passes. Change 3–4 by proving one ultra chain through four, an actual boss exchange and the dagger pair **before** spending on the full catalog. They expose shaft grip, delayed defense and independent hands early. Keep boss work parallel. Change 5 by moving eye drafts and #786–787 experiments forward. Leave broad balance and effects polish until after preference.
+
+**Which slice proves the direction.** The sword's, in A1. It is the weapon the owner filmed the jump with, it is first on the critical path, and its ◆ cells are exactly their chain: hop aerial, landing cut, crouch sweep, jump attack, with a direction on every step. If that chain does not feel better than stock in the five-minute test, change the grammar before any other weapon is drawn. The ultra follows as the control: additions around preserved moves must not cost it the blind A/B. The dual daggers in K2 are the ceiling test for C4 and C5, the corkscrew, the dive and the airborne dash. Then solo dagger, hammer, greatsword, twins, axe and pairs, each checked against the "never" line of the weapons before it. The dependency order of the rows does not change.
 
 Promote sword first after F, including shoulder and pass. Then solo ultra after U4, dual dagger after K2 and F, solo dagger after L1, hammer after H2, ordinary greatsword and twins after W2–W3, axe and remaining pairs last. Trials can overlap. Each needs its own guard, jump, contact, eye, late-join, cost and owner gate before switching. Include a short weapon-specific perfect reply in every eligible profile. Reuse A2 only when the sockets and edge match. An incomplete trial stays out of stock. Retire the corresponding legacy **selection** only when each reachable hand order has a calibrated replacement or a named compatibility route. Keep the legacy reader, settings and old-pack fixtures. Remove guessed stock pairs last. Retire `HitsMessage` only after no supported route needs it and a separate protocol sunset. Until then legacy arcs remain a known reach gap. Do not claim universal reach compliance.
 
