@@ -1,0 +1,6 @@
+{
+  "clock": {"swing": 12.5},
+  "ways": [{"to": "pass"}],
+  "edges": {"edge": [[0, 0, 0.2], [0, 0, 0.8]]},
+  "nodes": {"pass": {"ticks": 8, "clip": "slop_combat_test:exits"}}
+}

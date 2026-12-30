@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
@@ -109,6 +110,11 @@ public final class Prediction {
     private double abilityFree;
     // The running move is an ability's, and the node that it hands back to.
     private boolean borrowed;
+    private Rules.Facts facts;
+    private Rules.Facts savedFacts;
+    private double borrowedAt;
+    private double abilityAt;
+    private boolean autoTried;
     @Nullable private Run left;
     private double rollAt = Double.POSITIVE_INFINITY;
     // What a roll called off, until the server has answered.
@@ -180,6 +186,13 @@ public final class Prediction {
             }
             return;
         }
+        if (over != null && Rules.trial(over) && now > Rules.expires(over)) over = null;
+        if (over != null && Rules.trial(over)) {
+            var order = Rules.Order.attack(kind, keys, now, now);
+            facts.observe(body);
+            Rules.link(body, over, order, now, facts).ifPresent(next -> begin(next, input));
+            return;
+        }
         Run next = over == null ? null : Rules.link(over, kind, keys, now).orElse(null);
         if (next != null) {
             begin(next, input);
@@ -205,7 +218,8 @@ public final class Prediction {
             return;
         }
         // A press of the attack key that waited gives way.
-        pressed = null;
+        if (run == null || !Rules.trial(run)) pressed = null;
+        abilityAt = now;
         ability = ask;
         abilityWoven = woven;
         abilityInput = input;
@@ -227,6 +241,10 @@ public final class Prediction {
         boolean woven = abilityWoven;
         int input = abilityInput;
         ability = null;
+        if (from != null && Rules.trial(from)) {
+            facts.observe(body);
+            return profileAbility(ask, from, at);
+        }
         Stand here = stand;
         Run next =
                 ask.get()
@@ -278,6 +296,8 @@ public final class Prediction {
     private void begin(Run next, int input) {
         called = null;
         run = next;
+        facts = Rules.trial(next) ? new Rules.Facts(body) : null;
+        autoTried = false;
         over = null;
         action = next.action();
         looked = false;
@@ -313,6 +333,10 @@ public final class Prediction {
     public void rollRefused() {
         if (run == null && called != null && now < called.end()) {
             run = called;
+            if (Rules.trial(run)) {
+                over = null;
+                facts = new Rules.Facts(body);
+            }
             current = calledAs;
         }
         called = null;
@@ -324,7 +348,9 @@ public final class Prediction {
     }
 
     private void end(End why) {
-        over = why == End.DONE ? run : null;
+        boolean keep = why == End.ROLLED && run != null && Rules.trial(run) && !borrowed;
+        if (keep) facts.record(Profile.Condition.ROLL);
+        over = why == End.DONE || keep ? run : null;
         run = null;
         current = null;
         pressed = null;
@@ -430,6 +456,7 @@ public final class Prediction {
         if (had) {
             Footing footing = new Footing(tick, stand, turned(tick), body.onGround());
             stand = footing.to();
+            if (facts != null) facts.observe(body);
             goOn(footing);
         } else {
             stand = Travel.stand(body);
@@ -443,7 +470,7 @@ public final class Prediction {
                 press(kind, held, pressedInput, freeAt, anew);
             }
         }
-        if (over != null && now > over.end() + over.plan().graph().keep()) {
+        if (over != null && now > Rules.expires(over)) {
             over = null;
         }
         if (current != null && !current.confirmed && now - current.start > UNANSWERED) {
@@ -492,6 +519,8 @@ public final class Prediction {
                     case FLYING -> {}
                 }
                 return;
+            } else if (Rules.trial(run) && !borrowed && profileFollow()) {
+                continue;
             } else if (run.end() <= now) {
                 follow();
             } else {
@@ -500,7 +529,83 @@ public final class Prediction {
         }
     }
 
+    private boolean profileAbility(Supplier<Optional<Ask>> ask, Run from, double at) {
+        Ask wish = ask.get().orElse(null);
+        if (wish == null) return false;
+        var order =
+                new Rules.Order(
+                        Profile.Request.ABILITY, wish.held(), abilityAt, abilityAt, wish.move());
+        double due = order.due(from);
+        if (!Double.isFinite(due)) {
+            ability = null;
+            return false;
+        }
+        if (due > at) return false;
+        ability = null;
+        Run next = Rules.link(body, from, order, run == null ? at : due, facts).orElse(null);
+        if (next == null) return false;
+        savedFacts = facts;
+        begin(next, abilityInput);
+        borrowed = true;
+        borrowedAt = next.start();
+        left = abilityWoven ? from : null;
+        return true;
+    }
+
+    private boolean profileFollow() {
+        if (ability != null && profileAbility(ability, run, now)) return true;
+        if (pressed != null) {
+            var order = Rules.Order.attack(pressed, held, pressedAt, pressedAt);
+            double due = order.due(run);
+            if (due <= now) {
+                pressed = null;
+                Run next = Rules.link(body, run, order, due, facts).orElse(null);
+                if (next != null) {
+                    begin(next, pressedInput);
+                    ability = null;
+                    return true;
+                }
+            }
+        }
+        if (!autoTried) {
+            var order = Rules.Order.automatic(run);
+            double due = order.due(run);
+            if (due <= now) {
+                autoTried = true;
+                Run next = Rules.link(body, run, order, due, facts).orElse(null);
+                if (next != null) {
+                    begin(next, current.input);
+                    ability = null;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private void follow() {
+        if (Rules.trial(run)) {
+            if (!borrowed && profileFollow()) return;
+            Run back =
+                    !borrowed
+                            ? run
+                            : left == null
+                                    ? null
+                                    : Rules.resume(left, run.action(), run.end() - borrowedAt);
+            if (borrowed && back != null) facts = savedFacts;
+            savedFacts = null;
+            Graph.Input pending = pressed;
+            double at = run.end();
+            end(End.DONE);
+            over = back;
+            stand = Travel.stand(body);
+            if (back != null && pending != null) {
+                var order = Rules.Order.attack(pending, held, at, at);
+                Rules.link(body, back, order, at, facts)
+                        .ifPresent(next -> begin(next, pressedInput));
+            }
+            return;
+        }
         // After an ability a press goes on from the node that it came out of.
         boolean was = borrowed;
         Run back = !was ? run : left == null ? null : Rules.handedBack(left, run);
@@ -754,6 +859,7 @@ public final class Prediction {
             if (!changed && run.hurt()) next = next.struck();
             action = same.action = message.action();
             same.start = start;
+            if (Rules.trial(next) && (facts == null || changed)) facts = new Rules.Facts(body);
             run = next;
             passLooked = next.passed() != null;
             looked =
@@ -763,8 +869,8 @@ public final class Prediction {
                                     .filter(f -> run.time(f.launch()) < then)
                                     .isPresent();
             if (pressed != null
-                    && (pressedAt < Rules.open(run) - 1.0E-6
-                            || pressedAt > run.end() + run.plan().graph().keep())) pressed = null;
+                    && (pressedAt < Rules.open(run) - 1.0E-6 || pressedAt > Rules.expires(run)))
+                pressed = null;
         }
         if (positioned) {
             if (state != null || branch || route) {
@@ -897,6 +1003,7 @@ public final class Prediction {
 
     /** The server confirms a hit. Some links ask for one. */
     public void met(Contact contact, boolean hurt) {
+        if (facts != null && run != null && contact.action() == run.action()) facts.contact();
         if (hurt && run != null && contact.action() == run.action()) {
             run = run.struck();
         }

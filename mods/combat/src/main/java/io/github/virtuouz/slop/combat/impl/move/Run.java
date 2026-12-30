@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.impl.move;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver.Entry;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -164,6 +165,51 @@ public record Run(
     /** By a link: a new action. */
     public Run linked(String to, Steering held, double at) {
         return at(action + 1, plan, ask, to, -1, steer(plan.node(to), held), at, 0, 0, false);
+    }
+
+    /** A profile chooses the graph and catch anew. Keep file times absolute within the node. */
+    public Run linked(Plan next, Ask wish, String to, double at, double clip, boolean auto) {
+        Graph.Node part = next.node(to);
+        double elapsed = auto ? before + at - start : 0;
+        Run result =
+                at(
+                        auto ? action : action + 1,
+                        next,
+                        wish,
+                        to,
+                        -1,
+                        steer(part, wish.held()),
+                        at,
+                        elapsed,
+                        0,
+                        auto && hurt);
+        double offset = clip - part.from();
+        if (offset == 0) return result;
+        Timing clock = result.timing();
+        double skip = clock.real(offset);
+        List<Double> file = new ArrayList<>(List.of(offset));
+        List<Double> real = new ArrayList<>(List.of(0.0));
+        for (int i = 1; i < clock.file().size(); i++) {
+            if (clock.file().get(i) > offset) {
+                file.add(clock.file().get(i));
+                real.add(clock.real().get(i) - skip);
+            }
+        }
+        return new Run(
+                result.action(),
+                next,
+                wish,
+                to,
+                -1,
+                result.steered(),
+                at,
+                elapsed,
+                0,
+                new Timing(List.copyOf(file), List.copyOf(real)),
+                null,
+                false,
+                1,
+                result.hurt());
     }
 
     /**

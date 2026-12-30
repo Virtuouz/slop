@@ -15,9 +15,12 @@ import io.github.virtuouz.slop.combat.impl.dual.Grip;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Result;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
@@ -48,7 +51,10 @@ final class Weaving {
             Ability ability,
             ResourceLocation kind,
             Steering held,
-            Grip grip) {}
+            Grip grip,
+            int slot,
+            Rules.Order order,
+            @Nullable Inbox.Receipt receipt) {}
 
     /**
      * An ability whose move runs.
@@ -61,7 +67,9 @@ final class Weaving {
             Ability ability,
             ResourceLocation kind,
             @Nullable Run left,
-            int action) {}
+            int action,
+            double start,
+            @Nullable Rules.Facts facts) {}
 
     /**
      * An ability's move that is over.
@@ -98,15 +106,28 @@ final class Weaving {
             Cooldowns.shut(player, kind);
             return true;
         }
+        Run from = run == null ? state.last : run;
+        boolean trial = from != null && Rules.trial(from);
+        double now = PlayerMoves.now(player);
+        Rules.Order order =
+                new Rules.Order(
+                        Profile.Request.ABILITY,
+                        Steering.of(message.held()),
+                        now,
+                        now,
+                        ability.move().orElseThrow());
+        if (trial && (state.rolling || !Double.isFinite(order.due(from)))) return false;
         if (run != null) {
             if (state.body == null || !state.body.grip.holds(player)) {
                 return false;
             }
             // The attack key's press for this node gives way.
-            Engine.unpress(player);
-            state.counted = null;
+            if (!trial) {
+                Engine.unpress(player);
+                state.counted = null;
+            }
         }
-        state.forgetKeys();
+        if (!trial) state.forgetKeys();
         state.ability =
                 new Kept(
                         message.number(),
@@ -114,7 +135,10 @@ final class Weaving {
                         ability,
                         kind,
                         Steering.of(message.held()),
-                        Grip.of(player, DualWielding.of(player).isPresent()));
+                        Grip.of(player, DualWielding.of(player).isPresent()),
+                        message.slot(),
+                        order,
+                        trial ? Inbox.retain(player) : null);
         player.resetLastActionTime();
         return run != null || go(player, state, true);
     }
@@ -128,7 +152,7 @@ final class Weaving {
     static boolean go(ServerPlayer player, PlayerMoves.State state, boolean pressed) {
         Kept kept = state.ability;
         if (!kept.grip.holds(player) || !PlayerMoves.may(player)) {
-            state.ability = null;
+            cancel(state, Result.CANCELED);
             return false;
         }
         double now = PlayerMoves.now(player) + PlayerMoves.EPSILON;
@@ -140,7 +164,60 @@ final class Weaving {
         }
         // In the time after a move it still goes on from that one.
         PlayerMoves.Body body = state.last == null ? null : state.ended;
+        if (kept.receipt != null) {
+            if (body == null) {
+                cancel(state, Result.EXPIRED);
+                return false;
+            }
+            body.facts.observe(player);
+            Run next = pick(body, state.last, PlayerMoves.now(player));
+            if (next == null) return false;
+            state.ended = null;
+            state.last = null;
+            state.body = body;
+            Swings.leave(player);
+            if (Engine.start(body, next)) return true;
+            state.woven = null;
+            return false;
+        }
         return start(player, state, body, state.last, PlayerMoves.now(player), pressed);
+    }
+
+    static void cancel(PlayerMoves.State state, Result result) {
+        Kept kept = state.ability;
+        state.ability = null;
+        if (kept != null && kept.receipt != null)
+            Inbox.complete(state.player, kept.receipt, result);
+    }
+
+    /** Only a legal ability displaces the first attack. Recheck the exact slot at yield. */
+    @Nullable
+    static Run pick(PlayerMoves.Body body, Run from, double at) {
+        var player = body.player;
+        var state = body.state;
+        Kept kept = state.ability;
+        if (!Inbox.current(player, kept.receipt)
+                || !kept.grip.holds(player)
+                || !PlayerMoves.may(player)
+                || !AbilityData.slot(player, kept.slot).equals(Optional.of(kept.id))
+                || Cooldowns.left(player, kept.id, kept.ability) > 0
+                || Cooldowns.locked(player, kept.kind)) {
+            cancel(state, Result.REFUSED);
+            return null;
+        }
+        Run next = Rules.link(player, from, kept.order, at, body.facts).orElse(null);
+        if (next == null) {
+            cancel(state, Result.REFUSED);
+            return null;
+        }
+        cancel(state, Result.ACCEPTED);
+        state.answer(Result.SUPERSEDED);
+        state.forgetKeys();
+        state.counted = null;
+        Run left = kept.ability.sort() == Ability.Sort.WOVEN ? from : null;
+        state.woven =
+                new Running(kept.id, kept.ability, kept.kind, left, next.action(), at, body.facts);
+        return next;
     }
 
     /**
@@ -181,7 +258,14 @@ final class Weaving {
         boolean woven = kept.ability.sort() == Ability.Sort.WOVEN;
         PlayerMoves.Body before = state.body;
         state.woven =
-                new Running(kept.id, kept.ability, kept.kind, woven ? left : null, run.action());
+                new Running(
+                        kept.id,
+                        kept.ability,
+                        kept.kind,
+                        woven ? left : null,
+                        run.action(),
+                        at,
+                        null);
         state.body = with;
         state.counted = null;
         // A combo that gets its node back goes on after it: nothing tells of its end here.
@@ -306,6 +390,11 @@ final class Weaving {
             Deeds.end(body.player, woven.id, woven.ability, woven.kind);
         }
         Cooldowns.shut(body.player, woven.kind);
+        if (woven.facts != null) {
+            if (end != End.DONE || woven.left == null) return new Ended(null);
+            body.facts = woven.facts;
+            return new Ended(Rules.resume(woven.left, run.action(), run.end() - woven.start));
+        }
         return new Ended(woven.left == null ? null : Rules.handedBack(woven.left, run));
     }
 

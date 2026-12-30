@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Swept;
 import io.github.virtuouz.slop.combat.impl.move.hit.Sweep;
+import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -144,6 +145,14 @@ public final class Course {
         return tick(footing, field, striker, null);
     }
 
+    /** The next profile decision. Consume it even if the exit is refused. */
+    interface Decisions {
+        double due(Run run);
+
+        @Nullable
+        Run decide(Run run, double at);
+    }
+
     @FunctionalInterface
     public interface Motion {
         Footing move(Run current, Stand before, double from, double to);
@@ -153,6 +162,8 @@ public final class Course {
     public List<Contact> tick(
             Footing footing, Field field, Striker striker, @Nullable Motion motion) {
         List<Contact> met = new ArrayList<>();
+        Object actor = field instanceof WorldField world ? world.fighter() : striker;
+        Decisions decisions = actor instanceof Decisions policy ? policy : null;
         int transitions = 0;
         double now = footing.tick();
         double at = Math.max(now - 1, run.start());
@@ -163,6 +174,11 @@ public final class Course {
             }
             boolean flies = run.part().flight().isPresent();
             double until = Math.min(now, Math.min(rollAt, flies ? now : run.end()));
+            double decision =
+                    decisions != null && !flies && Rules.trial(run) && !Double.isFinite(rollAt)
+                            ? decisions.due(run)
+                            : Double.POSITIVE_INFINITY;
+            until = Math.min(until, decision);
             if (until > at) {
                 if (motion != null) {
                     until = boundary(at, until);
@@ -184,6 +200,13 @@ public final class Course {
             }
             if (rollAt <= at) {
                 stop(End.ROLLED);
+            } else if (decision <= at) {
+                if (++transitions > 8) {
+                    stop(End.STOPPED);
+                    break;
+                }
+                Run next = decisions.decide(run, at);
+                if (next != null) enter(striker, next);
             } else if (motion != null && at < now && (flies || at < run.end())) {
                 continue;
             } else if (flies) {
@@ -254,6 +277,10 @@ public final class Course {
             stop(End.DONE);
             return;
         }
+        enter(striker, next);
+    }
+
+    private void enter(Striker striker, Run next) {
         pressed = null;
         run = next;
         blocked = false;
