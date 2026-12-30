@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 import combat_measure as measure
+from contact_rows import contact_rows
 import film
 
 HERE = Path(__file__).resolve().parent
@@ -188,7 +189,9 @@ def data(jobs, out):
         if "profile" in move:
             length = move["length"]
             inputs = move.get("inputs") or [{"tick": LEAD + t, "input": "light"} for t in move["presses"]]
-            known.append({"profile": move["profile"], "main": move["main"], "inputs": inputs, "ticks": math.ceil(LEAD + length + TAIL),
+            packs = {key: str(Path(move[key]).resolve()) for key in ("datapack", "resourcepack") if key in move}
+            options = {key: move[key] for key in ("version", "off_scale") if key in move}
+            known.append({**packs, **options, "profile": move["profile"], "main": move["main"], "inputs": inputs, "ticks": math.ceil(LEAD + length + TAIL),
                           "fixture": move.get("fixture", {}), "speed": move["speed"], "scale": move.get("scale", 1), "out": str(to)})
             continue
         if "animation" not in move:
@@ -255,6 +258,40 @@ def judge(rows, whole, bar):
     return sorted((o for o in out if o[0] > 0.02), key=lambda o: -o[0])
 
 
+def contacts(trace, expected=None):
+    """Keep all victims and occurrences. Only an independent expectation can establish completeness."""
+    if expected is not None:
+        return contact_rows(trace, [tuple(pair) for pair in expected])
+    return trace.hurts
+
+
+def hit_times(trace):
+    return sorted(row["t"] for row in trace.hurts if trace.targets and row["hurt"] == trace.targets[0])
+
+
+def strikes(events):
+    """One row per active blow, including those with no contact in the sampled interval."""
+    rows = {}
+    for event in events:
+        if "visit" not in event:
+            continue
+        if event["event"] == "STRIKE":
+            key = event["visit"], event["name"]
+            rows[key] = {"visit": key[0], "blow": key[1], "t": event["t"], "contacts": []}
+        elif event["event"] == "CONTACT":
+            rows[event["visit"], event["blow"]]["contacts"].append(event)
+    return list(rows.values())
+
+
+def stationary_blade(trace):
+    for key in ("right_tip", "left_tip"):
+        relative = {tuple(round(x - y, 5) for x, y in zip(frame["body"][key], frame["at"]))
+                    for frame in trace.frames if key in frame["body"]}
+        if len(relative) > 1:
+            return False
+    return True
+
+
 def verdict(name, move, out, bar, data_only=False):
     """The table of one move, from all takes there are of it."""
     folder = out / "traces" / name
@@ -268,16 +305,24 @@ def verdict(name, move, out, bar, data_only=False):
         own_from = found.get("data") if whom == "data" else found.get(f"{whom}_own")
         if not body_from and not own_from:
             continue
+        trace = body_from or own_from
+        expected = move.get("expected_contacts", {}).get(whom)
         if whom == "data" and body_from.events:
-            blows = [{"hand": "left" if e["side"] == "OFF" else "right"} for e in body_from.events if e["event"] == "CONTACT"]
-            hits = [e["t"] for e in body_from.events if e["event"] == "CONTACT"]
+            events = [e for e in trace.events if e["event"] == "CONTACT"]
+            if expected is None:
+                expected = [(e["hurt"], e["t"]) for e in events]
+            blows = [{"hand": "left" if e["side"] == "OFF" else "right"} for e in events]
+            hits = [e["t"] for e in events]
             press = next(e["t"] for e in body_from.events if e["event"] == "NODE")
         else:
             blows, _ = combo(move)
             press = LEAD
-            hits = measure.blows(body_from or own_from, len(blows))
-        seen_hits = hits if whom == "data" else measure.blows(own_from, len(blows)) if own_from else []
-        body, whole = measure.body(body_from, hits, press, [b["hand"] for b in blows]) if body_from else ([], {})
+            hits = hit_times(trace)
+        seen_hits = hits if whom == "data" else hit_times(own_from) if own_from else []
+        raw = contacts(trace, expected)
+        # Server-only fixtures can have a stationary blade and no measurable swing.
+        stationary = body_from and hits and stationary_blade(body_from)
+        body, whole = measure.body(body_from, hits, press, [b["hand"] for b in blows]) if body_from and not stationary else ([], {})
         seen = measure.own(own_from, seen_hits, press) if own_from else []
         count = max(len(body), len(seen))
         rows = [flat(body[i], seen[i] if i < len(seen) else None) if i < len(body) else own_part(seen[i]) for i in range(count)]
@@ -292,13 +337,30 @@ def verdict(name, move, out, bar, data_only=False):
             for key in ("slide", "contact_slide", "step", "miss", "meets", "contact", "hip_drop", "head_drop", "levels", "alike"):
                 limits.pop(key, None)
         said = judge(rows, whole, limits)
-        result["takes"][whom] = {"blows": body, "own": seen, "whole": whole, "misses": said}
+        result["takes"][whom] = {"contacts": raw, "blows": body, "own": seen, "whole": whole, "misses": said}
         title = {"data": "From its files", "stand": "In the game, against one who stands", "walk": "In the game, both walking"}[whom]
         lines += [f"## {title}", ""]
+        if stationary:
+            lines += ["Stationary blade. Swing measures unavailable.", ""]
         if whom == "data" and body_from.events:
             result["takes"][whom]["events"] = [{k: v for k, v in e.items() if k != "recording"} for e in body_from.events]
             result["takes"][whom]["recording"] = body_from.recording
-            lines += [" · ".join(f"{e['t']:.2f} {e['event']}" for e in body_from.events if e["event"] != "INPUT"), ""]
+            active = strikes(body_from.events)
+            if active:
+                result["takes"][whom]["strikes"] = active
+                lines += ["| Visit | Blow | Active from | Contacts (victim at tick) |", "|---:|---|---:|---|"]
+                for strike in active:
+                    met = ", ".join(f"{e['hurt']} at {e['t']:g}" for e in strike["contacts"])
+                    lines.append(f"| {strike['visit']} | {strike['blow']} | {strike['t']:g} | {met or '–'} |")
+                lines.append("")
+            lines += [" · ".join(f"{e['t']:.2f} {e['event']} {e.get('blow', e.get('name', ''))}".rstrip()
+                                for e in body_from.events if e["event"] != "INPUT"), ""]
+            for e in body_from.events:
+                if "reason" in e:
+                    detail = f" (unsupported {e['unsupported']})" if "unsupported" in e else ""
+                    lines.append(f"- {e['t']:g} {e.get('input', 'auto')} {e.get('context', '')} — {e['reason']} "
+                                 f"{e.get('target', '')} {e.get('entry', '')}".rstrip() + detail)
+            lines.append("")
         elif len(hits) < len(blows):
             lines += [f"**The server counted {len(hits)} of {len(blows)} blows.**", ""]
         if not count:

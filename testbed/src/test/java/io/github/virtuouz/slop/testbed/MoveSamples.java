@@ -47,6 +47,10 @@ public final class MoveSamples {
         /** From the grip to the tip in pixels, and in one's own view in blocks. */
         double length(boolean own);
 
+        default double otherLength(boolean own) {
+            return length(own);
+        }
+
         /** Whether there is a weapon in each hand. */
         boolean pair();
 
@@ -105,7 +109,7 @@ public final class MoveSamples {
         for (JsonElement job : json(Path.of(args[0])).getAsJsonArray("jobs")) {
             JsonObject one = job.getAsJsonObject();
             Path out = Path.of(one.get("out").getAsString());
-            Files.createDirectories(out.getParent());
+            Files.createDirectories(out.toAbsolutePath().getParent());
             Files.write(out, play(one));
         }
     }
@@ -249,13 +253,19 @@ public final class MoveSamples {
         Vector3f grip = Skeleton.fist(body.hand(), -1).fma(-body.held(), body.blade());
         weapon(places, "right", grip, body.blade(), length, feet);
         JsonObject own = new JsonObject();
-        own(own, "right", view.main(), ownLength);
-        if (view.other() != null) {
-            own(own, "left", view.other(), ownLength);
+        if (view != null) own(own, "right", view.main(), ownLength);
+        if (view != null && view.other() != null) {
+            own(own, "left", view.other(), (float) source.otherLength(true));
         }
         if (source.pair()) {
             Vector3f other = Skeleton.fist(body.other(), 1);
-            weapon(places, "left", other, body.otherBlade(), length, feet);
+            weapon(
+                    places,
+                    "left",
+                    other,
+                    body.otherBlade(),
+                    (float) source.otherLength(false),
+                    feet);
         }
         line.add("body", places);
         line.add("own", own);
