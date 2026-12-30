@@ -1,5 +1,7 @@
 # Unreleased
 
+- Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
+
 - Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.
 
 - Light attacks build stagger, especially combo finishers. Hammers build the most.

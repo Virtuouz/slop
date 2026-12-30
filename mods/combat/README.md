@@ -889,7 +889,9 @@ vanilla:
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
 for development. The game still reads the existing graphs and paths. Adding a profile file has no
-effect in this release.
+effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+export and check a support file with travel, foot contacts, grip sockets, weapon sections
+and entry markers. Existing clips keep their format.
 
 ## For other mods
 
