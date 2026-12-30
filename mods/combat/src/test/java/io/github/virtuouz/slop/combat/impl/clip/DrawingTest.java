@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
@@ -62,7 +63,15 @@ class DrawingTest {
             Path resources = MOD.resolve(root);
             for (Path file : files(resources.resolve("data"), "/slop_combat/graph/")) {
                 String pack = resources.resolve("data").relativize(file).getName(0).toString();
-                String name = file.getFileName().toString().replace(".json", "");
+                String name =
+                        resources
+                                .resolve("data")
+                                .resolve(pack)
+                                .resolve("slop_combat/graph")
+                                .relativize(file)
+                                .toString()
+                                .replace('\\', '/')
+                                .replace(".json", "");
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(pack, name);
                 Graph graph = Graph.CODEC.parse(JsonOps.INSTANCE, json(file)).result().orElse(null);
                 Plan plan =
@@ -76,17 +85,44 @@ class DrawingTest {
                     assertTrue(Set.of("broken", "pathless").contains(name), id + " has a mistake");
                     continue;
                 }
-                ResourceLocation clip = graph.nodes().values().iterator().next().clip();
-                Path body =
+                Path companion =
                         resources.resolve(
-                                "assets/"
-                                        + clip.getNamespace()
-                                        + "/slop_combat/clip/"
-                                        + clip.getPath()
-                                        + ".clip");
-                if (Files.exists(body)) {
+                                "data/" + pack + "/slop_combat/profile/" + name + ".json");
+                Profile profile =
+                        Files.exists(companion)
+                                ? Profile.codec(companion.toString())
+                                        .parse(JsonOps.INSTANCE, json(companion))
+                                        .getOrThrow()
+                                : Profile.LEGACY;
+                for (var clip :
+                        graph.nodes().values().stream().map(Graph.Node::clip).distinct().toList()) {
+                    Path body =
+                            resources.resolve(
+                                    "assets/"
+                                            + clip.getNamespace()
+                                            + "/slop_combat/clip/"
+                                            + clip.getPath()
+                                            + ".clip");
+                    if (!Files.exists(body)) {
+                        assertEquals(Profile.LEGACY, profile, id + " missing clip " + clip);
+                        continue;
+                    }
+                    var nodes = new java.util.HashMap<>(graph.nodes());
+                    nodes.values().removeIf(node -> !node.clip().equals(clip));
+                    var subset =
+                            new Graph(
+                                    graph.clock(),
+                                    graph.ways(),
+                                    graph.edges(),
+                                    nodes,
+                                    graph.shoulders(),
+                                    graph.keep());
                     try {
-                        all.add(new Drawn(id, plan, Clip.read(Files.readAllBytes(body))));
+                        all.add(
+                                new Drawn(
+                                        id,
+                                        new Plan(id, subset, plan.paths()),
+                                        Clip.read(Files.readAllBytes(body))));
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }
