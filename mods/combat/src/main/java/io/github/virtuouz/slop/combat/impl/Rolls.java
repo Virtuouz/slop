@@ -2,7 +2,11 @@ package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.ability.States;
+import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
 import io.github.virtuouz.slop.combat.impl.net.RollSettingsMessage;
@@ -11,6 +15,7 @@ import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.DrawnBow;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.combat.RollChange;
+import io.github.virtuouz.slop.core.api.combat.RollMotion;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
 import java.util.HashMap;
 import java.util.Map;
@@ -270,7 +275,40 @@ public final class Rolls {
             dust(player, 8);
         }
         CombatSignals.ROLL.invoker().onRoll(player, player.position(), direction);
+        RollMotion.route(player, Rolls::trim);
         return true;
+    }
+
+    /** Take one bounded alternative to the drawn step, before any of it moves. */
+    private static RollMotion.Result trim(ServerPlayer player, double blocks) {
+        Run move = Engine.of(player).orElse(null);
+        if (move == null || !Rules.trial(move)) return RollMotion.Result.DEFAULT;
+        double limit =
+                move.plan()
+                        .profile()
+                        .rules()
+                        .orElseThrow()
+                        .nodes()
+                        .get(move.node())
+                        .motion()
+                        .trim();
+        double distance = Math.min(blocks, limit);
+        if (distance <= 0
+                || !Steps.may(player)
+                || move.part().flight().isPresent()
+                || move.part().pass().isPresent()) return RollMotion.Result.DECLINED;
+        double length = 0;
+        Vec3 previous = move.stepped(move.start());
+        for (var key : move.step()) {
+            double at = move.time(key.tick());
+            if (at <= move.start()) continue;
+            Vec3 next = move.stepped(at);
+            length += next.subtract(previous).horizontalDistance();
+            previous = next;
+        }
+        if (length < 1e-6 || length >= distance) return RollMotion.Result.DECLINED;
+        Walk.trim(player, move, distance / length);
+        return RollMotion.Result.TAKEN;
     }
 
     private static boolean mayRoll(ServerPlayer player) {
