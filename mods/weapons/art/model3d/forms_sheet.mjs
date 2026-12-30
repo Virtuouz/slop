@@ -34,8 +34,9 @@ const list = [
         name: 'great_hammer', title: 'Large hammer C, caged relic drums, on the great haft', scale: 138, quarter: chain(rx(24), ry(-36)),
         size: '2.5 blocks long, 1.75 from face to face, in every form. What a form adds stands outside the faces\' reach.',
         icons: { folder: path.join(here, '../drafts/great_hammer'), head: 'great_hammer_c', handle: 'great_haft', field: 64 },
-        // At the hip, the head behind the bearer and a little up: where every first blow starts.
-        carry: (() => { const to = [-0.34, 0.42, -0.84], at = [-0.26, 0.92, 0.12]; return { at: along(at, to, -26 * UNIT), to, face: [0.25, 0.9, 0.36], hands: [along(at, to, -26 * UNIT), at] }; })(),
+        // Both fists at the weapon-side hip, the haft back along the side, the head behind at hip
+        // height, its faces across: how it is carried, and where every first blow starts.
+        carry: (() => { const to = [0, 0.04, -1], at = [-0.36, 0.84, 0.2]; return { at, to, face: [0, 1, 0], hands: [at, along(at, to, 14 * UNIT)] }; })(),
         edge: 150,
     },
 ];
@@ -62,8 +63,8 @@ function icon({ folder, head, handle }, family, form, suffix = '_icon', n = 16) 
 }
 
 export function sheet(counts) {
-    const W = 2640, LEFT = 130, CELL = 500, GRID = 300, HELD = 400, EDGE = 150, DARK = 190, TODAY = 216, ICONS = 250;
-    const section = (w) => 64 + 3 * GRID + (w.name === 'ultra_greatsword' ? 40 + TODAY * 3 : 0) + 40 + HELD + 40 + EDGE + 40 + 3 * DARK + 40 + ICONS;
+    const W = 2640, LEFT = 130, CELL = 500, GRID = 300, HELD = 400, BACK = 300, EDGE = 150, DARK = 190, TODAY = 216, ICONS = 250;
+    const section = (w) => 64 + 3 * GRID + (w.name === 'ultra_greatsword' ? 40 + TODAY * 3 : 0) + 40 + HELD + 40 + 3 * BACK + 40 + EDGE + 40 + 3 * DARK + 40 + ICONS;
     const c = canvas(W, 96 + list.reduce((n, w) => n + section(w), 0) + 30, night);
     c.text('Every form and family, as models', 28, 24, 6, paper);
     c.text('issue 889  /  forms I to V across  /  metal, bone, arcane down', W - 28, 36, 3, brass, 1);
@@ -113,6 +114,18 @@ export function sheet(counts) {
             paste(shot([...figure(w.carry.hands), ...inWorld(w, 'metal', form, w.carry)], { width: CELL, height: HELD, view: behind, scale: 104, cy: HELD / 2 + 40, cx: CELL / 2 - 30 }), CELL, HELD, LEFT + i * CELL, y);
         });
         y += HELD;
+        // The same view as outlines, the bearer pale: what tells the forms apart from behind.
+        y = strip(y, 'Held, from behind, as outlines', 'the weapon black, its bearer pale');
+        families.forEach((family) => {
+            c.rect(0, y, W, BACK, pale);
+            c.text(family, 20, y + 20, 3, night);
+            FORMS.forEach((form, i) => {
+                const at = { width: CELL, height: BACK, view: behind, scale: 104, cy: BACK / 2 + 70, cx: CELL / 2 - 30 };
+                paste(shot(figure(w.carry.hands), { ...at, ink: [168, 164, 176] }), CELL, BACK, LEFT + i * CELL, y);
+                paste(shot(inWorld(w, family, form, w.carry), { ...at, ink: [20, 16, 26] }), CELL, BACK, LEFT + i * CELL, y);
+            });
+            y += BACK;
+        });
         // Edge on.
         y = strip(y, 'Edge on, in steel', w.name === 'great_hammer' ? 'looking down on the crown' : 'looking down on the edge');
         c.rect(0, y, W, EDGE, other);

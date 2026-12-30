@@ -259,29 +259,33 @@ export const slotted = (shapes, stout = 1) => place(shapes, { du: 27.6, scale: 0
  * (model3d/great_hammer.mjs). Each form keeps what the one before it added.
  */
 const upTo = (steps) => [1, 2, 3, 4, 5].map((form) => steps.slice(0, form).flat());
-const spike = (k, u, v, long, level = 4) => poly(k, [[u, v - 1.2], [u, v + 1.2], [u + long, v]], 3, flat(level));
+const spike = (k, u, v, long, level = 4, wide = 1.5) => poly(k, [[u, v - wide], [u, v + wide], [u + long, v]], 8, { ...flat(level), small: 3 });
+const dot = (k, u, v, r, level = 3) => circ(k, u, v, r, 9, { ...flat(level), small: 3 });
 export const slots = {
     head: {
+        // II the roof. III flames on its corners. IV the spire and the drums' flanges, black. V the halo and bells, gold.
         metal: upTo([
             cage(),
-            [poly('m', [[11.4, -8], [11.4, 8], [13.6, 5], [13.6, -5]], 7, flat(3))],
-            [circ('flame', 15, -6.4, 1.3, 8), circ('flame', 15, 6.4, 1.3, 8)],
-            both((s) => [spike('black', 12, 12.4 * s, 3.4, 1), spike('black', 0, 12.4 * s, -3.4, 1)]),
-            [circ('gold', 14.6, 0, 1.9, 8, flat(3)), circ('flameCore', 16.6, 0, 1, 9)],
+            [poly('m', [[11.4, -9.5], [11.4, 9.5], [15.4, 4.5], [15.4, -4.5]], 8, { ...flat(4), small: 2 })],
+            [dot('flame', 16.4, -8.6, 1.9), dot('flame', 16.4, 8.6, 1.9)],
+            [spike('black', 14.6, 0, 7, 2, 2.4), ...both((s) => [spike('black', 12, 12.6 * s, 5.4, 2, 2), spike('black', 0, 12.6 * s, -5.4, 2, 2)])],
+            [poly('gold', rect(19, 21.4, -8.6, 8.6), 9, { ...flat(3), small: 3 }), ...both((s) => [dot('gold', -4.6, 12.6 * s, 2)])],
         ]),
+        // II a thorn and horn buds. III the eye, longer horns. IV the heart, horns leaning out. V tails and the heart's eye.
         bone: upTo([
             cageBone(),
-            [-7.6, 0, 7.6].map((v) => spike('tooth', 10.6, v, 3.2)),
-            [circ('iris', 6, 11.6, 1.7, 8)],
-            both((s) => [spike('tooth', 11.6, 12 * s, 4.6)]),
-            [...both((s) => [spike('tooth', 11.6, 8.6 * s, 3.6)]), line('vein', [[2, -11.6, 1.2], [10, -11.6, 1.2]], 8)],
+            [spike('tooth', 10.6, 0, 4), ...both((s) => [spike('tooth', 11.4, 12 * s, 3.4)])],
+            [dot('iris', 6, 11.8, 2.3), ...both((s) => [spike('tooth', 11.4, 12 * s, 6.4)])],
+            [dot('flesh', 6, -3.4, 3.6, 2), ...both((s) => [poly('tooth', [[11.4, 10.4 * s], [11.4, 13.6 * s], [20, 17.6 * s]], 8, { ...flat(4), small: 3 })])],
+            [dot('iris', 6, -3.4, 2), spike('tooth', 10.6, 0, 8), ...both((s) => [spike('tooth', 0, 12.4 * s, -8, 3, 2)])],
         ]),
+        // II a piece stands off. III pieces past the faces. IV splinters of light. V the head is light.
         arcane: upTo([
             cageArcane(),
-            [stroke('light', [[11.6, -3.4, 1.3], [11.6, 3.4, 1.3]], 8, 4)],
-            [stroke('light', [[1, -9.2, 1.3], [11, -9.2, 1.3]], 8, 3)],
-            [spike('light', 12.4, -5, 3.4), spike('light', 12.4, 5.4, 2.8)],
-            [circ('light', 6, 0, 3.6, 8, flat(4)), spike('light', 12.4, 0, 4)],
+            [poly('old', rect(14.4, 17.4, 2, 6.4), 8, { ...flat(3), small: 3 })],
+            both((s) => [poly('old', rect(7 + s * 2.4, 10.4 + s * 2.4, 16 * s, 19.6 * s), 8, { ...flat(3), small: 3 })]),
+            [spike('light', 12.4, -6.4, 8, 4, 1.9), spike('light', 12.4, 5.6, 6.4, 4, 1.9)],
+            [circ('light', 6, 0, 6, 8, { shade: (u, v) => (Math.hypot(u - 6, v) < 3.4 ? 4 : 3), small: 2 }), poly('old', rect(18, 21, -2.4, 2.4), 9, { ...flat(3), small: 3 })],
         ]),
     },
     handle: {

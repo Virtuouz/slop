@@ -7,21 +7,22 @@
 //
 // THE FORMS. Every form is C: two drums, the open cage between them with what it keeps, and what
 // hangs from its floor. A form never moves a face, so sockets and sections are the same in all
-// five, and what a form adds stands outside the faces' reach: on the crown (in V up to 11
-// texels over it, a third of a block), around the drums, below the cage. One model holds all five; `p.form(3, 5)`
+// five, and what a form adds stands outside the faces' reach: on the crown, around the drums,
+// past the faces and below the cage, up to half a block; nothing of it strikes. One model holds all five; `p.form(3, 5)`
 // says which forms show what follows.
 //
-//   Metal, the reliquary: I plain. II hoops shrunk onto the drums, a second seal. III it is
-//   chained shut and padlocked, candles burn on its roof, a skull is among the relics. IV its
-//   fittings are black iron, the hoops grow flanges, a censer swings below. V gold rivets, a
-//   pronged candle crown, bells under the drums.
-//   Bone, the rib cage: I asleep. II thorns along the spine, horn stubs, a second fang. III the
-//   eye opens, the ribs end in talons. IV veins, flesh creeps over a drum, horns. V a second eye,
-//   a crown of horns, feelers.
-//   Arcane, held by light: I one drum has let go. II the keystone too, and a cut of light rings
-//   the other drum. III both drums float, one has slipped; bars drift off. IV the bars are
-//   light, the roof is split, splinters stand over it. V the cage is gone: a heart of light
-//   holds two drums and the pieces that are left.
+//   Metal, from reliquary to shrine: I plain. II a house roof with eaves, hoops on the drums, a
+//   second seal. III pinnacles on the roof's corners, two of them candles; chained and padlocked;
+//   a skull inside. IV black iron, a spire, flanges that make stars of the drums, a censer, and
+//   an arm of bone reaching out between the bars. V the bars forced and the chain broken, a halo
+//   of gold about the spire, bells under the drums.
+//   Bone, a thing that wakes: I three ribs shut, asleep. II a thorn on each vertebra, horn buds.
+//   III the eye opens, the ribs stand ajar on talons. IV the ribs open, the heart fills them,
+//   horns lean out past the faces, a tail. V ribs spread like wings about a heart with an eye
+//   of its own, horns before and behind, two tails.
+//   Arcane, coming apart: I one drum has let go. II the keystone floats, first pieces stand off.
+//   III both drums float, bars drift, pieces circle past the faces. IV bars of light, a split
+//   roof, tall splinters. V light from drum to drum is the head, and the frame floats about it.
 import { Part, skin } from './kit.mjs';
 
 export const LENGTH = 80, ACROSS = 56, DEEP = 24, HEAD = 24;
@@ -81,16 +82,17 @@ function drum(p, k, s, { long = 7, worn = 0.08, hole = false, dy = 0, groove = n
 }
 /**
  * A hoop shrunk onto a drum over its groove: four lugs, on the crown, below, before and behind.
- * tooth: each lug carries a blunt flange of that color. below: whether the lower one does.
+ * tooth: each lug carries a flange of that color, `long` texels, so that the drum is a star
+ * from its face. below: whether the lower one does.
  */
-function hoop(p, k, s, tooth, below = true) {
-    const x = s > 0 ? 22 : -25, lug = lump(k, 2, { over: (t) => (tooth && tooth !== k && ends(t) && inset(t) ? [tooth, 3] : null) }), fin = tooth && lump(tooth, 3);
+function hoop(p, k, s, tooth, long = 6, below = true) {
+    const x = s > 0 ? 22 : -25, lug = lump(k, 2), fin = tooth && lump(tooth, tooth === k ? 2 : 3);
     p.box([x, 24, -3], [3, 3, 6], lug).box([x, -3, -3], [3, 3, 6], lug);
     both((z) => p.box([x, 9, z > 0 ? 12 : -15], [3, 6, 3], lug));
     if (!tooth) return;
-    p.box([x, 27, -1], [3, 4, 2], fin);
-    if (below) p.box([x, -7, -1], [3, 4, 2], fin);
-    both((z) => p.box([x, 11, z > 0 ? 15 : -19], [3, 2, 4], fin));
+    p.box([x, 27, -2], [3, long, 4], fin);
+    if (below) p.box([x, -3 - long, -2], [3, long, 4], fin);
+    both((z) => p.box([x, 10, z > 0 ? 15 : -15 - long], [3, 4, long], fin));
 }
 const struck = (p, neck) => p.form().socket('tip', [0, HEAD, 0]).socket('face_front', [28, 12, 0]).socket('face_back', [-28, 12, 0])
     // Both faces strike, whichever leads; the cage between them only stops against walls.
@@ -104,7 +106,7 @@ const LOW = 5, HIGH = 16;
  * rivets. lift: how far the keystone floats. bar: what the bars are made of. split: the roof is
  * two plates with light between.
  */
-function frame(p, k, { from = -19, to = 19, cut = [], bars = [-19, -13, 11, 17], stud = k, lift = 0, light = false, bar = k, split = false, gable = false } = {}) {
+function frame(p, k, { from = -19, to = 19, cut = [], bars = [-19, -13, 11, 17], stud = k, lift = 0, light = false, bar = k, split = false, gable = false, spire = false, open = [] } = {}) {
     p.mid(-1, 8, 6, 8, skin(k, { level: 2 }));
     p.mid(LOW + 3, 6, HIGH - LOW - 3, 6, skin(k, { rim: false, level: 1 }));
     const lit = (t) => ((t.f === 'east' && cut.includes(1) && t.x > to - 0.1) || (t.f === 'west' && cut.includes(-1) && t.x < from + 0.1) ? ['light', inset(t) ? 4 : 2] : null);
@@ -121,7 +123,11 @@ function frame(p, k, { from = -19, to = 19, cut = [], bars = [-19, -13, 11, 17],
     } else p.box([from, HIGH, -8], [to - from, 3, 16], roof);
     // Bars at the front and the back.
     const iron = bar === 'light' ? skin('light', { rim: false, level: (t) => (sides(t) ? 4 : 2) }) : skin(bar, { rim: false, level: (t) => (sides(t) ? 3 : 1) });
-    for (const x of bars) both((z) => p.box([x, LOW + 3, z > 0 ? 6 : -8], [2, HIGH - LOW - 3, 2], iron));
+    for (const x of bars) both((z) => {
+        if (z < 0 || !open.includes(x)) p.box([x, LOW + 3, z > 0 ? 6 : -8], [2, HIGH - LOW - 3, 2], iron);
+        // A bar that was forced lies bent outward over the floor's edge.
+        else p.box([x, LOW + 1, 8], [2, 2, 7], iron);
+    });
     // Over the post a keystone. On the arcane one a light is set in it, and it comes to float.
     // From II the reliquary has a roof like a house: two steps of tiles and a ridge.
     if (gable) {
@@ -129,8 +135,13 @@ function frame(p, k, { from = -19, to = 19, cut = [], bars = [-19, -13, 11, 17],
             rim: false, level: (t) => (t.f === 'up' ? 3 : t.f === 'down' ? 0 : sides(t) && Math.floor(t.x + 40) % 4 === 0 ? 1 : 2),
             over: (t) => (stud !== k && sides(t) && t.j === t.h - 1 && Math.floor(t.x + 40) % 4 === 2 ? [stud, 3] : null),
         });
-        p.box([-17, HIGH + 3, -8], [34, 3, 16], tiles).box([-11, HIGH + 6, -5], [22, 3, 10], tiles);
-        p.mid(HIGH + 9, 10, 2, 6, skin(k, { level: 3 }));
+        p.box([-17, HIGH + 3, -10], [34, 3, 20], tiles).box([-11, HIGH + 6, -6], [22, 3, 12], tiles);
+        // Its ridge, and from IV a spire on it.
+        if (!spire) p.mid(HIGH + 9, 10, 2, 6, skin(k, { level: 3 }));
+        else {
+            p.mid(HIGH + 9, 8, 4, 8, skin(k, { level: 2, over: (t) => (t.f !== 'up' && t.j > 0 && t.j < 3 && (t.i === 2 || t.i === 5) ? ['hole'] : null) }));
+            p.mid(HIGH + 13, 6, 4, 6, lump(k, 2)).mid(HIGH + 17, 2, 4, 2, lump(stud === k ? k : stud, 3));
+        }
     } else {
         if (lift) p.mid(HIGH + 3, 4, lift, 4, plain('light', 3));
         p.mid(HIGH + 3 + lift, 10, 2, 10, skin(k, { level: 3 }));
@@ -183,57 +194,68 @@ const hang = (p, k, x, y, z, long) => p.box([x, y - long, z], [1, long, 1], skin
 
 function steelHead() {
     const p = new Part('great_hammer_c');
-    // Fittings: steel, from II under a roof, from IV black iron, in V with rivets of gold.
+    // Fittings: steel, from II under a roof, from IV black iron with a spire, in V with gold and forced open.
     for (const [a, b, k, stud] of [[1, 1, 'm', 'm'], [2, 3, 'm', 'm'], [4, 4, 'black', 'black'], [5, 5, 'black', 'gold']]) {
         p.form(a, b);
         both((z) => p.box([-2, -9, z > 0 ? 3 : -4], [4, 8, 1], skin(k, { rim: false, level: (t) => (Math.abs(t.x) < 1 && Math.abs(t.y + 6) < 1 ? 4 : 3), over: (t) => (stud === 'gold' && Math.abs(t.x) < 1 && Math.abs(t.y + 6) < 1 ? ['gold', 4] : null) })));
-        frame(p, k, { stud, gable: a > 1 });
+        frame(p, k, { stud, gable: a > 1, spire: a > 3, open: a === 5 ? [11, 17] : [] });
     }
     p.form();
     both((s) => drum(p, 'm', s));
-    // What it keeps: finger bones in a strip of linen and a stub of candle. A tooth, later a skull.
+    // What it keeps: a stub of candle, and finger bones in a strip of linen. A tooth, later a skull.
+    candle(p, -10, 8, -2, 4, 4);
+    p.form(1, 3);
     finger(p, -5, 3);
     finger(p, 2, 4);
     p.box([9, 8, -7], [3, 4, 14], skin('linen', { rim: false, level: (t) => (t.f === 'up' ? 3 : Math.floor(t.z + 8) % 3 ? 2 : 1) }));
-    candle(p, -10, 8, -2, 4, 4);
     p.form(1, 2).box([-17, 8, 2], [2, 5, 2], skin('tooth', { rim: false, level: (t) => (t.y > 11 ? 4 : 3) }));
-    p.form(3, 5).box([-18, 8, -3], [5, 6, 6], skin('tooth', {
+    p.form(3, 5).box([-18, 8, -4], [6, 7, 8], skin('tooth', {
         rim: false, level: (t) => (t.f === 'up' ? 4 : t.y > 12 ? 3 : 2),
-        over: (t) => (sides(t) && (((t.j === 2 || t.j === 3) && (t.i === 1 || t.i === 3)) || (t.j === 5 && t.i % 2 === 1)) ? ['hole'] : null),
+        over: (t) => (sides(t) && (((t.j === 2 || t.j === 3) && (t.i === 1 || t.i === 4)) || (t.j === 6 && t.i % 2 === 1)) ? ['hole'] : null),
     }));
-    // The seal on its ribbon. From II a second hangs behind.
+    // IV: the relic has outgrown its cage. An arm reaches out between the bars.
+    p.form(4, 5);
+    p.box([5, 9, -2], [3, 3, 18], skin('tooth', { rim: false, level: (t) => (t.f === 'up' ? 4 : 3) }));
+    p.box([4, 8, 16], [5, 5, 3], lump('tooth', 3));
+    for (const x of [4, 6, 8]) p.box([x, 12, 19], [1, 1, 3], plain('tooth', 4));
+    // The seal on its ribbon. From II a second hangs behind, longer.
     p.form();
     seal(p, -15);
     p.form(2, 5);
-    seal(p, 11, -1);
-    // II: a hoop shrunk onto each drum. From IV of black iron and flanged, in V the flanges are gold.
-    p.form(2, 3);
-    both((s) => hoop(p, 'm', s));
+    seal(p, 11, -1, 'wax', 10);
+    // II: a hoop shrunk onto each drum, with flanges that grow form by form. From IV black iron, in V gold.
+    p.form(2, 2);
+    both((s) => hoop(p, 'm', s, 'm', 5));
+    p.form(3, 3);
+    both((s) => hoop(p, 'm', s, 'm', 7));
     p.form(4, 4);
-    both((s) => hoop(p, 'black', s, 'black'));
+    both((s) => hoop(p, 'black', s, 'black', 10));
     p.form(5, 5);
-    both((s) => hoop(p, 'black', s, 'gold', false));
-    // III: chained shut and padlocked, and two candles burn on its eaves.
+    both((s) => hoop(p, 'black', s, 'gold', 11, false));
+    // III: pinnacles on the four corners of the roof, two of them candles. Chained shut and padlocked.
     p.form(3, 5);
+    for (const x of [-17, 13]) both((z) => {
+        p.box([x, 22, z > 0 ? 6 : -10], [4, 5, 4], lump('m', 2));
+        if ((x < 0) === (z > 0)) p.box([x + 1, 27, z > 0 ? 7 : -9], [2, 3, 2], plain('tallow', 3)).box([x + 1, 30, z > 0 ? 7 : -9], [2, 2, 2], plain('flame'));
+        else p.box([x + 1, 27, z > 0 ? 7 : -9], [2, 3, 2], lump('m', 3));
+    });
+    p.form(3, 4);
     chain(p, 'm', -18, 18, 17, 7, 8);
     p.box([-2, 6, 8], [4, 4, 2], skin('m', { level: 2, over: (t) => (t.f === 'south' && inset(t) ? ['hole'] : null) }));
-    candle(p, -16, 22, -1, 4);
-    candle(p, 14, 22, -1, 3);
-    // IV: a second chain behind, and a censer swings below the floor, its coals alive.
+    // IV: a censer swings below the floor, its coals alive.
     p.form(4, 5);
-    chain(p, 'm', -18, 18, 17, 7, -9);
-    hang(p, 'm', 12, 5, 0, 5);
-    p.box([10, -4, -2], [5, 4, 5], skin('black', { level: 2, over: (t) => (t.f !== 'up' && t.f !== 'down' && t.j === 1 ? ['flame'] : null) }));
-    p.box([11, -5, -1], [3, 1, 3], plain('black', 1));
-    // V: a crown of prongs about a third candle, and bells under the drums.
+    hang(p, 'm', 12, 5, 0, 7);
+    p.box([9, -8, -3], [6, 6, 6], skin('black', { level: 2, over: (t) => (t.f !== 'up' && t.f !== 'down' && (t.j === 2 || t.j === 3) && t.i > 0 && t.i < 5 ? ['flame'] : null) }));
+    // V: the chain hangs broken, a halo of gold stands about the spire, and bells under the drums.
     p.form(5, 5);
-    for (const x of [-8, 6]) for (const z of [-4, 2]) p.box([x, 25, z], [2, 5, 2], lump('gold', 3));
-    candle(p, -1, 27, -1, 4);
+    for (const x of [-18, 16]) p.box([x, 7, 8], [2, 10, 1], skin('m', { rim: false, level: (t) => (Math.floor(t.y + 60) % 2 ? 4 : 1) }));
+    both((z) => p.box([-14, 31, z > 0 ? 11 : -14], [28, 3, 3], lump('gold', 3)));
+    both((s) => p.box([s > 0 ? 11 : -14, 31, -11], [3, 3, 22], lump('gold', 3)));
+    p.box([-11, 32, -1], [22, 1, 2], plain('gold', 1)).box([-1, 32, -11], [2, 1, 22], plain('gold', 1));
     both((s) => {
         const x = s > 0 ? 23 : -24;
         hang(p, 'm', x, -3, -0.5, 4);
-        p.box([x - 1, -10, -1.5], [3, 3, 3], lump('gold', 3));
-        p.box([x, -11, -0.5], [1, 1, 1], plain('gold', 1));
+        p.box([x - 1.5, -11, -2], [4, 4, 4], lump('gold', 3));
     });
     return struck(p, 21);
 }
@@ -252,58 +274,52 @@ function eye(p, x, y, side, open) {
         },
     }));
 }
-/** A horn from the top of a drum, its outer side at |x| `x`, leaning to the middle. It grows in `pieces`, one to three. */
-function horn(p, s, x, z, pieces) {
-    const k = skin('tooth', { rim: false, level: (t) => (t.f === 'up' || t.y > 30 ? 4 : t.x * s > x - 2 ? 3 : 2) });
-    p.box([s > 0 ? x - 4 : -x, 24, z - 2], [4, 3, 4], lump('m', 2));
-    if (pieces > 1) p.box([s > 0 ? x - 4 : -x + 1, 27, z - 1.5], [3, 3, 3], k);
-    if (pieces > 2) p.box([s > 0 ? x - 5 : -x + 3, 30, z - 1], [2, 3, 2], k);
+/**
+ * A horn from a drum in one to three pieces, each a step further out. On the crown it leans out
+ * past the face; `fore` (1 or -1) grows it from the drum's shoulder to the front or the back instead.
+ */
+function horn(p, s, pieces, fore = 0) {
+    const k = skin('tooth', { rim: false, level: (t) => (t.f === 'up' ? 4 : 3) }), root = lump('m', 2);
+    const at = (x, w) => (s > 0 ? x : -x - w), deep = (z, d) => (fore > 0 ? z : -z - d);
+    if (!fore) {
+        p.box([at(22, 5), 24, -2.5], [5, 4, 5], root);
+        if (pieces > 1) p.box([at(25, 4), 28, -2], [4, 4, 4], k);
+        if (pieces > 2) p.box([at(28, 3), 32, -1.5], [3, 5, 3], k);
+    } else {
+        p.box([at(22, 5), 15, deep(9, 5)], [5, 5, 5], root);
+        if (pieces > 1) p.box([at(23, 4), 18, deep(14, 4)], [4, 4, 4], k);
+        if (pieces > 2) p.box([at(24, 3), 21, deep(18, 4)], [3, 3, 4], k);
+    }
+}
+/**
+ * Three ribs, each a hoop from spine to breastbone around both sides. `open`: 0 shut, 1 ajar
+ * with a talon at each end, 2 open, 3 spread like wings.
+ */
+function ribs(p, open) {
+    const bone = skin('m', { rim: false, level: (t) => (sides(t) ? 3 : t.f === 'up' ? 3 : t.f === 'down' ? 1 : 2) });
+    const claw = skin('tooth', { rim: false, level: (t) => (t.j > t.h - 3 ? 4 : 3) });
+    for (const x of [-15, -1.5, 12]) both((s) => {
+        const z = (from, d) => (s > 0 ? from : -from - d);
+        if (!open) {
+            p.box([x, 17, z(5, 5)], [3, 2, 5], bone).box([x, 7, z(8, 2)], [3, 10, 2], bone).box([x, 5, z(3, 7)], [3, 2, 7], bone);
+        } else if (open === 1) {
+            p.box([x, 17, z(5, 8)], [3, 2, 8], bone).box([x, 6, z(11, 2)], [3, 11, 2], bone).box([x + 0.5, 2, z(11, 2)], [2, 4, 2], claw);
+        } else if (open === 2) {
+            p.box([x, 17, z(5, 10)], [3, 2, 10], bone).box([x, 12, z(12, 3)], [3, 5, 3], bone).box([x, 7, z(15, 3)], [3, 5, 3], bone).box([x + 0.5, 3, z(16, 2)], [2, 4, 2], claw);
+        } else {
+            p.box([x, 18, z(5, 12)], [3, 2, 12], bone).box([x, 14, z(14, 4)], [3, 4, 4], bone).box([x, 10, z(18, 3)], [3, 4, 3], bone).box([x + 0.5, 5, z(19, 2)], [2, 5, 2], claw);
+        }
+    });
 }
 function boneHead() {
     const p = new Part('great_hammer_c'), bone = (o = {}) => skin('m', { worn: 0.12, ...o });
     // The socket: the last, largest vertebra of the haft.
     p.mid(-5, 8, 6, 8, bone({ level: 2 }));
     p.mid(1, 6, 15, 6, bone({ rim: false, level: (t) => (t.x + t.z > 1 ? 3 : 2) }));
-    // The breastbone below, and above it a spine of five vertebrae on a strip of flesh.
+    // The breastbone below, and above it a spine of three vertebrae on a strip of flesh.
     p.box([-18, 5, -3], [36, 3, 6], bone({ level: 1 }));
     p.box([-18, 16, -2], [36, 2, 4], plain('flesh', 2));
-    for (const x of [-15, -8, 0, 8, 15]) {
-        if (x) p.box([x - 3, 16, -5], [6, 4, 10], bone({ level: 3 }));
-        else p.mid(16, 8, 5, 10, bone({ level: 3 }));
-        p.box([x - 1, x ? 20 : 21, -2], [2, 2, 4], bone({ rim: false, level: 4 }));
-    }
-    // Four ribs, each a hoop from spine to breastbone around both sides.
-    const RIBS = [-12.5, -5.5, 3.5, 10.5];
-    for (const x of RIBS) {
-        both((z) => {
-            const rib = bone({ rim: false, worn: 0, level: (t) => (sides(t) ? (z > 0 ? 3 : 2) : t.f === 'up' ? 3 : 1) });
-            p.box([x, 7, z > 0 ? 8 : -10], [2, 10, 2], rib);
-            p.box([x, 17, z > 0 ? 5 : -10], [2, 2, 5], rib);
-            p.box([x, 5, z > 0 ? 3 : -10], [2, 2, 7], rib);
-        });
-    }
-    // The heart. From IV it has grown and its veins show.
-    const heart = (x, y, n, veined) => p.box([x, y, -n / 2], [n, n, n], skin('flesh', {
-        rim: false, level: (t) => (t.f === 'up' ? 3 : t.y > y + n / 2 ? 2 : 1),
-        over: (t) => (t.f !== 'up' && (Math.abs(t.y - y - n / 2 - (t.x + t.z - x - n / 2) * 0.5) < 0.6 || (veined && Math.abs(t.y - y - 2 + (t.x + t.z - x - n / 2) * 0.5) < 0.6)) ? ['vein'] : null),
-    }));
-    p.form(1, 3);
-    heart(-12, 9, 5, false);
-    p.box([-11, 14, -2], [3, 2, 3], plain('flesh', 2));
-    p.form(4, 5);
-    heart(-12, 8, 6, true);
-    p.box([-11, 14, -2], [3, 2, 3], plain('flesh', 2));
-    // What hangs where the shrine has its seal: a fang on a sinew. From II another behind.
-    const fang = (x, z) => {
-        p.box([x + 1, -1, z + 1], [1, 6, 1], plain('sinew', 2));
-        p.box([x, -5, z], [3, 4, 3], plain('tooth', 4));
-        p.box([x + 0.5, -8, z + 0.5], [2, 3, 2], plain('tooth', 3));
-        p.box([x + 1, -10, z + 1], [1, 2, 1], plain('tooth', 4));
-    };
-    p.form();
-    fang(-15, 2);
-    p.form(2, 5);
-    fang(11, -5);
+    for (const x of [-13.5, 0, 13.5]) p.box([x - 4, 16, -5], [8, x ? 4 : 5, 10], bone({ level: 3 }));
     // The faces: two vertebrae, a marrow hole in each. From IV veined.
     for (const [a, b, vein] of [[1, 3, false], [4, 5, true]]) {
         p.form(a, b);
@@ -311,50 +327,53 @@ function boneHead() {
     }
     p.form();
     both((s) => p.box([s > 0 ? 18 : -20, 4, -7], [2, 16, 14], bone({ rim: false, level: 1 })));
+    // What hangs where the shrine has its seal: a fang on a sinew.
+    p.box([-10, -1, 3], [1, 6, 1], plain('sinew', 2)).box([-11, -6, 2], [3, 5, 3], plain('tooth', 4)).box([-10.5, -10, 2.5], [2, 4, 2], plain('tooth', 3));
+    // The ribs open form by form, and the heart in them grows until it holds them apart.
+    const heart = (n, high, deep, eyed) => p.box([-11, 8, -deep / 2], [n, high, deep], skin('flesh', {
+        rim: false, level: (t) => (t.f === 'up' ? 3 : t.y > 8 + high / 2 ? 2 : 1),
+        over: (t) => {
+            if (eyed && sides(t)) {
+                const a = Math.abs(t.i - (t.w - 1) / 2), b = Math.abs(t.j - (t.h - 1) / 2);
+                if (a < 1 && b < 3) return ['hole'];
+                if (Math.max(a, b) < 3) return ['iris'];
+                if (Math.max(a, b) < 4) return ['irisEdge'];
+            }
+            return t.f !== 'up' && Math.abs(t.y - 8 - high / 2 - (t.x + t.z + 7) * 0.5) < 0.6 ? ['vein'] : null;
+        },
+    }));
+    p.form(1, 2); ribs(p, 0); heart(5, 5, 5);
+    p.form(3, 3); ribs(p, 1); heart(6, 6, 8);
+    p.form(4, 4); ribs(p, 2); heart(8, 8, 14);
+    p.form(5, 5); ribs(p, 3); heart(8, 9, 20, true);
     // All bone sleeps in its first forms: a lid on the drum, and from III the eye behind it.
     p.form(1, 2);
     eye(p, 21, 9, 1, false);
     p.form(3, 5);
     eye(p, 21, 9, 1, true);
-    // II: thorns along the spine, and the drums bud horns.
-    const thorn = (x, y, high) => p.box([x - 1, y, -1], [2, high, 2], skin('tooth', { rim: false, level: (t) => (t.y > y + high - 2 ? 4 : 3) }));
-    p.form(2, 3);
-    for (const x of [-15, -8, 8, 15]) thorn(x, 22, 4);
-    thorn(0, 23, 5);
-    p.form(2, 2);
-    both((s) => horn(p, s, 26, 0, 1));
-    // III: the horns have grown, and every rib ends in a talon below the breastbone.
-    p.form(3, 3);
-    both((s) => horn(p, s, 26, 0, 2));
-    p.form(3, 5);
-    for (const x of RIBS) both((z) => {
-        p.box([x, 1, z > 0 ? 8 : -10], [2, 4, 2], plain('tooth', 3));
-        p.box([x + 0.5, -1, z > 0 ? 8.5 : -9.5], [1, 2, 1], plain('tooth', 4));
+    // A thorn on each vertebra from II, taller with every form, and horns on the drums: on the
+    // crown, leaning out past the faces, and before and behind.
+    const thorn = (x, high) => p.box([x - 1.5, x ? 20 : 21, -1.5], [3, high, 3], skin('tooth', { rim: false, level: (t) => (t.j < 2 ? 4 : 3) }));
+    [2, 3, 4, 5].forEach((form) => {
+        p.form(form, form);
+        for (const x of [-13.5, 0, 13.5]) thorn(x, form * 2 + (x ? 0 : 2));
+        both((s) => { horn(p, s, Math.min(3, form)); both((z) => horn(p, s, Math.min(3, form - 1), z)); });
     });
-    // IV: the thorns are spines, flesh creeps over the drum that has no eye, the horns are
-    // whole, and a tail of vertebrae hangs from that drum.
-    p.form(4, 5);
-    for (const x of [-15, -8, 8, 15]) thorn(x, 22, 6 + (Math.abs(x) < 10 ? 1 : 0));
-    thorn(0, 23, 8);
-    p.box([-27, 22, -6], [7, 3, 9], skin('flesh', { rim: false, level: (t) => (t.f === 'up' ? 3 : 2), over: (t) => (t.f === 'up' && Math.abs(t.z + 1 - (t.x + 23) * 0.6) < 0.6 ? ['vein'] : null) }));
-    p.box([-26, 16, 9], [5, 6, 4], skin('flesh', { rim: false, level: (t) => (t.f === 'south' ? 3 : 2) }));
-    const tail = (x) => {
-        p.box([x + 1.5, -2, -0.5], [1, 2, 1], plain('sinew', 2)).box([x, -5, -2], [4, 3, 4], lump('m', 2));
-        p.box([x + 1.5, -7, -0.5], [1, 2, 1], plain('sinew', 2)).box([x + 0.5, -10, -1.5], [3, 3, 3], lump('m', 2));
-        p.box([x + 1, -14, -1], [2, 4, 2], skin('tooth', { rim: false, level: (t) => (t.y < -12 ? 4 : 3) }));
+    // IV: flesh creeps over the drum that has no eye, and a tail of vertebrae hangs from it.
+    const tail = (x, long) => {
+        p.box([x + 2, -2, -0.5], [1, 2, 1], plain('sinew', 2)).box([x, -6, -2.5], [5, 4, 5], lump('m', 2));
+        p.box([x + 2, -8, -0.5], [1, 2, 1], plain('sinew', 2)).box([x + 0.5, -12, -2], [4, 4, 4], lump('m', 2));
+        if (long) p.box([x + 2, -14, -0.5], [1, 2, 1], plain('sinew', 2)).box([x + 1, -17, -1.5], [3, 3, 3], lump('m', 2));
+        p.box([x + 1.5, long ? -22 : -17, -1], [2, 5, 2], skin('tooth', { rim: false, level: (t) => (t.j > 2 ? 4 : 3) }));
     };
-    tail(-26);
+    p.form(4, 5);
+    p.box([-27, 22, -6], [7, 3, 9], skin('flesh', { rim: false, level: (t) => (t.f === 'up' ? 3 : 2), over: (t) => (t.f === 'up' && Math.abs(t.z + 1 - (t.x + 23) * 0.6) < 0.6 ? ['vein'] : null) }));
     p.form(4, 4);
-    both((s) => horn(p, s, 26, 0, 3));
-    // V: a second eye, a crown of four horns, a second tail, and feelers trail from the breastbone.
+    tail(-27, false);
+    // V: a second, longer tail.
     p.form(5, 5);
-    eye(p, -27, 9, -1, true);
-    both((s) => { horn(p, s, 27, -5, 3); horn(p, s, 27, 5, 3); });
-    tail(22);
-    for (const [x, z, long] of [[-9, -2, 9], [5, 1, 7], [15, -2, 11]]) {
-        p.box([x, 9 - long, z], [2, long - 4, 2], plain('flesh', 2));
-        p.box([x + 0.5, 5 - long, z + 0.5], [1, 4, 1], plain('flesh', 3));
-    }
+    tail(-27, true);
+    tail(22, false);
     return struck(p, 20);
 }
 
@@ -369,6 +388,9 @@ function gap(p, s, from, dy = 0) {
 }
 /** A splinter of light standing at a place, `high` tall. */
 const splinter = (p, x, y, z, high, wide = 2) => p.box([x, y, z], [wide, high, wide], skin('light', { rim: false, level: (t) => (t.f === 'up' || t.y > y + high - 1.5 ? 4 : t.y < y + 1 ? 2 : 3) }));
+
+/** A piece of the old steel that has come away and keeps its distance. */
+const chunk = (p, x, y, z, w, h = w, d = w) => p.box([x, y, z], [w, h, d], skin('old', { level: 2, over: (t) => (t.f === 'down' ? ['light', 3] : null) }));
 
 function arcaneHead() {
     const p = new Part('great_hammer_c'), old = 'old';
@@ -394,38 +416,50 @@ function arcaneHead() {
     gap(p, 1, 15);
     p.form(1, 4);
     orb(p, 8); orb(p, -8);
-    // II: the keystone floats, and a cut of light runs around the other drum.
+    // II: the keystone floats, a cut of light runs around the other drum, and the first pieces stand off.
     p.form(2, 2);
-    frame(p, old, { to: 15, cut: [1], bars: [-19, -13, 11], light: true, lift: 2 });
-    // III: both drums float, one has slipped up; two bars have left their places.
+    frame(p, old, { to: 15, cut: [1], bars: [-19, -13, 11], light: true, lift: 4 });
+    p.form(2, 5);
+    chunk(p, 9, 22, -3, 7, 3, 7);
+    chunk(p, -7, 11, 14, 6);
+    chunk(p, 6, 9, -20, 6);
+    // III: both drums float, one has slipped up; bars drift off, and pieces circle past the faces.
     p.form(3, 3);
-    frame(p, old, { from: -15, to: 15, cut: [-1, 1], bars: [-13, 11], light: true, lift: 2 });
-    both((z) => p.box([z > 0 ? -18 : 15, z > 0 ? 9 : 11, z > 0 ? 10 : -12], [2, 8, 2], skin(old, { rim: false, level: (t) => (sides(t) ? 3 : 1) })));
+    frame(p, old, { from: -15, to: 15, cut: [-1, 1], bars: [-13, 11], light: true, lift: 5 });
+    both((z) => p.box([z > 0 ? -18 : 15, z > 0 ? 9 : 11, z > 0 ? 11 : -14], [3, 9, 3], skin(old, { rim: false, level: (t) => (sides(t) ? 3 : 1) })));
     p.form(3, 4);
     gap(p, 1, 15, 2);
     gap(p, -1, 15);
-    // IV: the bars are light, the roof is split, and splinters stand over it.
+    p.form(3, 5);
+    chunk(p, 31, 17, -2, 5);
+    chunk(p, -37, 3, -3, 5);
+    chunk(p, -22, 14, -19, 5);
+    // IV: the bars are light, the roof is split, tall splinters stand over it, and more has come away.
     p.form(4, 4);
-    frame(p, old, { from: -15, to: 15, cut: [-1, 1], bars: [-13, -7, 5, 11], bar: 'light', light: true, lift: 3, split: true });
-    for (const [x, z, high] of [[-13, -1, 7], [11, -1, 6], [-9, 4, 4], [7, -6, 5]]) splinter(p, x, 19, z, high);
-    // V: the cage is gone. A heart of light holds the drums, and what is left of the frame floats about it.
+    frame(p, old, { from: -15, to: 15, cut: [-1, 1], bars: [-13, -7, 5, 11], bar: 'light', light: true, lift: 7, split: true });
+    for (const [x, z, high] of [[-14, -2, 10], [10, 1, 8]]) splinter(p, x, 19, z, high, 3);
+    both((z) => p.box([z > 0 ? 6 : -10, 13, z > 0 ? 9 : -18], [3, 3, 9], plain('light', 4)));
+    p.form(4, 5);
+    chunk(p, -24, 8, 16, 4);
+    chunk(p, 22, 14, -20, 4);
+    chunk(p, -35, 22, 1, 4);
+    chunk(p, 32, -4, 0, 4);
+    // V: the cage is gone. Light from drum to drum is the head now, and what is left of the frame floats about it.
     p.form(5, 5);
     p.mid(-1, 8, 6, 8, skin(old, { level: 2 }));
-    p.mid(6, 20, 12, 12, skin('light', { rim: false, level: (t) => (inset(t) === 0 ? 2 : inset(t) === 1 ? 3 : 4) }));
-    both((s) => {
-        const dy = s > 0 ? 2 : 0;
-        both((z) => p.box([s > 0 ? 10 : -21, 11 + dy / 2, z > 0 ? 2 : -4], [11, 2, 2], plain('light', 3)));
-        p.box([s > 0 ? 21 : -22, 4 + dy, -7], [1, 16, 14], skin('light', { rim: false, level: (t) => (Math.max(Math.abs(t.y - dy - 12), Math.abs(t.z)) < 5 ? 4 : 2) }));
-    });
+    const glow = skin('light', { rim: false, level: (t) => (inset(t) === 0 ? 2 : inset(t) === 1 ? 3 : 4) });
+    p.mid(5, 20, 14, 14, glow);
+    p.box([10, 8, -5], [12, 10, 10], glow).box([-22, 7, -5], [12, 10, 10], glow);
     // Two pieces of roof and two of floor, each on its own, and the keystone high over the heart.
     const plate = (x, y, z, w, d) => p.box([x, y, z], [w, 2, d], skin(old, { level: (t) => (t.f === 'down' ? 0 : 3) }));
-    plate(-18, 20, -8, 10, 13); plate(6, 22, -5, 12, 13); plate(-17, 1, -4, 9, 11); plate(8, 2, -8, 9, 11);
-    p.mid(18, 4, 7, 4, plain('light', 3));
-    p.mid(25, 10, 2, 10, skin(old, { level: 3 }));
-    p.mid(27, 6, 3, 6, skin(old, { level: 3, over: (t) => (t.i > 1 && t.i < t.w - 2 && (t.f === 'up' ? t.j > 1 && t.j < t.h - 2 : t.j === 1) ? ['light', 4] : null) }));
-    // A crown of splinters over it, two under it, and one out of the heart before and behind.
-    for (const [x, y, z, high] of [[-14, 22, -1, 8], [10, 24, 1, 7], [-8, 22, 3, 5], [5, 24, -4, 4], [-13, -5, 0, 6], [12, -3, -2, 5]]) splinter(p, x, y, z, high);
-    both((z) => p.box([z > 0 ? -5 : 3, 10, z > 0 ? 6 : -11], [2, 2, 5], plain('light', 4)));
+    plate(-19, 22, -9, 11, 13); plate(6, 24, -4, 13, 13); plate(-18, 0, -4, 10, 12); plate(8, 1, -9, 10, 12);
+    p.mid(19, 4, 10, 4, plain('light', 3));
+    p.mid(29, 10, 2, 10, skin(old, { level: 3 }));
+    p.mid(31, 6, 3, 6, skin(old, { level: 3, over: (t) => (t.i > 1 && t.i < t.w - 2 && (t.f === 'up' ? t.j > 1 && t.j < t.h - 2 : t.j === 1) ? ['light', 4] : null) }));
+    // A crown of splinters, and one out of the heart before and behind.
+    for (const [x, y, z, high] of [[-15, 24, -2, 12], [11, 26, 1, 10], [-8, 24, 4, 6], [5, 26, -5, 5]]) splinter(p, x, y, z, high, 3);
+    both((z) => p.box([z > 0 ? 3 : -6, 10, z > 0 ? 7 : -20], [3, 3, 13], plain('light', 4)));
+    both((z) => p.box([z > 0 ? -14 : 12, 13, z > 0 ? 5 : -14], [3, 3, 9], plain('light', 3)));
     return struck(p, 21);
 }
 
