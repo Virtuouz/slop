@@ -62,7 +62,15 @@ class DrawingTest {
             Path resources = MOD.resolve(root);
             for (Path file : files(resources.resolve("data"), "/slop_combat/graph/")) {
                 String pack = resources.resolve("data").relativize(file).getName(0).toString();
-                String name = file.getFileName().toString().replace(".json", "");
+                String name =
+                        resources
+                                .resolve("data")
+                                .resolve(pack)
+                                .resolve("slop_combat/graph")
+                                .relativize(file)
+                                .toString()
+                                .replace('\\', '/')
+                                .replace(".json", "");
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(pack, name);
                 Graph graph = Graph.CODEC.parse(JsonOps.INSTANCE, json(file)).result().orElse(null);
                 Plan plan =
@@ -76,17 +84,56 @@ class DrawingTest {
                     assertTrue(Set.of("broken", "pathless").contains(name), id + " has a mistake");
                     continue;
                 }
-                ResourceLocation clip = graph.nodes().values().iterator().next().clip();
-                Path body =
-                        resources.resolve(
-                                "assets/"
-                                        + clip.getNamespace()
-                                        + "/slop_combat/clip/"
-                                        + clip.getPath()
-                                        + ".clip");
-                if (Files.exists(body)) {
+                for (var clip :
+                        graph.nodes().values().stream().map(Graph.Node::clip).distinct().toList()) {
+                    Path body =
+                            resources.resolve(
+                                    "assets/"
+                                            + clip.getNamespace()
+                                            + "/slop_combat/clip/"
+                                            + clip.getPath()
+                                            + ".clip");
+                    if (!Files.exists(body)) {
+                        assertTrue(
+                                !Files.exists(
+                                                resources.resolve(
+                                                        "data/"
+                                                                + pack
+                                                                + "/slop_combat/profile/"
+                                                                + name
+                                                                + ".json"))
+                                        || io.github.virtuouz.slop.combat.impl.move.Profile.CODEC
+                                                        .parse(
+                                                                JsonOps.INSTANCE,
+                                                                json(
+                                                                        resources.resolve(
+                                                                                "data/"
+                                                                                        + pack
+                                                                                        + "/slop_combat/profile/"
+                                                                                        + name
+                                                                                        + ".json")))
+                                                        .getOrThrow()
+                                                        .version()
+                                                == 1,
+                                id + " missing clip " + clip);
+                        continue;
+                    }
+                    var nodes = new java.util.HashMap<>(graph.nodes());
+                    nodes.values().removeIf(node -> !node.clip().equals(clip));
+                    var subset =
+                            new Graph(
+                                    graph.clock(),
+                                    graph.ways(),
+                                    graph.edges(),
+                                    nodes,
+                                    graph.shoulders(),
+                                    graph.keep());
                     try {
-                        all.add(new Drawn(id, plan, Clip.read(Files.readAllBytes(body))));
+                        all.add(
+                                new Drawn(
+                                        id,
+                                        new Plan(id, subset, plan.paths()),
+                                        Clip.read(Files.readAllBytes(body))));
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }

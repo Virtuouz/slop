@@ -1,5 +1,8 @@
 package io.github.virtuouz.slop.combat.impl.move;
 
+import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
 import io.github.virtuouz.slop.combat.impl.data.Loaded;
@@ -10,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.minecraft.core.Registry;
@@ -25,15 +29,49 @@ public final class MoveData {
     public static final ResourceKey<Registry<Loaded<Graph>>> GRAPHS = key("graph");
     public static final ResourceKey<Registry<Loaded<BladePath>>> PATHS = key("path");
 
-    // By the registry itself: a new world, or another server, has a new one.
-    private static final Map<Registry<Loaded<Graph>>, Map<ResourceLocation, Optional<Plan>>> PLANS =
+    public static final ResourceKey<Registry<Loaded<Profile>>> PROFILES = key("profile");
+    public static final ResourceKey<Registry<Loaded<Plan.Manifest>>> MANIFESTS = key("manifest");
+    public static final ResourceKey<Registry<Loaded<Plan.SupportIndex>>> SUPPORT = key("support");
+
+    // A pack can replace a path or companion without replacing the graph.
+    private static final Map<RegistryAccess, Map<ResourceLocation, DataResult<Plan>>> PLANS =
             Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<RegistryAccess, Map<ResourceLocation, DataResult<Plan.Bundle>>>
+            BUNDLES = Collections.synchronizedMap(new WeakHashMap<>());
+
+    // Loaded normally sends {} on failure. For Profile that would silently select v1.
+    static final Codec<Loaded<Profile>> SYNC =
+            Codec.either(Codec.STRING, Profile.CODEC)
+                    .xmap(
+                            value ->
+                                    value.map(
+                                            error -> new Loaded<>(Optional.empty(), error),
+                                            profile -> new Loaded<>(Optional.of(profile), "")),
+                            loaded ->
+                                    loaded.value()
+                                            .<Either<String, Profile>>map(Either::right)
+                                            .orElseGet(() -> Either.left(loaded.error())));
 
     private MoveData() {}
+
+    // Only consulted by the player's game. The integrated server shares these classes.
+    private static Function<Plan.Bundle, Optional<String>> art =
+            bundle -> Optional.of("art not loaded");
+
+    public static void clientArt(Function<Plan.Bundle, Optional<String>> check) {
+        art = check;
+    }
+
+    public static Optional<String> artProblem(Plan.Bundle bundle) {
+        return art.apply(bundle);
+    }
 
     public static void register() {
         DynamicRegistries.registerSynced(GRAPHS, Loaded.codec(Graph.CODEC));
         DynamicRegistries.registerSynced(PATHS, Loaded.codec(BladePath.CODEC));
+        DynamicRegistries.registerSynced(PROFILES, Loaded.codec(Profile.CODEC), SYNC);
+        DynamicRegistries.registerSynced(MANIFESTS, Loaded.codec(Plan.Manifest.CODEC));
+        DynamicRegistries.registerSynced(SUPPORT, Loaded.codec(Plan.SupportIndex.CODEC));
         ServerLifecycleEvents.SERVER_STARTING.register(
                 server -> problems(server.registryAccess()).forEach(SlopCombat.LOGGER::warn));
     }
@@ -45,20 +83,88 @@ public final class MoveData {
 
     /** The move with this ID, or empty if there is none or its file has a mistake. */
     public static Optional<Plan> plan(RegistryAccess registries, ResourceLocation id) {
-        Registry<Loaded<Graph>> graphs = registries.registry(GRAPHS).orElse(null);
-        if (graphs == null) {
-            // A player's game on a server without the engine.
-            return Optional.empty();
-        }
-        return PLANS.computeIfAbsent(graphs, key -> Collections.synchronizedMap(new HashMap<>()))
+        if (declared(registries, id)) return bundle(registries, id).result().map(Plan.Bundle::root);
+        return read(registries, id).result();
+    }
+
+    public static boolean declared(RegistryAccess data, ResourceLocation id) {
+        return data.registry(PROFILES)
+                .flatMap(r -> r.getOptional(id))
+                .filter(p -> !p.value().equals(Optional.of(Profile.LEGACY)))
+                .isPresent();
+    }
+
+    private static DataResult<Plan> read(RegistryAccess data, ResourceLocation id) {
+        return PLANS.computeIfAbsent(data, k -> Collections.synchronizedMap(new HashMap<>()))
                 .computeIfAbsent(
                         id,
-                        key ->
-                                graphs.getOptional(id)
-                                        .flatMap(Loaded::value)
-                                        .flatMap(graph ->
-                                                Plan.of(id, graph, path -> path(registries, path))
-                                                        .result()));
+                        k -> {
+                            var profile =
+                                    data.registry(PROFILES)
+                                            .flatMap(r -> r.getOptional(id))
+                                            .orElse(new Loaded<>(Optional.of(Profile.LEGACY), ""));
+                            if (profile.value().isEmpty())
+                                return DataResult.error(() ->
+                                        file(ResourceKey.create(PROFILES, id))
+                                                + ": "
+                                                + profile.error());
+                            return required(data, GRAPHS, id)
+                                    .flatMap(graph ->
+                                            Plan.of(id, graph, clip -> path(data, clip))
+                                                    .mapError(message ->
+                                                            file(ResourceKey.create(GRAPHS, id))
+                                                                    + ": "
+                                                                    + message)
+                                                    .map(plan ->
+                                                            new Plan(
+                                                                    id,
+                                                                    graph,
+                                                                    plan.paths(),
+                                                                    profile.value()
+                                                                            .orElseThrow())));
+                        });
+    }
+
+    private static <T> DataResult<T> required(
+            RegistryAccess data, ResourceKey<Registry<Loaded<T>>> key, ResourceLocation id) {
+        var loaded =
+                data.registry(key)
+                        .flatMap(r -> r.getOptional(id))
+                        .orElse(new Loaded<>(Optional.empty(), "missing"));
+        return loaded.value()
+                .map(DataResult::success)
+                .orElseGet(() ->
+                        DataResult.error(
+                                () -> file(ResourceKey.create(key, id)) + ": " + loaded.error()));
+    }
+
+    public static DataResult<Plan.Bundle> bundle(RegistryAccess data, ResourceLocation id) {
+        return BUNDLES.computeIfAbsent(data, k -> Collections.synchronizedMap(new HashMap<>()))
+                .computeIfAbsent(
+                        id,
+                        k ->
+                                required(data, PROFILES, id)
+                                        .flatMap(profile -> {
+                                            if (profile.rules().isEmpty())
+                                                return DataResult.error(() ->
+                                                        "profile/" + id + " requires version 2");
+                                            var manifest =
+                                                    profile.rules().get().binding().manifest();
+                                            return required(data, MANIFESTS, manifest)
+                                                    .flatMap(m ->
+                                                            Plan.bind(
+                                                                    id,
+                                                                    m,
+                                                                    g -> read(data, g),
+                                                                    support ->
+                                                                            required(
+                                                                                    data, SUPPORT,
+                                                                                    support)));
+                                        })
+                                        .mapError(message ->
+                                                file(ResourceKey.create(PROFILES, id))
+                                                        + " refused: "
+                                                        + message));
     }
 
     private static BladePath path(RegistryAccess registries, ResourceLocation id) {
@@ -89,6 +195,16 @@ public final class MoveData {
                                 .forEach(entry ->
                                         problem(registries, entry.getKey(), entry.getValue())
                                                 .ifPresent(problems::add)));
+        registries
+                .registry(PROFILES)
+                .ifPresent(all ->
+                        all.keySet().stream()
+                                .filter(id -> declared(registries, id))
+                                .forEach(id ->
+                                        bundle(registries, id)
+                                                .error()
+                                                .ifPresent(
+                                                        error -> problems.add(error.message()))));
         return problems;
     }
 
