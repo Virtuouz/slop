@@ -1007,6 +1007,14 @@ return to the stock path.
 `Footing.forSweep()` extends one straight segment to give the existing sweep its
 per-tick speed bound. Only sample it inside the segment's original time range.
 
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and test reader
+cover opt-in trials. Stock moves still use their existing graphs and paths.
+The [drawing tools](art/README.md#support-for-version-2) export and check travel,
+foot contacts, grip sockets, weapon sections and entry markers alongside the
+existing clip format. To rebuild the stationary exit fixture, run
+`python3 mods/combat/art/test/exits.py` and `:mods:combat:compileTestClips`.
+If the clip changes, update its SHA-256 in the test manifest.
+
 The version 2 input trial keeps the first eligible attack press and its direction. A second
 click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
 as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8

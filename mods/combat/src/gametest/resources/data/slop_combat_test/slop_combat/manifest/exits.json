@@ -6,7 +6,7 @@
   "support": {
     "slop_combat_test:exits": {
       "clip": "slop_combat_test:exits",
-      "sha256": "3302d9f781faab4796c272d0d2d2dc9fc590e772a9a557cdde39e92dd82195d2",
+      "sha256": "c27e5da05c2d2f5df19029fef25a55ef569950a04d5ee85d382875f3c0a27a18",
       "ticks": 24,
       "sockets": {"main": "slop_combat_test:exits"},
       "bridges": ["catch", "loaded", "low", "air", "start"]
