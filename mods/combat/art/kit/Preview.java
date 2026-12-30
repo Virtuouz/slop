@@ -40,7 +40,11 @@ public final class Preview {
     private static final int H = 272;
     private static final int INK = 0x101723;
     private static final int MAIN = 0xd66848;
-    private static final int FREE = 0x5996aa;
+    // SLOP_FREE_ARM=ff5cc8 picks out the arm without a weapon, for a review of that arm.
+    private static final int FREE =
+            System.getenv("SLOP_FREE_ARM") == null
+                    ? 0x5996aa
+                    : Integer.parseInt(System.getenv("SLOP_FREE_ARM"), 16);
     private static final int STEEL = StudySword.PAINT[2];
     private static final int LIVE = 0xffcd64;
 

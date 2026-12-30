@@ -33,6 +33,43 @@ class Pose:
     face: float = 0  # degrees the whole drawn body turns right of the action's facing
 
 
+# The arm without a weapon is a balance arm, not a second weapon arm. It hangs by the hip, a
+# little behind, with a small relaxed bend, and swings against the sword arm from the shoulder.
+OFF_HAND = (-112, 72, 0, 22)  # degrees right, down, elbow plane, fold
+OFF_FOLD = (10, 35)  # degrees of elbow bend: never locked, never cocked
+OFF_NEAR = 6.5  # pixels the fist may be out from under its shoulder between cuts
+OFF_CUT = 9.5  # the same while it counters a cut
+OFF_LOW = 2  # pixels the fist stays below the shoulder, at the least
+
+
+def off_hand(free):
+    """The fold of the empty arm, how far out its fist is from under the shoulder and how
+    far below it, in pixels of a 12 pixel arm."""
+    upper, bend = sleeve(*free)
+    x, y, z = (a+b for a, b in zip(apply(upper, (0, 6, 0)), apply(rot(upper, bend), (0, 6, 0))))
+    return free[3], sqrt(x*x+z*z), y
+
+
+def off_hand_faults(move, motion=None, brake=3):
+    """Where the empty arm breaks the rule: (tick, words) rows. A span named in move.off is
+    left out. The looser reach holds from a tick and a half before danger to brake after."""
+    a, b = move.live
+    rows = []
+    poses = move.poses(motion or next(iter(move.versions.values())))
+    for k, p in zip(move.keys, poses):
+        if any(start <= k.tick <= end for start, end, _ in move.off):
+            continue
+        fold, out, below = off_hand(p.free)
+        most = OFF_CUT if a-1.5 <= k.tick <= b+brake else OFF_NEAR
+        if not OFF_FOLD[0] <= fold <= OFF_FOLD[1]:
+            rows.append((k.tick, f"elbow bent {fold:.0f} degrees ({OFF_FOLD[0]} to {OFF_FOLD[1]})"))
+        if out > most+.05:
+            rows.append((k.tick, f"fist {out:.1f} px out from the shoulder (at most {most:g})"))
+        if below < OFF_LOW-.05:
+            rows.append((k.tick, f"fist {below:.1f} px below the shoulder (at least {OFF_LOW})"))
+    return rows
+
+
 SWORD = {
     "guard": Pose(10, 18, 4, (36, 40, 18, 74), (34, 66), (.38, -.32, .8, -20, 64)),
     "crown": Pose(11, 60, -18, (48, -44, 24, 76), (90, 132), (.44, -.12, .8, 36, 128),
@@ -103,6 +140,7 @@ class Move:
     markers: dict = field(default_factory=dict)
     style: dict = field(default_factory=lambda: SWORD)
     leave: float = None  # a saved press goes at this tick instead of the last key
+    off: tuple = ()  # (from, to, reason): where the empty arm may leave its rule, and why
 
     def poses(self, motion):
         ticks = [k.tick for k in self.keys]
@@ -585,4 +623,9 @@ def full(**changes):
     heading, dip, _, fold = guard.arm
     return dict(height=guard.height, twist=guard.twist, lean=guard.lean, bank=guard.bank,
                 shift=guard.shift, head=guard.head, hand=(heading, dip, fold), blade=guard.blade,
-                free=guard.free, eye=guard.eye, feet=guard.feet) | changes
+                free=OFF_HAND, eye=guard.eye, feet=guard.feet) | changes
+
+
+def rest(tick, ease="settle", **changes):
+    """The guard at the start or the end of a one-handed cut, the empty hand by the hip."""
+    return key(tick, "guard", ease, **dict(free=OFF_HAND) | changes)

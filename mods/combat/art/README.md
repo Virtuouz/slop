@@ -371,3 +371,15 @@ folds at middle tick 4 whenever the shield is equipped. It exercises no guard in
   light cell can leave into it, and a heavy leaves into step one.
 - The review counts two more bars for the own view: no fist over the aim, and no steel lying
   on the aim for more than a tick outside danger.
+
+## The empty hand
+
+The arm without a weapon is a balance arm, not a second weapon arm: with nothing in it there is
+no reason to hold it up, and it should stay out of harm's way. `full()` and `rest(tick)` give it
+`OFF_HAND`, by the hip and a little behind, and the review flags any key where its elbow bends
+outside 10 to 35 degrees, where its fist is more than 6.5 pixels out from under the shoulder
+(9.5 while it counters a cut, from a tick and a half before danger to three after) or less than
+2 pixels below it. A move that needs more says so with `Move(..., off=((from, to, "reason"),))`,
+and the review prints the reason. Weight comes from the hips, chest and head, not from this arm.
+`SLOP_FREE_ARM=ff5cc8` colours the arm in the pictures, and `review.py --before <kept folder>`
+adds a row of each move's load and follow-through then and now.

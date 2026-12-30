@@ -96,7 +96,14 @@ def measure(folder, move, motion):
             near = min(sqrt((x+j*.1*along[0])**2+(y+j*.1*along[1])**2)/max(.1, z+j*.1*along[2])
                        for j in range(2, 9))
             lain += near < .06 and not a <= now <= b
+    from kit import off_hand_faults
+    faults = off_hand_faults(move, motion)
+    for start, end, reason in move.off:
+        notes.append(f"off hand excused {start:g} to {end:g}: {reason}")
+    reach = max(tips[i][2] for i in live)
     bars = [
+        ("off hand: "+"; ".join(f"tick {t:g} {words}" for t, words in faults[:3])
+         + (f" and {len(faults)-3} more" if len(faults) > 3 else ""), not faults),
         (f"own view: fist over the aim at tick {covered[0] if covered else 0:g}", not covered),
         (f"own view: steel lies on the aim for {lain/4:g} ticks outside danger", lain <= 4),
         (f"tip below flat floor by {-low:.2f} blocks at tick {tick:g}", low >= 0),
@@ -116,7 +123,7 @@ def measure(folder, move, motion):
             notes.append("FLAG "+name)
     return (f"first live {a:g}, live {b-a:g}, total {end:g}, leave "
             f"{end if move.leave is None else move.leave:g}, travel left {travel[0]:.2f} forward "
-            f"{travel[2]:.2f}, tip {fast:.2f} blocks a tick at most, slowest before the end of danger "
+            f"{travel[2]:.2f}, tip in danger up to {reach:.2f} ahead of the start, tip {fast:.2f} blocks a tick at most, slowest before the end of danger "
             f"{slow:.2f}, stillness {still:g}, chest {chest:.0f} degrees, hips "
             f"{max(height)-min(height):.1f} px, kink {kink[0]:.0f} at {kink[1]:g}, "
             f"edge off {lead[0]:.0f} at {lead[1]:g}"), notes
@@ -129,6 +136,9 @@ def main():
     parser.add_argument("--chain", nargs="*", default=[], help='cells in order, such as "one rising"')
     parser.add_argument("--only", nargs="*", help="cells to draw, all distinct ones otherwise")
     parser.add_argument("--scale", type=float, default=.5)
+    parser.add_argument("--before", type=Path,
+                        help="a kept copy of build/review/<table> from before a change: adds a "
+                             "row of each authored move's load and follow-through, then and now")
     args = parser.parse_args()
     prepare(None)
     spec = runpy.run_path(str(args.source))
@@ -182,6 +192,21 @@ def main():
         top += tall*((3*len(args.chain)+5)//6)+34
     failed = None in drawn.values()
     drawn = {k: v for k, v in drawn.items() if v}
+    if args.before:
+        # Run with SLOP_FREE_ARM=ff5cc8 both times and the empty arm stands out in pink.
+        pairs = [(n, v) for n, v in drawn.items() if kinds[n].startswith("authored")
+                 and "mirror" not in kinds[n] and (args.before/n.replace(" ", "_")/"sheet.png").exists()]
+        big, tall = width//8, round(width/8*210/250)
+        rows.append(f"text 8 {top-8} 16 BEFORE AND AFTER, rear view: each move's load before, "
+                    "load after, follow-through before, follow-through after")
+        top += 6
+        for i, (name, (sheet, _)) in enumerate(pairs):
+            x, y = i % 2*4*big, top+i//2*(tall+22)
+            rows.append(f"text {x+8} {y+12} 13 {name.upper()}  {kinds[name]}")
+            old = args.before/name.replace(" ", "_")/"sheet.png"
+            for j, (beat, source) in enumerate(((0, old), (0, sheet), (3, old), (3, sheet))):
+                rows.append(f"paste {x+j*big} {y+18} {big} {tall} {W+55} {H*beat+30} 250 210 {source}")
+        top += (len(pairs)+1)//2*(tall+22)+34
     for name, (sheet, times) in drawn.items():
         rows.append(f"text 8 {top-8} 14 {name.upper()}  {kinds[name]}   beats "
                     + " / ".join(f"{t:g}" for t in times)
