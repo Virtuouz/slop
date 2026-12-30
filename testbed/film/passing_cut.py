@@ -241,6 +241,7 @@ def main():
                     ["-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p"], whole)
         subprocess.run([film.ffmpeg(), "-y", "-loglevel", "error", "-i", str(whole), "-vf", "setpts=4*PTS", "-r", "15", "-c:v", "libx264", "-crf", "20",
                         "-pix_fmt", "yuv420p", str(out / f"{name}_quarter.mp4")], check=True)
+        film.recordings(name, {view: frames / view for view in VIEWS}, out)
     sheet(names, out)
     if not options.keep:
         shutil.rmtree(out / "frames")
