@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.function.ToDoubleFunction;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -40,7 +41,17 @@ public final class Playing {
      * @param change counts the times at which the clip went on elsewhere than it was
      * @param mended how much of the difference at that time is made up for, 0 to 1
      */
-    public record Now(Kind kind, Run run, double tick, double weight, int change, double mended) {}
+    public record Now(Kind kind, Run run, double tick, double weight, int change, double mended) {
+        /** A new cut can take the blade from the last catch until it needs the exact socket. */
+        public boolean locksHands(double time) {
+            if (change == 0) return weight >= 1;
+            if (mended >= 1 || run.part().thrown().isPresent()) return true;
+            for (var blow : run.part().blows()) {
+                if (time + READY >= run.time(blow.at().first())) return true;
+            }
+            return run.part().blows().isEmpty();
+        }
+    }
 
     private final Deque<Run> runs = new ArrayDeque<>();
     private boolean running;
@@ -58,6 +69,16 @@ public final class Playing {
     private double weight;
     private double since;
     private double window = INTO;
+
+    private final ToDoubleFunction<Run> blendLimit;
+
+    public Playing() {
+        this(run -> INTO);
+    }
+
+    public Playing(ToDoubleFunction<Run> blendLimit) {
+        this.blendLimit = blendLimit;
+    }
 
     /**
      * A tick is over.
@@ -252,13 +273,13 @@ public final class Playing {
     }
 
     /** How long there is until the first blow, after which the blade has to be on its path. */
-    private static double into(Run run) {
+    private double into(Run run) {
         double first =
                 run.part().blows().stream()
                         .mapToDouble(blow -> run.time(blow.at().first()) - run.start())
                         .min()
                         .orElse(INTO + READY);
-        return Math.clamp(first - READY, 1, INTO);
+        return Math.clamp(Math.min(first - READY, blendLimit.applyAsDouble(run)), 1, INTO);
     }
 
     private static double smooth(double x) {

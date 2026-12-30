@@ -40,7 +40,11 @@ public final class Preview {
     private static final int H = 272;
     private static final int INK = 0x101723;
     private static final int MAIN = 0xd66848;
-    private static final int FREE = 0x5996aa;
+    // SLOP_FREE_ARM=ff5cc8 picks out the arm without a weapon, for a review of that arm.
+    private static final int FREE =
+            System.getenv("SLOP_FREE_ARM") == null
+                    ? 0x5996aa
+                    : Integer.parseInt(System.getenv("SLOP_FREE_ARM"), 16);
     private static final int STEEL = StudySword.PAINT[2];
     private static final int LIVE = 0xffcd64;
 
@@ -53,6 +57,10 @@ public final class Preview {
 
     private final float length;
     private final String node;
+    // picture.txt beside the drawing: a shield's handle and facing per quarter tick, and
+    // whether the clip is quiet (a guard pose, nothing in it is dangerous).
+    private double[][] shield = new double[0][];
+    private boolean quiet;
 
     private static <T> T read(Path dir, String file, Codec<T> codec) throws IOException {
         var path = dir.resolve("data/sketch/slop_combat/" + file + ".json");
@@ -76,55 +84,115 @@ public final class Preview {
         this.clip = clip;
         this.support = support;
         live = plan.node(node).blows().getFirst().at();
+        var picture = dir.resolve("picture.txt");
+        if (Files.exists(picture)) {
+            try {
+                var lines = Files.readAllLines(picture);
+                quiet = lines.contains("quiet");
+                shield =
+                        lines.stream()
+                                .filter(s -> s.startsWith("shield "))
+                                .map(
+                                        s ->
+                                                Arrays.stream(s.substring(7).split(" "))
+                                                        .mapToDouble(Double::parseDouble)
+                                                        .toArray())
+                                .toArray(double[][]::new);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+    }
+
+    /** The shield's handle and the way its plate faces at a tick, in model axes. */
+    private Vector3f[] carried(double t) {
+        if (shield.length == 0) return null;
+        int i = 0;
+        while (i < shield.length - 2 && shield[i + 1][0] <= t) i++;
+        double[] a = shield[i], b = shield[Math.min(shield.length - 1, i + 1)];
+        float u = b[0] > a[0] ? (float) Math.clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : 0;
+        var out = new Vector3f[2];
+        for (int k = 0; k < 2; k++) {
+            out[k] =
+                    new Vector3f((float) a[1 + 3 * k], (float) a[2 + 3 * k], (float) a[3 + 3 * k])
+                            .lerp(
+                                    new Vector3f(
+                                            (float) b[1 + 3 * k],
+                                            (float) b[2 + 3 * k],
+                                            (float) b[3 + 3 * k]),
+                                    u)
+                            .normalize();
+            if (mirror) out[k].x = -out[k].x;
+        }
+        return out;
     }
 
     private static Preview validate(Path dir, boolean mirror, float length) throws IOException {
-        var id = ResourceLocation.parse("sketch:cut");
-        var graph = read(dir, "graph/cut", Graph.CODEC);
-        var profile = read(dir, "profile/cut", Profile.CODEC);
+        var root = ResourceLocation.parse("sketch:cut");
         var paths = new HashMap<ResourceLocation, BladePath>();
         var indexes = new HashMap<ResourceLocation, Plan.SupportIndex>();
         var supports = new HashMap<ResourceLocation, Support>();
         var clips = new HashMap<ResourceLocation, Clip>();
-        for (var part : graph.nodes().values()) {
-            var key = part.clip();
-            if (clips.containsKey(key)) continue;
-            String name = key.getPath();
-            var path = read(dir, "path/" + name, BladePath.CODEC);
-            var support = read(dir, "support/" + name, Support.CODEC);
-            var clip =
-                    Clip.read(
-                            Files.readAllBytes(
-                                    dir.resolve(
-                                            "assets/sketch/slop_combat/clip/" + name + ".clip")));
-            SupportBake.validate(support, clip, path);
-            paths.put(key, path);
-            clips.put(key, clip);
-            supports.put(key, support);
-            indexes.put(key, read(dir, "support/" + name, Plan.SupportIndex.CODEC));
+        var plans = new java.util.LinkedHashMap<ResourceLocation, Plan>();
+        // The light graph, and the heavy one beside it if the table has a heavy row.
+        for (String file : new String[] {"cut", "heavy"}) {
+            if (!Files.exists(dir.resolve("data/sketch/slop_combat/graph/" + file + ".json")))
+                continue;
+            var id = ResourceLocation.parse("sketch:" + file);
+            var graph = read(dir, "graph/" + file, Graph.CODEC);
+            var profile = read(dir, "profile/" + file, Profile.CODEC);
+            for (var part : graph.nodes().values()) {
+                var key = part.clip();
+                if (clips.containsKey(key)) continue;
+                String name = key.getPath();
+                var path = read(dir, "path/" + name, BladePath.CODEC);
+                var support = read(dir, "support/" + name, Support.CODEC);
+                var clip =
+                        Clip.read(
+                                Files.readAllBytes(
+                                        dir.resolve(
+                                                "assets/sketch/slop_combat/clip/"
+                                                        + name
+                                                        + ".clip")));
+                SupportBake.validate(support, clip, path);
+                paths.put(key, path);
+                clips.put(key, clip);
+                supports.put(key, support);
+                indexes.put(key, read(dir, "support/" + name, Plan.SupportIndex.CODEC));
+            }
+            plans.put(
+                    id,
+                    new Plan(
+                            id,
+                            graph,
+                            Plan.of(id, graph, paths::get).getOrThrow().paths(),
+                            profile));
         }
-        var plan =
-                new Plan(id, graph, Plan.of(id, graph, paths::get).getOrThrow().paths(), profile);
         Plan.bind(
-                        id,
+                        root,
                         read(dir, "manifest/cut", Plan.Manifest.CODEC),
-                        k -> DataResult.success(plan),
+                        k ->
+                                plans.containsKey(k)
+                                        ? DataResult.success(plans.get(k))
+                                        : DataResult.error(() -> "missing graph " + k),
                         k -> DataResult.success(indexes.get(k)))
                 .getOrThrow();
         Preview first = null;
-        for (var entry : graph.nodes().entrySet()) {
-            var key = entry.getValue().clip();
-            var preview =
-                    new Preview(
-                            dir,
-                            mirror,
-                            length,
-                            plan,
-                            entry.getKey(),
-                            clips.get(key),
-                            supports.get(key));
-            preview.check();
-            if (first == null) first = preview;
+        for (var plan : plans.values()) {
+            for (var entry : plan.graph().nodes().entrySet()) {
+                var key = entry.getValue().clip();
+                var preview =
+                        new Preview(
+                                dir,
+                                mirror,
+                                length,
+                                plan,
+                                entry.getKey(),
+                                clips.get(key),
+                                supports.get(key));
+                preview.check();
+                if (first == null) first = preview;
+            }
         }
         return first;
     }
@@ -253,6 +321,37 @@ public final class Preview {
             }
         }
 
+        /** A plate of 12 by 22 pixels held by a handle at its middle, and a boss on its face. */
+        void shield(Vector3f fist, Vector3f handle, Vector3f out, float pixel) {
+            var across = new Vector3f(handle).cross(out).normalize();
+            slab(new Vector3f(fist).fma(2.2f * pixel, out), handle, across, out, 11, 6, .7f, pixel, 0x6f5b46);
+            slab(new Vector3f(fist).fma(3.4f * pixel, out), handle, across, out, 2.5f, 2.5f, .6f, pixel, 0xb9c2cc);
+            slab(new Vector3f(fist).fma(1.3f * pixel, out), handle, across, out, 11, 6, .2f, pixel, 0x3d3229);
+        }
+
+        private void slab(
+                Vector3f centre,
+                Vector3f up,
+                Vector3f across,
+                Vector3f out,
+                float tall,
+                float wide,
+                float thick,
+                float pixel,
+                int color) {
+            var v = new Vector3f[8];
+            for (int i = 0; i < 8; i++)
+                v[i] =
+                        new Vector3f(centre)
+                                .fma(((i & 1) == 0 ? -tall : tall) * pixel, up)
+                                .fma(((i & 2) == 0 ? -wide : wide) * pixel, across)
+                                .fma(((i & 4) == 0 ? -thick : thick) * pixel, out);
+            int[][] sides = {
+                {0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}
+            };
+            for (var q : sides) face(v[q[0]], v[q[1]], v[q[2]], v[q[3]], color);
+        }
+
         void sword(Vector3f fist, Quaternionf turn, float length, int color) {
             var along = new Quaternionf(turn).rotateX((float) Math.PI / 2);
             var axis = new Limb(fist, along, Bend.NONE);
@@ -348,7 +447,8 @@ public final class Preview {
         int views = sheet ? 4 : 3;
         var image = new BufferedImage(W * views, H, BufferedImage.TYPE_INT_RGB);
         var offset = travel(t).sub(travel(clip.ticks()).mul(.5f));
-        int color = t >= live.first() && t < live.end() ? LIVE : STEEL;
+        int color = !quiet && t >= live.first() && t < live.end() ? LIVE : STEEL;
+        var plate = carried(t);
         var base = image.createGraphics();
         int side = mirror ? -1 : 1;
         for (int view = 0; view < views; view++) {
@@ -369,6 +469,13 @@ public final class Preview {
                     }
                 }
                 c.sword(hands[0].fist(), hands[0].weapon(), length * .8f / .9375f, color);
+                // Model axes are left, down, back. The own view is right, up, back.
+                if (plate != null)
+                    c.shield(
+                            hands[1].fist(),
+                            new Vector3f(-plate[0].x, -plate[0].y, plate[0].z),
+                            new Vector3f(-plate[1].x, -plate[1].y, plate[1].z),
+                            .05f);
             } else {
                 int floor = Math.round(c.project(new Vector3f(0, 24, 0)).y);
                 stroke(g, view == 3 ? 0xb9c0c6 : 0x516277, 1, 0, floor, W, floor);
@@ -397,12 +504,14 @@ public final class Preview {
                         stance.main().weapon(),
                         length / (float) Support.PIXEL,
                         color);
+                if (plate != null)
+                    c.shield(solved.other().point(new Vector3f(side, 9, 0)), plate[0], plate[1], 1);
             }
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
             g.setColor(new Color(view == 3 ? INK : color));
             g.drawString(
                     switch (view) {
-                        case 0 -> name + "  /  SIDE";
+                        case 0 -> name + "  /  SIDE  /  " + t + " t";
                         case 1 -> "REAR  /  " + (mirror ? "LEFT" : "RIGHT");
                         case 2 -> "EYE  /  " + t + " t";
                         default -> "SILHOUETTE   /   " + t + " t";
@@ -427,9 +536,12 @@ public final class Preview {
             (preview.live.first() + preview.live.end()) / 2,
             preview.live.end()
         };
-        if (args.length == 7)
-            for (int i = 0; i < 3; i++) times[i] = Double.parseDouble(args[i + 4]);
-        var sheet = new BufferedImage(W * 4, H * 3, BufferedImage.TYPE_INT_RGB);
+        // Any number of beats may follow the length: one row of the sheet each.
+        if (args.length > 4) {
+            times = new double[args.length - 4];
+            for (int i = 0; i < times.length; i++) times[i] = Double.parseDouble(args[i + 4]);
+        }
+        var sheet = new BufferedImage(W * 4, H * times.length, BufferedImage.TYPE_INT_RGB);
         var g = sheet.createGraphics();
         var encoder =
                 new ProcessBuilder(
@@ -466,7 +578,7 @@ public final class Preview {
                 bytes.asIntBuffer()
                         .put(((DataBufferInt) frame.getRaster().getDataBuffer()).getData());
                 stream.write(bytes.array());
-                for (int j = 0; j < 3; j++) {
+                for (int j = 0; j < times.length; j++) {
                     double t = times[j];
                     if (t >= tick && t < tick + .25) {
                         var sample = t == tick ? stance : preview.pose(t);

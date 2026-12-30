@@ -19,7 +19,7 @@ final class Phrase {
     Phrase(List<String> milestones) {
         this.milestones = List.copyOf(milestones);
         first = "";
-        clicks = 0;
+        clicks = milestones.size();
     }
 
     /** A landing or automatic exit can supply the mark, but cannot add a click. */
@@ -58,6 +58,16 @@ final class Phrase {
     private final int clicks;
     private int hurt;
     private boolean broken;
+
+    int step(String milestone) {
+        int step = milestones.indexOf(milestone) + 1;
+        if (step == 1) {
+            hurt = 0;
+            broken = false;
+        }
+        broken |= step == 0 || step != hurt + 1;
+        return step;
+    }
 
     Phrase(Graph graph) {
         milestones = List.of();

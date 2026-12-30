@@ -14,6 +14,8 @@ import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Actor;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Command;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Result;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
@@ -131,6 +133,58 @@ public final class Sync {
         Node(Run run) {
             this(run.action(), run.start(), run.node());
         }
+    }
+
+    private static final UUID UNKNOWN = new UUID(0, 0);
+    private static final java.util.concurrent.atomic.AtomicLong ROW =
+            new java.util.concurrent.atomic.AtomicLong();
+
+    /** Local samples have no assigned visit yet. A trace must never advance the server clock. */
+    static void trace(
+            Player player, Run run, int input, boolean server, String reason, double tick) {
+        CombatTrace.emit(() -> {
+            Life life = server ? life(player) : null;
+            var visit =
+                    server
+                            ? life.header().visit()
+                            : new Visit(new Actor(player.getUUID(), 0), 0, run.action(), 0);
+            var kind = reason.equals("hang") ? TraceEvent.Kind.HOLD : TraceEvent.Kind.ENTRY;
+            var id =
+                    new TraceEvent.Id(
+                            visit, "", Optional.empty(), Optional.empty(), kind, server ? 1 : 0);
+            var sample =
+                    new TraceEvent.Sample(
+                            UNKNOWN,
+                            server ? TraceEvent.View.SERVER : TraceEvent.View.OWNER,
+                            server ? UNKNOWN : player.getUUID(),
+                            ROW.incrementAndGet(),
+                            -1,
+                            input,
+                            server ? life.equipment : 0,
+                            server ? life.revision : "",
+                            tick,
+                            System.nanoTime(),
+                            run.tick(tick),
+                            run.part().from() + run.tick(tick));
+            var ask = run.ask();
+            var state =
+                    new TraceEvent.State(
+                            run.plan().id(),
+                            run.node(),
+                            server ? life.entry : "",
+                            run.way(),
+                            ask.held().code(),
+                            run.start(),
+                            ask.speed(),
+                            ask.mirrored(),
+                            ask.mainLength(),
+                            ask.offLength(),
+                            run.passed() == null ? List.of() : run.passed().way(),
+                            "",
+                            run.part().flight().isPresent() ? "flight" : "",
+                            Optional.empty());
+            return new TraceEvent(id, sample, reason, state);
+        });
     }
 
     static final class Life {
@@ -330,6 +384,10 @@ public final class Sync {
         Life life = life(body);
         Status status = Status.of(body, life);
         boolean active = run != null && footing != null;
+        var movement =
+                active && Rules.trial(run) && body instanceof ServerPlayer player
+                        ? PlayerMoves.movement(player)
+                        : null;
         long tick = active ? footing.tick() : body.level().getServer().getTickCount();
         return new SnapshotMessage(
                 body.getId(),
@@ -352,7 +410,9 @@ public final class Sync {
                                         run.tick(tick),
                                         life.entry,
                                         Double.isNaN(life.offset) ? run.part().from() : life.offset,
-                                        run.timing()))
+                                        run.timing(),
+                                        movement == null ? 0 : movement.count((Player) body, run),
+                                        movement != null && movement.hung()))
                         : Optional.empty());
     }
 
@@ -425,6 +485,7 @@ public final class Sync {
         STOOD.put(body.getUUID(), footing);
         TOLD.put(body.getUUID(), footing.to().feet());
         if (body instanceof ServerPlayer player) {
+            if (Rules.trial(run)) trace(player, run, -1, true, "", run.start());
             Walk.of(player).runs(run);
             Inbox.acted(player, run.action());
         }

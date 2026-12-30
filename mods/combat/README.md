@@ -940,6 +940,19 @@ The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the
 move and films first- and third-person views offline. Try the three studies in `art/test` with
 `art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
 
+For the [first sword slice](art/README.md#draw-a-cut-the-body-can-hold), enable
+both `sketch` packs in a test world. Tap once on the rise of a sprint jump, again
+within four ticks of landing, again while sneaking and once more on the way up
+from a new jump. The four light attacks are a hop spin, rising landing cut,
+full-circle sweep and another hop spin. From rest, compare three taps with
+openers on forward, back, left, right, sneak and descent. Left and right arc around a
+point one block ahead. The drawing faces that point during the cut and
+turns back on recovery. The camera stays with your aim. Hold attack for
+six ticks at default settings to flip in the air or draw upward from a
+crouch. Hold during the return of a light to try the same heavy mid-chain.
+The upward draw lifts the pose while the player stays on the ground.
+Remove both packs and restart the world to return to the stock iron sword.
+
 ## Move profiles for pack authors
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
@@ -982,6 +995,11 @@ A slide follows the track. An authored release eases out the remaining
 offset over at most two clip ticks. Losing the floor clears the contact.
 A new observer picks up the contact where they first see it. The current
 server sends no earlier plant positions.
+
+During an ordinary jump, a version 2 clip with both feet released throughout
+keeps its drawn legs. A linked cut can blend the hand from the previous pose
+during the load. It locks to the socket half a tick before the first blow
+at the latest.
 
 During a live cut, correction smoothing applies to the body and free joints.
 The implement and its loaded hands use the current path and socket offsets.
@@ -1049,7 +1067,7 @@ table restores Graph ways. A buffered return still consults the predecessor's ex
   like a hop. The [contract](../../docs/combat-engine.md#move-profiles) gives the thresholds.
 - `crouch` reads sneak at the decision. The author can put a full step on a low attack.
   Ordinary sneak walking resumes when the curve releases the body.
-- `idle` means no direction at the first accepted press. `stopped` means no horizontal
+- `idle` means no direction. On returns it reads the latest held keys. `stopped` means no horizontal
   travel. A player pressing into a wall can be stopped while holding forward. In the
   trial `still` requires both. Each node offers four 0.6-block steps over three ticks
   through `steer`, with no default step. A diagonal takes the sideways step. Give the
@@ -1123,10 +1141,30 @@ woven ability preserves progress without adding a step. A heavy, guard,
 interruption, changed grip or expired link ends the attempt. Completing the
 list pays the full combo once. An empty list grants no full combos.
 
+### Steering a chain
+
+The [approach trial](src/gametest/resources/data/slop_combat_test/slop_combat/profile/approach.json)
+also lets the player change direction after the tap. Hold left by the time the
+aerial returns, sneak for the low step, release sneak to sprint, then sneak again
+for the slide. Jump during its return to get the last cut. Hitting in that jump
+buys three ticks of hang. See [Move profiles](../../docs/combat-engine.md#move-profiles)
+for the full bounds and defaults.
+
+- `landed` lasts four ticks including touchdown. A light return can read it after
+  an air tap. Use `auto` with `landed` for an immediate same-action catch. The
+  trial's `rise` holds its final pose until touchdown or tick 40.
+- `plunge` reads the drop below last support while falling. `air_limit` counts
+  airborne actions. `motion.hang` requires a positive limit and damage.
+- `motion.sneak_scale` defaults to full travel. `slide` reads a sneak press
+  within four ticks of sprint. `motion.keep_sprint` preserves sprint on hit.
+- Up to 256 nodes fit in a v2 graph. Give variants the same `milestone` for
+  the same combo number. Keep each name once in `binding.milestones` and each
+  blow ID unique in the graph.
+
 ### Choosing a return
 
 The profile on the validated plan supplies the input windows on both sides. Only the first
-eligible down and its direction count. Release settles light. A heavy requires an explicit
+eligible down counts. A change of direction can still steer its return. Release settles light. A heavy requires an explicit
 hold message and enough elapsed server ticks, including the down tick. Another numbered down
 cannot replace the press. Without a heavy, down settles immediately. An abandoned opening
 press times out after the hold threshold plus the existing three ticks of network allowance.
@@ -1211,7 +1249,7 @@ existing clip format. To rebuild the stationary exit fixture, run
 `python3 mods/combat/art/test/exits.py` and `:mods:combat:compileTestClips`.
 If the clip changes, update its SHA-256 in the test manifest.
 
-The version 2 input trial keeps the first eligible attack press and its direction. A second
+The version 2 input trial keeps the first eligible attack press. A second
 click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
 as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
 can still give a heavy instead. Stock swords keep their original click timing.
@@ -1238,14 +1276,17 @@ does not select a move profile.
 
 ## Move networking
 
-Update the server and all players together. Configuration requires `slop_combat:engine_18`.
+Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
+the air keeps the action and hang spent until the player lands.
+
+Update the server and all players together. Configuration requires `slop_combat:engine_19`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
 
 - The server numbers received commands across channels within an actor life. Match
-  `CommandReply.command` and `number` to the original input. Graph commands retain the shared
-  attack and ability counter. A nonzero `skip` closes missing graph numbers from `skip` up to
+  `CommandReply.command` and `number` to the original input. Graph commands share one counter for
+  attacks, abilities and trial direction changes (`STEER`). A nonzero `skip` closes missing graph numbers from `skip` up to
   but excluding `number`. Duplicates and floods never enter the graph queue. `header.acknowledged`
   covers only the contiguous prefix of final server decisions. A later receipt can finish first.
   `header.graphAck` uses the graph counter. A v1 `REFUSED` end names the exact refused input.

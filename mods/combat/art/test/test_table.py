@@ -55,6 +55,58 @@ class TableTest(unittest.TestCase):
             rotation("spin", 1, 1, 6)
 
     @unittest.skipUnless(CLASSPATH.exists(), "requires prepareSketch")
+    def test_sword_slice(self):
+        source = SOURCE.parents[1]/"trial/sword/slice.py"
+        spec = runpy.run_path(str(source))
+        steps = spec["steps"]
+        _, cells, errors = table(source, steps, spec["dash"], spec["heavy"])
+        self.assertFalse(errors)
+        with tempfile.TemporaryDirectory() as d:
+            compile_table(Path(d), [*steps, "heavy"], cells, spec.get("landing", "landed"), spec["tap"])
+            data = Path(d)/DATA
+            graph = json.loads((data/"graph/cut.json").read_text())["nodes"]
+            rules = json.loads((data/"profile/cut.json").read_text())["rules"]
+            self.assertEqual(len(graph), 33)
+            with self.assertRaisesRegex(ValueError, "before the first standing cut"):
+                compile_table(Path(d), [*steps, "heavy"], cells, tap=5.5)
+            self.assertEqual(rules["openers"][-1]["target"]["entry"], "tap")
+            art = json.loads((data/"support/s1_still.json").read_text())["art"]
+            self.assertEqual(art["entries"], {"catch": 0, "tap": 2})
+            self.assertTrue(all(e["target"]["entry"] == "catch"
+                                for node in rules["nodes"].values() for e in node["exits"]))
+            # The held press has its own graph. It answers by column and ends the phrase.
+            strong = json.loads((data/"graph/heavy.json").read_text())["nodes"]
+            held = json.loads((data/"profile/heavy.json").read_text())["rules"]
+            style = json.loads((data/"moveset/cut.json").read_text())["moves"]
+            self.assertEqual(style, dict(light="sketch:cut", heavy="sketch:heavy"))
+            self.assertEqual(len(strong), 11)
+            self.assertEqual(held["binding"]["required"], ["sketch:cut", "sketch:heavy"])
+            for when, clip in (("rising", "heavy_rising"), ("crouch", "heavy_crouch")):
+                target = next(c for c in held["openers"] if c["when"] == [when])["target"]
+                self.assertEqual(target["graph"], "sketch:heavy")
+                self.assertEqual(strong[target["node"]]["clip"], "sketch:"+clip)
+            after = held["nodes"]["heavy_crouch"]["exits"]
+            self.assertEqual({e["target"]["node"] for e in after if e["on"] == "light"},
+                             {"s1_"+c for c in COLUMNS})
+            cross = [e for e in rules["nodes"]["s2_still"]["exits"] if e["on"] == "heavy"]
+            self.assertEqual(next(e for e in cross if e["when"] == ["rising"])["target"],
+                             dict(graph="sketch:heavy", node="heavy_rising", entry="catch"))
+            choices = rules["openers"]
+            for when, node, clip, leave in [
+                    ("rising", "s1_rising", "s1_rising", 6.75),
+                    ("landed", "s2_landed", "s1_landed", 7.75),
+                    ("crouch", "s3_crouch", "s3_crouch", 8.5),
+                    ("rising", "s1_rising", "s1_rising", 6.75)]:
+                target = next(c for c in choices if c["when"] == [when])
+                self.assertEqual(target["target"]["node"], node)
+                self.assertEqual(graph[node]["clip"], "sketch:"+clip)
+                choices = [e for e in rules["nodes"][node]["exits"] if e["on"] == "light"]
+                for choice in choices:
+                    self.assertEqual(choice["open"], graph[node]["blows"][0]["at"][1])
+                    self.assertEqual(choice["yield_at"], leave)
+                    self.assertLess(leave, graph[node]["ticks"])
+
+    @unittest.skipUnless(CLASSPATH.exists(), "requires prepareSketch")
     def test_bundle(self):
         _, cells, _ = table(SOURCE, self.steps)
         with tempfile.TemporaryDirectory() as d:
@@ -62,6 +114,7 @@ class TableTest(unittest.TestCase):
             data = Path(d)/DATA
             graph = json.loads((data/"graph/cut.json").read_text())["nodes"]
             rules = json.loads((data/"profile/cut.json").read_text())["rules"]
+            self.assertEqual(rules["openers"][-1]["target"]["entry"], "catch")
             self.assertEqual(graph["s1_rising"]["clip"], graph["s2_rising"]["clip"])
             self.assertNotEqual(graph["s1_left"]["clip"], graph["s1_right"]["clip"])
             for row, choices in [(1, rules["openers"]), (2, rules["nodes"]["s1_left"]["exits"]),

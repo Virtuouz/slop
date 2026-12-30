@@ -319,7 +319,14 @@ public record Run(
 
     /** When the node is over. */
     public double end() {
-        return start + timing.length();
+        double end = start + timing.length();
+        if (plan.profile().rules().isPresent()) {
+            for (var exit : plan.profile().rules().orElseThrow().nodes().get(node).exits()) {
+                if (exit.on() == Profile.Request.AUTO && exit.yieldAt() > part().ticks())
+                    return end + (exit.yieldAt() - part().ticks());
+            }
+        }
+        return end;
     }
 
     /**

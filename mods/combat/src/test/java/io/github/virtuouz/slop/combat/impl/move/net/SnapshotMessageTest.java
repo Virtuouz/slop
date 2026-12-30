@@ -70,7 +70,7 @@ class SnapshotMessageTest {
                             route);
             Timing timing = new Timing(List.of(0., 3., 8.), List.of(0., 2., 7.));
             SnapshotMessage.Active active =
-                    new SnapshotMessage.Active(run, 4.5, 3.5, "catch", 8, timing);
+                    new SnapshotMessage.Active(run, 4.5, 3.5, "catch", 8, timing, 2, true);
             roundTrip(
                     SnapshotMessage.CODEC,
                     new SnapshotMessage(
