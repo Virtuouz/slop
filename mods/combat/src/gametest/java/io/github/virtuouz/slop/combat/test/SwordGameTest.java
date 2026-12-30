@@ -664,15 +664,45 @@ public final class SwordGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void aGuardAndACutExcludeEachOther(GameTestHelper helper) {
+    public void guardDropsAChargeAndItsLateRelease(GameTestHelper helper) {
+        Fight fight = new Fight(helper, diamond());
+        helper.assertTrue(fight.send(InputMessage.Kind.PRESS), "press refused");
+        helper.assertTrue(Blocks.raise(fight.player, 1), "guard refused");
+        Blocks.lower(fight.player);
+        fight.after(
+                5,
+                () -> {
+                    helper.assertFalse(fight.send(InputMessage.Kind.HOLD), "old press charged");
+                    helper.assertFalse(fight.send(InputMessage.Kind.RELEASE), "old press tapped");
+                    fight.expectNode("none");
+                    helper.assertTrue(fight.tap(), "fresh tap refused");
+                    fight.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guardWinsEitherOrderAndLocksUntilTheOldDeadline(GameTestHelper helper) {
         Fight fight = new Fight(helper, diamond());
         helper.assertTrue(Blocks.raise(fight.player, 1), "Block refused");
         helper.assertFalse(fight.send(InputMessage.Kind.PRESS), "Cut while blocking");
         Blocks.request(fight.player, 0, false);
         helper.assertTrue(fight.tap(), "Cut refused");
         fight.expectNode("wrath");
-        helper.assertFalse(Blocks.raise(fight.player, 2), "Blocked while cutting");
-        fight.end();
+        fight.player.setOnGround(false);
+        Vec3 push = new Vec3(0.2, 0.4, -0.3);
+        fight.player.setDeltaMovement(push);
+        helper.assertTrue(Blocks.raise(fight.player, 2), "Air guard refused");
+        helper.assertTrue(fight.player.getDeltaMovement().equals(push), "Lost impulse");
+        fight.expectNode("none");
+        Blocks.lower(fight.player);
+        fight.after(7, () -> helper.assertFalse(fight.tap(), "Short recovery"));
+        fight.after(
+                8,
+                () -> {
+                    helper.assertTrue(fight.tap(), "Long recovery");
+                    fight.expectNode("wrath");
+                    fight.end();
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

@@ -199,6 +199,7 @@ public final class Sync {
     public static void invalidate(ServerPlayer player, String reason) {
         Life life = life(player);
         life.generation++;
+        if (reason.equals("guard")) life.holding = false;
         life.reason = reason;
         life.box.cancel(player, life);
     }

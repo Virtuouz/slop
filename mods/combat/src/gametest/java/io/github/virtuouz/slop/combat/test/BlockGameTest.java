@@ -373,7 +373,7 @@ public final class BlockGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
-    public void aBlockAndASwingExcludeEachOther(GameTestHelper helper) {
+    public void guardCancelsAnEarlySwingReport(GameTestHelper helper) {
         fight(
                 helper,
                 SwingingSword.stack(),
@@ -390,11 +390,23 @@ public final class BlockGameTest implements FabricGameTest {
                                     "Not slowed");
                     fight.lower();
                     fight.helper().assertTrue(Swings.attack(player, 2, 0), "Swing refused");
-                    fight.helper().assertFalse(Blocks.raise(player, 2), "Blocked while swinging");
+                    var ids = List.of(fight.husk().getId());
+                    float health = fight.husk().getHealth();
+                    helper.assertTrue(Swings.hits(player, 2, ids), "Early report refused");
+                    fight.raise(2);
+                    fight.lower();
+                    helper.assertFalse(Swings.hits(player, 2, ids), "Late report landed");
+                    helper.assertFalse(Swings.attack(player, 3, 0), "Recovery skipped");
                     fight.after(
                             13,
                             () -> {
+                                helper.assertTrue(
+                                        fight.husk().getHealth() == health,
+                                        "Waiting report landed");
+                                helper.assertTrue(Swings.attack(player, 4, 0), "Still locked");
                                 fight.raise(3);
+                                helper.assertFalse(
+                                        Swings.hits(player, 4, ids), "New report survived guard");
                                 player.getInventory().selected = 1;
                                 fight.after(
                                         2,
@@ -513,7 +525,7 @@ public final class BlockGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
-    public void aRollComesOutOfABlockAndComesFirst(GameTestHelper helper) {
+    public void aGuardStopsTheRollAndItsProtection(GameTestHelper helper) {
         fight(
                 helper,
                 sword(),
@@ -525,13 +537,13 @@ public final class BlockGameTest implements FabricGameTest {
                                 fight.helper().assertTrue(roll(fight, 1), "No roll out of a block");
                                 fight.helper()
                                         .assertFalse(Blocks.isUp(fight.player()), "Still blocking");
-                                fight.helper()
-                                        .assertFalse(
-                                                Blocks.raise(fight.player(), 2),
-                                                "Blocked in a roll");
-                                fight.expect(fight.hit(), 0, "Protected");
-                                fight.expectStamina(100 - 25);
-                                fight.expectSignals();
+                                fight.raise(2);
+                                helper.assertFalse(
+                                        Rolls.isRolling(fight.player()), "Still rolling");
+                                helper.assertFalse(Rolls.protects(fight.player()), "Still immune");
+                                fight.expect(fight.hit(), 4, "Guard replaces protection");
+                                fight.expectStamina(100 - 25 - 11);
+                                fight.expectSignals("block 6");
                                 fight.end();
                             });
                 });
@@ -572,7 +584,7 @@ public final class BlockGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
-    public void aRollEndsAShieldAndNoneBlocksDuringIt(GameTestHelper helper) {
+    public void aShieldStopsTheRollAtOnce(GameTestHelper helper) {
         fight(
                 helper,
                 sword(),
@@ -587,23 +599,12 @@ public final class BlockGameTest implements FabricGameTest {
                                 fight.helper()
                                         .assertFalse(
                                                 fight.player().isUsingItem(), "Shield still up");
-                                // As a changed game could.
                                 shield(fight);
-                                // The one tick past the protection and still in the roll.
-                                fight.after(
-                                        7,
-                                        () -> {
-                                            fight.expect(fight.hit(), 10, "Shield in a roll");
-                                            fight.expectSignals();
-                                            fight.after(
-                                                    4,
-                                                    () -> {
-                                                        fight.expect(
-                                                                fight.hit(), 0, "After the roll");
-                                                        fight.expectSignals("block 10");
-                                                        fight.end();
-                                                    });
-                                        });
+                                helper.assertFalse(Rolls.protects(fight.player()), "Still immune");
+                                helper.assertTrue(fight.player().isBlocking(), "Shield delayed");
+                                fight.expect(fight.hit(), 0, "Shield in a roll");
+                                fight.expectSignals("block 10");
+                                fight.end();
                             });
                 });
     }

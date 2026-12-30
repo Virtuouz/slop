@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.combat.impl.move.net.MoveHeader;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -151,7 +152,22 @@ public final class BranchReplayGameTest implements FabricGameTest {
                 0,
                 0,
                 0,
-                result);
+                result,
+                result.name().toLowerCase(Locale.ROOT));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void predictedGuardEndsTravelAndTheReturn(GameTestHelper helper) {
+        Player body = player(helper);
+        Prediction own = predict(body, sword(helper));
+        own.tick(7);
+        own.press(Graph.Input.LIGHT, Steering.NONE, 12, 0, Optional::empty);
+        own.guard();
+        own.rollRefused();
+        helper.assertFalse(own.travel(), "orphan step");
+        own.tick(8);
+        helper.assertTrue(own.run() == null, "returned after guarding");
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

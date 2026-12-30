@@ -31,6 +31,18 @@ public final class AttackKey {
 
     // In a profile window only the first down can become a hold.
     private boolean firstOnly;
+    private boolean suppressed;
+
+    public void guard(boolean down) {
+        forget();
+        open();
+        suppressed = down;
+        unread = false;
+    }
+
+    public boolean suppressed() {
+        return suppressed;
+    }
 
     public void firstOnly(boolean value) {
         firstOnly = value;
@@ -59,6 +71,7 @@ public final class AttackKey {
      * @return whether the press is the engine's, and the game's own attacking and mining stay out
      */
     public boolean press(long now, int clicks, BooleanSupplier mines, boolean heavy) {
+        if (suppressed) return true;
         if (clicks > 0 || press == Press.NONE) {
             if (heldSince >= 0) {
                 // Clicked again before the last press was settled: that one was a tap, and this
@@ -102,6 +115,7 @@ public final class AttackKey {
      */
     public void tick(long now, boolean down, boolean screen, int holdTicks) {
         if (!down) {
+            suppressed = false;
             press = Press.NONE;
         }
         if (heldSince < 0) {

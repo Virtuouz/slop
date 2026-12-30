@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.client.ClientBlocks;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
@@ -72,6 +73,8 @@ final class MoveReceiver {
     private static void show(Minecraft client, Prediction own) {
         if (client.player == null || !OwnMove.is(client.player.getId())) return;
         int id = client.player.getId();
+        // A snapshot already on the wire must not restart a step under predicted cover.
+        if (own.run() != null && (ClientBlocks.isUp() || client.player.isBlocking())) own.guard();
         if (own.run() == null) {
             ClientRuns.end(id);
         } else {
@@ -138,6 +141,10 @@ final class MoveReceiver {
 
     private static void status(Player player, SnapshotMessage before, SnapshotMessage state) {
         if (before == null || before.guard() != state.guard()) {
+            if (state.guard() != SnapshotMessage.Guard.DOWN) {
+                PlayerPoses.cancel(player);
+                PlayerPoses.stopRoll(player);
+            }
             boolean up = state.guard() == SnapshotMessage.Guard.WEAPON;
             boolean both =
                     up
