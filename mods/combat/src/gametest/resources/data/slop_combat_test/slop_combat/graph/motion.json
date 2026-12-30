@@ -1,0 +1,19 @@
+{
+  "ways": [{"to": "cut"}],
+  "edges": {"edge": [[0, 0, 0.2], [0, 0, 0.8]]},
+  "nodes": {
+    "cut": {
+      "ticks": 8,
+      "clip": "slop_combat_test:exits",
+      "step": [[0, 0, 0, 0], [3, 0, 0, 0.75], [8, 0, 0, 0.75]],
+      "links": [{"on": "light", "to": "return"}],
+      "blows": [{"id": "cut", "at": [1, 5], "track": "main", "edge": "edge", "radius": 0.05, "damage": 0.64}]
+    },
+    "return": {
+      "ticks": 12,
+      "clip": "slop_combat_test:exits",
+      "from": 8,
+      "blows": [{"id": "return", "at": [3, 4], "track": "main", "edge": "edge", "radius": 0.05, "damage": 0.96}]
+    }
+  }
+}

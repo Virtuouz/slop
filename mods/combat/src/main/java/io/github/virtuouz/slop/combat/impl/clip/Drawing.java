@@ -2,12 +2,18 @@ package io.github.virtuouz.slop.combat.impl.clip;
 
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Seen;
+import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.Support;
 import io.github.virtuouz.slop.combat.impl.move.Track;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
+import java.util.function.Predicate;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -25,6 +31,141 @@ public final class Drawing {
     public static Vector3f place(Vector3d p, boolean mirrored) {
         double x = mirrored ? -p.x : p.x;
         return new Vector3f((float) (x / SIZE), (float) (24 - p.y / SIZE), (float) (-p.z / SIZE));
+    }
+
+    /** One world contact per drawn foot. Never integrate requested travel. */
+    public static final class Plant {
+        private Support.Span loaded;
+        private Vec3 anchor;
+        private final Vector3f correction = new Vector3f();
+        @Nullable private Vector3f centre;
+
+        /** A late pickup can release from a different knee bend than the authored one. */
+        public void solved(Limb leg) {
+            if (loaded != null) centre = Stance.foot(leg).sole();
+        }
+
+        public int edge() {
+            return loaded == null ? 0 : loaded.point().endsWith("_toe") ? -2 : 2;
+        }
+
+        public void clear() {
+            loaded = null;
+            anchor = null;
+            correction.zero();
+            centre = null;
+        }
+
+        /** A brief return to rest between clicks must not unplant a loaded foot. */
+        public Stance.Foot keep(
+                Vec3 origin, Matrix4f back, Predicate<Vec3> floor, Stance.Foot free) {
+            if (anchor == null || anchor.distanceToSqr(origin) > 4 || !floor.test(anchor)) {
+                clear();
+                return free;
+            }
+            return new Stance.Foot(
+                    back.transformPosition(anchor.subtract(origin).toVector3f()), free.knee());
+        }
+
+        public Stance.Foot place(
+                Support support,
+                String side,
+                double tick,
+                boolean mirror,
+                Stand accepted,
+                Vec3 origin,
+                Matrix4f back,
+                Predicate<Vec3> floor,
+                Stance.Foot free) {
+            for (var span : support.art().spans()) {
+                if (!span.point().startsWith(side) || tick < span.from() || tick >= span.to())
+                    continue;
+                if (span.mode() == Support.Mode.RELEASE) {
+                    if (loaded != null && centre != null) {
+                        correction.set(centre).sub(free.sole());
+                    }
+                    loaded = null;
+                    anchor = null;
+                    centre = null;
+                    double length = Math.min(2, span.to() - span.from());
+                    float left = (float) Math.clamp(1 - (tick - span.from()) / length, 0, 1);
+                    // Ease out any remaining correction of a free leg before touchdown.
+                    double until = span.to() - tick;
+                    if (until < 1.5 && span.to() < support.art().root().ticks()) {
+                        Vector3d midpoint =
+                                support.feet()
+                                        .get(side + "_toe")
+                                        .at(tick)
+                                        .place()
+                                        .lerp(
+                                                support.feet().get(side + "_heel").at(tick).place(),
+                                                .5);
+                        if (mirror) midpoint.x = -midpoint.x;
+                        var local =
+                                back.transformPosition(
+                                        accepted.world(midpoint, 0, 0)
+                                                .subtract(origin)
+                                                .toVector3f());
+                        free =
+                                new Stance.Foot(
+                                        new Vector3f(free.sole())
+                                                .lerp(local, (float) (1 - until / 1.5)),
+                                        free.knee());
+                    }
+                    return free.moved(
+                            correction.x * left, correction.y * left, correction.z * left);
+                }
+                var point = support.feet().get(span.point()).at(tick);
+                Vector3d p = point.place();
+                if (mirror) p.x = -p.x;
+                Vec3 at = accepted.world(p, 0, 0);
+                if (loaded != span || span.mode() == Support.Mode.SLIDE) {
+                    anchor = new Vec3(at.x, accepted.feet().y, at.z);
+                }
+                if (anchor.distanceToSqr(accepted.feet()) > 4 || !floor.test(anchor)) break;
+                loaded = span;
+                Vector3f target = back.transformPosition(anchor.subtract(origin).toVector3f());
+                correction
+                        .set(target)
+                        .sub(back.transformPosition(at.subtract(origin).toVector3f()));
+                return new Stance.Foot(target, free.knee());
+            }
+            clear();
+            return free;
+        }
+    }
+
+    /** The packed pelvis is already in blocks. Keep the look and crouch offsets. */
+    public static Vector3f place(Support support, Clip clip, double tick, boolean mirrored) {
+        return place(support.pelvis().at(tick).place(), mirrored)
+                .sub(place(clip.body().get("hips").at(tick).place(), mirrored));
+    }
+
+    /** A correction may ease the elbow, never the socket on the implement. */
+    public static Stance.Hand place(
+            Seen seen,
+            Playing.Now now,
+            double time,
+            @Nullable Support.Socket socket,
+            Stance.Hand hand,
+            Vec3 origin,
+            Matrix4f back) {
+        if (socket == null) return hand;
+        var at = socket.offset().at(now.tick());
+        Vec3 grip = seen.at(now.run(), socket.track(), vector(at.place()), time);
+        Vec3 blade = seen.at(now.run(), socket.track(), vector(at.point(new Vec3(0, 0, 1))), time);
+        Vec3 flat = seen.at(now.run(), socket.track(), vector(at.point(new Vec3(0, 1, 0))), time);
+        if (grip == null || blade == null || flat == null) return hand;
+        return new Stance.Hand(
+                back.transformPosition(grip.subtract(origin).toVector3f()),
+                hand.elbow(),
+                Stance.turned(
+                        back.transformDirection(blade.subtract(grip).toVector3f()),
+                        back.transformDirection(flat.subtract(grip).toVector3f())));
+    }
+
+    private static Vec3 vector(org.joml.Vector3d at) {
+        return new Vec3(at.x, at.y, at.z);
     }
 
     private static Vector3f way(Vector3d v, boolean mirrored) {
