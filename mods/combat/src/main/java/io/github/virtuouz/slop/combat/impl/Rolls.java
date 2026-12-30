@@ -105,14 +105,10 @@ public final class Rolls {
                 state.start, state.start + state.protectedTicks, state.start + state.ticks);
     }
 
-    public static void intercepted(Entity entity, String source) {
-        if (Live.on() && entity instanceof ServerPlayer player) {
-            State state = PLAYERS.get(player.getUUID());
-            if (state != null
-                    && state.rolls(player)
-                    && RollCurve.protects(state.elapsed(player), state.protectedTicks))
-                Live.server(player).row(TraceEvent.Kind.DEFENSE, source, span(state));
-        }
+    public static void intercepted(ServerPlayer player, String source) {
+        if (!Live.on()) return;
+        State state = protectedRoll(player);
+        if (state != null) Live.server(player).row(TraceEvent.Kind.DEFENSE, source, span(state));
     }
 
     private record Waiting(int number, Vec3 direction) {}

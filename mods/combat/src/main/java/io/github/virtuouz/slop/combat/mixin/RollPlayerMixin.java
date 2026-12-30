@@ -23,7 +23,6 @@ abstract class RollPlayerMixin {
                 && !((Object) this instanceof EvadeGrant.Immunity check
                         && check.slop_combat$checking(source))
                 && Rolls.protects((Player) (Object) this)) {
-            Rolls.intercepted((Player) (Object) this, "damage");
             result.setReturnValue(true);
         }
     }

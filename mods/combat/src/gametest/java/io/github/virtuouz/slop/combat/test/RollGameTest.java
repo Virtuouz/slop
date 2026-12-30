@@ -299,21 +299,37 @@ public final class RollGameTest implements FabricGameTest {
                     arrow.setDeltaMovement(0, 0, 2);
                     arrow.tick();
                     helper.assertTrue(Rolls.perfectDodge(player) == null, "Own arrow");
-                    arrow.setOwner(shooter);
-                    arrow.moveTo(player.getX() + 1, player.getY() + 1, player.getZ() - 1);
-                    arrow.setDeltaMovement(0, 0, 2);
-                    arrow.tick();
-                    helper.assertTrue(
-                            Rolls.perfectDodge(player) == null, "Near miss earned a dodge");
-                    arrow.moveTo(player.getX(), player.getY() + 1, player.getZ() - 1);
-                    arrow.setDeltaMovement(0, 0, 2);
-                    arrow.tick();
-                    helper.assertTrue(
-                            new EvadeGrant(1, shooter.getId(), 8)
-                                    .equals(Rolls.perfectDodge(player)),
-                            "Arrow passed without credit");
-                    helper.assertTrue(
-                            !arrow.isRemoved() && arrow.getZ() > player.getZ(), "Arrow stopped");
+                    try (CombatTrace trace = new CombatTrace(128)) {
+                        arrow.setOwner(shooter);
+                        arrow.moveTo(player.getX() + 1, player.getY() + 1, player.getZ() - 1);
+                        arrow.setDeltaMovement(0, 0, 2);
+                        arrow.tick();
+                        helper.assertTrue(
+                                Rolls.perfectDodge(player) == null, "Near miss earned a dodge");
+                        helper.assertFalse(
+                                trace.rows().stream()
+                                        .anyMatch(row -> row.id().kind().equals("defense")),
+                                "Recorded a near miss");
+                        arrow.moveTo(player.getX(), player.getY() + 1, player.getZ() - 1);
+                        arrow.setDeltaMovement(0, 0, 2);
+                        arrow.tick();
+                        helper.assertTrue(
+                                new EvadeGrant(1, shooter.getId(), 8)
+                                        .equals(Rolls.perfectDodge(player)),
+                                "Arrow passed without credit");
+                        helper.assertTrue(
+                                !arrow.isRemoved() && arrow.getZ() > player.getZ(),
+                                "Arrow stopped");
+                        helper.assertTrue(
+                                trace.rows().stream()
+                                                .filter(row ->
+                                                        row.id().kind().equals("defense")
+                                                                && row.reason()
+                                                                        .equals("projectile"))
+                                                .count()
+                                        == 1,
+                                "Expected one projectile interception");
+                    }
                     end(helper, player);
                 });
     }
