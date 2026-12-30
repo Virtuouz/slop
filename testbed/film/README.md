@@ -104,7 +104,7 @@ doubled, take a lower `--rate`. `--commit` films another commit as `film.py --ol
 | `presses`, `hits`, `length` | Instead of these two: the ticks of each press and hit from the first press, and the ticks of the whole combo |
 | `hands` | Which hand strikes each blow, `right`, `left` or `both`, if a pair doesn't take turns |
 | `hold` | How many ticks each press lasts, 1 if left out |
-| `profile` | Stock moveset ID for offline graph playback. Takes precedence over `animation` |
+| `profile` | Moveset ID for offline graph playback. Takes precedence over `animation` |
 | `inputs`, `fixture`, `scale` | Optional offline commands, world and main edge multiplier, as below |
 | `animation`, `length_out`, `length_own` | For `--data`: the file of its poses, and the weapon's length from outside (pixels) and in the own view (blocks) |
 | `datapack`, `resourcepack` | Folders of packs to film it with |
@@ -145,6 +145,52 @@ with the last pose held in idle gaps. The `edges` on running frames use the engi
 The fixture accepts each contact as a hit for branching. Only the game tests exercise real player equipment and
 only a film measures the final drawn item. Check the event rows for input acceptance, nodes, strikes, contacts
 and how each course ended.
+
+#### Trial profiles
+
+Use `datapack` and `resourcepack` to put folders containing `data/` and `assets/` ahead of the
+classpath. Paths in a Java job start in the testbed. Paths in a Python move start in the
+calling directory. Set `version` to 2 to require a companion even on the first graph.
+The sampler stages the required graphs with their paths, profile rules, manifest, support
+and calibrations. Missing or broken dependencies stop the job. The sampled clip must match
+the manifest. Leave out `version` for automatic selection, including old graphs without companions.
+
+This Java job uses Combat's exits fixture. For `combat.py --data`, use the same fields in a
+move with `class`, `main` and `length` in place of `ticks` and `out`, adjusting both pack paths.
+
+```json
+{"jobs":[{"profile":"slop_combat_test:exits","version":2,"speed":1.6,"scale":2,"ticks":40,
+ "datapack":"../mods/combat/src/gametest/resources","resourcepack":"../mods/combat/src/gametest/resources",
+ "fixture":{"distance":0.9},"out":"build/film/three.jsonl",
+ "inputs":[{"tick":6,"input":"light","context":"still"},
+           {"tick":11,"input":"light","context":"rising"},
+           {"tick":18,"input":"light","context":"forward"}]}]}
+```
+
+Each light or heavy command supplies its own context for entry or dispatch. Use space-separated
+words. The default is `still`. Use `forward`, `back`, `left`, `right` or `side` (left) for keys.
+Add `sprint`, `rising`, `falling`, `landed`, `shield` or `roll` as needed. Rising and falling imply
+air. Other contexts assume support. `crouch` is recorded and flagged as unsupported on engines
+without that condition. Fresh starts use the graph's ways. A `roll` **input** asks for a roll
+window. A `roll` **context** supplies the fact for a branch. These are settled presses, so down and
+settlement share one tick. The first eligible press keeps its context until dispatch.
+
+* Follow `press` from INPUT to DECISION for the due time, facts, target, marker or refusal.
+  Press zero is automatic. NODE gives the visit, revision and visible length in blocks.
+  The main and optional off-hand factors (`scale`, `off_scale`, default 1) are bounded by each
+  calibration. The static length in this fixture stays .9 even at scale 2.
+* MOTION gives requested and accepted displacement for each moving interval. Steps use the
+  engine's split clock. To replay measured player movement, `fixture.rise` maps the starting
+  tick to vertical displacement in blocks, and `fixture.trim_scale` maps a one-based visit to
+  the accepted step multiplier. For example, `{"rise":{"7":0.4,"8":-0.4},"trim_scale":{"1":2}}`
+  doubles the first step in `slop_combat_test:motion`. A trim exceeding the node budget fails.
+  Context alone never adds displacement. Live jump physics, trim offers and roll protection
+  require the game.
+* The JSON report keeps all `contacts`. For v2, `strikes` groups them by visit and blow, including
+  active blows with no observed contact. A short trace can end mid-blow. Legacy pose measures
+  use every hurt of the first target. Supply e.g. `"expected_contacts":{"data":[[1,9.2],[1,15],[1,23.7]]}`
+  in a Python move to check the whole victim/time multiset. No timing tolerance merges hits.
+  A fixture with a stationary blade or no own-view track cannot supply those pose measures.
 
 `./gradlew :testbed:runGameTest` checks stock assignments with enough grip for two-handed pairs. It resolves
 graph attacks and equipped abilities through server registries and loads each node's clip from the combined

@@ -300,6 +300,27 @@ you stand still. It costs 25 stamina.
 - The view sinks a little in first person, unless view bobbing is off. Others see dust or a splash
   and hear a rustle.
 
+### Perfect dodge hook
+
+A paid roll can earn one `perfect_dodge` confirmation. There is no visible reward yet.
+A near miss, a bare immunity check, a hazard or an ally earns nothing. The
+server checks the whole protected span, including a second roll's shorter protection.
+It checks the hit against other immunity and the damage cooldown before issuing the grant.
+The first qualifying contact wins. A projectile must actually intersect on the game's
+clipped flight path. It still flies through. The check uses base impact without rolling
+critical damage or applying enchantments. Packs can add direct boss attacks to the
+`#slop_combat:blows` damage type tag. Keep lingering hazards out.
+
+`Rolls.perfectDodge(player)` and the owner's `ClientRolls.perfectDodge()` return the
+same kind of read-only `EvadeGrant` or null. The number identifies the paid roll.
+The attacker's entity ID is a cue only. The grant lasts through the later of the roll
+exit and final protected tick (age 8 by default), within this life and world, until
+replaced by a paid roll. Guard stops further interceptions immediately. A dodge already
+earned keeps its original expiry. The client estimates age from its predicted start.
+The future response must validate gear and mark the grant spent on the server before
+dispatch. Keep the first grant recorded to prevent another interception rearming it.
+An in-roll attack must also preserve the existing first-swing dash window.
+
 ## Stamina
 
 You have 100. It comes back at 20 a second, starting a second after you last used some. Only that
@@ -898,6 +919,12 @@ vanilla:
 { "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
 
+## Trying a sword drawing
+
+The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the packed
+move and films first- and third-person views offline. Try the three studies in `art/test` with
+`art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
+
 ## Move profiles for pack authors
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
@@ -1057,10 +1084,10 @@ appearance of the feet in the air and on landing. Guard clears the move and its 
 For integration, C1 should keep the fresh `Wish` at entry when calibrating the hands.
 For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
 at the decision. Keep the fresh `Wish` at entry to measure each hand.
-G1 must invalidate receipts,
-clear attack and ability state and drop the predecessor on guard. K1 supplies a verified
-C2 can latch blade obstruction with `Rules.Facts.record(WALL)`. Guard invalidates receipts and drops the predecessor. K1 supplies a verified
-perfect dodge. A roll alone grants none.
+C2 can latch blade obstruction with `Rules.Facts.record(WALL)`.
+Guard invalidates receipts, clears attack and ability state and drops the predecessor.
+Only a hostile hit intercepted before cancellation can earn a perfect dodge.
+Guard keeps an earned dodge until its original expiry. The recorder shows both events.
 Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
 packs off live servers until those pieces are in place.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available

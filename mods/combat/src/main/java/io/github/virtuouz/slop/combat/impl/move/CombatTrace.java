@@ -178,6 +178,7 @@ public final class CombatTrace implements AutoCloseable {
             case TraceEvent.Choice d ->
                     new Observation.Choice(
                             d.request(), d.steering(), d.context(), d.graph(), d.node(), d.entry());
+            case TraceEvent.Dodge d -> new Observation.Dodge(d.roll(), d.attacker(), d.lastAge());
             case TraceEvent.Protection d ->
                     new Observation.Protection(d.start(), d.protectedUntil(), d.end());
             case TraceEvent.State d ->

@@ -3,6 +3,9 @@
 import json
 import math
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import combat
 import combat_measure as measure
@@ -170,6 +173,45 @@ class Bar(unittest.TestCase):
             self.assertEqual(sorted(b["hit"] for b in blows), [b["hit"] for b in blows], name)
             self.assertTrue(all(b["press"] < b["hit"] < length for b in blows), name)
             self.assertIn(move["class"], self.known["bar"])
+
+    def test_four_close_hits_reach_the_table(self):
+        hits = [12, 14, 16, 18]
+        move = {"class": "light", "presses": [0, 2, 4, 6], "hits": hits, "length": 30}
+        with TemporaryDirectory() as folder:
+            out = Path(folder)
+            take = out / "traces/probe/stand_side.jsonl"
+            take.parent.mkdir(parents=True)
+            rows = [frame(t, blade=t * 12) for t in TIMES] + [{"t": t, "hurt": 7} for t in hits]
+            take.write_text("\n".join(map(json.dumps, rows)))
+            _, report = combat.verdict("probe", move, out, self.known["bar"])
+            stand = report["takes"]["stand"]
+            self.assertEqual(hits, [b["hit"] for b in stand["blows"]])
+            self.assertEqual(rows[-4:], stand["contacts"])
+
+    def test_repeated_blow_names_keep_visits_and_empty_rows(self):
+        events = [{"event": "STRIKE", "visit": 1, "name": "cut", "t": 12},
+                  {"event": "CONTACT", "visit": 1, "blow": "cut", "hurt": 7, "t": 12},
+                  {"event": "CONTACT", "visit": 1, "blow": "cut", "hurt": 8, "t": 12},
+                  {"event": "STRIKE", "visit": 2, "name": "cut", "t": 14}]
+        first, second = combat.strikes(events)
+        self.assertEqual(events[1:3], first["contacts"])
+        self.assertEqual([], second["contacts"])
+        with self.assertRaisesRegex(ValueError, "unexpected"):
+            combat.contacts(trace([frame(t) for t in TIMES], [12, 14, 16, 18]), [[7, 12], [7, 16]])
+
+    def test_data_passes_the_profile_and_context(self):
+        move = {"profile": "trial:cut", "version": 2, "length": 25, "speed": 1.6, "main": "minecraft:iron_sword",
+                "datapack": "data-pack", "resourcepack": "art-pack",
+                "inputs": [{"tick": 6, "input": "light", "context": "side crouch"}]}
+        with TemporaryDirectory() as folder, patch.object(combat.subprocess, "check_output", return_value="test"), \
+                patch.object(combat.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            combat.data([("probe", move)], Path(folder))
+            job, = combat.read(Path(folder) / "samples.json")["jobs"]
+            for key in ("profile", "version", "inputs"):
+                self.assertEqual(move[key], job[key])
+            for key in ("datapack", "resourcepack"):
+                self.assertEqual(str(Path(move[key]).resolve()), job[key])
 
     def test_graph_events_do_not_create_frames_or_hits(self):
         trace = measure.Trace([frame(1), {"event": "STRIKE", "t": 1.5}, frame(2),

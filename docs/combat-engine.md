@@ -342,8 +342,11 @@ lower-case reason (e.g. expired, ignored, superseded, immune, canceled, missing_
   context flags. Add new movement conditions to that list. Choice and yield name the request,
   steering, tested conditions and destination. Profile markers use State. Roll start,
   interception and roll cancellation use Protection (start, protectedUntil, end).
+  For `perfect_dodge`, pair `grant` and `expire` by actor and roll number. Dodge records
+  the attacker entity ID and inclusive last roll age. Guard stops new grants without
+  moving expiry. The client records receipt and local expiry on its own roll clock.
   Guard and queue cancellation use Marker with the guard type or canceled work in reason.
-  Hold/entry/end/node cancellation/grant/snapshot use State (graph/node,
+  Hold/entry/end/node cancellation/snapshot use State (graph/node,
   entry, way, steering, start, attacks/s, mirror, effective lengths, pass corners, guard, flight,
   optional lock). Travel/footing use Motion (segment times, start, requested and accepted endpoints
   and yaw, velocity, footing and support). Pose/frame use Pose per named joint, anchor, socket or

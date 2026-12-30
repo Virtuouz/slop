@@ -36,6 +36,7 @@ public record TraceEvent(Id id, Sample sample, String reason, Detail detail) {
         GUARD,
         ROLL,
         GRANT,
+        EXPIRE,
         TRAVEL,
         FOOTING,
         POSE,
@@ -146,6 +147,9 @@ public record TraceEvent(Id id, Sample sample, String reason, Detail detail) {
             context = List.copyOf(context);
         }
     }
+
+    /** Last age is inclusive, measured from the paid roll on this side. */
+    public record Dodge(int roll, int attacker, int lastAge) implements Detail {}
 
     public record Protection(double start, double protectedUntil, double end) implements Detail {}
 

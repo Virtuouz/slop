@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client.move;
 
+import io.github.virtuouz.slop.combat.impl.EvadeGrant;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
@@ -80,6 +81,10 @@ public final class ClientTrace {
                                 reason.isEmpty() ? "" : "refused",
                                 Live.context(player)),
                         reason);
+    }
+
+    public static void dodge(LocalPlayer player, Kind kind, EvadeGrant grant) {
+        source(player, header(player)).row(kind, "perfect_dodge", grant.detail());
     }
 
     // A local interruption can precede the server's terminal answer.

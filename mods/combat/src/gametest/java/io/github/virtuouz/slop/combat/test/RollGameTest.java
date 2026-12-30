@@ -2,8 +2,11 @@ package io.github.virtuouz.slop.combat.test;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Stamina;
+import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.EvadeGrant;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.ability.States;
 import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Observation;
@@ -19,6 +22,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -29,6 +33,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -54,10 +59,13 @@ public final class RollGameTest implements FabricGameTest {
     }
 
     private static ServerPlayer player(GameTestHelper helper) {
+        return player(helper, "roll-test");
+    }
+
+    private static ServerPlayer player(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie =
-                CommonListenerCookie.createInitial(
-                        new GameProfile(UUID.randomUUID(), "roll-test"), false);
+                CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
         ServerPlayer player =
                 new ServerPlayer(
                         level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
@@ -88,6 +96,271 @@ public final class RollGameTest implements FabricGameTest {
 
     private static boolean hurt(ServerPlayer player) {
         return hurt(player, player.damageSources().magic());
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void guardKeepsOnlyTheDodgeEarnedBeforeCancellation(GameTestHelper helper) {
+        ServerPlayer early = player(helper, "early-hit");
+        ServerPlayer late = player(helper, "late-hit");
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
+        DamageSource blow = early.damageSources().mobAttack(husk);
+        CombatTrace trace = new CombatTrace(16384);
+        EvadeGrant earned = new EvadeGrant(1, husk.getId(), 8);
+        helper.runAfterDelay(
+                SPAWN_PROTECTION,
+                () -> {
+                    for (ServerPlayer player : List.of(early, late)) {
+                        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+                        player.setOnGround(true);
+                        helper.assertTrue(roll(player, 1), "Roll refused");
+                    }
+                    helper.assertFalse(hurt(early, blow), "Roll missed the hit");
+                    helper.assertTrue(earned.equals(Rolls.perfectDodge(early)), "No interception");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 2,
+                () -> {
+                    for (ServerPlayer player : List.of(early, late)) {
+                        helper.assertTrue(Blocks.raise(player, 1), "Guard refused");
+                        helper.assertFalse(Rolls.protects(player), "Roll still protecting");
+                        Blocks.lower(player);
+                    }
+                    helper.assertTrue(
+                            earned.equals(Rolls.perfectDodge(early)), "Guard erased dodge");
+                    helper.assertTrue(Rolls.perfectDodge(late) == null, "Guard earned a dodge");
+                    helper.assertTrue(hurt(late, blow), "Canceled roll intercepted a blow");
+                    helper.assertTrue(Rolls.perfectDodge(late) == null, "Late hit earned a dodge");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 8,
+                () ->
+                        helper.assertTrue(
+                                earned.equals(Rolls.perfectDodge(early)), "Dodge expired early"));
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 9,
+                () -> {
+                    helper.assertTrue(
+                            Rolls.perfectDodge(early) == null, "Guard extended the dodge");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 10,
+                () -> {
+                    try (trace) {
+                        var rows =
+                                trace.rows().stream()
+                                        .filter(row -> row.detail() instanceof Observation.Dodge)
+                                        .filter(row ->
+                                                List.of(early.getUUID(), late.getUUID())
+                                                        .contains(row.id().visit().actor().uuid()))
+                                        .toList();
+                        helper.assertTrue(
+                                rows.size() == 2, "Expected one grant and expiry: " + rows);
+                        helper.assertTrue(
+                                rows.getFirst().id().kind().equals("grant")
+                                        && rows.getLast().id().kind().equals("expire")
+                                        && rows.stream()
+                                                .allMatch(row ->
+                                                        row.id()
+                                                                        .visit()
+                                                                        .actor()
+                                                                        .uuid()
+                                                                        .equals(early.getUUID())
+                                                                && row.detail()
+                                                                        .equals(
+                                                                                new Observation
+                                                                                        .Dodge(
+                                                                                        1,
+                                                                                        husk
+                                                                                                .getId(),
+                                                                                        8)))
+                                        && rows.getLast().sample().tick()
+                                                        - rows.getFirst().sample().tick()
+                                                == 9,
+                                "Guard changed the recorded dodge: " + rows);
+                    }
+                    helper.getLevel().getServer().getPlayerList().remove(late);
+                    end(helper, early);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    public void oneGrantForThreeBlowsAndNoneForAnEmptyRoll(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Mob first = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
+        Mob next = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(2.5, 2, 3.5));
+        helper.runAfterDelay(
+                SPAWN_PROTECTION,
+                () -> {
+                    helper.assertTrue(roll(player, 1), "Empty roll refused");
+                    helper.assertTrue(
+                            player.isInvulnerableTo(player.damageSources().mobAttack(first)),
+                            "Unprotected");
+                    helper.assertTrue(Rolls.perfectDodge(player) == null, "Query earned a dodge");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 7,
+                () -> {
+                    helper.assertTrue(
+                            hurt(player, player.damageSources().mobAttack(first)),
+                            "Late blow missed");
+                    helper.assertTrue(
+                            Rolls.perfectDodge(player) == null, "Late blow earned a dodge");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 25,
+                () -> {
+                    player.setOnGround(true);
+                    helper.assertTrue(roll(player, 2), "Second roll refused");
+                    player.invulnerableTime = 0;
+                    helper.assertTrue(!first.doHurtTarget(player), "Hurt during roll");
+                    EvadeGrant grant = Rolls.perfectDodge(player);
+                    helper.assertTrue(
+                            new EvadeGrant(2, first.getId(), 8).equals(grant),
+                            "Wrong grant " + grant);
+                    next.doHurtTarget(player);
+                    first.doHurtTarget(player);
+                    helper.assertTrue(
+                            Rolls.perfectDodge(player) == grant, "Replaced the first grant");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 33,
+                () -> helper.assertTrue(Rolls.perfectDodge(player) != null, "Lost before exit"));
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 34,
+                () -> {
+                    helper.assertTrue(Rolls.perfectDodge(player) == null, "Grant outlived exit");
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void onlyTheRollCouldHaveStoppedIt(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
+        DamageSource blow = player.damageSources().mobAttack(husk);
+        helper.assertTrue(roll(player, 1), "Roll refused");
+        hurt(player, blow);
+        helper.assertTrue(Rolls.perfectDodge(player) == null, "Spawn protection");
+        helper.runAfterDelay(
+                SPAWN_PROTECTION,
+                () -> {
+                    helper.assertTrue(hurt(player, blow), "No initial damage");
+                    player.setOnGround(true);
+                    helper.assertTrue(roll(player, 2), "Roll refused");
+                    player.hurt(blow, 1);
+                    helper.assertTrue(Rolls.perfectDodge(player) == null, "Damage cooldown");
+                    player.setInvulnerable(true);
+                    hurt(player, blow);
+                    player.setInvulnerable(false);
+                    player.getAbilities().invulnerable = true;
+                    hurt(player, blow);
+                    player.getAbilities().invulnerable = false;
+                    helper.assertTrue(Rolls.perfectDodge(player) == null, "Other immunity");
+                    var covered =
+                            ResourceLocation.fromNamespaceAndPath("slop_combat_test", "covered");
+                    States.give(player, covered, player, null, true);
+                    helper.assertTrue(States.untouchable(player), "Missing immunity");
+                    hurt(player, blow);
+                    States.take(player, covered, player);
+                    helper.assertTrue(Rolls.perfectDodge(player) == null, "State immunity");
+                    player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 4));
+                    hurt(player, blow);
+                    player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+                    helper.assertTrue(Rolls.perfectDodge(player) == null, "Full resistance");
+                    player.hurt(blow, 0);
+                    hurt(player, player.damageSources().lava());
+                    hurt(player, player.damageSources().playerAttack(player));
+                    hurt(player, player.damageSources().indirectMagic(husk, husk));
+                    hurt(player, player.damageSources().mobProjectile(husk, husk));
+                    helper.assertTrue(Rolls.perfectDodge(player) == null, "Hazard or own damage");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 6,
+                () -> {
+                    helper.assertTrue(!hurt(player, blow), "Last protected tick hurt");
+                    helper.assertTrue(
+                            Rolls.perfectDodge(player) != null, "Missed last protected tick");
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void anArrowMustActuallyCrossThePlayer(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Mob shooter = helper.spawnWithNoFreeWill(EntityType.SKELETON, new Vec3(3.5, 2, 4.5));
+        helper.runAfterDelay(
+                SPAWN_PROTECTION,
+                () -> {
+                    player.setOnGround(true);
+                    helper.assertTrue(roll(player, 1), "Roll refused");
+                    Arrow arrow = new Arrow(EntityType.ARROW, helper.getLevel());
+                    arrow.setOwner(player);
+                    arrow.moveTo(player.getX(), player.getY() + 1, player.getZ() - 1);
+                    arrow.setDeltaMovement(0, 0, 2);
+                    arrow.tick();
+                    helper.assertTrue(Rolls.perfectDodge(player) == null, "Own arrow");
+                    arrow.setOwner(shooter);
+                    arrow.moveTo(player.getX() + 1, player.getY() + 1, player.getZ() - 1);
+                    arrow.setDeltaMovement(0, 0, 2);
+                    arrow.tick();
+                    helper.assertTrue(
+                            Rolls.perfectDodge(player) == null, "Near miss earned a dodge");
+                    arrow.moveTo(player.getX(), player.getY() + 1, player.getZ() - 1);
+                    arrow.setDeltaMovement(0, 0, 2);
+                    arrow.tick();
+                    helper.assertTrue(
+                            new EvadeGrant(1, shooter.getId(), 8)
+                                    .equals(Rolls.perfectDodge(player)),
+                            "Arrow passed without credit");
+                    helper.assertTrue(
+                            !arrow.isRemoved() && arrow.getZ() > player.getZ(), "Arrow stopped");
+                    end(helper, player);
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void aBossPartAndOnlyHostilePlayersCount(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ServerPlayer other = player(helper, "other-roll");
+        helper.runAfterDelay(
+                SPAWN_PROTECTION,
+                () -> {
+                    player.setOnGround(true);
+                    other.setOnGround(true);
+                    helper.assertTrue(roll(player, 1) && roll(other, 1), "Roll refused");
+                    var server = player.server;
+                    boolean pvp = server.isPvpAllowed();
+                    var scores = helper.getLevel().getScoreboard();
+                    var team = scores.addPlayerTeam("dodge-" + player.getId());
+                    DamageSource source = player.damageSources().playerAttack(other);
+                    try {
+                        server.setPvpAllowed(false);
+                        hurt(player, source);
+                        helper.assertTrue(Rolls.perfectDodge(player) == null, "PvP off");
+                        server.setPvpAllowed(true);
+                        scores.addPlayerToTeam(player.getScoreboardName(), team);
+                        scores.addPlayerToTeam(other.getScoreboardName(), team);
+                        hurt(player, source);
+                        helper.assertTrue(Rolls.perfectDodge(player) == null, "Ally");
+                        scores.removePlayerFromTeam(other.getScoreboardName(), team);
+                        hurt(player, source);
+                        helper.assertTrue(Rolls.perfectDodge(player) != null, "Hostile player");
+                    } finally {
+                        scores.removePlayerTeam(team);
+                        server.setPvpAllowed(pvp);
+                    }
+                    var dragon = new EnderDragon(EntityType.ENDER_DRAGON, helper.getLevel());
+                    hurt(
+                            other,
+                            new DamageSource(
+                                    other.damageSources().mobAttack(dragon).typeHolder(),
+                                    dragon.head));
+                    helper.assertTrue(
+                            new EvadeGrant(1, dragon.getId(), 8).equals(Rolls.perfectDodge(other)),
+                            "Boss part");
+                    server.getPlayerList().remove(other);
+                    end(helper, player);
+                });
     }
 
     /** Other mods hear once that a roll is over, also of one that death broke off. */

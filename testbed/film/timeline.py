@@ -25,7 +25,7 @@ def mark(row):
         return "node", "to " + (detail["node"] if "request" in detail else reason)
     if kind == "end":
         return "node", reason
-    if kind in ("guard", "roll", "cancel", "solid", "defense", "gap"):
+    if kind in ("guard", "roll", "cancel", "solid", "defense", "grant", "expire", "gap"):
         return "danger", (kind + " " + detail.get("node", reason)).strip()
     if kind == "contact":
         return "hit", row["id"]["blow"] + " hit"

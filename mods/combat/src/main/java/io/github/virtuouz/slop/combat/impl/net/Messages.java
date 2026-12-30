@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
+import io.github.virtuouz.slop.combat.impl.EvadeGrant;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
@@ -35,6 +36,7 @@ public final class Messages {
         PayloadTypeRegistry.playS2C().register(StacksMessage.TYPE, StacksMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(StaggerMessage.TYPE, StaggerMessage.CODEC);
         PayloadTypeRegistry.playC2S().register(RollMessage.TYPE, RollMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(EvadeGrant.TYPE, EvadeGrant.CODEC);
         PayloadTypeRegistry.playS2C().register(RollReply.TYPE, RollReply.CODEC);
         PayloadTypeRegistry.playS2C().register(RollSettingsMessage.TYPE, RollSettingsMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(DualSettingsMessage.TYPE, DualSettingsMessage.CODEC);

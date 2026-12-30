@@ -105,6 +105,9 @@ public record Observation(Id id, Sample sample, String reason, Detail detail) {
         }
     }
 
+    /** Last age is inclusive, measured from the paid roll on this side. */
+    public record Dodge(int roll, int attacker, int lastAge) implements Detail {}
+
     public record Protection(double start, double protectedUntil, double end) implements Detail {}
 
     public record State(
