@@ -3,17 +3,20 @@
 - Let weapons bind guard clips for an empty off hand and a shield, including
   walking feet, recoil by damage stopped and separate reply clips. Try the iron
   sword packs for five- and seven-tick replies. Stock timing and poses stay
-  the same. Update clients and servers together for Combat engine 21.
+  the same. Update clients and servers together for Combat engine 22.
 - Feed live move decisions, strikes, damage, perfect-dodge grants and expiry, and interruptions to the optional recorder. Requires Core 0.98.0. Combat uses `engine_20`.
+- Sword cuts wait in wind-up for the server’s choice. Late confirmations no
+  longer rewind matching steps. Both views receive the paid roll’s protection
+  in server ticks. A delayed request no longer ages the local dodge cue.
+  This changed Combat protocol to `engine_21`.
 - Item assignments can give a legacy weapon its own calibrated held length while borrowing another weapon’s swings.
 
-- Combat protocol `engine_19` adds live steering to version 2 exits. Update
 - Packs can draw weapon carries by movement and off hand, including stride loops,
   breathing and guard poses in both views. Stock drawings stay as they were.
   The version 2 stance binding changes the synced profile format. Update server
-  and players together for Combat protocol `engine_21`.
+  and players together for Combat protocol `engine_22`.
 
-- Combat adds live steering to version 2 exits. Update
+- Combat protocol `engine_19` adds live steering to version 2 exits. Update
   server and players together. Trial profiles can catch a landing, branch by
   fall height or slide, limit air actions, hang briefly on hit, preserve sprint
   and scale crouch steps. Up to 256 nodes can share named combo steps.
@@ -112,7 +115,7 @@
   they come into view.
 
 - Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
-- Update the server and all players together for Combat protocol `engine_21`. Older clients
+- Update the server and all players together for Combat protocol `engine_22`. Older clients
   see the required protocol at join. Track input decisions in order. Correct the step,
   striking hand and speed even within the same cut. Send full move state to new observers,
   including Passing Cut's turn and a weapon block already held on arrival.

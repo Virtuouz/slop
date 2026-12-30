@@ -131,6 +131,7 @@ public final class BranchReplayGameTest implements FabricGameTest {
                 false,
                 0,
                 Vec3.ZERO,
+                SnapshotMessage.Protection.NONE,
                 SnapshotMessage.Guard.DOWN,
                 "",
                 List.of(),
@@ -154,6 +155,129 @@ public final class BranchReplayGameTest implements FabricGameTest {
                 0,
                 result,
                 result.name().toLowerCase(Locale.ROOT));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aLateTapCannotShowThePredictedReturn(GameTestHelper helper) {
+        Player body = player(helper);
+        Plan plan = stock(helper, "sword");
+        Prediction own = predict(body, plan);
+        Run first = own.run();
+        RunClock viewer = new RunClock();
+        var opening = snapshot(body, header(body, 1, 1, INPUT), first, own.stand(), 0);
+        viewer.accept(opening);
+        own.told(opening);
+        own.tick(7);
+        own.press(Graph.Input.LIGHT, Steering.NONE, 12, 0, Optional::empty);
+        own.tick(8);
+        helper.assertTrue(own.run().node().equals("middle") && own.waiting(), "no buffered return");
+        viewer.end(opening.header().visit());
+        helper.assertTrue(viewer.display(id -> Optional.of(plan), 8).isEmpty(), "guessed a cut");
+        Run fresh =
+                Run.begin(2, plan, ask(plan, Graph.From.GROUND, false, 1.6), 20, run -> true)
+                        .orElseThrow();
+        MoveHeader next =
+                new MoveHeader(
+                        new Visit(opening.header().visit().actor(), 1, 2, 1), 1, "trial", 12, 12);
+        var accepted = snapshot(body, next, fresh, own.stand(), 20);
+        helper.assertTrue(viewer.accept(accepted), "lost restart");
+        own.told(accepted);
+        helper.assertFalse(
+                viewer.accept(opening) || viewer.accept(accepted), "stale or duplicate visit");
+        Run shown = viewer.display(id -> Optional.of(plan), 26).orElseThrow();
+        helper.assertTrue(shown.node().equals("wrath") && shown.start() == 26, "wrong cut");
+        viewer.accept(snapshot(body, next, fresh, own.stand(), 21));
+        helper.assertTrue(
+                viewer.display(id -> Optional.of(plan), 30).orElseThrow().start() == 26, "rewound");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sixTicksOfDelayDoNotRepeatTheFirstStep(GameTestHelper helper) {
+        Player body = player(helper);
+        Prediction own = predict(body, stock(helper, "sword"));
+        var accepted = snapshot(body, header(body, 1, 1, INPUT), own.run(), own.stand(), 0);
+        for (int tick = 1; tick <= 6; tick++) {
+            own.travel();
+            own.tick(tick);
+        }
+        own.told(accepted);
+        helper.assertTrue(
+                own.run().start() == 0 && own.difference().length() < 0.001,
+                "mended an identical step");
+        own.tick(7);
+        own.press(Graph.Input.LIGHT, Steering.NONE, 12, 0, Optional::empty);
+        own.tick(8);
+        helper.assertTrue(own.run().node().equals("middle"), "rewound input window");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void anOpenerConfirmedAfterItEndedDoesNotStepTwice(GameTestHelper helper) {
+        Player body = player(helper);
+        Prediction own = predict(body, stock(helper, "sword"));
+        MoveHeader server =
+                new MoveHeader(
+                        new Visit(new Actor(body.getUUID(), 1), 1, 1, 1), 1, "v1", INPUT, INPUT);
+        var opening = snapshot(body, server, own.run(), own.stand(), 0);
+        for (int tick = 1; tick <= 11; tick++) {
+            own.travel();
+            own.tick(tick);
+        }
+        own.told(opening);
+        helper.assertTrue(own.run() == null && !own.travel(), "replayed an expired step");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aSnapshotEchoCannotReverseAMend(GameTestHelper helper) {
+        Player body = player(helper);
+        Prediction own = predict(body, stock(helper, "sword"));
+        Run first = own.run();
+        var server = header(body, 1, 1, INPUT);
+        own.told(snapshot(body, server, first, own.stand(), 0));
+        for (int tick = 1; tick <= 5; tick++) {
+            own.travel();
+            own.tick(tick);
+        }
+        Stand old = own.stand();
+        own.told(snapshot(body, server, first, old.at(old.feet().add(0, 0, .2)), 5));
+        own.travel();
+        own.tick(6);
+        helper.assertTrue(body.position().distanceTo(old.feet()) > .05, "missed correction");
+        own.told(snapshot(body, server, first, old, 6));
+        helper.assertTrue(own.difference().equals(Vec3.ZERO), "walked back to the echoed position");
+        own.told(snapshot(body, server, first, old.at(body.position().add(0, 0, .07)), 6));
+        helper.assertTrue(own.difference().length() > .06, "lost a real correction");
+        own.told(snapshot(body, server, first, old.at(body.position().add(0, 0, .6)), 6));
+        own.travel();
+        own.tick(7);
+        helper.assertTrue(body.position().distanceTo(old.feet()) > Walk.NEAR, "short mend");
+        own.told(snapshot(body, server, first, old, 7));
+        helper.assertTrue(
+                own.difference().equals(Vec3.ZERO), "reversed a larger mend after release");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void confirmingALinkKeepsTheDistanceActuallyTravelled(GameTestHelper helper) {
+        Player body = player(helper);
+        Prediction own = predict(body, stock(helper, "sword"));
+        var first = header(body, 1, 1, INPUT);
+        own.told(snapshot(body, first, own.run(), own.stand(), 0));
+        own.tick(7);
+        own.press(Graph.Input.LIGHT, Steering.NONE, 12, 0, Optional::empty);
+        own.tick(8);
+        Run middle = own.run();
+        MoveHeader next =
+                new MoveHeader(new Visit(first.visit().actor(), 1, 2, 1), 1, "trial", 12, 12);
+        var accepted = snapshot(body, next, middle, own.stand(), 8);
+        // The body stayed put through the whole drawn step.
+        for (int tick = 9; tick <= 14; tick++) own.tick(tick);
+        own.told(accepted);
+        helper.assertTrue(
+                !own.waiting() && own.difference().length() < .001, "replayed blocked travel");
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -249,6 +373,7 @@ public final class BranchReplayGameTest implements FabricGameTest {
                         false,
                         0,
                         Vec3.ZERO,
+                        SnapshotMessage.Protection.NONE,
                         SnapshotMessage.Guard.WEAPON,
                         "guard",
                         List.of(),

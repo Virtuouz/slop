@@ -33,7 +33,11 @@ public final class RollCurve {
      * through tick {@code ticks}, not in the one after.
      */
     public static boolean protects(long elapsed, int ticks) {
-        return ticks > 0 && elapsed >= 0 && elapsed <= ticks;
+        return elapsed >= 0 && elapsed <= lastAge(ticks);
+    }
+
+    static int lastAge(int ticks) {
+        return ticks > 0 ? ticks : -1;
     }
 
     private static double speed(int tick, int ticks) {

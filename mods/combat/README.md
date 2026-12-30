@@ -301,6 +301,20 @@ you stand still. It costs 25 stamina.
 - The view sinks a little in first person, unless view bobbing is off. Others see dust or a splash
   and hear a rustle.
 
+### Roll timing on a delayed link
+
+Your movement and camera start locally. Protection starts when the server accepts
+and pays for the roll, including any wait for a committed blow. By default a hit
+after acceptance on that tick or at ages 1 through 6 is protected. Age 7 is exposed.
+A quick second roll halves the duration, rounding down. Zero protects nothing.
+A guard ends protection immediately. A hit earlier in that tick keeps its outcome.
+
+Both clients receive the same inclusive server ticks from
+`ClientRuns.protection(player)`. Check `covers(serverTick)` on that clock.
+The server tests the hit when it resolves, with no rewind to the key press.
+The roller can already be moving while the request travels to the server.
+An observer starts the pose once, from the remaining time in the snapshot.
+
 ### Perfect dodge hook
 
 A paid roll can earn one `perfect_dodge` confirmation. There is no visible reward yet.
@@ -317,7 +331,9 @@ same kind of read-only `EvadeGrant` or null. The number identifies the paid roll
 The attacker's entity ID is a cue only. The grant lasts through the later of the roll
 exit and final protected tick (age 8 by default), within this life and world, until
 replaced by a paid roll. Guard stops further interceptions immediately. A dodge already
-earned keeps its original expiry. The client estimates age from its predicted start.
+earned keeps its original expiry. The client counts the grant's age from receipt of the paid roll reply.
+This keeps the outward trip from using up the response before it arrives.
+Only the server can award or spend it. A stalled return link can still delay a cue.
 The future response must validate gear and mark the grant spent on the server before
 dispatch. Keep the first grant recorded to prevent another interception rearming it.
 An in-roll attack must also preserve the existing first-swing dash window.
@@ -1352,7 +1368,7 @@ records both in one process. No extra packets or profile changes are needed.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_21`.
+Update the server and all players together. Configuration requires `slop_combat:engine_22`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
@@ -1378,6 +1394,17 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
   and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
   each tick. Wear alone does not advance the equipment revision. Server aim is sampled alongside
   commands. A changed trial aim also gets its own receipt.
+
+### Which cut you see
+
+The attack key starts the shared wind-up. The feet and the next input window
+run locally. Even a numbered acceptance can leave the choice open until dispatch.
+Both players therefore see the blade follow the server's first active snapshot
+for each visit. This can add about a round trip on the attacking screen. A refused
+press shows no cut. Late snapshots can advance a visit without rewinding it.
+A matching step keeps its original start, even if the confirmation comes after
+the step ended. Spacing uses the target's latest reported horizontal position
+during knockback. Physical stops still check the body where it appears.
 
 ### Client corrections
 

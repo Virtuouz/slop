@@ -170,7 +170,7 @@ public final class Stride {
         AABB own = body.getBoundingBox();
         double far = 1 + (distance + 1) / length;
         AABB way = own.expandTowards(move.x * far, 0, move.z * far);
-        double part = Distance.part(own, body.position(), move, distance, crowd.near(way, false));
+        double part = Distance.part(own, body.position(), move, distance, crowd.spacing(way));
         return new Vec3(move.x * part, move.y, move.z * part);
     }
 

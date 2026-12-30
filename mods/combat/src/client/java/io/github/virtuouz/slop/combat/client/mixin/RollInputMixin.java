@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.combat.client.mixin;
 
 import io.github.virtuouz.slop.combat.client.ClientRolls;
 import io.github.virtuouz.slop.combat.client.ClientSteps;
-import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import net.minecraft.client.Minecraft;
@@ -30,9 +29,8 @@ abstract class RollInputMixin extends Input {
         } else if (ClientSteps.moves(player)) {
             jumping = false;
         } else if (jumping && player != null && OwnMove.carries(player)) {
-            var seen = ClientRuns.of(player.getId());
-            jumping =
-                    seen != null && Rules.trial(seen.run()) && seen.run().part().flight().isEmpty();
+            var run = OwnMove.predicted(player);
+            jumping = run != null && Rules.trial(run) && run.part().flight().isEmpty();
         }
     }
 }

@@ -29,6 +29,11 @@ public interface Crowd {
         return List.of();
     }
 
+    /** For blade spacing use the latest reported position of a retreating target. */
+    default List<AABB> spacing(AABB area) {
+        return near(area, false);
+    }
+
     /** Everybody in its world. */
     static Crowd of(LivingEntity body) {
         return new Crowd() {
@@ -45,6 +50,23 @@ public interface Crowd {
                                                 : Steps.inTheWay(body, other))
                         .stream()
                         .map(Entity::getBoundingBox)
+                        .toList();
+            }
+
+            @Override
+            public List<AABB> spacing(AABB area) {
+                if (!body.level().isClientSide) return near(area, false);
+                // Rendering lags behind knockback. Physical stops still use the visible box.
+                return body
+                        .level()
+                        .getEntities(body, area, other -> Steps.inTheWay(body, other))
+                        .stream()
+                        .map(other ->
+                                other.getBoundingBox()
+                                        .move(
+                                                other.lerpTargetX() - other.getX(),
+                                                0,
+                                                other.lerpTargetZ() - other.getZ()))
                         .toList();
             }
 

@@ -123,6 +123,9 @@ public final class RollGameTest implements FabricGameTest {
                     for (ServerPlayer player : List.of(early, late)) {
                         helper.assertTrue(Blocks.raise(player, 1), "Guard refused");
                         helper.assertFalse(Rolls.protects(player), "Roll still protecting");
+                        helper.assertFalse(
+                                Rolls.protection(player).covers(player.server.getTickCount()),
+                                "Guard left a protected snapshot");
                         Blocks.lower(player);
                     }
                     helper.assertTrue(
@@ -277,6 +280,11 @@ public final class RollGameTest implements FabricGameTest {
         helper.runAfterDelay(
                 SPAWN_PROTECTION + 6,
                 () -> {
+                    long now = player.server.getTickCount();
+                    var span = Rolls.protection(player);
+                    helper.assertTrue(
+                            span.start() == now - 6 && span.covers(now) && !span.covers(now + 1),
+                            "Wrong server span");
                     helper.assertTrue(!hurt(player, blow), "Last protected tick hurt");
                     helper.assertTrue(
                             Rolls.perfectDodge(player) != null, "Missed last protected tick");

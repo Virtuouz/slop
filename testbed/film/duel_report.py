@@ -29,7 +29,8 @@ def summary(events):
             times("truth", "confirmed"), times("damage"), distance("correction"),
             distance("snap"), times("roll"), span("protected"), span("inferred"),
             span("dodge"), times("perfect"), details("swing" if moves == "-" else "move"),
-            details("proposed"), details("estimate"), details("truth", "confirmed")]
+            details("proposed"), details("estimate"), details("truth", "confirmed"),
+            details("server_span")]
 
 
 def report(folder):
@@ -41,9 +42,9 @@ def report(folder):
     rows = []
     with (folder / "table.tsv").open("w") as f:
         table = csv.writer(f, delimiter="\t", lineterminator="\n")
-        table.writerow("row rtt jitter loss case side input move proposed estimate contact damage "
-                       "mend_blocks snap_blocks roll protected inferred dodge perfect "
-                       "moves proposals estimates contacts".split())
+        table.writerow("row rtt jitter loss case side input move proposed sweep_estimate contact damage "
+                       "mend_blocks snap_blocks roll protected pose_inference dodge perfect "
+                       "moves proposals sweep_estimates contacts server_span".split())
         for n in range(1, int((folder / "request").read_text()) + 1):
             delay, jitter, loss, name, _ = json.loads((folder / f"{n}.json").read_text())
             rows.append((int((folder / f"{n}.start").read_text()), name, delay, loss))
