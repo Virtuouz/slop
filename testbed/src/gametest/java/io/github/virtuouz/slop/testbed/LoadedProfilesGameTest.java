@@ -6,8 +6,12 @@ import com.mojang.serialization.Lifecycle;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
+import io.github.virtuouz.slop.combat.impl.data.Loaded;
+import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -21,9 +25,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.progress.LoggerChunkProgressListener;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.storage.DerivedLevelData;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.LevelStorageSource;
 
 public final class LoadedProfilesGameTest implements FabricGameTest {
     private static final ResourceLocation SWORD = id("sword");
@@ -34,64 +44,117 @@ public final class LoadedProfilesGameTest implements FabricGameTest {
         return ResourceLocation.fromNamespaceAndPath("slop_combat", name);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE)
-    public void swordRoutes(GameTestHelper helper) {
-        var loaded = helper.getLevel().registryAccess();
-        check(helper, "stock", loaded, true, Optional.of(HEAVY), Optional.of(CUT));
+    // Weapon.of reads the level's registries. Never switch the shared test world's data.
+    private static final class ProfileLevel extends ServerLevel {
+        private RegistryAccess profiles;
 
-        // T2 will reject a broken revision by name. Today even light falls back to swings.
-        check(
-                helper,
-                "broken heavy",
-                without(loaded, "graph", HEAVY),
-                false,
-                Optional.of(HEAVY),
-                Optional.of(CUT));
-        check(
-                helper,
-                "missing sword path",
-                without(loaded, "path", SWORD),
-                false,
-                Optional.of(HEAVY),
-                Optional.of(CUT));
-        check(helper, "omitted heavy", lightOnly(loaded), true, Optional.empty(), Optional.of(CUT));
-        check(
-                helper,
-                "missing ability",
-                without(loaded, "ability", CUT),
-                true,
-                Optional.of(HEAVY),
-                Optional.empty());
+        ProfileLevel(ServerLevel level, LevelStorageSource.LevelStorageAccess storage) {
+            super(
+                    level.getServer(),
+                    Runnable::run,
+                    storage,
+                    new DerivedLevelData(
+                            level.getServer().getWorldData(),
+                            level.getServer().getWorldData().overworldData()),
+                    level.dimension(),
+                    new LevelStem(
+                            level.dimensionTypeRegistration(),
+                            level.getChunkSource().getGenerator()),
+                    LoggerChunkProgressListener.createCompleted(),
+                    false,
+                    0L,
+                    List.of(),
+                    false,
+                    null);
+        }
+
+        @Override
+        public RegistryAccess registryAccess() {
+            return profiles == null ? super.registryAccess() : profiles;
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void swordRoutes(GameTestHelper helper) throws IOException {
+        var level = helper.getLevel();
+        var loaded = level.registryAccess();
+        var storage =
+                LevelStorageSource.createDefault(
+                        level.getServer().getWorldPath(LevelResource.ROOT));
+        try (var access = storage.createAccess("loaded_profiles");
+                var world = new ProfileLevel(level, access)) {
+            var player =
+                    new ServerPlayer(
+                            level.getServer(),
+                            world,
+                            new GameProfile(new UUID(0, 793), "swordsman"),
+                            ClientInformation.createDefault());
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WeaponItems.SWORD));
+            var sword = Movesets.of(loaded, player.getMainHandItem()).orElseThrow().moveset();
+            world.profiles = loaded;
+            check(helper, player, "stock", true, true, Optional.of(HEAVY), Optional.of(CUT));
+
+            // T2 will reject a broken revision by name. Today even light falls back to swings.
+            world.profiles = without(loaded, "graph", HEAVY);
+            check(
+                    helper,
+                    player,
+                    "broken heavy",
+                    true,
+                    false,
+                    Optional.of(HEAVY),
+                    Optional.of(CUT));
+
+            // Plans are cached by graph registry. A path change needs fresh graphs too.
+            world.profiles = freshGraphs(without(loaded, "path", SWORD));
+            check(
+                    helper,
+                    player,
+                    "missing sword path",
+                    false,
+                    false,
+                    Optional.of(HEAVY),
+                    Optional.of(CUT));
+
+            world.profiles = lightOnly(loaded, sword);
+            check(helper, player, "omitted heavy", true, true, Optional.empty(), Optional.of(CUT));
+            world.profiles = without(loaded, "ability", CUT);
+            check(
+                    helper,
+                    player,
+                    "missing ability",
+                    true,
+                    true,
+                    Optional.of(HEAVY),
+                    Optional.empty());
+        }
         helper.succeed();
     }
 
     private static void check(
             GameTestHelper helper,
+            ServerPlayer player,
             String name,
-            RegistryAccess data,
-            boolean graph,
+            boolean lightPlan,
+            boolean heavyPlan,
             Optional<ResourceLocation> heavy,
             Optional<ResourceLocation> ability) {
-        var level = helper.getLevel();
-        var player =
-                new ServerPlayer(
-                        level.getServer(),
-                        level,
-                        new GameProfile(UUID.randomUUID(), "swordsman"),
-                        ClientInformation.createDefault()) {
-                    @Override
-                    public RegistryAccess registryAccess() {
-                        return data;
-                    }
-                };
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WeaponItems.SWORD));
+        var data = player.registryAccess();
+        helper.assertValueEqual(
+                MoveData.plan(data, SWORD).isPresent(), lightPlan, name + " light plan");
+        helper.assertValueEqual(
+                MoveData.plan(data, HEAVY).isPresent(), heavyPlan, name + " heavy plan");
+        boolean graph = lightPlan && (heavy.isEmpty() || heavyPlan);
         var found = Movesets.of(player.registryAccess(), player.getMainHandItem()).orElseThrow();
         helper.assertValueEqual(found.id(), SWORD, name + " moveset");
         var set = found.moveset();
         var moves = set.moves().orElseThrow();
         helper.assertValueEqual(moves.light(), SWORD, name + " light");
         helper.assertValueEqual(moves.heavy(), heavy, name + " heavy");
-        helper.assertValueEqual(Weapon.of(player).isPresent(), graph, name + " graph route");
+        var selected = Weapon.of(player);
+        helper.assertValueEqual(selected.isPresent(), graph, name + " graph route");
+        selected.ifPresent(
+                weapon -> helper.assertValueEqual(weapon.moves(), moves, name + " selected moves"));
         if (!graph) {
             helper.assertTrue(
                     !set.light().isEmpty() && set.heavy().isPresent(),
@@ -100,14 +163,20 @@ public final class LoadedProfilesGameTest implements FabricGameTest {
         helper.assertValueEqual(AbilityData.slots(player).getFirst(), ability, name + " base slot");
     }
 
-    private static RegistryAccess lightOnly(RegistryAccess loaded) {
-        ResourceKey<Registry<Moveset>> key = ResourceKey.createRegistryKey(id("moveset"));
-        var sword = loaded.registryOrThrow(key).getOrThrow(ResourceKey.create(key, SWORD));
+    private static RegistryAccess lightOnly(RegistryAccess loaded, Moveset sword) {
+        ResourceKey<Registry<Loaded<Moveset>>> key = ResourceKey.createRegistryKey(id("moveset"));
+
         var json =
                 Moveset.CODEC.encodeStart(JsonOps.INSTANCE, sword).getOrThrow().getAsJsonObject();
         json.getAsJsonObject("moves").remove("heavy");
         var light = Moveset.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
-        return replace(loaded, key, SWORD, Optional.of(light));
+        return replace(loaded, key, SWORD, Optional.of(new Loaded<>(Optional.of(light), "")));
+    }
+
+    private static RegistryAccess freshGraphs(RegistryAccess loaded) {
+        ResourceKey<Registry<Object>> key = ResourceKey.createRegistryKey(id("graph"));
+        var sword = loaded.registryOrThrow(key).getOrThrow(ResourceKey.create(key, SWORD));
+        return replace(loaded, key, SWORD, Optional.of(sword));
     }
 
     private static RegistryAccess without(
