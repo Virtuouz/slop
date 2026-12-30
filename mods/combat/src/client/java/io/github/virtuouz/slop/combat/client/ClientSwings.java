@@ -282,7 +282,28 @@ final class ClientSwings {
         }
     }
 
+    // A slot change and a fresh click can arrive together. Forget only the old press.
+    private void equip(LocalPlayer player) {
+        Item item = player.getMainHandItem().getItem();
+        if (slot != player.getInventory().selected || held != item) {
+            slot = player.getInventory().selected;
+            held = item;
+            lockedUntil = Math.max(lockedUntil, ticks + MoveKeys.left(player));
+            OwnMove.changed(Math.max(lockedUntil, timer.freeAt()) - ticks);
+            moves.leave();
+            timer.resetCombo();
+            ClientSteps.stop();
+            key.leave();
+            key.forget();
+            // The old weapon's swing is gone from sight, though its time still has to pass.
+            if (!ClientRolls.rolling()) {
+                key.open();
+            }
+        }
+    }
+
     private boolean attackKey(Minecraft client, LocalPlayer player, int clicks) {
+        equip(player);
         Optional<Held> weapon = weapon(client, player);
         if (weapon.isEmpty()) {
             key.leave();
@@ -307,21 +328,7 @@ final class ClientSwings {
         ticks++;
         ClientSteps.tick(player);
         hint(client, player);
-        Item item = player.getMainHandItem().getItem();
-        if (slot != player.getInventory().selected || held != item) {
-            slot = player.getInventory().selected;
-            held = item;
-            lockedUntil = Math.max(lockedUntil, ticks + MoveKeys.left(player));
-            OwnMove.changed(Math.max(lockedUntil, timer.freeAt()) - ticks);
-            moves.leave();
-            timer.resetCombo();
-            ClientSteps.stop();
-            key.forget();
-            // The old weapon's swing is gone from sight, though its time still has to pass.
-            if (!ClientRolls.rolling()) {
-                key.open();
-            }
-        }
+        equip(player);
         key.tick(
                 ticks,
                 client.options.keyAttack.isDown(),
