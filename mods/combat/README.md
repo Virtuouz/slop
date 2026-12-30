@@ -927,6 +927,9 @@ effect in this release. The [drawing tools](art/README.md#support-for-version-2)
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
 
+A client resource pack can supply [first-person clips](art/README.md#first-person-companions-for-version-2)
+for a move and a separate version for a shield in the off hand. They change only
+your view. The server still tests the same blade. No stock move includes these clips.
 For a pinned trial revision, the server moves up to each decision and sweeps from the
 feet it reached. At attack speed 2, wrath ends at 6.4. A linked middle cut spends the
 remaining 0.6 tick immediately (0.078 blocks straight ahead on open ground), then asks

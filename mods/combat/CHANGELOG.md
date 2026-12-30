@@ -1,5 +1,6 @@
 # Unreleased
 
+- Let packs draw a move separately in first person, with an optional shield pose. Stock moves look the same.
 - Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
 - Check version 2 move bundles and refuse incomplete styles by name. Legacy packs keep their fallback to swings.
 - Keep the first attack press and its direction during a version 2 move in the input trial.
