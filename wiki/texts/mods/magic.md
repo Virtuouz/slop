@@ -7,7 +7,7 @@ Spells from a book, cast by tracing their sigils with the mouse in the middle of
 Spell books and the prototype wand start at Epic. Socket [Left-Behind Shade](/gear/gems/) at the weapon workbench to mark a place you can return to in a fight. Hold the item in your main hand and press the Weapon ability key shown in its tooltip. Left-Behind Shade uses **2** on its own or **3** after an effect bound to **2**. Socketing the gem keeps your spell pages in order. Hold Use to charge a staff spell.
 
 ### Ornaments
-Attack with the prototype wand to fire a bolt for {slop_magic.bolt.damage} damage every {slop_magic.bolt.seconds} seconds before armor. No book or charge is needed.
+Attack with the prototype wand to fire a bolt for {slop_magic.bolt.damage} damage every {slop_magic.bolt.seconds} seconds before armor. No book or charge is needed. A plain iron sword deals more than twice as much damage per second with repeated light attacks.
 
 Craft an ornament with an amethyst shard and copper, iron, diamond, bone or lapis. Put it in the [weapon workbench](/mods/weapons/) and join it to a Wand Grip for a wand or a Gnarled Branch for a two-handed staff. Attack to fire. A wand deals less damage than a staff but leaves your other hand free for a spell book.
 

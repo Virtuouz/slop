@@ -23,10 +23,11 @@ with all four found spells. In the world, dungeon and stronghold library chests 
 of a book with one of the four, equally likely. The loot table is `slop_magic:found`. None has a recipe.
 With [Slop Tooltips](../tooltips/README.md), a bolt marks each wand control.
 The prototype wand still comes from the creative tab or a command.
+Its bolt damage comes from `bolt.damage` in `config/slop_magic.json`. On an existing server, set it to `2.5` and run `/slop reload` to adopt the new default.
 
 | Key | What it does |
 |---|---|
-| Attack | Fires the ornament. The prototype shoots a bolt for 3.9 damage every 0.6 seconds |
+| Attack | Fires the ornament. The prototype shoots a bolt for 2.5 damage every 0.6 seconds |
 | Use, held | Traces the sigil of the chosen spell |
 | Attack, with a spell in the hand | Releases it where you look |
 | G ("Next option") | Chooses the next of the book's spells. J goes back, and so does Left Alt with the mouse wheel, either way |
@@ -192,7 +193,7 @@ cooldown or puts a spell into the hand.
 | `rough_strength`, `clean_strength`, `flawless_strength` | What the results are worth | `0.7`, `1`, `1.25` |
 | `staff_strength` | Staff spell strength as a fraction of a clean trace’s strength | `0.75` |
 | `blow` | The damage of one blow for the prototype and book. 6 is iron, 8 netherite | `6` |
-| `bolt` | Prototype bolt (the Crystal and Brazier also use its speed and range) `damage`, `seconds` between two, `speed` and `range` in blocks | `3.9`, `0.6`, `40`, `24` |
+| `bolt` | Prototype bolt (the Crystal and Brazier also use its speed and range) `damage`, `seconds` between two, `speed` and `range` in blocks | `2.5`, `0.6`, `40`, `24` |
 
 `config/slop_magic_client.json` is each player's own:
 

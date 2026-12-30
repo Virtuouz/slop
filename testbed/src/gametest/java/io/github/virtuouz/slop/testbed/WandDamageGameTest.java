@@ -152,9 +152,9 @@ public final class WandDamageGameTest implements FabricGameTest {
                     }
                     h.assertTrue(lanes.stream().allMatch(lane -> lane.times.size() >= 8), result);
                     double share = prototype.dps() / sword.dps();
-                    h.assertTrue(share >= .60 && share <= .70, result);
+                    h.assertTrue(Math.abs(share - (iron ? .362 : .434)) < .01, result);
                     h.assertTrue(
-                            Math.abs(prototype.damage.getFirst() - (iron ? 1.8642 : 3.9)) < .001,
+                            Math.abs(prototype.damage.getFirst() - (iron ? 1.125 : 2.5)) < .001,
                             result);
                     // The crystal was already below half. Keep its damage intact.
                     h.assertTrue(Math.abs(crafted.dps() - (iron ? 2.072 : 4.599)) < .01, result);
