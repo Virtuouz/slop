@@ -940,11 +940,14 @@ waits until 3. It cancels later blows and keeps the node for a fresh return with
 original deadline. A legal weave supersedes the tap, pays on entry and pauses the
 predecessor's clock until normal completion. Interrupting it discards the return.
 
-For now, set `yield_at` to the node end. The server can follow a live attack at a
-fractional node end, but `Course` has no earlier callback for the policy. Prediction can
-choose an earlier yield, so those profiles can disagree with the server. An automatic
-continuation at node end keeps the action number and click. It starts a new course and
-does not yet share its predecessor's victim cap.
+During a live move, `Course` moves and sweeps up to the later of `yield_at` and
+settlement. It then asks the player to decide and spends any remaining fraction of
+the tick on the chosen node. A refusal consumes the request. At the same instant a
+legal weave takes priority over an attack, then an automatic exit gets its turn.
+The sprint test opener lasts 12 ticks. A tap at 5 leaves at 8 on both server and
+prediction. A second tap at 12 leads to high at 13.5, then automatically to wrath
+at 16. An automatic continuation keeps the action and click. C3 still needs to
+carry the victim cap across that transition. `ExitTest` pins the current reset.
 
 For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
 at the decision. C1 should keep the fresh `Wish` at entry when calibrating the hands.

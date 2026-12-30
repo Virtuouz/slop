@@ -8,17 +8,28 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
+import io.github.virtuouz.slop.combat.impl.move.BladePath;
+import io.github.virtuouz.slop.combat.impl.move.Contact;
+import io.github.virtuouz.slop.combat.impl.move.Field;
+import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Condition;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.Target;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class ExitTest {
@@ -39,6 +50,71 @@ class ExitTest {
                 new Plan(id, read("graph", Graph.CODEC), Map.of(), read("profile", Profile.CODEC));
         var ask = new Ask(id, 1.6, 1, 1, false, Set.of(), Steering.NONE);
         return Run.begin(1, plan, ask, 0, r -> true).orElseThrow();
+    }
+
+    @Test
+    void automaticContinuationCurrentlyResetsVictimCap() throws IOException {
+        var id = ResourceLocation.parse("slop_combat_test:exits");
+        var path = read("path", BladePath.CODEC);
+        var plan =
+                new Plan(
+                        id,
+                        read("graph", Graph.CODEC),
+                        Map.of("flurry", path, "middle", path),
+                        read("profile", Profile.CODEC));
+        var ask = new Ask(id, 1.6, 1, 1, false, Set.of(Graph.From.SPRINT), Steering.NONE);
+        var first = Run.begin(1, plan, ask, 0, r -> true).orElseThrow();
+        assertEquals("flurry", first.node());
+        var course = new Course(100, first);
+        class Crowd implements Course.Striker, Course.Decisions, Field {
+            final Set<Integer> hit = new HashSet<>();
+
+            public double due(Run run) {
+                return Rules.Order.automatic(run).due(run);
+            }
+
+            public Run decide(Run run, double at) {
+                var target =
+                        Rules.choose(run, Rules.Order.automatic(run), at, Set.of()).orElseThrow();
+                return run.linked(plan, ask, target.node(), at, 8, true);
+            }
+
+            public boolean able(Run run) {
+                return true;
+            }
+
+            public boolean strike(Run run, Graph.Blow blow, Contact contact) {
+                assertEquals(first.action(), run.action());
+                hit.add(contact.victim());
+                return true;
+            }
+
+            public List<Target> near(AABB bounds) {
+                var box = new AABB(-1, 0, -1, 1, 3, 2);
+                return IntStream.rangeClosed(course.run().node().equals("middle") ? 17 : 1, 17)
+                        .mapToObj(n -> new Target(n, box, box))
+                        .toList();
+            }
+
+            public boolean clear(Vec3 from, Vec3 to) {
+                return true;
+            }
+
+            public double eyes() {
+                return 1.62;
+            }
+        }
+        var crowd = new Crowd();
+        var stand = new Stand(Vec3.ZERO, 0, 0);
+        for (int tick = 1; tick <= 16; tick++) {
+            course.tick(new Footing(tick, stand, stand, true), crowd, crowd);
+            if (tick == 12) {
+                assertEquals("middle", course.run().node());
+                assertEquals(16, crowd.hit.size());
+            }
+        }
+        // C3 must carry the cap across the whole action. Today a seventeenth victim gets hit.
+        assertEquals(17, crowd.hit.size());
     }
 
     @Test

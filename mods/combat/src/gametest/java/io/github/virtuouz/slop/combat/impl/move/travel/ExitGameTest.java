@@ -90,6 +90,63 @@ public final class ExitGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void yieldBeforeNodeEnd(GameTestHelper test) {
+        // The sprint opener offers the same R01 exits as wrath but lasts four ticks longer.
+        Replay tap = new Replay(test, 0, true);
+        Replay hold = new Replay(test, 1, true);
+        test.assertTrue(tap.first.end() - tap.first.start() == 12, "long opener");
+        test.runAfterDelay(
+                5,
+                () -> {
+                    tap.tap();
+                    hold.key(Kind.PRESS, 1, true);
+                    hold.key(Kind.HOLD, 2, true);
+                });
+        test.runAfterDelay(7, () -> tap.expect("flurry", 0, 0, 0));
+        test.runAfterDelay(
+                9,
+                () -> {
+                    tap.expect("middle", 8, 0, 1);
+                    hold.expect("flurry", 0, 0, 0);
+                });
+        test.runAfterDelay(11, () -> hold.expect("shoulder", 10, 1, 1));
+        test.runAfterDelay(12, tap::tap);
+        test.runAfterDelay(15, () -> tap.expect("high", 13.5, 0, 2));
+        test.runAfterDelay(17, () -> tap.expect("wrath", 16, 0, 2));
+
+        var twin = new Line.Twin(tap.player.level(), tap.player.getGameProfile());
+        twin.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ECHO_SHARD));
+        twin.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1.6);
+        twin.setOnGround(true);
+        twin.setSprinting(true);
+        var own =
+                new Prediction(
+                        twin, Crowd.of(twin), id -> MoveData.plan(twin.registryAccess(), id), 0);
+        for (int i = 0; i <= 16; i++) {
+            if (i != 0) own.tick(i);
+            if (i == 0 || i == 5 || i == 12)
+                own.press(
+                        Graph.Input.LIGHT,
+                        Steering.NONE,
+                        i + 1,
+                        0,
+                        () -> Wish.of(twin, Graph.Input.LIGHT, Steering.NONE, false, false));
+            Run run = own.run();
+            if (i == 7)
+                test.assertTrue(run.node().equals("flurry") && run.end() == 12, "predicted windup");
+            if (i == 8)
+                test.assertTrue(run.node().equals("middle") && run.start() == 8, "predicted yield");
+            if (i == 14)
+                test.assertTrue(
+                        run.node().equals("high") && run.start() == 13.5, "predicted fraction");
+            if (i == 16)
+                test.assertTrue(
+                        run.node().equals("wrath") && run.start() == 16, "predicted continuation");
+        }
+        test.runAfterDelay(43, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void tapHoldAndExpiry(GameTestHelper test) {
         Replay tap = new Replay(test, 0, false);
         Replay hold = new Replay(test, 1, false);

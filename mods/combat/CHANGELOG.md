@@ -1,7 +1,8 @@
 # Unreleased
 
 - Version 2 trials keep the first attack press and its direction, check the hold on the server
-  and choose the next cut from the conditions at the exit. A roll in a window keeps the
+  and choose the next cut from the conditions at the exit. A settled tap can leave
+  before the old node ends, including partway through a tick. A roll in a window keeps the
   combo position. A woven ability returns it once on normal completion.
 - Check version 2 bundles and refuse incomplete styles by name. Add shared trace records.
   Spend the remaining part of a tick on the next step and discard blocked distance.

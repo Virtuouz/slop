@@ -65,7 +65,7 @@ public final class Rules {
      * @param held the movement keys at the press
      */
     public static Optional<Run> link(Run run, Graph.Input input, Steering held, double pressed) {
-        if (trial(run)) return PlayerMoves.link(run);
+        if (trial(run)) return Optional.empty();
         if (pressed < open(run) - EPSILON || pressed > run.end() + run.plan().graph().keep()) {
             return Optional.empty();
         }

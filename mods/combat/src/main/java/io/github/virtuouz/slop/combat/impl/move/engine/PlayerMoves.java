@@ -28,7 +28,6 @@ import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -66,9 +65,6 @@ public final class PlayerMoves {
     static final double NEVER = -1.0E9;
 
     private static final Map<UUID, State> PLAYERS = new HashMap<>();
-
-    // Course calls Rules.link with the immutable run. Its Ask survives contact and route updates.
-    private static final Map<Ask, Body> WAITING = new IdentityHashMap<>();
 
     private PlayerMoves() {}
 
@@ -178,7 +174,6 @@ public final class PlayerMoves {
                 }));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             PLAYERS.clear();
-            WAITING.clear();
         });
     }
 
@@ -373,9 +368,6 @@ public final class PlayerMoves {
                     state.wanted = null;
                     return false;
                 }
-                if (!state.body.borrowed && Engine.press(player, wanted.input, wanted.held)) {
-                    WAITING.put(run.ask(), state.body);
-                }
                 state.counted = wanted;
                 state.wanted = null;
                 return true;
@@ -396,36 +388,6 @@ public final class PlayerMoves {
         }
         state.wanted = null;
         return begin(player, state, weapon, wanted);
-    }
-
-    /** Stay in the same course through a live exit, including any fraction of this tick. */
-    static Optional<Run> link(Run run) {
-        Body body = WAITING.remove(run.ask());
-        if (body == null) return Optional.empty();
-        State state = body.state;
-        ServerPlayer player = body.player;
-        if (state.rolling || !body.able(run) || !may(player)) {
-            state.forgetKeys();
-            state.counted = null;
-            return Optional.empty();
-        }
-        ((LivingEntityAccessor) player).slop_combat$updateEquipment();
-        if (state.ability != null) {
-            Run ability = Weaving.pick(body, run, run.end());
-            if (ability != null) return Optional.of(ability);
-        }
-        Wanted wanted = state.counted;
-        if (wanted == null) return Optional.empty();
-        Optional<Run> next =
-                state.pending != null
-                                && Inbox.current(player, state.pending)
-                                && (wanted.input != Graph.Input.HEAVY
-                                        || Staminas.get(player) >= CombatConfig.get().heavyCost())
-                        ? Rules.link(player, run, wanted.order, run.end(), body.facts)
-                        : Optional.empty();
-        state.answer(next.isPresent() ? Result.ACCEPTED : Result.REFUSED);
-        if (next.isEmpty()) state.counted = null;
-        return next;
     }
 
     private static boolean begin(ServerPlayer player, State state, Weapon weapon, Wanted wanted) {
@@ -593,7 +555,7 @@ public final class PlayerMoves {
     }
 
     /** A player in a move, with one weapon, from its beginning to its end. */
-    static final class Body implements Fighter {
+    static final class Body implements Fighter, Course.Decisions {
         final ServerPlayer player;
         final State state;
         final Weapon weapon;
@@ -605,6 +567,7 @@ public final class PlayerMoves {
         boolean hurt;
         // The running action is an ability's: no click of the combo.
         boolean borrowed;
+        boolean autoTried;
         @Nullable Rules.Facts facts;
 
         Body(ServerPlayer player, State state, Weapon weapon, Grip grip) {
@@ -651,13 +614,59 @@ public final class PlayerMoves {
         }
 
         @Override
+        public double due(Run run) {
+            if (borrowed || state.rolling) return Double.POSITIVE_INFINITY;
+            double at = autoTried ? Double.POSITIVE_INFINITY : Rules.Order.automatic(run).due(run);
+            if (state.ability != null) at = Math.min(at, state.ability.order().due(run));
+            if (state.counted != null) at = Math.min(at, state.counted.order.due(run));
+            return at;
+        }
+
+        @Override
+        @Nullable
+        public Run decide(Run run, double at) {
+            if (!able(run) || !may(player)) {
+                state.forgetKeys();
+                state.counted = null;
+                autoTried = true;
+                return null;
+            }
+            ((LivingEntityAccessor) player).slop_combat$updateEquipment();
+            if (state.ability != null && state.ability.order().due(run) <= at) {
+                Run ability = Weaving.pick(this, run, at);
+                if (ability != null) return ability;
+            }
+            Wanted wanted = state.counted;
+            if (wanted != null && wanted.order.due(run) <= at) {
+                boolean ready =
+                        state.pending != null
+                                && Inbox.current(player, state.pending)
+                                && (wanted.input != Graph.Input.HEAVY
+                                        || Staminas.get(player) >= CombatConfig.get().heavyCost());
+                Run next =
+                        ready
+                                ? Rules.link(player, run, wanted.order, at, facts).orElse(null)
+                                : null;
+                state.answer(next == null ? Result.REFUSED : Result.ACCEPTED);
+                if (next != null) {
+                    Weaving.cancel(state, Result.CANCELED);
+                    return next;
+                }
+                state.counted = null;
+            }
+            var auto = Rules.Order.automatic(run);
+            if (autoTried || auto.due(run) > at) return null;
+            autoTried = true;
+            return Rules.link(player, run, auto, at, facts).orElse(null);
+        }
+
+        @Override
         public void beat(Run run, Beat beat, String name) {
             if (beat == Beat.NODE && Rules.trial(run)) {
+                autoTried = false;
                 if (state.doing.containsKey(run.action())) {
-                    WAITING.remove(run.ask());
                     state.forgetKeys();
                     state.counted = null;
-                    Engine.unpress(player);
                 }
                 facts = new Rules.Facts(player);
 
@@ -734,19 +743,6 @@ public final class PlayerMoves {
 
         @Override
         public void over(Run run, End end) {
-            if (Rules.trial(run)) {
-                WAITING.remove(run.ask());
-                if (end == End.DONE
-                        && !borrowed
-                        && state.ability == null
-                        && state.counted == null) {
-                    var auto = Rules.Order.automatic(run);
-                    if (auto.due(run) == run.end()) {
-                        var next = Rules.link(player, run, auto, run.end(), facts);
-                        if (next.isPresent() && Engine.start(this, next.get())) return;
-                    }
-                }
-            }
             finish();
             Swings.slow(player, 1);
             Wanted unspent = state.counted;
