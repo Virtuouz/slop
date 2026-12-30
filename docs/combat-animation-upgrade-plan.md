@@ -433,6 +433,8 @@ Compare stock and candidate duel, then eight attackers, four multipart bosses an
 
 ### Decisions for the owner
 
+The owner approved all four defaults on 2026-12-30.
+
 | ID | Recommended default | Cost to change later |
 |---|---|---|
 | D1 | Approve the focused change to the frozen contract, companion data and coordinated protocol rollout. Existing graph remains the foundation. | High after packs ship. Changing the boundary again requires another reader, packet migration and replay baselines. |
