@@ -1,6 +1,6 @@
 # Unreleased
 
-- Feed live move decisions, strikes, damage, perfect-dodge grants and expiry, and interruptions to the optional recorder. Requires Core 0.97.0. Combat still uses `engine_18`.
+- Feed live move decisions, strikes, damage, perfect-dodge grants and expiry, and interruptions to the optional recorder. Requires Core 0.98.0. Combat still uses `engine_18`.
 
 - In version 2 trials, a wall stops a stroke even at the grip. Noncolliding
   plants are spared. Live and delayed contacts resolve together across actors.

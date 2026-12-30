@@ -15,7 +15,7 @@ Close it after the take. A consumer receives immutable `Observation` values sync
 on the emitting thread. It cannot veto combat. Keep callbacks short and thread-safe.
 Existing combat callbacks are unchanged.
 
-Since 0.97.0, guard hot paths with `CombatEvents.observing()` before allocating
+Since 0.98.0, guard hot paths with `CombatEvents.observing()` before allocating
 a callback. `CombatEvents.take()` identifies the interval from first subscription until
 the last listener closes. Overlapping observers on both integrated threads share it.
 

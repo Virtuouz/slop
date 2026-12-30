@@ -1138,7 +1138,7 @@ and prediction of early returns belong to the next stage.
 
 ### Developer trace
 
-Core 0.97.0 or later can record live input and refusal reasons, node transitions,
+Core 0.98.0 or later can record live input and refusal reasons, node transitions,
 milestones, wall stops, contacts and their cues, damage, guards and rolls. Recording
 is off by default. Open `new CombatTrace(limit)` for a take, close it and use
 `write(path)` for JSON Lines or `rows()` for an immutable snapshot. At overflow
