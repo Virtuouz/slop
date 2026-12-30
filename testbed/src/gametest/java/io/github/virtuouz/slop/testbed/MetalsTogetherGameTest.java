@@ -20,6 +20,8 @@ import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.WeaponRoller;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import io.github.virtuouz.slop.weapons.impl.Workbench;
+import io.github.virtuouz.slop.weapons.impl.arrow.ArrowParts;
+import io.github.virtuouz.slop.weapons.impl.arrow.Arrows;
 import io.github.virtuouz.slop.weapons.impl.data.Base;
 import io.github.virtuouz.slop.weapons.impl.data.WeaponRegistries;
 import java.util.List;
@@ -59,6 +61,82 @@ import net.minecraft.world.phys.AABB;
 /** Slop Metals with the mods whose things its gates are about. */
 public final class MetalsTogetherGameTest implements FabricGameTest {
     private static final BlockPos ORE = new BlockPos(3, 2, 4);
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void shapeAndUpgradeArrowheads(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        Map<String, String> upgrades =
+                Map.of(
+                        "diamond",
+                        "minecraft:netherite",
+                        "cobalt",
+                        "slop_metals:wraithsteel",
+                        "bloodiron",
+                        "slop_metals:wrathsteel");
+        for (String metal : List.of("copper", "iron", "diamond", "cobalt", "bloodiron")) {
+            String namespace =
+                    metal.equals("cobalt") || metal.equals("bloodiron")
+                            ? "slop_metals:"
+                            : "minecraft:";
+            var material =
+                    ResourceLocation.parse(
+                            (namespace.equals("minecraft:") ? "slop_weapons:" : namespace) + metal);
+            var ingredient =
+                    ResourceLocation.parse(
+                            namespace + metal + (metal.equals("diamond") ? "" : "_ingot"));
+            for (String shape : List.of("broadhead", "hook")) {
+                String name = metal + "_" + shape;
+                helper.assertTrue(
+                        level.getRecipeManager().byKey(weapon(name)).isEmpty(),
+                        "Table recipe loaded " + name);
+                var shaping = (Shaping) recipe(helper, "slop_weapons:shaping/" + name);
+                var laid =
+                        new Shaping.Laid(
+                                new ItemStack(BuiltInRegistries.ITEM.get(ingredient)),
+                                shape.equals("hook")
+                                        ? new ItemStack(Items.FLINT)
+                                        : ItemStack.EMPTY);
+                helper.assertTrue(
+                        shaping.matches(laid, level)
+                                && shaping.metal()
+                                        .equals(ResourceLocation.parse("slop_metals:" + metal)),
+                        name);
+                var bundle = shaping.assemble(laid, registries);
+                helper.assertTrue(bundle.is(Arrows.BUNDLE) && bundle.getCount() == 1, name);
+                helper.assertValueEqual(
+                        bundle.get(Arrows.PARTS),
+                        new ArrowParts(weapon(shape), material, Optional.empty()),
+                        name);
+                if (!upgrades.containsKey(metal)) continue;
+                String next = upgrades.get(metal);
+                var input =
+                        new SmithingRecipeInput(
+                                new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE),
+                                bundle,
+                                new ItemStack(
+                                        BuiltInRegistries.ITEM.get(
+                                                ResourceLocation.parse(next + "_ingot"))));
+                var upgrade =
+                        level.getRecipeManager()
+                                .getRecipeFor(RecipeType.SMITHING, input, level)
+                                .orElseThrow();
+                var upgraded = upgrade.value().assemble(input, registries);
+                var parts = upgraded.get(Arrows.PARTS);
+                helper.assertValueEqual(
+                        parts,
+                        new ArrowParts(
+                                weapon(shape),
+                                ResourceLocation.parse(next.replace("minecraft:", "slop_weapons:")),
+                                Optional.empty()),
+                        next);
+                var effect = parts.effect(registries).orElseThrow();
+                helper.assertTrue(
+                        shape.equals("hook") ? effect.ticks() == 40 : effect.damage() == 8, next);
+            }
+        }
+        helper.succeed();
+    }
 
     /** What each ore gives whoever wears four pieces with the rib trim. */
     private static final Map<String, String> MINED =

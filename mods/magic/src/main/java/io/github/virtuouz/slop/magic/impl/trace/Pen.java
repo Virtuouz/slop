@@ -11,9 +11,6 @@ public final class Pen {
     /** At the game's default sensitivity, so many of the mouse's counts are half the square. */
     private static final double COUNTS = 200;
 
-    /** The pen can't get lost farther out than this. */
-    private static final double EDGE = 1.6;
-
     private static final double SPACING = 0.015;
 
     private final List<TracePoint> points = new ArrayList<>();
@@ -58,8 +55,8 @@ public final class Pen {
             startedAt = now;
         }
         time = Math.max(time, now - startedAt);
-        x = Math.clamp(x + right, -EDGE, EDGE);
-        y = Math.clamp(y + down, -EDGE, EDGE);
+        x = Math.clamp(x + right, -TracePoint.FARTHEST, TracePoint.FARTHEST);
+        y = Math.clamp(y + down, -TracePoint.FARTHEST, TracePoint.FARTHEST);
         TracePoint last = points.getLast();
         double moved = Math.hypot(x - last.x(), y - last.y());
         if (moved < spacing) {

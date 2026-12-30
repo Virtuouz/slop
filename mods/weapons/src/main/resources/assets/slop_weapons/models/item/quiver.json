@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "slop_weapons:item/archery/quiver_common"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "slop_weapons:form": 0.2
+      },
+      "model": "slop_weapons:item/quiver_uncommon"
+    },
+    {
+      "predicate": {
+        "slop_weapons:form": 0.3
+      },
+      "model": "slop_weapons:item/quiver_rare"
+    },
+    {
+      "predicate": {
+        "slop_weapons:form": 0.4
+      },
+      "model": "slop_weapons:item/quiver_epic"
+    },
+    {
+      "predicate": {
+        "slop_weapons:form": 0.5
+      },
+      "model": "slop_weapons:item/quiver_legendary"
+    }
+  ]
+}

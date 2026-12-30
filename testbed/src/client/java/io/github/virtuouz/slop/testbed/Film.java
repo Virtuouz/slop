@@ -192,7 +192,18 @@ public final class Film {
             folder(name).mkdirs();
             // Such as those about new recipes.
             game.getToasts().clear();
-            Trace.start(new File(folder(name), "trace.jsonl"));
+            String camera =
+                    view == null
+                            ? "own"
+                            : (follow
+                                            ? "follow "
+                                            : track ? "track " : beside ? "beside " : "fixed ")
+                                    + view;
+            Trace.start(
+                    new File(folder(name), "trace.jsonl"),
+                    name,
+                    camera + " fov " + game.options.fov().get(),
+                    PER_TICK);
         } else {
             return false;
         }
