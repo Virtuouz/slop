@@ -232,7 +232,7 @@ class WeaponLookTest {
         }
     }
 
-    private static final WeaponLook.Files SHIPPED =
+    static final WeaponLook.Files SHIPPED =
             new WeaponLook.Files() {
                 @Override
                 public Optional<WeaponLook.Image> image(ResourceLocation file) {

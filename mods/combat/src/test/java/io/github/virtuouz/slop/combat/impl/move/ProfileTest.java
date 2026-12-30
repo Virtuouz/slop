@@ -94,6 +94,13 @@ class ProfileTest {
     void completeProfile() throws IOException {
         Profile profile = Trace.parse(Profile.codec(FILE), "/" + FILE);
         assertEquals(2, profile.version());
+        assertTrue(profile.rules().orElseThrow().openers().isEmpty());
+        assertTrue(
+                !Profile.CODEC
+                        .encodeStart(JsonOps.INSTANCE, profile)
+                        .getOrThrow()
+                        .toString()
+                        .contains("openers"));
         var shoulder = profile.rules().orElseThrow().nodes().get("shoulder");
         assertEquals("loaded", shoulder.exits().getFirst().target().orElseThrow().entry());
         assertEquals(18.75, shoulder.exits().getFirst().yieldAt());
@@ -105,6 +112,40 @@ class ProfileTest {
         assertEquals(
                 profile,
                 Profile.Source.CODEC.parse(JsonOps.INSTANCE, source).getOrThrow().profile());
+    }
+
+    @Test
+    void openersAreOrderedAndEndWithADefault() throws IOException {
+        JsonObject file = Trace.json("/" + FILE).getAsJsonObject();
+        var rules = file.getAsJsonObject("rules");
+        var rows =
+                JsonParser.parseString(
+                                """
+                                [{"when":["hop","forward"],"target":{"graph":"trial:cut","node":"high","entry":"start"}},
+                                {"when":["crouch","idle"]},{}]
+                                """)
+                        .getAsJsonArray();
+        rules.add("openers", rows);
+        Profile profile = Profile.CODEC.parse(JsonOps.INSTANCE, file).getOrThrow();
+        assertEquals(3, profile.rules().orElseThrow().openers().size());
+        assertEquals(profile, roundTrip(NbtOps.INSTANCE, Profile.CODEC, profile));
+        rows.remove(2);
+        assertTrue(
+                Profile.CODEC
+                        .parse(JsonOps.INSTANCE, file)
+                        .error()
+                        .orElseThrow()
+                        .message()
+                        .contains("unconditional"));
+        rows.add(new JsonObject());
+        rows.add(new JsonObject());
+        assertTrue(
+                Profile.CODEC
+                        .parse(JsonOps.INSTANCE, file)
+                        .error()
+                        .orElseThrow()
+                        .message()
+                        .contains("unreachable"));
     }
 
     @Test
