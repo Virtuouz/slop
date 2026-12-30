@@ -177,6 +177,8 @@ public class Boss extends Monster implements Animated {
     private int phase;
     private int animationLeft;
     private int homeTicks;
+    private final Terrain terrain = new Terrain();
+
     // The boss its fight began with, the file of its lives, and which of them this is.
     private String began;
     private ResourceLocation lives;
@@ -240,6 +242,10 @@ public class Boss extends Monster implements Animated {
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
                 .add(Attributes.FOLLOW_RANGE, 64);
+    }
+
+    public Terrain terrain() {
+        return terrain;
     }
 
     public BossKind kind() {
@@ -327,6 +333,9 @@ public class Boss extends Monster implements Animated {
         if (home == null) {
             home = position();
             homeYaw = getYRot();
+        }
+        if (terrain.mobile(this) && !behavior.hovers()) {
+            getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1.05);
         }
         beginLife();
         if (life > 0) {
@@ -482,6 +491,7 @@ public class Boss extends Monster implements Animated {
             return false;
         }
         endWeak();
+        terrain.reset();
         breakOff(Ending.CHANGED);
         stopAnimation();
         loop("");
@@ -516,6 +526,7 @@ public class Boss extends Monster implements Animated {
 
     /** The attacks of a file, or those its behavior comes with. */
     private void useFight(@Nullable ResourceLocation file) {
+        terrain.reset();
         breakOff(Ending.CHANGED);
         fightFile = file;
         if (file == null && !behavior.hasFightFile()) {
@@ -1087,7 +1098,9 @@ public class Boss extends Monster implements Animated {
             }
         }
         if (tickCount % THINK_TICKS == 0) {
-            notice(behavior.range(this, settings.aggroRange()));
+            if (!terrain.returning()) {
+                notice(behavior.range(this, settings.aggroRange()));
+            }
             if (fight.engaged()) {
                 if (!fight.present(this, settings.calmRange()).isEmpty()) {
                     fight.seen(now);
@@ -1132,6 +1145,8 @@ public class Boss extends Monster implements Animated {
      * first one takes its place there.
      */
     public void giveUp() {
+        terrain.wall.forget();
+        terrain.reset();
         fight.clear();
         comeBack();
         phase = 0;
@@ -1176,19 +1191,16 @@ public class Boss extends Monster implements Animated {
     }
 
     private void move() {
-        // A move of the combat engine takes its own steps.
-        if (isNoAi() || isWeak() || isChanging() || behavior.hovers() || MoveDriver.busy(this)) {
+        if (fight.engaged()) {
+            if (terrain.mobile(this) && getTarget() != null) {
+                terrain.tick(this, getTarget());
+            } else if (terrain.committed()) {
+                terrain.reset();
+            }
             return;
         }
-        if (fight.engaged()) {
-            // With nobody to go to it stays, until someone is back or it gives up.
-            if (!kind.rooted() && getTarget() != null && behavior.chases(this)) {
-                if (distanceTo(getTarget()) <= 3 + getBbWidth()) {
-                    getNavigation().stop();
-                } else if (tickCount % THINK_TICKS == 0) {
-                    getNavigation().moveTo(getTarget(), 1);
-                }
-            }
+        terrain.home(this, homeTicks > 0 && homeTicks < WALK_HOME_TICKS);
+        if (isNoAi() || isWeak() || isChanging() || behavior.hovers() || MoveDriver.busy(this)) {
             return;
         }
         if (home == null) {
@@ -1218,7 +1230,16 @@ public class Boss extends Monster implements Animated {
         if (home == null || !level().isLoaded(BlockPos.containing(home))) {
             return false;
         }
+        if (terrain.response() == Terrain.Response.RETURN) {
+            if (!level().noCollision(this, getBoundingBox().move(home.subtract(position())))) {
+                return false;
+            }
+            Terrain.signal(this);
+        }
         teleportTo(home.x, home.y, home.z);
+        if (terrain.response() == Terrain.Response.RETURN) {
+            Terrain.signal(this);
+        }
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
         return true;
@@ -1430,7 +1451,7 @@ public class Boss extends Monster implements Animated {
                 || hasNoBody()
                         && struckPart == null
                         && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || (isArriving() || isGone() || isChanging())
+                || (isArriving() || isGone() || isChanging() || terrain.returning())
                         && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || Followers.sameSide(this, source.getEntity())
                         && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
@@ -1524,6 +1545,7 @@ public class Boss extends Monster implements Animated {
 
     @Override
     public void die(DamageSource source) {
+        terrain.wall.forget();
         if (!level().isClientSide) {
             // What kills everything ends it for good.
             boolean falls =
@@ -1650,6 +1672,7 @@ public class Boss extends Monster implements Animated {
 
     @Override
     public void remove(RemovalReason reason) {
+        terrain.wall.forget();
         if (!level().isClientSide) {
             breakOff(Ending.UNLOADED);
             behavior.removed(this);
