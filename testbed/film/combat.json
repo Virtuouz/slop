@@ -3,6 +3,7 @@
     "sword": {
       "class": "light",
       "main": "minecraft:iron_sword",
+      "profile": "slop_combat:sword",
       "speed": 1.6,
       "moveset": "mods/combat/src/main/resources/data/slop_combat/slop_combat/moveset/sword.json",
       "animation": "mods/combat/src/main/resources/assets/slop_combat/slop_combat/animation/sword.json",
@@ -15,8 +16,10 @@
     "sword_heavy": {
       "class": "light",
       "main": "minecraft:iron_sword",
+      "profile": "slop_combat:sword",
       "speed": 1.6,
       "hold": 8,
+      "inputs": [{"tick": 6, "input": "heavy"}],
       "presses": [0],
       "hits": [10],
       "length": 30

@@ -29,7 +29,7 @@ A roll keeps every hit off you for a moment. Blocking with a weapon takes away p
 Whoever is held, possessed or in [Coffin Sleep](/gear/gems/#coffin_sleep), neither swings, blocks nor rolls.
 
 ### Stagger
-Heavy attacks and perfect blocks fill a boss's stagger bar. When the bar fills, the boss is staggered.
+Light attacks, heavy attacks and perfect blocks fill a boss's stagger bar. Finish a combo for extra stagger. Hammers add the most per hit. Stripes mean the bar is locked. Some bosses finish their attack before they stagger.
 
 ### More
 [Combat](/combat/) explains all of it with drawings, and here are the [settings](/settings/combat/).
