@@ -31,6 +31,11 @@ class Pose:
     shift: tuple = (0, 0)  # hips, pixels left and forward of the root
     head: tuple = (0, 0)  # degrees right and down, beyond what the chest gives it
     face: float = 0  # degrees the whole drawn body turns right of the action's facing
+    # A shield in the other hand: where its handle points (degrees right, elevation) and its
+    # roll. The plate faces forward when the handle stands up at heading 0 without a roll.
+    shield: tuple = ()
+    turn: float = 0  # degrees the blade rolls about itself, on top of what its edge asks for
+    eye_off: tuple = ()  # the other fist in the own view: blocks right, up and ahead of the eye
 
 
 # The arm without a weapon is a balance arm, not a second weapon arm. It hangs by the hip, a
@@ -141,6 +146,10 @@ class Move:
     style: dict = field(default_factory=lambda: SWORD)
     leave: float = None  # a saved press goes at this tick instead of the last key
     off: tuple = ()  # (from, to, reason): where the empty arm may leave its rule, and why
+    # A guard clip is not a cut. open: it ends in another pose than it began in (a raise, a
+    # release). quiet: nothing in it is dangerous, live only names the beat it is about.
+    open: bool = False
+    quiet: bool = False
 
     def poses(self, motion):
         ticks = [k.tick for k in self.keys]
@@ -182,8 +191,10 @@ class Move:
             p = replace(self.style[k.pose], **(k.changes | between.get(k.tick, {})
                                                | motion.edits.get(k.tick, {})))
             for part, size in (("arm", 4), ("free", 4), ("blade", 2), ("eye", 5), ("shift", 2),
-                               ("head", 2), ("feet", 6)):
+                               ("head", 2), ("feet", 6), ("shield", 3), ("eye_off", 3)):
                 values = getattr(p, part)
+                if part in ("shield", "eye_off") and not values:
+                    continue
                 if part == "feet":
                     values = sum(values, ()) if len(values) == 2 else ()
                 if len(values) != size or not all(map(isfinite, values)):
@@ -191,7 +202,7 @@ class Move:
             if not 0 <= p.arm[3] <= 149:
                 raise ValueError(f"grip impossible at tick {k.tick}, check elbow fold")
             poses.append(replace(p, height=p.height-motion.sink, lean=p.lean+motion.lean))
-        if poses[-1] != poses[0]:
+        if poses[-1] != poses[0] and not self.open:
             raise ValueError(f"exit has no matching catch at tick {ticks[-1]}")
         return poses
 
@@ -243,7 +254,10 @@ def section(name, radius):
     return dict(track="main", start=a, end=b, radius=radius)
 
 
-def draw(move, motion):
+def draw(move, motion, off=False, entries=None):
+    """The glTF of one version. off keeps a track and a socket for the other hand, with the
+    face of a shield as its surface, and entries names the gameplay entries: both for a
+    drawing that the engine starts by itself, such as the reply to a perfect block."""
     poses = move.poses(motion)
     end = move.keys[-1].tick
     start, stop = move.live
@@ -324,6 +338,9 @@ def draw(move, motion):
     roll = edges([], held, end)
     # The edge solver does not know that the last grip meets the first.
     unwind = (roll(0)-roll(end)+180) % 360-180
+    if move.quiet:
+        # Nothing cuts in a guard clip: the flat faces where the pose turns it.
+        roll, unwind = (lambda t: 0), 0
 
     def foot(t, side):
         name = "right" if side < 0 else "left"
@@ -366,13 +383,14 @@ def draw(move, motion):
         return turned(*p.shift, facing(t))
 
     short = {}
+    carried = {}
 
     def pose(t):
         p = at(t)
         upper, elbow, blade = held(t)
         recovery = EASE["settle"](max(0, (t-stop)/(end-stop)))
         # The solver counts the roll in the blade's own frame, as arm() leaves it.
-        main = upper, elbow, rot(blade, Z(roll(t)+unwind*recovery))
+        main = upper, elbow, rot(blade, Z(roll(t)+unwind*recovery+p.turn))
         feet = [foot(t, side) for side in (-1, 1)]
         yaw, shift = facing(t), middle(t)
         for side, sole in zip((-1, 1), feet):
@@ -388,11 +406,17 @@ def draw(move, motion):
                 else:
                     p = replace(p, height=min(p.height, sole[1]+sqrt(11.6**2-far)))
         free = p.free[0]+yaw, *p.free[1:]
+        other = (*sleeve(*free), IDENTITY)
+        if p.shield:
+            # The shield is held like a weapon: the same grip correction as the sword arm.
+            other = arm(t, [(t, *p.free, *p.shield)], yaw)
+            carried[t] = (*apply(other[2], (0, 0, 1)), *apply(other[2], (0, 1, 0)))
         joints = body((shift[0], p.height, -shift[1]), Y(yaw+p.twist*.5),
                       rot(Y(yaw+p.twist), X(p.lean), Z(p.bank)),
                       rot(Y(yaw+.14*p.twist+p.head[0]), X(.22*p.lean+p.head[1])), main,
-                      (*sleeve(*free), IDENTITY), feet)
-        del joints["blade_l"]
+                      other, feet)
+        if not off:
+            del joints["blade_l"]
         if motion.turn:
             # Rotate the whole solved drawing around the hips. Joint folds stay local.
             q = rotation(motion.turn, t, start, stop, motion.reverse)
@@ -417,15 +441,26 @@ def draw(move, motion):
         # Share the first elbow at the repeat, even if the solver favoured another exit.
         pickup = EASE["settle"](max(0, (t-stop)/(end-stop)))
         ex, ey, ez = blend(elbow(t), elbow(0), pickup)
+        left = (.44+.25*x, -.42+.2*y, .68)
+        if at(t).eye_off:
+            a, b, c = at(t).eye_off
+            left = -a, b, c
         return {"hand_r": (look(yaw, pitch), (-x, y, z)), "elbow_r": (IDENTITY, (-ex, ey, ez)),
-                "hand_l": (IDENTITY, (.44+.25*x, -.42+.2*y, .68)),
-                "elbow_l": (IDENTITY, (.61, -.8, .31))}
+                "hand_l": (IDENTITY, left),
+                "elbow_l": (IDENTITY, (left[0]+.17, left[1]-.38, left[2]-.37)
+                            if at(t).eye_off else (.61, -.8, .31))}
 
+    grip = lambda t: (ZERO, IDENTITY)  # noqa: E731
+    face = dict(track="off", start=[-.52, -.15, 0], end=[.52, -.15, 0], radius=.1)
     art = support(root, spans=spans,
-                  sockets={"main": ("main", lambda t: (ZERO, IDENTITY))},
-                  strike={"edge": section("edge", .01)}, solid={"blade": section("blade", .02)},
-                  entries={"catch": 0}, cosmetic=move.markers)
+                  sockets={"main": ("main", grip)} | ({"off": ("off", grip)} if off else {}),
+                  strike={"edge": section("edge", .01)} | ({"face": face} if off else {}),
+                  solid={"blade": section("blade", .02)} | ({"rim": face} if off else {}),
+                  entries=entries or {"catch": 0}, cosmetic=move.markers)
     drawing = bake(end, pose, own, support=art)
+    if carried:
+        # For the rehearsal's picture only: the shield's handle and the way its plate faces.
+        drawing["extras"]["slop_shield"] = [[t, *line] for t, line in sorted(carried.items())]
     if short:
         raise ValueError("bring the hips over the foot or free it: "+"; ".join(
             f"{name} foot up to {max(rows)[0]:.1f} pixels from its hip at tick {max(rows)[1]:g}, "

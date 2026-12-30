@@ -62,6 +62,12 @@ def fragments(move, art):
 def export(folder, move, motion):
     gltf = draw(move, motion)
     graph, profile = fragments(move, gltf["extras"]["slop_support"])
+    # What only the rehearsal's picture needs goes beside the drawing, not into it.
+    shield = gltf["extras"].pop("slop_shield", None)
+    notes = [f"shield {' '.join(f'{v:.5f}' for v in row)}" for row in shield or ()]
+    if move.quiet:
+        notes.append("quiet")
+    (folder/"picture.txt").write_text("\n".join(notes)+"\n")
     write(folder/"source/sketch/cut.gltf", gltf)
     bundle(folder, graph, profile)
 

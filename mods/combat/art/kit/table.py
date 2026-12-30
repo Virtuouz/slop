@@ -122,6 +122,7 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0):
             clip = name(*origin)
             if clip not in art:
                 gltf = draw(move, motion)
+                gltf["extras"].pop("slop_shield", None)
                 if tap and clip == standing:
                     support = gltf["extras"]["slop_support"]
                     if any(any(row[1:4]) for row in support["root"] if row[0] <= tap):

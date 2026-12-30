@@ -383,3 +383,40 @@ outside 10 to 35 degrees, where its fist is more than 6.5 pixels out from under 
 and the review prints the reason. Weight comes from the hips, chest and head, not from this arm.
 `SLOP_FREE_ARM=ff5cc8` colours the arm in the pictures, and `review.py --before <kept folder>`
 adds a row of each move's load and follow-through then and now.
+
+## Guard clips
+
+[trial/guard](trial/guard) holds the guard, the block recoil, the perfect block and its two
+replies for the sword with an empty hand (`sword_*.py`) and the sword with a shield
+(`shield_*.py`). Every file exports one `move`, so `sketch.py bake` and `play` take them.
+[poses.py](trial/guard/poses.py) has the poses they share.
+
+```sh
+guard=mods/combat/art/trial/guard
+python3 -B "$guard/sheet.py"      # build/review/912.png and 912.txt
+python3 -B "$guard/replies.py"    # build/guard: the two replies with a track for either hand
+python3 -B mods/combat/art/sketch.py set "$guard/sword_set.py" --stage
+python3 -B "$guard/film_guard.py" sword_set > build/film/guard.shots
+```
+
+* A guard clip is not a cut. `Move(open=True)` lets it end in another pose than it began in
+  (a raise, a release, a broken guard). `Move(quiet=True)` says nothing in it is dangerous:
+  `live` then only names the beat the clip is about, the steel is never drawn live, and the
+  blade keeps the roll the pose gives it. `Pose(turn=degrees)` rolls the blade about itself.
+* `Pose(shield=(heading, elevation, roll))` puts a shield in the other hand, held like a
+  weapon: the handle points that way, and the plate faces forward when the handle stands
+  up at heading 0. The rehearsal draws a plate of 12 by 22 pixels. `Pose(eye_off=(right,
+  up, ahead))` places that fist in the own view. Name the arm in `Move(off=...)`, as it
+  carries something.
+* `draw(move, motion, off=True, entries={...})` keeps a track and a socket for the other
+  hand, with the shield's face as a surface, and names the gameplay entries. `replies.py`
+  uses it for the bundle that binds a sword and a shield.
+* The four `*_set.py` tables play the clips in order, one attack tap each, as attack nodes
+  on the iron sword. That is how to film them before the guard itself can play a clip.
+  A table of all of them has more nodes than a version 1 graph takes, so there are two
+  per kind.
+* The engine reads a guard as one still pose and a perfect block as a second one, `block`
+  and `perfect` in the weapon's animation file, blended in over 2 ticks and flashed for 6.
+  Only the two replies are clips, 5 ticks with danger in [1,2). The other drawings here
+  wait for a guard that can name a clip for its raise, hold, walk, release, recoil by
+  strength and break, each with a variant for a shield.
