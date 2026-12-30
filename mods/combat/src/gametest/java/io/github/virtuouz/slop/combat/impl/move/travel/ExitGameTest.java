@@ -330,6 +330,8 @@ public final class ExitGameTest implements FabricGameTest {
                                         Condition.SHIELD))
                         && !air.contains(Condition.WHIFF),
                 "mid-swing " + air);
+        // A landing now checks the floor under the reported feet.
+        test.setBlock(1, 1, 1, net.minecraft.world.level.block.Blocks.STONE);
         player.setOnGround(true);
         player.setSprinting(true);
         player.setPos(player.position().add(.3, 0, 0));

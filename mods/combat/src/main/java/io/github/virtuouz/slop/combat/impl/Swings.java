@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
+import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
@@ -214,7 +215,7 @@ public final class Swings {
             ServerPlayer player, int number, int kind, Steering held) {
         State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
         if (flooded(player, state)) {
-            return false;
+            return Inbox.refuse(player, "rate_limit");
         }
         player.resetLastActionTime();
         boolean heavy = kind == AttackMessage.HEAVY;
@@ -236,6 +237,10 @@ public final class Swings {
                 || !stack.isItemEnabled(player.serverLevel().enabledFeatures())
                 // Its presses go to its moves, never here too.
                 || Weapon.of(player).isPresent()) {
+            if (number <= state.lastNumber) Inbox.refuse(player, "ignored");
+            else if (weapon.isEmpty()) Inbox.refuse(player, "no_weapon");
+            else if (Blocks.isUp(player) || Rolls.busy(player) || player.isUsingItem())
+                Inbox.refuse(player, "busy");
             return refuse(player, state, number, "not allowed");
         }
         Swing last = state.swing;
@@ -244,13 +249,14 @@ public final class Swings {
         }
         long now = now(player);
         if (!state.timer.free(now, EARLY) || !PlayerMoves.free(player, EARLY)) {
+            Inbox.refuse(player, "recovery");
             return refuse(player, state, number, "before the last swing ended");
         }
         // Paid as it starts: a swing that is cut short gives nothing back.
         if (heavy && !Staminas.spend(player, CombatConfig.get().heavyCost())) {
             // Not counted as odd: the player's bar may have been a moment ahead.
             reply(player, new SwingReply(number, false, 0, 0, true, false));
-            return false;
+            return Inbox.refuse(player, "stamina");
         }
         double speed =
                 pair.map(DualWielding.Pair::speed)
@@ -328,9 +334,8 @@ public final class Swings {
      */
     public static boolean hold(ServerPlayer player, boolean down) {
         State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
-        if (flooded(player, state) || down == state.holding) {
-            return false;
-        }
+        if (flooded(player, state)) return Inbox.refuse(player, "rate_limit");
+        if (down == state.holding) return Inbox.refuse(player, "ignored");
         if (down
                 && (!canFight(player)
                         || player.isUsingItem()
@@ -371,7 +376,7 @@ public final class Swings {
     private static boolean hitsUnmeasured(ServerPlayer player, int number, List<Integer> entities) {
         State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
         if (flooded(player, state)) {
-            return false;
+            return Inbox.refuse(player, "rate_limit");
         }
         Swing swing =
                 state.swing != null && state.swing.number == number
@@ -381,18 +386,18 @@ public final class Swings {
                                 : null;
         if (swing == null || swing.answered || swing.over || !stillSwinging(player, swing)) {
             refused(player, state, "hits without a swing");
-            return false;
+            return Inbox.refuse(player, "no_swing");
         }
         long now = now(player);
         int window = Math.min(HIT_WINDOW + pingTicks(player), WIDEST_HIT_WINDOW);
         if (Math.abs(now - swing.hitsAt()) > window) {
             refused(player, state, "hits too early or too late");
-            return false;
+            return Inbox.refuse(player, "outside_window");
         }
         swing.answered = true;
         if (!arrived(player, swing, now)) {
             refused(player, state, "moved further than the attack's step goes");
-            return false;
+            return Inbox.refuse(player, "travel");
         }
         swing.waiting =
                 List.copyOf(entities.subList(0, Math.min(entities.size(), HitsMessage.MOST)));
@@ -425,16 +430,6 @@ public final class Swings {
                         player.getAttributeValue(Attributes.MOVEMENT_SPEED));
     }
 
-    /** Whether the player is in the middle of a swing or a move, and so can't block. */
-    static boolean swinging(ServerPlayer player) {
-        State state = PLAYERS.get(player.getUUID());
-        return state != null
-                        && state.swing != null
-                        && !state.swing.over
-                        && !state.timer.free(now(player), EARLY)
-                || PlayerMoves.moving(player, EARLY);
-    }
-
     /** When the time of the last swing is over, also of one that another weapon began. */
     public static double freeAt(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
@@ -454,6 +449,18 @@ public final class Swings {
             }
         }
         state.timer.resetCombo();
+    }
+
+    public static void guard(ServerPlayer player) {
+        leave(player);
+        State state = PLAYERS.get(player.getUUID());
+        if (state == null) return;
+        slow(player, 1);
+        if (state.swing != null) Combos.over(player, state.swing.run, false);
+        if (state.holding) {
+            state.holding = false;
+            ActionMessage.showOthers(player, new HoldMessage(player.getId(), false));
+        }
     }
 
     /** The factor on this weapon's damage that full combos have earned. */

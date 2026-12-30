@@ -154,6 +154,10 @@ public final class Prediction {
         return run;
     }
 
+    public void steer(Steering keys) {
+        movement.steer(keys);
+    }
+
     public Stand stand() {
         return stand;
     }
@@ -177,6 +181,7 @@ public final class Prediction {
             // An ability waits for its turn, and the attack key does nothing until then.
             return;
         }
+        movement.steer(keys);
         boolean waits = run == null && now < free - 1.0E-6;
         if (run != null || waits) {
             if (pressed == null && (waits || now >= Rules.open(run) - 1.0E-6)) {
@@ -300,6 +305,8 @@ public final class Prediction {
     private void begin(Run next, int input) {
         called = null;
         run = next;
+        if (Rules.trial(next)) movement.enter(body, next);
+        if (Rules.trial(next)) Sync.trace(body, next, input, false, "", next.start());
         facts = Rules.trial(next) ? new Rules.Facts(movement) : null;
         autoTried = false;
         over = null;
@@ -346,6 +353,16 @@ public final class Prediction {
         called = null;
     }
 
+    /** A guard also cancels the saved roll fallback and any outstanding movement. */
+    public void guard() {
+        movement.guard(body);
+        stop();
+        called = null;
+        calledAs = null;
+        stride = null;
+        fix = Vec3.ZERO;
+    }
+
     /** Another weapon, death and the like: nothing goes on, and nothing links to it. */
     public void stop() {
         end(End.STOPPED);
@@ -372,12 +389,14 @@ public final class Prediction {
         fix = Vec3.ZERO;
     }
 
+    private final Stride.Hang hang = new Stride.Hang();
+
     /** Whether the step has the body in the tick to come, and not the keys. */
     public boolean carries() {
         return run != null
                 && run.start() != pushed
                 && Steps.may(body)
-                && Stride.carries(run, now + 1);
+                && (Stride.carries(run, now + 1) || hang.holds(run, now + 1));
     }
 
     /**
@@ -408,7 +427,10 @@ public final class Prediction {
             stride = new Stride(body, crowd, body.getDeltaMovement().y);
         }
         Vec3 from = body.position();
-        stride.go(run, new Stand(from, stand.yaw(), stand.pitch()), tick);
+        Stand before = new Stand(from, stand.yaw(), stand.pitch());
+        if (hang.holds(run, tick))
+            stride.go(run, before, tick, Travel.wanted(run, before, tick), false, false);
+        else stride.go(run, before, tick);
         carriedAt = tick;
         stepped = body.position().subtract(from);
         // It ends without sliding on. The keys take over from a stand.
@@ -590,7 +612,7 @@ public final class Prediction {
         }
         if (!autoTried) {
             var order = Rules.Order.automatic(run);
-            double due = order.due(run);
+            double due = facts.automatic(body, run, now);
             if (due <= now) {
                 autoTried = true;
                 Run next = Rules.link(body, run, order, due, facts).orElse(null);
@@ -700,7 +722,7 @@ public final class Prediction {
             if (replies.pollFirstEntry().getKey() > confirmed.acknowledged()) missing = true;
         }
         switch (reply.command()) {
-            case PRESS, RELEASE, HOLD, ABILITY -> {
+            case PRESS, RELEASE, HOLD, ABILITY, STEER -> {
                 if (reply.skip() > 0) {
                     refuse(reply.skip(), reply.number());
                 }
@@ -741,9 +763,8 @@ public final class Prediction {
         SnapshotMessage previous = lastState;
         lastState = state;
         if (state.active().isEmpty()) {
-            if (state.guard() != SnapshotMessage.Guard.DOWN && !confirmed.revision().equals("v1")) {
-                stop();
-                called = null;
+            if (state.guard() != SnapshotMessage.Guard.DOWN) {
+                guard();
             } else if (state.reason().equals("done")) {
                 if (run != null && run.action() == confirmed.visit().action()) follow();
             } else if (run != null && run.action() <= confirmed.visit().action()) {
@@ -766,6 +787,8 @@ public final class Prediction {
         if (current != null
                 && current.action > message.action()
                 && current.input > message.answered()) return;
+        if (!state.ground() && !confirmed.revision().equals("v1"))
+            movement.restore(message.action(), active.aerials(), active.hung());
         if (current != null
                 && (current.action == message.action()
                         || !current.confirmed && current.input <= message.answered())
@@ -1026,6 +1049,8 @@ public final class Prediction {
     public void met(Contact contact, boolean hurt) {
         if (facts != null && run != null && contact.action() == run.action()) facts.contact();
         if (hurt && run != null && contact.action() == run.action()) {
+            if (Rules.trial(run) && movement.hang(body, run))
+                hang.start(run, (long) Math.ceil(run.start() + contact.time()));
             run = run.struck();
         }
     }

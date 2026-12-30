@@ -41,7 +41,19 @@ public record SnapshotMessage(
             double phase,
             String entry,
             double offset,
-            Timing timing) {}
+            Timing timing,
+            int aerials,
+            boolean hung) {
+        public Active(
+                RunMessage run,
+                double start,
+                double phase,
+                String entry,
+                double offset,
+                Timing timing) {
+            this(run, start, phase, entry, offset, timing, 0, false);
+        }
+    }
 
     public SnapshotMessage {
         anchors = List.copyOf(anchors);
@@ -83,6 +95,8 @@ public record SnapshotMessage(
                     buf.writeDouble(a.offset);
                     buf.writeCollection(a.timing.file(), FriendlyByteBuf::writeDouble);
                     buf.writeCollection(a.timing.real(), FriendlyByteBuf::writeDouble);
+                    buf.writeVarInt(a.aerials);
+                    buf.writeBoolean(a.hung);
                 });
     }
 
@@ -109,7 +123,9 @@ public record SnapshotMessage(
                                 buf.readDouble(),
                                 new Timing(
                                         List.copyOf(buf.readList(FriendlyByteBuf::readDouble)),
-                                        List.copyOf(buf.readList(FriendlyByteBuf::readDouble))))));
+                                        List.copyOf(buf.readList(FriendlyByteBuf::readDouble))),
+                                buf.readVarInt(),
+                                buf.readBoolean())));
     }
 
     @Override

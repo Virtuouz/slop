@@ -59,4 +59,26 @@ class PhraseTest {
         assertEquals("", full("rise", "three"));
         assertEquals("5", full("rise", "three", "one", "two", "three"));
     }
+
+    @Test
+    void onlyAnOrderedRoundPaysOnce() {
+        Phrase phrase = new Phrase(java.util.List.of("start", "cut", "end"));
+        for (String s :
+                java.util.List.of(
+                        "cut", "end", "start", "cut", "cut", "end", "start", "end", "start", "",
+                        "end")) {
+            phrase.step(s);
+            assertEquals(false, phrase.over(true));
+        }
+        for (boolean hit : new boolean[] {false, true}) {
+            assertEquals(1, phrase.step("start"));
+            assertEquals(false, phrase.over(true));
+            assertEquals(2, phrase.step("cut"));
+            assertEquals(false, phrase.over(hit));
+            assertEquals(3, phrase.step("end"));
+            assertEquals(hit, phrase.over(true));
+            phrase.step("end");
+            assertEquals(false, phrase.over(true));
+        }
+    }
 }

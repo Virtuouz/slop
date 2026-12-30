@@ -83,14 +83,14 @@ final class Weaving {
     /** A key of an ability was pressed. Returns whether it counted. */
     static boolean press(ServerPlayer player, PlayerMoves.State state, InputMessage message) {
         ResourceLocation id = AbilityData.slot(player, message.slot()).orElse(null);
-        if (id == null || state.ability != null || !PlayerMoves.may(player)) {
-            return false;
-        }
+        if (id == null) return Inbox.refuse(player, "no_ability");
+        if (state.ability != null) return Inbox.refuse(player, "ignored");
+        if (!PlayerMoves.may(player))
+            return Inbox.refuse(player, PlayerMoves.recovering(player) ? "recovery" : "busy");
         Ability ability = AbilityData.ability(player.registryAccess(), id).orElseThrow();
         ResourceLocation kind = AbilityData.kind(player);
-        if (Cooldowns.left(player, id, ability) > 0 || Cooldowns.locked(player, kind)) {
-            return false;
-        }
+        if (Cooldowns.left(player, id, ability) > 0) return Inbox.refuse(player, "cooldown");
+        if (Cooldowns.locked(player, kind)) return Inbox.refuse(player, "swap_lock");
         Run run = Engine.of(player).orElse(null);
         boolean alone = ability.sort() == Ability.Sort.ALONE;
         if (alone && (run != null || state.last != null)) {
@@ -127,7 +127,8 @@ final class Weaving {
                 state.counted = null;
             }
         }
-        if (!trial) state.forgetKeys();
+        if (trial) state.movement.steer(order.keys());
+        else state.forgetKeys();
         state.ability =
                 new Kept(
                         message.number(),
@@ -389,8 +390,9 @@ final class Weaving {
             Deeds.end(body.player, woven.id, woven.ability, woven.kind);
         }
         Cooldowns.shut(body.player, woven.kind);
+        if (end != End.DONE) return new Ended(null);
         if (woven.facts != null) {
-            if (end != End.DONE || woven.left == null) return new Ended(null);
+            if (woven.left == null) return new Ended(null);
             body.facts = woven.facts;
             return new Ended(Rules.resume(woven.left, run.action(), run.end() - woven.start));
         }

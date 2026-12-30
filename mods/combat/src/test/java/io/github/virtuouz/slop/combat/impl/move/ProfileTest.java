@@ -206,4 +206,65 @@ class ProfileTest {
         refused("\"wear\":1", "\"wear\":-1", "wear");
         refused("\"proc\":1.7", "\"proc\":1e999", "proc");
     }
+
+    @Test
+    void movementLimitsNameTheField() throws IOException {
+        for (var key :
+                java.util.List.of(
+                        "air_limit", "plunge_height", "hang", "sneak_scale", "keep_sprint")) {
+            var p = Trace.json("/" + FILE).getAsJsonObject();
+            var rules = p.getAsJsonObject("rules");
+            var motion =
+                    rules.getAsJsonObject("nodes")
+                            .getAsJsonObject("shoulder")
+                            .getAsJsonObject("motion");
+            (key.equals("air_limit") || key.equals("plunge_height") ? rules : motion)
+                    .addProperty(key, -1);
+            var error = Profile.CODEC.parse(JsonOps.INSTANCE, p).error().orElseThrow().message();
+            assertTrue(error.contains(key), error);
+        }
+    }
+
+    @Test
+    void bigGraphsRequireTheCompanion() throws IOException {
+        var graph =
+                Trace.json("/data/slop_combat/slop_combat/graph/sword_heavy.json")
+                        .getAsJsonObject();
+        var profile = Trace.json("/" + FILE).getAsJsonObject();
+        var nodes = graph.getAsJsonObject("nodes");
+        var rules = profile.getAsJsonObject("rules").getAsJsonObject("nodes");
+        String previous = "shoulder";
+        for (int i = 0; i < 64; i++) {
+            var name = "variant" + i;
+            var node = nodes.getAsJsonObject(previous);
+            nodes.add(name, node.deepCopy());
+            node.add(
+                    "links",
+                    JsonParser.parseString("[{\"on\":\"light\",\"to\":\"" + name + "\"}]"));
+            nodes.getAsJsonObject(name)
+                    .getAsJsonArray("blows")
+                    .get(0)
+                    .getAsJsonObject()
+                    .addProperty("id", name);
+            var variant = rules.getAsJsonObject("shoulder").deepCopy();
+            var blows = variant.getAsJsonObject("blows");
+            blows.add(name, blows.remove("shoulder"));
+            rules.add(name, variant);
+            previous = name;
+        }
+        var files = new JsonObject();
+        files.add("graph", graph);
+        assertTrue(Graph.CODEC.parse(JsonOps.INSTANCE, graph).error().isPresent());
+        assertTrue(
+                Profile.Source.CODEC
+                        .parse(JsonOps.INSTANCE, files)
+                        .error()
+                        .orElseThrow()
+                        .message()
+                        .contains("64"));
+        files.add("profile", profile);
+        var source = Profile.Source.CODEC.parse(JsonOps.INSTANCE, files).getOrThrow();
+        assertEquals(65, source.graph().nodes().size());
+        assertEquals(source, roundTrip(NbtOps.INSTANCE, Profile.Source.CODEC, source));
+    }
 }

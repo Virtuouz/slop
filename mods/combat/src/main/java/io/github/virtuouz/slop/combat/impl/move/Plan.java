@@ -270,9 +270,7 @@ public record Plan(
                     String name = n.getKey();
                     String where = plan.id + " nodes." + name + " ";
                     var node = n.getValue();
-                    node.milestone()
-                            .ifPresent(m ->
-                                    require(milestones.add(m), where + "duplicate milestone " + m));
+                    node.milestone().ifPresent(milestones::add);
                     plan.checkBake(bundle, name, where);
                     double close = 0;
                     for (var window : node.roll()) {

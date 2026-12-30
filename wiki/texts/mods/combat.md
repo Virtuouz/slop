@@ -24,7 +24,7 @@ When you deal damage, your swing can hang for a moment and sparks fly. An enemy 
 Put a weapon into each hand to alternate attacks. Each two-handed weapon needs enough Grip, Featherweight or Giant's Grip. If either fails that check, you fight with the main hand alone.
 
 ### Rolling and blocking
-A roll keeps every hit off you for a moment. Blocking with a weapon takes away part of a hit, and a shield all of it. Raise either just before the hit for a perfect block, which costs nothing.
+A roll keeps every hit off you for a moment. You can block at once during a swing, ability or roll. This ends the move and any roll protection. Blocking with a weapon takes away part of a hit, and a shield all of it. Raise either just before the hit for a perfect block, which costs nothing.
 
 Whoever is held, possessed or in [Coffin Sleep](/gear/gems/#coffin_sleep), neither swings, blocks nor rolls.
 

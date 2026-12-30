@@ -532,7 +532,9 @@ public record Graph(
         }
     }
 
-    public static final Codec<Graph> CODEC =
+    static final int PROFILE_LIMIT = 256;
+    // Registry files arrive before we know whether a companion opted in.
+    static final Codec<Graph> STAGED =
             Codecs.record(
                     graph ->
                             graph.group(
@@ -564,13 +566,23 @@ public record Graph(
                                     .apply(graph, Graph::new),
                     Graph::problem);
 
+    public static final Codec<Graph> CODEC =
+            STAGED.validate(graph ->
+                    graph.legacyProblem() == null
+                            ? DataResult.success(graph)
+                            : DataResult.error(graph::legacyProblem));
+
+    String legacyProblem() {
+        return nodes.size() > 64 ? "nodes: must be 1 to 64 without a version 2 profile" : null;
+    }
+
     /** What is wrong between the parts, or null. */
     private String problem() {
         if (ways.isEmpty() || ways.size() > 16) {
             return "ways: must be 1 to 16";
         }
-        if (nodes.isEmpty() || nodes.size() > 64) {
-            return "nodes: must be 1 to 64";
+        if (nodes.isEmpty() || nodes.size() > PROFILE_LIMIT) {
+            return "nodes: must be 1 to 256";
         }
         for (var edge : edges.entrySet()) {
             List<Vec3> points = edge.getValue();
