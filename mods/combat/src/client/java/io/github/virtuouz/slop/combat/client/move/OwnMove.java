@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.client.move;
 
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.client.ClientBlocks;
 import io.github.virtuouz.slop.combat.client.ability.ClientAbilities;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
 import io.github.virtuouz.slop.combat.impl.ability.Ability;
@@ -45,6 +46,7 @@ public final class OwnMove {
     private static double rollUsed = NEVER;
     private static double blocked = NEVER;
     private static double locked = NEVER;
+    private static double guardUntil = NEVER;
 
     private OwnMove() {}
 
@@ -86,7 +88,10 @@ public final class OwnMove {
             return false;
         }
         ResourceLocation id = AbilityData.slot(now, slot).orElse(null);
-        if (id == null
+        if (ClientRuns.now() < guardUntil
+                || now.isUsingItem()
+                || ClientBlocks.isUp()
+                || id == null
                 || ClientAbilities.left(id) > 0
                 || ClientAbilities.lock(AbilityData.kind(now)) > 0) {
             return false;
@@ -191,6 +196,16 @@ public final class OwnMove {
         }
     }
 
+    public static void guard(double remaining) {
+        guardUntil = ClientRuns.now() + remaining;
+        rolled = NEVER;
+        blocked = NEVER;
+        if (own != null) {
+            own.guard();
+            show();
+        }
+    }
+
     /** The server moved the player some other way. */
     public static void pushed() {
         if (own != null) {
@@ -257,6 +272,7 @@ public final class OwnMove {
         player = null;
         own = null;
         shown = null;
+        guardUntil = NEVER;
         number = 0;
         rolled = rollUsed = blocked = locked = NEVER;
     }

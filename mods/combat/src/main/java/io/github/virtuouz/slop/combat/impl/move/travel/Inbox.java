@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import java.util.List;
+import java.util.Locale;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.BiPredicate;
@@ -48,6 +49,7 @@ public final class Inbox {
         long sequence;
         Receipt dispatching;
         boolean retained;
+        String refusal;
         final TreeMap<Long, Receipt> pending = new TreeMap<>();
         final TreeSet<Integer> graph = new TreeSet<>();
 
@@ -122,11 +124,37 @@ public final class Inbox {
                             receipt.slot,
                             receipt.yaw,
                             receipt.pitch,
-                            result));
+                            result,
+                            reason(receipt, result)));
+        }
+
+        private String reason(Receipt receipt, Result result) {
+            if (result != Result.REFUSED) return result.name().toLowerCase(Locale.ROOT);
+            if (receipt == dispatching && refusal != null) return refusal;
+            return fallback(receipt.command);
         }
     }
 
     private Inbox() {}
+
+    private static String fallback(Command command) {
+        return switch (command) {
+            case PRESS, RELEASE, HOLD, ABILITY -> "no_link";
+            case SWING -> "swing_ineligible";
+            case WIND_UP, LOWER -> "hold_ineligible";
+            case GUARD_UP, GUARD_DOWN -> "guard_ineligible";
+            case ROLL -> "roll_ineligible";
+            case HITS -> "invalid_report";
+            case AIM, SWAP -> "ignored";
+        };
+    }
+
+    /** Annotate only the command being dispatched, even when dispatch nests. */
+    public static boolean refuse(ServerPlayer player, String reason) {
+        Box box = Sync.life(player).box;
+        if (box.dispatching != null) box.refusal = reason;
+        return false;
+    }
 
     /** A v2 policy can retain the current command until its actual decision at yield. */
     public static Receipt retain(ServerPlayer player) {
@@ -168,6 +196,8 @@ public final class Inbox {
         Box box = life.box;
         Receipt outer = box.dispatching;
         boolean retained = box.retained;
+        String refusal = box.refusal;
+        box.refusal = null;
         box.dispatching = receipt;
         box.retained = false;
         try {
@@ -183,6 +213,7 @@ public final class Inbox {
             }
             return accepted;
         } finally {
+            box.refusal = refusal;
             box.dispatching = outer;
             box.retained = retained;
         }
@@ -259,10 +290,11 @@ public final class Inbox {
                         life,
                         receipt,
                         () ->
-                                message.held() >= 0
-                                        && message.held() <= 8
-                                        && mayAct(player)
-                                        && engine.test(player, message));
+                                message.held() < 0 || message.held() > 8
+                                        ? refuse(player, "invalid_steering")
+                                        : !mayAct(player)
+                                                ? refuse(player, "inactive")
+                                                : engine.test(player, message));
         if (!accepted && Sync.life(player) == life) {
             Sync.send(
                     player,

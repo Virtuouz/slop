@@ -64,6 +64,7 @@ public final class ClientRolls {
     private boolean second;
     private int moved;
     private long movedAt = Long.MIN_VALUE;
+    private boolean canceled;
     private boolean moving;
     private boolean sprinted;
     private boolean halting;
@@ -97,7 +98,24 @@ public final class ClientRolls {
 
     /** Whether the player is in a roll, as far as their own game knows. */
     static boolean rolling() {
-        return instance != null && instance.ticks - instance.start < instance.settings.ticks();
+        return instance != null
+                && !instance.canceled
+                && instance.ticks - instance.start < instance.settings.ticks();
+    }
+
+    static long guard() {
+        if (instance == null) return 0;
+        // A server push already interrupted both writers. Leave its velocity alone.
+        if (instance.player != null
+                && (instance.moving && instance.moved > 0 || ClientSteps.carrying())) {
+            instance.player.setDeltaMovement(0, instance.player.getDeltaMovement().y, 0);
+        }
+        instance.pressedAt = -1;
+        instance.halting = false;
+        if (!rolling()) return 0;
+        instance.moving = false;
+        instance.canceled = true;
+        return instance.start + instance.settings.ticks() - instance.ticks;
     }
 
     /** Whether the roll is moving this player right now. */
@@ -216,6 +234,7 @@ public final class ClientRolls {
         }
         sprinted = player.isSprinting();
         player.setSprinting(false);
+        canceled = false;
         start = ticks;
         moved = 0;
         moving = true;

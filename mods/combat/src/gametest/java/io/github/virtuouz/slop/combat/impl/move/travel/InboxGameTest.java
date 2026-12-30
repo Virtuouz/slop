@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.JoinCheck;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
@@ -117,6 +118,83 @@ public final class InboxGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void guardFirstWinsTheSameTick(GameTestHelper helper) {
+        try (Peer peer = new Peer(helper, "guard-tie")) {
+            var player = peer.player;
+            long before = Sync.life(player).generation;
+            player.connection.handleCustomPayload(
+                    new ServerboundCustomPayloadPacket(new BlockMessage(1, true)));
+            player.connection.handleCustomPayload(new ServerboundCustomPayloadPacket(press(1)));
+            var replies = peer.take(CommandReply.class);
+            helper.assertTrue(
+                    replies.size() == 2
+                            && replies.getFirst().result() == Result.ACCEPTED
+                            && replies.getLast().result() == Result.REFUSED
+                            && replies.getLast().reason().equals("busy")
+                            && replies.getLast().received() == replies.getFirst().received()
+                            && Sync.life(player).generation == before + 1
+                            && Blocks.isUp(player)
+                            && Engine.of(player).isEmpty(),
+                    "guard lost " + replies);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void twelveTickTapsMeetTheHighCut(GameTestHelper helper) {
+        Peer peer = new Peer(helper, "tap-test");
+        peer.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        for (int z = 1; z < 8; z++)
+            helper.setBlock(3, 1, z, net.minecraft.world.level.block.Blocks.STONE);
+        var spot = helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 2, 1.5));
+        peer.player.teleportTo(helper.getLevel(), spot.x, spot.y, spot.z, 0, 0);
+        for (int i = 0; i < 4; i++) {
+            int n = i * 2 + 1;
+            helper.runAfterDelay(
+                    2 + i * 12,
+                    () -> {
+                        peer.player.setOnGround(true);
+                        Inbox.read(peer.player, press(n));
+                        Inbox.read(
+                                peer.player, new InputMessage(n + 1, InputMessage.Kind.RELEASE, 0));
+                    });
+            // The embedded connection flushes after game tests run for this tick.
+            helper.runAfterDelay(
+                    4 + i * 12,
+                    () -> {
+                        var replies =
+                                peer.take(CommandReply.class).stream()
+                                        .filter(reply -> reply.number() >= n)
+                                        .toList();
+                        helper.assertTrue(
+                                replies.size() == 2,
+                                "missing tap "
+                                        + n
+                                        + " "
+                                        + replies
+                                        + " pending "
+                                        + Sync.life(peer.player).box.pending);
+                        if (n < 7) {
+                            helper.assertTrue(
+                                    replies.stream().allMatch(r -> r.result() == Result.ACCEPTED),
+                                    "lost tap " + replies);
+                        } else {
+                            helper.assertTrue(
+                                    Engine.of(peer.player).orElseThrow().node().equals("high"),
+                                    "wrong cut");
+                            helper.assertTrue(
+                                    replies.stream().allMatch(r -> r.result() == Result.REFUSED)
+                                            && replies.getFirst().reason().equals("outside_window")
+                                            && replies.getLast().reason().equals("no_press"),
+                                    "wrong reasons " + replies);
+                            peer.close();
+                            helper.succeed();
+                        }
+                    });
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void twelveFinishesBeforeEleven(GameTestHelper helper) {
         try (Peer peer = new Peer(helper, "receipts")) {
             ServerPlayer player = peer.player;
@@ -165,7 +243,8 @@ public final class InboxGameTest implements FabricGameTest {
                             new net.minecraft.world.item.component.Unbreakable(true));
             queue.removeFirst().run();
             Inbox.read(player, press(3), engine, queue::add);
-            Sync.invalidate(player, "guard");
+            helper.assertTrue(Blocks.raise(player, 1), "Guard failed");
+            Blocks.lower(player);
             queue.removeFirst().run();
             var answers = peer.take(CommandReply.class);
             helper.assertTrue(

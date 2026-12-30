@@ -136,6 +136,7 @@ class SnapshotMessageTest {
                         9,
                         180,
                         -80,
-                        CommandReply.Result.STALE));
+                        CommandReply.Result.STALE,
+                        "stale"));
     }
 }

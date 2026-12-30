@@ -353,6 +353,15 @@ public final class Prediction {
         called = null;
     }
 
+    /** A guard also cancels the saved roll fallback and any outstanding movement. */
+    public void guard() {
+        stop();
+        called = null;
+        calledAs = null;
+        stride = null;
+        fix = Vec3.ZERO;
+    }
+
     /** Another weapon, death and the like: nothing goes on, and nothing links to it. */
     public void stop() {
         end(End.STOPPED);
@@ -753,9 +762,8 @@ public final class Prediction {
         SnapshotMessage previous = lastState;
         lastState = state;
         if (state.active().isEmpty()) {
-            if (state.guard() != SnapshotMessage.Guard.DOWN && !confirmed.revision().equals("v1")) {
-                stop();
-                called = null;
+            if (state.guard() != SnapshotMessage.Guard.DOWN) {
+                guard();
             } else if (state.reason().equals("done")) {
                 if (run != null && run.action() == confirmed.visit().action()) follow();
             } else if (run != null && run.action() <= confirmed.visit().action()) {
