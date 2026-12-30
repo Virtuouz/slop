@@ -57,12 +57,19 @@ public final class Animations extends SimpleJsonResourceReloadListener
         Movesets.Found found =
                 Movesets.of(player.level().registryAccess(), player.getMainHandItem()).orElse(null);
         AnimationSet set = found == null ? null : sets.get(found.id());
-        if (set == null) {
-            return null;
-        }
+        if (found == null) return null;
         if (DualWielding.of(player).isPresent()) {
-            return set.pair() == null ? null : new Held(set.pair(), Holding.PAIR);
+            // Large blades need a paired grip even when their own set only draws solo attacks.
+            if ((set == null || set.pair() == null)
+                    && found.id()
+                            .equals(
+                                    ResourceLocation.fromNamespaceAndPath(
+                                            "slop_weapons", "ultra_greatsword"))) {
+                set = sets.get(ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, "hammer"));
+            }
+            return set == null || set.pair() == null ? null : new Held(set.pair(), Holding.PAIR);
         }
+        if (set == null) return null;
         // A torch or a shield in the other hand leaves one for the weapon.
         boolean both = found.moveset().twoHanded() && player.getOffhandItem().isEmpty();
         return new Held(set, both ? Holding.BOTH : Holding.ONE);
