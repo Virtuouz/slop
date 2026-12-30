@@ -31,6 +31,8 @@ class Pose:
     bank: float = 0
     feet: tuple = ((0, 0, 0), (0, 0, 0))  # right then left: pixels left, up, forward of its mark
     shift: tuple = (0, 0)  # hips, pixels left and forward of the root
+    grip: tuple = ()  # two hands on a haft: the main fist, pixels right, up and ahead of the hips
+    hold: tuple = ()  # with it: the other fist, pixels along the haft, and the head's roll
     head: tuple = (0, 0)  # degrees right and down, beyond what the chest gives it
     face: float = 0  # degrees the whole drawn body turns right of the action's facing
     # A shield in the other hand: where its handle points (degrees right, elevation) and its
@@ -125,6 +127,7 @@ class Motion:
     turn: str = ""
     reverse: bool = False
     over: tuple = ()  # ticks from and to for the step, eased, instead of the live interval
+    travel: tuple = ()  # tick, lift and forward in blocks, taken out of the solved drawing
     orbit: tuple = ()  # blocks to the point ahead and degrees around it to the left, for step
 
 
@@ -180,6 +183,7 @@ class Move:
     live: tuple
     versions: dict
     markers: dict = field(default_factory=dict)
+    weapon: object = None  # another implement than the straight sword, see hammer.py
     style: dict = field(default_factory=lambda: SWORD)
     leave: float = None  # a saved press goes at this tick instead of the last key
     off: tuple = ()  # (from, to, reason): where the empty arm may leave its rule, and why
@@ -238,7 +242,8 @@ class Move:
             p = replace(self.style[k.pose], **(k.changes | between.get(k.tick, {})
                                                | motion.edits.get(k.tick, {})))
             for part, size in (("arm", 4), ("free", 4), ("blade", 2), ("eye", 5), ("shift", 2),
-                               ("head", 2), ("feet", 6), ("shield", 3), ("eye_off", 3)):
+                               ("head", 2), ("feet", 6), ("shield", 3), ("eye_off", 3),
+                               *((("grip", 3), ("hold", 2)) if p.grip else ())):
                 values = getattr(p, part)
                 if part in ("shield", "eye_off") and not values:
                     continue
@@ -249,7 +254,8 @@ class Move:
             if not 0 <= p.arm[3] <= 149:
                 raise ValueError(f"grip impossible at tick {k.tick}, check elbow fold")
             poses.append(replace(p, height=p.height-motion.sink, lean=p.lean+motion.lean))
-        if poses[-1] != poses[0] and not self.open:
+        if (not self.open and poses[-1] != poses[0]
+                and not (self.weapon and self.weapon.same(poses[-1], poses[0]))):
             raise ValueError(f"exit has no matching catch at tick {ticks[-1]}")
         return poses
 
@@ -348,7 +354,9 @@ def draw(move, motion, off=False, entries=None):
         return replace(p, twist=-p.twist, bank=-p.bank, arm=reverse(p.arm), free=reverse(p.free),
                        blade=(-p.blade[0], p.blade[1]), eye=(-x, y, z, -yaw, pitch),
                        feet=((-d, e, f), (-a, b, c)), shift=(-p.shift[0], p.shift[1]),
-                       head=(-p.head[0], p.head[1]), face=-p.face)
+                       head=(-p.head[0], p.head[1]), face=-p.face,
+                       grip=tuple(-v if i == 0 else v for i, v in enumerate(p.grip)),
+                       hold=tuple(-v if i == 1 else v for i, v in enumerate(p.hold)))
 
     def root(t):
         # Graph compares the starting Vec3 exactly, including the sign of zero.
@@ -363,6 +371,15 @@ def draw(move, motion, off=False, entries=None):
             x, z = far*sin(radians(angle)*u), far*(1-cos(radians(angle)*u))
             return (-x if motion.reverse else x, 0, z), IDENTITY
         return (motion.step[0]*u, 0, motion.step[1]*u), IDENTITY
+
+    def travel(t):
+        if not motion.travel:
+            return root(t)
+        for (a, h, z), (b, up, forward) in zip(motion.travel, motion.travel[1:]):
+            if a <= t <= b:
+                u = (t-a)/(b-a)
+                return (0, h+(up-h)*u, z+(forward-z)*u), IDENTITY
+        raise ValueError("travel must cover the clip")
 
     def facing(t):
         # Going around to the left the drawn body turns right to keep the point ahead of it.
@@ -382,9 +399,10 @@ def draw(move, motion, off=False, entries=None):
         p = at(t)
         return arm(t, [(t, *p.arm, *p.blade, 0)], facing(t))
 
-    roll = edges([], held, end)
+    roll = (lambda t: 0) if move.weapon else edges([], held, end)
     # The edge solver does not know that the last grip meets the first.
     unwind = (roll(0)-roll(end)+180) % 360-180
+    slid = {}
     if move.quiet:
         # Nothing cuts in a guard clip: the flat faces where the pose turns it.
         roll, unwind = (lambda t: 0), 0
@@ -454,7 +472,9 @@ def draw(move, motion, off=False, entries=None):
                     p = replace(p, height=min(p.height, sole[1]+sqrt(11.6**2-far)))
         free = p.free[0]+yaw, *p.free[1:]
         other = (*sleeve(*free), IDENTITY)
-        if p.shield:
+        if move.weapon:
+            main, other, slid[t] = move.weapon.hands(p, yaw, shift, t)
+        elif p.shield:
             # The shield is held like a weapon: the same grip correction as the sword arm.
             other = arm(t, [(t, *p.free, *p.shield)], yaw)
             carried[t] = (*apply(other[2], (0, 0, 1)), *apply(other[2], (0, 1, 0)))
@@ -474,6 +494,12 @@ def draw(move, motion, off=False, entries=None):
             joints["hips"] = rot(q, pelvis), (x, height+lift/16, z)
             for name in ("head", "chest", "arm_r", "arm_l", "blade_r", "leg_l", "leg_r"):
                 joints[name] = rot(q, joints[name])
+            if move.weapon:
+                joints["hips"] = joints["hips"][0], move.weapon.around(p, yaw, q, joints["hips"][1])
+        if motion.travel:
+            # Keep the solved world pose. The player now carries part of the hips' path.
+            pelvis, pos = joints["hips"]
+            joints["hips"] = pelvis, tuple(x+a-b for x, a, b in zip(pos, root(t)[0], travel(t)[0]))
         joints["track_stand"] = IDENTITY, ZERO
         return joints
 
@@ -488,22 +514,32 @@ def draw(move, motion, off=False, entries=None):
         # Share the first elbow at the repeat, even if the solver favoured another exit.
         pickup = EASE["settle"](max(0, (t-stop)/(end-stop)))
         ex, ey, ez = blend(elbow(t), elbow(0), pickup)
-        left = (.44+.25*x, -.42+.2*y, .68)
-        if at(t).eye_off:
-            a, b, c = at(t).eye_off
+        p = at(t)
+        left = .44+.25*x, -.42+.2*y, .68
+        if move.weapon:
+            # The other fist is on the haft in the own view too.
+            left = tuple(a+b*slid.get(t, 0)*PIXEL
+                         for a, b in zip((-x, y, z), apply(look(yaw, pitch), (0, 0, 1))))
+        elif p.eye_off:
+            a, b, c = p.eye_off
             left = -a, b, c
-        return {"hand_r": (look(yaw, pitch), (-x, y, z)), "elbow_r": (IDENTITY, (-ex, ey, ez)),
-                "hand_l": (look(*at(t).shield) if at(t).shield else IDENTITY, left),
+        turn = look(yaw, pitch, 180-p.hold[1] if move.weapon else 0)
+        other = turn if move.weapon else look(*p.shield) if p.shield else IDENTITY
+        return {"hand_r": (turn, (-x, y, z)), "elbow_r": (IDENTITY, (-ex, ey, ez)),
+                "hand_l": (other, left),
                 "elbow_l": (IDENTITY, (left[0]+.17, left[1]-.38, left[2]-.37)
-                            if at(t).eye_off else (.61, -.8, .31))}
+                            if p.eye_off else (.61, -.8, .31))}
 
-    grip = lambda t: (ZERO, IDENTITY)  # noqa: E731
-    face = dict(track="off", start=[-.52, -.15, 0], end=[.52, -.15, 0], radius=.1)
-    art = support(root, spans=spans,
-                  sockets={"main": ("main", grip)} | ({"off": ("off", grip)} if off else {}),
-                  strike={"edge": section("edge", .01)} | ({"face": face} if off else {}),
-                  solid={"blade": section("blade", .02)} | ({"rim": face} if off else {}),
-                  entries=entries or {"catch": 0}, cosmetic=move.markers)
+    if move.weapon:
+        parts = move.weapon.art(lambda t: slid[t])
+    else:
+        grip = lambda t: (ZERO, IDENTITY)  # noqa: E731
+        face = dict(track="off", start=[-.52, -.15, 0], end=[.52, -.15, 0], radius=.1)
+        parts = dict(sockets={"main": ("main", grip)} | ({"off": ("off", grip)} if off else {}),
+                     strike={"edge": section("edge", .01)} | ({"face": face} if off else {}),
+                     solid={"blade": section("blade", .02)} | ({"rim": face} if off else {}))
+    art = support(travel, spans=spans, **parts, entries=entries or {"catch": 0},
+                  cosmetic=move.markers)
     drawing = bake(end, pose, own, support=art)
     if move.cues:
         drawing["extras"]["slop_support"]["cues"] = sorted(move.cues, key=lambda c: c["tick"])

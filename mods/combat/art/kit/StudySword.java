@@ -14,17 +14,70 @@ import javax.imageio.ImageIO;
 /** One original straight sword for the preview and the disposable film pack. */
 final class StudySword {
     // Distances from the grip as fractions of calibrated length.
-    record Part(float start, float end, float width, float thickness, int paint) {}
+    record Part(float start, float end, float width, float thickness, int paint, float across) {
+        Part(float start, float end, float width, float thickness, int paint) {
+            this(start, end, width, thickness, paint, 0);
+        }
+    }
 
-    static final List<Part> PARTS =
-            List.of(
-                    new Part(-.20f, -.12f, .14f, .11f, 1),
-                    new Part(-.12f, .18f, .08f, .07f, 0),
-                    new Part(.16f, .225f, .43f, .09f, 1),
-                    new Part(.225f, .32f, .19f, .065f, 2),
-                    new Part(.32f, .89f, .15f, .056f, 2),
-                    new Part(.89f, .95f, .105f, .05f, 2),
-                    new Part(.95f, 1, .055f, .045f, 2));
+    /**
+     * SLOP_STUDY names a file for another implement: its length in blocks, the item whose model it
+     * replaces, how much smaller the preview draws it, its parts as rows of start, end, width,
+     * thickness, paint and how far across the axis, the boxes that must stay clear of the body, and
+     * where the rear camera stands.
+     */
+    record Study(
+            float length,
+            String item,
+            float zoom,
+            float drop,
+            float[][] parts,
+            float[] head,
+            float[] haft,
+            float[] rear) {}
+
+    static final Study STUDY = study();
+
+    private static Study study() {
+        String file = System.getenv("SLOP_STUDY");
+        if (file == null || file.isEmpty()) return null;
+        try {
+            return new Gson().fromJson(Files.readString(Path.of(file)), Study.class);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    static float length(float given) {
+        return STUDY == null ? given : STUDY.length;
+    }
+
+    static final float ZOOM = STUDY == null ? 1 : STUDY.zoom;
+    static final float DROP = STUDY == null ? 0 : STUDY.drop;
+    // The rear camera: radians round to the weapon side, radians down, blocks away.
+    static final float TURN = STUDY == null || STUDY.rear == null ? -.72f : STUDY.rear[0];
+    static final float TILT = STUDY == null || STUDY.rear == null ? -.15f : STUDY.rear[1];
+    static final float FAR = STUDY == null || STUDY.rear == null ? 8 : STUDY.rear[2];
+
+    static final List<Part> PARTS = STUDY == null ? sword() : parts();
+
+    private static List<Part> parts() {
+        var parts = new ArrayList<Part>();
+        for (float[] p : STUDY.parts) parts.add(new Part(p[0], p[1], p[2], p[3], (int) p[4], p[5]));
+        return parts;
+    }
+
+    private static List<Part> sword() {
+        return List.of(
+                new Part(-.20f, -.12f, .14f, .11f, 1),
+                new Part(-.12f, .18f, .08f, .07f, 0),
+                new Part(.16f, .225f, .43f, .09f, 1),
+                new Part(.225f, .32f, .19f, .065f, 2),
+                new Part(.32f, .89f, .15f, .056f, 2),
+                new Part(.89f, .95f, .105f, .05f, 2),
+                new Part(.95f, 1, .055f, .045f, 2));
+    }
+
     static final int[] PAINT = {0x865746, 0xe7ae60, 0xb1ecff};
 
     private StudySword() {}
@@ -50,9 +103,9 @@ final class StudySword {
             elements.add(
                     Map.of(
                             "from",
-                            List.of(grip + span * part.start, grip - w, 8 - d),
+                            List.of(grip + span * part.start, grip - w + span * part.across, 8 - d),
                             "to",
-                            List.of(grip + span * part.end, grip + w, 8 + d),
+                            List.of(grip + span * part.end, grip + w + span * part.across, 8 + d),
                             "rotation",
                             Map.of("origin", List.of(grip, grip, 8), "axis", "z", "angle", 45),
                             "faces",
@@ -62,7 +115,11 @@ final class StudySword {
         for (var view : List.of("thirdperson", "firstperson"))
             for (var arm : List.of("righthand", "lefthand"))
                 display.put(view + "_" + arm, Map.of("scale", List.of(scale, scale, scale)));
-        var model = assets.resolve("minecraft/models/item/iron_sword.json");
+        var model =
+                assets.resolve(
+                        "minecraft/models/item/"
+                                + (STUDY == null ? "iron_sword" : STUDY.item)
+                                + ".json");
         Files.createDirectories(model.getParent());
         Files.writeString(
                 model,

@@ -1015,6 +1015,18 @@ crouch. Hold during the return of a light to try the same heavy mid-chain.
 The upward draw lifts the pose while the player stays on the ground.
 Remove both packs and restart the world to return to the stock iron sword.
 
+## Trying the large hammer drawing
+
+The [hammer study](art/README.md#two-hands-on-a-haft) uses a mace in a disposable
+world with both sketch packs on. Carry the head behind the hip, tap for a scoop,
+tap again for a drop and once more for the finisher. Tap out of a sprint for
+the pole vault slam or hold for the ram. Jump and tap for the wheel, sneak
+for the launcher or hold attack while moving sideways for the orbit. The
+sprint vault moves the player up and forward. The finisher still lifts only
+the drawing.
+The study has two carry angles to compare. Remove both packs and restart the
+world to restore the usual mace. The shipped hammer keeps its two swings.
+
 ## Move profiles for pack authors
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.

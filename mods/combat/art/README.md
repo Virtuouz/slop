@@ -426,6 +426,99 @@ folds at middle tick 4 whenever the shield is equipped. It exercises no guard in
 - The review counts two more bars for the own view: no fist over the aim, and no steel lying
   on the aim for more than a tick outside danger.
 
+## Two hands on a haft
+
+`kit/hammer.py` teaches the kit an implement held in both fists. The large hammer is its
+first: `HAMMER`, measured from the weapon's own model and calibration.
+
+A pose with `grip` and `hold` is solved for both arms. `grip` is the main fist in pixels
+right, up and ahead of the hips. `hold` is the other fist's place along the haft and the
+head's roll. `blade` stays the haft's line, heading and elevation, and may run past 90 for
+a haft that goes over the top. The main fist is the item's grip and cannot slide. The other
+fist slides where its arm is too short, and both give way toward the body where that is not
+enough: the kit notes every tick it had to bring them in.
+
+```python
+from kit import Motion, Move
+from kit.hammer import HAMMER, STYLE, feet, hold, home, onto, phrase
+
+keys = phrase(hold(0), hold(4, "wind", grip=(8, 4, 5), blade=(98, -6), off=-6, faces="ahead"),
+              ..., hold(19, "over"))
+move = Move(keys, live=(5, 7), leave=9, weapon=HAMMER, style=STYLE,
+            versions={"still": Motion((0, .3), over=(2, 7))})
+```
+
+- `hold(tick, ease, pose="carry", **changes)` is a key of a carry stance with changes.
+  `off` places the other fist, `faces` turns the striking faces: `"across"`, `"up"`,
+  `"ahead"` or a direction. `feet(right, left)` takes soles where they stand.
+- `phrase(*keys)` carries the head's roll on from key to key.
+- Each key's fists are moved, as little as it takes, so that the haft's butt clears the
+  chest and both arms reach. The head stays where the key put it. `exact=True` keeps a
+  key as written. `trial/hammer/depth.py` lists where the haft still lies in the chest.
+- `onto(grip, head)` gives the fist and line that put the head at a place, for a head
+  that must stay in the ground while the body moves. `home(tick, over=, face=)` is the
+  carry again after the haft went over the top or the body once round.
+- `STYLE` holds the carry by what the feet do: `carry`, `walk`, `walk2`, `run`, `run2`,
+  `crouch`, `air`. The staged stance file binds rest and run only.
+- `markers=dict(plant=, lift=)` name the ticks between which the head may be in the ground.
+
+Preview sweeps head and haft against body and floor on every eighth tick and writes
+`clearance.txt`. A turn in the air goes around a point between fighter and head.
+
+```sh
+python3 -B mods/combat/art/trial/hammer/review.py build/review/903.png
+python3 -B mods/combat/art/sketch.py set mods/combat/art/trial/hammer/slice.py --stage
+python3 -B mods/combat/art/trial/hammer/film_slice.py > shots.txt
+```
+
+The staged pack gives `minecraft:mace` the hammer's reach, moves, stance and a study model.
+
+Set `SLOP_HAMMER_CARRY=A` before baking for faces across (heading 171°, elevation
+−4°, roll 84°). The second study, `B`, is the kit default (168°, +6°, 30°). The
+same angular difference applies through the stride. The two studies share the
+behind-the-hip carry. Both start the standing scoop with a live span of 5–7
+clip ticks. A light settles on release, so count the press separately.
+
+For the grip comparison set `SLOP_HAMMER_GRIP=6` with B. The main fist moves
+six of the model's 32 texels per block toward the butt. Zero is the original
+grip. This moves the calibration, head and wraps together, shortens the slide
+available to the other hand and keeps the 2.5 by 1.75 block dimensions.
+Use `trial/hammer/depth.py` for the chest estimate before packing. Use the
+packed `clearance.txt` for the worst overlap including the head and legs.
+
+Run each rehearsal in a new BossShots world. Move `testbed/run/shots/film/slice`
+aside after each one. Stage A and B separately for `film_slice.py --carry`.
+It records five starts without a target from behind, rear three-quarter,
+side and first person. Without a flag the script records the chain on open
+ground and the attacks against a husk. A hit ends sprint and can change the drop. Use
+`--both` to record the carry and attacks in one game. The `--rate` option
+sets game ticks per second during recording (default 5). Use `--grip` for the shorter set
+with the grip variant. Use `--stock` for the shipped hammer and a mace
+control with both sketch packs off. Check the profile in `recording.json` and both clocks in `ticks.jsonl` before cutting
+the film. The numbered frames play at 60 fps or at 24 fps for 0.4×.
+
+For the sprint vault and wheel, use `--study solo --rate 8` with B. Repeat
+`--study vault --rate 8` with each carry for the fixed side camera. The
+three takes use open ground, a husk and a longer run or later tap. Use
+`--study flow --rate 8` with B for the early links. A direction held through
+the next press can select another drop where releasing it gets the finisher.
+
+The vault solves the feet against its original eased step. After that solve,
+`Motion.travel` gives the player a path of (tick, lift, forward) in blocks,
+linearly interpolated over the whole clip. The kit subtracts the change
+from the hips so the drawing keeps its world path. Use this for a forward
+step on clear level ground. It uses ordinary movement and collisions.
+There is no separate flight node to check overhead room or pick a landing.
+
+Pass third-person take folders to `trial/hammer/links.py` for a table of
+leave times, server entries and visible pickups. Check the node sequence
+first. The script assumes the default grip, normal timing and uninterrupted
+links. It samples the head centre in world space and reports the distance
+per tick from two ticks before leave to four after client receipt. The slow
+count uses 0.1 block per tick. The motion column measures ticks from leave
+until the head moves 0.05 block from its position at receipt or leave,
+whichever is later.
+
 ## The empty hand
 
 The arm without a weapon is a balance arm, not a second weapon arm: with nothing in it there is

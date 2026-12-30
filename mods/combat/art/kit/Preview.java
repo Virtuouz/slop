@@ -177,6 +177,7 @@ public final class Preview {
                         k -> DataResult.success(indexes.get(k)))
                 .getOrThrow();
         Preview first = null;
+        var clearance = new StringBuilder();
         for (var plan : plans.values()) {
             for (var entry : plan.graph().nodes().entrySet()) {
                 var key = entry.getValue().clip();
@@ -190,9 +191,12 @@ public final class Preview {
                                 clips.get(key),
                                 supports.get(key));
                 preview.check();
+                if (preview.clear != null)
+                    clearance.append(entry.getKey()).append(preview.clear).append('\n');
                 if (first == null) first = preview;
             }
         }
+        if (!clearance.isEmpty()) Files.writeString(dir.resolve("clearance.txt"), clearance);
         return first;
     }
 
@@ -226,10 +230,11 @@ public final class Preview {
                 return new Vector3f(W / 2f + zoom * point.x, H / 2f - zoom * point.y, zoom);
             }
             var p = new Vector3f(point).add(offset).sub(0, 9, 0);
-            p.rotateY(view == 0 ? (float) Math.PI / 2 : -.72f).rotateX(view == 0 ? -.088f : -.15f);
-            float distance = (view == 0 ? 3.4f : 8f) / (float) Support.PIXEL;
-            float zoom = (view == 0 ? 4.3f : 4.95f) * distance / (distance - p.z);
-            return new Vector3f(W / 2f - zoom * p.x, 151 + zoom * p.y, zoom);
+            p.rotateY(view == 0 ? (float) Math.PI / 2 : StudySword.TURN)
+                    .rotateX(view == 0 ? -.088f : StudySword.TILT);
+            float distance = (view == 0 ? 3.4f : StudySword.FAR) / (float) Support.PIXEL;
+            float zoom = StudySword.ZOOM * (view == 0 ? 4.3f : 4.95f) * distance / (distance - p.z);
+            return new Vector3f(W / 2f - zoom * p.x, 151 + StudySword.DROP + zoom * p.y, zoom);
         }
 
         private void triangle(Vector3f a, Vector3f b, Vector3f c, int rgb) {
@@ -380,8 +385,13 @@ public final class Preview {
 
         void sword(Vector3f fist, Quaternionf turn, float length, int color) {
             var along = new Quaternionf(turn).rotateX((float) Math.PI / 2);
-            var axis = new Limb(fist, along, Bend.NONE);
             for (var part : StudySword.PARTS) {
+                var axis =
+                        new Limb(
+                                along.transform(new Vector3f(0, 0, length * part.across()))
+                                        .add(fist),
+                                along,
+                                Bend.NONE);
                 box(
                         axis,
                         0,
@@ -409,7 +419,114 @@ public final class Preview {
                 .fma((float) (length / Support.PIXEL), stance.main().blade());
     }
 
+    /** For a study implement with a head: the least room on every eighth tick, and when. */
+    private String clear;
+
+    /** Pixels between the body's boxes and a box on the implement, or under 0 by how deep. */
+    private static float room(
+            Stance stance, Stance.Solved body, float[] box, boolean arms, String[] part) {
+        var back = new Quaternionf(stance.main().weapon()).rotateX((float) Math.PI / 2).conjugate();
+        var fist = stance.main().fist();
+        Object[][] parts = {
+            {"head", new Limb(body.neck(), body.head(), Bend.NONE), 0f, 4f, 4f, -8f, 0f},
+            {"trunk", new Limb(body.neck(), body.chest(), body.waist()), 0f, 4f, 2f, 0f, 12f},
+            {"weapon leg", body.mainLeg(), 0f, 2f, 2f, 0f, 12f},
+            {"other leg", body.otherLeg(), 0f, 2f, 2f, 0f, 12f},
+            {"weapon arm", body.main(), 0f, 2f, 2f, -2f, 10f},
+            {"other arm", body.other(), 0f, 2f, 2f, -2f, 10f}
+        };
+        float least = Float.MAX_VALUE;
+        for (int i = 0; i < (arms ? 6 : 4); i++) {
+            var limb = (Limb) parts[i][1];
+            float x = (float) parts[i][2], w = (float) parts[i][3], d = (float) parts[i][4];
+            float low = (float) parts[i][5], high = (float) parts[i][6];
+            for (float a = -w; a <= w; a++)
+                for (float y = low; y <= high; y++)
+                    for (float b = -d; b <= d; b++) {
+                        var p = back.transform(limb.point(new Vector3f(x + a, y, b)).sub(fist));
+                        // Thickness, along and across, as the implement's boxes are drawn.
+                        float dx = Math.abs(p.x) - box[3];
+                        float dy = Math.max(box[0] - p.y, p.y - box[1]);
+                        float dz = Math.abs(p.z) - box[2];
+                        float out =
+                                new Vector3f(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0))
+                                        .length();
+                        // Inside, count how deep in the body the point lies as well: without it
+                        // the reading stops at the box's own half thickness.
+                        float inner =
+                                Math.min(
+                                        Math.min(w - Math.abs(a), d - Math.abs(b)),
+                                        Math.min(y - low, high - y));
+                        float far = out > 0 ? out : Math.max(dx, Math.max(dy, dz)) - inner;
+                        if (far < least) {
+                            least = far;
+                            part[0] = (String) parts[i][0];
+                        }
+                    }
+        }
+        return least;
+    }
+
+    private void clearance() {
+        var study = StudySword.STUDY;
+        if (study == null || study.head() == null) return;
+        float body = Float.MAX_VALUE, shaft = Float.MAX_VALUE, floor = Float.MAX_VALUE;
+        double bodyAt = 0, shaftAt = 0, floorAt = 0;
+        String bodyPart = "", shaftPart = "";
+        var rows = new StringBuilder();
+        for (double t = 0; t <= clip.ticks(); t += .125) {
+            var stance = pose(t);
+            var solved = stance.solve(mirror ? -1 : 1, false, false);
+            String[] part = {""};
+            float now = room(stance, solved, study.head(), true, part);
+            if (now < body) {
+                body = now;
+                bodyAt = t;
+                bodyPart = part[0];
+            }
+            float haft = room(stance, solved, study.haft(), false, part);
+            if (haft < shaft) {
+                shaft = haft;
+                shaftAt = t;
+                shaftPart = part[0];
+            }
+            var along = new Quaternionf(stance.main().weapon()).rotateX((float) Math.PI / 2);
+            float low = Float.MAX_VALUE;
+            float[] h = study.head();
+            for (int i = 0; i < 8; i++) {
+                var corner =
+                        along.transform(
+                                        new Vector3f(
+                                                (i & 1) == 0 ? -h[3] : h[3],
+                                                (i & 2) == 0 ? h[0] : h[1],
+                                                (i & 4) == 0 ? -h[2] : h[2]))
+                                .add(stance.main().fist());
+                low = Math.min(low, 24 - corner.y - travel(t).y);
+            }
+            if (low < floor) {
+                floor = low;
+                floorAt = t;
+            }
+            if (t * 4 == Math.rint(t * 4))
+                rows.append(String.format(java.util.Locale.ROOT, " %.2f:%.1f:%.1f", t, now, low));
+        }
+        clear =
+                String.format(
+                        java.util.Locale.ROOT,
+                        " head %.2f %s %.3f haft %.2f %s %.3f floor %.2f %.3f rows%s",
+                        body,
+                        bodyPart.replace(' ', '_'),
+                        bodyAt,
+                        shaft,
+                        shaftPart.replace(' ', '_'),
+                        shaftAt,
+                        floor,
+                        floorAt,
+                        rows);
+    }
+
     private void check() {
+        clearance();
         for (double t = 0; t <= clip.ticks(); t += .125) {
             var stance = pose(t);
             var body = stance.solve(mirror ? -1 : 1, false, false);
@@ -553,7 +670,9 @@ public final class Preview {
     public static void main(String[] args) throws IOException, InterruptedException {
         var preview =
                 validate(
-                        Path.of(args[0]), Boolean.parseBoolean(args[1]), Float.parseFloat(args[3]));
+                        Path.of(args[0]),
+                        Boolean.parseBoolean(args[1]),
+                        StudySword.length(Float.parseFloat(args[3])));
         var dir = preview.dir;
         StudySword.write(dir.resolve("assets"), preview.length);
         if (args[2].isEmpty()) return;

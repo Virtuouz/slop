@@ -1,6 +1,15 @@
 # Unreleased
 
 - Let animators cue Core effect files at a hand, weapon, feet, blade contact or flight landing. Stock moves keep their existing effects. Requires Core 0.99.0.
+- Rehearse the sprint vault with a rising player step, the jumping wheel
+  and early links on the sketch mace. Include step height in the preview
+  floor check.
+
+- Add two carry angles and a grip comparison to the large hammer rehearsal.
+  Keep the head rolled in first person and the second fist on the shortened
+  handle. The study uses optional sketch packs only.
+
+- Let animators cue Core effect files at a hand, weapon, feet, blade contact or flight landing. Stock moves keep their existing effects.
 - Report weapon contacts with blocks and leap landings to observers and the
   combat recorder. Set maximum impact in a moveset, graph node or kit move.
   This adds no visible effect. Update both sides to `engine_25`.
