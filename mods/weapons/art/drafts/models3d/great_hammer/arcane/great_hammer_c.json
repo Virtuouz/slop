@@ -1,0 +1,1 @@
+{"texels_per_block":32,"picture_width":4,"sockets":{"tip":[0,24,0],"face_front":[28,12,0],"face_back":[-28,12,0]},"sections":{"face":{"points":[[-28,12,0],[-21,12,0],[21,12,0],[28,12,0]],"radius":12},"head":{"points":[[-21,12,0],[21,12,0]],"radius":9}}}
