@@ -188,6 +188,18 @@ public final class ApproachGameTest implements FabricGameTest {
         Line wire = lane(test, 3, 2, (line, tick) -> {});
         var player = wire.twin;
         var motion = new Rules.Movement(player);
+        var unknown = motion.visual(player, null, 3);
+        test.assertTrue(!unknown.contains(Profile.Condition.IDLE), "remote keys unknown");
+        test.assertTrue(
+                motion.visual(player, Steering.NONE, 3).contains(Profile.Condition.IDLE), "idle");
+        var diagonal = motion.visual(player, Steering.of(1, 1), 3);
+        test.assertTrue(
+                diagonal.containsAll(
+                        java.util.List.of(
+                                Profile.Condition.FORWARD,
+                                Profile.Condition.LEFT,
+                                Profile.Condition.STOPPED)),
+                "diagonal against wall");
         class Probe {
             void check(String node, Steering keys, boolean roll) {
                 var ask = Wish.of(player, Graph.Input.LIGHT, keys, roll, false).orElseThrow();
@@ -196,6 +208,18 @@ public final class ApproachGameTest implements FabricGameTest {
                         Rules.begin(player, motion, Graph.Input.LIGHT, 1, plan, ask, 1, r -> true)
                                 .orElseThrow();
                 test.assertTrue(node.equals(run.node()), node + " got " + run.node());
+                if (!roll) {
+                    var rules = plan.profile().rules().orElseThrow();
+                    var visual = motion.visual(player, keys, rules.plungeHeight());
+                    var opener =
+                            rules.openers().stream()
+                                    .filter(o -> visual.containsAll(o.when()))
+                                    .findFirst()
+                                    .orElseThrow();
+                    test.assertTrue(
+                            node.equals(opener.target().orElseThrow().node()),
+                            "visual facts " + visual);
+                }
             }
         }
         var probe = new Probe();

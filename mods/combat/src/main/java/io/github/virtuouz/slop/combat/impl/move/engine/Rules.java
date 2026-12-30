@@ -341,6 +341,15 @@ public final class Rules {
 
         private void add(
                 Player player, Order order, EnumSet<Condition> facts, Profile.Companion rules) {
+            facts.addAll(visual(player, order.keys, rules.plungeHeight()));
+            if (facts.contains(Condition.AIR) && ready(rules)) facts.add(Condition.AIR_READY);
+            if (order.on == Request.HEAVY) facts.add(Condition.HELD);
+        }
+
+        /** Read without advancing the observer. Other players' keys are unknown. */
+        public EnumSet<Condition> visual(
+                Player player, @Nullable Steering steering, double plungeHeight) {
+            var facts = EnumSet.noneOf(Condition.class);
             boolean supported = supported(player);
             if ((landed > 0 || !ground) && supported) {
                 facts.add(Condition.LANDED);
@@ -356,7 +365,6 @@ public final class Rules {
                     && !player.isFallFlying()
                     && !player.isPassenger()) {
                 facts.add(Condition.AIR);
-                if (ready(rules)) facts.add(Condition.AIR_READY);
                 if (hop > 0 || takeoff(player, player.position().subtract(feet)))
                     facts.add(Condition.HOP);
                 // Server velocity can still hold the launch speed long after the apex.
@@ -366,12 +374,10 @@ public final class Rules {
                 if (vertical > 0) facts.add(Condition.RISING);
                 if (vertical < 0) {
                     facts.add(Condition.FALLING);
-                    if (supportY - player.getY() >= rules.plungeHeight())
-                        facts.add(Condition.PLUNGE);
+                    if (supportY - player.getY() >= plungeHeight) facts.add(Condition.PLUNGE);
                 }
             }
             if (player.isShiftKeyDown()) facts.add(Condition.CROUCH);
-            if (order.keys.equals(Steering.NONE)) facts.add(Condition.IDLE);
             if (player.isSprinting() || sprint > 0) facts.add(Condition.SPRINT);
             if (supported
                     && player.isShiftKeyDown()
@@ -382,17 +388,19 @@ public final class Rules {
                     moved || player.position().subtract(feet).horizontalDistanceSqr() > 1e-8
                             ? Condition.MOVED
                             : Condition.STOPPED);
-            if (order.on == Request.HEAVY) facts.add(Condition.HELD);
-            switch (order.keys.along()) {
+            if (steering == null) return facts;
+            if (steering.equals(Steering.NONE)) facts.add(Condition.IDLE);
+            switch (steering.along()) {
                 case FORWARD -> facts.add(Condition.FORWARD);
                 case BACK -> facts.add(Condition.BACK);
                 default -> {}
             }
-            switch (order.keys.across()) {
+            switch (steering.across()) {
                 case LEFT -> facts.add(Condition.LEFT);
                 case RIGHT -> facts.add(Condition.RIGHT);
                 default -> {}
             }
+            return facts;
         }
     }
 
