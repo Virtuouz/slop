@@ -142,7 +142,7 @@ Only landings of impact 2 or higher are meant to leave a mark.
 `clip` for the two animation clocks. Speed is in blocks per server tick at the
 touching point. On landing use the first landing blow's tip on approach, the
 main grip for a landing without a blow, or the feet if the track is missing.
-Strength is `impact × min(speed, 1)`. No effect plays yet.
+Strength is `impact × min(speed, 1)`. The [kit](../mods/combat/art/README.md#effect-cues) can cue a Core effect at the contact. Stock moves have no cues.
 
 The recorder's `ground` row uses the sweep's `point`, `normal`, `contact` time
 and `surface` (block state). Its `reason` lists `impact`, `speed` and `strength`.

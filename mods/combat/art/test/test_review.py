@@ -8,10 +8,14 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit import Motion, Move, cut
 from kit.export import DATA
-from review import measure
+from review import effect_line, measure
 
 
 class ReviewTest(unittest.TestCase):
+    def test_effect_beat(self):
+        cue = dict(tick=3.5, until=6, file="pack:ring", at="blade", point=.25, on="hit")
+        self.assertEqual(effect_line(cue), "FX  3.5 to 6  pack:ring  at blade 0.25  on hit  strength 1")
+
     def test_empty_hand_keeps_close_unless_excused(self):
         from kit import OFF_HAND, full, held, off_hand, off_hand_faults, rest, swing
         fold, out, below = off_hand(OFF_HAND)

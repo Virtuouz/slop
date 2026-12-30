@@ -1,5 +1,6 @@
 # Unreleased
 
+- Play cosmetic effects at moving client points with the shared detail budget, initial values and contact material.
 - Add ground attachments, discs, travelling rings and temporary floor marks drawn from strokes.
   `Fx.play` can send the impact strength and surface with the direction in one message.
 

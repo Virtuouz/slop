@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.core.client.fx;
 
 import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.fx.Attach;
+import io.github.virtuouz.slop.core.api.fx.Fx;
 import io.github.virtuouz.slop.core.api.fx.FxFile;
 import io.github.virtuouz.slop.core.api.fx.Inputs;
 import io.github.virtuouz.slop.core.client.sky.SceneSkies;
@@ -36,7 +37,9 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -69,7 +72,9 @@ public final class FxClient {
         final int number;
         final ResourceLocation id;
         final ClientLevel world;
-        final FxMessage.Target first;
+        FxMessage.Target first;
+        boolean local;
+        boolean once;
         @Nullable final FxMessage.Target second;
         Playing playing;
         FxLayer[] layers;
@@ -142,6 +147,7 @@ public final class FxClient {
     }
 
     public static void register() {
+        Fx.provide(FxClient::local);
         FxStress.register();
         BuiltInKinds.register();
         FxLayers.register(MarkPlan.class, MarkLayer::new);
@@ -163,6 +169,64 @@ public final class FxClient {
             FireLayer.nextPicture();
         });
         WorldRenderEvents.AFTER_ENTITIES.register(FxClient::draw);
+    }
+
+    /** A cosmetic effect on this client only. Use on the client thread. */
+    private static final class Local implements Fx.Local {
+        private final Live live;
+
+        private Local(Live live) {
+            this.live = live;
+        }
+
+        @Override
+        public void move(Vec3 at, float yaw) {
+            live.first = new FxMessage.Target(live.first.entity(), at, yaw);
+        }
+
+        @Override
+        public void stop() {
+            live.playing.stop();
+        }
+
+        @Override
+        public boolean playing() {
+            return LIVE.get(live.number) == live && !live.playing.over();
+        }
+    }
+
+    /**
+     * Play at a world point with the ordinary detail budget. A one-shot with indefinite hold
+     * releases after its entrance. Otherwise the caller must stop it when the attachment ends.
+     */
+    @Nullable
+    private static Local local(
+            Level level,
+            ResourceLocation id,
+            Vec3 at,
+            float yaw,
+            boolean once,
+            float strength,
+            @Nullable BlockState surface,
+            Map<String, Float> values) {
+        if (!(level instanceof ClientLevel world)) return null;
+        if (!(strength > 0) || !Float.isFinite(strength)) return null;
+        FxFile file = FxFiles.get(id);
+        if (file == null) return null;
+        int number = -1;
+        while (LIVE.containsKey(number)) {
+            if (number == -MOST) return null;
+            number--;
+        }
+        var target = FxMessage.Target.spot(at, yaw, surface);
+        var message =
+                new FxMessage(
+                        FxMessage.BEGIN, number, id, target, null, 0, strength, values, false);
+        Live live = new Live(message, file, world);
+        live.local = true;
+        live.once = once;
+        LIVE.put(number, live);
+        return new Local(live);
     }
 
     static void addSample(ClientLevel world, FxFile file, StressScenes.Holder holder) {
@@ -293,6 +357,9 @@ public final class FxClient {
             }
             if (!live.playing.over() && (live.seen || live.first.isPlace())) {
                 live.playing.tick(soft);
+                var life = live.playing.file().life();
+                if (live.once && life.hold() < 0 && live.playing.age(1) >= life.start() + 1)
+                    live.playing.end();
                 Frame place = frame(live, Attach.PLAIN, 1);
                 live.day = day(live.world, place.at());
                 FxDraw d = context(live, eye, 1);
@@ -502,12 +569,14 @@ public final class FxClient {
         Vec3 eye = context.camera().getPosition();
         List<Live> shown = new ArrayList<>();
         for (Live live : LIVE.values()) {
-            if (live.world != context.world() || !live.seen && !live.first.isPlace()) {
+            if (live.playing.over()
+                    || live.world != context.world()
+                    || !live.seen && !live.first.isPlace()) {
                 continue;
             }
             live.distance = frame(live, Attach.PLAIN, partialTick).at().distanceTo(eye);
             FxFile file = live.playing.file();
-            if (live.distance <= file.range() * (file.warning() ? 2 : 1)) {
+            if (live.distance <= file.range() * (!live.local && file.warning() ? 2 : 1)) {
                 shown.add(live);
             }
         }
@@ -523,7 +592,7 @@ public final class FxClient {
         for (int n = shown.size() - 1; n >= 0; n--) {
             Live live = shown.get(n);
             FxFile file = live.playing.file();
-            if (n >= MOST && !file.warning()) {
+            if (n >= MOST && (live.local || !file.warning())) {
                 continue;
             }
             int byDistance =

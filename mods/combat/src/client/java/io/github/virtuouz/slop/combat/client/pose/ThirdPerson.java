@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.SupportBake;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Support;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
@@ -59,15 +60,12 @@ public final class ThirdPerson {
 
     @Nullable
     static Support support(Run run, Clip clip) {
-        var id =
-                run.plan()
-                        .profile()
-                        .rules()
-                        .orElseThrow()
-                        .nodes()
-                        .get(run.node())
-                        .motion()
-                        .support();
+        return support(run, clip, run.plan().profile());
+    }
+
+    @Nullable
+    static Support support(Run run, Clip clip, Profile profile) {
+        var id = profile.rules().orElseThrow().nodes().get(run.node()).motion().support();
         Bake cached = BAKES.get(id);
         if (cached == null || cached.clip() != clip) {
             var file = id.withPath(path -> "slop_combat/support/" + path + ".json");

@@ -459,6 +459,16 @@ along their whole shape and are never left out, even if that takes more packets 
 
 ## Effects from files
 
+For an event the client already knows about, call
+`Fx.play(world, id, point, yaw, once, strength, surface, values)` on the client thread.
+Use the reported block state or null for `surface` and a map of initial float
+values for the file's curves. This overload sends no packet.
+A missing file, zero strength or a full set of 64 local slots returns null.
+A one-shot follows the file's life. With indefinite hold it releases one tick
+after the entrance. For an attachment pass false, update the returned handle
+with `move(point, yaw)` and call `stop()` when done. Local pictures share the
+usual detail and range limits even if a file is marked as a warning.
+
 A resource pack can hang an effect made of rings and fire on a bone, a mob or a place.
 Since 0.83.0, set `depth` on a filled ring and its fire fan to give the body thickness and keep fire around its outline.
 `Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client.move;
 
+import io.github.virtuouz.slop.combat.client.pose.MoveCues;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
@@ -185,6 +186,7 @@ public final class ClientRuns {
 
     /** It does nothing any more. */
     public static void end(int entity) {
+        MoveCues.end(entity);
         RUNS.remove(entity);
         FACING.remove(entity);
         WATCHED.remove(entity);

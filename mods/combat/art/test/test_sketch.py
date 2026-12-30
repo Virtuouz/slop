@@ -36,6 +36,29 @@ class SketchTest(unittest.TestCase):
         self.assertEqual(art["entries"][rule["exits"][0]["target"]["entry"]], 0)
         self.assertEqual(art["cosmetic"], {"spark": 6})
 
+    def test_effects(self):
+        from kit import fx
+
+        ring = "slop_bosses:morwenna_halo"
+        move = replace(self.move, impact=3, cues=[
+            fx(6, ring, "ground"), fx(1, ring, "main", until=4),
+            fx(4, ring, .75, strength=.6, on="hit")])
+        support = draw(move, Motion())["extras"]["slop_support"]
+        self.assertEqual(fragments(move, support)[0]["nodes"]["cut"]["impact"], 3)
+        cues = support["cues"]
+        self.assertEqual([c["tick"] for c in cues], [1, 4, 6])
+        self.assertEqual(cues[1]["point"], .75)
+        self.assertEqual(cues[2]["on"], "ground")
+        self.assertNotIn("cues", draw(self.move, Motion())["extras"]["slop_support"])
+        for bad in (fx(15, ring), fx(0, ring, until=15), fx(0, "missing:no_ring"),
+                    fx(2, "pack:../escape")):
+            with self.assertRaisesRegex(ValueError, "outside move|unknown effect"):
+                replace(move, cues=[bad]).poses(Motion())
+        with self.assertRaises(ValueError):
+            fx(2, ring, at="ground", on="hit")
+        with self.assertRaises(ValueError):
+            fx(2, ring, at=1.1)
+
     def test_seven_distinct_versions_and_movement_edits(self):
         poses = self.move.poses(Motion(edits={6: dict(blade=(0, -15))}))
         self.assertEqual(poses[2].blade, (0, -15))

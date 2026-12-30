@@ -510,6 +510,12 @@ stance, breathing and arm swing.
 
 ### Trails and hits
 
+A version 2 move can [cue Core effects](art/README.md#effect-cues) at a
+clip tick, on a hit, at a blade contact or on a flight landing. The attacker and onlookers use the same
+confirmed move and world sockets. A blow's optional `cue` names an effect
+at the contact point. Turn down `trail` for timed cues and `sparks` for
+contacts. Stock moves have no cues.
+
 In the same file each player can set these from 0 (off) to 1 (full). Missing fields use the defaults.
 
 | Setting | Default | What changes |
@@ -1370,7 +1376,8 @@ and prediction of early returns belong to the next stage.
 
 A move can report where the weapon touched a floor, wall or other solid face.
 A leap also reports its landing on a block. These events change no blocks,
-damage or timing. They play no effects yet.
+damage or timing. Authored ground cues use the contact position, surface
+and strength. Ordinary jumps do not trigger flight landing cues.
 
 Set `impact` on the moveset (0–2) or a named graph node (0–3). The node wins.
 The [impact table](../../docs/combat-engine.md#ground-contacts) gives the defaults,

@@ -6,9 +6,11 @@ import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.ClientBlocks;
 import io.github.virtuouz.slop.combat.client.ClientRolls;
+import io.github.virtuouz.slop.combat.client.pose.MoveCues;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
+import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
@@ -154,6 +156,7 @@ final class MoveReceiver {
         ClientRuns.set(id, run, at);
         seen = ClientRuns.of(id);
         if (!seen.stand().equals(at)) seen.moved(at, now);
+        MoveCues.show(player, seen, state.header());
     }
 
     static SnapshotMessage latest(LivingEntity body) {
@@ -226,6 +229,7 @@ final class MoveReceiver {
             if (client.level == null) return;
             RunClock clock = CLOCKS.get(client.level.getEntity(message.entity()));
             if (clock == null || !clock.end(message.visit().get())) return;
+            if (message.end() == End.DONE) MoveCues.finish(message.entity());
             if (Live.on() && client.player != null) ClientTrace.end(client.player, message);
         }
         if (OwnMove.is(message.entity())) {

@@ -47,7 +47,7 @@ public record FxMessage(
         }
 
         // Negative targets already carry a position and yaw. Keep -1 for a plain spot.
-        static Target spot(Vec3 at, float yaw, @Nullable BlockState surface) {
+        public static Target spot(Vec3 at, float yaw, @Nullable BlockState surface) {
             return new Target(surface == null ? -1 : -2 - Block.getId(surface), at, yaw);
         }
 
