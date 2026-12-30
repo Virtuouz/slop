@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.core.api.combat;
 
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -10,14 +11,31 @@ public final class CombatEvents {
     private static final CopyOnWriteArrayList<Consumer<Observation>> OBSERVERS =
             new CopyOnWriteArrayList<>();
 
+    private static volatile UUID take = new UUID(0, 0);
+
+    /** Check before allocating even a capturing supplier on a hot path. */
+    public static boolean observing() {
+        return !OBSERVERS.isEmpty();
+    }
+
+    /** Overlapping listeners share a take across the integrated server and client. */
+    public static UUID take() {
+        return take;
+    }
+
     private CombatEvents() {}
 
     /** Close to unsubscribe. An emission already underway may still reach the observer. */
-    public static AutoCloseable observe(Consumer<Observation> observer) {
+    public static synchronized AutoCloseable observe(Consumer<Observation> observer) {
         Objects.requireNonNull(observer);
         Consumer<Observation> subscription = observer::accept;
+        if (!observing()) take = UUID.randomUUID();
         OBSERVERS.add(subscription);
-        return () -> OBSERVERS.remove(subscription);
+        return () -> {
+            synchronized (CombatEvents.class) {
+                OBSERVERS.remove(subscription);
+            }
+        };
     }
 
     /** Avoid capturing before/after snapshots while nobody is recording. */

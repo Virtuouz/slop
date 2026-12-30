@@ -372,6 +372,39 @@ a known base. N2 restores confirmed simulation immediately on mismatch, replays 
 commands once without spending (64 retained, request full state on overflow). Ignore stale ends,
 duplicate reactions and past cues on join. N1 owns packet formats.
 
+### How to read a trace
+
+Use a BossShots `film` take with a stock weapon. The integrated recorder saves
+`events.jsonl` beside the frames. With Python and a JDK run
+`python3 testbed/film/timeline.py path/to/events.jsonl timeline.png --title "Sword"`.
+The two rows share elapsed time from the first plotted event (`sample.nanos`).
+Each side counts its own ticks. Never subtract monotonic clocks from different processes.
+
+1. Read owner `key`, then `send`. A local `skip` may have no packet. Match command and
+   `detail.number` within the actor life to server `receive`, then `sample.sequence` to
+   `disposition` and the owner's `ack`. Read `result` and `reason` together. Acceptance
+   can mean queued. A press outside the window can leave a release with `no_press`.
+2. Check input steering and context against the actual `choice` and `entry`. A `yield`
+   names the destination from the outgoing visit. Profile exits include sampled
+   conditions. `milestone` names a profile marker, throw beat or earned full combo.
+   A `guard` and its `cancel` rows retain the generation they cut off. Roll protection
+   runs from `start` to `protectedUntil` exclusive unless canceled. A `defense` records
+   a protection check that turned away damage or a projectile.
+3. Join `active`, `solid` and `contact` by visit and blow. For each victim and part
+   read the matching `result` and `cue`. A contact alone proves no damage. Subtract
+   health and absorption after from before separately. A missing cue uses the graph
+   default. The wire already identifies a stroke by visit and blow. Client capture
+   looks up that visit's graph even after a transition. A cue confirms the result. It does not prove
+   the sound played. Server-only measurements are unavailable on the client.
+
+The server assigns a sequence at receipt. Before that, use the channel number in
+`detail.number`. Unavailable times, health and absorption use −1. Victims use
+life 0 when only their UUID can be resolved on both sides. A client keeps up
+to 256 visits for late confirmations. Missing victims or visits produce gaps.
+
+Treat gaps and missing peers as inconclusive. This timeline does not establish frame
+alignment, a complete miss or agreement with a remote observer.
+
 ### Observation contract
 
 `TraceEvent(id, sample, reason, detail)` is the shared record for T3's server, client and film.
@@ -397,7 +430,15 @@ lower-case reason (e.g. expired, ignored, superseded, immune, canceled, missing_
   and row separate. Report unmatched rows, missing frames and overflow as inconclusive.
 * `TraceEvent.Kind` is the exhaustive vocabulary. Key/send/receive/queue/dispatch/disposition/ack/skip
   use Input (command, steering code 0–8, slot, receipt/due/dispatch, contiguous ack, raw and
-  filtered jump). Hold/entry/yield/end/cancel/guard/roll/grant/snapshot use State (graph/node,
+  filtered jump). Live commands also include the channel-local number, result and a list of
+  context flags. Add new movement conditions to that list. Choice and yield name the request,
+  steering, tested conditions and destination. Profile markers use State. Roll start,
+  interception and roll cancellation use Protection (start, protectedUntil, end).
+  For `perfect_dodge`, pair `grant` and `expire` by actor and roll number. Dodge records
+  the attacker entity ID and inclusive last roll age. Guard stops new grants without
+  moving expiry. The client records receipt and local expiry on its own roll clock.
+  Guard and queue cancellation use Marker with the guard type or canceled work in reason.
+  Hold/entry/end/node cancellation/snapshot use State (graph/node,
   entry, way, steering, start, attacks/s, mirror, effective lengths, pass corners, guard, flight,
   optional lock). Travel/footing use Motion (segment times, start, requested and accepted endpoints
   and yaw, velocity, footing and support). Pose/frame use Pose per named joint, anchor, socket or
@@ -413,15 +454,15 @@ lower-case reason (e.g. expired, ignored, superseded, immune, canceled, missing_
 Trial entries emit `entry` State rows on server and predicting owner with the
 chosen node and steering. A server hang emits `hold` with reason `hang`.
 Join the node to its profile for the milestone and motion settings. Unassigned local
-visits, take and unavailable sequence use zero UUIDs, zero counters or −1.
+visits and unavailable sequence use zero UUIDs, zero counters or −1.
 
-**T3 core interface only.** Publish additive `CombatEvents.observe(Consumer<Observation>)` returning
+**Core interface.** `CombatEvents.observe(Consumer<Observation>)` returns
 an `AutoCloseable` subscription. Core's immutable `Observation` mirrors the above fields using
 core/JDK value types only. T3 adapts at the Combat boundary and in testbed. Fire synchronously
 on the emitting thread. Pass no mutable game objects. Observers cannot veto a result and their
 exceptions must stay inside the sink. No subscribers means no event construction. Keep existing callbacks.
-Recorder off by default, bounded with explicit gap rows. Each subsequent owner emits its fields. No dependency on
-testbed. Bump core and consuming minimums together when added. M2 precedes C3 on version files.
+The recorder is off by default and bounded with explicit gap rows. Combat emits on both sides
+without a dependency on testbed. Bump core and consuming minimums together when added. M2 precedes C3 on version files.
 Keep C3 and G1 PlayerMoves edits separate and merge C3 first.
 
 ## Types

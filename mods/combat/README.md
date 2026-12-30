@@ -995,7 +995,7 @@ server sends no earlier plant positions.
 During a live cut, correction smoothing applies to the body and free joints.
 The implement and its loaded hands use the current path and socket offsets.
 Use a zero primary offset at the painted grip. A second hand can follow a
-moving offset on the same track. Combat still uses the server path.
+moving offset on the same track. Combat uses the server path.
 
 `PlantedTest` bakes the existing sword with the test contacts from
 `art/test/planted.py` and records the middle cut at eighth ticks in
@@ -1203,8 +1203,10 @@ appearance of the feet in the air and on landing. Guard clears the move and its 
 For integration, C1 should keep the fresh `Wish` at entry when calibrating the hands.
 For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
 at the decision. Keep the fresh `Wish` at entry to measure each hand.
+C2 can latch blade obstruction with `Rules.Facts.record(WALL)`.
 Guard invalidates receipts, clears attack and ability state and drops the predecessor.
 Only a hostile hit intercepted before cancellation can earn a perfect dodge.
+Guard keeps an earned dodge until its original expiry. The recorder shows both events.
 Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
 packs off live servers until those pieces are in place.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
@@ -1254,24 +1256,22 @@ and prediction of early returns belong to the next stage.
 
 ### Developer trace
 
-Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
-Construct the entire sample inside the supplier. The adapter publishes through Slop Core
-0.95.0. No capture runs by default. To record on a server or client, create
-`new CombatTrace(limit)`, close it at the end of the take, then call `write(path)` to save
-JSON Lines. `rows()` returns an immutable snapshot. At overflow the last slot marks the
-first lost row. Start a new take after a gap.
+Core 0.98.0 or later can record live input and refusal reasons, node transitions,
+milestones, wall stops, contacts and their cues, damage, guards and rolls. Recording
+is off by default. Open `new CombatTrace(limit)` for a take, close it and use
+`write(path)` for JSON Lines or `rows()` for an immutable snapshot. At overflow
+the last slot marks the first lost row. Start a new take after a gap.
 
-The [event contract](../../docs/combat-engine.md#observation-contract) defines the IDs.
-The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
-views offline. Callers supply the IDs and clocks. The recorder sends no packets and
-does not select a move profile.
+[How to read a trace](../../docs/combat-engine.md#how-to-read-a-trace) explains the
+server and client rows. The [film stand](../../testbed/film/README.md#comparing-combat-observations)
+records both in one process. No extra packets or profile changes are needed.
 
 ## Move networking
 
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_19`.
+Update the server and all players together. Configuration requires `slop_combat:engine_20`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
@@ -1319,20 +1319,6 @@ still use collision checks. The server alone charges costs and decides hits.
   Use a second client under latency to check the rendered grip, foot placement and camera.
 
 The server answers snapshot requests at most once per tick.
-
-### Developer trace
-
-Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
-Construct the entire sample inside the supplier. The adapter publishes through Slop Core
-0.95.0. No capture runs by default. To record on a server or client, create
-`new CombatTrace(limit)`, close it at the end of the take, then call `write(path)` to save
-JSON Lines. `rows()` returns an immutable snapshot. At overflow the last slot marks the
-first lost row. Start a new take after a gap.
-
-The [event contract](../../docs/combat-engine.md#observation-contract) defines the IDs.
-The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
-views offline. Callers supply the IDs and clocks. The recorder sends no packets and
-does not select a move profile.
 
 ## For other mods
 

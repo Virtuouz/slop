@@ -36,6 +36,7 @@ abstract class RollProjectileMixin implements EvadeGrant.Flight {
         }
         if (hit instanceof EntityHitResult contact && Rolls.protects(contact.getEntity())) {
             if (contact.getEntity() instanceof ServerPlayer player) {
+                Rolls.intercepted(player, "projectile");
                 EvadeGrant.projectile(player, shot);
             }
             return sweep.get();

@@ -40,6 +40,7 @@ abstract class RollServerPlayerMixin implements EvadeGrant.Immunity {
             DamageSource source, float amount, CallbackInfoReturnable<Boolean> result) {
         ServerPlayer player = (ServerPlayer) (Object) this;
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && Rolls.protects(player)) {
+            Rolls.intercepted(player, "damage");
             EvadeGrant.contact(player, source, amount);
             result.setReturnValue(false);
         }

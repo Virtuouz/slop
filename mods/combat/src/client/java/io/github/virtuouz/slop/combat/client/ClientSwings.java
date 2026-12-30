@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
+import io.github.virtuouz.slop.combat.client.move.ClientTrace;
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
@@ -21,7 +22,9 @@ import io.github.virtuouz.slop.combat.impl.clip.Readying;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.dual.Grip;
 import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
 import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
@@ -163,6 +166,7 @@ final class ClientSwings {
     private double guardUntil;
 
     void guard(LocalPlayer player) {
+        if (Live.on()) ClientTrace.guard(player, ClientRolls.rolling());
         guardUntil = Math.max(guardUntil, Math.max(timer.freeAt(), ticks + MoveKeys.left(player)));
         guardUntil = Math.max(guardUntil, ticks + ClientRolls.guard());
         pending = null;
@@ -321,7 +325,20 @@ final class ClientSwings {
         }
     }
 
+    private boolean tracedDown;
+
     private boolean attackKey(Minecraft client, LocalPlayer player, int clicks) {
+        if (Live.on() && clicks > 0) {
+            tracedDown = true;
+            ClientTrace.input(
+                    player,
+                    Kind.KEY,
+                    "press",
+                    -1,
+                    keys(player).code(),
+                    0,
+                    key.suppressed() || ticks + 1 < guardUntil ? "recovery" : "");
+        }
         if (key.suppressed() || ticks + 1 < guardUntil) return true;
         equip(player, DualWielding.of(player).isPresent());
         Optional<Held> weapon = weapon(client, player);
@@ -331,7 +348,12 @@ final class ClientSwings {
         }
         Held holding = weapon.get();
         moves.before(player, key, ticks);
-        return key.press(ticks + 1, clicks, () -> mines(client, player, holding), holding.heavy());
+        boolean taken =
+                key.press(ticks + 1, clicks, () -> mines(client, player, holding), holding.heavy());
+        if (Live.on() && taken && clicks > 0 && !key.coming())
+            ClientTrace.input(
+                    player, Kind.SKIP, "press", -1, keys(player).code(), 0, "outside_window");
+        return taken;
     }
 
     private static boolean mines(Minecraft client, LocalPlayer player, Held weapon) {
@@ -350,6 +372,11 @@ final class ClientSwings {
         Dual.Result result = Dual.of(player);
         hint(client, player, result);
         equip(player, result.pair().isPresent());
+        if (tracedDown && !client.options.keyAttack.isDown()) {
+            tracedDown = false;
+            if (Live.on())
+                ClientTrace.input(player, Kind.KEY, "release", -1, keys(player).code(), 0, "");
+        }
         key.tick(
                 ticks,
                 client.options.keyAttack.isDown(),

@@ -430,6 +430,46 @@ public final class ApproachGameTest implements FabricGameTest {
                     expect(test, wire, "run");
                     test.assertTrue(enemy.getHealth() < before, "sprinting attack missed");
                     test.assertTrue(wire.player.isSprinting(), "sprint lost on hit");
+                    var hit =
+                            trace.rows().stream()
+                                    .filter(row ->
+                                            row.sample().view().equals("server")
+                                                    && row.id()
+                                                            .visit()
+                                                            .actor()
+                                                            .uuid()
+                                                            .equals(wire.player.getUUID())
+                                                    && row.id()
+                                                            .victim()
+                                                            .filter(v ->
+                                                                    v.uuid()
+                                                                            .equals(
+                                                                                    enemy
+                                                                                            .getUUID()))
+                                                            .isPresent())
+                                    .toList();
+                    test.assertTrue(
+                            hit.stream()
+                                    .map(row -> row.id().kind())
+                                    .toList()
+                                    .equals(
+                                            List.of(
+                                                    "contact", "result", "cost", "cost", "cost",
+                                                    "cue")),
+                            "Expected one credited strike " + hit);
+                    test.assertTrue(
+                            hit.stream()
+                                    .allMatch(row ->
+                                            row.sample()
+                                                            .take()
+                                                            .equals(hit.getFirst().sample().take())
+                                                    && row.id()
+                                                            .visit()
+                                                            .equals(hit.getFirst().id().visit())
+                                                    && row.id()
+                                                            .blow()
+                                                            .equals(hit.getFirst().id().blow())),
+                            "Split strike identity " + hit);
                     for (String view : List.of("owner", "server"))
                         test.assertTrue(
                                 trace.rows().stream()
