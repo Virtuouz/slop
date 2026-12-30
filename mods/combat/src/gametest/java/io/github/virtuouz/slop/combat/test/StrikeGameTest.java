@@ -909,6 +909,78 @@ public final class StrikeGameTest implements FabricGameTest {
     // ---- Guard and roll
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aCaughtReplyCannotStartAnother(GameTestHelper helper) {
+        var first = player(helper);
+        var second = player(helper, NEAR, sword(), ItemStack.EMPTY);
+        helper.runAfterDelay(
+                JOINED,
+                () -> {
+                    first.setYHeadRot(0);
+                    second.setYHeadRot(180);
+                    helper.assertTrue(Blocks.raise(first, 1), "First guard refused");
+                    withPvp(
+                            helper,
+                            () -> first.hurt(first.damageSources().playerAttack(second), 5));
+                    helper.runAfterDelay(
+                            1,
+                            () -> {
+                                helper.assertTrue(Engine.replying(first), "No answer");
+                                helper.assertTrue(Blocks.raise(second, 1), "Second guard refused");
+                                withPvp(
+                                        helper,
+                                        () ->
+                                                second.hurt(
+                                                        second.damageSources().playerAttack(first),
+                                                        5));
+                                near(helper, 20, second.getHealth(), "Return guard");
+                                near(helper, 100, Staminas.get(second), "Return cost");
+                            });
+                    helper.runAfterDelay(
+                            2,
+                            () -> {
+                                helper.assertTrue(
+                                        Engine.of(second).isEmpty() && Blocks.isUp(second),
+                                        "Recursive answer");
+                                end(helper, first, second);
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void counterPaysOnlyItsOwnDamageAndWear(GameTestHelper helper) {
+        var player = player(helper);
+        Mob close = mob(helper, EntityType.HUSK, NEAR);
+        helper.runAfterDelay(
+                JOINED,
+                () -> {
+                    close.setPos(player.position().add(0, 0, 1.2));
+                    player.setYHeadRot(0);
+                    helper.assertTrue(Blocks.raise(player, 1), "Guard refused");
+                    for (int n = 0; n < 5; n++)
+                        player.hurt(player.damageSources().mobAttack(close), 1);
+                    helper.runAfterDelay(
+                            6,
+                            () -> {
+                                near(helper, 5.25, lost(close), "Counter damage");
+                                helper.assertTrue(
+                                        hits(close) == 1
+                                                && SHARES.get(close).equals(List.of(0.0))
+                                                && RESOURCES.get(close).equals(List.of(0.0)),
+                                        "Repeated hits or extra credit");
+                                helper.assertTrue(
+                                        STAGGERED.get(close).equals(List.of(15.0)),
+                                        "Double stagger");
+                                near(
+                                        helper,
+                                        0,
+                                        player.getMainHandItem().getDamageValue(),
+                                        "Fractional wear");
+                                end(helper, player);
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void aGuardPaysForEveryBlowByItsShare(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ServerPlayer one = player(helper, NEAR, sword(), ItemStack.EMPTY);

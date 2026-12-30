@@ -171,6 +171,10 @@ public final class OwnMove {
         }
     }
 
+    static void answeredBlock() {
+        blocked = NEVER;
+    }
+
     /** Somebody's block stopped a hit perfectly. The next move may come out of that. */
     public static void perfectBlock(Object by) {
         if (by == Minecraft.getInstance().player) {
