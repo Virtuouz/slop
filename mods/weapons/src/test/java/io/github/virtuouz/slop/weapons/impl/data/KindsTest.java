@@ -44,6 +44,22 @@ class KindsTest {
     }
 
     @Test
+    void heldSizeAllowsAFullScaleHammer() throws IOException {
+        var json =
+                JsonParser.parseString(
+                                Files.readString(
+                                        DATA.resolve("slop_weapons/weapon_type/hammer.json")))
+                        .getAsJsonObject();
+        for (double size : new double[] {4.7, 5}) {
+            json.addProperty("held_size", size);
+            assertEquals(
+                    size, WeaponType.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().heldSize());
+        }
+        json.addProperty("held_size", 5.01);
+        assertTrue(WeaponType.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent());
+    }
+
+    @Test
     void everyHeadAndHandleMakesAKindOrIsAKnownGap() {
         StringBuilder table = new StringBuilder("Kinds by head and handle:\n");
         ours.table()

@@ -20,6 +20,8 @@ import io.github.virtuouz.slop.combat.impl.move.travel.Pass;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.combat.impl.move.travel.WorldRoom;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -210,6 +212,7 @@ public final class Engine {
 
     private static void tick(long now) {
         Late.tick(now);
+        List<Active> trials = null;
         // A hit may start or stop another's move.
         for (Active active : List.copyOf(ACTIVE.values())) {
             LivingEntity body = active.fighter.body();
@@ -220,6 +223,11 @@ public final class Engine {
             if (!active.able(before)) {
                 active.course.stop(End.STOPPED);
                 finish(active);
+                continue;
+            }
+            if (Rules.trial(before)) {
+                if (trials == null) trials = new ArrayList<>();
+                trials.add(active);
                 continue;
             }
             if (Travel.split(body)) {
@@ -237,6 +245,8 @@ public final class Engine {
             active.stand = footing.to();
             after(active, before, footing);
         }
+        if (trials != null || Late.waiting())
+            after(trials == null ? new ArrayList<>() : trials, now);
     }
 
     private static void tick(Active active, Run before, long tick) {
@@ -247,22 +257,97 @@ public final class Engine {
                         ? Travel.standing(body, active.stand)
                         : active.stand;
         Footing initial = new Footing(tick, start, start, body.onGround());
-        course.tick(
-                initial,
-                new WorldField(active.fighter),
-                active,
-                (current, stand, from, to) -> {
-                    Stand here = Travel.standing(body, stand);
-                    course.look(here, new WorldRoom(body), tick);
-                    course.pass(run ->
-                            body instanceof Player
-                                    ? Pass.find(
-                                            run, here, body, Crowd.of(body), new WorldRoom(body))
-                                    : Run.Passed.NONE);
-                    Footing path = Travel.move(body, course.run(), stand, tick, from, to);
-                    active.stand = path.to();
-                    return path;
+        course.tick(initial, new WorldField(active.fighter), active, motion(active, tick));
+        publish(active, before, tick, start);
+    }
+
+    private static Course.Motion motion(Active active, long tick) {
+        LivingEntity body = active.fighter.body();
+        Course course = active.course;
+        return (current, stand, from, to) -> {
+            Stand here = Travel.standing(body, stand);
+            course.look(here, new WorldRoom(body), tick);
+            course.pass(run ->
+                    body instanceof Player
+                            ? Pass.find(run, here, body, Crowd.of(body), new WorldRoom(body))
+                            : Run.Passed.NONE);
+            Footing path = Travel.move(body, course.run(), stand, tick, from, to);
+            active.stand = path.to();
+            return path;
+        };
+    }
+
+    private record Step(Active active, Run before, Stand start, Course.Slice slice) {
+        boolean current() {
+            return ACTIVE.get(active.fighter.body().getUUID()) == active;
+        }
+
+        void advance(boolean planning, double until) {
+            slice.planning = planning;
+            slice.until = until;
+            active.course.tick(
+                    slice.path,
+                    new WorldField(active.fighter),
+                    active,
+                    motion(active, slice.path.tick()),
+                    slice);
+        }
+    }
+
+    @Nullable private static List<Active> joining;
+
+    /** Every trial reaches the same boundary before any of them chooses a successor. */
+    private static void after(List<Active> actors, long now) {
+        var order = new Late.Order();
+        Late.collect(now, order);
+        List<Step> steps = new ArrayList<>();
+        joining = actors;
+        try {
+            while (!actors.isEmpty() || !steps.isEmpty()) {
+                if (!actors.isEmpty()) {
+                    for (Active active : actors) {
+                        LivingEntity body = active.fighter.body();
+                        Stand start =
+                                Travel.leapt(body, active.stand)
+                                        ? Travel.standing(body, active.stand)
+                                        : active.stand;
+                        var initial = new Footing(now, start, start, body.onGround());
+                        Run run = active.course.run();
+                        steps.add(
+                                new Step(
+                                        active, run, start, new Course.Slice(order, initial, run)));
+                    }
+                    actors.clear();
+                    steps.sort(Comparator.comparingInt(step -> step.active.fighter.body().getId()));
+                }
+                double until = now;
+                for (Step step : steps) {
+                    if (!step.current()) continue;
+                    step.advance(true, now);
+                    until = Math.min(until, step.slice.until);
+                }
+                steps.removeIf(step -> {
+                    if (!step.current()) return true;
+                    if (step.active.course.end() == null && step.slice.at < now) return false;
+                    publish(step.active, step.before, now, step.start);
+                    return true;
                 });
+                if (!actors.isEmpty()) continue;
+                for (Step step : steps) {
+                    if (step.current() && step.slice.at < until) step.advance(false, until);
+                }
+                order.before(until);
+            }
+        } finally {
+            joining = null;
+        }
+        order.before(now);
+        Late.resolved();
+    }
+
+    private static void publish(Active active, Run before, long tick, Stand start) {
+        LivingEntity body = active.fighter.body();
+        Course course = active.course;
         if (ACTIVE.get(body.getUUID()) != active) return;
         Run after = course.run();
         Footing footing = new Footing(tick, start, active.stand, body.onGround());
@@ -282,6 +367,11 @@ public final class Engine {
 
     /** A tick of a body that has moved: whom the blades met, and what comes next. */
     private static void after(Active active, Run before, Footing footing) {
+        // A creature may start another attack from its completion callback.
+        if (Rules.trial(before) && joining != null) {
+            joining.add(active);
+            return;
+        }
         active.course.tick(footing, new WorldField(active.fighter), active);
         Run after = active.course.run();
         if (active.course.end() != null) {

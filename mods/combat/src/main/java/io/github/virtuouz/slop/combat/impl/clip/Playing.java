@@ -226,7 +226,8 @@ public final class Playing {
                     last.run.part().clip().equals(run.part().clip())
                             && Math.abs(tick - last.tick)
                                     <= SAME + 2 * Math.max(0, time - lastTime) * pace(run, time);
-            if (!goesOn) {
+            // A corrected visit can stay in the same clip while its free joints jump back.
+            if (!goesOn || run.plan().profile().version() == 2 && tick < last.tick) {
                 change++;
                 since = time;
                 window = into(run);

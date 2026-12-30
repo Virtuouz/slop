@@ -1,8 +1,9 @@
 package io.github.virtuouz.slop.combat.impl.move.hit;
 
 import io.github.virtuouz.slop.combat.impl.move.Contact;
-import io.github.virtuouz.slop.combat.impl.move.Field;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Swept;
 import io.github.virtuouz.slop.combat.impl.move.Target;
 import io.github.virtuouz.slop.combat.impl.move.travel.Past;
@@ -13,6 +14,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
@@ -90,10 +92,211 @@ public final class Late {
     /** What this creature has struck and nobody has felt yet never happened. */
     public static void drop(LivingEntity body) {
         PENDING.remove(body.getUUID());
+        TRIALS.remove(body);
     }
 
     public static void clear() {
         PENDING.clear();
+        TRIALS.clear();
+    }
+
+    /** Shared by immediate and delayed attempts in one visit. */
+    public static final class Visit {
+        private final Set<String> spent = new HashSet<>();
+        // A newly placed block can end a delayed stroke even before the player crosses it.
+        private final Set<String> stopped = new HashSet<>();
+        private final Set<Integer> owners = new HashSet<>();
+
+        public boolean reserve(Run run, Graph.Blow blow, int owner) {
+            var stroke =
+                    run.plan()
+                            .profile()
+                            .rules()
+                            .orElseThrow()
+                            .nodes()
+                            .get(run.node())
+                            .blows()
+                            .get(blow.id());
+            String key = stroke.group().map(g -> "group/" + g).orElse("blow/" + blow.id());
+            if (owners.size() >= 16 && !owners.contains(owner)) return false;
+            owners.add(owner);
+            return spent.add(key + "/" + owner);
+        }
+    }
+
+    private record Event(
+            double due,
+            double original,
+            boolean victim,
+            int actor,
+            double visit,
+            int blow,
+            int owner,
+            int part,
+            Runnable apply) {}
+
+    /** One server tick. Resolve a half-open interval before any actor takes the next exit. */
+    public static final class Order {
+        private final PriorityQueue<Event> events =
+                new PriorityQueue<>(
+                        Comparator.comparingDouble(Event::due)
+                                .thenComparingDouble(Event::original)
+                                .thenComparing(Event::victim)
+                                .thenComparingInt(Event::actor)
+                                .thenComparingDouble(Event::visit)
+                                .thenComparingInt(Event::blow)
+                                .thenComparingInt(Event::owner)
+                                .thenComparingInt(Event::part));
+
+        public void add(
+                Swept way,
+                int actor,
+                double time,
+                long delay,
+                int owner,
+                int part,
+                boolean victim,
+                Runnable apply) {
+            // Visits of one actor cannot overlap. Start orders them even across actions.
+            Run run = way.run();
+            events.add(
+                    new Event(
+                            time + delay,
+                            time,
+                            victim,
+                            actor,
+                            run.start(),
+                            run.part().blows().indexOf(way.blow()),
+                            owner,
+                            part,
+                            apply));
+        }
+
+        public void before(double until) {
+            while (!events.isEmpty() && events.peek().due < until) events.remove().apply.run();
+        }
+    }
+
+    private record Saved(
+            WorldField world,
+            Swept way,
+            Visit visit,
+            List<ServerPlayer> players,
+            List<AABB> blocks,
+            double eyes,
+            ServerLevel level) {}
+
+    private static final Map<LivingEntity, List<Saved>> TRIALS = new LinkedHashMap<>();
+
+    /** The path already ends at the original solid. Keep original eye clearance too. */
+    public static void save(WorldField world, Swept way, Visit visit, AABB bounds, Order order) {
+        LivingEntity body = world.fighter().body();
+        if (!(body.level() instanceof ServerLevel level)) return;
+        var players =
+                new ArrayList<>(
+                        level.players().stream()
+                                .filter(player ->
+                                        player.isAlive() && player.closerThan(body, AROUND))
+                                .toList());
+        if (players.isEmpty()) return;
+        var feet = way.footing();
+        var eyes =
+                new AABB(feet.at(way.from()).feet(), feet.at(way.until()).feet())
+                        .move(0, world.eyes(), 0);
+        var saved =
+                new Saved(
+                        world,
+                        way,
+                        visit,
+                        players,
+                        world.blocks(bounds.minmax(eyes)),
+                        world.eyes(),
+                        level);
+        var list = TRIALS.computeIfAbsent(body, key -> new ArrayList<>());
+        list.add(saved);
+        judge(saved, list, feet.tick(), order);
+    }
+
+    public static boolean waiting() {
+        return !TRIALS.isEmpty();
+    }
+
+    public static void collect(long now, Order order) {
+        TRIALS.forEach((body, list) -> {
+            for (Saved saved : list) judge(saved, list, now, order);
+        });
+    }
+
+    public static void resolved() {
+        TRIALS.values()
+                .removeIf(list -> {
+                    list.removeIf(saved -> saved.players.isEmpty());
+                    return list.isEmpty();
+                });
+    }
+
+    private static void judge(Saved saved, List<Saved> list, long now, Order order) {
+        Fighter fighter = saved.world.fighter();
+        LivingEntity body = fighter.body();
+        if (!body.isAlive() || body.isRemoved() || body.level() != saved.level) {
+            saved.players.clear();
+            return;
+        }
+        Swept way = saved.way;
+        long age = now - way.footing().tick();
+        saved.players.removeIf(
+                player -> !player.isAlive() || player.isRemoved() || player.level() != saved.level);
+        String stroke = way.blow().id() + "/";
+        saved.players.removeIf(player -> saved.visit.stopped.contains(stroke + player.getId()));
+        var due = saved.players.stream().filter(player -> Past.delay(player) <= age).toList();
+        if (due.isEmpty()) return;
+        saved.players.removeAll(due);
+        var scene = new Those(saved.world, fighter, due);
+        var result =
+                Sweep.trace(
+                        body.getId(),
+                        way.run(),
+                        way.blow(),
+                        way.footing(),
+                        way.from(),
+                        way.until(),
+                        scene,
+                        id -> true);
+        if (result.stop() < way.until()) {
+            for (ServerPlayer player : due) saved.visit.stopped.add(stroke + player.getId());
+        }
+        for (Contact contact : result.contacts()) {
+            Vec3 eyes = way.footing().at(contact.time()).feet().add(0, saved.eyes, 0);
+            if (!way.run().plan().flies(way.run().part(), way.blow().track())
+                    && saved.blocks.stream()
+                            .anyMatch(box ->
+                                    box.contains(eyes)
+                                            || box.clip(eyes, contact.place()).isPresent()))
+                continue;
+            order.add(
+                    way,
+                    body.getId(),
+                    contact.time(),
+                    age,
+                    contact.victim(),
+                    contact.victim(),
+                    true,
+                    () -> {
+                        if (TRIALS.get(body) != list
+                                || !body.isAlive()
+                                || body.isRemoved()
+                                || body.level() != saved.level
+                                || !fighter.able(way.run())) return;
+                        if (saved.level.getEntity(contact.victim()) instanceof ServerPlayer victim
+                                && victim.isAlive()
+                                && due.contains(victim)
+                                && fighter.aims(victim)
+                                && saved.visit.reserve(way.run(), way.blow(), victim.getId())) {
+                            boolean hurt = fighter.strike(way.run(), way.blow(), contact, victim);
+                            Sync.met(fighter, way.run(), contact, hurt);
+                        }
+                    });
+        }
     }
 
     private static void judge(Pending pending, long now) {
@@ -160,8 +363,18 @@ public final class Late {
     }
 
     /** Only these players, where they are now. */
-    private record Those(Field world, Fighter fighter, List<ServerPlayer> players)
-            implements Field {
+    private record Those(WorldField world, Fighter fighter, List<ServerPlayer> players)
+            implements Sweep.Collision {
+        @Override
+        public List<Vec3> solid(Run run, Graph.Blow blow) {
+            return world.solid(run, blow);
+        }
+
+        @Override
+        public List<AABB> blocks(AABB bounds) {
+            return world.blocks(bounds);
+        }
+
         @Override
         public List<Target> near(AABB box) {
             return players.stream()

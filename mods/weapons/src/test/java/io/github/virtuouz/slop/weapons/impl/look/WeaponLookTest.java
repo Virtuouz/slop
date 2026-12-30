@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl.look;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,6 +24,166 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class WeaponLookTest {
+    // Model inputs at 189dabded, before deep pictures. Include the small icon and hand position.
+    @Test
+    void shippedModels() {
+        var images = new java.util.HashMap<ResourceLocation, Optional<WeaponLook.Image>>();
+        WeaponLook.Files cached =
+                new WeaponLook.Files() {
+                    public Optional<WeaponLook.Image> image(ResourceLocation file) {
+                        return images.computeIfAbsent(file, SHIPPED::image);
+                    }
+
+                    public Optional<String> text(ResourceLocation file) {
+                        return SHIPPED.text(file);
+                    }
+                };
+        var kinds = new java.util.ArrayList<>(FORGED);
+        kinds.add(
+                List.of(
+                        "ultra_greatsword",
+                        "coulter",
+                        "ploughshare",
+                        "tine",
+                        "long_handle",
+                        "short_haft"));
+        kinds.add(
+                List.of(
+                        "short_bow",
+                        "short_limbs",
+                        "jaw_limbs",
+                        "horn_limbs",
+                        "sickle_limbs",
+                        "wishbone_limbs",
+                        "bow_grip"));
+        kinds.add(
+                List.of(
+                        "long_bow",
+                        "long_limbs",
+                        "ribcage_limbs",
+                        "harp_limbs",
+                        "spine_limbs",
+                        "gallows_limbs",
+                        "bow_grip"));
+        long hash = 1;
+        for (var kind : kinds) {
+            String item = kind.getFirst();
+            boolean bow = item.endsWith("_bow");
+            int split = kind.size() - (bow ? 1 : 2);
+            var names =
+                    switch (item) {
+                        case "dagger" ->
+                                List.of(
+                                        "",
+                                        "hungerseed0",
+                                        "hungerseed1",
+                                        "hungerseed2",
+                                        "zergit",
+                                        "zergit1",
+                                        "zergit2");
+                        case "hammer" -> List.of("", "gravemaker");
+                        default -> List.of("");
+                    };
+            var blades = new java.util.ArrayList<>(kind.subList(1, split));
+            if (List.of("hammer", "sword", "dagger").contains(item)) blades.add("missing_blade");
+            for (String blade : blades) {
+                for (String handle : kind.subList(split, kind.size())) {
+                    for (String family : List.of("", "metal", "bone", "arcane")) {
+                        for (String name : names) {
+                            hash = forms(cached, hash, item, blade, handle, family, name);
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(2926984154629902504L, hash);
+    }
+
+    private static long forms(
+            WeaponLook.Files files,
+            long hash,
+            String item,
+            String blade,
+            String handle,
+            String family,
+            String name) {
+        var made = made(IRON, family);
+        var head = Optional.of(id("slop_weapons:" + blade));
+        var grip =
+                Optional.of(
+                        id(
+                                "slop_weapons:"
+                                        + (blade.equals("missing_blade")
+                                                ? "missing_handle"
+                                                : handle)));
+        var named = Optional.of(name).filter(n -> !n.isEmpty()).map(n -> id("slop_weapons:" + n));
+        for (int form = 1; form <= 5; form++) {
+            var request = new WeaponLook.Request(item, head, grip, named, form);
+            for (int draw = 0; draw <= (item.endsWith("_bow") ? 25 : 0); draw++) {
+                hash = modelHash(hash, WeaponLook.compose(files, request, made, made, draw));
+            }
+            if (name.isEmpty()) {
+                var loose = new WeaponLook.Request(item, head, grip, named, form, true);
+                hash = modelHash(hash, WeaponLook.compose(files, loose, made, made));
+            }
+        }
+        return hash;
+    }
+
+    private static long modelHash(long hash, WeaponLook.Result result) {
+        assertEquals(4F, result.firstPerson(1, 4));
+        hash = hash * 31 + Double.hashCode(result.gripX());
+        hash = hash * 31 + Double.hashCode(result.gripY());
+        for (Picture picture : List.of(result.picture(), result.icon())) {
+            hash = hash * 31 + Arrays.hashCode(picture.colors());
+            hash = hash * 31 + Arrays.hashCode(picture.depths());
+            hash = hash * 31 + Arrays.hashCode(picture.glow());
+        }
+        return hash;
+    }
+
+    @Test
+    void deepPicturesKeepTheirGripOutlineAndIcon() {
+        var request =
+                new WeaponLook.Request(
+                        "ultra_greatsword",
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        1);
+        var old = WeaponLook.compose(SHIPPED, request, IRON);
+        var deep =
+                WeaponLook.compose(
+                        new WeaponLook.Files() {
+                            public Optional<WeaponLook.Image> image(ResourceLocation file) {
+                                if (!file.getPath().endsWith("_depth.png"))
+                                    return SHIPPED.image(file);
+                                return SHIPPED.image(file)
+                                        .map(image -> {
+                                            int[] pixels = new int[image.argb().length];
+                                            Arrays.fill(pixels, 0xFFC0C0C0);
+                                            return new WeaponLook.Image(image.width(), pixels);
+                                        });
+                            }
+
+                            public Optional<String> text(ResourceLocation file) {
+                                return SHIPPED.text(file)
+                                        .map(json -> json.replace("{", "{\"deep\":true,"));
+                            }
+                        },
+                        request,
+                        IRON);
+        assertEquals(old.outline(), deep.outline());
+        assertEquals(old.edge("metal", 1), deep.edge("metal", 1));
+        assertArrayEquals(old.icon().depths(), deep.icon().depths());
+        assertEquals(12, Arrays.stream(deep.picture().depths()).max().orElseThrow());
+        // Gem overlays can already be nine pixels deep on an ordinary weapon.
+        old.picture().depths()[0] = 9;
+        assertEquals(4F, old.firstPerson(1, 4));
+        assertEquals(1F, deep.firstPerson(1, 4));
+        assertEquals(.5F, deep.firstPerson(1, .5F));
+    }
+
     @Test
     void limbsStayOnTheirGripAndEveryFormDraws() {
         everyForm("short_bow", "short_limbs", 22, 10, 16);
@@ -71,7 +232,7 @@ class WeaponLookTest {
         }
     }
 
-    private static final WeaponLook.Files SHIPPED =
+    static final WeaponLook.Files SHIPPED =
             new WeaponLook.Files() {
                 @Override
                 public Optional<WeaponLook.Image> image(ResourceLocation file) {
