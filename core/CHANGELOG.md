@@ -1,6 +1,7 @@
 # Unreleased
 
 - In 0.96.0, let a combat engine take the winning post-roll stride through `RollMotion`. Existing `RollStrikes` offers and the default dash still work.
+- In 0.95.0, add optional synchronous combat observations through `CombatEvents.observe`.
 
 - In 0.94.0, add `CombatOnly` for melee items that reserve the attack key for fighting.
 
