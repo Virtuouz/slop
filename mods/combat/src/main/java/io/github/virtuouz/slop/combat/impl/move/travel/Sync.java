@@ -8,8 +8,10 @@ import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Actor;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Command;
@@ -405,6 +407,51 @@ public final class Sync {
             if (!(body instanceof Player)) tell(body, about(body, run, footing, false));
         }
         TOLD.put(body.getUUID(), told);
+    }
+
+    /**
+     * A beat can precede the snapshot that numbers its visit. Never advance the wire clock here.
+     */
+    public static Live source(LivingEntity body, Run run) {
+        Life life = life(body);
+        Visit visit = life.visits.get(new Node(run));
+        if (visit == null)
+            visit =
+                    new Visit(
+                            life.actor,
+                            life.generation,
+                            run.action(),
+                            life.action == run.action() ? life.visit + 1 : 1);
+        return Live.server(
+                body,
+                new MoveHeader(
+                        visit,
+                        life.equipment,
+                        life.revision,
+                        life.box.acknowledged(),
+                        life.box.graphAck()));
+    }
+
+    public static void entered(LivingEntity body, Run run) {
+        source(body, run).enter(run, life(body).entry);
+    }
+
+    /** Both immediate and late judgments measure the same strike, once. */
+    public static boolean strike(
+            Fighter fighter, Run run, Graph.Blow blow, Contact contact, Entity victim) {
+        Live live = Live.on() ? source(fighter.body(), run) : null;
+        LivingEntity target =
+                live != null && Live.owner(victim) instanceof LivingEntity living ? living : null;
+        double health = target == null ? -1 : target.getHealth();
+        double absorption = target == null ? -1 : target.getAbsorptionAmount();
+        if (live != null) live.sweep(Kind.CONTACT, run, blow, victim, contact, contact.time());
+        boolean hurt = victim != null && fighter.strike(run, blow, contact, victim);
+        if (live != null) {
+            live.result(Kind.RESULT, run, blow, victim, contact.time(), hurt, health, absorption);
+            live.result(Kind.CUE, run, blow, victim, contact.time(), hurt, -1, -1);
+        }
+        met(fighter, run, contact, hurt);
+        return hurt;
     }
 
     public static void met(Fighter fighter, Run run, Contact contact, boolean hurt) {

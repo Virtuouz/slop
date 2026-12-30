@@ -4,7 +4,9 @@ import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Stamina;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Observation;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.Map;
@@ -122,8 +124,24 @@ public final class RollGameTest implements FabricGameTest {
                 SPAWN_PROTECTION,
                 () -> {
                     helper.assertTrue(hurt(player), "Not hurt before the roll");
-                    helper.assertTrue(roll(player, 1), "Roll refused");
-                    helper.assertTrue(!hurt(player), "Hurt as the roll began");
+                    try (CombatTrace trace = new CombatTrace(128)) {
+                        helper.assertTrue(roll(player, 1), "Roll refused");
+                        helper.assertTrue(!hurt(player), "Hurt as the roll began");
+                        var start =
+                                trace.rows().stream()
+                                        .filter(r -> r.id().kind().equals("roll"))
+                                        .findFirst()
+                                        .orElseThrow();
+                        var span = (Observation.Protection) start.detail();
+                        helper.assertTrue(
+                                span.protectedUntil() - span.start() == 6, "Wrong protected span");
+                        helper.assertTrue(
+                                trace.rows().stream()
+                                        .anyMatch(r ->
+                                                r.id().kind().equals("defense")
+                                                        && r.detail().equals(span)),
+                                "Missed roll interception");
+                    }
                 });
         for (int tick = 1; tick <= 8; tick++) {
             int elapsed = tick;

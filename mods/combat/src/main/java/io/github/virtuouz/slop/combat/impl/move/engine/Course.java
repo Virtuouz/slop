@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.move.Beat;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Field;
+import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
@@ -13,10 +14,14 @@ import io.github.virtuouz.slop.combat.impl.move.Room;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Swept;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
 import io.github.virtuouz.slop.combat.impl.move.hit.Late;
 import io.github.virtuouz.slop.combat.impl.move.hit.Sweep;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
+import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -254,6 +259,18 @@ public final class Course {
                 switch (Rules.landing(run, footing)) {
                     case LANDED -> {
                         if (Rules.trial(run)) newVisit();
+                        if (Live.on() && actor instanceof Fighter fighter)
+                            Sync.source(fighter.body(), run)
+                                    .row(
+                                            Kind.YIELD,
+                                            "",
+                                            new TraceEvent.Choice(
+                                                    "land",
+                                                    0,
+                                                    List.of(),
+                                                    run.plan().id().toString(),
+                                                    run.part().flight().orElseThrow().to(),
+                                                    ""));
                         run = run.landed(run.part().flight().orElseThrow().to(), now);
                         blocked = false;
                         looked = false;
@@ -272,7 +289,7 @@ public final class Course {
                     stop(End.STOPPED);
                     break;
                 }
-                follow(striker);
+                follow(striker, actor);
             } else {
                 break;
             }
@@ -310,7 +327,7 @@ public final class Course {
         return time > at && time < until ? time : until;
     }
 
-    private void follow(Striker striker) {
+    private void follow(Striker striker, Object actor) {
         Run next =
                 pressed == null
                         ? null
@@ -319,6 +336,18 @@ public final class Course {
             stop(End.DONE);
             return;
         }
+        if (Live.on() && actor instanceof Fighter fighter)
+            Sync.source(fighter.body(), run)
+                    .row(
+                            Kind.YIELD,
+                            "",
+                            new TraceEvent.Choice(
+                                    Live.name(pressed),
+                                    pressedHeld.code(),
+                                    run.hurt() ? List.of("hit") : List.of(),
+                                    next.plan().id().toString(),
+                                    next.node(),
+                                    ""));
         enter(striker, next);
     }
 
@@ -496,12 +525,20 @@ public final class Course {
                         0,
                         false,
                         () -> {
-                            if (end == null
-                                    && striker.able(run)
-                                    && world != null
-                                    && world.fighter() instanceof PlayerMoves.Body player
-                                    && player.facts != null)
-                                player.facts.record(Profile.Condition.WALL);
+                            if (end == null && striker.able(run) && world != null) {
+                                if (Live.on())
+                                    Sync.source(world.fighter().body(), way.run())
+                                            .sweep(
+                                                    Kind.SOLID,
+                                                    way.run(),
+                                                    blow,
+                                                    null,
+                                                    null,
+                                                    result.stop());
+                                if (world.fighter() instanceof PlayerMoves.Body player
+                                        && player.facts != null)
+                                    player.facts.record(Profile.Condition.WALL);
+                            }
                         });
             }
             if (begin >= result.stop()) continue;

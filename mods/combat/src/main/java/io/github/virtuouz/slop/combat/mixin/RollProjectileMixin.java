@@ -14,6 +14,7 @@ abstract class RollProjectileMixin {
     @Inject(method = "canHitEntity", at = @At("HEAD"), cancellable = true)
     private void slop_combat$fliesPast(Entity target, CallbackInfoReturnable<Boolean> result) {
         if (Rolls.protects(target)) {
+            Rolls.intercepted(target, "projectile");
             result.setReturnValue(false);
         }
     }

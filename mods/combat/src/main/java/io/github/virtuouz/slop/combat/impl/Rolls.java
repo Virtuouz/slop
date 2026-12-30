@@ -3,10 +3,12 @@ package io.github.virtuouz.slop.combat.impl;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.impl.ability.States;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.RollReply;
@@ -89,6 +91,21 @@ public final class Rolls {
         /** Whether a roll may follow the last one at once. There is never a third. */
         boolean allowsSecond(ServerPlayer now) {
             return !second && elapsed(now) >= ticks && RollChange.of(now).second();
+        }
+    }
+
+    private static TraceEvent.Protection span(State state) {
+        return new TraceEvent.Protection(
+                state.start, state.start + state.protectedTicks, state.start + state.ticks);
+    }
+
+    public static void intercepted(Entity entity, String source) {
+        if (Live.on() && entity instanceof ServerPlayer player) {
+            State state = PLAYERS.get(player.getUUID());
+            if (state != null
+                    && state.rolls(player)
+                    && RollCurve.protects(state.elapsed(player), state.protectedTicks))
+                Live.server(player).row(TraceEvent.Kind.DEFENSE, source, span(state));
         }
     }
 
@@ -206,6 +223,14 @@ public final class Rolls {
 
     /** Keep the paid roll's rest clock, but give up protection and its attack opportunity. */
     public static void guard(ServerPlayer player) {
+        if (Live.on()) {
+            State before = PLAYERS.get(player.getUUID());
+            if (before != null && before.waiting != null)
+                Live.server(player)
+                        .row(TraceEvent.Kind.CANCEL, "waiting_roll", new TraceEvent.Marker());
+            if (isRolling(player))
+                Live.server(player).row(TraceEvent.Kind.CANCEL, "roll", span(before));
+        }
         moveOver(player, false);
         State state = PLAYERS.get(player.getUUID());
         if (state == null || !state.rolls(player)) return;
@@ -265,6 +290,7 @@ public final class Rolls {
         state.second = second;
         state.over = false;
         state.canceled = false;
+        if (Live.on()) Live.server(player).row(TraceEvent.Kind.ROLL, "", span(state));
         reply(player, new RollReply(number, true, false));
         ActionMessage.showOthers(
                 player,

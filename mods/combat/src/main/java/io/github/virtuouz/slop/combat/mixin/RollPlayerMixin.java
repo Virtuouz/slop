@@ -20,6 +20,7 @@ abstract class RollPlayerMixin {
             DamageSource source, CallbackInfoReturnable<Boolean> result) {
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && Rolls.protects((Player) (Object) this)) {
+            Rolls.intercepted((Player) (Object) this, "damage");
             result.setReturnValue(true);
         }
     }

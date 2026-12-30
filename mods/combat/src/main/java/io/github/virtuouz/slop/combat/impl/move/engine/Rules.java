@@ -9,7 +9,10 @@ import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Condition;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Request;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.combat.impl.move.travel.WorldRoom;
@@ -312,6 +315,18 @@ public final class Rules {
                         && !Leap.room(next, Travel.stand(player), new WorldRoom(player)))
             return Optional.empty();
         if (player instanceof ServerPlayer server) {
+            if (Live.on())
+                Sync.source(server, run)
+                        .row(
+                                Kind.YIELD,
+                                "",
+                                new TraceEvent.Choice(
+                                        Live.name(order.on()),
+                                        order.keys.code(),
+                                        Live.names(conditions),
+                                        target.graph().toString(),
+                                        target.node(),
+                                        target.entry()));
             // The timing map already starts at the catch, so keep the clip's base offset.
             Sync.pin(
                     server,

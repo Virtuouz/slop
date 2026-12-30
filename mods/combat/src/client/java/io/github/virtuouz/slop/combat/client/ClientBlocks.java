@@ -2,8 +2,11 @@ package io.github.virtuouz.slop.combat.client;
 
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.client.move.ClientTrace;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.net.BlockMessage;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -118,6 +121,7 @@ public final class ClientBlocks {
         slot = player.getInventory().selected;
         weapon = stack;
         PlayerPoses.guard(player, PlayerPoses.Guarding.UP, twoHanded);
+        if (Live.on()) ClientTrace.input(player, Kind.KEY, "guard_up", number + 1, 0, 0, "");
         ClientPlayNetworking.send(new BlockMessage(++number, true));
     }
 

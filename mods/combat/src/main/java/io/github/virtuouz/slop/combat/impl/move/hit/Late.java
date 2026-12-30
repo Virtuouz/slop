@@ -6,6 +6,8 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Swept;
 import io.github.virtuouz.slop.combat.impl.move.Target;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Past;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import java.util.ArrayList;
@@ -263,7 +265,12 @@ public final class Late {
                         scene,
                         id -> true);
         if (result.stop() < way.until()) {
-            for (ServerPlayer player : due) saved.visit.stopped.add(stroke + player.getId());
+            for (ServerPlayer player : due) {
+                saved.visit.stopped.add(stroke + player.getId());
+                if (Live.on())
+                    Sync.source(body, way.run())
+                            .sweep(Kind.SOLID, way.run(), way.blow(), player, null, result.stop());
+            }
         }
         for (Contact contact : result.contacts()) {
             Vec3 eyes = way.footing().at(contact.time()).feet().add(0, saved.eyes, 0);
@@ -292,8 +299,7 @@ public final class Late {
                                 && due.contains(victim)
                                 && fighter.aims(victim)
                                 && saved.visit.reserve(way.run(), way.blow(), victim.getId())) {
-                            boolean hurt = fighter.strike(way.run(), way.blow(), contact, victim);
-                            Sync.met(fighter, way.run(), contact, hurt);
+                            Sync.strike(fighter, way.run(), way.blow(), contact, victim);
                         }
                     });
         }
@@ -357,8 +363,7 @@ public final class Late {
                 && victim.isAlive()
                 && hit.waiting.met.blows.add(contact.blow() + "/" + contact.victim())) {
             Fighter fighter = hit.waiting.fighter;
-            boolean hurt = fighter.strike(way.run(), way.blow(), contact, victim);
-            Sync.met(fighter, way.run(), contact, hurt);
+            Sync.strike(fighter, way.run(), way.blow(), contact, victim);
         }
     }
 

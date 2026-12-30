@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import io.github.virtuouz.slop.combat.impl.move.End;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Command;
@@ -95,6 +97,25 @@ public final class Inbox {
                             player.getYRot(),
                             player.getXRot());
             pending.put(sequence, receipt);
+            if (Live.on())
+                Live.server(player, life.header())
+                        .input(
+                                Kind.RECEIVE,
+                                sequence,
+                                new TraceEvent.Input(
+                                        Live.name(command),
+                                        steering,
+                                        slot,
+                                        receipt.received,
+                                        -1,
+                                        -1,
+                                        acknowledged(),
+                                        false,
+                                        false,
+                                        number,
+                                        "",
+                                        Live.context(player)),
+                                "");
             return receipt;
         }
 
@@ -108,8 +129,7 @@ public final class Inbox {
 
         void finish(ServerPlayer player, Sync.Life life, Receipt receipt, Result result) {
             if (!pending.remove(receipt.sequence, receipt)) return;
-            Sync.send(
-                    player,
+            var reply =
                     new CommandReply(
                             life.header(),
                             receipt.sequence,
@@ -125,7 +145,9 @@ public final class Inbox {
                             receipt.yaw,
                             receipt.pitch,
                             result,
-                            reason(receipt, result)));
+                            reason(receipt, result));
+            if (Live.on()) Live.server(player, reply.header()).reply(reply);
+            Sync.send(player, reply);
         }
 
         private String reason(Receipt receipt, Result result) {
