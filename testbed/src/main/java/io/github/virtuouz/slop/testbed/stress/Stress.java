@@ -1,7 +1,10 @@
 package io.github.virtuouz.slop.testbed.stress;
 
+import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.bosses.entity.Bosses;
 import io.github.virtuouz.slop.bosses.reset.ArenaReset;
 import io.github.virtuouz.slop.bosses.reset.Sweep;
+import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.core.api.perf.Perf;
 import io.github.virtuouz.slop.core.impl.perf.PerfCommand;
 import io.github.virtuouz.slop.core.impl.perf.Recorder;
@@ -18,6 +21,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -31,6 +35,7 @@ import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -41,6 +46,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
@@ -430,10 +436,178 @@ public final class Stress implements ModInitializer {
         }
     }
 
+    /** The combat-only test takes over after the empty arena has loaded. */
+    private final class CombatLoad {
+        private static final int WARM = 600;
+        private static final int MEASURE = 1200;
+        private static final int PAIRS = 5;
+        private static final List<String> CASES = List.of("duel", "sync", "stagger");
+        private String name;
+        private int damaged;
+        private int sample;
+        private int elapsed;
+        private CombatTrace trace;
+        private final List<Vec3> targets = new ArrayList<>();
+
+        CombatLoad() {
+            while (players.size() > 1) {
+                var listener = players.removeLast().player.connection;
+                listener.disconnect(Component.literal("Duel"));
+                server.getConnection()
+                        .getConnections()
+                        .removeIf(connection -> connection.getPacketListener() == listener);
+            }
+        }
+
+        private void target(Vec3 at) {
+            ServerLevel level = server.overworld();
+            Boss boss = Bosses.type("aveline").create(level);
+            boss.moveTo(at.x, at.y, at.z, 0, 0);
+            boss.finalizeSpawn(
+                    level,
+                    level.getCurrentDifficultyAt(boss.blockPosition()),
+                    MobSpawnType.COMMAND,
+                    null);
+            fixed(boss);
+            bosses.add(boss);
+            targets.add(at);
+            if (players.size() > 1) {
+                for (int side : new int[] {-1, 1}) {
+                    for (int i = -1; i <= 1; i++) {
+                        Mob mob = EntityType.HUSK.create(level);
+                        mob.moveTo(at.add(i * 0.9, 0, side * 1.15));
+                        fixed(mob);
+                        mobs.add(mob);
+                    }
+                }
+            }
+        }
+
+        private void fixed(Mob mob) {
+            mob.setNoAi(true);
+            mob.setPersistenceRequired();
+            mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+            if (!server.overworld().addFreshEntity(mob)) {
+                throw new IllegalStateException("Couldn't spawn target");
+            }
+        }
+
+        private void setup(int scenario) {
+            if (scenario == 0) {
+                target(MIDDLE);
+            } else if (scenario == 1) {
+                bosses.forEach(Mob::discard);
+                bosses.clear();
+                targets.clear();
+                while (players.size() < 8) join(players.size());
+                for (int x : new int[] {-5, 5}) {
+                    for (int z : new int[] {-5, 5}) target(MIDDLE.add(x, 0, z));
+                }
+            }
+            for (int i = 0; i < players.size(); i++) {
+                var player = players.get(i).player;
+                Vec3 at = targets.get(i / 2).add(i % 2 == 0 ? -2.3 : 2.3, 0, 0);
+                player.teleportTo(at.x, at.y, at.z);
+                player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            }
+        }
+
+        private void sustain(Mob mob) {
+            if (!mob.isAlive() || mob.isRemoved()) throw new IllegalStateException("Lost target");
+            if (mob.getHealth() < mob.getMaxHealth()) damaged++;
+            mob.setHealth(mob.getMaxHealth());
+        }
+
+        void step(MinecraftServer ticking) {
+            if (ticking != server || sample >= CASES.size() * PAIRS * 2) return;
+            int scenario = sample / (PAIRS * 2);
+            if (elapsed == 0) {
+                int index = sample % (PAIRS * 2);
+                if (index == 0) setup(scenario);
+                // Reverse the order each pair to share drift between modes.
+                boolean record = index % 4 == 1 || index % 4 == 2;
+                name = CASES.get(scenario) + (record ? " on " : " off ") + (index / 2 + 1);
+                if (record) trace = new CombatTrace(65536);
+                LOG.info("Combat load {}", name);
+            }
+            // Core begins timing at the next tick's start, before this callback.
+            if (elapsed == WARM - 1) Recorder.start(server);
+            if (elapsed == WARM) {
+                FakeClient.KINDS.clear();
+                damaged = 0;
+            }
+            if (elapsed == WARM + MEASURE) {
+                end();
+                sample++;
+                elapsed = 0;
+                if (sample == CASES.size() * PAIRS * 2) finish();
+                return;
+            }
+            bosses.forEach(this::sustain);
+            mobs.forEach(this::sustain);
+            for (int i = 0; i < players.size(); i++) {
+                FakeClient client = players.get(i);
+                var player = client.player;
+                player.setHealth(player.getMaxHealth());
+                player.getFoodData().setFoodLevel(20);
+                player.getMainHandItem().setDamageValue(0);
+                client.fight(targets.get(i / 2), elapsed % 12 == (scenario == 2 ? i * 12 / 8 : 0));
+            }
+            elapsed++;
+        }
+
+        private void end() {
+            Snapshot shot = Recorder.snapshot();
+            Recorder.stop();
+            if (trace != null) {
+                trace.close();
+                trace = null;
+            }
+            if (shot.players() != players.size() || shot.ticks() != MEASURE) {
+                throw new IllegalStateException(
+                        "Measured " + shot.players() + " players for " + shot.ticks() + " ticks");
+            }
+            table.add(name, shot);
+            double mean = Arrays.stream(shot.tickNanos()).average().orElseThrow() / 1e6;
+            table.add(name, "check", "measured_ticks", shot.ticks());
+            table.add(name, "check", "bosses", bosses.size());
+            table.add(name, "check", "mobs", mobs.size());
+            table.add(name, "check", "damaged_target_ticks", damaged);
+            outcomes(name);
+            notes.add(name + " load " + load());
+            LOG.info(
+                    "{} mean {} ms, {} ticks, {} players, {} bosses, {} mobs, {} damaged target ticks",
+                    name,
+                    mean,
+                    shot.ticks(),
+                    shot.players(),
+                    bosses.size(),
+                    mobs.size(),
+                    damaged);
+        }
+    }
+
+    private void outcomes(String name) {
+        FakeClient.KINDS.forEach((key, value) -> {
+            if (key.startsWith(FakeClient.COMMAND)) {
+                table.add(name, "commands", key.substring(FakeClient.COMMAND.length()), value);
+                LOG.info("{} {} {}", name, key, value);
+            }
+        });
+    }
+
     private void end(Phase now) {
         Snapshot shot = Recorder.snapshot();
         Recorder.stop();
         table.add(now.name, shot);
+        outcomes(now.name);
+        if (phase == 0 && Files.exists(Path.of("combat-load"))) {
+            // step increments phase once more, retiring the general stress driver.
+            phase = PHASES.size();
+            CombatLoad combat = new CombatLoad();
+            ServerTickEvents.START_SERVER_TICK.register(
+                    ResourceLocation.fromNamespaceAndPath("slop_testbed", "stress"), combat::step);
+        }
         double seconds = shot.ticks() / 20.0;
         table.add(
                 now.name,
@@ -444,6 +618,7 @@ public final class Stress implements ModInitializer {
                         / seconds);
         double receivers = Math.max(1, shot.players());
         FakeClient.KINDS.entrySet().stream()
+                .filter(entry -> !entry.getKey().startsWith(FakeClient.COMMAND))
                 .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
                 .limit(6)
                 .forEach(kind ->

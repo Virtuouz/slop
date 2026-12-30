@@ -29,6 +29,32 @@ class GraphSamplesTest {
             """;
 
     @Test
+    void stockDropsTheEarlyTap() throws IOException {
+        var lines = replay(TAP + ",{\"tick\":11,\"input\":\"light\"}", "");
+        assertEquals(
+                List.of("INPUT", "NODE", "STRIKE", "CONTACT", "INPUT", "DONE"),
+                lines.stream()
+                        .filter(l -> l.has("event"))
+                        .map(l -> l.get("event").getAsString())
+                        .toList());
+        assertEquals(490, lines.stream().filter(l -> l.has("body")).count());
+        assertEquals(
+                14,
+                lines.stream()
+                        .filter(l -> l.has("end"))
+                        .findFirst()
+                        .orElseThrow()
+                        .get("end")
+                        .getAsDouble());
+        assertEquals(
+                List.of(true, false),
+                lines.stream()
+                        .filter(l -> l.has("accepted"))
+                        .map(l -> l.get("accepted").getAsBoolean())
+                        .toList());
+    }
+
+    @Test
     void contactNeedsAReachableTarget() throws IOException {
         var lines = replay(TAP, "");
         var info = lines.getFirst().getAsJsonObject("recording");
