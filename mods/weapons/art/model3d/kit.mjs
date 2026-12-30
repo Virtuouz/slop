@@ -70,9 +70,18 @@ export class Part {
         this.boxes = [];
         this.sockets = {};
         this.sections = {};
+        this.bone = 'all';
+    }
+    /**
+     * What follows is there in forms a to b only (I is 1, V is 5). The game reads that from the
+     * bone's name: `f35_form` shows in forms III to V. Without numbers: in every form again.
+     */
+    form(a = 1, b = a === 1 ? 5 : a) {
+        this.bone = a === 1 && b === 5 ? 'all' : `f${a}${b}_form`;
+        return this;
     }
     /** A box from its lowest corner, sizes in whole texels. */
-    box(from, size, paint, bone = 'all') {
+    box(from, size, paint, bone = this.bone) {
         if (size.some((v) => v < 1 || v !== Math.round(v))) throw Error(`${this.id}: size ${size}`);
         this.boxes.push({ from, size, paint, bone });
         return this;
@@ -91,10 +100,22 @@ export class Part {
         this.sections[name] = { points, radius };
         return this;
     }
-    /** Packs and paints. The texture grows until everything fits. */
+    /**
+     * Packs and paints. All forms share one texture, so it is the smallest that holds every box:
+     * as wide as a power of two, as high as needed in steps of 16.
+     */
     built() {
         if (this.model) return this;
-        for (const [tw, th] of [[32, 32], [64, 32], [64, 64], [128, 64], [128, 128], [256, 128], [256, 256]]) {
+        const sizes = [];
+        for (const tw of [32, 64, 128, 256, 512, 1024]) for (let th = 16; th <= 1024; th += 16) sizes.push([tw, th]);
+        // Among equal areas the squarer one.
+        sizes.sort((a, b) => a[0] * a[1] - b[0] * b[1] || Math.abs(a[0] - a[1]) - Math.abs(b[0] - b[1]));
+        const slim = (tw, th) => tw > 2 * th || th > 2 * tw;
+        // The packer starts a new row for a box that doesn't fit, so none may be wider than the texture.
+        const widest = Math.max(...this.boxes.map((b) => 2 * (b.size[0] + b.size[2])));
+        const needed = this.boxes.reduce((n, b) => n + 2 * (b.size[0] + b.size[2]) * (b.size[1] + b.size[2]), 0);
+        for (const [tw, th] of sizes) {
+            if (tw * th < needed || tw < widest || slim(tw, th)) continue;
             const m = new Model(this.id, tw, th, 7);
             for (const bone of new Set(this.boxes.map((b) => b.bone))) m.bone(bone, null, [0, 0, 0]);
             for (const b of this.boxes) m.cube(b.bone, b.from, b.size, b.paint);
@@ -109,10 +130,15 @@ export class Part {
         const m = this.built().model, shown = SHOWN[family];
         return { tw: m.tw, th: m.th, data: tinted(m.tex, ...shown), glow: tinted(m.glow, ...shown) };
     }
-    /** Textured quads in the part's space: {p, n, uv, tex}. */
-    quads(family) {
+    /** Textured quads in the part's space: {p, n, uv, tex}. With a form, only what that form shows. */
+    quads(family, form) {
         const tex = this.texture(family);
-        return this.model.quads().map(({ p, n, uv }) => ({ p, n, uv, tex }));
+        return this.model.quads().filter((q) => shows(q.b, form)).map(({ p, n, uv }) => ({ p, n, uv, tex }));
+    }
+    /** The boxes a form shows, each with where it lies on the texture. */
+    shown(form) {
+        const cubes = this.built().model.bones.flatMap((b) => b.cubes.map((c) => ({ bone: b.name, from: c.from, size: c.size, uv: c.uv })));
+        return cubes.filter((c) => shows(c.bone, form));
     }
     /** The files the game would read. */
     write(folder) {
@@ -128,9 +154,71 @@ export class Part {
     }
 }
 
+/** Whether a bone is there in a form, as WeaponGeometry.java decides it. No form: everything. */
+export function shows(bone, form) {
+    const m = /^f([1-5])([1-5])_/.exec(bone);
+    return !form || !m || (form >= +m[1] && form <= +m[2]);
+}
+
+/**
+ * The quads the game draws of handle and head in a form, counted as BoxMesh.java makes them: of
+ * each face what no other box covers, in rectangles, cut again wherever shining texels begin or
+ * end. So a light painted across a face costs quads, and a box of light costs none.
+ */
+export function mesh(parts, form) {
+    const all = parts.map((p) => p.shown(form)), boxes = all.flat();
+    const end = (b, a) => (a > 0 ? b.from[a - 1] + b.size[a - 1] : b.from[-a - 1]);
+    const off = (b, a, v) => Math.sign(a) * (v - end(b, -a));
+    let quads = 0;
+    parts.forEach((part, k) => {
+        const { glow, tw } = part.model, lit = (x, y) => glow[(y * tw + x) * 4 + 3] >= 128;
+        const emit = (fx, fy, r) => {
+            const first = lit(fx + Math.floor(r[0]), fy + Math.floor(r[1]));
+            for (let v = Math.floor(r[1]); v < r[3]; v++) for (let u = Math.floor(r[0]); u < r[2]; u++) {
+                if (lit(fx + u, fy + v) === first) continue;
+                if (v > r[1]) {
+                    const split = (Math.floor(r[1]) + Math.ceil(r[3])) >> 1;
+                    emit(fx, fy, [r[0], r[1], r[2], split]); emit(fx, fy, [r[0], split, r[2], r[3]]);
+                } else {
+                    const split = (Math.floor(r[0]) + Math.ceil(r[2])) >> 1;
+                    emit(fx, fy, [r[0], r[1], split, r[3]]); emit(fx, fy, [split, r[1], r[2], r[3]]);
+                }
+                return;
+            }
+            quads++;
+        };
+        for (const box of all[k]) {
+            const [w, , d] = box.size;
+            for (const [n, u, v, x, y] of [[1, -3, -2, 0, d], [-3, -1, -2, d, d], [-1, 3, -2, d + w, d], [3, 1, -2, 2 * d + w, d], [2, -1, -3, d, 0], [-2, -1, -3, d + w, 0]]) {
+                const plane = end(box, n), s = Math.sign(n);
+                let open = [[0, 0, Math.round(off(box, u, end(box, u))), Math.round(off(box, v, end(box, v)))]], earlier = true;
+                for (const other of boxes) {
+                    if (other === box) { earlier = false; continue; }
+                    const beyond = (end(other, n) - plane) * s;
+                    if (beyond < 0 || (beyond === 0 && earlier) || (end(other, -n) - plane) * s > 0) continue;
+                    const cut = [off(box, u, end(other, -u)), off(box, v, end(other, -v)), off(box, u, end(other, u)), off(box, v, end(other, v))];
+                    const next = [];
+                    for (const r of open) {
+                        const l = Math.max(r[0], cut[0]), t = Math.max(r[1], cut[1]), rt = Math.min(r[2], cut[2]), b = Math.min(r[3], cut[3]);
+                        if (l >= rt || t >= b) { next.push(r); continue; }
+                        if (r[0] < l) next.push([r[0], r[1], l, r[3]]);
+                        if (r[2] > rt) next.push([rt, r[1], r[2], r[3]]);
+                        if (r[1] < t) next.push([l, r[1], rt, t]);
+                        if (r[3] > b) next.push([l, b, rt, r[3]]);
+                    }
+                    open = next;
+                    if (!open.length) break;
+                }
+                for (const r of open) emit(box.uv[0] + x, box.uv[1] + y, r);
+            }
+        }
+    });
+    return { boxes: boxes.length, quads };
+}
+
 /** Faces of unturned boxes that another box covers whole are never seen and need no quad. */
-export function count(parts) {
-    const boxes = parts.flatMap((p) => p.boxes), inside = (b, p) => [0, 1, 2].every((a) => p[a] > b.from[a] && p[a] < b.from[a] + b.size[a]);
+export function count(parts, form) {
+    const boxes = parts.flatMap((p) => p.boxes).filter((b) => shows(b.bone, form)), inside = (b, p) => [0, 1, 2].every((a) => p[a] > b.from[a] && p[a] < b.from[a] + b.size[a]);
     let seen = 0;
     for (const b of boxes) for (const F of Object.values(FACES)) {
         const [c0, c1, , c3] = F.c, n = 6;
@@ -146,8 +234,8 @@ export function count(parts) {
 }
 
 /** The reach of the parts: [[x0, x1], [y0, y1], [z0, z1]] in texels. */
-export function bounds(parts) {
-    const boxes = parts.flatMap((p) => p.boxes);
+export function bounds(parts, form) {
+    const boxes = parts.flatMap((p) => p.boxes).filter((b) => shows(b.bone, form));
     return [0, 1, 2].map((a) => [Math.min(...boxes.map((b) => b.from[a])), Math.max(...boxes.map((b) => b.from[a] + b.size[a]))]);
 }
 

@@ -252,3 +252,41 @@ export const placed = (shapes, headPart) => {
 };
 /** For a slot, on the common field: smaller, the haft stouter than it is or it would be lost. */
 export const slotted = (shapes, stout = 1) => place(shapes, { du: 27.6, scale: 0.62, across: 0.62 * stout });
+
+/**
+ * For a slot, the five forms of head C and of the haft, each family: the plain drawing and, in
+ * as few and as bold shapes as 16 pixels carry, what the model of that form adds
+ * (model3d/great_hammer.mjs). Each form keeps what the one before it added.
+ */
+const upTo = (steps) => [1, 2, 3, 4, 5].map((form) => steps.slice(0, form).flat());
+const spike = (k, u, v, long, level = 4) => poly(k, [[u, v - 1.2], [u, v + 1.2], [u + long, v]], 3, flat(level));
+export const slots = {
+    head: {
+        metal: upTo([
+            cage(),
+            [poly('m', [[11.4, -8], [11.4, 8], [13.6, 5], [13.6, -5]], 7, flat(3))],
+            [circ('flame', 15, -6.4, 1.3, 8), circ('flame', 15, 6.4, 1.3, 8)],
+            both((s) => [spike('black', 12, 12.4 * s, 3.4, 1), spike('black', 0, 12.4 * s, -3.4, 1)]),
+            [circ('gold', 14.6, 0, 1.9, 8, flat(3)), circ('flameCore', 16.6, 0, 1, 9)],
+        ]),
+        bone: upTo([
+            cageBone(),
+            [-7.6, 0, 7.6].map((v) => spike('tooth', 10.6, v, 3.2)),
+            [circ('iris', 6, 11.6, 1.7, 8)],
+            both((s) => [spike('tooth', 11.6, 12 * s, 4.6)]),
+            [...both((s) => [spike('tooth', 11.6, 8.6 * s, 3.6)]), line('vein', [[2, -11.6, 1.2], [10, -11.6, 1.2]], 8)],
+        ]),
+        arcane: upTo([
+            cageArcane(),
+            [stroke('light', [[11.6, -3.4, 1.3], [11.6, 3.4, 1.3]], 8, 4)],
+            [stroke('light', [[1, -9.2, 1.3], [11, -9.2, 1.3]], 8, 3)],
+            [spike('light', 12.4, -5, 3.4), spike('light', 12.4, 5.4, 2.8)],
+            [circ('light', 6, 0, 3.6, 8, flat(4)), spike('light', 12.4, 0, 4)],
+        ]),
+    },
+    handle: {
+        metal: upTo([steelHaft(), [stroke('m', [[END + 5.4, 2, 1.5], [END + 5.4, -2, 1.5]], 5, 3)], [spike('m', END, 0, -3.2, 3)], [stroke('wax', [[END + 4, -2, 1.4], [END - 2, -4.4, 1.4]], 6, 2)], [stroke('gold', [[END + 15, 2, 1.7], [END + 15, -2, 1.7]], 6, 3)]]),
+        bone: upTo([boneHaft(), [spike('tooth', END + 1.5, 2.4, 2.4)], [spike('tooth', END + 1.5, -2.4, 2.4)], [line('vein', [[END + 14, 0, 1.1], [-2, 0, 1.1]], 6)], [spike('tooth', END, 0, -3.4)]]),
+        arcane: upTo([arcaneHaft(), [...beam([-6.6, 0], [-4.2, 0], 1.6, 3)], [circ('light', END + 1.2, 0, 1.5, 7, flat(4))], [stroke('light', [[END + 15, -2.2, 1.4], [END + 15, 2.2, 1.4]], 6, 4)], [stroke('light', [[END + 3, 0, 1.3], [-1, 0, 1.3]], 6, 4)]]),
+    },
+};

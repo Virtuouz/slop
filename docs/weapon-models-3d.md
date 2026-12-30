@@ -13,6 +13,17 @@ These files describe the drafts only. A combat profile also needs matching move 
 and clearance for the sweep radius. The trial installs no calibration. The flat haft's
 grip file already has the corrected height of 54.1.
 
+## Every form and family (#889)
+
+`node mods/weapons/art/model3d/build.mjs` writes the Coulter with the long handle and the large
+hammer C with the great haft in metal, bone and arcane, forms I to V, and the sheet
+`build/review/889.png`. A part is one geometry file and one texture for all five forms. Bones
+named `f35_form` hold what forms III to V show. Sockets, sections and so the calibration are the
+same in every form. The Coulter's forms are the shipped drawings of each form, converted, so each
+form has boxes of its own. The hammer's forms are modelled by hand and share most boxes.
+The quad counts the build prints are counted as `BoxMesh` cuts faces, which is more than one quad
+a visible face: it cuts a face around every box that touches it and at every edge of light.
+
 ## Original proposal and prototype (#873)
 
 The following describes the prototype before its client implementation.
