@@ -589,16 +589,19 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 | | Weapon | Shield |
 |---|---|---|
 | Damage prevented | 60% | 100%, as in vanilla |
+| Normal hit knockback strength received | 40% on a partial block | None |
 | Angle in front | 120° | 180° |
 | Perfect if raised at most | 0.25 s before the hit | 0.35 s before the hit |
 | Stamina cost | 5 + 1 per point of damage prevented, at most 40 | half of that |
 
+- A partial block keeps the guard pose and sparks without the full hurt flash.
+  A broken guard still takes the full hit.
 - A **perfect block** stops the hit for free. If several blows land together, you
   stop them together. The first earns one automatic reply and adds 15 stagger
   to the attacking mob. No attack press is needed.
 - A weapon answers with a short cut for 75% weapon damage. A shield steps
   forward and shoves enemies caught by its face. The shove briefly interrupts
-  ordinary mobs and deals no damage. Neither reply earns another reply.
+  ordinary mobs and deals no damage. Look for sparks above their heads. Neither reply earns another reply.
 - Both replies take five ticks. Contact starts one tick in and lasts one tick.
   A wall, distance or a sidestep can spoil the reply. You lose cover until
   it ends. Keep holding to resume ordinary guard, or release and raise again
@@ -620,7 +623,7 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
   early or changing weapons doesn't shorten that wait. While blocking with a weapon
   you walk at half speed and can't swing.
 - Shields block immediately. They still wear and axes can disable them.
-  A perfect catch replaces vanilla recoil with the reply.
+  A shield stops the hit’s recoil. Only a perfect catch shoves enemies away.
 - Rolling lowers a block. Raising again during the roll ends its protection and travel.
   If you roll out of a block the rearm time still counts from the scheduled end of the roll.
 - Each block has its sound and sparks, a perfect one and a broken guard their own. A weapon that

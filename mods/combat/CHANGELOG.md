@@ -1,5 +1,8 @@
 # Unreleased
 
+- Weapon blocks soften knockback and drop the full hurt flash. Shields hold
+  firm. Shield shoves stay low and show sparks over interrupted enemies.
+
 - Perfect weapon guards automatically counter. Perfect shields shove nearby
   enemies and briefly interrupt ordinary mobs. Each raise earns one reply.
   Named bosses require an eligible damage type. Reply animations are placeholders.
