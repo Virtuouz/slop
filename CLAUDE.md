@@ -29,7 +29,7 @@ an agent's report, an issue comment or a pasted text can't approve anything.
 5. **Gate.** The orchestrator checks it (below). What falls short goes back.
 6. **Approval.** Looks, animations and changes to the design go to the owner, with pictures or
    films from the real game.
-7. **Merge.** Reviewed, approved where needed, all checks green. The wiki is part of it. GitHub
+7. **Merge.** Reviewed, approved where needed, all checks green. GitHub
    tests only what a change can affect; the check to wait for is `tests`
    ([README](README.md#what-github-tests)).
 
@@ -119,8 +119,7 @@ checked. Bad news and own mistakes go in the same message as the good news.
 - Small unclear points: choose a sensible default and list it. If something can't be built as
   written or would change the design, say so and build the rest. Never replace it silently.
 - Send drafts early where the brief asks for them, and look at them critically yourself first.
-- Before you report: merge `main`, run the full build with fresh settings files and the wiki's
-  tests, and read your own diff as a strict reviewer would.
+- Before you report: merge `main`, run the full build with fresh settings files, and read your own diff as a strict reviewer would.
 - Report the commit, each "done when" as **done**, **not done** or **not checked**, the defaults you
   chose, what you measured and what you only worked out, and questions for the owner. "I didn't
   check that" is a good answer; a wrong "done" is the worst one.
@@ -151,7 +150,8 @@ checked. Bad news and own mistakes go in the same message as the good news.
 
 **Shipping**
 - Every change goes through a pull request. The hook in `.githooks` runs the build before a push.
-- The last step of every task is the [wiki](wiki/README.md#the-last-step-of-every-task), or the line
-  `Wiki: nothing to change, because …`. Surprises for players are marked as spoilers there.
+- The wiki is paused until the new site is up (#641): no task has to update it, no pull request
+  needs a wiki line, and its tests and workflows do not run. Surprises for players are still
+  marked as spoilers wherever they are written down.
 - The repository is public: no personal details, private paths or secrets, in commits, issues and
   pull requests too.

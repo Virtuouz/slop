@@ -356,7 +356,13 @@ component `slop_weapons:size`, such as `/give @p slop_weapons:sword[slop_weapons
 named weapon's file and the loot function take `size`.
 
 A kind that is longer or shorter than others has a `held_size` in its `weapon_type`, such as 1.5 (0.1
-to 4, default 1). It multiplies the size. Looks only, too.
+to 5, default 1). It multiplies the third-person size. For example, on a 64-pixel field with
+the usual 0.85 hand scale and normal size, 4.706 gives about 16 pixels per block.
+A Combat profile that sets the visible length takes precedence.
+
+For a thick weapon, put `"deep": true` in the [grip file](art/README.md#the-files-the-game-reads).
+This allows up to 15 pixels of depth. The first-person view keeps its own scale even when
+Combat would enlarge the model. Neither depth nor `held_size` extends the hit area.
 
 A size is a file, `data/<pack>/slop_weapons/size/<name>.json`, with a `factor`, `items` if some weapons
 differ, and `first_person` (default 1) for the first person view, where there is little room:
