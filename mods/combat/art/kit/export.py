@@ -59,6 +59,8 @@ def fragments(move, art):
                 target=dict(graph=ID, node="cut", entry="catch"))
     rule = dict(motion=motion, exits=[link], roll=[], budget=budget, blows=dict(cut=stroke))
     profile = dict(version=2, rules=dict(binding=binding, nodes=dict(cut=rule)))
+    if move.weapon:
+        move.weapon.fragments(graph, profile)
     return graph, profile
 
 
@@ -103,13 +105,21 @@ def stage_stance(folder, binding, animation, drawing, rows):
 
 
 def bundle(folder, graph, profile, strong=None, rules=None, *,
-           animation="slop_combat:sword", drawing=None, rows=None):
+           animation=None, drawing=None, rows=None):
     """One light graph. With strong and rules a heavy graph beside it, which the moveset
     names for the held press. Both share the manifest and the bakes."""
     java("ClipCompiler", folder/"source", folder)
     data, assets = folder/DATA, folder/ASSETS
     (assets/"support").mkdir()
     binding = profile["rules"]["binding"]
+    study = None
+    if binding["main"].startswith("sketch:"):
+        from kit.hammer import WEAPONS
+        study = WEAPONS[binding["main"]]
+    if animation is None:
+        animation = binding["stance"]
+        if study and drawing is None:
+            drawing = study.animation()
     stance = stage_stance(folder, binding, animation, drawing, rows)
     if rules is not None:
         rules["rules"]["binding"]["stance"] = binding["stance"]
@@ -146,6 +156,8 @@ def bundle(folder, graph, profile, strong=None, rules=None, *,
     for kind, value in (("graph", strong), ("profile", rules)):
         if value:
             (data/kind/"heavy.json").write_text(json.dumps(value, indent=2)+"\n")
+    if study:
+        study.pack(folder)
 
 
 def play(folder, move, helper):
