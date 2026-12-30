@@ -109,6 +109,19 @@ public final class CastingGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void aSmallTraceAwayFromTheGuidePreparesTheSpell(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        helper.assertTrue(Casting.begin(player, 1, id(NAIL)), "Refused to begin");
+        List<TracePoint> small =
+                perfect(player, NAIL).stream()
+                        .map(p -> new TracePoint(0.7F + p.x() / 4, 0.5F + p.y() / 4, p.time()))
+                        .toList();
+        Casting.trace(player, 1, small);
+        helper.assertTrue(Casting.waiting(player).isPresent(), "Small trace rejected");
+        end(helper, player);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void aTracedSpellStrikesWhenReleased(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         Mob mob = target(helper);

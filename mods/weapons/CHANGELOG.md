@@ -3,6 +3,7 @@
 - With a version 2 Combat profile, draw the weapon at its effective length
   and show that length in the details. The saved reach roll stays intact.
   No shipped weapon selects this yet.
+- Make and upgrade bundles of broadheads or hooks. Fletch eight arrows with a stick or bamboo and a feather. Craft a Common quiver or find arrows and quivers in dungeons. Tooltips preview the parts. Flight effects and quiver storage are still to come.
 
 - Swords, daggers, hammers and ultra greatswords no longer break blocks, even in Creative. Switch to a tool to mine.
 

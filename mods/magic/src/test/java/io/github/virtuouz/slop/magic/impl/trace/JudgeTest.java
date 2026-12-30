@@ -21,6 +21,47 @@ class JudgeTest {
     }
 
     @Test
+    void shippedSigilsSurviveShakingAndRushingWithoutMatchingAnotherPage() {
+        List<String> pages = Hands.SIGILS.stream().filter(name -> name.contains("_")).toList();
+        List<Sigil> sigils = pages.stream().map(Hands::sigil).toList();
+        for (Sigil sigil : sigils) {
+            String name = pages.get(sigils.indexOf(sigil));
+            int shaky = 0;
+            int rushed = 0;
+            for (int seed = 0; seed < 100; seed++) {
+                List<TracePoint> sway = Hands.shaky(sigil, 0.105, 0.8, seed);
+                List<TracePoint> rush = rushed(sigil, seed);
+                shaky += judge(sigil, sway).passed() ? 1 : 0;
+                rushed += judge(sigil, rush).passed() ? 1 : 0;
+                for (Sigil other : sigils) {
+                    if (other != sigil) {
+                        assertEquals(Grade.FAILED, judge(other, sway).grade(), name);
+                        assertEquals(Grade.FAILED, judge(other, rush).grade(), name);
+                    }
+                }
+            }
+            assertTrue(shaky >= 95, name + " shaky: " + shaky);
+            assertTrue(rushed >= 95, name + " rushed: " + rushed);
+        }
+    }
+
+    // A fast hand reports fewer positions and undershoots or overshoots the guide.
+    private static List<TracePoint> rushed(Sigil sigil, int seed) {
+        TracePoint start = Hands.perfect(sigil).getFirst();
+        float scale = 0.65F + 0.007F * ((37 * seed) % 100);
+        return sigil
+                .course(0.42 + 0.006 * seed)
+                .traced((int) (sigil.course().length() * 150))
+                .stream()
+                .map(p ->
+                        new TracePoint(
+                                (p.x() - start.x()) * scale + start.x(),
+                                (p.y() - start.y()) * scale + start.y(),
+                                p.time()))
+                .toList();
+    }
+
+    @Test
     void perfectIsFlawless() {
         for (String name : Hands.SIGILS) {
             Sigil sigil = Hands.sigil(name);

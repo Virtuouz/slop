@@ -60,6 +60,8 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
      * One move of the combat engine.
      *
      * @param move its file, in {@code slop_combat/graph}
+     * @param advance forward travel of the stroke after its entry
+     * @param up how high above its footing it can hit a standing opponent
      * @param stands how many degrees it stands turned at the end against the way its blows went,
      *     clockwise from above
      * @param stuckFrom from which of its ticks on the weapon is stuck, and {@code stuckTo} until
@@ -75,6 +77,8 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
             ResourceLocation move,
             Aim aim,
             Way way,
+            double advance,
+            double up,
             double stands,
             int stuckFrom,
             int stuckTo,
@@ -95,6 +99,10 @@ public record MoveSettings(double damage, List<Stroke> strokes) {
                                                 .forGetter(Stroke::aim),
                                         Settings.setting("way", Way.CODEC, Way.USUAL)
                                                 .forGetter(Stroke::way),
+                                        Settings.setting("advance", Codec.doubleRange(0, 64), 0.0)
+                                                .forGetter(Stroke::advance),
+                                        Settings.setting("up", Codec.doubleRange(0, 32), 1.25)
+                                                .forGetter(Stroke::up),
                                         Settings.setting(
                                                         "stands", Codec.doubleRange(-180, 180), 0.0)
                                                 .forGetter(Stroke::stands),
