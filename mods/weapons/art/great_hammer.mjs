@@ -245,6 +245,10 @@ export const head = {
 export const handle = { metal: steelHaft, bone: boneHaft, arcane: arcaneHaft };
 
 /** Ready to paint on the large field. */
-export const placed = (shapes) => place(shapes, { du: SOCKET });
+export const placed = (shapes, headPart) => {
+    // Expand the head relief to twelve pixels. Keep the haft and slot drawing as they were.
+    const full = headPart ? shapes.map(s => ({ ...s, d: Math.round(s.d * HEAD / 7) })) : shapes;
+    return place(full, { du: SOCKET });
+};
 /** For a slot, on the common field: smaller, the haft stouter than it is or it would be lost. */
 export const slotted = (shapes, stout = 1) => place(shapes, { du: 27.6, scale: 0.62, across: 0.62 * stout });
