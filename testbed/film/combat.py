@@ -175,16 +175,26 @@ def traces(out, name, takes, frames):
         to = out / "traces" / name / (take.replace("/", "_") + ".jsonl")
         to.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(frames / take / "trace.jsonl", to)
+        info = frames / take / "recording.json"
+        if info.exists():
+            shutil.copyfile(info, to.with_suffix(".json"))
 
 
 def data(jobs, out):
     """Traces from the files alone, for the moves whose files say all."""
     known = []
     for name, move in jobs:
+        to = out / "traces" / name / "data.jsonl"
+        if "profile" in move:
+            length = move["length"]
+            inputs = move.get("inputs") or [{"tick": LEAD + t, "input": "light"} for t in move["presses"]]
+            known.append({"profile": move["profile"], "main": move["main"], "inputs": inputs, "ticks": math.ceil(LEAD + length + TAIL),
+                          "fixture": move.get("fixture", {}), "speed": move["speed"], "scale": move.get("scale", 1), "out": str(to)})
+            continue
         if "animation" not in move:
+            to.unlink(missing_ok=True)
             print(f"{name}: nothing is drawn for it, so only a film can measure it")
             continue
-        to = out / "traces" / name / "data.jsonl"
         known.append({"moveset": str(ROOT / move["moveset"]), "animation": str(ROOT / move["animation"]), "pair": "off" in move,
                       "speed": move["speed"], "length": move["length_out"], "own_length": move["length_own"], "out": str(to)})
     if not known:
@@ -192,7 +202,8 @@ def data(jobs, out):
     file = out / "samples.json"
     file.write_text(json.dumps({"jobs": known}))
     gradle = shlex.split(os.environ.get("SLOP_GRADLE", "./gradlew").replace("{tree}", ROOT.name))
-    done = subprocess.run([*gradle, ":testbed:moveSamples", f"-Pjobs={file}", "-q"], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    done = subprocess.run([*gradle, ":testbed:moveSamples", f"-Pjobs={file}", f"-PfilmCommit={commit}", "-q"], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if done.returncode:
         sys.exit(done.stdout[-3000:])
 
@@ -244,14 +255,12 @@ def judge(rows, whole, bar):
     return sorted((o for o in out if o[0] > 0.02), key=lambda o: -o[0])
 
 
-def verdict(name, move, out, bar):
+def verdict(name, move, out, bar, data_only=False):
     """The table of one move, from all takes there are of it."""
     folder = out / "traces" / name
-    found = {f.stem: measure.Trace(f.read_text().splitlines()) for f in sorted(folder.glob("*.jsonl"))}
+    found = {f.stem: measure.Trace(f.read_text().splitlines()) for f in sorted(folder.glob("data.jsonl" if data_only else "*.jsonl"))}
     if not found:
         return None
-    blows, _ = combo(move)
-    press = LEAD
     lines = [f"# {name} ({move['class']})", ""]
     result = {"move": name, "class": move["class"], "takes": {}}
     for whom in ("data", "stand", "walk"):
@@ -259,15 +268,22 @@ def verdict(name, move, out, bar):
         own_from = found.get("data") if whom == "data" else found.get(f"{whom}_own")
         if not body_from and not own_from:
             continue
-        hits = measure.blows(body_from or own_from, len(blows))
-        seen_hits = measure.blows(own_from, len(blows)) if own_from else []
+        if whom == "data" and body_from.events:
+            blows = [{"hand": "left" if e["side"] == "OFF" else "right"} for e in body_from.events if e["event"] == "CONTACT"]
+            hits = [e["t"] for e in body_from.events if e["event"] == "CONTACT"]
+            press = next(e["t"] for e in body_from.events if e["event"] == "NODE")
+        else:
+            blows, _ = combo(move)
+            press = LEAD
+            hits = measure.blows(body_from or own_from, len(blows))
+        seen_hits = hits if whom == "data" else measure.blows(own_from, len(blows)) if own_from else []
         body, whole = measure.body(body_from, hits, press, [b["hand"] for b in blows]) if body_from else ([], {})
         seen = measure.own(own_from, seen_hits, press) if own_from else []
         count = max(len(body), len(seen))
         rows = [flat(body[i], seen[i] if i < len(seen) else None) if i < len(body) else own_part(seen[i]) for i in range(count)]
         whole["alike"] = len(whole.get("alike", [])) if body else None
         limits = dict(bar[move["class"]])
-        if whom == "data":
+        if whom == "data" and not body_from.events:
             limits.pop("contact", None)
             limits.pop("miss", None)
             limits.pop("meets", None)
@@ -279,7 +295,11 @@ def verdict(name, move, out, bar):
         result["takes"][whom] = {"blows": body, "own": seen, "whole": whole, "misses": said}
         title = {"data": "From its files", "stand": "In the game, against one who stands", "walk": "In the game, both walking"}[whom]
         lines += [f"## {title}", ""]
-        if len(hits) < len(blows):
+        if whom == "data" and body_from.events:
+            result["takes"][whom]["events"] = [{k: v for k, v in e.items() if k != "recording"} for e in body_from.events]
+            result["takes"][whom]["recording"] = body_from.recording
+            lines += [" · ".join(f"{e['t']:.2f} {e['event']}" for e in body_from.events if e["event"] != "INPUT"), ""]
+        elif len(hits) < len(blows):
             lines += [f"**The server counted {len(hits)} of {len(blows)} blows.**", ""]
         if not count:
             continue
@@ -357,6 +377,7 @@ def films(name, takes, out):
     subprocess.run([film.ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(several), "-c", "copy", str(whole)], check=True)
     subprocess.run([film.ffmpeg(), "-y", "-loglevel", "error", "-i", str(whole), "-vf", "setpts=4*PTS", "-r", "15", "-c:v", "libx264", "-crf", "20",
                     "-pix_fmt", "yuv420p", str(out / f"{name}_quarter.mp4")], check=True)
+    film.recordings(name, {take: out / "frames" / name / take for take in takes}, out)
     for part in [*parts, several]:
         part.unlink()
 
@@ -424,7 +445,7 @@ def main():
                 old.unlink()
         play(film.old_tree(options.commit) if options.commit else ROOT, jobs, takes, options.rate, out)
     for name, move in jobs:
-        said = verdict(name, move, out, known["bar"])
+        said = verdict(name, move, out, known["bar"], options.data)
         if not said:
             continue
         print(said[0])

@@ -156,7 +156,12 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
 - **Who:** any two weapons with a moveset. One-handed ones pair freely. A two-handed one in either
   hand needs the player's **grip** (the attribute `slop_combat:grip`, 0 unless something raises it)
   to be at least its moveset's `grip` (1), or the item component `slop_combat:one_handed` on that
-  stack. Until then the off hand does nothing and a line above the hotbar says why.
+  stack. With Slop Weapons, Featherweight or Giant's Grip also works. Check **each** weapon. Two
+  ultra greatswords can pair, even with the effect on one and the gem in the other. They use the
+  paired hammer motion unless a resource pack gives them their own.
+- **Main hand only:** if either weapon lacks grip, a line above the hotbar tells you. You keep the
+  main weapon's whole moveset. Changing either weapon so the pair no longer qualifies stops pending
+  hits. Damage already dealt stays and the next combo starts over.
 - **A shield, or anything you can use in the off hand** (food, a totem, a bow, a torch or another
   block) works as ever and is never a pair.
 - **Attacks:** the light combo alternates the hands, the heavy attack uses both. A weapon's hits use
@@ -173,7 +178,9 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
   as with one weapon: effects act from the main hand, gems from both. Numbered abilities always belong to the main hand.
 
 Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
-main hand's third attack with both. The heavy attack is the main hand's.
+third attack of each together (wrapping around shorter combos). The main hand sets the timing
+and step of a shared blow. On a heavy attack each strikes its own heavy, or the off hand's third
+light if it has no heavy. A narrow thrust can miss an enemy the other blade sweeps up.
 
 Attacks that [move you](#steps) do so in a pair too, and a [full combo](#full-combos) earns what the main
 hand's moveset says.
@@ -889,7 +896,9 @@ vanilla:
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
 for development. The game still reads the existing graphs and paths. Adding a profile file has no
-effect in this release.
+effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+export and check a support file with travel, foot contacts, grip sockets, weapon sections
+and entry markers. Existing clips keep their format.
 
 For a pinned trial revision, the server moves up to each decision and sweeps from the
 feet it reached. At attack speed 2, wrath ends at 6.4. A linked middle cut spends the
@@ -929,12 +938,26 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
   and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
   each tick. Wear alone does not advance the equipment revision. Server aim is sampled alongside
   commands. A changed trial aim also gets its own receipt.
-- N2 should register client receivers for `CommandReply.TYPE` and `SnapshotMessage.TYPE`.
-  The server sends them to subscribers only. A snapshot stands alone, including on late tracking.
-  Use its current stand even if the nested run has a throw lock. Compare the whole visit, revision,
-  branch and timing. The nested run holds the pass route and hand lengths. An absent run still
-  carries guard, roll, wind-up and end state. The owner can send `SnapshotMessage.Request` to
-  recover from lost history. The server answers at most once per tick.
+
+### Client corrections
+
+The owner and spectators subscribe to full snapshots. The owner also listens for terminal
+command replies. A visit identifies one occurrence of a node, even on a loop. The snapshot
+selects the graph, entry, step, steering, hands, speed map, clip offset, pass route and flight
+state. Its current feet and facing are independent of a thrown weapon's lock. Walking corrections
+still use collision checks. The server alone charges costs and decides hits.
+
+- `Prediction` keeps the last 64 command replies, handles gaps and exact refusals and asks for a
+  full snapshot if it loses history. Recheck the waiting attack against the corrected window.
+  Never send it again. A new life, generation, equipment or manifest drops old work.
+- `RunClock` filters old visits, ends and duplicate contacts. `MoveReceiver` restores spectators
+  from the current state, including a weapon block, wind-up or remaining roll time. Shield use
+  still comes from the game's item state. A snapshot plays no past impacts.
+- `Onlooker.player` follows the pass target between updates. The current snapshot in
+  `MoveReceiver.latest` also carries ground and support anchors for presentation.
+- `BranchReplayGameTest` covers correction at the same node, a server-only wall during Passing
+  Cut, a late observer, a held guard, and command ordering. It compares simulation samples.
+  Use a second client under latency to check the rendered grip, foot placement and camera.
 
 ## For other mods
 

@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.impl.StepMotion;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
+import io.github.virtuouz.slop.combat.impl.dual.Grip;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.pose.AnimationSet;
 import io.github.virtuouz.slop.combat.impl.pose.BodyMotion;
@@ -159,7 +160,7 @@ public final class PlayerPoses {
         @Nullable Frame lowered;
         long perfectAt = Long.MIN_VALUE / 2;
         @Nullable Item weapon;
-        @Nullable Item offWeapon;
+        @Nullable Grip grip;
         boolean twoHanded;
         // Whether the guard is up with both weapons of a pair.
         boolean paired;
@@ -320,6 +321,12 @@ public final class PlayerPoses {
             }
             state = state(player);
         }
+        if (state.grip != null && !state.grip.holds(player)) {
+            cancel(player);
+            state.guard = false;
+            state.paired = false;
+            state.grip = null;
+        }
         if (state.holdUntil > 0 && ticks > state.holdUntil) {
             release(player);
         }
@@ -388,7 +395,7 @@ public final class PlayerPoses {
         State state = PLAYERS.computeIfAbsent(player.getId(), id -> new State());
         forgetChanged(player, state);
         state.weapon = player.getMainHandItem().getItem();
-        state.offWeapon = player.getOffhandItem().getItem();
+        state.grip = Grip.of(player, DualWielding.of(player).isPresent());
         return state;
     }
 
@@ -400,10 +407,6 @@ public final class PlayerPoses {
             state.body.stop(ticks);
             state.striking = null;
             state.guard = false;
-        } else if (player.getOffhandItem().getItem() != state.offWeapon) {
-            state.off.stop(ticks);
-            state.striking = null;
-            state.paired = false;
         }
     }
 

@@ -257,7 +257,26 @@ def files_axes(turn):
     return x, -y, -z, w
 
 
-def bake(end, body, own=None, per_tick=4):
+def support(root, *, spans, sockets, strike, solid, entries, cosmetic):
+    """Root and grip-local sockets return (position, rotation) in blocks and file axes."""
+    def sample(times):
+        def track(draw):
+            rows = []
+            for t in times:
+                place, turn = draw(t)
+                if len(place) != 3 or len(turn) != 4:
+                    raise ValueError(f"expected xyz and xyzw at {t}")
+                rows.append([t, *place, *turn])
+            return rows
+
+        return dict(version=2, root=track(root), spans=spans,
+                    sockets={hand: dict(track=name, offset=track(draw))
+                             for hand, (name, draw) in sockets.items()},
+                    strike=strike, solid=solid, entries=entries, cosmetic=cosmetic)
+    return sample
+
+
+def bake(end, body, own=None, per_tick=4, *, support=None):
     """Samples body(t), and own(t) for the own view, from tick 0 to end. Gives the glTF as a dict.
 
     own() already counts in the file's axes."""
@@ -292,9 +311,15 @@ def bake(end, body, own=None, per_tick=4):
             channel(len(names)-1, "rotation", [axes(p[name][0]) for p in poses], "VEC4")
         animations.append(dict(name=view, channels=channels, samplers=samplers))
     uri = "data:application/octet-stream;base64,"+b64encode(binary).decode()
-    return dict(asset=dict(version="2.0"), scene=0, scenes=[dict(nodes=list(range(len(names))))],
+    drawing = dict(asset=dict(version="2.0"), scene=0, scenes=[dict(nodes=list(range(len(names))))],
                 nodes=[dict(name=name) for name in names], accessors=accessors, bufferViews=views,
                 buffers=[dict(byteLength=len(binary), uri=uri)], animations=animations)
+
+    if support is not None:
+        if per_tick != 4 or times[-1] != end:
+            raise ValueError("support needs quarter ticks through the end")
+        drawing["extras"] = dict(slop_support=support(times))
+    return drawing
 
 
 def write(file, gltf):

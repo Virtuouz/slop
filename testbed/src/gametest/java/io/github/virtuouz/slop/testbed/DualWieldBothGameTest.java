@@ -204,6 +204,74 @@ public final class DualWieldBothGameTest implements FabricGameTest {
         }
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 400)
+    public void replacingOneGreatswordBeforeTheLastBlowEndsThePair(GameTestHelper helper) {
+        Item item = WeaponItems.ULTRA_GREATSWORD;
+        ItemStack light = slop(helper, item, List.of("featherweight"), List.of());
+        ItemStack gem = slop(helper, item, List.of(), List.of("giants_grip"));
+        ItemStack plain = slop(helper, item, List.of(), List.of());
+        Combo combo = new Combo(helper, light, gem);
+        ServerPlayer player = combo.player;
+        helper.assertTrue(DualWielding.of(player).isPresent(), "No mixed pair");
+        helper.onEachTick(() -> {
+            if (combo.number != 5 || !combo.waitingForHit || combo.wait > 1) {
+                combo.tick(helper);
+                return;
+            }
+            float before = combo.cow.getHealth();
+            helper.assertTrue(before < 1000, "No earlier contact");
+            player.setItemSlot(EquipmentSlot.OFFHAND, plain);
+            helper.assertTrue(DualWielding.of(player).isEmpty(), "Plain offhand paired");
+            helper.assertTrue(
+                    !Swings.hits(player, 5, List.of(combo.cow.getId())), "Accepted stale finisher");
+            helper.assertTrue(combo.cow.getHealth() == before, "Changed committed damage");
+            helper.getLevel().getServer().getPlayerList().remove(player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void theDaggerMissesBesideItsLineWhileTheSwordHits(GameTestHelper helper) {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        ItemStack dagger = slop(helper, WeaponItems.DAGGER, List.of(), List.of());
+        ServerPlayer player = player(helper, sword, dagger);
+        Mob target = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(5.5, 2, 3.5));
+        target.setNoAi(true);
+        helper.runAfterDelay(2, () -> helper.assertTrue(Swings.attack(player, 1, 1), "No heavy"));
+        helper.runAfterDelay(
+                6,
+                () -> {
+                    helper.assertTrue(
+                            Swings.hits(player, 1, List.of(target.getId())), "Heavy refused");
+                    helper.assertTrue(sword.getDamageValue() == 1, "Sword arc missed");
+                    helper.assertTrue(
+                            dagger.getDamageValue() == 0, "Dagger borrowed the sword arc");
+                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aRefusedOffhandLeavesTheWholeSwordGraph(GameTestHelper helper) {
+        ItemStack plain = slop(helper, WeaponItems.ULTRA_GREATSWORD, List.of(), List.of());
+        ServerPlayer player = player(helper, new ItemStack(Items.IRON_SWORD), plain);
+        Weapon sword = Weapon.of(player).orElseThrow();
+        helper.assertTrue(
+                sword.pair().isEmpty() && sword.moves().heavy().isPresent(),
+                "Lost solo sword moves");
+        player.setItemSlot(
+                EquipmentSlot.OFFHAND,
+                slop(helper, WeaponItems.ULTRA_GREATSWORD, List.of("featherweight"), List.of()));
+        helper.assertTrue(
+                DualWielding.of(player).isPresent() && Weapon.of(player).isEmpty(),
+                "Solo graph hid the pair");
+        player.setItemSlot(EquipmentSlot.OFFHAND, plain);
+        helper.assertTrue(
+                Weapon.of(player).orElseThrow().equals(sword), "Solo graph did not return");
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.succeed();
+    }
+
     private record Loadout(String name, ItemStack main, ItemStack off, boolean equal) {}
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
