@@ -88,6 +88,7 @@ public final class PlayerMoves {
 
     static final class State {
         ServerPlayer player;
+        Rules.Movement movement;
         // The key is down, and it isn't settled yet whether it is a tap.
         @Nullable Press press;
         boolean hold;
@@ -202,6 +203,7 @@ public final class PlayerMoves {
         if (state.player != player) {
             // Somebody new, or the same one after death. The number of the action goes on.
             state.player = player;
+            state.movement = new Rules.Movement(player);
             state.forgetKeys();
             state.forgetLast();
         }
@@ -401,7 +403,6 @@ public final class PlayerMoves {
         boolean trial = same && Rules.trial(last);
         if (trial) {
             ((LivingEntityAccessor) player).slop_combat$updateEquipment();
-            if (now(player) > last.end()) ended.facts.observe(player);
         }
         double at = Double.isNaN(state.linkAt) ? now(player) : state.linkAt;
         Optional<Run> next =
@@ -441,7 +442,13 @@ public final class PlayerMoves {
                 next.isPresent()
                         ? Engine.start(body, next.get())
                         : ask(player, state, wanted)
-                                .flatMap(ask -> Engine.start(body, state.action + 1, ask))
+                                .flatMap(ask ->
+                                        Engine.attack(
+                                                body,
+                                                state.action + 1,
+                                                ask,
+                                                wanted.input,
+                                                state.movement))
                                 .isPresent();
         if (begun) {
             state.rollUsed = rolled;
@@ -465,10 +472,8 @@ public final class PlayerMoves {
     }
 
     private static void tick(ServerPlayer player) {
-        State state = PLAYERS.get(player.getUUID());
-        if (state == null) {
-            return;
-        }
+        State state = state(player);
+        state.movement.observe(player);
         if (!Swings.canFight(player)) {
             state.forgetKeys();
             state.forgetLast();
@@ -484,8 +489,10 @@ public final class PlayerMoves {
             }
             state.forgetLast();
         }
-        if (state.body != null && state.body.facts != null && Engine.of(player).isPresent())
-            state.body.facts.observe(player);
+        if (player.horizontalCollision
+                && state.body != null
+                && state.body.facts != null
+                && Engine.of(player).isPresent()) state.body.facts.record(Profile.Condition.WALL);
         if (state.press != null) {
             if (!state.press.grip.holds(player)) {
                 state.answer(Result.CANCELED);
@@ -668,7 +675,7 @@ public final class PlayerMoves {
                     state.forgetKeys();
                     state.counted = null;
                 }
-                facts = new Rules.Facts(player);
+                facts = new Rules.Facts(state.movement);
 
                 if (run.ask().from().contains(Graph.From.PERFECT_BLOCK))
                     facts.record(Profile.Condition.PERFECT);
