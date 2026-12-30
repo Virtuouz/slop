@@ -20,4 +20,17 @@ public record Contact(
         Graph.Side side,
         double time,
         int victim,
-        Vec3 place) {}
+        Vec3 place,
+        Vec3 normal) {
+    /** Legacy and wire contacts have no server surface normal. */
+    public Contact(
+            int attacker,
+            int action,
+            String blow,
+            Graph.Side side,
+            double time,
+            int victim,
+            Vec3 place) {
+        this(attacker, action, blow, side, time, victim, place, Vec3.ZERO);
+    }
+}

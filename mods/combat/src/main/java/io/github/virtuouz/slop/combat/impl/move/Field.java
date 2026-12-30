@@ -6,6 +6,11 @@ import net.minecraft.world.phys.Vec3;
 
 /** What the sweep has to know of the world. Tests give it one without a world. */
 public interface Field {
+    /** Parts of one body count together in a trial. */
+    default int owner(int id) {
+        return id;
+    }
+
     /** Who may be struck this tick and is anywhere near the box. */
     List<Target> near(AABB box);
 

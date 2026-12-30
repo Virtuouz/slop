@@ -51,14 +51,18 @@ A sword alone reaches as far as its blade does after its step, about two and a h
 {{diagram swings}}
 
 ### Rolling
-Press R to roll the way you move, or backward if you stand still. It costs {slop_combat.roll_cost} stamina and goes {slop_combat.roll_distance} blocks. For the first {slop_combat.roll_protection_seconds} s nothing can hurt you, no matter how large it is.
+Press R to roll the way you move, or backward if you stand still. It costs {slop_combat.roll_cost} stamina and goes {slop_combat.roll_distance} blocks. For the first {slop_combat.roll_protection_seconds} s nothing can hurt you, unless you end the roll early by blocking.
 
 {{diagram roll}}
 
 {{clip combat/roll A roll}}
 
 ### Blocking
-Hold the use key. A weapon stops most of a hit, a shield all of it. Each block costs stamina, more for a harder hit. If you have too little, your guard breaks and the hit lands in full. [Weapons of bone](/gear/weapons/) block better.
+Hold Use to block. To block even when looking at a door or chest, assign **Guard** in Controls under Slop Combat. Guard uses your shield if you have one.
+
+You can block at once during a swing, a weapon ability or a roll, even in midair. You stop the step and give up any hits still to come, the next queued attack and any protection from rolling. You keep the damage already dealt and pay the full cost. Let go of attack and press again when the old move would have ended.
+
+A weapon stops most of a hit, a shield all of it. Each block costs stamina, more for a harder hit. If you have too little, your guard breaks and the hit lands in full. [Weapons of bone](/gear/weapons/) block better.
 
 Raise a weapon at most {slop_combat.block.perfect_seconds} s before the hit, or a shield {slop_combat.block.shield_perfect_seconds} s, and it is a **perfect block**. It lets nothing through, costs nothing, and staggers the attacker.
 

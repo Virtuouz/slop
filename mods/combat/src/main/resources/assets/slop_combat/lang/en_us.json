@@ -2,6 +2,7 @@
   "key.categories.slop_combat": "Slop Combat",
   "attribute.name.slop_combat.grip": "Grip",
   "message.slop_combat.grip": "Main hand only. Each two-handed weapon needs enough Grip or one-handed handling.",
+  "key.slop_combat.guard": "Guard",
   "key.slop_combat.roll": "Roll",
   "key.slop_combat.lock": "Toggle target lock",
   "key.slop_combat.next": "Next target",

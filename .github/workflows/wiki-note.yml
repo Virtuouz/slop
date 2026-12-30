@@ -2,9 +2,9 @@ name: wiki-note
 
 # A pull request that changes the game updates the wiki or says why it doesn't. In a workflow of its
 # own, as it has to run again when only the description was edited.
+# Paused on 2026-12-30 until the new site is up (#641): runs only when started by hand.
 on:
-  pull_request:
-    types: [opened, edited, synchronize, reopened]
+  workflow_dispatch:
 
 permissions:
   contents: read

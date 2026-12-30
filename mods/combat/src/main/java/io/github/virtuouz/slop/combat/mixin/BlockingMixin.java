@@ -5,11 +5,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import io.github.virtuouz.slop.combat.impl.Blocks;
-import io.github.virtuouz.slop.combat.impl.Rolls;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Where vanilla keeps its shields, see {@link Blocks}. */
 @Mixin(LivingEntity.class)
@@ -58,15 +57,7 @@ abstract class BlockingMixin {
     /** A player's shield blocks as soon as it is up, so that a perfect block can be. */
     @ModifyConstant(method = "isBlocking", constant = @Constant(intValue = 5))
     private int slop_combat$noShieldDelay(int delay) {
-        return (Object) this instanceof ServerPlayer ? 0 : delay;
-    }
-
-    /** A shield raised during a roll blocks only once the roll is over. */
-    @Inject(method = "isBlocking", at = @At("HEAD"), cancellable = true)
-    private void slop_combat$notWhileRolling(CallbackInfoReturnable<Boolean> result) {
-        if ((Object) this instanceof ServerPlayer player && Rolls.isRolling(player)) {
-            result.setReturnValue(false);
-        }
+        return (Object) this instanceof Player ? 0 : delay;
     }
 
     @Inject(method = "startUsingItem", at = @At("HEAD"))
@@ -74,6 +65,7 @@ abstract class BlockingMixin {
         if ((Object) this instanceof ServerPlayer player && !player.isUsingItem()) {
             ItemStack stack = player.getItemInHand(hand);
             if (Blocks.isShield(stack)) {
+                Blocks.lower(player);
                 Blocks.raised(player);
             }
         }

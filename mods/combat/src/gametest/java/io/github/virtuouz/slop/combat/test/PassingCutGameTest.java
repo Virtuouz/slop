@@ -405,6 +405,51 @@ public final class PassingCutGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void guardCutsOffThePassAndItsReturn(GameTestHelper helper) {
+        guardPass(helper, 14);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void guardKeepsTheCommittedPassHit(GameTestHelper helper) {
+        guardPass(helper, 16);
+    }
+
+    private static void guardPass(GameTestHelper helper, int tick) {
+        Fight fight = new Fight(helper, 9, true);
+        fight.mob(EntityType.HUSK, 0, NEAR);
+        fight.expect(fight.tap(), "first press refused");
+        fight.after(2, () -> fight.expect(fight.ability(), "pass refused"));
+        fight.after(
+                tick,
+                () -> {
+                    fight.expect(fight.node().equals("pass"), "not in pass");
+                    Vec3 at = fight.player.position();
+                    int blows = fight.caught.blows().size();
+                    fight.expect(blows == (tick == 14 ? 1 : 2), "unexpected contact before guard");
+                    int paid = fight.cooldown();
+                    fight.expect(
+                            io.github.virtuouz.slop.combat.impl.Blocks.raise(fight.player, 1),
+                            "guard refused");
+                    fight.expect(
+                            fight.run() == null && fight.cooldown() == paid && paid > 100,
+                            "pass refunded");
+                    io.github.virtuouz.slop.combat.impl.Blocks.lower(fight.player);
+                    fight.after(
+                            31 - tick,
+                            () -> {
+                                fight.expect(
+                                        fight.player.position().subtract(at).horizontalDistance()
+                                                < 0.01,
+                                        "orphan dash");
+                                fight.expect(fight.caught.blows().size() == blows, "late blow");
+                                fight.expect(
+                                        fight.tap() && fight.node().equals("wrath"), "handed back");
+                                fight.end("guard");
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void aRollCallsItOffAndItsCooldownStays(GameTestHelper helper) {
         Fight fight = new Fight(helper, 9);
         Mob husk = fight.mob(EntityType.HUSK, 0, NEAR);

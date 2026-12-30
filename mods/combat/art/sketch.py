@@ -1,6 +1,5 @@
 """Bake a trusted Python move file and show the packed result."""
 import argparse
-import os
 from pathlib import Path
 import runpy
 import shutil
@@ -8,17 +7,12 @@ import subprocess
 import sys
 from time import perf_counter
 
-from kit import ROOT
+from kit import ROOT, CALIBRATION
 from kit.export import export, java, play, prepare
 
 
 def render(folder, name, mirror):
-    java("Preview", folder, str(mirror), name.upper())
-    frames = folder/"frames"
-    subprocess.run([os.environ.get("FFMPEG", "ffmpeg"), "-loglevel", "error", "-y",
-                    "-framerate", "20", "-i", frames/"%d.png", "-pix_fmt", "yuv420p",
-                    folder/"quarter.mp4"], check=True)
-    shutil.rmtree(frames)
+    java("Preview", folder, str(mirror), name.upper(), str(CALIBRATION["base"]))
 
 
 def sketch(source, move, context, mirror):
@@ -51,7 +45,7 @@ def sketch(source, move, context, mirror):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["bake", "play"])
+    parser.add_argument("command", choices=["bake", "play", "set"])
     parser.add_argument("source", type=Path)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--context")
@@ -61,6 +55,12 @@ def main():
     args = parser.parse_args()
     if args.command == "play" and (args.left or args.all):
         parser.error("play one context and set main arm in the client")
+    if args.command == "set":
+        from kit.table import moveset
+        if args.left or args.context or args.all:
+            parser.error("set builds all cells from the right-handed master")
+        prepare(args.helper)
+        return moveset(args.source)
     move = runpy.run_path(str(args.source))["move"]
     prepare(args.helper)
     if not move.versions:

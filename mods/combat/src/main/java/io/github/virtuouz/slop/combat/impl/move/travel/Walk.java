@@ -98,6 +98,7 @@ public final class Walk {
 
     private double trimStart = Double.NaN;
     private double scale;
+    private double entryRise;
     private long jumpAt = Long.MIN_VALUE;
 
     /** Only the swing that took the offer can spend it. */
@@ -125,6 +126,10 @@ public final class Walk {
             lead = 0;
             began = done;
             first = 0;
+        }
+        // A rotation-only packet during a step can zero vanilla's last movement.
+        if (Rules.trial(now) && (run == null || run.start() != now.start())) {
+            entryRise = player.getKnownMovement().y;
         }
         if (now.start() != trimStart) trimStart = Double.NaN;
         run = now;
@@ -173,7 +178,12 @@ public final class Walk {
             if (takeoff) {
                 fall = player.getDeltaMovement().y;
             } else if (!player.onGround()) {
-                fall = Stride.falls(player, player.getKnownMovement().y);
+                fall =
+                        Stride.falls(
+                                player,
+                                split && Rules.trial(now) && start == now.start()
+                                        ? entryRise
+                                        : player.getKnownMovement().y);
             }
             stride = new Stride(player, Crowd.of(player), fall);
             way.clear();

@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
+import io.github.virtuouz.slop.combat.impl.move.Field;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
@@ -67,6 +68,45 @@ class SweepTrialTest {
         var ask = new Ask(id, 1.6, 1.2, 1, false, Set.of(), Steering.NONE);
         run = Run.begin(1, plan, ask, 0, r -> true).orElseThrow();
         blow = run.part().blows().getFirst();
+    }
+
+    @Test
+    void deniedFirstPartStillReservesTheOwner() {
+        class Parts implements Field, Course.Striker {
+            final List<Integer> attempts = new ArrayList<>();
+
+            public List<Target> near(AABB bounds) {
+                List<Target> targets = new ArrayList<>();
+                var box = new AABB(-3, 0, -3, 3, 3, 3);
+                for (int i = 18; i >= 2; i--) targets.add(new Target(i, box, box));
+                return targets;
+            }
+
+            public int owner(int id) {
+                return id == 18 ? 21 : 20;
+            }
+
+            public boolean clear(Vec3 a, Vec3 b) {
+                return true;
+            }
+
+            public double eyes() {
+                return 1.62;
+            }
+
+            public boolean able(Run active) {
+                return true;
+            }
+
+            public boolean strike(Run active, Graph.Blow stroke, Contact contact) {
+                attempts.add(contact.victim());
+                return false;
+            }
+        }
+        Parts parts = new Parts();
+        var course = new Course(1, run);
+        for (int i = 1; i <= 5; i++) course.tick(new Footing(i, FEET, FEET, true), parts, parts);
+        assertEquals(List.of(2, 18), parts.attempts);
     }
 
     private record Scene(Target target, List<AABB> blocks) implements Sweep.Collision {

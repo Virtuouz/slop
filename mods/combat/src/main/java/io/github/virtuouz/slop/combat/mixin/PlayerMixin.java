@@ -109,7 +109,7 @@ abstract class PlayerMixin {
     private void slop_combat$push(
             LivingEntity target, double strength, double x, double z, Operation<Void> original) {
         Strike strike = PlayerStrikes.now((Entity) (Object) this);
-        original.call(target, strike == null ? strength : strength * strike.once(), x, z);
+        original.call(target, strike == null ? strength : strength * strike.push(), x, z);
     }
 
     /** Fire, thorns and the like, once in a whole swing's worth of blows. */
@@ -137,6 +137,7 @@ abstract class PlayerMixin {
                                     "Lnet/minecraft/world/entity/player/Player;causeFoodExhaustion(F)V"))
     private void slop_combat$tire(Player player, float exhaustion, Operation<Void> original) {
         Strike strike = PlayerStrikes.now(player);
-        original.call(player, strike == null ? exhaustion : (float) (exhaustion * strike.once()));
+        original.call(
+                player, strike == null ? exhaustion : (float) (exhaustion * strike.exhaustion()));
     }
 }

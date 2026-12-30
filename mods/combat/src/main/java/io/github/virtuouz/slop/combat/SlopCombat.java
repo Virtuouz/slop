@@ -13,7 +13,6 @@ import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Weights;
 import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
 import io.github.virtuouz.slop.combat.impl.ability.Cooldowns;
-import io.github.virtuouz.slop.combat.impl.ability.Deeds;
 import io.github.virtuouz.slop.combat.impl.ability.States;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.dual.Dual;
@@ -61,7 +60,6 @@ public final class SlopCombat implements ModInitializer {
         AbilityData.register();
         Cooldowns.register();
         States.register();
-        Deeds.register();
         // Before the engine, so that a press that waited still counts in the tick that ends a node.
         PlayerMoves.register();
         Engine.register();

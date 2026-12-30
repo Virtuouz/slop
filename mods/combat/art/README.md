@@ -65,8 +65,8 @@ move = Move((
   tick, lower hips by `sink` pixels, add `lean` degrees, tuck knees by `tuck`
   pixels, and step (left, forward) in blocks during the live interval. The
   graph and support take the same quarter-tick samples. Tuck assumes an
-  existing jump. These are alternative trials. Selecting by movement in a
-  fight still needs graph wiring. T1 has no crouch condition.
+  existing jump. Use a [movement table](#build-a-movement-table) to route
+  openers and returns, including crouch.
 * `plants` names toe or heel, start, end and optionally plant, pivot, slide
   or release. Gaps are free. By default the right toe drives until danger
   and the left catches at the end of danger. Tuck defaults to both free.
@@ -98,8 +98,84 @@ move = Move((
   For a queue use `--helper path/to/ask.py`. Pick one context and use
   the client's main arm setting. Neither command installs a stock move.
   Each pack uses the same sketch ID and the stock straight sword calibration.
-  Combine trials only after assigning unique IDs, balance and exits.
+  The generated resource pack replaces the iron sword model while loaded.
+  Its original box model and the preview share [one outline](kit/StudySword.java).
+  The grip-to-tip distance comes from the straight sword calibration at base
+  length. The rear camera sits eight blocks away. Compare its colour view
+  with the black silhouettes at first live, midpoint and end of danger.
+  The preview solves standard arms, waist, knees and planted feet on a
+  clear floor with full requested travel. A line marks floor height at
+  the root. A foot nearer the lens can project below it.
 * Run `python3 -B -m unittest discover -s mods/combat/art/test` for the Python checks.
+
+## Build a movement table
+
+```sh
+art=mods/combat/art
+python3 -B "$art/sketch.py" set "$art/test/phrase.py"
+cat build/sketch/phrase/set/report.txt
+```
+
+[phrase.py](test/phrase.py) is a two-tap trial. Each named row of `steps`
+is one light press, in Python insertion order. Give every row the following
+columns, listed here in dispatch order.
+
+```python
+dash = .8
+steps = {"one": dict(
+    roll="fallback one forward", rising="spin.py", falling="hop.py",
+    landed="fallback one still", crouch="sweep.py", sprint="dash.py forward",
+    back="carry", left="carry", right="mirror one left", forward="carry",
+    still="dash.py still",
+)}
+```
+
+* A filename relative to the table chooses that drawing's first version.
+  Add a space and the version name to pick another. An authored file can
+  serve several cells. Choose a different file for a different strike.
+* `carry` gives Still a directional step, leg lift and lean. It works for
+  forward, back, left, right and sprint. The dash covers 0.5 to 1.5 blocks
+  in the last six ticks of load or less. Set `dash` in blocks. The strike
+  keeps its clock and facing. Adapt plants if a foot lifts or slides.
+* `mirror one left` reflects the cut and sideways step while keeping the
+  grip in the main hand. It generates a distinct clip. The client's own
+  left-handed setting still applies once, to the entire result.
+* `fallback one rising` reuses that cell's clip and support unchanged.
+  The destination gets its own node so the next tap advances from the
+  current row. Do not send held directions to a stationary strike.
+* Check `report.txt` for each authored, carried, fallback or missing cell.
+  A missing reference or a cycle fails the command. The engine accepts
+  up to 64 nodes, enough for five full rows of eleven cells.
+* `data/sketch/slop_combat` contains the graph, profile, manifest, paths,
+  supports and iron sword trial. `assets` holds the matching clips, supports
+  and study model. Openers sample row one. Every light return samples the
+  following row at dispatch, wrapping after the last. Graph links describe
+  connectivity. The ordered profile exits select the attack. These are
+  light-only sketch packs with trial damage and timing. Test one at a time.
+
+## Pose a turn or a step
+
+```python
+from kit import Move, corkscrew, cut, drag, flip, low_sweep, lunge, spin
+
+move = Move(cut(6, 7, 14), (6, 8), {
+    "level": spin(), "over": flip(), "twist": corkscrew(),
+    "advance": lunge(.8), "trail": drag(6),
+})
+low = Move(cut(6, 7, 14, "coil", "reap"), (6, 8), {"low": low_sweep(6, 7)})
+```
+
+The helpers return Motion values. Any weapon can use them. The three turns
+rotate the pelvis, trunk, head, limbs and grip together. They tuck free
+feet, take up to eight ticks and finish at the live midpoint. Allow enough
+load to open danger in the last quarter turn. They assume air and add no
+launch or camera rotation. Change `tuck` in pixels, use `reverse=True` or
+supply `edits` by tick. [spin.py](test/spin.py) shows a different load.
+
+Lunge throws the chest behind a step before the hit. Drag trails the point
+at the named load key. Low sweep sinks the body and changes the named load
+and crossing keys. Tune the grip and contact times to the drawing. The
+trial exporter supplies one straight sword and a separate eye drawing.
 
 ## By script
 
