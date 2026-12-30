@@ -130,10 +130,18 @@ public final class GearTogetherGameTest implements FabricGameTest {
         var tools = occupation.kit().getOrDefault(EquipmentSlot.MAINHAND, List.of());
         if (tools.isEmpty()) {
             // The brewer always gets its signature bottle, whatever the nearby loot score.
-            helper.assertValueEqual(id, SlopOccupations.id("brewer"), "occupation without a draw");
+            boolean castle = occupation.suits(EntityType.PIGLIN);
+            helper.assertValueEqual(
+                    id,
+                    SlopOccupations.id(castle ? "castle_brewer" : "brewer"),
+                    "occupation without a draw");
             helper.assertTrue(
                     occupation.signature().orElseThrow().carryPercent() == 100, "Bottle odds");
-            Mob brewer = EntityType.PILLAGER.create(helper.getLevel());
+            Mob brewer =
+                    castle
+                            ? EntityType.PIGLIN.create(helper.getLevel())
+                            : EntityType.PILLAGER.create(helper.getLevel());
+            helper.assertTrue(occupation.suits(brewer), "Wrong brewer for " + id);
             brewer.getRandom().setSeed(548);
             Kits.equip(helper.getLevel(), brewer, occupation, GearRules.DEFAULT, pool);
             ItemStack bottle = brewer.getMainHandItem();

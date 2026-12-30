@@ -12,6 +12,7 @@
       "io.github.virtuouz.slop.occupations.impl.ScoutGameTest",
       "io.github.virtuouz.slop.occupations.impl.UtilitiesGameTest",
       "io.github.virtuouz.slop.occupations.impl.SpecialistsGameTest",
+      "io.github.virtuouz.slop.occupations.impl.CastleGameTest",
       "io.github.virtuouz.slop.occupations.impl.GearGameTest"
     ]
   }

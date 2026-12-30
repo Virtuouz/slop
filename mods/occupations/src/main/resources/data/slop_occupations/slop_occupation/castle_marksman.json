@@ -1,0 +1,17 @@
+{
+  "mobs": ["minecraft:piglin"],
+  "weight": 0,
+  "require_armor": true,
+  "kit": {
+    "mainhand": ["slop_occupations:crossbow"],
+    "head": ["slop_occupations:helmet"],
+    "chest": ["slop_occupations:chestplate"],
+    "legs": ["slop_occupations:leggings"],
+    "feet": ["slop_occupations:boots"]
+  },
+  "skills": [
+    { "type": "slop_occupations:duty", "pitch": 15 },
+    { "type": "slop_occupations:ranged", "from": 7, "to": 18 },
+    { "type": "slop_occupations:fireworks" }
+  ]
+}

@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import io.github.virtuouz.slop.occupations.impl.Occupied;
 import io.github.virtuouz.slop.occupations.skill.Alarm;
+import io.github.virtuouz.slop.occupations.skill.Skill;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -22,6 +23,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Piglins like crossbows and gold so much that a guard would soon stand there without a sword. */
 @Mixin(Piglin.class)
 abstract class PiglinMixin {
+    @ModifyReturnValue(method = "removeWhenFarAway", at = @At("RETURN"))
+    private boolean slop_occupations$onDuty(boolean may) {
+        return may && !Occupied.hasSkill((Mob) (Object) this, Skill.Type.DUTY);
+    }
+
     // Keep conversion ticking, but do not let the brain attack or replace the route.
     @WrapWithCondition(
             method = "customServerAiStep",

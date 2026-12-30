@@ -1,0 +1,17 @@
+{
+  "mobs": ["minecraft:piglin"],
+  "weight": 0,
+  "full_armor": true,
+  "kit": {
+    "mainhand": ["slop_occupations:sword"],
+    "head": ["slop_occupations:helmet"],
+    "chest": ["slop_occupations:chestplate"],
+    "legs": ["slop_occupations:leggings"],
+    "feet": ["slop_occupations:boots"]
+  },
+  "skills": [
+    { "type": "slop_occupations:duty", "period_ticks": 60 },
+    { "type": "slop_occupations:melee" },
+    { "type": "slop_occupations:defend", "radius": 16 }
+  ]
+}

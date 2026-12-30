@@ -20,6 +20,7 @@ import net.minecraft.world.entity.Mob;
  * @param mobs which kinds can have it, also tags. One of a mod that isn't there is no mistake
  * @param weight how often chance chooses it next to others that suit the mob, or 0 for never
  * @param requireArmor draw leggings if all armor rolls miss
+ * @param fullArmor skip the bare roll for each armor slot in the kit
  * @param kit the kinds of gear for a slot, one of which is drawn, see {@link Kits}
  * @param signature an item of its own that some of them carry instead, and nobody by chance
  */
@@ -27,6 +28,7 @@ public record Occupation(
         List<ExtraCodecs.TagOrElementLocation> mobs,
         int weight,
         boolean requireArmor,
+        boolean fullArmor,
         Map<EquipmentSlot, List<ResourceLocation>> kit,
         List<Skill> skills,
         Optional<Signature> signature) {
@@ -71,6 +73,9 @@ public record Occupation(
                                     Codec.BOOL
                                             .optionalFieldOf("require_armor", false)
                                             .forGetter(Occupation::requireArmor),
+                                    Codec.BOOL
+                                            .optionalFieldOf("full_armor", false)
+                                            .forGetter(Occupation::fullArmor),
                                     Codec.unboundedMap(
                                                     EquipmentSlot.CODEC,
                                                     ExtraCodecs.nonEmptyList(

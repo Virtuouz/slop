@@ -77,6 +77,7 @@ final class Kits {
                             mob.setItemSlot(slot, has);
                         }
                     } else if (!slot.isArmor()
+                            || occupation.fullArmor()
                             || random.nextDouble() * 100 >= rules.barePercent()) {
                         draw(level, mob, slot, kinds, rules, pool);
                     }
