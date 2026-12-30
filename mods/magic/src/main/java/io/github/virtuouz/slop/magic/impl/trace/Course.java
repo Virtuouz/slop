@@ -120,6 +120,23 @@ public final class Course {
         return new Bounds((low + high) / 2, high - low);
     }
 
+    /** Average nearby samples to remove short hand tremors. */
+    Course steadied() {
+        double[] a = new double[size()];
+        double[] b = new double[size()];
+        for (int i = 0; i < size(); i++) {
+            int first = Math.max(0, i - 4);
+            int last = Math.min(size() - 1, i + 4);
+            for (int j = first; j <= last; j++) {
+                a[i] += x[j];
+                b[i] += y[j];
+            }
+            a[i] /= last - first + 1;
+            b[i] /= last - first + 1;
+        }
+        return new Course(a, b, length);
+    }
+
     boolean closed() {
         return distance(size() - 1, x[0], y[0]) < 1e-6;
     }

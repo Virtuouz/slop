@@ -136,42 +136,27 @@ final class MagicHud {
                 0.025F * place.scale(),
                 1,
                 GUIDE_AHEAD);
-        List<TracePoint> drawn = sign.pen.trace();
-        trail(strokes, place, sign, drawn, 1);
+        trail(strokes, place, sign.pen.trace(), color(sign));
         float x = place.x(sign.pen.x());
         float y = place.y(sign.pen.y());
         strokes.dot(x, y, 0.055F * place.scale(), EDGE);
         strokes.dot(x, y, 0.035F * place.scale(), 0xFFFFFFFF);
     }
 
-    /** What the pen drew: in the spell's color, and red where it does harm. */
-    private void trail(
-            Strokes strokes,
-            Strokes.Place place,
-            Tracer.Sign sign,
-            List<TracePoint> drawn,
-            double alpha) {
+    // The printed guide is only one possible size and starting point.
+    private static void trail(
+            Strokes strokes, Strokes.Place place, List<TracePoint> drawn, int ink) {
         int count = drawn.size();
         float[] x = new float[count];
         float[] y = new float[count];
-        int[] colors = new int[count];
-        double reach = Tracer.config().judging().reach();
         for (int i = 0; i < count; i++) {
             TracePoint point = drawn.get(i);
             x[i] = place.x(point.x());
             y[i] = place.y(point.y());
-            double off = sign.off(point);
-            colors[i] =
-                    Strokes.faded(
-                            Strokes.mixed(color(sign), STRAY, (off / reach - 0.5) * 2), alpha);
         }
-        strokes.line(
-                x,
-                y,
-                count,
-                (float) GLOW_WIDTH * place.scale(),
-                i -> Strokes.faded(colors[i], 0.22));
-        strokes.line(x, y, count, (float) PEN_WIDTH * place.scale(), i -> colors[i]);
+        int glow = Strokes.faded(ink, 0.22);
+        strokes.line(x, y, count, (float) GLOW_WIDTH * place.scale(), i -> glow);
+        strokes.line(x, y, count, (float) PEN_WIDTH * place.scale(), i -> ink);
     }
 
     private static int shine(Tracer.Sign sign) {

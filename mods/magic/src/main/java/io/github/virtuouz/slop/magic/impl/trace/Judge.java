@@ -53,7 +53,17 @@ public final class Judge {
         }
         Course fitted = wanted.fit(trace, STEP);
         Verdict freehand = grade(wanted.startingWith(fitted), fitted, seconds, rules);
-        return freehand.passed() ? freehand : guided;
+        if (freehand.passed()) {
+            return freehand;
+        }
+        if (drawn.length() > wanted.length() && drawn.length() <= wanted.length() * LONGEST) {
+            Verdict steady = grade(wanted, drawn.steadied(), seconds, rules);
+            if (steady.passed()) {
+                return new Verdict(
+                        Grade.ROUGH, Verdict.Reason.NONE, steady.average(), steady.worst());
+            }
+        }
+        return guided;
     }
 
     private static Verdict grade(Course wanted, Course drawn, double seconds, Rules rules) {

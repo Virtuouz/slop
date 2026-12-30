@@ -81,8 +81,6 @@ public final class Tracer {
         Verdict.Reason reason = Verdict.Reason.NONE;
         List<TracePoint> drawn = List.of();
         double ended;
-        // How far drawn points are from the sigil. They never move, so it is worked out once.
-        private final Map<TracePoint, Double> off = new HashMap<>();
 
         Sign(MagicData.Known spell, int number, double begun, double reach) {
             this.spell = spell;
@@ -91,10 +89,6 @@ public final class Tracer {
             line = spell.sigil().course(FINE);
             pen = new Pen(line);
             way = new Follower(line, reach);
-        }
-
-        double off(TracePoint point) {
-            return off.computeIfAbsent(point, p -> spell.sigil().course().nearest(p.x(), p.y()));
         }
     }
 
