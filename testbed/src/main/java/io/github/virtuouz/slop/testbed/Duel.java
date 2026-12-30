@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage.Protection;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -75,6 +76,14 @@ public final class Duel implements ModInitializer {
                 c.attacker() + "/" + c.action() + "/" + c.blow() + "/" + c.victim() + "/" + hurt);
     }
 
+    private static Protection last = Protection.NONE;
+
+    static void span(Player player, Protection span) {
+        if (!player.getGameProfile().getName().equals("Blue") || last.equals(span)) return;
+        last = span;
+        event("server_span", span.start() + ".." + span.last());
+    }
+
     static void move(Player player, Run run) {
         int id = player.getId();
         if (run == null) {
@@ -118,6 +127,7 @@ public final class Duel implements ModInitializer {
         for (var player : server.getPlayerList().getPlayers()) {
             move(player, Engine.of(player).orElse(null));
             if (Blocks.isUp(player)) event("guard", player.getId());
+            span(player, Rolls.protection(player));
             if (Rolls.protects(player)) event("protected", player.getId());
             if (Rolls.perfectDodge(player) != null) event("dodge", player.getId());
         }

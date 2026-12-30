@@ -145,13 +145,94 @@ steps = {"one": dict(
   current row. Do not send held directions to a stationary strike.
 * Check `report.txt` for each authored, carried, fallback or missing cell.
   A missing reference or a cycle fails the command. The engine accepts
-  up to 64 nodes, enough for five full rows of eleven cells.
+  up to 256 nodes in a version 2 graph.
 * `data/sketch/slop_combat` contains the graph, profile, manifest, paths,
   supports and iron sword trial. `assets` holds the matching clips, supports
   and study model. Openers sample row one. Every light return samples the
   following row at dispatch, wrapping after the last. Graph links describe
   connectivity. The ordered profile exits select the attack. These are
   light-only sketch packs with trial damage and timing. Test one at a time.
+
+## Draw a cut the body can hold
+
+[trial/sword](trial/sword) is the sword's first slice, drawn with the parts below.
+`python3 -B "$art/sketch.py" set "$art/trial/sword/slice.py" --stage` builds it and leaves it in
+the film stand as data and resource packs called `sketch`, bound to the iron sword. Nothing
+of it ships.
+
+After `:mods:combat:prepareSketch`, run these from the repository root. Set
+`FFMPEG` to the encoder path for the offline sheet if needed.
+
+```sh
+art=mods/combat/art
+sword=$art/trial/sword
+mkdir -p build/film
+python3 -B -m unittest discover -s "$art/test"
+python3 -B "$art/review.py" "$sword/slice.py" build/review/sword.png \
+    --chain "one rising" "two landed" "three crouch" "one rising"
+python3 -B "$art/sketch.py" set "$sword/slice.py" --stage
+python3 -B "$sword/film_slice.py" > build/film/trial.shots
+python3 -B "$sword/film_slice.py" --stock > build/film/stock.shots
+```
+
+Give each script to [BossShots](../../../testbed/film/README.md) in a separate
+disposable world. Move the first recording out of `testbed/run/shots/film/slice`
+before starting the next. The scripts use a rear view about four blocks back,
+a closer side view and first person against a stationary husk, with combat effects turned down. Encode each
+numbered PNG sequence at 60 fps for normal speed or 24 fps for 0.4×. Check
+`ticks.jsonl` on both sides before labelling a take. The trial needs both packs.
+If the client joins before the resource pack loads it can initially report
+missing clips. Wait for the reload before equipping the sword.
+
+The landing cut takes a tap within four ticks of touchdown. Automatic landing
+would spend no tap. The trial uses light returns so each of the four presses
+chooses a step. For the standing phrase, tap after danger closes at 7.5 and
+6.5 ticks into the first two cuts. Buffered taps leave at 10 and 9.
+Standing 1 uses the table option `tap = 2` with a heavy row. A light
+settles on release. For a two-tick tap the standing opener picks up at
+clip tick 2, so first live still falls 5.5 ticks after down. This is a
+fixed entry offset. A longer tap delays first live by the extra time held.
+Only use it on a stationary wind-up, before any step, launch or danger.
+Leave it out for a full wind-up. Links still start at the catch.
+
+Hold through six samples for the heavy at default settings. Try jumping
+as you press for the flip, or hold sneak and attack for the upward draw.
+During a linked attack the engine checks the movement at dispatch.
+The damage is for rehearsal. The graph can warn about balance.
+
+```python
+from kit import Motion, Move, full, held, key, swing
+
+HIGH = full(height=11.6, twist=62, hand=(70, -52, 80), blade=(152, 28), feet=((0, 0, 0), (0, 1, -2.5)))
+LOW = full(height=8, twist=-62, hand=(-30, 76, 35), blade=(-95, -14), feet=((0, 0, 0), (2, 0, 5)))
+keys = (key(0, "guard"), held(3, "strike", **HIGH),
+        *swing(5, 7.5, HIGH, LOW, via=(5, 20), parts=5, past=.06, brake=2,
+               mid=dict(hand=(10, 55, 25))),
+        key(18, "guard"))
+move = Move(keys, live=(5.5, 7.5), leave=10, versions={"still": Motion((0, .2), over=(4, 7))})
+```
+
+* `swing` keeps the blade on one flat circle through its start, `via` and its end (`arc`),
+  at an even pace, so the edge leads. `full` is the guard with your changes. Give the fist
+  as `hand=(right, down, fold)` from the shoulder. `square` slides it the least way off the
+  blade's line and `grip` picks the elbow, because a closed fist holds the blade within 26°
+  of square to the forearm. The hand goes first and the blade follows a quarter turn behind.
+  An arm stretched along its own blade cannot be drawn. Keep both away from straight up
+  and straight down, where a heading means nothing.
+* A Pose also takes `feet` (right then left, pixels left, up and forward of its mark),
+  `shift` (hips left and forward) and `head` (degrees right and down). A planted foot stays
+  on the floor where it came down while the body travels over it. A free one flies to its
+  next mark. The hips sink by themselves as far as a planted leg needs.
+* `Motion(over=(from, to))` eases the step across those ticks instead of the live interval.
+  `Move(leave=tick)` lets a saved press go at that tick. The rest of the clip stays open as
+  the late window, so a chain never waits for the return to guard.
+* A table may say `landing = "supported"`. After an aerial cell the next press on the
+  ground then takes the Landed cell. `landed` lasts four ticks including touchdown.
+* `sketch.py bake file.py --beats 3 5.5 6.5 9.5` draws those ticks as the rows of the sheet.
+  `review.py table.py out.png --chain "one rising" "two landed"` draws five beats of every
+  cell, the chain as a strip, and writes the counted bars beside it as `out.txt`: load
+  against live span, tip speeds, stillness, chest and hips, kinks, edge, flat-floor crossings and grip. A line
+  starting with FLAG needs a look.
 
 ## Pose a turn or a step
 
@@ -276,6 +357,97 @@ taps. Without it the stock recovery can carry the sword across aim on entry.
 Leave all four out of the release. Compare two taps with a diamond sword, first
 alone and then with a shield, in both main arm settings. The test ending
 folds at middle tick 4 whenever the shield is equipped. It exercises no guard input.
+
+## Turn the way, and give the held press its own row
+
+- `Motion(orbit=(far, degrees))` bends the step into a part of a circle to the left around a
+  point `far` blocks ahead. The drawn body turns to keep that point in front of it and comes
+  back with the return. The action's own facing does not change: the engine's step has no turn.
+  A mirrored cell goes around to the right.
+- `Pose(face=degrees)` turns the whole drawn body right of the action's facing for one key.
+- `swing(..., ramp=.3)` lets the blade gather speed over the first part of its way and then
+  keep it. `ramp=0` is the old even pace.
+- A part edited at two ticks of a version is carried through the keys between them.
+- Set `markers={"blend_end": 1.25}` on a Move to finish the incoming blend
+  by that clip tick from a fresh start. This caps the usual three-tick
+  blend in both views. Allow at least one game tick. A correction starts
+  a new blend and the blade still locks before danger.
+- A table may have `heavy = {...}` beside `steps`: the held press's cells by column. They are
+  packed as a second graph, `sketch:heavy`, which the trial moveset names for the heavy. Every
+  light cell can leave into it, and a heavy leaves into step one.
+- The review counts two more bars for the own view: no fist over the aim, and no steel lying
+  on the aim for more than a tick outside danger.
+
+## The empty hand
+
+The arm without a weapon is a balance arm, not a second weapon arm: with nothing in it there is
+no reason to hold it up, and it should stay out of harm's way. `full()` and `rest(tick)` give it
+`OFF_HAND`, by the hip and a little behind, and the review flags any key where its elbow bends
+outside 10 to 35 degrees, where its fist is more than 6.5 pixels out from under the shoulder
+(9.5 while it counters a cut, from a tick and a half before danger to three after) or less than
+2 pixels below it. A move that needs more says so with `Move(..., off=((from, to, "reason"),))`,
+and the review prints the reason. Weight comes from the hips, chest and head, not from this arm.
+`SLOP_FREE_ARM=ff5cc8` colours the arm in the pictures, and `review.py --before <kept folder>`
+adds a row of each move's load and follow-through then and now.
+
+## Guard clips
+
+[trial/guard](trial/guard) holds the guard, the block recoil, the perfect block and its two
+replies for the sword with an empty hand (`sword_*.py`) and the sword with a shield
+(`shield_*.py`). Every file exports one `move`, so `sketch.py bake` and `play` take them.
+[poses.py](trial/guard/poses.py) has the poses they share.
+
+```sh
+guard=mods/combat/art/trial/guard
+python3 -B "$guard/sheet.py"      # build/review/912.png and 912.txt
+python3 -B "$guard/replies.py"    # build/guard: the two replies with a track for either hand
+python3 -B mods/combat/art/sketch.py set "$guard/sword_set.py" --stage
+python3 -B "$guard/film_guard.py" sword_set > build/film/guard.shots
+```
+
+* A guard clip is not a cut. `Move(open=True)` lets it end in another pose than it began in
+  (a raise, a release, a broken guard). `Move(quiet=True)` says nothing in it is dangerous:
+  `live` then only names the beat the clip is about, the steel is never drawn live, and the
+  blade keeps the roll the pose gives it. `Pose(turn=degrees)` rolls the blade about itself.
+* `Pose(shield=(heading, elevation, roll))` puts a shield in the other hand, held like a
+  weapon: the handle points that way, and the plate faces forward when the handle stands
+  up at heading 0. The rehearsal draws a plate of 12 by 22 pixels. `Pose(eye_off=(right,
+  up, ahead))` places that fist in the own view. Name the arm in `Move(off=...)`, as it
+  carries something.
+* `draw(move, motion, off=True, entries={...})` keeps a track and a socket for the other
+  hand, with the shield's face as a surface, and names the gameplay entries. `replies.py`
+  uses it for the bundle that binds a sword and a shield.
+* The four `*_set.py` tables play the clips in order, one attack tap each, as attack nodes
+  on the iron sword. That is how to film them before the guard itself can play a clip.
+  A table of all of them has more nodes than a version 1 graph takes, so there are two
+  per kind.
+
+### Playing the guard trial
+
+Run `:mods:combat:prepareSketch`, then use a disposable BossShots world.
+
+```sh
+mkdir -p build/film
+guard=mods/combat/art/trial/guard
+python3 -B "$guard/stage.py"
+python3 -B "$guard/compare.py" > build/film/guard.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/guard.shots"
+```
+
+The `guard` data and resource packs in `testbed/run/shots` give the iron sword
+its [guard slots](../README.md#guard-clips). Enable both together. Only the
+reply nodes use their authored steps. The guard clips use local poses and
+the walk uses distance travelled. The shield's off-hand track supplies the
+plate angle in both views.
+
+The default is five ticks with contact from 1 to 2. The debug switch in
+BossShots is `trial minecraft:iron_sword guard:seven` for contact from 3 to
+4. Switch back with `trial none`. To film the placeholders in the same world
+use `trial minecraft:iron_sword slop_combat:sword`. To restore stock entirely,
+start without either pack. Pass e.g. `side,own five seven` to `compare.py` for
+only those views and timings. The script uses the real Use key and server
+damage commands. The kit's earlier tap tables are still useful for rehearsing
+one drawing without a hit.
 
 ## Draw a stance
 

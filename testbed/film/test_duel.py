@@ -57,6 +57,25 @@ class DuelTest(unittest.TestCase):
             ["input", "move", "estimate", "correction", "correction", "snap", "perfect"])]
         self.assertEqual(summary(events)[:8], ["0", "1", "-", "2", "-", "-", .5, .25])
 
+    def test_late_restart_and_missing_high(self):
+        from duel_compare import metrics
+        server = dict(case="sword", moves="1/20/wrath/300,1/21/wrath/322",
+                      contacts="1/20/wrath/2/true")
+        red = dict(server, moves="1/20/wrath/30,1/21/middle/45,1/22/high/58,1/21/wrath/63",
+                   sweep_estimates="20/wrath/wrath,21/middle/middle,22/high/high", mend_blocks=".7")
+        self.assertEqual(metrics([server, red, server]), (2, 0, 2, ".7", "-", 0))
+
+    def test_server_span_is_independent_of_pose(self):
+        from duel_compare import metrics
+        server = dict(case="roll", moves="-", contacts="-", server_span="387..393")
+        red = dict(server, pose_inference="625..993", sweep_estimates="-", mend_blocks="0")
+        blue = dict(server, pose_inference="312..610")
+        self.assertEqual(metrics([server, red, blue])[-2], "0")
+        blue["server_span"] = "387..394"
+        self.assertEqual(metrics([server, red, blue])[-2], "1")
+        del blue["server_span"]
+        self.assertEqual(metrics([server, red, blue])[-2], "?")
+
 
 if __name__ == "__main__":
     unittest.main()

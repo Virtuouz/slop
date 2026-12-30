@@ -2,9 +2,9 @@ package io.github.virtuouz.slop.combat.client;
 
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
+import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.move.Run;
-import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.engine.Presses;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
@@ -47,8 +47,7 @@ public final class MoveKeys {
     /** The player's own move, as their game knows it. */
     @Nullable
     private static Run run(Player player) {
-        Seen seen = ClientRuns.of(player.getId());
-        return seen == null ? null : seen.run();
+        return OwnMove.predicted(player);
     }
 
     static boolean moving(Player player) {

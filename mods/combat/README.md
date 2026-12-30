@@ -301,6 +301,20 @@ you stand still. It costs 25 stamina.
 - The view sinks a little in first person, unless view bobbing is off. Others see dust or a splash
   and hear a rustle.
 
+### Roll timing on a delayed link
+
+Your movement and camera start locally. Protection starts when the server accepts
+and pays for the roll, including any wait for a committed blow. By default a hit
+after acceptance on that tick or at ages 1 through 6 is protected. Age 7 is exposed.
+A quick second roll halves the duration, rounding down. Zero protects nothing.
+A guard ends protection immediately. A hit earlier in that tick keeps its outcome.
+
+Both clients receive the same inclusive server ticks from
+`ClientRuns.protection(player)`. Check `covers(serverTick)` on that clock.
+The server tests the hit when it resolves, with no rewind to the key press.
+The roller can already be moving while the request travels to the server.
+An observer starts the pose once, from the remaining time in the snapshot.
+
 ### Perfect dodge hook
 
 A paid roll can earn one `perfect_dodge` confirmation. There is no visible reward yet.
@@ -317,7 +331,9 @@ same kind of read-only `EvadeGrant` or null. The number identifies the paid roll
 The attacker's entity ID is a cue only. The grant lasts through the later of the roll
 exit and final protected tick (age 8 by default), within this life and world, until
 replaced by a paid roll. Guard stops further interceptions immediately. A dodge already
-earned keeps its original expiry. The client estimates age from its predicted start.
+earned keeps its original expiry. The client counts the grant's age from receipt of the paid roll reply.
+This keeps the outward trip from using up the response before it arrives.
+Only the server can award or spend it. A stalled return link can still delay a cue.
 The future response must validate gear and mark the grant spent on the server before
 dispatch. Keep the first grant recorded to prevent another interception rearming it.
 An in-roll attack must also preserve the existing first-swing dash window.
@@ -622,7 +638,7 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 - Both replies take five ticks. Contact starts one tick in and lasts one tick.
   A wall, distance or a sidestep can spoil the reply. You lose cover until
   it ends. Keep holding to resume ordinary guard, or release and raise again
-  to interrupt. The sword clips for these replies are placeholders.
+  to interrupt. The [guard trial](art/README.md#guard-clips) replaces the stock placeholders.
 - Named bosses in `#c:bosses` allow perfect blocks only for damage types
   in `#slop_combat:perfect_blockable` (empty by default). Ordinary blocking
   still applies. A shove can't move an immovable boss.
@@ -965,6 +981,19 @@ The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the
 move and films first- and third-person views offline. Try the three studies in `art/test` with
 `art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
 
+For the [first sword slice](art/README.md#draw-a-cut-the-body-can-hold), enable
+both `sketch` packs in a test world. Tap once on the rise of a sprint jump, again
+within four ticks of landing, again while sneaking and once more on the way up
+from a new jump. The four light attacks are a hop spin, rising landing cut,
+full-circle sweep and another hop spin. From rest, compare three taps with
+openers on forward, back, left, right, sneak and descent. Left and right arc around a
+point one block ahead. The drawing faces that point during the cut and
+turns back on recovery. The camera stays with your aim. Hold attack for
+six ticks at default settings to flip in the air or draw upward from a
+crouch. Hold during the return of a light to try the same heavy mid-chain.
+The upward draw lifts the pose while the player stays on the ground.
+Remove both packs and restart the world to return to the stock iron sword.
+
 ## Move profiles for pack authors
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
@@ -1007,6 +1036,11 @@ A slide follows the track. An authored release eases out the remaining
 offset over at most two clip ticks. Losing the floor clears the contact.
 A new observer picks up the contact where they first see it. The current
 server sends no earlier plant positions.
+
+During an ordinary jump, a version 2 clip with both feet released throughout
+keeps its drawn legs. A linked cut can blend the hand from the previous pose
+during the load. It locks to the socket half a tick before the first blow
+at the latest.
 
 During a live cut, correction smoothing applies to the body and free joints.
 The implement and its loaded hands use the current path and socket offsets.
@@ -1129,6 +1163,46 @@ automatic continuation renews attempts and wall cutoffs within the same
 16-body limit. The first part touched reserves its body even on a block or
 an immune target. Set the same `group` on strokes that share one attempt.
 
+### Guard clips
+
+Add `guard` beside `block` in a moveset's animation file. Either hand state and
+each clip are optional. Keep `block` and `perfect` as the fallback. Here is
+part of the [iron sword trial](art/README.md#guard-clips).
+
+```json
+"guard": {
+  "empty": {
+    "raise": "guard:sword_raise",
+    "hold": "guard:sword_hold",
+    "walk": "guard:sword_walk",
+    "release": "guard:sword_release",
+    "recoil_light": "guard:sword_recoil_light",
+    "recoil_heavy": "guard:sword_recoil_heavy",
+    "perfect": "guard:sword_perfect",
+    "broken": "guard:sword_broken"
+  },
+  "shield": {
+    "raise": "guard:shield_raise",
+    "hold": "guard:shield_hold",
+    "walk": "guard:shield_walk"
+  }
+}
+```
+
+For each ID supply the compiled `clip` with own view in the resource pack and
+its matching `path` in the data pack. The hands follow `main` and, with a shield,
+`off`. Other off-hand items keep the old poses. Guard still covers immediately.
+The raise blends from the current stance over the first tick and settles into
+the hold. The walk loops under the hold, advancing with distance. Draw for
+0.108 blocks per tick with a weapon (half speed) and 0.043 behind a shield
+(one fifth of normal walk). These are reference speeds for the feet.
+
+The server chooses heavy recoil at **6 or more damage points prevented**,
+light below that. For example, a 10-point hit at 60% reduction is heavy.
+Perfect and broken guards have their own reactions. Only actual knockback
+moves the player during recoil. A confirmed reply takes over from the perfect
+pose and follows the step drawn for its node.
+
 ### Automatic guard replies
 
 Set `binding.responses.weapon` and `binding.responses.shield` on a version 2
@@ -1140,7 +1214,14 @@ The shove spends the push budget as knockback strength per body. Set
 `interrupts` to open ordinary enemies for the configured interval.
 Leave out a response to disable it for that style.
 
-Weapons without a version 2 style use `slop_combat:guard_reply`, as do
+A moveset can also name a separate version 2 reply graph in `moves.guard`.
+This takes priority with an empty off hand or an off-hand shield. It lets the
+trial use the stock sword's light and heavy attacks. Put each reply's own
+`clip` on its graph node, with matching motion support and manifest entry.
+For the longer trial the only other timing accepted is seven ticks with
+the blow at `[3, 4]`.
+
+By default weapons without a version 2 style use `slop_combat:guard_reply`, as do
 offhand shields. A main-hand shield uses `slop_combat:shield_reply`.
 The cut uses damage and wear credit. Neither stock reply pays proc,
 resource or combo credit.
@@ -1287,7 +1368,7 @@ records both in one process. No extra packets or profile changes are needed.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_20`.
+Update the server and all players together. Configuration requires `slop_combat:engine_22`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
@@ -1313,6 +1394,17 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
   and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
   each tick. Wear alone does not advance the equipment revision. Server aim is sampled alongside
   commands. A changed trial aim also gets its own receipt.
+
+### Which cut you see
+
+The attack key starts the shared wind-up. The feet and the next input window
+run locally. Even a numbered acceptance can leave the choice open until dispatch.
+Both players therefore see the blade follow the server's first active snapshot
+for each visit. This can add about a round trip on the attacking screen. A refused
+press shows no cut. Late snapshots can advance a visit without rewinding it.
+A matching step keeps its original start, even if the confirmation comes after
+the step ended. Spacing uses the target's latest reported horizontal position
+during knockback. Physical stops still check the body where it appears.
 
 ### Client corrections
 

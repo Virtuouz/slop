@@ -40,6 +40,12 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
     // A clip is some ten thousand bytes. Nothing a pack brings may fill the memory.
     private static final int LARGEST = 4 << 20;
 
+    private static int revision;
+
+    static int revision() {
+        return revision;
+    }
+
     private static Art current = new Art(Map.of(), Map.of(), Map.of());
 
     record Art(
@@ -215,6 +221,7 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
         var level = Minecraft.getInstance().level;
         if (level != null && !read.accepts(level.registryAccess(), current)) return;
         current = read;
+        revision++;
         MISSED.clear();
     }
 }

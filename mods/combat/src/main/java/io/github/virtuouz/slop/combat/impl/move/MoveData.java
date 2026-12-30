@@ -20,6 +20,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The files of moves. Read as the world starts and sent to players as they join, so both sides make
@@ -173,7 +174,9 @@ public final class MoveData {
                 });
     }
 
-    private static BladePath path(RegistryAccess registries, ResourceLocation id) {
+    /** A guard can use a path without running an attack graph. */
+    @Nullable
+    public static BladePath path(RegistryAccess registries, ResourceLocation id) {
         return registries
                 .registry(PATHS)
                 .flatMap(paths -> paths.getOptional(id))

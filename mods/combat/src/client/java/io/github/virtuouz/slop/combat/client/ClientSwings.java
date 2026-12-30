@@ -437,7 +437,7 @@ final class ClientSwings {
         Readying shown =
                 Readying.of(weapon.isPresent(), Weapon.of(player).isPresent(), heavy, holding);
         // Sooner than the others are told, or little would be seen of it before it begins.
-        if (shown == Readying.MOVE) {
+        if (shown == Readying.MOVE || OwnMove.waiting(player)) {
             MovePoses.hold(player, keys);
         } else {
             MovePoses.release(player);

@@ -65,6 +65,8 @@ public final class ClientRolls {
     @Nullable private EvadeGrant grant;
     // The running roll.
     private long start = -1000;
+    // The paid roll starts on the return stream at its acceptance, even after a long stall.
+    private long accepted = -1000;
     // Whether it followed another one at once.
     private boolean second;
     private int moved;
@@ -101,7 +103,7 @@ public final class ClientRolls {
                 EvadeGrant.TYPE,
                 (grant, context) -> {
                     if (context.player() == rolls.player
-                            && grant.live(rolls.number, rolls.ticks - rolls.start)) {
+                            && grant.live(rolls.number, rolls.ticks - rolls.accepted)) {
                         rolls.grant = grant;
                         if (Live.on()) ClientTrace.dodge(context.player(), Kind.GRANT, grant);
                     }
@@ -117,7 +119,7 @@ public final class ClientRolls {
                         && rolls.player != null
                         && rolls.player.isAlive()
                         && rolls.grant != null
-                        && rolls.grant.live(rolls.number, rolls.ticks - rolls.start)
+                        && rolls.grant.live(rolls.number, rolls.ticks - rolls.accepted)
                 ? rolls.grant
                 : null;
     }
@@ -188,7 +190,7 @@ public final class ClientRolls {
         ticks++;
         if (Live.on()
                 && grant != null
-                && ticks - start == grant.lastAge() + 1L
+                && ticks - accepted == grant.lastAge() + 1L
                 && player.isAlive()) {
             ClientTrace.dodge(player, Kind.EXPIRE, grant);
         }
@@ -270,6 +272,7 @@ public final class ClientRolls {
         canceled = false;
         grant = null;
         start = ticks;
+        accepted = -1000;
         moved = 0;
         moving = true;
         PlayerPoses.roll(player, direction.x, direction.z, settings.ticks());
@@ -318,7 +321,9 @@ public final class ClientRolls {
     }
 
     private void answered(RollReply reply) {
-        if (reply.number() != number || reply.accepted()) {
+        if (reply.number() != number) return;
+        if (reply.accepted()) {
+            if (accepted < 0) accepted = ticks;
             return;
         }
         if (reply.tired()) {

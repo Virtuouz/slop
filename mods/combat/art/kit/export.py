@@ -1,6 +1,7 @@
 """A self-contained trial in the film stand's disposable world."""
 from hashlib import sha256
 import json
+from math import ceil
 import os
 import re
 import shlex
@@ -12,6 +13,7 @@ from bake import write
 from kit import MOD, RES, ROOT, SECTIONS, draw
 
 ID = "sketch:cut"
+HEAVY = "sketch:heavy"
 DATA = "data/sketch/slop_combat"
 ASSETS = "assets/sketch/slop_combat"
 CLASSPATH = MOD/"build/sketch.classpath"
@@ -49,7 +51,9 @@ def fragments(move, art):
     budget = dict.fromkeys("damage stagger push exhaustion proc resource wear".split(), 1)
     stroke = dict(hand="main", surface="edge", solid="blade", share=budget)
     motion = dict(support=ID, carry=0, trim=0, air_turn=0, brake=0)
-    link = dict(on="light", open=move.live[1], yield_at=end, late=0,
+    # Leaving early keeps the rest of the clip as the window for a late press.
+    leave = end if move.leave is None else move.leave
+    link = dict(on="light", open=move.live[1], yield_at=leave, late=min(40, ceil(end-leave)),
                 target=dict(graph=ID, node="cut", entry="catch"))
     rule = dict(motion=motion, exits=[link], roll=[], budget=budget, blows=dict(cut=stroke))
     profile = dict(version=2, rules=dict(binding=binding, nodes=dict(cut=rule)))
@@ -59,6 +63,12 @@ def fragments(move, art):
 def export(folder, move, motion):
     gltf = draw(move, motion)
     graph, profile = fragments(move, gltf["extras"]["slop_support"])
+    # What only the rehearsal's picture needs goes beside the drawing, not into it.
+    shield = gltf["extras"].pop("slop_shield", None)
+    notes = [f"shield {' '.join(f'{v:.5f}' for v in row)}" for row in shield or ()]
+    if move.quiet:
+        notes.append("quiet")
+    (folder/"picture.txt").write_text("\n".join(notes)+"\n")
     write(folder/"source/sketch/cut.gltf", gltf)
     bundle(folder, graph, profile)
 
@@ -90,15 +100,24 @@ def stage_stance(folder, binding, animation, drawing, rows):
     return stance
 
 
-def bundle(folder, graph, profile, *, animation="slop_combat:sword", drawing=None, rows=None):
+def bundle(folder, graph, profile, strong=None, rules=None, *,
+           animation="slop_combat:sword", drawing=None, rows=None):
+    """One light graph. With strong and rules a heavy graph beside it, which the moveset
+    names for the held press. Both share the manifest and the bakes."""
     java("ClipCompiler", folder/"source", folder)
     data, assets = folder/DATA, folder/ASSETS
     (assets/"support").mkdir()
     binding = profile["rules"]["binding"]
     stance = stage_stance(folder, binding, animation, drawing, rows)
+    if rules is not None:
+        rules["rules"]["binding"]["stance"] = binding["stance"]
     bakes = {}
-    digest = sha256(stance+json.dumps([profile, graph]).encode())
-    for node in graph["nodes"].values():
+    # Every drawing starts in the ready stance, so a late press may pick it up from rest.
+    both = [profile]+[rules]*bool(rules)
+    late = any(e["late"] for p in both for rule in p["rules"]["nodes"].values()
+               for e in rule["exits"])
+    digest = sha256(stance+json.dumps([profile, graph, rules, strong]).encode())
+    for node in [*graph["nodes"].values(), *(strong["nodes"].values() if strong else ())]:
         key = node["clip"]
         if key in bakes:
             continue
@@ -107,12 +126,14 @@ def bundle(folder, graph, profile, *, animation="slop_combat:sword", drawing=Non
         support = (data/f"support/{name}.json").read_bytes()
         (assets/f"support/{name}.json").write_bytes(support)
         bakes[key] = dict(clip=key, sha256=sha256(clip).hexdigest(), ticks=node["ticks"],
-                          sockets=dict(main=binding["main"]), bridges=[])
+                          sockets=dict(main=binding["main"]),
+                          bridges=[entry for entry, tick in json.loads(support)["art"]["entries"].items()
+                                   if late or tick])
         digest.update(clip+support)
     manifest = dict(revision=digest.hexdigest()[:16], rig=binding["rig"], stance=animation,
                     stance_sha256=sha256(stance).hexdigest(), support=bakes)
     style = json.loads((RES/"data/slop_combat/slop_combat/moveset/sword.json").read_text())
-    style["moves"] = dict(light=ID)
+    style["moves"] = dict(light=ID, heavy=HEAVY) if strong else dict(light=ID)
     style.pop("ability", None)
     weapon = dict(items="minecraft:iron_sword", moveset=ID, priority=1000)
     for kind, value in (("graph", graph), ("profile", profile), ("manifest", manifest),
@@ -120,6 +141,9 @@ def bundle(folder, graph, profile, *, animation="slop_combat:sword", drawing=Non
         path = data/kind/"cut.json"
         path.parent.mkdir()
         path.write_text(json.dumps(value, indent=2)+"\n")
+    for kind, value in (("graph", strong), ("profile", rules)):
+        if value:
+            (data/kind/"heavy.json").write_text(json.dumps(value, indent=2)+"\n")
 
 
 def play(folder, move, helper):

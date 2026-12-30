@@ -223,6 +223,11 @@ class PlantedTest {
         var seen = new Seen(corrected, stand, 4);
         var stale = Drawing.body(clip, plan, "middle", before.tick(), false);
         var expected = Drawing.body(clip, plan, "middle", after.tick(), false);
+        // A low outgoing catch and an already moving pickup cannot add their travel twice.
+        var pickup = Drawing.body(clip, plan, "middle", 8, false);
+        var halfway = expected.caught(stale, pickup, .5F);
+        var centre = new Vector3f(stale.main().fist()).lerp(expected.main().fist(), .5F);
+        assertEquals(0, centre.distance(halfway.main().fist()), .001);
         var back =
                 new Matrix4f()
                         .translation(0, 24, 0)

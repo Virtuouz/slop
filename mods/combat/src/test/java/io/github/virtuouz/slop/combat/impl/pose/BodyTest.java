@@ -40,6 +40,20 @@ class BodyTest {
         return AnimationSet.read(JsonParser.parseString(json).getAsJsonObject());
     }
 
+    @Test
+    void guardSlotsAreOptionalAndSeparate() {
+        assertTrue(SET.guard().isEmpty());
+        String file =
+                """
+                {"light":[[{"at":1}]], "guard":{"empty":{"hold":"test:ward"},"shield":{"hold":"test:wall"}}}
+                """;
+        var slots = read(file).guard();
+        assertEquals("test:ward", slots.get("empty").get("hold").toString());
+        assertEquals("test:wall", slots.get("shield").get("hold").toString());
+        assertThrows(JsonParseException.class, () -> read(file.replace("hold", "holdd")));
+        assertThrows(JsonParseException.class, () -> read(file.replace("shield", "other")));
+    }
+
     private static double[] numbers(double[] pose, Channel channel) {
         double[] numbers = new double[channel.size()];
         System.arraycopy(pose, channel.at(), numbers, 0, numbers.length);

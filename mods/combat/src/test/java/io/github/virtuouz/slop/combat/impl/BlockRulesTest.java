@@ -9,6 +9,12 @@ import org.junit.jupiter.api.Test;
 
 /** The plan's values. */
 class BlockRulesTest {
+    @Test
+    void recoilUsesPreventedDamage() {
+        assertEquals(false, BlockRules.heavy(Math.nextDown(6F)));
+        assertEquals(true, BlockRules.heavy(6F));
+    }
+
     private static final Vec3 SOUTH = new Vec3(0, 0, 1);
 
     private static boolean inFront(double degrees, double angle) {

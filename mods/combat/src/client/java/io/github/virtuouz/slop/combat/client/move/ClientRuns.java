@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Onlooker;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.core.api.combat.MoveView;
@@ -24,9 +25,9 @@ import net.minecraft.world.phys.Vec2;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What everybody nearby does, as this player's game knows it. {@link MoveReceiver} fills it with
- * the others' moves and {@link OwnMove} with the player's own; poses, trails and the camera only
- * read. Only on the game's main thread.
+ * What everybody nearby does, as this player's game knows it. {@link MoveReceiver} fills it from
+ * confirmed visits for the owner and everyone else; poses, trails and the camera only read. Only on
+ * the game's main thread.
  */
 public final class ClientRuns {
     private static final Map<Integer, Seen> RUNS = new HashMap<>();
@@ -140,6 +141,12 @@ public final class ClientRuns {
         }
         FACING.put(entity, off.scale(0.75F));
         return new Stand(stand.feet(), stand.yaw() + off.x * 0.25, stand.pitch() + off.y * 0.25);
+    }
+
+    /** Last server interval, independent of the local pose and clock. */
+    public static SnapshotMessage.Protection protection(LivingEntity body) {
+        var state = MoveReceiver.latest(body);
+        return state == null ? SnapshotMessage.Protection.NONE : state.protection();
     }
 
     /** The clock that the runs here count by: the tick that ended last. */
