@@ -954,7 +954,17 @@ at the decision. C1 should keep the fresh `Wish` at entry when calibrating the h
 C2 can latch blade obstruction with `Rules.Facts.record(WALL)`. G1 must invalidate receipts,
 clear attack and ability state and drop the predecessor on guard. K1 supplies a verified
 perfect dodge. A roll alone grants none.
+Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
+packs off live servers until those pieces are in place.
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
+for development. The game still reads the existing graphs and paths. Adding a profile file has no
+effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+export and check a support file with travel, foot contacts, grip sockets, weapon sections
+and entry markers. Existing clips keep their format.
 
+A client resource pack can supply [first-person clips](art/README.md#first-person-companions-for-version-2)
+for a move and a separate version for a shield in the off hand. They change only
+your view. The server still tests the same blade. No stock move includes these clips.
 For a pinned trial revision, the server moves up to each decision and sweeps from the
 feet it reached. At attack speed 2, wrath ends at 6.4. A linked middle cut spends the
 remaining 0.6 tick immediately (0.078 blocks straight ahead on open ground), then asks
@@ -988,6 +998,20 @@ the validated profile on both sides. It defaults to `Profile.LEGACY`. The key sa
 upcoming tick and the server checks its own clock. The trial changes when a press counts.
 The existing server queue still waits for the graph link. Exit selection, late hold expiry
 and prediction of early returns belong to the next stage.
+
+### Developer trace
+
+Use `CombatTrace.emit(() -> new TraceEvent(...))` at the point of observation.
+Construct the entire sample inside the supplier. The adapter publishes through Slop Core
+0.95.0. No capture runs by default. To record on a server or client, create
+`new CombatTrace(limit)`, close it at the end of the take, then call `write(path)` to save
+JSON Lines. `rows()` returns an immutable snapshot. At overflow the last slot marks the
+first lost row. Start a new take after a gap.
+
+The [event contract](../../docs/combat-engine.md#observation-contract) defines the IDs.
+The [film checker](../../testbed/film/README.md#comparing-combat-observations) compares
+views offline. Callers supply the IDs and clocks. The recorder sends no packets and
+does not select a move profile.
 
 ## Move networking
 
