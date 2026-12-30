@@ -41,7 +41,8 @@ public record CommandReply(
         SWING,
         HITS,
         SWAP,
-        AIM
+        AIM,
+        STEER
     }
 
     public enum Result {

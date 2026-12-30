@@ -37,7 +37,7 @@ class ProfileTest {
     }
 
     @Test
-    void shippedPlansAreUnchanged() throws IOException {
+    void stockPlansStayLegacyAndRepliesUseBudgets() throws IOException {
         int count = 0;
         try (var files = Files.walk(DATA)) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
@@ -69,7 +69,31 @@ class ProfileTest {
                                 .getOrThrow();
                 Profile.Source read =
                         Profile.Source.CODEC.parse(JsonOps.INSTANCE, source).getOrThrow();
-                assertEquals(Profile.LEGACY, read.profile(), name);
+                if (name.equals("guard_reply.json") || name.equals("shield_reply.json")) {
+                    assertEquals(2, read.profile().version());
+                    var rules = read.profile().rules().orElseThrow();
+                    var responses = rules.binding().responses();
+                    assertEquals("shove", responses.get(Profile.Response.SHIELD).node());
+                    if (name.equals("guard_reply.json"))
+                        assertEquals("counter", responses.get(Profile.Response.WEAPON).node());
+                    for (var target : responses.values()) {
+                        var node = rules.nodes().get(target.node());
+                        var part = read.graph().nodes().get(target.node());
+                        assertEquals(0, node.budget().stagger());
+                        assertTrue(node.exits().isEmpty() && node.milestone().isEmpty());
+                        assertEquals(1, part.blows().size());
+                        var blow = part.blows().getFirst();
+                        assertEquals(
+                                target.node().equals("shove") ? "face" : "edge",
+                                node.blows().get(blow.id()).surface());
+                        for (double speed : new double[] {.8, 1.6}) {
+                            var timing = Timing.of(part, read.graph().clock(), speed, 0);
+                            assertEquals(1, timing.real(blow.at().first()));
+                            assertEquals(2, timing.real(blow.at().end()));
+                            assertEquals(5, timing.real(part.ticks()));
+                        }
+                    }
+                } else assertEquals(Profile.LEGACY, read.profile(), name);
                 assertEquals(read, roundTrip(NbtOps.INSTANCE, Profile.Source.CODEC, read));
                 Profile.Source copy = roundTrip(JsonOps.INSTANCE, Profile.Source.CODEC, read);
                 assertEquals(read, copy);
@@ -205,5 +229,66 @@ class ProfileTest {
         refused("\"damage\":1,", "\"damage\":1.1,", "damage");
         refused("\"wear\":1", "\"wear\":-1", "wear");
         refused("\"proc\":1.7", "\"proc\":1e999", "proc");
+    }
+
+    @Test
+    void movementLimitsNameTheField() throws IOException {
+        for (var key :
+                java.util.List.of(
+                        "air_limit", "plunge_height", "hang", "sneak_scale", "keep_sprint")) {
+            var p = Trace.json("/" + FILE).getAsJsonObject();
+            var rules = p.getAsJsonObject("rules");
+            var motion =
+                    rules.getAsJsonObject("nodes")
+                            .getAsJsonObject("shoulder")
+                            .getAsJsonObject("motion");
+            (key.equals("air_limit") || key.equals("plunge_height") ? rules : motion)
+                    .addProperty(key, -1);
+            var error = Profile.CODEC.parse(JsonOps.INSTANCE, p).error().orElseThrow().message();
+            assertTrue(error.contains(key), error);
+        }
+    }
+
+    @Test
+    void bigGraphsRequireTheCompanion() throws IOException {
+        var graph =
+                Trace.json("/data/slop_combat/slop_combat/graph/sword_heavy.json")
+                        .getAsJsonObject();
+        var profile = Trace.json("/" + FILE).getAsJsonObject();
+        var nodes = graph.getAsJsonObject("nodes");
+        var rules = profile.getAsJsonObject("rules").getAsJsonObject("nodes");
+        String previous = "shoulder";
+        for (int i = 0; i < 64; i++) {
+            var name = "variant" + i;
+            var node = nodes.getAsJsonObject(previous);
+            nodes.add(name, node.deepCopy());
+            node.add(
+                    "links",
+                    JsonParser.parseString("[{\"on\":\"light\",\"to\":\"" + name + "\"}]"));
+            nodes.getAsJsonObject(name)
+                    .getAsJsonArray("blows")
+                    .get(0)
+                    .getAsJsonObject()
+                    .addProperty("id", name);
+            var variant = rules.getAsJsonObject("shoulder").deepCopy();
+            var blows = variant.getAsJsonObject("blows");
+            blows.add(name, blows.remove("shoulder"));
+            rules.add(name, variant);
+            previous = name;
+        }
+        var files = new JsonObject();
+        files.add("graph", graph);
+        assertTrue(Graph.CODEC.parse(JsonOps.INSTANCE, graph).error().isPresent());
+        assertTrue(
+                Profile.Source.CODEC
+                        .parse(JsonOps.INSTANCE, files)
+                        .error()
+                        .orElseThrow()
+                        .message()
+                        .contains("64"));
+        files.add("profile", profile);
+        var source = Profile.Source.CODEC.parse(JsonOps.INSTANCE, files).getOrThrow();
+        assertEquals(65, source.graph().nodes().size());
+        assertEquals(source, roundTrip(NbtOps.INSTANCE, Profile.Source.CODEC, source));
     }
 }

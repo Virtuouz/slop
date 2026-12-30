@@ -99,6 +99,13 @@ public final class Walk {
     private double trimStart = Double.NaN;
     private double scale;
     private double entryRise;
+    private final Stride.Hang hang = new Stride.Hang();
+
+    public static void hang(ServerPlayer player, Run run) {
+        of(player).hang.start(run, player.server.getTickCount());
+        Sync.trace(player, run, -1, true, "hang", player.server.getTickCount());
+    }
+
     private long jumpAt = Long.MIN_VALUE;
 
     /** Only the swing that took the offer can spend it. */
@@ -161,7 +168,8 @@ public final class Walk {
                         ? now.part().flight().filter(f -> now.time(f.launch()) < end).isPresent()
                         : Stride.leaps(now, tick);
         Vec3 wanted = Travel.gone(now, start, end, before.yaw());
-        if (!carries(tick) || (split && !leaps && wanted.lengthSqr() == 0)) {
+        boolean hanging = hang.holds(now, tick);
+        if (!carries(tick) || (split && !leaps && !hanging && wanted.lengthSqr() == 0)) {
             return Vec3.ZERO;
         }
         if (split && now.start() == trimStart) wanted = wanted.multiply(scale, 1, scale);
@@ -190,7 +198,7 @@ public final class Walk {
             way.add(player.position());
         }
         Vec3 from = player.position();
-        Vec3 requested = stride.go(now, before, tick, wanted, leaps, first);
+        Vec3 requested = stride.go(now, before, tick, wanted, leaps, first && !hanging);
         carriedAt = tick;
         Vec3 at = player.position();
         way.add(at);
@@ -204,7 +212,7 @@ public final class Walk {
                     at.x - from.x, at.y - from.y, at.z - from.z, player.onGround());
         }
         boolean ends = !carries(tick + 1);
-        if (split && now.start() == trimStart && end == tick) {
+        if (hanging && end == tick || split && now.start() == trimStart && end == tick) {
             // The owner knows the drawn step, but only the server sees the offer.
             correct(tick, true);
         } else if (stride.cut() && claim != null && !near(stride.toward(claim), claim)) {
@@ -248,7 +256,7 @@ public final class Walk {
         return run != null
                 && run.start() != pushed
                 && Steps.may(player)
-                && Stride.carries(run, tick);
+                && (Stride.carries(run, tick) || hang.holds(run, tick));
     }
 
     /** Whether the player was put somewhere and their game hasn't said yet that it knows. */

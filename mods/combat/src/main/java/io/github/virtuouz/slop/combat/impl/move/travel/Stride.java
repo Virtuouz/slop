@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import java.util.List;
 import java.util.OptionalDouble;
 import net.minecraft.resources.ResourceLocation;
@@ -36,6 +37,25 @@ public final class Stride {
 
     private static final ResourceLocation SPRINTING =
             ResourceLocation.withDefaultNamespace("sprinting");
+
+    /** A confirmed hit buys only the next few ticks of this visit. */
+    static final class Hang {
+        private int action;
+        private double start;
+        private long from;
+        private long until;
+
+        void start(Run run, long tick) {
+            action = run.action();
+            start = run.start();
+            from = tick + 1;
+            until = tick + Rules.motion(run).hang();
+        }
+
+        boolean holds(Run run, long tick) {
+            return tick >= from && tick <= until && action == run.action() && start == run.start();
+        }
+    }
 
     private final Player body;
     private final Crowd crowd;
@@ -106,7 +126,9 @@ public final class Stride {
             move = stop(clearing(run, before, tick, wanted), Steps.GAP);
             fall = move.y;
         } else {
-            wanted = wanted.multiply(slowness(), 1, slowness());
+            double scale = slowness();
+            if (body.isShiftKeyDown() && Rules.trial(run)) scale *= Rules.motion(run).sneakScale();
+            wanted = wanted.multiply(scale, 1, scale);
             // A second horizontal move still needs a ground check.
             double down = first ? fall : body.onGround() ? -1.0E-6 : 0;
             move = new Vec3(wanted.x, wanted.y != 0 ? wanted.y : down, wanted.z);

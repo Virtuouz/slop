@@ -78,6 +78,15 @@ record StrikeTrace(
 
     void end(Strike strike, boolean interrupted, Graph.Blow blow) {
         String reason = strike.harmed() ? "" : "denied";
+        result(reason, strike.harmed() ? "hit" : "", interrupted, blow);
+        if (strike.harmed()) {
+            paid(1, "proc", strike.proc());
+            paid(2, "resource", strike.resource());
+            paid(3, "wear", strike.wear());
+        }
+    }
+
+    void result(String reason, String reaction, boolean interrupted, Graph.Blow blow) {
         Sync.credit(
                 player,
                 run,
@@ -98,13 +107,8 @@ record StrikeTrace(
                                 points(owner),
                                 interrupted,
                                 owner.getDeltaMovement().subtract(velocity),
-                                strike.harmed() ? "hit" : "",
+                                reaction,
                                 blow.cue()));
-        if (strike.harmed()) {
-            paid(1, "proc", strike.proc());
-            paid(2, "resource", strike.resource());
-            paid(3, "wear", strike.wear());
-        }
     }
 
     private void paid(int index, String resource, double amount) {

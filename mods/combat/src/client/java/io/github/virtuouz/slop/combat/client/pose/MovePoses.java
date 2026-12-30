@@ -694,7 +694,11 @@ public final class MovePoses {
         String track = side.track();
         Vec3 grip = seen.at(run, track, Vec3.ZERO, time);
         Vec3 along = seen.at(run, track, new Vec3(0, 0, 1), time);
-        Vec3 edge = seen.at(run, track, new Vec3(0, 1, 0), time);
+        double roll =
+                side == Graph.Side.MAIN
+                        ? Drawing.roll(run.track("main_roll"), run.part().from() + run.tick(time))
+                        : 0;
+        Vec3 edge = seen.at(run, track, new Vec3(-Math.sin(roll), Math.cos(roll), 0), time);
         if (grip == null || along == null || edge == null) {
             return hand;
         }

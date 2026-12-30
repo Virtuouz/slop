@@ -26,6 +26,7 @@ final class Phrase {
     void visit(@Nullable String next) {
         if (next == null) return;
         if (mark != null) broken = true;
+        else if (step(next) == 1) hurt = 0;
         mark = next;
     }
 
@@ -58,6 +59,11 @@ final class Phrase {
     private final int clicks;
     private int hurt;
     private boolean broken;
+
+    /** Variants share a click number. Only complete() awards credit. */
+    int step(String milestone) {
+        return milestones.indexOf(milestone) + 1;
+    }
 
     Phrase(Graph graph) {
         milestones = List.of();
