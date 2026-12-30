@@ -77,6 +77,7 @@ See [Abilities](../../docs/combat-engine.md#abilities) for the data files.
 
 ## Swords
 
+A sword turns its edge into each cut, including Passing Cut.
 A sword's attacks are drawn moves: the body, the arm and the blade follow one path, and the blade
 hurts whom it passes. This goes for vanilla's swords, other mods' in `#minecraft:swords`, the sword of
 Slop Weapons, and any other item with attack damage that no entry [names](#which-item-uses-which).
@@ -315,7 +316,8 @@ critical damage or applying enchantments. Packs can add direct boss attacks to t
 same kind of read-only `EvadeGrant` or null. The number identifies the paid roll.
 The attacker's entity ID is a cue only. The grant lasts through the later of the roll
 exit and final protected tick (age 8 by default), within this life and world, until
-replaced by a paid roll. The client estimates age from its predicted start.
+replaced by a paid roll. Guard stops further interceptions immediately. A dodge already
+earned keeps its original expiry. The client estimates age from its predicted start.
 The future response must validate gear and mark the grant spent on the server before
 dispatch. Keep the first grant recorded to prevent another interception rearming it.
 An in-roll attack must also preserve the existing first-swing dash window.
@@ -579,7 +581,9 @@ as it would without it. `drawn_animations` turns these off too.
 
 ## Blocking
 
-Hold the use key with a weapon to block. A click that would do something else does that instead:
+Hold **Guard** to block with a shield if equipped, otherwise with your weapon.
+Assign it under Controls → Slop Combat. It starts unbound and works even when you
+are looking at a door. You can still hold the use key with a weapon to block. A click that would do something else does that instead:
 doors, chests, villagers and everything else you can use work as before, as do stripping logs with
 an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 
@@ -599,13 +603,16 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
   either.
 - A weapon's part is taken off **before armor**, where vanilla's shield acts: armor then works on
   the smaller hit and wears less.
-- While blocking you walk at half speed and can't swing, and you can't block during a swing.
+- Raise either guard during a swing, weapon ability, jump or roll. Cover starts at once.
+  You can steer again. The remaining step, future hits, queued attack and combo return
+  are lost. Damage already dealt, knockback, stamina spent and cooldowns stay.
+- Release a held attack and press again when the old move would have ended. Lowering
+  early or changing weapons doesn't shorten that wait. While blocking with a weapon
+  you walk at half speed and can't swing.
 - Shields are vanilla's own, so axes disable them and attackers are pushed back as ever. They block
   from the moment they are raised, not a quarter of a second later.
-- **Rolling** ends your block, also a shield's, and you can't block during a roll. Keep the use key
-  held and the block goes up again when the roll is over, but not as a perfect one: after a roll that
-  ended a block, the 0.5 s count from the roll's end. A hit the roll keeps off is no block and costs
-  nothing.
+- Rolling lowers a block. Raising again during the roll ends its protection and travel.
+  If you roll out of a block the rearm time still counts from the scheduled end of the roll.
 - Each block has its sound and sparks, a perfect one and a broken guard their own. A weapon that
   blocks is held across in front, and glints on a perfect block.
 - The server decides all of it, timed by when it heard of the raise.
@@ -1057,9 +1064,34 @@ at 16.5. Version 1 keeps its old order and sight check.
 
 For replay fields implement `Sweep.Collision` with scaled grip-space points and
 world-space collision boxes. Plain `Field` fixtures have no swept solids.
-`Late.Visit` shares reservations between direct and delayed hits. C3 needs to
-carry its owner cap across visits within one action. Keep each blow's cutoff
-local to its visit.
+`Late.Visit` shares attempts between direct and delayed hits. A landing or
+automatic continuation renews attempts and wall cutoffs within the same
+16-body limit. The first part touched reserves its body even on a block or
+an immune target. Set the same `group` on strokes that share one attempt.
+
+### Hit credit in a version 2 trial
+
+Each node sets a `budget`. Multiply each value by the matching stroke's
+`share` to get damage, stagger points, push, exhaustion, proc, resource and
+wear. The first node sets the action limits even on a miss. For example,
+split 30 stagger points with shares 0.5, 0.25 and 0.25 for 15, 7.5 and 7.5.
+A fourth blow has no points left. A second enemy gets its own 30. Keep
+graph damage and stagger consistent with these products to avoid warnings.
+
+Only actual health or absorption loss earns hit credit. Effects read
+`HitShare.of` and resource consumers read `HitShare.resourceOf`. A resource
+share grants no stamina by itself. A guard costs according to the damage
+share. Wear counts once per successful blow of each hand across the crowd.
+A missing hand contributes nothing. Fractional wear and enchantment progress
+carry over, with at most one vanilla call of each kind per eligible hit.
+
+List light steps in `binding.milestones`, for example `["open", "turn", "finish"]`.
+Give each corresponding node its `milestone`. A click must hurt an enemy
+on its marked node. A landing may carry the mark. Two marks in one click,
+a missed step, a shortcut or a repeated step break the sequence. A normal
+woven ability preserves progress without adding a step. A heavy, guard,
+interruption, changed grip or expired link ends the attempt. Completing the
+list pays the full combo once. An empty list grants no full combos.
 
 ### Choosing a return
 
@@ -1106,15 +1138,13 @@ unspent. No second dash follows. The first swing uses up the opportunity in ever
 `MotionGameTest` uses flint and a test offer. The step covers 0.75 blocks on its own
 and 1.5 or 4.9 with the offer. The test return starts at clip tick 10 on the rise,
 9 on the way down and 8 on the ground. These are test markers. A1 still owns the
-appearance of the feet in the air and on landing. G1 should clear the move on guard
-so its step ends with it. K1 should leave the roll's movement with the same owner.
+appearance of the feet in the air and on landing. Guard clears the move and its step together. K1 should leave the roll's movement with the same owner.
 
 For integration, C1 should keep the fresh `Wish` at entry when calibrating the hands.
 For integration, M2 owns jump, roll and trim movement. Supply actual support and travel
 at the decision. Keep the fresh `Wish` at entry to measure each hand.
-G1 must invalidate receipts,
-clear attack and ability state and drop the predecessor on guard. K1 supplies a verified
-perfect dodge. A roll alone grants none.
+Guard invalidates receipts, clears attack and ability state and drops the predecessor.
+Only a hostile hit intercepted before cancellation can earn a perfect dodge.
 Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
 packs off live servers until those pieces are in place.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
@@ -1178,7 +1208,7 @@ does not select a move profile.
 
 ## Move networking
 
-Update the server and all players together. Configuration requires `slop_combat:engine_17`.
+Update the server and all players together. Configuration requires `slop_combat:engine_18`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
@@ -1192,8 +1222,13 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
 - V1 still delegates immediately to the existing policy, including its own internal waits.
   Acceptance means that policy took the command. The trial retains a deferred decision with
   `Inbox.retain`, checks `Inbox.current` and answers with `Inbox.complete`.
-  G1 calls `Sync.invalidate` on an accepted interruption. It closes old pending work even if
+  `PlayerMoves.guard` stops pending contacts through `Engine.stop` and calls
+  `Sync.invalidate` on an accepted interruption. It closes old pending work even if
   the guard has already dropped by dispatch time.
+- Each terminal `CommandReply` carries a lower-case `reason`. For example, a press
+  outside the link window gets `outside_window`, its unmatched release gets
+  `no_press`, and a second press behind a buffered one gets `ignored`. Missing,
+  duplicate and flooded graph numbers still create no receipt.
 - Bind the validated manifest with `Sync.pin` before trial input. Supply the entry name, clip
   offset and current support anchors. The default revision is `v1`, with the graph's own offset
   and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and

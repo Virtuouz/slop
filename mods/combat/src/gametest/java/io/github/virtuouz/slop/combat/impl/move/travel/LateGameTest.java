@@ -7,14 +7,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -37,6 +41,7 @@ public final class LateGameTest implements FabricGameTest {
         final Mob mob;
         final Map<Integer, List<Integer>> hits = new HashMap<>();
         boolean over;
+        Consumer<Entity> onStrike = victim -> {};
 
         Chopper(GameTestHelper helper) {
             mob = helper.spawnWithNoFreeWill(EntityType.HUSK, HUSK);
@@ -53,6 +58,7 @@ public final class LateGameTest implements FabricGameTest {
 
         @Override
         public boolean strike(MoveDriver.Strike strike) {
+            onStrike.accept(strike.victim());
             hits.computeIfAbsent(strike.victim().getId(), id -> new ArrayList<>())
                     .add(mob.getServer().getTickCount());
             return true;
@@ -244,6 +250,82 @@ public final class LateGameTest implements FabricGameTest {
                                             seen.values().stream().distinct().count() > 1,
                                             name + " leaves no choice: " + seen);
                                     helper.succeed();
+                                }));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600, batch = "guard_first")
+    public void guardCatchesTheDelayedFirstCut(GameTestHelper helper) {
+        floor(helper);
+        Vec3 at = HUSK.add(0, 0, 4.5);
+        Line quick = player(helper, at, 0, STANDS);
+        Line slow = player(helper, at, 3, STANDS);
+        var defender = slow.player;
+        defender.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        Scoreboard board = helper.getLevel().getScoreboard();
+        PlayerTeam team = board.addPlayerTeam("guard_first");
+        team.setCollisionRule(Team.CollisionRule.NEVER);
+        board.addPlayerToTeam(quick.player.getScoreboardName(), team);
+        board.addPlayerToTeam(defender.getScoreboardName(), team);
+        // Let spawn protection expire. Raise between contact and the delayed judgment.
+        helper.runAfterDelay(
+                65,
+                () ->
+                        begin(
+                                helper,
+                                ResourceLocation.parse("slop_bosses:aveline/first"),
+                                List.of(quick, slow),
+                                (chopper, start) -> {
+                                    chopper.onStrike =
+                                            victim -> {
+                                                if (victim == quick.player) {
+                                                    helper.runAfterDelay(
+                                                            1,
+                                                            () ->
+                                                                    helper.assertTrue(
+                                                                            io.github.virtuouz.slop
+                                                                                    .combat.impl
+                                                                                    .Blocks.raise(
+                                                                                    defender, 1),
+                                                                            "guard refused"));
+                                                }
+                                                if (victim == defender || victim == quick.player) {
+                                                    victim.setYHeadRot(180);
+                                                    victim.hurt(
+                                                            chopper.mob
+                                                                    .damageSources()
+                                                                    .mobAttack(chopper.mob),
+                                                            6);
+                                                }
+                                            };
+                                    helper.runAfterDelay(
+                                            28,
+                                            () -> {
+                                                var hits = chopper.hits;
+                                                helper.assertTrue(
+                                                        hits.containsKey(defender.getId())
+                                                                && hits.containsKey(
+                                                                        quick.player.getId())
+                                                                && hits.get(defender.getId())
+                                                                                        .getFirst()
+                                                                                - hits.get(
+                                                                                                quick
+                                                                                                        .player
+                                                                                                        .getId())
+                                                                                        .getFirst()
+                                                                        == 3,
+                                                        "expected 150 ms delay " + hits);
+                                                helper.assertTrue(
+                                                        quick.player.getHealth()
+                                                                        < quick.player
+                                                                                .getMaxHealth()
+                                                                && defender.getHealth()
+                                                                        == defender.getMaxHealth(),
+                                                        "guard missed delayed hit");
+                                                quick.close();
+                                                slow.close();
+                                                board.removePlayerTeam(team);
+                                                helper.succeed();
+                                            });
                                 }));
     }
 

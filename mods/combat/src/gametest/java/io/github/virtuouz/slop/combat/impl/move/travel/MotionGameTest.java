@@ -55,6 +55,42 @@ public final class MotionGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void shieldCancelsTheTrialStepAndBufferedReturn(GameTestHelper test) {
+        Line wire =
+                lane(
+                        test,
+                        2,
+                        (line, tick) -> {
+                            if (tick == 1) {
+                                line.player.setItemInHand(
+                                        InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+                                line.twin.setItemInHand(
+                                        InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+                            }
+                            if (tick == 3 || tick == 8) line.tap();
+                            if (tick == 9) {
+                                test.assertTrue(
+                                        line.own.run() != null
+                                                && Engine.of(line.player).isPresent(),
+                                        "no cut");
+                                line.own.guard();
+                                line.player.startUsingItem(InteractionHand.OFF_HAND);
+                                test.assertTrue(line.player.isBlocking(), "shield delayed");
+                                line.player.stopUsingItem();
+                            }
+                        });
+        test.runAfterDelay(
+                19,
+                () -> {
+                    test.assertTrue(
+                            wire.own.run() == null && Engine.of(wire.player).isEmpty(),
+                            "returned after guard");
+                    test.assertTrue(wire.apart() < .1, "guard travel diverged " + wire.apart());
+                });
+        test.runAfterDelay(26, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void jumpDuringStepAndAfter(GameTestHelper test) {
         for (int x = 1; x <= 4; x++) {
             int jump =
@@ -149,6 +185,39 @@ public final class MotionGameTest implements FabricGameTest {
                     test.assertTrue(
                             Math.abs(player.getZ() - z - 4.9) < .1 && wire.apart() < .1,
                             "trim diverged " + wire.real + " versus " + wire.way);
+                });
+        test.runAfterDelay(26, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void canceledRollOffersNoDash(GameTestHelper test) {
+        Line line = lane(test, 3, (wire, tick) -> {});
+        line.mute = true;
+        var player = line.player;
+        OFFERS.put(player.getUUID(), 0);
+        test.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 4.6));
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        test.assertTrue(Rolls.roll(player, 1, 0, 1), "roll refused");
+        test.runAfterDelay(
+                3,
+                () -> {
+                    player.startUsingItem(InteractionHand.OFF_HAND);
+                    test.assertFalse(Rolls.protects(player), "still protected");
+                    player.stopUsingItem();
+                });
+        test.runAfterDelay(
+                10,
+                () -> {
+                    player.setOnGround(true);
+                    test.assertTrue(
+                            Inbox.read(player, new InputMessage(1, InputMessage.Kind.PRESS, 0)),
+                            "tap refused");
+                });
+        test.runAfterDelay(
+                15,
+                () -> {
+                    test.assertTrue(OFFERS.remove(player.getUUID()) == 0, "spent canceled roll");
+                    test.assertFalse(player.hurtMarked, "orphan dash");
                 });
         test.runAfterDelay(26, test::succeed);
     }

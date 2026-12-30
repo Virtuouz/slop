@@ -105,6 +105,7 @@ public final class PlayerMoves {
         final Map<Integer, Doing> doing = new HashMap<>();
         // A weapon that was put away in the middle of a move still has to run out.
         double lockedUntil = NEVER;
+        double guardUntil = NEVER;
         double rollUsed = NEVER;
         double blockedAt = NEVER;
         // An ability's press that waits for its turn, and the ability whose move runs.
@@ -225,12 +226,12 @@ public final class PlayerMoves {
         return switch (message.kind()) {
             case PRESS -> press(player, state, Steering.of(message.held()));
             case RELEASE ->
-                    state.press != null
-                            && (!state.hold || !state.profiled)
-                            && settle(player, state, Graph.Input.LIGHT);
+                    state.press == null || state.hold && state.profiled
+                            ? Inbox.refuse(player, "no_press")
+                            : settle(player, state, Graph.Input.LIGHT);
             case HOLD -> {
                 if (state.press == null || state.hold) {
-                    yield false;
+                    yield Inbox.refuse(player, "no_press");
                 }
                 if (state.profiled && state.pending == null && source(player, state) != null)
                     state.pending = Inbox.retain(player);
@@ -268,14 +269,19 @@ public final class PlayerMoves {
                         || state.profiled
                         || Engine.of(player)
                                 .filter(r -> Presses.profile(player, r).rules().isPresent())
-                                .isPresent())) return false;
+                                .isPresent())) return Inbox.refuse(player, "ignored");
         if (state.press != null) state.answer(Result.CANCELED);
         state.press = null;
         state.hold = false;
         state.profiled = trial;
-        if (weapon == null || !may(player) || !counts(player, state, weapon)) {
-            return false;
-        }
+        if (weapon == null) return Inbox.refuse(player, "no_weapon");
+        if (!may(player)) return Inbox.refuse(player, recovering(player) ? "recovery" : "busy");
+        if (!counts(player, state, weapon))
+            return Inbox.refuse(
+                    player,
+                    state.counted != null || state.wanted != null || state.ability != null
+                            ? "ignored"
+                            : "outside_window");
         player.resetLastActionTime();
         double deadline = Double.POSITIVE_INFINITY;
         if (from != null) {
@@ -284,7 +290,8 @@ public final class PlayerMoves {
                             from.plan().profile(),
                             from,
                             now(player),
-                            weapon.moves().heavy().isPresent())) return false;
+                            weapon.moves().heavy().isPresent()))
+                return Inbox.refuse(player, "outside_window");
             deadline = Rules.attackDeadline(from, now(player));
         } else if (trial) {
             // The key can disappear without an up (screen or unfunded hold).
@@ -297,7 +304,8 @@ public final class PlayerMoves {
     }
 
     static boolean may(ServerPlayer player) {
-        return Swings.canFight(player)
+        return !recovering(player)
+                && Swings.canFight(player)
                 && !player.isUsingItem()
                 && !Blocks.isUp(player)
                 && player.getMainHandItem().isItemEnabled(player.serverLevel().enabledFeatures());
@@ -333,7 +341,7 @@ public final class PlayerMoves {
         state.hold = false;
         if (!press.grip.holds(player) || now(player) > press.deadline) {
             state.answer(Result.EXPIRED);
-            return false;
+            return Inbox.refuse(player, "expired");
         }
         Rules.Order order = Rules.Order.attack(input, press.held, press.at, now(player));
         Run from = source(player, state);
@@ -356,11 +364,14 @@ public final class PlayerMoves {
         if (weapon == null
                 || !wanted.grip.holds(player)
                 || !may(player)
-                || weapon.move(wanted.input).isEmpty()
-                || wanted.input == Graph.Input.HEAVY
-                        && Staminas.get(player) < CombatConfig.get().heavyCost()) {
+                || weapon.move(wanted.input).isEmpty()) {
             state.wanted = null;
-            return false;
+            return Inbox.refuse(player, "ineligible");
+        }
+        if (wanted.input == Graph.Input.HEAVY
+                && Staminas.get(player) < CombatConfig.get().heavyCost()) {
+            state.wanted = null;
+            return Inbox.refuse(player, "stamina");
         }
         double now = now(player) + EPSILON;
         Run run = Engine.of(player).orElse(null);
@@ -410,6 +421,7 @@ public final class PlayerMoves {
                         ? Rules.link(player, last, wanted.order, at, ended.facts)
                         : same ? Rules.link(last, wanted.input, wanted.held, at) : Optional.empty();
         if (trial && next.isEmpty()) {
+            ended.breakCredit();
             state.answer(Result.REFUSED);
             return false;
         }
@@ -535,8 +547,35 @@ public final class PlayerMoves {
      */
     public static boolean free(ServerPlayer player, double ticks) {
         State state = PLAYERS.get(player.getUUID());
-        return Engine.of(player).isEmpty()
+        return !recovering(player)
+                && Engine.of(player).isEmpty()
                 && (state == null || now(player) + ticks + EPSILON >= state.lockedUntil);
+    }
+
+    /** Defense takes priority over every outstanding link, including a waiting roll. */
+    public static void guard(ServerPlayer player) {
+        State state = state(player);
+        double end = Engine.of(player).map(Run::end).orElse(NEVER);
+        state.guardUntil =
+                Math.max(
+                        state.guardUntil,
+                        Math.max(Math.max(end, Swings.freeAt(player)), Rolls.endsAt(player)));
+        state.forgetKeys();
+        state.forgetLast();
+        state.counted = null;
+        state.rolling = false;
+        state.linkAt = Double.NaN;
+        state.blockedAt = NEVER;
+        Rolls.guard(player);
+        Swings.guard(player);
+        Engine.stop(player);
+        Sync.invalidate(player, "guard");
+    }
+
+    /** The usual early allowance cannot shorten a canceled move. */
+    static boolean recovering(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null && now(player) + EPSILON < state.guardUntil;
     }
 
     /** When a roll asked for now may begin, or empty if the move doesn't allow it. */
@@ -545,6 +584,16 @@ public final class PlayerMoves {
         return Engine.of(player)
                 .map(run -> Rules.roll(run, now))
                 .orElseGet(() -> OptionalDouble.of(now));
+    }
+
+    /** A guard breaks trial credit even if it drops before the next tick. */
+    public static void guarded(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        if (state == null) return;
+        Body body = state.ended != null ? state.ended : state.body;
+        if (body != null && body.trial && body.phrase != null) {
+            body.breakCredit();
+        }
     }
 
     /** A roll begins, or will as soon as {@link #mayRoll} said. It calls off the move. */
@@ -572,6 +621,7 @@ public final class PlayerMoves {
         // The running action, or null between two moves.
         @Nullable Doing now;
         boolean hurt;
+        boolean trial;
         // The running action is an ability's: no click of the combo.
         boolean borrowed;
         boolean autoTried;
@@ -582,6 +632,13 @@ public final class PlayerMoves {
             this.state = state;
             this.weapon = weapon;
             this.grip = grip;
+        }
+
+        private void breakCredit() {
+            if (trial && phrase != null) {
+                phrase.reset();
+                Combos.over(player, phrase, false);
+            }
         }
 
         @Override
@@ -603,16 +660,29 @@ public final class PlayerMoves {
         public boolean strike(Run run, Graph.Blow blow, Contact contact, Entity victim) {
             // Only enemies count for a full combo. Asked first, as the blow may kill it.
             boolean enemy = Targets.sweptUp(player, victim);
-            Weaving.strikes(this);
-            boolean done = PlayerStrikes.strike(player, run, blow, contact, victim);
+            var result = PlayerStrikes.resolve(player, run, blow, contact, victim);
+            boolean done = result != null;
             if (facts != null) facts.contact();
             hurt |= done && enemy;
             if (done) {
-                Weaving.struck(this, run, blow, victim);
+                Weaving.struck(this, run, blow, result);
             }
             // An ability's blow is no click of the combo.
             if (done && enemy && !borrowed && now != null && !now.heavy) {
-                Entity whole = victim instanceof EnderDragonPart part ? part.parentMob : victim;
+                if (Rules.trial(run))
+                    phrase.hit(
+                            run.plan()
+                                    .profile()
+                                    .rules()
+                                    .orElseThrow()
+                                    .nodes()
+                                    .get(run.node())
+                                    .milestone()
+                                    .isPresent());
+                Entity whole =
+                        result.owner() instanceof EnderDragonPart part
+                                ? part.parentMob
+                                : result.owner();
                 if (whole instanceof LivingEntity living) {
                     Combos.hits(player, phrase, living);
                 }
@@ -654,6 +724,7 @@ public final class PlayerMoves {
                         ready
                                 ? Rules.link(player, run, wanted.order, at, facts).orElse(null)
                                 : null;
+                if (next == null) breakCredit();
                 state.answer(next == null ? Result.REFUSED : Result.ACCEPTED);
                 if (next != null) {
                     Weaving.cancel(state, Result.CANCELED);
@@ -684,12 +755,18 @@ public final class PlayerMoves {
             if (beat == Beat.NODE && !state.doing.containsKey(run.action())) {
                 begins(run);
             }
+            if (beat == Beat.NODE && trial && !borrowed) {
+                var node = run.plan().profile().rules().orElseThrow().nodes().get(run.node());
+                phrase.visit(node.milestone().orElse(null));
+            }
         }
 
         private void begins(Run run) {
             Wanted why = state.counted;
             state.counted = null;
-            finish();
+            finish(true);
+            trial = Rules.trial(run);
+            if (trial) PlayerStrikes.enter(player, run);
             state.action = run.action();
             borrowed = Weaving.begins(this, run);
             boolean heavy = !borrowed && why != null && why.input == Graph.Input.HEAVY;
@@ -697,9 +774,18 @@ public final class PlayerMoves {
                 click++;
                 boolean anew = phrase == null;
                 if (anew) {
-                    phrase = new Phrase(run.plan().graph());
+                    phrase =
+                            trial
+                                    ? new Phrase(
+                                            run.plan()
+                                                    .profile()
+                                                    .rules()
+                                                    .orElseThrow()
+                                                    .binding()
+                                                    .milestones())
+                                    : new Phrase(run.plan().graph());
                 }
-                anew |= phrase.begins(run.node());
+                if (!trial) anew |= phrase.begins(run.node());
                 if (heavy) {
                     Combos.breaks(player);
                 } else if (anew) {
@@ -726,7 +812,7 @@ public final class PlayerMoves {
         }
 
         /** An action is over. What it earns counts from the next one on. */
-        private void finish() {
+        private void finish(boolean normal) {
             if (now == null) {
                 return;
             }
@@ -737,7 +823,8 @@ public final class PlayerMoves {
                 borrowed = false;
                 return;
             }
-            boolean full = phrase.over(hurt && !heavy);
+            boolean full =
+                    trial ? phrase.complete(normal && hurt && !heavy) : phrase.over(hurt && !heavy);
             if (full && player.isAlive()) {
                 Combos.over(player, phrase, true);
                 weapon.moveset()
@@ -750,7 +837,8 @@ public final class PlayerMoves {
 
         @Override
         public void over(Run run, End end) {
-            finish();
+            finish(end == End.DONE);
+            if (trial && end != End.DONE && phrase != null) phrase.reset();
             Swings.slow(player, 1);
             Wanted unspent = state.counted;
             state.counted = null;

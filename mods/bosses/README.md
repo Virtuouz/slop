@@ -925,6 +925,10 @@ How far away a boss is seen is limited by the server's view and entity distance.
 
 ## For developers
 
+`BossPart` reports its boss through Core 0.97.0's `EnemyHitboxes.owner`. Combat
+version 2 profiles count the first part hit toward that body. The attack still
+passes through the part, so a protected hand can stop it.
+
 A boss is plugged in like this:
 
 1. **Model files** in `assets/slop_bosses`: `geo/entity/<name>.geo.json`,

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.test;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Stamina;
+import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.EvadeGrant;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Swings;
@@ -93,6 +94,53 @@ public final class RollGameTest implements FabricGameTest {
 
     private static boolean hurt(ServerPlayer player) {
         return hurt(player, player.damageSources().magic());
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void guardKeepsOnlyTheDodgeEarnedBeforeCancellation(GameTestHelper helper) {
+        ServerPlayer early = player(helper, "early-hit");
+        ServerPlayer late = player(helper, "late-hit");
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 3.5));
+        DamageSource blow = early.damageSources().mobAttack(husk);
+        EvadeGrant earned = new EvadeGrant(1, husk.getId(), 8);
+        helper.runAfterDelay(
+                SPAWN_PROTECTION,
+                () -> {
+                    for (ServerPlayer player : List.of(early, late)) {
+                        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+                        player.setOnGround(true);
+                        helper.assertTrue(roll(player, 1), "Roll refused");
+                    }
+                    helper.assertFalse(hurt(early, blow), "Roll missed the hit");
+                    helper.assertTrue(earned.equals(Rolls.perfectDodge(early)), "No interception");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 2,
+                () -> {
+                    for (ServerPlayer player : List.of(early, late)) {
+                        helper.assertTrue(Blocks.raise(player, 1), "Guard refused");
+                        helper.assertFalse(Rolls.protects(player), "Roll still protecting");
+                        Blocks.lower(player);
+                    }
+                    helper.assertTrue(
+                            earned.equals(Rolls.perfectDodge(early)), "Guard erased dodge");
+                    helper.assertTrue(Rolls.perfectDodge(late) == null, "Guard earned a dodge");
+                    helper.assertTrue(hurt(late, blow), "Canceled roll intercepted a blow");
+                    helper.assertTrue(Rolls.perfectDodge(late) == null, "Late hit earned a dodge");
+                });
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 8,
+                () ->
+                        helper.assertTrue(
+                                earned.equals(Rolls.perfectDodge(early)), "Dodge expired early"));
+        helper.runAfterDelay(
+                SPAWN_PROTECTION + 9,
+                () -> {
+                    helper.assertTrue(
+                            Rolls.perfectDodge(early) == null, "Guard extended the dodge");
+                    helper.getLevel().getServer().getPlayerList().remove(late);
+                    end(helper, early);
+                });
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)

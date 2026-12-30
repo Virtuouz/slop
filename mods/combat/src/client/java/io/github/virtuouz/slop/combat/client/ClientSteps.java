@@ -85,6 +85,10 @@ public final class ClientSteps {
         }
     }
 
+    static boolean carrying() {
+        return running != null && running.motion != null;
+    }
+
     /** The step ends here. The speed it has runs out by itself. */
     static void stop() {
         running = null;
