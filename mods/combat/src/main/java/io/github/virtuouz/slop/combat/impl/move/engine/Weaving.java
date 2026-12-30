@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
 import io.github.virtuouz.slop.combat.impl.ability.Cooldowns;
 import io.github.virtuouz.slop.combat.impl.ability.Deeds;
 import io.github.virtuouz.slop.combat.impl.ability.States;
+import io.github.virtuouz.slop.combat.impl.dual.Grip;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
@@ -47,7 +48,7 @@ final class Weaving {
             Ability ability,
             ResourceLocation kind,
             Steering held,
-            PlayerMoves.Grip grip) {}
+            Grip grip) {}
 
     /**
      * An ability whose move runs.
@@ -113,7 +114,7 @@ final class Weaving {
                         ability,
                         kind,
                         Steering.of(message.held()),
-                        PlayerMoves.Grip.of(player, DualWielding.of(player).isPresent()));
+                        Grip.of(player, DualWielding.of(player).isPresent()));
         player.resetLastActionTime();
         return run != null || go(player, state, true);
     }

@@ -221,6 +221,11 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
     private static double ratio(DualWielding.Pair pair, Hand struck) {
         double main = Dual.lightFactor(1, pair, Hand.MAIN) * Hand.MAIN.share(struck);
         double off = Dual.lightFactor(1, pair, Hand.OFF) * Hand.OFF.share(struck);
+        if (struck == Hand.BOTH) {
+            // The third sword cut and the third dagger cut land together.
+            main *= 1.3;
+            off *= 0.9;
+        }
         return (11 * main + 7.2 * off) / (8 * main + 5.76 * off);
     }
 
@@ -242,7 +247,9 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void aHeavyAttackWithBoth(GameTestHelper helper) {
         // Both hands strike, each with half its own damage and by its own speed.
-        double both = (11 * 1.6 + 7.2 * 2) / (8 * 1.6 + 5.76 * 2);
+        double sword = 1.6 * 1.7;
+        double dagger = 2 * 1.6;
+        double both = (11 * sword + 7.2 * dagger) / (8 * sword + 5.76 * dagger);
         compare(
                 helper,
                 AttackMessage.HEAVY,
