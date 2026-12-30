@@ -97,7 +97,8 @@ class DrawingTest {
                 for (var clip :
                         graph.nodes().values().stream().map(Graph.Node::clip).distinct().toList()) {
                     Path body =
-                            resources.resolve(
+                            asset(
+                                    resources,
                                     "assets/"
                                             + clip.getNamespace()
                                             + "/slop_combat/clip/"
@@ -155,9 +156,17 @@ class DrawingTest {
         }
     }
 
+    private static Path asset(Path resources, String name) {
+        Path file = resources.resolve(name);
+        if (Files.exists(file) || !resources.equals(MOD.resolve("src/gametest/resources")))
+            return file;
+        return Path.of(System.getProperty("slop.combat.trial")).resolve(name);
+    }
+
     private static BladePath path(Path resources, ResourceLocation id) {
         Path file =
-                resources.resolve(
+                asset(
+                        resources,
                         "data/"
                                 + id.getNamespace()
                                 + "/slop_combat/path/"

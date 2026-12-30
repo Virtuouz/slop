@@ -218,6 +218,8 @@ final class Line {
     /** Whether their game sends no word of where they are. */
     boolean mute;
 
+    boolean predictOnly;
+
     private final List<EndMessage> refused = new ArrayList<>();
     private boolean paused;
     boolean leaps;
@@ -352,15 +354,17 @@ final class Line {
 
     /** The player clicks with a weapon in the hand, and the real engine answers. */
     void tap() {
-        InputMessage message =
-                new InputMessage(++number, InputMessage.Kind.PRESS, Steering.NONE.code());
-        send(message);
+        tap(Steering.NONE);
+    }
+
+    void tap(Steering held) {
+        send(new InputMessage(++number, InputMessage.Kind.PRESS, held.code()));
         own.press(
                 Graph.Input.LIGHT,
-                Steering.NONE,
+                held,
                 number,
                 0,
-                () -> Wish.of(twin, Graph.Input.LIGHT, Steering.NONE, false, false));
+                () -> Wish.of(twin, Graph.Input.LIGHT, held, false, false));
     }
 
     /** The player presses the key of an ability that has this move. */
@@ -546,7 +550,7 @@ final class Line {
             } else if (payload instanceof EndMessage end) {
                 (end.entity() == player.getId() ? refused : over).add(end);
             }
-            down.add(new Sent(server() + delay / 2, payload));
+            if (!predictOnly) down.add(new Sent(server() + delay / 2, payload));
         }
     }
 

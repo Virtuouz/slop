@@ -948,6 +948,34 @@ Give a different shape its own calibration and matching drawing.
   takes registry access, stack and nullable holder and returns an optional length
   in blocks. Other renderers need to honor that length or use a static calibration.
 
+### Choosing the first attack
+
+Graph ways already allow a sprint or air start. For the same movement conditions as exits
+on a fresh attack, add `rules.openers` to its light or heavy profile. See the
+[trial profile](src/gametest/resources/data/slop_combat_test/slop_combat/profile/approach.json)
+and its [graph](src/gametest/resources/data/slop_combat_test/slop_combat/graph/approach.json).
+Each row has `when` and a local graph target with an entry marker. Put the most specific
+row first. Finish with a target without conditions, or `{}` to refuse. Removing the
+table restores Graph ways. A buffered return still consults the predecessor's exits.
+
+- `hop` remembers a rising takeoff with forward travel through the first ten air ticks.
+  It can catch the descent. Use `hop` with `forward` for a running approach, or
+  `air` and `falling` later in the list to catch a ledge drop too. A shove can look
+  like a hop. The [contract](../../docs/combat-engine.md#move-profiles) gives the thresholds.
+- `crouch` reads sneak at the decision. The author can put a full step on a low attack.
+  Ordinary sneak walking resumes when the curve releases the body.
+- `idle` means no direction at the first accepted press. `stopped` means no horizontal
+  travel. A player pressing into a wall can be stopped while holding forward. In the
+  trial `still` requires both. Each node offers four 0.6-block steps over three ticks
+  through `steer`, with no default step. A diagonal takes the sideways step. Give the
+  sideways rules priority too if the cut must match the step.
+
+`ApproachGameTest` equips rabbit hide in the test pack. The player jumps forward and
+taps once in the air, taps for the ground cut, sneaks for the third cut and jumps
+before the last return. The four placeholders use wrath, middle, high and shoulder
+from Combat's current sword. The stationary stand and entry markers are for routing
+tests. No low or aerial choreography or new landing pose is supplied.
+
 ### Choosing a return
 
 The profile on the validated plan supplies the input windows on both sides. Only the first
@@ -1005,8 +1033,7 @@ perfect dodge. A roll alone grants none.
 Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
 packs off live servers until those pieces are in place.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
-for development. The game still reads the existing graphs and paths. Adding a profile file has no
-effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+for development. Omitting a profile keeps the existing graph and path behavior. The [drawing tools](art/README.md#support-for-version-2) can also
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
 
