@@ -14,8 +14,8 @@
 //   Metal, from reliquary to shrine: I plain. II a house roof with eaves, hoops on the drums, a
 //   second seal. III pinnacles on the roof's corners, two of them candles; chained and padlocked;
 //   a skull inside. IV black iron, a spire, flanges that make stars of the drums, a censer, and
-//   an arm of bone reaching out between the bars. V the bars forced and the chain broken, a halo
-//   of gold about the spire, bells under the drums.
+//   an arm of bone reaching out between the bars. V the bars forced and the chain broken, a nimbus
+//   of gold, a thin round ring, floating about the spire, bells under the drums.
 //   Bone, a thing that wakes: I three ribs shut, asleep. II a thorn on each vertebra, horn buds.
 //   III the eye opens, the ribs stand ajar on talons. IV the ribs open, the heart fills them,
 //   horns lean out past the faces, a tail. V ribs spread like wings about a heart with an eye
@@ -82,17 +82,19 @@ function drum(p, k, s, { long = 7, worn = 0.08, hole = false, dy = 0, groove = n
 }
 /**
  * A hoop shrunk onto a drum over its groove: four lugs, on the crown, below, before and behind.
- * tooth: each lug carries a flange of that color, `long` texels, so that the drum is a star
- * from its face. below: whether the lower one does.
+ * tooth: each lug carries a pointed leaf of that color, `long` texels, so that the drum is a
+ * star from its face. below: whether the lower one does.
  */
 function hoop(p, k, s, tooth, long = 6, below = true) {
     const x = s > 0 ? 22 : -25, lug = lump(k, 2), fin = tooth && lump(tooth, tooth === k ? 2 : 3);
     p.box([x, 24, -3], [3, 3, 6], lug).box([x, -3, -3], [3, 3, 6], lug);
     both((z) => p.box([x, 9, z > 0 ? 12 : -15], [3, 6, 3], lug));
     if (!tooth) return;
-    p.box([x, 27, -2], [3, long, 4], fin);
-    if (below) p.box([x, -3 - long, -2], [3, long, 4], fin);
-    both((z) => p.box([x, 10, z > 0 ? 15 : -15 - long], [3, 4, long], fin));
+    // Each is a leaf: broad for its first half, then a point. Not a bar, which would make a gear of the drum.
+    const half = long >> 1, rest = long - half;
+    p.box([x, 27, -2], [3, half, 4], fin).box([x + 0.5, 27 + half, -1], [2, rest, 2], fin);
+    if (below) p.box([x, -3 - half, -2], [3, half, 4], fin).box([x + 0.5, -3 - long, -1], [2, rest, 2], fin);
+    both((z) => p.box([x, 10, z > 0 ? 15 : -15 - half], [3, 4, half], fin).box([x + 0.5, 11, z > 0 ? 15 + half : -15 - long], [2, 2, rest], fin));
 }
 const struck = (p, neck) => p.form().socket('tip', [0, HEAD, 0]).socket('face_front', [28, 12, 0]).socket('face_back', [-28, 12, 0])
     // Both faces strike, whichever leads; the cage between them only stops against walls.
@@ -192,6 +194,27 @@ function chain(p, k, x0, x1, y, sag, z) {
 /** A chain straight down from y, `long` texels. */
 const hang = (p, k, x, y, z, long) => p.box([x, y - long, z], [1, long, 1], skin(k, { rim: false, level: (t) => (Math.floor(t.y + 60) % 2 ? 4 : 1) }));
 
+/**
+ * The nimbus of form V: a thin ring of gold, round as far as one-texel steps go, nothing holding
+ * it. It floats level about the spire, so that it is a whole circle from behind when the head is
+ * carried at the hip; `upright` stands it behind the spire instead.
+ */
+function nimbus(p, upright) {
+    const OUT = 14, IN = 12, gold = lump('gold', 3), runs = [];
+    // Column by column across the ring: from where to where it is gold, on the far side of the middle.
+    for (let a = -OUT; a < OUT; a++) {
+        const m = Math.abs(a + 0.5), far = Math.round(Math.sqrt(OUT * OUT - m * m)), near = m >= IN ? 0 : Math.round(Math.sqrt(IN * IN - m * m));
+        const last = runs.at(-1);
+        if (last && last.far === far && last.near === near) last.long++;
+        else runs.push({ a, long: 1, far, near });
+    }
+    for (const { a, long, far, near } of runs) {
+        if (far <= near) continue;
+        const piece = (b, n) => (upright ? p.box([a, 33 + b, -5], [long, n, 2], gold) : p.box([a, 33, b], [long, 2, n], gold));
+        if (!near) piece(-far, 2 * far);
+        else { piece(near, far - near); piece(-far, far - near); }
+    }
+}
 function steelHead() {
     const p = new Part('great_hammer_c');
     // Fittings: steel, from II under a roof, from IV black iron with a spire, in V with gold and forced open.
@@ -246,12 +269,10 @@ function steelHead() {
     p.form(4, 5);
     hang(p, 'm', 12, 5, 0, 7);
     p.box([9, -8, -3], [6, 6, 6], skin('black', { level: 2, over: (t) => (t.f !== 'up' && t.f !== 'down' && (t.j === 2 || t.j === 3) && t.i > 0 && t.i < 5 ? ['flame'] : null) }));
-    // V: the chain hangs broken, a halo of gold stands about the spire, and bells under the drums.
+    // V: the chain hangs broken, a nimbus of gold floats about the spire, and bells under the drums.
     p.form(5, 5);
     for (const x of [-18, 16]) p.box([x, 7, 8], [2, 10, 1], skin('m', { rim: false, level: (t) => (Math.floor(t.y + 60) % 2 ? 4 : 1) }));
-    both((z) => p.box([-14, 31, z > 0 ? 11 : -14], [28, 3, 3], lump('gold', 3)));
-    both((s) => p.box([s > 0 ? 11 : -14, 31, -11], [3, 3, 22], lump('gold', 3)));
-    p.box([-11, 32, -1], [22, 1, 2], plain('gold', 1)).box([-1, 32, -11], [2, 1, 22], plain('gold', 1));
+    nimbus(p, false);
     both((s) => {
         const x = s > 0 ? 23 : -24;
         hang(p, 'm', x, -3, -0.5, 4);

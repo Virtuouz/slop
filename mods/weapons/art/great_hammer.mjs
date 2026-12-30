@@ -263,13 +263,13 @@ const spike = (k, u, v, long, level = 4, wide = 1.5) => poly(k, [[u, v - wide], 
 const dot = (k, u, v, r, level = 3) => circ(k, u, v, r, 9, { ...flat(level), small: 3 });
 export const slots = {
     head: {
-        // II the roof. III flames on its corners. IV the spire and the drums' flanges, black. V the halo and bells, gold.
+        // II the roof. III flames on its corners. IV the spire and the drums' flanges, black. V the nimbus, an arc over the spire, and bells, gold.
         metal: upTo([
             cage(),
             [poly('m', [[11.4, -9.5], [11.4, 9.5], [15.4, 4.5], [15.4, -4.5]], 8, { ...flat(4), small: 2 })],
             [dot('flame', 16.4, -8.6, 1.9), dot('flame', 16.4, 8.6, 1.9)],
             [spike('black', 14.6, 0, 7, 2, 2.4), ...both((s) => [spike('black', 12, 12.6 * s, 5.4, 2, 2), spike('black', 0, 12.6 * s, -5.4, 2, 2)])],
-            [poly('gold', rect(19, 21.4, -8.6, 8.6), 9, { ...flat(3), small: 3 }), ...both((s) => [dot('gold', -4.6, 12.6 * s, 2)])],
+            [line('gold', curve([14.6, -10], [25, 0], [14.6, 10], 2, 2), 9, { ...flat(3), small: 3 }), ...both((s) => [dot('gold', -4.6, 12.6 * s, 2)])],
         ]),
         // II a thorn and horn buds. III the eye, longer horns. IV the heart, horns leaning out. V tails and the heart's eye.
         bone: upTo([
