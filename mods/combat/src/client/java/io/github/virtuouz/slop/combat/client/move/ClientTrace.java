@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.combat.impl.move.TraceEvent.View;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.GroundMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.MoveHeader;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
@@ -156,6 +157,12 @@ public final class ClientTrace {
                             seen.entry(),
                             Live.name(message.end()),
                             message.end() == End.DONE ? seen.run().end() : Double.NaN);
+    }
+
+    static void ground(LocalPlayer player, GroundMessage message) {
+        var seen = SEEN.get(message.visit());
+        var header = seen == null ? new MoveHeader(message.visit(), 0, "", 0, 0) : seen.header();
+        source(player, header).ground(message.contact());
     }
 
     static void met(Minecraft client, ContactMessage message) {

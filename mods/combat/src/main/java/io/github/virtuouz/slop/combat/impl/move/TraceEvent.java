@@ -43,6 +43,7 @@ public record TraceEvent(Id id, Sample sample, String reason, Detail detail) {
         ACTIVE,
         SWEEP,
         SOLID,
+        GROUND,
         CONTACT,
         MISS,
         DEFENSE,

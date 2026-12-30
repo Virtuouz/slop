@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,6 +18,13 @@ public final class FxDraw {
     @Nullable public MultiBufferSource buffers;
 
     public ClientLevel world;
+
+    /** Material supplied by the impact, if any. */
+    @Nullable public BlockState surface;
+
+    /** Whether the attachment requests ground projection. */
+    public boolean ground;
+
     public Vec3 eye = Vec3.ZERO;
 
     /** Where the layer hangs now. */
@@ -40,6 +48,7 @@ public final class FxDraw {
     public float time;
 
     public float partialTick;
+    int number, layer, burstPieces;
     int vertices;
     float width, height;
 

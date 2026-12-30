@@ -27,6 +27,16 @@ public final class DataCodecs {
                                         () -> "must be " + min + " to " + max + ", got " + value)));
     }
 
+    public static Codec<Integer> impact(int maximum) {
+        return number("impact", 0, maximum)
+                .comapFlatMap(
+                        value ->
+                                value == Math.rint(value)
+                                        ? DataResult.success(value.intValue())
+                                        : DataResult.error(() -> "impact must be a whole number"),
+                        Integer::doubleValue);
+    }
+
     /** Puts the field's name in front of the codec's errors. */
     public static <T> Codec<T> named(String field, Codec<T> codec) {
         return codec.mapResult(

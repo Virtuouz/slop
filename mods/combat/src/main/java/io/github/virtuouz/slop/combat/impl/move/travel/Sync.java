@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.GroundContact;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Actor;
@@ -21,6 +22,7 @@ import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Command;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Result;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.GroundMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.MoveHeader;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
@@ -572,6 +574,12 @@ public final class Sync {
         live.result(Kind.CUE, run, blow, hit, contact.time(), hurt, -1, -1);
         met(fighter, run, contact, hurt);
         return hurt;
+    }
+
+    public static void ground(LivingEntity body, Run run, GroundContact hit) {
+        var live = source(body, run);
+        if (Live.on()) live.ground(hit);
+        tell(body, new GroundMessage(live.header().visit(), hit));
     }
 
     public static void met(Fighter fighter, Run run, Contact contact, boolean hurt) {

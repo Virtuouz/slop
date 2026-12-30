@@ -5,8 +5,10 @@ import com.mojang.serialization.DataResult;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import net.minecraft.resources.ResourceLocation;
 
 /** The room movement and the player relative to it. All distances are in blocks. */
 public record Support(Art art, Track pelvis, Map<String, Track> feet) {
@@ -112,15 +114,66 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
     private static final Codec<Map<String, Section>> SECTIONS =
             Codec.unboundedMap(Codecs.NAME, Section.CODEC);
 
+    public enum Trigger {
+        TIME,
+        HIT,
+        GROUND
+    }
+
+    /** A clip tick opens the window. A blade point is a fraction of a solid section. */
+    public record Cue(
+            double tick,
+            ResourceLocation file,
+            String at,
+            double point,
+            double strength,
+            Trigger on,
+            Optional<Double> until) {
+        static final Codec<Cue> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                TIME.fieldOf("tick").forGetter(Cue::tick),
+                                                ResourceLocation.CODEC
+                                                        .fieldOf("file")
+                                                        .forGetter(Cue::file),
+                                                Codecs.NAME.fieldOf("at").forGetter(Cue::at),
+                                                Codecs.field("point", 0, 1)
+                                                        .optionalFieldOf("point", 1.0)
+                                                        .forGetter(Cue::point),
+                                                Codecs.field("strength", 0, 10)
+                                                        .optionalFieldOf("strength", 1.0)
+                                                        .forGetter(Cue::strength),
+                                                Codecs.named(Trigger.values())
+                                                        .optionalFieldOf("on", Trigger.TIME)
+                                                        .forGetter(Cue::on),
+                                                TIME.optionalFieldOf("until").forGetter(Cue::until))
+                                        .apply(b, Cue::new),
+                        cue ->
+                                cue.until.orElse(Double.POSITIVE_INFINITY) <= cue.tick
+                                        ? "cue must end after it starts"
+                                        : null);
+
+        public Trigger trigger() {
+            return at.equals("ground") ? Trigger.GROUND : on;
+        }
+
+        public boolean accepts(Trigger event, double clip) {
+            return trigger() == event && tick <= clip && (until.isEmpty() || clip < until.get());
+        }
+    }
+
+    // The codec writes groups out of order. Preserve the baked bytes of clips without cues.
     public record Art(
             int version,
             Track root,
             List<Span> spans,
             Map<Graph.Side, Socket> sockets,
+            Map<String, Double> entries,
+            Map<String, Double> cosmetic,
             Map<String, Section> strike,
             Map<String, Section> solid,
-            Map<String, Double> entries,
-            Map<String, Double> cosmetic) {
+            List<Cue> cues) {
         public Art {
             spans = List.copyOf(spans);
             sockets = sorted(sockets);
@@ -128,6 +181,7 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
             solid = sorted(solid);
             entries = sorted(entries);
             cosmetic = sorted(cosmetic);
+            cues = List.copyOf(cues);
         }
 
         private String problem() {
@@ -146,6 +200,17 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
             for (var socket : sockets.entrySet()) {
                 if (socket.getValue().offset.ticks() != root.ticks())
                     return socket.getKey() + " socket duration";
+            }
+            for (Cue cue : cues) {
+                if (cue.until.orElse(cue.tick) > root.ticks())
+                    return "cue outside clip: " + cue.file;
+                if (cue.at.equals("ground") && cue.on == Trigger.HIT)
+                    return "ground needs ground contact";
+                if (!switch (cue.at) {
+                    case "main", "off", "feet", "ground" -> true;
+                    case "tip", "grip" -> solid.containsKey("blade");
+                    default -> solid.containsKey(cue.at);
+                }) return "unknown cue socket: " + cue.at;
             }
             for (var marks : List.of(entries, cosmetic)) {
                 for (var mark : marks.entrySet()) {
@@ -177,10 +242,14 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
                                             Codec.unboundedMap(Graph.Side.CODEC, Socket.CODEC)
                                                     .fieldOf("sockets")
                                                     .forGetter(Art::sockets),
+                                            MARKERS.fieldOf("entries").forGetter(Art::entries),
+                                            MARKERS.fieldOf("cosmetic").forGetter(Art::cosmetic),
                                             SECTIONS.fieldOf("strike").forGetter(Art::strike),
                                             SECTIONS.fieldOf("solid").forGetter(Art::solid),
-                                            MARKERS.fieldOf("entries").forGetter(Art::entries),
-                                            MARKERS.fieldOf("cosmetic").forGetter(Art::cosmetic))
+                                            Cue.CODEC
+                                                    .listOf(0, 64)
+                                                    .optionalFieldOf("cues", List.of())
+                                                    .forGetter(Art::cues))
                                     .apply(b, Art::new),
                     Art::problem);
 

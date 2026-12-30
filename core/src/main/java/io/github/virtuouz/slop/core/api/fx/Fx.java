@@ -1,10 +1,14 @@
 package io.github.virtuouz.slop.core.api.fx;
 
 import io.github.virtuouz.slop.core.impl.fx.FxServer;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Effects from files, see {@code docs/effects.md}. The server says which effect, where and how
@@ -13,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Effects are not saved. When the holder dies its effects end softly, when it unloads they end
  * at once; either way the handle is no longer {@link Handle#live live}, and a mob that comes back
- * attaches its effects again. Call from the server thread.
+ * attaches its effects again. Call from the server thread except for local playback.
  */
 public final class Fx {
     /** One effect that is playing. */
@@ -35,6 +39,48 @@ public final class Fx {
     }
 
     private Fx() {}
+
+    public interface Local {
+        void move(Vec3 point, float yaw);
+
+        void stop();
+
+        boolean playing();
+    }
+
+    public interface Client {
+        @Nullable
+        Local play(
+                Level world,
+                ResourceLocation effect,
+                Vec3 point,
+                float yaw,
+                boolean once,
+                float strength,
+                @Nullable BlockState surface,
+                Map<String, Float> values);
+    }
+
+    private static Client client;
+
+    public static void provide(Client player) {
+        client = player;
+    }
+
+    /** Client thread only. Play an already reported event without sending another message. */
+    @Nullable
+    public static Local play(
+            Level world,
+            ResourceLocation effect,
+            Vec3 point,
+            float yaw,
+            boolean once,
+            float strength,
+            @Nullable BlockState surface,
+            Map<String, Float> values) {
+        if (!world.isClientSide() || client == null) return null;
+        return client.play(world, effect, point, yaw, once, strength, surface, values);
+    }
 
     /**
      * On a mob or anything else that is in the world, for as long as that is there. Each call is an
@@ -65,6 +111,20 @@ public final class Fx {
     public static Handle play(
             ServerLevel level, ResourceLocation effect, Vec3 at, float yaw, int remembered) {
         return FxServer.begin(level, effect, null, at, null, yaw, remembered);
+    }
+
+    /**
+     * At an impact. Yaw points along the stroke. Strength and surface travel in the first message.
+     */
+    public static Handle play(
+            ServerLevel level,
+            ResourceLocation effect,
+            Vec3 at,
+            float yaw,
+            int remembered,
+            float strength,
+            BlockState surface) {
+        return FxServer.begin(level, effect, null, at, null, yaw, remembered, strength, surface);
     }
 
     /** From one to another, for layers that lie between two points. Lives as long as both do. */

@@ -38,7 +38,8 @@ public record Moveset(
         double grip,
         Optional<FullCombo> fullCombo,
         Optional<Moves> moves,
-        Optional<ResourceLocation> ability) {
+        Optional<ResourceLocation> ability,
+        Optional<Integer> impact) {
     /** How far a light combo's damage per time may be from single swings. */
     public static final double BALANCE_TOLERANCE = 0.02;
 
@@ -84,7 +85,10 @@ public record Moveset(
                                                             .forGetter(Moveset::moves),
                                                     named("ability", ResourceLocation.CODEC)
                                                             .optionalFieldOf("ability")
-                                                            .forGetter(Moveset::ability))
+                                                            .forGetter(Moveset::ability),
+                                                    DataCodecs.impact(2)
+                                                            .optionalFieldOf("impact")
+                                                            .forGetter(Moveset::impact))
                                             .apply(i, Moveset::new)))
                     .codec();
 
@@ -157,6 +161,31 @@ public record Moveset(
                 Optional.empty());
     }
 
+    public Moveset(
+            boolean twoHanded,
+            double moveSpeed,
+            List<Attack> light,
+            Optional<Attack> heavy,
+            Optional<Guard> block,
+            double comboReset,
+            double grip,
+            Optional<FullCombo> fullCombo,
+            Optional<Moves> moves,
+            Optional<ResourceLocation> ability) {
+        this(
+                twoHanded,
+                moveSpeed,
+                light,
+                heavy,
+                block,
+                comboReset,
+                grip,
+                fullCombo,
+                moves,
+                ability,
+                Optional.empty());
+    }
+
     /** The same weapon, held in one hand or in both. */
     public Moveset withTwoHanded(boolean both) {
         return both == twoHanded
@@ -171,7 +200,8 @@ public record Moveset(
                         grip,
                         fullCombo,
                         moves,
-                        ability);
+                        ability,
+                        impact);
     }
 
     /**

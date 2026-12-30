@@ -510,6 +510,12 @@ stance, breathing and arm swing.
 
 ### Trails and hits
 
+A version 2 move can [cue Core effects](art/README.md#effect-cues) at a
+clip tick, on a hit, at a blade contact or on a flight landing. The attacker and onlookers use the same
+confirmed move and world sockets. A blow's optional `cue` names an effect
+at the contact point. Turn down `trail` for timed cues and `sparks` for
+contacts. Stock moves have no cues.
+
 In the same file each player can set these from 0 (off) to 1 (full). Missing fields use the defaults.
 
 | Setting | Default | What changes |
@@ -1366,6 +1372,18 @@ upcoming tick and the server checks its own clock. The trial changes when a pres
 The existing server queue still waits for the graph link. Exit selection, late hold expiry
 and prediction of early returns belong to the next stage.
 
+### Ground contacts
+
+A move can report where the weapon touched a floor, wall or other solid face.
+A leap also reports its landing on a block. These events change no blocks,
+damage or timing. Authored ground cues use the contact position, surface
+and strength. Ordinary jumps do not trigger flight landing cues.
+
+Set `impact` on the moveset (0–2) or a named graph node (0–3). The node wins.
+The [impact table](../../docs/combat-engine.md#ground-contacts) gives the defaults,
+the speed scale and the fields in a `ground` trace row. Client effects can
+listen with `ClientRuns.onGround`.
+
 ### Developer trace
 
 Core 0.98.0 or later can record live input and refusal reasons, node transitions,
@@ -1414,7 +1432,7 @@ grant unused.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_24`.
+Update the server and all players together. Configuration requires `slop_combat:engine_25`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).

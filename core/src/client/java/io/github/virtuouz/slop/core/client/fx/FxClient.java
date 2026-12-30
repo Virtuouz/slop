@@ -2,15 +2,19 @@ package io.github.virtuouz.slop.core.client.fx;
 
 import io.github.virtuouz.slop.core.SlopCore;
 import io.github.virtuouz.slop.core.api.fx.Attach;
+import io.github.virtuouz.slop.core.api.fx.Fx;
 import io.github.virtuouz.slop.core.api.fx.FxFile;
 import io.github.virtuouz.slop.core.api.fx.Inputs;
 import io.github.virtuouz.slop.core.client.sky.SceneSkies;
 import io.github.virtuouz.slop.core.impl.fx.BuiltInKinds;
+import io.github.virtuouz.slop.core.impl.fx.BurstPlan;
 import io.github.virtuouz.slop.core.impl.fx.FirePlan;
 import io.github.virtuouz.slop.core.impl.fx.FlamePlan;
 import io.github.virtuouz.slop.core.impl.fx.FxMessage;
+import io.github.virtuouz.slop.core.impl.fx.MarkPlan;
 import io.github.virtuouz.slop.core.impl.fx.Playing;
 import io.github.virtuouz.slop.core.impl.fx.RingPlan;
+import io.github.virtuouz.slop.core.impl.fx.RoundPlan;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -34,7 +38,9 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -67,7 +73,9 @@ public final class FxClient {
         final int number;
         final ResourceLocation id;
         final ClientLevel world;
-        final FxMessage.Target first;
+        FxMessage.Target first;
+        boolean local;
+        boolean once;
         @Nullable final FxMessage.Target second;
         Playing playing;
         FxLayer[] layers;
@@ -140,8 +148,12 @@ public final class FxClient {
     }
 
     public static void register() {
+        Fx.provide(FxClient::local);
         FxStress.register();
         BuiltInKinds.register();
+        FxLayers.register(BurstPlan.class, BurstLayer::new);
+        FxLayers.register(MarkPlan.class, MarkLayer::new);
+        FxLayers.register(RoundPlan.class, RoundLayer::new);
         FxLayers.register(RingPlan.class, RingLayer::new);
         FxLayers.register(FirePlan.class, FireLayer::new);
         FxLayers.register(FlamePlan.class, FlameSheetLayer::new);
@@ -159,6 +171,64 @@ public final class FxClient {
             FireLayer.nextPicture();
         });
         WorldRenderEvents.AFTER_ENTITIES.register(FxClient::draw);
+    }
+
+    /** A cosmetic effect on this client only. Use on the client thread. */
+    private static final class Local implements Fx.Local {
+        private final Live live;
+
+        private Local(Live live) {
+            this.live = live;
+        }
+
+        @Override
+        public void move(Vec3 at, float yaw) {
+            live.first = new FxMessage.Target(live.first.entity(), at, yaw);
+        }
+
+        @Override
+        public void stop() {
+            live.playing.stop();
+        }
+
+        @Override
+        public boolean playing() {
+            return LIVE.get(live.number) == live && !live.playing.over();
+        }
+    }
+
+    /**
+     * Play at a world point with the ordinary detail budget. A one-shot with indefinite hold
+     * releases after its entrance. Otherwise the caller must stop it when the attachment ends.
+     */
+    @Nullable
+    private static Local local(
+            Level level,
+            ResourceLocation id,
+            Vec3 at,
+            float yaw,
+            boolean once,
+            float strength,
+            @Nullable BlockState surface,
+            Map<String, Float> values) {
+        if (!(level instanceof ClientLevel world)) return null;
+        if (!(strength > 0) || !Float.isFinite(strength)) return null;
+        FxFile file = FxFiles.get(id);
+        if (file == null) return null;
+        int number = -1;
+        while (LIVE.containsKey(number)) {
+            if (number == -MOST) return null;
+            number--;
+        }
+        var target = FxMessage.Target.spot(at, yaw, surface);
+        var message =
+                new FxMessage(
+                        FxMessage.BEGIN, number, id, target, null, 0, strength, values, false);
+        Live live = new Live(message, file, world);
+        live.local = true;
+        live.once = once;
+        LIVE.put(number, live);
+        return new Local(live);
     }
 
     static void addSample(ClientLevel world, FxFile file, StressScenes.Holder holder) {
@@ -289,6 +359,9 @@ public final class FxClient {
             }
             if (!live.playing.over() && (live.seen || live.first.isPlace())) {
                 live.playing.tick(soft);
+                var life = live.playing.file().life();
+                if (live.once && life.hold() < 0 && live.playing.age(1) >= life.start() + 1)
+                    live.playing.end();
                 Frame place = frame(live, Attach.PLAIN, 1);
                 live.day = day(live.world, place.at());
                 FxDraw d = context(live, eye, 1);
@@ -300,7 +373,8 @@ public final class FxClient {
                         d.at = frame(live, layer.at(), 1);
                         d.to = layer.far() == null ? null : frame(live, layer.far(), 1);
                         try {
-                            live.layers[i].tick(d);
+                            d.ground = layer.at().ground();
+                            if (drop(d, layer, live.layers[i])) live.layers[i].tick(d);
                         } catch (RuntimeException failed) {
                             broke(live, i, failed);
                         }
@@ -439,6 +513,8 @@ public final class FxClient {
     private static FxDraw context(Live live, Vec3 eye, float partialTick) {
         FxDraw d = new FxDraw();
         d.world = live.world;
+        d.number = live.number;
+        d.surface = live.first.surface();
         d.eye = eye;
         d.partialTick = partialTick;
         d.time = ticks + partialTick;
@@ -473,6 +549,18 @@ public final class FxClient {
         return d;
     }
 
+    private static boolean drop(FxDraw d, FxFile.Layer layer, FxLayer renderer) {
+        if (d.ground && !renderer.projectsGround()) {
+            d.at = Ground.drop(d.world, d.at);
+            if (d.at == null) return false;
+        }
+        if (layer.far() != null && layer.far().ground()) {
+            d.to = Ground.drop(d.world, d.to);
+            if (d.to == null) return false;
+        }
+        return true;
+    }
+
     private static void draw(WorldRenderContext context) {
         if (LIVE.isEmpty() || context.consumers() == null) {
             return;
@@ -484,12 +572,14 @@ public final class FxClient {
         Vec3 eye = context.camera().getPosition();
         List<Live> shown = new ArrayList<>();
         for (Live live : LIVE.values()) {
-            if (live.world != context.world() || !live.seen && !live.first.isPlace()) {
+            if (live.playing.over()
+                    || live.world != context.world()
+                    || !live.seen && !live.first.isPlace()) {
                 continue;
             }
             live.distance = frame(live, Attach.PLAIN, partialTick).at().distanceTo(eye);
             FxFile file = live.playing.file();
-            if (live.distance <= file.range() * (file.warning() ? 2 : 1)) {
+            if (live.distance <= file.range() * (!live.local && file.warning() ? 2 : 1)) {
                 shown.add(live);
             }
         }
@@ -505,7 +595,7 @@ public final class FxClient {
         for (int n = shown.size() - 1; n >= 0; n--) {
             Live live = shown.get(n);
             FxFile file = live.playing.file();
-            if (n >= MOST && !file.warning()) {
+            if (n >= MOST && (live.local || !file.warning())) {
                 continue;
             }
             int byDistance =
@@ -527,15 +617,40 @@ public final class FxClient {
                 pieces.add(new Piece(live, i, d, at, far, at.at().distanceToSqr(eye)));
             }
         }
-        // Layers that hang at one place keep the order of their file.
-        pieces.sort((a, b) -> Double.compare(b.distance, a.distance));
+        List<Piece> marks = new ArrayList<>();
+        for (Piece piece : pieces) {
+            if (piece.live.layers[piece.layer] instanceof MarkLayer mark
+                    && !piece.live.playing.file().warning()
+                    && mark.active(piece.d)) marks.add(piece);
+        }
+        int limit = 48 >> Math.min(2, plainer);
+        if (marks.size() >= limit) {
+            marks.sort((a, b) -> Float.compare(a.d.in.get("age"), b.d.in.get("age")));
+            // At capacity the oldest starts closing, leaving room for the next impact.
+            for (int i = limit - 1; i < marks.size(); i++) {
+                Piece old = marks.get(i);
+                MarkLayer mark = (MarkLayer) old.live.layers[old.layer];
+                mark.retire(old.d, i >= limit);
+            }
+        }
+        // Same place keeps file order. Warnings go over ordinary effects.
+        pieces.sort((a, b) -> {
+            int warning =
+                    Boolean.compare(
+                            a.live.playing.file().warning(), b.live.playing.file().warning());
+            return warning != 0 ? warning : Double.compare(b.distance, a.distance);
+        });
         for (Piece piece : pieces) {
             FxDraw d = piece.d;
             d.at = piece.at;
             d.to = piece.far;
+            d.layer = piece.layer;
             int before = d.vertices;
             try {
-                piece.live.layers[piece.layer].draw(d);
+                FxFile.Layer layer = piece.live.playing.file().layers().get(piece.layer);
+                d.ground = layer.at().ground();
+                FxLayer renderer = piece.live.layers[piece.layer];
+                if (drop(d, layer, renderer)) renderer.draw(d);
             } catch (RuntimeException failed) {
                 broke(piece.live, piece.layer, failed);
             }

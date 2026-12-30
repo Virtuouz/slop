@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.function.IntPredicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -53,9 +55,48 @@ public final class Sweep {
         List<Vec3> solid(Run run, Graph.Blow blow);
 
         List<AABB> blocks(AABB bounds);
+
+        default List<Surface> surfaces(AABB bounds) {
+            return blocks(bounds).stream()
+                    .map(box -> new Surface(BlockPos.containing(box.getCenter()), box))
+                    .toList();
+        }
     }
 
-    public record Result(List<Contact> contacts, double stop, AABB bounds) {}
+    public record Surface(BlockPos block, AABB box) {
+        BlockTouch touch(double time, Vec3 point, double speed) {
+            Vec3 place = nearest(box, point);
+            Vec3 delta = point.subtract(place);
+            Direction normal;
+            if (delta.lengthSqr() > 0) {
+                normal = Direction.getNearest(delta);
+            } else {
+                // The span may open with the edge already inside the block.
+                double least = Double.POSITIVE_INFINITY;
+                normal = Direction.UP;
+                for (Direction face : Direction.values()) {
+                    var axis = face.getAxis();
+                    double plane =
+                            face.getAxisDirection() == Direction.AxisDirection.POSITIVE
+                                    ? box.max(axis)
+                                    : box.min(axis);
+                    double distance = Math.abs(point.get(axis) - plane);
+                    if (distance < least) {
+                        least = distance;
+                        normal = face;
+                    }
+                }
+                place = point.add(Vec3.atLowerCornerOf(normal.getNormal()).scale(least));
+            }
+            return new BlockTouch(time, place, normal, block, speed);
+        }
+    }
+
+    public record BlockTouch(
+            double time, Vec3 place, Direction normal, BlockPos block, double speed) {}
+
+    public record Result(
+            List<Contact> contacts, double stop, AABB bounds, @Nullable BlockTouch ground) {}
 
     public static Result trace(
             int attacker,
@@ -66,26 +107,78 @@ public final class Sweep {
             double until,
             Field field,
             IntPredicate counts) {
+        return trace(attacker, run, blow, footing, from, until, field, counts, false);
+    }
+
+    /** A stock cut can report a block but only calibrated steel can stop there. */
+    public static Result trace(
+            int attacker,
+            Run run,
+            Graph.Blow blow,
+            Footing footing,
+            double from,
+            double until,
+            Field field,
+            IntPredicate counts,
+            boolean ground) {
         double stop = until;
         List<Piece> pieces = pieces(run, blow, footing, from, until, null, reach(run, blow));
         if (pieces.isEmpty()) {
-            return new Result(List.of(), stop, new AABB(Vec3.ZERO, Vec3.ZERO));
+            return new Result(List.of(), stop, new AABB(Vec3.ZERO, Vec3.ZERO), null);
         }
         AABB all = bounds(pieces);
-        if (run.plan().profile().rules().isPresent() && field instanceof Collision scene) {
-            var points = scene.solid(run, blow);
-            double radius = points.stream().mapToDouble(Vec3::length).max().orElseThrow();
-            var path = pieces(run, blow, footing, from, until, points, radius);
-            for (AABB block : scene.blocks(bounds(path))) {
-                Touch wall = first(run, blow, footing, path, new Target(0, block, block), points);
-                if (wall != null) stop = Math.min(stop, wall.time);
+        boolean calibrated = run.plan().profile().rules().isPresent();
+        BlockTouch hit = null;
+        if ((calibrated || ground) && field instanceof Collision scene) {
+            var points = calibrated ? scene.solid(run, blow) : null;
+            var path = pieces;
+            if (points != null) {
+                double radius = points.stream().mapToDouble(Vec3::length).max().orElseThrow();
+                path = pieces(run, blow, footing, from, until, points, radius);
+            }
+            Touch earliest = null;
+            Surface surface = null;
+            for (Surface candidate : scene.surfaces(calibrated ? bounds(path) : all)) {
+                AABB box = candidate.box;
+                Touch wall = first(run, blow, footing, path, new Target(0, box, box), points);
+                if (wall != null && (earliest == null || wall.time < earliest.time)) {
+                    earliest = wall;
+                    surface = candidate;
+                }
+            }
+            if (earliest != null) {
+                if (calibrated) stop = earliest.time;
+                if (ground) hit = contact(run, blow, footing, points, earliest, surface);
             }
         }
-        if (stop == from) return new Result(List.of(), stop, all);
+        if (stop == from) return new Result(List.of(), stop, all, hit);
         return new Result(
                 contacts(attacker, run, blow, footing, field, counts, pieces, all, stop),
                 stop,
-                all);
+                all,
+                hit);
+    }
+
+    private static BlockTouch contact(
+            Run run,
+            Graph.Blow blow,
+            Footing footing,
+            @Nullable List<Vec3> section,
+            Touch hit,
+            Surface surface) {
+        // Follow the same material point. The nearest point slides along the blade.
+        List<Vec3> local = section == null ? run.edge(blow) : section;
+        Vec3 point =
+                local.size() == 1
+                        ? local.getFirst()
+                        : local.get(hit.segment).lerp(local.get(hit.segment + 1), hit.fraction);
+        double other =
+                hit.time > hit.begin
+                        ? Math.max(hit.begin, hit.time - .001)
+                        : Math.min(hit.end, hit.time + .001);
+        Vec3 then = run.world(blow.track(), point, footing.at(other), other);
+        double speed = then.distanceTo(hit.place) / Math.abs(other - hit.time);
+        return surface.touch(hit.time, hit.place, speed);
     }
 
     private static List<Contact> contacts(
@@ -182,7 +275,9 @@ public final class Sweep {
         return run.world(thrown.track(), Vec3.ZERO, footing.at(time), time);
     }
 
-    record Touch(double time, Vec3 place) {}
+    record Touch(double time, Vec3 place, int segment, double fraction, double begin, double end) {}
+
+    private record Closest(Vec3 place, int segment, double fraction) {}
 
     /**
      * A time in which every part of the movement is even.
@@ -280,10 +375,12 @@ public final class Sweep {
             while (at < piece.until) {
                 List<Vec3> edge = sample(run, blow, footing, at, section);
                 AABB box = target.at(at - (footing.tick() - 1));
-                Vec3 place = closest(edge, box);
+                Closest near = locate(edge, box);
+                Vec3 place = near.place;
                 double left = Math.sqrt(box.distanceToSqr(place)) - blow.radius();
                 if (left <= NEAR) {
-                    return new Touch(at, place);
+                    return new Touch(
+                            at, place, near.segment, near.fraction, piece.from, piece.until);
                 }
                 at = fastest > 0 ? at + left / fastest : piece.until;
             }
@@ -330,6 +427,12 @@ public final class Sweep {
 
     /** The point of the edge that is nearest to the box. */
     static Vec3 closest(List<Vec3> edge, AABB box) {
+        return locate(edge, box).place;
+    }
+
+    private static Closest locate(List<Vec3> edge, AABB box) {
+        int segment = 0;
+        double fraction = 0;
         Vec3 best = edge.getFirst();
         double least = Double.POSITIVE_INFINITY;
         for (int i = 1; i < edge.size(); i++) {
@@ -350,10 +453,12 @@ public final class Sweep {
             double distance = box.distanceToSqr(place);
             if (distance < least) {
                 least = distance;
+                segment = i - 1;
+                fraction = (low + high) / 2;
                 best = place;
             }
         }
-        return best;
+        return new Closest(best, segment, fraction);
     }
 
     /** Whether the distance to the box doesn't get less any more further along the line. */

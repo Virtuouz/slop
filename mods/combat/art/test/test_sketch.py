@@ -13,6 +13,18 @@ class SketchTest(unittest.TestCase):
     def setUp(self):
         self.move = Move(cut(4, 6, 14), (4, 8), CONTEXTS, {"spark": 6})
 
+    def test_impact(self):
+        def node(move):
+            graph, _ = fragments(move, {"root": []})
+            return graph["nodes"]["cut"]
+
+        self.assertNotIn("impact", node(self.move))
+        for value in range(4):
+            self.assertEqual(value, node(replace(self.move, impact=value))["impact"])
+        for value in (-1, 4, True, 1.5, "2"):
+            with self.assertRaisesRegex(ValueError, "impact"):
+                replace(self.move, impact=value)
+
     def test_one_curve_for_graph_and_support(self):
         art = draw(self.move, CONTEXTS["side"])["extras"]["slop_support"]
         graph, profile = fragments(self.move, art)
@@ -23,6 +35,29 @@ class SketchTest(unittest.TestCase):
         self.assertEqual(rule["exits"][0]["yield_at"], 14)
         self.assertEqual(art["entries"][rule["exits"][0]["target"]["entry"]], 0)
         self.assertEqual(art["cosmetic"], {"spark": 6})
+
+    def test_effects(self):
+        from kit import fx
+
+        ring = "slop_bosses:morwenna_halo"
+        move = replace(self.move, impact=3, cues=[
+            fx(6, ring, "ground"), fx(1, ring, "main", until=4),
+            fx(4, ring, .75, strength=.6, on="hit")])
+        support = draw(move, Motion())["extras"]["slop_support"]
+        self.assertEqual(fragments(move, support)[0]["nodes"]["cut"]["impact"], 3)
+        cues = support["cues"]
+        self.assertEqual([c["tick"] for c in cues], [1, 4, 6])
+        self.assertEqual(cues[1]["point"], .75)
+        self.assertEqual(cues[2]["on"], "ground")
+        self.assertNotIn("cues", draw(self.move, Motion())["extras"]["slop_support"])
+        for bad in (fx(15, ring), fx(0, ring, until=15), fx(0, "missing:no_ring"),
+                    fx(2, "pack:../escape")):
+            with self.assertRaisesRegex(ValueError, "outside move|unknown effect"):
+                replace(move, cues=[bad]).poses(Motion())
+        with self.assertRaises(ValueError):
+            fx(2, ring, at="ground", on="hit")
+        with self.assertRaises(ValueError):
+            fx(2, ring, at=1.1)
 
     def test_seven_distinct_versions_and_movement_edits(self):
         poses = self.move.poses(Motion(edits={6: dict(blade=(0, -15))}))

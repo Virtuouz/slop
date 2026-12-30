@@ -26,6 +26,17 @@ def beats(move):
     return [max(t for t in ticks if t < a), a, (a+b)/2, follow, (follow+ticks[-1])/2]
 
 
+def effect_line(cue):
+    at = cue["at"]
+    if at == "blade":
+        at += f' {cue.get("point", 1):g}'
+    when = f'{cue["tick"]:g}'
+    if "until" in cue:
+        when += f' to {cue["until"]:g}'
+    return (f'FX  {when}  {cue["file"]}  at {at}  on {cue.get("on", "time")}  '
+            f'strength {cue.get("strength", 1):g}')
+
+
 def measure(folder, move, motion):
     """The bars of the plan that can be counted without the game."""
     path = json.loads((folder/DATA/"path/cut.json").read_text())["tracks"]["main"]
@@ -63,7 +74,7 @@ def measure(folder, move, motion):
     twist = [p.twist for p in poses]
     lean = [p.lean for p in poses]
     chest = max(max(twist)-min(twist), max(lean)-min(lean))+turn
-    notes = []
+    notes = [effect_line(cue) for cue in support["art"].get("cues", [])]
     kink = lead = (0, 0)
     for i in live:
         u, v = ([q-p for p, q in zip(tips[j], tips[j+1])] for j in (max(0, i-1), i))
@@ -147,7 +158,7 @@ def main():
         raise SystemExit("\n".join(lines))
     kinds = {line.split("  ")[0]: line.split("  ", 1)[1] for line in lines}
     base = ROOT/"build/review"/args.source.stem
-    drawn, report, same = {}, [], {}
+    drawn, report, same, effects = {}, [], {}, {}
     for cell, (origin, move, motion) in resolved.items():
         # A drawing that serves several cells is shown once, under the first of them.
         name = same.setdefault((id(move), repr(motion)), " ".join(cell))
@@ -170,6 +181,7 @@ def main():
             drawn[name] = None
             continue
         drawn[name] = folder/"sheet.png", times
+        effects[name] = [line for line in notes if line.startswith("FX  ")]
         report.append("\n  ".join([f"{name}  ({kinds[name]})", numbers, *notes]))
     s = args.scale
     w, h = round(W*s), round(H*s)
@@ -215,6 +227,9 @@ def main():
             for view in (0, 1):
                 rows.append(f"paste {(2*beat+view)*w} {top} {w} {h} {W*view} {H*beat} {W} {H} {sheet}")
         rows.append(f"paste {10*w} {top} {w} {h} {W*3} {H} {W} {H} {sheet}")
+        for line in effects[name]:
+            rows.append(f"text 8 {top+h+15} 13 {line}")
+            top += 18
         top += h+26
     layout = base/"layout.txt"
     layout.write_text("\n".join([f"{width} {top}"]+rows)+"\n")

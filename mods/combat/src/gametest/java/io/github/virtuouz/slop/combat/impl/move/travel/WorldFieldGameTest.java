@@ -6,19 +6,27 @@ import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.GroundContact;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.net.GroundMessage;
+import io.github.virtuouz.slop.core.api.combat.Observation;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -64,6 +72,118 @@ public final class WorldFieldGameTest implements FabricGameTest {
         mob.setYRot(0);
         mob.setXRot(0);
         return mob;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void downCutMeetsFloorOnce(GameTestHelper test) {
+        ground(test, "floor");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void downCutMissesInAir(GameTestHelper test) {
+        ground(test, "air");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wallGetsTheNamedImpact(GameTestHelper test) {
+        ground(test, "wall");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void leapMeetsRealSupport(GameTestHelper test) {
+        ground(test, "hop");
+    }
+
+    private static void ground(GameTestHelper test, String scene) {
+        boolean wall = scene.equals("wall");
+        boolean hop = scene.equals("hop");
+        if (!scene.equals("air")) {
+            for (int z = 0; z < 7; z++) test.setBlock(new BlockPos(3, 1, z), Blocks.STONE);
+        }
+        if (wall) test.setBlock(new BlockPos(3, 2, 3), Blocks.DIRT);
+        var actor = body(test, 1.5);
+        actor.setItemSlot(EquipmentSlot.MAINHAND, Items.IRON_SWORD.getDefaultInstance());
+        actor.setOnGround(!scene.equals("air"));
+        var cut = new Cut(actor, actor, new ArrayList<>());
+        var id = ResourceLocation.parse("slop_combat_test:" + (hop ? "hop" : "ground"));
+        var ask =
+                new Ask(
+                        id,
+                        1,
+                        1,
+                        1,
+                        false,
+                        Set.of(wall ? Graph.From.SPRINT : Graph.From.GROUND),
+                        Steering.NONE);
+        var trace = new CombatTrace(16384);
+        test.assertTrue(Engine.start(cut, 1, ask).isPresent(), "Move refused");
+        test.runAfterDelay(
+                hop ? 14 : 6,
+                () -> {
+                    trace.close();
+                    var events =
+                            trace.rows().stream()
+                                    .filter(row ->
+                                            row.id().visit().actor().uuid().equals(actor.getUUID())
+                                                    && row.id().kind().equals("ground"))
+                                    .toList();
+                    test.assertTrue(
+                            events.size() == (scene.equals("air") ? 0 : 1), "Ground " + events);
+                    if (!events.isEmpty()) {
+                        var row = events.getFirst();
+                        var hit = (Observation.Sweep) row.detail();
+                        var normal = hit.normal().orElseThrow();
+                        var point = hit.point().orElseThrow();
+                        var place = test.relativeVec(new Vec3(point.x(), point.y(), point.z()));
+                        test.assertTrue(
+                                wall
+                                        ? normal.z() == -1 && Math.abs(place.z - 3) < .001
+                                        : normal.y() == 1 && Math.abs(place.y - 2) < .001,
+                                "Wrong face " + row);
+                        test.assertTrue(row.id().blow().isEmpty() == hop, "Wrong source " + row);
+                        test.assertTrue(
+                                hit.surface().contains(wall ? "dirt" : "stone"),
+                                "Wrong block " + row);
+                        test.assertTrue(
+                                row.reason().startsWith(wall ? "impact=3 " : "impact=1 "),
+                                "Wrong impact " + row);
+                        test.assertTrue(
+                                test.getBlockState(new BlockPos(3, wall ? 2 : 1, 3))
+                                        .is(wall ? Blocks.DIRT : Blocks.STONE),
+                                "Block changed");
+                    }
+                    test.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void groundWireKeepsSurfaceTimeAndSpeed(GameTestHelper test) {
+        var actor = body(test, 1.5);
+        var contact =
+                new GroundContact(
+                        actor.getId(),
+                        "cut",
+                        Graph.Side.MAIN,
+                        12.75,
+                        2.75,
+                        10.75,
+                        actor.position(),
+                        Direction.UP,
+                        Blocks.STONE_SLAB.defaultBlockState(),
+                        .25,
+                        3);
+        var message = new GroundMessage(Sync.life(actor).header().visit(), contact);
+        FriendlyByteBuf wire = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            GroundMessage.CODEC.encode(wire, message);
+            var decoded = GroundMessage.CODEC.decode(wire);
+            test.assertTrue(
+                    message.equals(decoded) && !wire.isReadable(), "Ground packet " + decoded);
+            test.assertTrue(decoded.contact().strength() == .75, "Wrong strength");
+        } finally {
+            wire.release();
+        }
+        test.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

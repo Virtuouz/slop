@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move.hit;
 
 import io.github.virtuouz.slop.combat.impl.move.Calibration;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
+import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Target;
@@ -9,14 +10,17 @@ import io.github.virtuouz.slop.combat.impl.move.travel.Past;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockCollisions;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The world around a fighter in this tick. A creature doesn't find players in it: whether it hits
@@ -42,6 +46,70 @@ public record WorldField(Fighter fighter) implements Sweep.Collision {
             boxes.addAll(shape.toAabbs());
         }
         return boxes;
+    }
+
+    @Override
+    public List<Sweep.Surface> surfaces(AABB bounds) {
+        var body = fighter.body();
+        List<Sweep.Surface> result = new ArrayList<>();
+        // Keep the owner even for shapes extending into another block, such as fences.
+        var collisions =
+                new BlockCollisions<>(
+                        body.level(),
+                        body,
+                        bounds,
+                        false,
+                        (pos, shape) -> {
+                            var owner = pos.immutable();
+                            for (AABB box : shape.toAabbs())
+                                result.add(new Sweep.Surface(owner, box));
+                            return shape;
+                        });
+        collisions.forEachRemaining(shape -> {});
+        return result;
+    }
+
+    /** Only a top face under the actual footprint counts, including at a ledge. */
+    public @Nullable Sweep.BlockTouch landing(Run run, Footing footing) {
+        Vec3 feet = footing.to().feet();
+        double half = fighter.body().getBbWidth() / 2;
+        Sweep.BlockTouch best = null;
+        var footprint = new AABB(feet, feet).inflate(half, 1e-5, half);
+        double speed = landingSpeed(run, footing);
+        for (var surface : surfaces(footprint)) {
+            AABB box = surface.box();
+            if (!box.intersects(footprint) || Math.abs(box.maxY - feet.y) > 1e-5) continue;
+            Vec3 on =
+                    new Vec3(
+                            Math.clamp(feet.x, box.minX, box.maxX),
+                            box.maxY,
+                            Math.clamp(feet.z, box.minZ, box.maxZ));
+            if (best == null || on.distanceToSqr(feet) < best.place().distanceToSqr(feet)) {
+                best =
+                        new Sweep.BlockTouch(
+                                footing.end(), on, Direction.UP, surface.block(), speed);
+            }
+        }
+        return best;
+    }
+
+    private static double landingSpeed(Run run, Footing footing) {
+        double end = footing.end();
+        double from = Math.max(footing.begin(), end - .001);
+        var landing = run.plan().node(run.part().flight().orElseThrow().to());
+        // Follow the arriving weapon on the flight clip, before the landing pose takes over.
+        String track = "main";
+        Vec3 point = Vec3.ZERO;
+        if (!landing.blows().isEmpty()) {
+            var blow = landing.blows().getFirst();
+            track = blow.track();
+            point = run.edge(blow).getLast();
+        }
+        if (run.track(track) == null)
+            return footing.from().feet().distanceTo(footing.to().feet()) / (end - footing.begin());
+        Vec3 a = run.world(track, point, footing.at(from), from);
+        Vec3 b = run.world(track, point, footing.to(), end);
+        return a.distanceTo(b) / (end - from);
     }
 
     @SuppressWarnings("deprecation")

@@ -94,6 +94,10 @@ public final class SupportBake {
         for (double t = 0; t <= clip.ticks(); t += .125) times.add(t);
         times.addAll(art.entries().values());
         times.addAll(art.cosmetic().values());
+        for (var cue : art.cues()) {
+            times.add(cue.tick());
+            cue.until().ifPresent(times::add);
+        }
         for (var span : art.spans()) {
             times.add(span.from());
             times.add(span.to());
@@ -140,20 +144,29 @@ public final class SupportBake {
         require(track != null, "missing socket track " + socket.track());
         var weapon = track.at(t);
         var target = weapon.turn().transform(socket.offset().at(t).place()).add(weapon.place());
+        require(
+                fist(clip, hand, t, target).distance(target) <= Support.PIXEL,
+                hand.track() + " grip misses fist at " + t);
+    }
+
+    /** A free hand has no weapon track. Follow its packed joints instead. */
+    public static Vector3d fist(Clip clip, Graph.Side hand, double t) {
+        return fist(clip, hand, t, null);
+    }
+
+    private static Vector3d fist(Clip clip, Graph.Side hand, double t, Vector3d target) {
         var joints = clip.body();
         var hips = joints.get("hips").at(t);
         int side = hand == Graph.Side.MAIN ? -1 : 1;
         String suffix = side < 0 ? "_r" : "_l";
-        var fist =
-                Rig.fist(
-                        hips.place(),
-                        hips.turn(),
-                        joints.get("chest").at(t).turn(),
-                        joints.get("arm" + suffix).at(t).turn(),
-                        joints.get("elbow" + suffix).at(t).turn(),
-                        side,
-                        target,
-                        t);
-        require(fist.distance(target) <= Support.PIXEL, hand.track() + " grip misses fist at " + t);
+        return Rig.fist(
+                hips.place(),
+                hips.turn(),
+                joints.get("chest").at(t).turn(),
+                joints.get("arm" + suffix).at(t).turn(),
+                joints.get("elbow" + suffix).at(t).turn(),
+                side,
+                target,
+                t);
     }
 }

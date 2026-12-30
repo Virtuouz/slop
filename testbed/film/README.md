@@ -22,6 +22,15 @@ Use `zombie_strike` with one zombie in melee range and line of sight to time a b
 against the player. It works with AI off. The zombie swings and makes its melee
 attack on the server.
 
+## Ground effects
+
+Run `testbed/film/ground.shots` in the disposable shots world. The four positions are disc and
+crack above, furrow and shockwave below. Compare 01 and 02 for travel, 03 for the split stone,
+04 for stairs, 05 for gaps, 06 for water (no marks), 07 for snow and 08 for night. 09 and 10
+show the three strengths and the furrow close up. 11 to 13 show the marks fading and gone.
+Look for `measured ground` in the game log for
+short single-effect samples on stone. These include the effects engine's work drawing each picture.
+
 ## Trails and hits
 
 For five blows against a husk, spider, cow and Barrow Zombie, use

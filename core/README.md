@@ -459,7 +459,21 @@ along their whole shape and are never left out, even if that takes more packets 
 
 ## Effects from files
 
+For an event the client already knows about, call
+`Fx.play(world, id, point, yaw, once, strength, surface, values)` on the client thread.
+Use the reported block state or null for `surface` and a map of initial float
+values for the file's curves. This overload sends no packet.
+A missing file, zero strength or a full set of 64 local slots returns null.
+A one-shot follows the file's life. With indefinite hold it releases one tick
+after the entrance. For an attachment pass false, update the returned handle
+with `move(point, yaw)` and call `stop()` when done. Local pictures share the
+usual detail and range limits even if a file is marked as a warning.
+
 A resource pack can hang an effect made of rings and fire on a bone, a mob or a place.
+A resource pack can hang an effect made of rings, fire and bursts on a bone, a mob or a place.
+Try `/slop effect play slop_core:burst at ~ ~ ~` on stone or wood in third person.
+The example mixes two sizes of chips and dust. Bursts share the ground effects call below.
+Yaw turns the throw and the file sets its tilt. Use `ground` to start at the sampled floor.
 Since 0.83.0, set `depth` on a filled ring and its fire fan to give the body thickness and keep fire around its outline.
 `Fx.attach(mob, id)` and `Fx.play(level, id, place, yaw, ticks)` in `api.fx` give a handle to set
 its strength and values and to end it softly or at once. The root of a plume follows a moving
@@ -468,6 +482,10 @@ leaves heat behind wherever a point or a line has been. Its sparks and smoke can
 fresh fire rises from the stopped source. A pack sets the colors from hot to cold and the width of a square pixel in blocks.
 The client draws the effect and it never hurts. See [docs/effects.md](../docs/effects.md) for the format, budget
 and how to add a kind of layer. Try one with `/slop effect play <id> on <entity>`.
+
+For [ground effects](../docs/effects.md#ground-effects), use `Fx.play(level, id, place, yaw, ticks, strength, surface)`
+with a block state at the contact. A `disc`, travelling `ring` or `mark` follows the floor and
+clips at edges. Draw a new mark with strokes and points in the file. The floor itself stays intact.
 
 Since 0.86.0, operators can [measure fire](../docs/effects.md#measuring-fire-on-your-machine)
 with `/slop effect stress`. The scenes play only on that client, at all three levels of Particles,

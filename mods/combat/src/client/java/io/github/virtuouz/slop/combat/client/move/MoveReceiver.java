@@ -6,9 +6,11 @@ import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.ClientBlocks;
 import io.github.virtuouz.slop.combat.client.ClientRolls;
+import io.github.virtuouz.slop.combat.client.pose.MoveCues;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
+import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
@@ -17,6 +19,7 @@ import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.GroundMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
@@ -65,6 +68,8 @@ final class MoveReceiver {
                 EndMessage.TYPE, (message, context) -> end(context.client(), message));
         ClientPlayNetworking.registerGlobalReceiver(
                 ContactMessage.TYPE, (message, context) -> met(context.client(), message));
+        ClientPlayNetworking.registerGlobalReceiver(
+                GroundMessage.TYPE, (message, context) -> ground(context.client(), message));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             CLOCKS.clear();
             ClientTrace.clear();
@@ -151,6 +156,7 @@ final class MoveReceiver {
         ClientRuns.set(id, run, at);
         seen = ClientRuns.of(id);
         if (!seen.stand().equals(at)) seen.moved(at, now);
+        MoveCues.show(player, seen, state.header());
     }
 
     static SnapshotMessage latest(LivingEntity body) {
@@ -223,6 +229,7 @@ final class MoveReceiver {
             if (client.level == null) return;
             RunClock clock = CLOCKS.get(client.level.getEntity(message.entity()));
             if (clock == null || !clock.end(message.visit().get())) return;
+            if (message.end() == End.DONE) MoveCues.finish(message.entity());
             if (Live.on() && client.player != null) ClientTrace.end(client.player, message);
         }
         if (OwnMove.is(message.entity())) {
@@ -231,6 +238,14 @@ final class MoveReceiver {
         if (message.visit().isPresent()) {
             ClientRuns.end(message.entity());
         }
+    }
+
+    private static void ground(Minecraft client, GroundMessage message) {
+        if (client.level == null) return;
+        RunClock clock = CLOCKS.get(client.level.getEntity(message.contact().attacker()));
+        if (clock == null || !clock.first(message)) return;
+        if (Live.on() && client.player != null) ClientTrace.ground(client.player, message);
+        ClientRuns.ground(message);
     }
 
     private static void met(Minecraft client, ContactMessage message) {

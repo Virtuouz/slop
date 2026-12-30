@@ -8,12 +8,14 @@ import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.GroundContact;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Swept;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
 import io.github.virtuouz.slop.combat.impl.move.hit.Late;
+import io.github.virtuouz.slop.combat.impl.move.hit.Sweep;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
@@ -106,6 +108,12 @@ public final class Engine {
                             .node(Kind.MILESTONE, run, "", Live.name(beat), now(fighter.body()));
             }
             fighter.beat(run, beat, name);
+        }
+
+        @Override
+        public void ground(Run run, String blow, Graph.Side side, Sweep.BlockTouch touch) {
+            var body = fighter.body();
+            Sync.ground(body, run, GroundContact.at(body, run, blow, side, touch));
         }
 
         @Override

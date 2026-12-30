@@ -127,7 +127,7 @@ public final class Seen implements MoveView.Shown {
 
     /** Null if that is too long ago. */
     @Nullable
-    private Stand stand(double time) {
+    public Stand stand(double time) {
         Stood before = null;
         for (Stood next : stood) {
             if (next.tick > time) {

@@ -1,0 +1,17 @@
+{
+  "ways": [{"from": "sprint", "to": "slam"}, {"to": "cut"}],
+  "edges": {"blade": [[0, 0, 0.25], [0, 0, 0.5]]},
+  "nodes": {
+    "cut": {
+      "ticks": 5, "clip": "slop_combat_test:ground",
+      "blows": [
+        {"id": "first", "at": [1, 4], "track": "main", "edge": "blade", "radius": 0.05, "damage": 1},
+        {"id": "second", "at": [1, 4], "track": "main", "edge": "blade", "radius": 0.05, "damage": 1}
+      ]
+    },
+    "slam": {
+      "ticks": 5, "clip": "slop_combat_test:ground", "impact": 3,
+      "blows": [{"id": "slam", "at": [1, 4], "track": "main", "edge": "blade", "radius": 0.05, "damage": 1}]
+    }
+  }
+}

@@ -59,6 +59,9 @@ move = Move((
   the same pose after danger so a buffered repeat catches. The profile gives
   light a repeat window from the end of danger to the last key, no late bridge.
   `markers` are cosmetic. The gameplay entry is `catch` at zero.
+* Set `impact=0` through `impact=3` on `Move` for the maximum ground impact.
+  Omit it to inherit the weapon's [default](../../../docs/combat-engine.md#ground-contacts).
+  Contact comes from the live sweep or landing. No marker is needed.
 * The first version runs by default. `versions=CONTEXTS` gives still, forward,
   back, side, airborne, crouched and sprinting. Change one with
   `CONTEXTS | {"forward": Motion((0, 1))}`. A motion can change any key by
@@ -107,6 +110,51 @@ move = Move((
   clear floor with full requested travel. A line marks floor height at
   the root. A foot nearer the lens can project below it.
 * Run `python3 -B -m unittest discover -s mods/combat/art/test` for the Python checks.
+
+## Effect cues
+
+Import `fx` from `kit`. Add `cues` to a version 2 `Move`, alongside `markers`.
+This example uses two [Core effect files](../../../docs/effects.md) from your pack.
+
+```python
+from kit import Motion, Move, cut, fx
+
+move = Move(cut(4, 6, 18), live=(4, 8), versions={"still": Motion()}, impact=2,
+            cues=[fx(1, "mine:ember", at="main", until=4),
+                  fx(4, "mine:ember", at="tip", until=8),
+                  fx(4, "mine:ember", at=.75, on="hit", strength=.6),
+                  fx(0, "mine:ring", at="ground")])
+```
+
+Put `mine:ring` at `assets/mine/slop_core/effect/ring.json`. The kit checks file
+existence in the repository's main resources and in unpacked pack folders listed
+in `SLOP_FX_PACKS` (use the system path separator). Enable the pack in the game too.
+A missing or broken file there logs once and skips the effect. The compiler keeps
+up to 64 cues under `art.cues` in the support file. Ship its matching asset copy
+as for the pose. `review.py` lists the packed cues beside the beats and in the report.
+
+- Times are clip ticks. Without `until`, a cue plays once at that world point.
+  With it, the effect follows the socket up to that exclusive tick, the end of
+  the visit or cancellation, whichever comes first. Its own file can end sooner.
+- Choose `main` (default) or `off` for a fist, `grip` for the weapon origin,
+  `tip` for the far end of the solid blade, a number from 0 to 1 along that
+  section, or `feet` for the body origin. These use the world drawing even
+  in first person. The effect faces the action's yaw. Set layer offsets and
+  turns in the effect file.
+- `on="hit"` waits for the first confirmed damaging hit from that tick.
+  `on="ground"` waits for ground contact. `at="ground"` also puts the effect
+  at the exact face touched by the weapon or under a flight landing. Put
+  landing cues on the flight clip. The server reports the first face in each
+  blow interval. Impact 0, landings below impact 2 and misses play nothing.
+  Use a downward cut that actually reaches the floor to test a ground cue.
+- `strength` runs from 0 to 10, default 1. The player's `trail` scales timed
+  cues and `sparks` scales contact cues. Ground strength also multiplies the
+  result by the node or weapon impact times the contact speed capped at 1.
+  The effect receives the block state. Declare values named `impact`,
+  `normal_x`, `normal_y` and `normal_z` to use the impact and face normal in curves.
+- To play at each victim's contact point, set `"cue": "mine:ember"` on the
+  graph blow. It also plays at that blow’s reported block contact. This leaves hit rules and ordinary
+  reactions alone.
 
 ## Build a movement table
 

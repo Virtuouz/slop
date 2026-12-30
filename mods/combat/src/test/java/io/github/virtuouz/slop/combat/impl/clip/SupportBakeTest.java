@@ -85,6 +85,39 @@ class SupportBakeTest {
     }
 
     @Test
+    void cuesUseClipWindowsAndLeaveThePathAlone() throws IOException {
+        var original = ClipCompiler.compile(Files.readAllBytes(HOLD));
+        assertTrue(original.support().orElseThrow().art().cues().isEmpty());
+        var drawing = JsonParser.parseString(Files.readString(HOLD)).getAsJsonObject();
+        var art = drawing.getAsJsonObject("extras").getAsJsonObject("slop_support");
+        var cues =
+                JsonParser.parseString(
+                        """
+                        [{"tick":0.25,"at":"shaft","point":0.4,"file":"slop_bosses:morwenna_halo",
+                          "strength":0.5,"on":"hit","until":0.75},
+                         {"tick":0.5,"at":"ground","file":"pack:other"}]
+                        """);
+        art.add("cues", cues);
+        var compiled = ClipCompiler.compile(drawing.toString().getBytes(StandardCharsets.UTF_8));
+        assertEquals(original.path(), compiled.path());
+        assertArrayEquals(
+                original.clip().orElseThrow().write(), compiled.clip().orElseThrow().write());
+        var json = JsonParser.parseString(ClipCompiler.json(compiled.support().orElseThrow()));
+        var packed = Support.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().art().cues();
+        var first = packed.getFirst();
+        assertEquals(.4, first.point());
+        assertEquals(.5, first.strength());
+        assertFalse(first.accepts(Support.Trigger.HIT, .24));
+        assertFalse(first.accepts(Support.Trigger.TIME, .25));
+        assertTrue(first.accepts(Support.Trigger.HIT, .25));
+        assertFalse(first.accepts(Support.Trigger.HIT, .75));
+        assertFalse(packed.getLast().accepts(Support.Trigger.TIME, .5));
+        assertTrue(packed.getLast().accepts(Support.Trigger.GROUND, .5));
+        cues.getAsJsonArray().get(1).getAsJsonObject().addProperty("tick", 2);
+        refused("cue outside clip", data -> data.add("cues", cues));
+    }
+
+    @Test
     void checkBetweenKeysEvenWhenBothEndsFit() throws IOException {
         var compiled = ClipCompiler.compile(Files.readAllBytes(HOLD));
         var clip = Clip.read(compiled.clip().orElseThrow().write());

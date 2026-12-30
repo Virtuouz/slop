@@ -1,0 +1,7 @@
+{
+  "life": {"hold": 48, "end": 12},
+  "at": {"ground": true},
+  "layers": [
+    {"kind": "slop_core:disc", "radius": 1.55, "fill": 0.96, "rim": 0.22, "color": "#311521"}
+  ]
+}

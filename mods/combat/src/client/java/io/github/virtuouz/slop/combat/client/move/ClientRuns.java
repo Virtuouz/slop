@@ -1,10 +1,12 @@
 package io.github.virtuouz.slop.combat.client.move;
 
+import io.github.virtuouz.slop.combat.client.pose.MoveCues;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.GroundMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Onlooker;
@@ -184,9 +186,20 @@ public final class ClientRuns {
 
     /** It does nothing any more. */
     public static void end(int entity) {
+        MoveCues.end(entity);
         RUNS.remove(entity);
         FACING.remove(entity);
         WATCHED.remove(entity);
+    }
+
+    private static final List<Consumer<GroundMessage>> GROUND = new ArrayList<>();
+
+    public static void onGround(Consumer<GroundMessage> listener) {
+        GROUND.add(listener);
+    }
+
+    static void ground(GroundMessage message) {
+        GROUND.forEach(listener -> listener.accept(message));
     }
 
     /** Hears of every contact that the server confirms. */

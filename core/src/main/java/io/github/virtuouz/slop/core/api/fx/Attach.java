@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
  * @param turn pitch, yaw and roll in degrees
  * @param late ticks by which its turning is followed late and softly; its place is followed at once
  * @param otherwise used when the bone can't be found
- * @param ground whether the point drops to the ground. Not built yet
+ * @param ground whether the point drops to the ground
  */
 public record Attach(
         boolean second,

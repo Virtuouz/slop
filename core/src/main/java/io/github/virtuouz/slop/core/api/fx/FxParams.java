@@ -152,7 +152,7 @@ public final class FxParams {
     }
 
     /** The parts of a list. */
-    FxParams[] parts(String key) throws FxMistake {
+    public FxParams[] parts(String key) throws FxMistake {
         JsonElement value = need(key);
         if (!value.isJsonArray()) {
             throw new FxMistake(where(key), "a list in [ ], not " + value);

@@ -3,6 +3,8 @@ from dataclasses import dataclass, field, replace
 from math import asin, atan2, cos, degrees, isfinite, pi, radians, sin, sqrt
 from pathlib import Path
 import json
+import os
+import re
 
 from bake import X, Y, Z, apply, arm, bake, body, edges, forearms, look, mul, rot, sleeve, support
 
@@ -137,6 +139,41 @@ CONTEXTS = {
 }
 
 
+def fx(tick, file, at="main", *, strength=1, on="time", until=None):
+    """One cosmetic cue. A number selects a point from grip (0) to tip (1)."""
+    point = 1
+    if isinstance(at, (int, float)):
+        point, at = at, "blade"
+    if at not in ("main", "off", "grip", "tip", "blade", "feet", "ground"):
+        raise ValueError(f"unknown effect socket {at}")
+    if on not in ("time", "hit", "ground") or (at == "ground" and on == "hit"):
+        raise ValueError(f"invalid effect condition {on} at {at}")
+    if not 0 <= point <= 1 or not 0 <= strength <= 10:
+        raise ValueError("effect point must be 0 to 1 and strength 0 to 10")
+    if not isfinite(tick) or tick < 0 or until is not None and not tick < until:
+        raise ValueError("invalid effect tick or end")
+    cue = dict(tick=tick, file=file, at=at, point=point, strength=strength,
+               on="ground" if at == "ground" else on)
+    if until is not None:
+        cue["until"] = until
+    return cue
+
+
+def check_fx(cue, end):
+    if cue.get("until", cue["tick"]) > end:
+        raise ValueError(f"effect outside move ending at {end}")
+    namespace, _, name = cue["file"].partition(":")
+    parts = [namespace, *name.split("/")]
+    if all(re.fullmatch(r"[a-z0-9_.-]+", part) and part not in (".", "..") for part in parts):
+        relative = f"assets/{namespace}/slop_core/effect/{name}.json"
+        packs = [Path(p) for p in os.getenv("SLOP_FX_PACKS", "").split(os.pathsep) if p]
+        roots = [*packs, ROOT/"core/src/main/resources", ROOT/"testbed/src/main/resources",
+                 *(ROOT/"mods").glob("*/src/main/resources")]
+        if any((root/relative).is_file() for root in roots):
+            return
+    raise ValueError(f"unknown effect file {cue['file']}")
+
+
 @dataclass(frozen=True)
 class Move:
     keys: tuple
@@ -150,11 +187,21 @@ class Move:
     # release). quiet: nothing in it is dangerous, live only names the beat it is about.
     open: bool = False
     quiet: bool = False
+    impact: int = None
+    cues: tuple = ()
+
+    def __post_init__(self):
+        if self.impact is not None and (type(self.impact) is not int or not 0 <= self.impact <= 3):
+            raise ValueError("impact must be an integer from 0 to 3")
 
     def poses(self, motion):
         ticks = [k.tick for k in self.keys]
         if len(ticks) < 3 or ticks[0] != 0 or ticks != sorted(set(ticks)):
             raise ValueError("give at least three increasing keys starting at zero")
+        if len(self.cues) > 64:
+            raise ValueError("at most 64 effect cues per clip")
+        for cue in self.cues:
+            check_fx(cue, ticks[-1])
         if ticks[-1] > 400:
             raise ValueError("a node can last at most 400 ticks")
         if any(not isfinite(t) or t*4 != int(t*4) for t in ticks):
@@ -458,6 +505,8 @@ def draw(move, motion, off=False, entries=None):
                   solid={"blade": section("blade", .02)} | ({"rim": face} if off else {}),
                   entries=entries or {"catch": 0}, cosmetic=move.markers)
     drawing = bake(end, pose, own, support=art)
+    if move.cues:
+        drawing["extras"]["slop_support"]["cues"] = sorted(move.cues, key=lambda c: c["tick"])
     if carried:
         # For the rehearsal's picture only: the shield's handle and the way its plate faces.
         drawing["extras"]["slop_shield"] = [[t, *line] for t, line in sorted(carried.items())]

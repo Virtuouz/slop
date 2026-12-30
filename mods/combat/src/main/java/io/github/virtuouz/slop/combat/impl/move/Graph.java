@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.impl.move;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
 import java.util.ArrayDeque;
@@ -348,6 +349,20 @@ public record Graph(
                         blow -> null);
     }
 
+    /** Group the two pass fields to keep the node within the codec's sixteen arguments. */
+    public record Passing(Optional<Pass> pass, Optional<Turn> face) {
+        static final MapCodec<Passing> CODEC =
+                RecordCodecBuilder.mapCodec(i ->
+                        i.group(
+                                        DataCodecs.named("pass", Pass.CODEC)
+                                                .optionalFieldOf("pass")
+                                                .forGetter(Passing::pass),
+                                        DataCodecs.named("face", Turn.CODEC)
+                                                .optionalFieldOf("face")
+                                                .forGetter(Passing::face))
+                                .apply(i, Passing::new));
+    }
+
     /**
      * One part of a move.
      *
@@ -362,8 +377,8 @@ public record Graph(
      * @param rollUntil until when a roll may call it off. Without it, all the time
      * @param distance how near a player's step comes to the edge of whoever stands ahead, in blocks
      *     from the middle of the body. 0: right before them. Without it, by the blade's reach
-     * @param pass the step goes past whoever is ahead, if it can
-     * @param face when and how fast the move turns to whom it passed: first, end, degrees a tick
+     * @param passing the step goes past whoever is ahead, if it can
+     * @param impact maximum ground effect, overriding the weapon
      */
     public record Node(
             double ticks,
@@ -380,8 +395,16 @@ public record Graph(
             Optional<Throw> thrown,
             List<Blow> blows,
             Optional<Double> distance,
-            Optional<Pass> pass,
-            Optional<Turn> face) {
+            Passing passing,
+            Optional<Integer> impact) {
+        public Optional<Pass> pass() {
+            return passing.pass();
+        }
+
+        public Optional<Turn> face() {
+            return passing.face();
+        }
+
         /** A node as it was before there were passes. */
         public Node(
                 double ticks,
@@ -413,7 +436,7 @@ public record Graph(
                     thrown,
                     blows,
                     distance,
-                    Optional.empty(),
+                    new Passing(Optional.empty(), Optional.empty()),
                     Optional.empty());
         }
 
@@ -464,12 +487,10 @@ public record Graph(
                                                 Codecs.field("distance", 0, 8)
                                                         .optionalFieldOf("distance")
                                                         .forGetter(Node::distance),
-                                                DataCodecs.named("pass", Pass.CODEC)
-                                                        .optionalFieldOf("pass")
-                                                        .forGetter(Node::pass),
-                                                DataCodecs.named("face", Turn.CODEC)
-                                                        .optionalFieldOf("face")
-                                                        .forGetter(Node::face))
+                                                Passing.CODEC.forGetter(Node::passing),
+                                                DataCodecs.impact(3)
+                                                        .optionalFieldOf("impact")
+                                                        .forGetter(Node::impact))
                                         .apply(node, Node::new),
                         Node::problem);
 
@@ -508,6 +529,8 @@ public record Graph(
                     && turn.stream().anyMatch(part -> part.end > flight.get().launch)) {
                 return "turn: must end before the launch, the way is looked at then";
             }
+            var pass = pass();
+            var face = face();
             if (pass.isPresent() && (flight.isPresent() || step.size() < 2)) {
                 return "pass: needs a step of the node's own, and no flight";
             }

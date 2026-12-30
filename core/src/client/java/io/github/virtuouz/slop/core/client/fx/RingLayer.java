@@ -1,16 +1,19 @@
 package io.github.virtuouz.slop.core.client.fx;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.virtuouz.slop.core.impl.fx.FloorClip.Point;
 import io.github.virtuouz.slop.core.impl.fx.Lens;
 import io.github.virtuouz.slop.core.impl.fx.Noise;
 import io.github.virtuouz.slop.core.impl.fx.RingPlan;
 import io.github.virtuouz.slop.core.impl.fx.Trail;
+import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /** Draws a {@code slop_core:ring}: a band round a middle, with a gap that can open. */
 final class RingLayer implements FxLayer {
     private final RingPlan plan;
+    private Ground ground;
     private final ResourceLocation texture;
     private final Trail<Frame> trail = Frame.trail();
 
@@ -26,6 +29,11 @@ final class RingLayer implements FxLayer {
         if (plan.lag() > 0) {
             trail.tick(d.at, Math.round(d.time));
         }
+    }
+
+    @Override
+    public boolean projectsGround() {
+        return true;
     }
 
     @Override
@@ -45,8 +53,19 @@ final class RingLayer implements FxLayer {
         Frame late = trail.late(d.at, d.partialTick, plan.lag(), plan.sway());
         Frame frame = new Frame(d.at.at(), late.turn()).facing(d.eye, plan.face());
         VertexConsumer out = plan.light() ? d.light(texture) : d.cover(texture);
+        if (d.ground) {
+            if (ground == null) ground = new Ground();
+            ground.begin(d);
+        }
+        Ground.Painter painter =
+                d.ground ? RoundLayer.painter(d, out, color, plan.light(), 1) : null;
+        double yaw = 0;
+        if (d.ground) {
+            Vec3 left = frame.point(1, 0, 0).subtract(frame.at());
+            yaw = Math.atan2(-left.z, left.x);
+        }
         Lens lens =
-                plan.depth() > 0
+                !d.ground && plan.depth() > 0
                         ? frame.lens(d.eye, plan.depth(), inner == 0 ? outer : inner)
                         : null;
         int bands = lens != null && inner == 0 ? 6 >> d.level : 1;
@@ -79,12 +98,27 @@ final class RingLayer implements FxLayer {
                 float v = j / (float) bands, prev = (j - 1) / (float) bands;
                 float radius = j == 0 ? inner : far;
                 Vec3 b;
-                if (lens == null) b = frame.point(sin * radius, cos * radius, 0);
+                if (d.ground) {
+                    b =
+                            frame.at()
+                                    .add(
+                                            Math.sin(angle + yaw) * radius,
+                                            0,
+                                            Math.cos(angle + yaw) * radius);
+                } else if (lens == null) b = frame.point(sin * radius, cos * radius, 0);
                 else if (inner == 0) b = frame.point(lens.surface(sin * far, cos * far, far, v));
                 else b = frame.point(lens.rim(sin * radius, cos * radius, inner, 0));
                 Vec3 lastOut = last[j];
                 if (j > 0 && i > 0) {
-                    if (plan.light()) {
+                    if (d.ground) {
+                        ground.project(
+                                List.of(
+                                        new Point(lastIn.x, lastIn.z, 0, lastU, prev, lastA),
+                                        new Point(lastOut.x, lastOut.z, 0, lastU, v, lastA),
+                                        new Point(b.x, b.z, 0, u, v, here),
+                                        new Point(a.x, a.z, 0, u, prev, here)),
+                                painter);
+                    } else if (plan.light()) {
                         d.light(out, lastIn, color, lastA, lastU, prev);
                         d.light(out, lastOut, color, lastA, lastU, v);
                         d.light(out, b, color, here, u, v);

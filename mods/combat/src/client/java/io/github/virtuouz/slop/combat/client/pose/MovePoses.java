@@ -139,6 +139,7 @@ public final class MovePoses {
 
     /** After {@link ClientRuns}, whose tick has to be over first. */
     public static void register() {
+        MoveCues.register();
         MoveTrails.provide(
                 new Picture() {
                     @Override

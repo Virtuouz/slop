@@ -158,10 +158,17 @@ class SweepTrialTest {
         assertTrue(trace(target, new AABB(-1, 0, .5, 1, 2, 1.5)).contacts().isEmpty());
 
         var course = new Course(1, run);
+        var ground = new ArrayList<Sweep.BlockTouch>();
         Course.Striker striker =
                 new Course.Striker() {
                     public boolean able(Run current) {
                         return true;
+                    }
+
+                    @Override
+                    public void ground(
+                            Run current, String name, Graph.Side side, Sweep.BlockTouch hit) {
+                        ground.add(hit);
                     }
 
                     public boolean strike(Run current, Graph.Blow b, Contact c) {
@@ -175,6 +182,10 @@ class SweepTrialTest {
                 Sweep.find(1, run, blow, next, 4, 5, new Scene(target, List.of()), id -> true)
                         .size());
         course.tick(next, new Scene(target, List.of()), striker);
+        assertEquals(1, ground.size());
+        assertEquals(blocked.stop(), ground.getFirst().time());
+        assertEquals(0, corner.distanceToSqr(ground.getFirst().place()), 1e-12);
+        assertTrue(ground.getFirst().speed() > 0);
     }
 
     @Test
