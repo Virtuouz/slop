@@ -893,6 +893,10 @@ effect in this release. The [drawing tools](art/README.md#support-for-version-2)
 export and check a support file with travel, foot contacts, grip sockets, weapon sections
 and entry markers. Existing clips keep their format.
 
+A client resource pack can supply [first-person clips](art/README.md#first-person-companions-for-version-2)
+for a move and a separate version for a shield in the off hand. They change only
+your view. The server still tests the same blade. No stock move includes these clips.
+
 ## For other mods
 
 `io.github.virtuouz.slop.combat.api` is stable: `Movesets.of(registryAccess, stack)` tells an

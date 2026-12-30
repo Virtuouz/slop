@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let packs draw a move separately in first person, with an optional shield pose. Stock moves look the same.
+
 - Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
 
 - Define version 2 move profiles and shared trace records for development. Stock combat is unchanged.

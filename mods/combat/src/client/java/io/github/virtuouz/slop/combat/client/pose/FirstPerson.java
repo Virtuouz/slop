@@ -98,7 +98,10 @@ public final class FirstPerson {
             int light,
             Arm bareArm,
             Runnable vanilla) {
-        if (OwnMoves.render(player, partialTick, hand, stack, poseStack, buffers, light)) {
+        boolean shield =
+                player.getOffhandItem().is(Items.SHIELD)
+                        && (hand == InteractionHand.MAIN_HAND || stack.is(Items.SHIELD));
+        if (OwnMoves.render(player, partialTick, hand, stack, shield, poseStack, buffers, light)) {
             return;
         }
         PlayerPoses.Shown shown = PlayerPoses.of(player, partialTick);
