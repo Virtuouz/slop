@@ -62,7 +62,7 @@ final class OwnMoves {
     @Nullable private static Eyes eyes;
 
     /** A shield's handle runs up the plate and its front faces away from the edge. */
-    private static ItemGrip shieldGrip(ItemGrip item) {
+    static ItemGrip shieldGrip(ItemGrip item) {
         Matrix4f display = item.display();
         return new ItemGrip(
                 display.transformPosition(new Vector3f(-.5F, -.5F, -.625F)),
@@ -92,11 +92,38 @@ final class OwnMoves {
         MovePoses.State state = MovePoses.state(player);
         double time = MovePoses.time(state, partial);
         Playing.Now now = state == null ? null : state.playing.at(time);
-        if (now == null || now.weight() <= 0 || player.isUsingItem() || player.isScoping()) {
-            return false;
+        var guard = PlayerPoses.guardFrame(player, partial);
+        if (player.isScoping() || player.isUsingItem() && guard == null) return false;
+        boolean main = hand == InteractionHand.MAIN_HAND;
+        HumanoidArm arm = main ? player.getMainArm() : player.getMainArm().getOpposite();
+        int side = arm == HumanoidArm.RIGHT ? 1 : -1;
+        OwnHold ready =
+                guard == null
+                        ? null
+                        : Drawing.own(guard.take().clip(), guard.tick(), Bodies.side(player) < 0)[
+                                main ? 0 : 1];
+        if (now == null || now.weight() <= 0) {
+            if (guard == null) return false;
+            return draw(
+                    player,
+                    partial,
+                    lowered,
+                    stack,
+                    poseStack,
+                    buffers,
+                    light,
+                    main,
+                    arm,
+                    side,
+                    main || guard.shield(),
+                    guard.shield() && !main && shield,
+                    ready,
+                    guard.weight(),
+                    null,
+                    null,
+                    time);
         }
         Run run = now.run();
-        boolean main = hand == InteractionHand.MAIN_HAND;
         boolean armed = main || run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
         Clip body = Clips.get(run.part().clip());
         if (body != null
@@ -116,7 +143,7 @@ final class OwnMoves {
         }
         boolean brace = body != null && shield && eyes.shield() != null;
         Clip eye = body == null ? null : brace ? eyes.shield() : eyes.plain();
-        boolean plate = brace && !main;
+        boolean plate = (brace || guard != null && shield) && !main;
         if (!armed && !plate && !stack.isEmpty()) {
             // A torch or a shield stays as it is.
             return false;
@@ -126,8 +153,6 @@ final class OwnMoves {
         if (drawn == null && !armed) {
             return false;
         }
-        HumanoidArm arm = main ? player.getMainArm() : player.getMainArm().getOpposite();
-        int side = arm == HumanoidArm.RIGHT ? 1 : -1;
         OwnHold shown = drawn != null ? drawn[main ? 0 : 1] : usual(run, now.tick(), main, side);
         if (eye == null && now.kind() == Playing.Kind.RUNS) {
             float off =
@@ -141,6 +166,33 @@ final class OwnMoves {
         MovePoses.Mending<OwnHold> mending = main ? state.own.main : state.own.other;
         shown = mending.at(now, time, shown, OwnHold::mended);
         float how = (float) now.weight();
+        if (ready != null) {
+            shown = ready.mix(shown, how);
+            how = Math.max(how, guard.weight());
+        }
+        return draw(
+                player, partial, lowered, stack, poseStack, buffers, light, main, arm, side, armed,
+                plate, shown, how, run, clip, time);
+    }
+
+    private static boolean draw(
+            AbstractClientPlayer player,
+            float partial,
+            float lowered,
+            ItemStack stack,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int light,
+            boolean main,
+            HumanoidArm arm,
+            int side,
+            boolean armed,
+            boolean plate,
+            OwnHold shown,
+            float how,
+            @Nullable Run run,
+            @Nullable Clip clip,
+            double time) {
         boolean slim = Bodies.slim(player);
         boolean left = arm == HumanoidArm.LEFT;
         ItemDisplayContext context =
@@ -220,7 +272,10 @@ final class OwnMoves {
                     buffers,
                     light,
                     // Also as it runs out: what the last blow left still fades.
-                    at -> trail(player, item, at, run, clip, main, side, scale, time, buffers));
+                    at -> {
+                        if (run != null)
+                            trail(player, item, at, run, clip, main, side, scale, time, buffers);
+                    });
         }
         return true;
     }

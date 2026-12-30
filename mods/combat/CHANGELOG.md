@@ -1,23 +1,27 @@
 # Unreleased
 
+- Let weapons bind guard clips for an empty off hand and a shield, including
+  walking feet, recoil by damage stopped and separate reply clips. Try the iron
+  sword packs for five- and seven-tick replies. Stock timing and poses stay
+  the same. Update clients and servers together for Combat engine 22.
 - Feed live move decisions, strikes, damage, perfect-dodge grants and expiry, and interruptions to the optional recorder. Requires Core 0.98.0. Combat uses `engine_20`.
+- Sword cuts wait in wind-up for the server’s choice. Late confirmations no
+  longer rewind matching steps. Both views receive the paid roll’s protection
+  in server ticks. A delayed request no longer ages the local dodge cue.
+  This changed Combat protocol to `engine_21`.
 - Item assignments can give a legacy weapon its own calibrated held length while borrowing another weapon’s swings.
 
-- Combat protocol `engine_19` adds live steering to version 2 exits. Update
 - Packs can draw weapon carries by movement and off hand, including stride loops,
   breathing and guard poses in both views. Stock drawings stay as they were.
   The version 2 stance binding changes the synced profile format. Update server
-  and players together for Combat protocol `engine_20`.
+  and players together for Combat protocol `engine_22`.
 
-- Combat adds live steering to version 2 exits. Update
+- Combat protocol `engine_19` adds live steering to version 2 exits. Update
   server and players together. Trial profiles can catch a landing, branch by
   fall height or slide, limit air actions, hang briefly on hit, preserve sprint
   and scale crouch steps. Up to 256 nodes can share named combo steps.
   Stock weapons keep their attacks and timings.
 
-- Version 2 trials can choose an opener by movement. Both openers and returns can
-  read a forward hop, sneak and lack of directional input. Keep vertical speed when
-  starting a step in the air. Existing files retain their graph ways.
 - Weapon blocks soften knockback and drop the full hurt flash. Shields hold
   firm. Shield shoves stay low and show sparks over interrupted enemies.
 
@@ -35,9 +39,20 @@
   parts of one boss pays once. Split hit costs and effects in profiles and earn a
   full combo by hitting the named steps in order. Requires Slop Core 0.97.0.
 - Raise a weapon or shield immediately during attacks, abilities and rolls, even in the air.
-  Guard ends roll protection, travel, hit hangs, landing windows, slides and pending hits. Paid costs and the old recovery
+  Guard ends roll protection, travel and pending hits. Paid costs and the old recovery
   deadline stay. Bind Guard to block in front of a door, or keep using Use.
 - Include the reason for refused commands in the server reply.
+- Add quarter-circle side cuts, an airborne flip and a crouching heavy to
+  the sword rehearsal. Let tables start the standing light partway into
+  its wind-up on release. Let fast version 2 turns set a shorter blend
+  with the `blend_end` cosmetic marker.
+
+- Rehearse the sword's four-tap jump, landing and crouch chain with the
+  optional sketch packs. Keep tucked legs in the air and blend linked hands
+  before contact in version 2. The stock sword stays unchanged.
+- Show the full chain in the drawing review. Flag tips below the floor
+  and measure hip travel separately from foot lift.
+
 - Preview a bent block player and the trial sword in colour and silhouette. Generate
   movement openers and returns from one table. Add spin, flip, corkscrew, lunge,
   drag and low sweep helpers for drawing moves.
@@ -55,6 +70,12 @@
 
 - Third-person version 2 trials hold the loaded toe or heel through a shortened
   step and keep the weapon in the corrected grip. No stock weapon opts in.
+- Combat protocol `engine_19` adds live steering to version 2 exits. Update
+  server and players together. Trial profiles can catch a landing, branch by
+  fall height or slide, limit air actions, hang briefly on hit, preserve sprint
+  and scale crouch steps. Up to 256 nodes can share named combo steps.
+  Stock weapons keep their attacks and timings.
+
 - Raise a weapon or shield immediately during attacks, abilities and rolls, even in the air.
   Guard ends roll protection, travel and pending hits. Paid costs and the old recovery
   deadline stay. Bind Guard to block in front of a door, or keep using Use.
@@ -62,6 +83,10 @@
 - Version 2 trials can choose an opener by movement. Both openers and returns can
   read a forward hop, sneak and lack of directional input. Keep vertical speed when
   starting a step in the air. Existing files retain their graph ways.
+- Raise a weapon or shield immediately during attacks, abilities and rolls, even in the air.
+  Guard ends roll protection, travel, hit hangs, landing windows, slides and pending hits. Paid costs and the old recovery
+  deadline stay. Bind Guard to block in front of a door, or keep using Use.
+- Include the reason for refused commands in the server reply.
 
 - Version 2 trials allow a ground jump during a cut and use the cut's own step for
   post-roll trim. Requires Core 0.96.0. Shipped weapons keep their movement rules.
@@ -90,7 +115,7 @@
   they come into view.
 
 - Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
-- Update the server and all players together for Combat protocol `engine_20`. Older clients
+- Update the server and all players together for Combat protocol `engine_22`. Older clients
   see the required protocol at join. Track input decisions in order. Correct the step,
   striking hand and speed even within the same cut. Send full move state to new observers,
   including Passing Cut's turn and a weapon block already held on arrival.

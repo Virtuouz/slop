@@ -41,7 +41,17 @@ public final class Playing {
      * @param change counts the times at which the clip went on elsewhere than it was
      * @param mended how much of the difference at that time is made up for, 0 to 1
      */
-    public record Now(Kind kind, Run run, double tick, double weight, int change, double mended) {}
+    public record Now(Kind kind, Run run, double tick, double weight, int change, double mended) {
+        /** A new cut can take the blade from the last catch until it needs the exact socket. */
+        public boolean locksHands(double time) {
+            if (change == 0) return weight >= 1;
+            if (mended >= 1 || run.part().thrown().isPresent()) return true;
+            for (var blow : run.part().blows()) {
+                if (time + READY >= run.time(blow.at().first())) return true;
+            }
+            return run.part().blows().isEmpty();
+        }
+    }
 
     private final ToDoubleFunction<Run> blendLimit;
 
@@ -271,8 +281,11 @@ public final class Playing {
                         .orElse(INTO + READY);
         double limit = blendLimit.applyAsDouble(run);
         if (!Double.isFinite(limit)) return Math.clamp(first - READY, 1, INTO);
-        // Late corrections can already be in danger. Never hold a socket back for a full tick.
-        return Math.clamp(Math.min(first - READY, limit), 1e-6, INTO);
+        // Scalar bindings keep the old one-tick minimum even with a marker.
+        // Contextual corrections can already be in danger when they arrive.
+        var rules = run.plan().profile().rules();
+        boolean scalar = rules.isPresent() && rules.get().binding().stance().rows().isEmpty();
+        return Math.clamp(Math.min(first - READY, limit), scalar ? 1 : 1e-6, INTO);
     }
 
     private static double smooth(double x) {

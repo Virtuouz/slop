@@ -22,11 +22,21 @@ public record SnapshotMessage(
         boolean rolling,
         double rollEnd,
         Vec3 rollDirection,
+        Protection protection,
         Guard guard,
         String reason,
         List<Anchor> anchors,
         Optional<Active> active)
         implements CustomPacketPayload {
+    /** Inclusive server ticks. An empty span ends before it starts. */
+    public record Protection(long start, long last) {
+        public static final Protection NONE = new Protection(0, -1);
+
+        public boolean covers(long tick) {
+            return tick >= start && tick <= last;
+        }
+    }
+
     public enum Guard {
         DOWN,
         WEAPON,
@@ -76,6 +86,8 @@ public record SnapshotMessage(
         out.writeBoolean(m.rolling);
         out.writeDouble(m.rollEnd);
         out.writeVec3(m.rollDirection);
+        out.writeVarLong(m.protection.start());
+        out.writeVarLong(m.protection.last());
         out.writeEnum(m.guard);
         out.writeUtf(m.reason, 64);
         out.writeCollection(
@@ -111,6 +123,7 @@ public record SnapshotMessage(
                 in.readBoolean(),
                 in.readDouble(),
                 in.readVec3(),
+                new Protection(in.readVarLong(), in.readVarLong()),
                 in.readEnum(Guard.class),
                 in.readUtf(64),
                 in.readList(buf -> new Anchor(buf.readUtf(64), buf.readVec3(), buf.readDouble())),

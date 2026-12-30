@@ -116,7 +116,13 @@ public final class ClientTrace {
                 && (previous == null
                         || !previous.rolling()
                         || previous.rollEnd() != state.rollEnd()))
-            live.row(Kind.ROLL, "", new Protection(-1, -1, state.rollEnd()));
+            live.row(
+                    Kind.ROLL,
+                    "",
+                    new Protection(
+                            state.protection().start(),
+                            state.protection().last(),
+                            state.rollEnd()));
         var active = state.active().orElse(null);
         if (active == null || SEEN.containsKey(state.header().visit())) return;
         var run =

@@ -321,6 +321,7 @@ public final class Sync {
             boolean holding,
             boolean rolling,
             double rollEnd,
+            SnapshotMessage.Protection protection,
             Guard guard,
             List<Anchor> anchors) {
         static Status of(LivingEntity body, Life life) {
@@ -339,6 +340,7 @@ public final class Sync {
                         life.holding,
                         rolling,
                         rolling ? Rolls.endsAt(player) : 0,
+                        Rolls.protection(player),
                         guard,
                         life.anchors);
             }
@@ -351,6 +353,7 @@ public final class Sync {
                     false,
                     false,
                     0,
+                    SnapshotMessage.Protection.NONE,
                     Guard.DOWN,
                     life.anchors);
         }
@@ -375,6 +378,7 @@ public final class Sync {
                 status.rolling,
                 status.rollEnd,
                 status.rolling ? life.direction : Vec3.ZERO,
+                status.protection,
                 status.guard,
                 life.reason,
                 life.anchors,

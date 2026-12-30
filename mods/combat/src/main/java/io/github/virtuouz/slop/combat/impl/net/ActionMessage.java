@@ -29,6 +29,9 @@ public record ActionMessage(
     public static final int ROLL = 2;
     public static final int BLOCK = 3;
     public static final int PERFECT = 4;
+    public static final int RECOIL = 5;
+    public static final int BROKEN = 6;
+    public static final int SHIELD_PERFECT = 7;
 
     public static final CustomPacketPayload.Type<ActionMessage> TYPE =
             new CustomPacketPayload.Type<>(

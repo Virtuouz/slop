@@ -1,0 +1,231 @@
+"""One overview of a movement table: five beats of every drawn cell, and what the numbers say.
+
+python3 -B mods/combat/art/review.py mods/combat/art/trial/sword/slice.py build/review/885.png \\
+    --chain "one rising" "two landed" "three crouch" "one rising"
+"""
+import argparse
+import json
+from math import acos, atan2, degrees, sqrt
+from pathlib import Path
+import runpy
+import shutil
+
+from bake import apply
+from kit import CALIBRATION, ROOT, strain
+from kit.export import DATA, export, java, prepare
+from kit.table import table
+
+W, H = 360, 272
+
+
+def beats(move):
+    """Anticipation, first live, midpoint, follow-through and return."""
+    ticks = [k.tick for k in move.keys]
+    a, b = move.live
+    follow = next(t for t in ticks if t > b) if ticks[-2] > b else b
+    return [max(t for t in ticks if t < a), a, (a+b)/2, follow, (follow+ticks[-1])/2]
+
+
+def measure(folder, move, motion):
+    """The bars of the plan that can be counted without the game."""
+    path = json.loads((folder/DATA/"path/cut.json").read_text())["tracks"]["main"]
+    support = json.loads((folder/DATA/"support/cut.json").read_text())
+    root = support["art"]["root"]
+    # The packed pelvis, in pixels: what the legs really allowed.
+    height = [row[2]*16/.9375 for row in support["pelvis"]]
+    length = CALIBRATION["base"]
+    # The compiler leaves out rows that say nothing new. Read the path at every quarter tick.
+    rows, path = path, []
+    for place in root:
+        tick = place[0]
+        i = max(1, next((j for j, row in enumerate(rows) if row[0] >= tick), len(rows)-1))
+        before, after = rows[i-1], rows[i]
+        u = max(0, min(1, (tick-before[0])/(after[0]-before[0])))
+        way = 1 if sum(p*q for p, q in zip(before[4:], after[4:])) >= 0 else -1
+        turn = [p+(way*q-p)*u for p, q in zip(before[4:], after[4:])]
+        size = sqrt(sum(q*q for q in turn))
+        path.append([tick, *(p+(q-p)*u for p, q in zip(before[1:4], after[1:4])),
+                     *(q/size for q in turn)])
+    tips, edges, held = [], [], []
+    for row, place in zip(path, root):
+        along = apply(row[4:], (0, 0, length))
+        tips.append([p+q+r for p, q, r in zip(row[1:4], along, place[1:4])])
+        held.append([p+q for p, q in zip(row[1:4], along)])
+        edges.append((apply(row[4:], (0, 1, 0)), apply(row[4:], (1, 0, 0))))
+    speed = [sqrt(sum((q-p)**2 for p, q in zip(a, b)))*4 for a, b in zip(tips, tips[1:])]
+    a, b = move.live
+    end = move.keys[-1].tick
+    live = range(round(a*4), round(b*4))
+    fast = max(speed[i] for i in live)
+    slow = min(speed[:round(b*4)])
+    poses = move.poses(motion)
+    turn = 360 if motion.turn else 0
+    twist = [p.twist for p in poses]
+    lean = [p.lean for p in poses]
+    chest = max(max(twist)-min(twist), max(lean)-min(lean))+turn
+    notes = []
+    kink = lead = (0, 0)
+    for i in live:
+        u, v = ([q-p for p, q in zip(tips[j], tips[j+1])] for j in (max(0, i-1), i))
+        dot = sum(p*q for p, q in zip(u, v))/max(1e-9, sqrt(sum(p*p for p in u)*sum(q*q for q in v)))
+        way = sqrt(sum(q*q for q in v))
+        if way*4 > .3*fast and sqrt(sum(q*q for q in u))*4 > .3*fast:
+            kink = max(kink, (degrees(acos(max(-1, min(1, dot)))), i/4))
+        # The edge is the blade's own up. Count how far the tip's way lies off it.
+        if way*4 > .5*fast:
+            edge, flat = (abs(sum(p*q for p, q in zip(axis, v))) for axis in edges[i])
+            lead = max(lead, (degrees(atan2(flat, edge)), i/4))
+    # Stillness is of the pose: the feet may carry it meanwhile.
+    calm = [sqrt(sum((q-p)**2 for p, q in zip(a, b)))*4 for a, b in zip(held, held[1:])]
+    still = max((j-i for i in range(len(calm)) for j in range(i, len(calm)+1)
+                 if j <= round(b*4)+16 and all(s < .12*fast for s in calm[i:j])), default=0)/4
+    travel = root[-1][1:4]
+    grip = max((strain(p), k.tick) for p, k in zip(poses, move.keys))
+    low, tick = min((tip[1], row[0]) for tip, row in zip(tips, root))
+    # The own view: a fist over the aim, or steel lying on it for long, hides the target.
+    from kit import aim, blend
+    covered, lain = [], 0
+    for (k, p), (l, q) in zip(zip(move.keys, poses), zip(move.keys[1:], poses[1:])):
+        steps = round((l.tick-k.tick)*4)
+        for i in range(steps):
+            x, y, z, yaw, pitch = blend(p.eye, q.eye, i/steps)
+            now = k.tick+i/4
+            if z > .1 and sqrt(x*x+y*y)/z < .3:
+                covered.append(now)
+            along = aim(yaw, pitch)
+            near = min(sqrt((x+j*.1*along[0])**2+(y+j*.1*along[1])**2)/max(.1, z+j*.1*along[2])
+                       for j in range(2, 9))
+            lain += near < .06 and not a <= now <= b
+    from kit import off_hand_faults
+    faults = off_hand_faults(move, motion)
+    for start, end, reason in move.off:
+        notes.append(f"off hand excused {start:g} to {end:g}: {reason}")
+    reach = max(tips[i][2] for i in live)
+    bars = [
+        ("off hand: "+"; ".join(f"tick {t:g} {words}" for t, words in faults[:3])
+         + (f" and {len(faults)-3} more" if len(faults) > 3 else ""), not faults),
+        (f"own view: fist over the aim at tick {covered[0] if covered else 0:g}", not covered),
+        (f"own view: steel lies on the aim for {lain/4:g} ticks outside danger", lain <= 4),
+        (f"tip below flat floor by {-low:.2f} blocks at tick {tick:g}", low >= 0),
+        ("load at least twice the live span", a >= 2*(b-a)),
+        ("tip fastest at least three times slowest", fast >= 3*max(slow, 1e-6)),
+        ("a beat of near stillness, two ticks", still >= 2),
+        ("chest turns or folds 60 degrees", chest >= 60),
+        ("hips rise or sink 3 px", max(height)-min(height) >= 3),
+        ("no kink in the live path (under 40 degrees a quarter tick beyond its turn)",
+         kink[0] < 40+(90/min((a+b)/2, 8) if motion.turn else 0)),
+        ("edge leads (within 30 degrees)", lead[0] < 30),
+        (f"blade square to the forearm (off by {grip[0]:.0f} degrees at key {grip[1]:g})",
+         grip[0] < 8),
+    ]
+    for name, ok in bars:
+        if not ok:
+            notes.append("FLAG "+name)
+    return (f"first live {a:g}, live {b-a:g}, total {end:g}, leave "
+            f"{end if move.leave is None else move.leave:g}, travel left {travel[0]:.2f} forward "
+            f"{travel[2]:.2f}, tip in danger up to {reach:.2f} ahead of the start, tip {fast:.2f} blocks a tick at most, slowest before the end of danger "
+            f"{slow:.2f}, stillness {still:g}, chest {chest:.0f} degrees, hips "
+            f"{max(height)-min(height):.1f} px, kink {kink[0]:.0f} at {kink[1]:g}, "
+            f"edge off {lead[0]:.0f} at {lead[1]:g}"), notes
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--chain", nargs="*", default=[], help='cells in order, such as "one rising"')
+    parser.add_argument("--only", nargs="*", help="cells to draw, all distinct ones otherwise")
+    parser.add_argument("--scale", type=float, default=.5)
+    parser.add_argument("--before", type=Path,
+                        help="a kept copy of build/review/<table> from before a change: adds a "
+                             "row of each authored move's load and follow-through, then and now")
+    args = parser.parse_args()
+    prepare(None)
+    spec = runpy.run_path(str(args.source))
+    lines, resolved, errors = table(args.source, spec["steps"], spec.get("dash", .8), spec.get("heavy"))
+    if errors:
+        raise SystemExit("\n".join(lines))
+    kinds = {line.split("  ")[0]: line.split("  ", 1)[1] for line in lines}
+    base = ROOT/"build/review"/args.source.stem
+    drawn, report, same = {}, [], {}
+    for cell, (origin, move, motion) in resolved.items():
+        # A drawing that serves several cells is shown once, under the first of them.
+        name = same.setdefault((id(move), repr(motion)), " ".join(cell))
+        same[" ".join(cell)] = name
+        if name in drawn or (args.only and name not in args.only and name not in args.chain):
+            continue
+        origin = name.split()
+        folder = base/"_".join(origin)
+        if folder.exists():
+            shutil.rmtree(folder)
+        folder.mkdir(parents=True)
+        times = beats(move)
+        try:
+            export(folder, move, motion)
+            java("Preview", folder, "false", "_".join(origin).upper(), str(CALIBRATION["base"]),
+                 *map(str, times))
+            numbers, notes = measure(folder, move, motion)
+        except ValueError as error:
+            report.append(f"{name}  ({kinds[name]})\n  FAILED {error}")
+            drawn[name] = None
+            continue
+        drawn[name] = folder/"sheet.png", times
+        report.append("\n  ".join([f"{name}  ({kinds[name]})", numbers, *notes]))
+    s = args.scale
+    w, h = round(W*s), round(H*s)
+    rows = []
+    top = 30
+    width = 11*w
+    if args.chain:
+        rows.append(f"text 8 20 16 THE CHAIN: {'  >  '.join(args.chain)}   "
+                    "(rear view: anticipation, first live, follow-through of each)")
+        # Twice the size of the cells below, cut close around the figure.
+        big, tall = width//6, round(width/6*210/250)
+        for i, name in enumerate(args.chain):
+            if not drawn.get(same[name]):
+                continue
+            sheet, _ = drawn[same[name]]
+            for j, beat in enumerate((0, 1, 3)):
+                n = 3*i+j
+                rows.append(f"paste {n % 6*big} {top+n//6*tall} {big} {tall} "
+                            f"{W+55} {H*beat+30} 250 210 {sheet}")
+        top += tall*((3*len(args.chain)+5)//6)+34
+    failed = None in drawn.values()
+    drawn = {k: v for k, v in drawn.items() if v}
+    if args.before:
+        # Run with SLOP_FREE_ARM=ff5cc8 both times and the empty arm stands out in pink.
+        pairs = [(n, v) for n, v in drawn.items() if kinds[n].startswith("authored")
+                 and "mirror" not in kinds[n] and (args.before/n.replace(" ", "_")/"sheet.png").exists()]
+        big, tall = width//8, round(width/8*210/250)
+        rows.append(f"text 8 {top-8} 16 BEFORE AND AFTER, rear view: each move's load before, "
+                    "load after, follow-through before, follow-through after")
+        top += 6
+        for i, (name, (sheet, _)) in enumerate(pairs):
+            x, y = i % 2*4*big, top+i//2*(tall+22)
+            rows.append(f"text {x+8} {y+12} 13 {name.upper()}  {kinds[name]}")
+            old = args.before/name.replace(" ", "_")/"sheet.png"
+            for j, (beat, source) in enumerate(((0, old), (0, sheet), (3, old), (3, sheet))):
+                rows.append(f"paste {x+j*big} {y+18} {big} {tall} {W+55} {H*beat+30} 250 210 {source}")
+        top += (len(pairs)+1)//2*(tall+22)+34
+    for name, (sheet, times) in drawn.items():
+        rows.append(f"text 8 {top-8} 14 {name.upper()}  {kinds[name]}   beats "
+                    + " / ".join(f"{t:g}" for t in times)
+                    + "   (side and rear of each beat, then the silhouette at first live)")
+        for beat in range(5):
+            for view in (0, 1):
+                rows.append(f"paste {(2*beat+view)*w} {top} {w} {h} {W*view} {H*beat} {W} {H} {sheet}")
+        rows.append(f"paste {10*w} {top} {w} {h} {W*3} {H} {W} {H} {sheet}")
+        top += h+26
+    layout = base/"layout.txt"
+    layout.write_text("\n".join([f"{width} {top}"]+rows)+"\n")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    java("Review", layout, args.out)
+    text = "\n".join(report)+"\n"
+    args.out.with_suffix(".txt").write_text(text)
+    print(text, args.out)
+    if failed:
+        raise SystemExit("Some cells failed to render. Check the report.")
+
+
+if __name__ == "__main__":
+    main()

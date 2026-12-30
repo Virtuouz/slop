@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.clip;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -90,6 +91,22 @@ class PlayingTest {
     }
 
     @Test
+    void aShortBlendPicksUpTheDrawingWithoutAdvancingItsClock() {
+        Playing quick = new Playing(run -> 1.25);
+        Run first = run("one", 100);
+        quick.tick(101, first, false);
+        assertTrue(quick.at(101).weight() < 1);
+        quick.tick(102, first, false);
+        assertEquals(1, quick.at(101.25).weight());
+        assertEquals(1.25, quick.at(101.25).tick(), 1.0E-6);
+        Run next = run("far", 102);
+        quick.tick(103, next, false);
+        assertEquals(0, quick.at(102.1).mended());
+        quick.tick(104, next, false);
+        assertEquals(1, quick.at(103.4).mended());
+    }
+
+    @Test
     void whatIsOneClipGoesOnWithoutBlending() {
         Run one = run("one", 100);
         for (int tick = 101; tick <= 108; tick++) {
@@ -101,6 +118,23 @@ class PlayingTest {
             assertEquals(1, now.weight());
             assertEquals(tick - 100, now.tick(), 1.0E-6);
         }
+    }
+
+    @Test
+    void anotherClipTakesTheHandFromTheCatchBeforeLocking() {
+        Run far = run("far", 100);
+        for (int i = 101; i <= 108; i++) tick(i, far);
+        Run one = run("one", 108);
+        playing.tick(109, one, false);
+        Playing.Now pickup = playing.at(108.1);
+        assertEquals(1, pickup.weight());
+        assertFalse(pickup.locksHands(108.1));
+        assertFalse(tick(111, one).locksHands(111));
+        playing.tick(112, one, false);
+        assertTrue(playing.at(111.125).locksHands(111.125));
+        // A correction just before danger has no time to blend the blade again.
+        var late = new Playing.Now(Playing.Kind.RUNS, one, 3.5, 1, 2, 0);
+        assertTrue(late.locksHands(111.5));
     }
 
     @Test

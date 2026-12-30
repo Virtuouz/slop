@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.move.engine.GuardReply;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
+import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
@@ -328,6 +329,7 @@ public final class Blocks {
                         * settings.shieldCostFactor()
                         * ArmorWeight.of(player).blockCost();
         Staminas.spend(player, Math.min(cost, Staminas.get(player)));
+        Shows.impact(player, ActionMessage.RECOIL, damage);
         CombatSignals.BLOCK.invoker().onBlock(player, source, damage);
     }
 
@@ -378,6 +380,7 @@ public final class Blocks {
                         share(source));
         if (!Staminas.spend(player, cost)) {
             state.brokenUntil = now(player) + BlockRules.ticks(settings.guardBreakSeconds());
+            Shows.impact(player, ActionMessage.BROKEN, 0);
             guardBroke(player);
             drop(player, true);
             return false;
@@ -385,6 +388,7 @@ public final class Blocks {
         amount.set(left);
         sound(player, SoundEvents.SHIELD_BLOCK, 0.8F, 1.4F);
         particles(player, source, ParticleTypes.CRIT, 6, 0.15);
+        Shows.impact(player, ActionMessage.RECOIL, prevented);
         CombatSignals.BLOCK.invoker().onBlock(player, source, prevented);
         return false;
     }
