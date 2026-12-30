@@ -82,6 +82,7 @@ public final class StrikeGameTest implements FabricGameTest {
     // Teams know players by name.
     private static int names;
 
+    private static final Map<Entity, Runnable> NESTED = new HashMap<>();
     private static final Map<Entity, Entity> PARTS = new HashMap<>();
     private static final Map<Entity, List<Float>> HITS = new HashMap<>();
     private static final Map<Entity, List<String>> CLICKS = new HashMap<>();
@@ -102,6 +103,8 @@ public final class StrikeGameTest implements FabricGameTest {
             return InteractionResult.SUCCESS;
         });
         CombatSignals.HIT.register((attacker, target, damage, heavy, swing) -> {
+            Runnable nested = NESTED.remove(target);
+            if (nested != null) nested.run();
             HITS.computeIfAbsent(target, key -> new ArrayList<>()).add(damage);
             CLICKS.computeIfAbsent(target, key -> new ArrayList<>())
                     .add((heavy ? "heavy " : "light ") + swing);
@@ -499,31 +502,31 @@ public final class StrikeGameTest implements FabricGameTest {
                 });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE)
-    public void trialChannelsAndDeniedParts(GameTestHelper helper) {
-        ItemStack blade = sword();
-        blade.enchant(enchantment(helper, Enchantments.FIRE_ASPECT), 1);
-        ServerPlayer player = player(helper, PLAYER, blade, ItemStack.EMPTY);
-        Mob a = mob(helper, EntityType.HUSK, NEAR);
-        Mob b = mob(helper, EntityType.HUSK, NEAR);
-        Entity proxy = helper.spawn(EntityType.INTERACTION, NEAR);
-        proxy.addTag(PART);
-        PARTS.put(proxy, a);
+    private static Run trial(ServerPlayer player, int action) {
         var base =
                 run(
                         player,
-                        1,
+                        action,
                         blow("a", "main", 1, 2),
                         blow("b", "main", 2, 2),
                         blow("c", "main", 3, 2),
-                        blow("d", "main", 4, 2));
+                        blow("d", "main", 4, 2),
+                        blow("e", "main", 5, 2),
+                        blow("f", "main", 6, 2));
         var strokes = new HashMap<String, Profile.Stroke>();
         for (Graph.Blow blow : base.part().blows()) {
             double n = blow.id().equals("a") ? .5 : .25;
             var share = new Profile.Budget(n, n, 0, n, blow.id().equals("b") ? .5 : 0, n, n);
             strokes.put(
                     blow.id(),
-                    new Profile.Stroke(Graph.Side.MAIN, "edge", "edge", Optional.empty(), share));
+                    new Profile.Stroke(
+                            Graph.Side.MAIN,
+                            "edge",
+                            "edge",
+                            (blow.id().equals("e") || blow.id().equals("f"))
+                                    ? Optional.of("a")
+                                    : Optional.empty(),
+                            share));
         }
         var budget = new Profile.Budget(1, 60, 1, .5, 1, 2, 1);
         var node =
@@ -540,7 +543,53 @@ public final class StrikeGameTest implements FabricGameTest {
         var profile =
                 new Profile(2, Optional.of(new Profile.Companion(binding, Map.of("n", node))));
         var plan = new Plan(ID, base.plan().graph(), base.plan().paths(), profile);
-        var trial = Run.begin(1, plan, base.ask(), base.start(), r -> true).orElseThrow();
+        return Run.begin(action, plan, base.ask(), base.start(), r -> true).orElseThrow();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nestedHitsDoNotReplaceAbsorptionOrKillCredit(GameTestHelper helper) {
+        ServerPlayer attacker = player(helper);
+        ServerPlayer other = player(helper);
+        Mob shielded = mob(helper, EntityType.HUSK, NEAR);
+        Mob weak = mob(helper, EntityType.HUSK, NEAR);
+        shielded.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(10);
+        shielded.setAbsorptionAmount(10);
+        weak.setHealth(1);
+        var run = trial(attacker, 1);
+        NESTED.put(shielded, () -> strike(other, trial(other, 1), 0, weak));
+        var contact =
+                new Contact(
+                        attacker.getId(),
+                        1,
+                        "a",
+                        Graph.Side.MAIN,
+                        run.time(1),
+                        shielded.getId(),
+                        shielded.position());
+        var result =
+                PlayerStrikes.resolve(
+                        attacker, run, run.part().blows().getFirst(), contact, shielded);
+        helper.assertTrue(
+                result != null && result.owner() == shielded && !weak.isAlive(), "nested kill");
+        near(helper, 3.5, result.loss(), "absorption only");
+        near(helper, 0, lost(shielded), "health intact");
+        near(helper, 1, HITS.get(weak).getFirst(), "killing hit");
+        helper.assertTrue(strike(attacker, run, 4, shielded), "group named like a blow");
+        helper.assertFalse(strike(attacker, run, 5, shielded), "group already paid");
+        end(helper, attacker, other);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void trialChannelsAndDeniedParts(GameTestHelper helper) {
+        ItemStack blade = sword();
+        blade.enchant(enchantment(helper, Enchantments.FIRE_ASPECT), 1);
+        ServerPlayer player = player(helper, PLAYER, blade, ItemStack.EMPTY);
+        Mob a = mob(helper, EntityType.HUSK, NEAR);
+        Mob b = mob(helper, EntityType.HUSK, NEAR);
+        Entity proxy = helper.spawn(EntityType.INTERACTION, NEAR);
+        proxy.addTag(PART);
+        PARTS.put(proxy, a);
+        var trial = trial(player, 1);
         a.setInvulnerable(true);
         helper.assertFalse(strike(player, trial, 0, proxy), "immune part");
         a.setInvulnerable(false);
@@ -864,11 +913,12 @@ public final class StrikeGameTest implements FabricGameTest {
         ServerPlayer player = player(helper);
         ServerPlayer one = player(helper, NEAR, sword(), ItemStack.EMPTY);
         ServerPlayer three = player(helper, NEAR, sword(), ItemStack.EMPTY);
+        ServerPlayer split = player(helper, NEAR, sword(), ItemStack.EMPTY);
         // Somebody who just joined can't be hurt for a while.
         helper.runAfterDelay(
                 JOINED,
                 () -> {
-                    for (ServerPlayer guard : List.of(one, three)) {
+                    for (ServerPlayer guard : List.of(one, three, split)) {
                         guard.teleportTo(
                                 helper.getLevel(),
                                 guard.getX(),
@@ -893,13 +943,16 @@ public final class StrikeGameTest implements FabricGameTest {
                                 for (int i = 0; i < 3; i++) {
                                     strike(player, run, i, three);
                                 }
+                                var trial = trial(player, 3);
+                                for (int i = 0; i < 3; i++) strike(player, trial, i, split);
                             });
                     double cost = most - Staminas.get(one);
                     helper.assertTrue(cost > 0, "One swing cost nothing");
                     near(helper, cost, most - Staminas.get(three), "Stamina");
                     near(helper, one.getHealth(), three.getHealth(), "Health");
                     helper.assertTrue(one.getHealth() > 13.5, "The guard did nothing");
-                    end(helper, player, one, three);
+                    near(helper, cost, most - Staminas.get(split), "guard independent of proc");
+                    end(helper, player, one, three, split);
                 });
     }
 

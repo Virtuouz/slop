@@ -1,5 +1,9 @@
 # Unreleased
 
+- Version 2 trials count up to 16 bodies across an action. A blow through several
+  parts of one boss pays once. Split hit costs and effects in profiles and earn a
+  full combo by hitting the named steps in order. Requires Slop Core 0.97.0.
+
 - In version 2 trials, a wall stops a stroke even at the grip. Noncolliding
   plants are spared. Live and delayed contacts resolve together across actors.
   Stock weapons keep their existing hits.
