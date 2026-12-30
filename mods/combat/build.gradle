@@ -45,3 +45,14 @@ tasks.named('test') {
     systemProperty 'slop.combat.folder', projectDir.path
     inputs.dir('art')
 }
+
+// The offline sketcher uses the same compiler, codecs and pose solver as the tests.
+sourceSets.test.java.srcDir 'art/kit'
+tasks.register('prepareSketch') {
+    dependsOn testClasses
+    def runtime = sourceSets.test.runtimeClasspath
+    def target = layout.buildDirectory.file('sketch.classpath')
+    doLast {
+        target.get().asFile.text = runtime.asPath
+    }
+}

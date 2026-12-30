@@ -893,6 +893,12 @@ vanilla:
 { "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
 
+## Trying a sword drawing
+
+The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the packed
+move and films first- and third-person views offline. Try the three studies in `art/test` with
+`art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
+
 ## Move profiles for pack authors
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
