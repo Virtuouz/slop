@@ -30,7 +30,11 @@ public final class Targets {
 
     /** The shape, longer or shorter if something changed the attacker's reach. */
     public static HitShape reaching(Player attacker, HitShape shape) {
-        double more = attacker.entityInteractionRange() - PLAIN_REACH;
+        return reaching(attacker.entityInteractionRange(), shape);
+    }
+
+    public static HitShape reaching(double reach, HitShape shape) {
+        double more = reach - PLAIN_REACH;
         return more == 0 ? shape : shape.longer(Math.max(more, 0.5 - shape.range()));
     }
 

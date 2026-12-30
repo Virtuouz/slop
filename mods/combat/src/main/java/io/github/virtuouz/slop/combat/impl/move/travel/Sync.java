@@ -1,21 +1,37 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Actor;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Command;
+import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Result;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.MoveHeader;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage.Anchor;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage.Guard;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -23,12 +39,16 @@ import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** Tells players' games what the engine decided. Only on the server's thread. */
@@ -39,7 +59,7 @@ public final class Sync {
     /** A creature may be this far from where its file alone takes it before players hear of it. */
     private static final double ASTRAY = 0.05;
 
-    /** Where players' games think that each creature in a move is, if their line were quick. */
+    /** Expected feet from the authored movement since the last update. */
     private static final Map<UUID, Vec3> TOLD = new HashMap<>();
 
     private record Newcomer(ServerPlayer viewer, Entity seen) {}
@@ -49,24 +69,279 @@ public final class Sync {
     private static final ResourceLocation AFTER =
             ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, "after_moves");
 
+    // A new incarnation may reuse both the UUID and the numeric entity ID.
+    private static final Map<LivingEntity, Life> LIVES = new WeakHashMap<>();
+    private static long nextLife;
+
+    private record Node(int action, double start, String name) {
+        Node(Run run) {
+            this(run.action(), run.start(), run.node());
+        }
+    }
+
+    static final class Life {
+        final WeakReference<LivingEntity> body;
+        final ResourceKey<Level> level;
+        final Actor actor;
+        final Inbox.Box box = new Inbox.Box();
+        long generation = 1;
+        long equipment = 1;
+        int action;
+        long visit;
+        // Late creature judgments can arrive after another node has started.
+        final LinkedHashMap<Node, Visit> visits = new LinkedHashMap<>();
+        double offset = Double.NaN;
+        float yaw;
+        float pitch;
+        String revision = "v1";
+        String entry = "";
+        String reason = "";
+        List<Anchor> anchors = List.of();
+        boolean holding;
+        Vec3 direction = Vec3.ZERO;
+        long requested = -1;
+        Gear gear;
+        Status last;
+
+        Life(LivingEntity entity) {
+            body = new WeakReference<>(entity);
+            level = entity.level().dimension();
+            actor = new Actor(entity.getUUID(), ++nextLife);
+            yaw = entity.getYRot();
+            pitch = entity.getXRot();
+        }
+
+        MoveHeader header() {
+            return new MoveHeader(
+                    new Visit(actor, generation, action, visit),
+                    equipment,
+                    revision,
+                    box.acknowledged(),
+                    box.graphAck());
+        }
+
+        Visit enter(Run run) {
+            Node key = new Node(run);
+            Visit known = visits.get(key);
+            if (known != null) return known;
+            visit = action == run.action() ? visit + 1 : 1;
+            action = run.action();
+            reason = "";
+            Visit entered = header().visit();
+            visits.put(key, entered);
+            if (visits.size() > 64) visits.pollFirstEntry();
+            return entered;
+        }
+
+        boolean trial() {
+            return !revision.equals("v1");
+        }
+    }
+
+    static Life life(LivingEntity body) {
+        Life life = LIVES.get(body);
+        if (life == null || life.body.get() != body || life.level != body.level().dimension()) {
+            if (life != null && body instanceof ServerPlayer player) life.box.cancel(player, life);
+            LIVES.remove(body);
+            life = new Life(body);
+            LIVES.put(body, life);
+        }
+        return life;
+    }
+
+    /**
+     * Ignore ordinary wear and count. Check both hands, including a shield and pair eligibility.
+     */
+    private record Gear(int slot, ItemStack main, ItemStack off, boolean paired) {
+        private static boolean same(ItemStack saved, ItemStack now) {
+            if (saved.getItem() != now.getItem()) return false;
+            // Adjust only the private copy. No allocation on ordinary ticks.
+            if (saved.getDamageValue() != now.getDamageValue() && now.has(DataComponents.DAMAGE)) {
+                saved.setDamageValue(now.getDamageValue());
+            }
+            return ItemStack.isSameItemSameComponents(saved, now);
+        }
+
+        static Gear read(ServerPlayer player, Gear previous) {
+            int slot = player.getInventory().selected;
+            ItemStack main = player.getMainHandItem();
+            ItemStack off = player.getOffhandItem();
+            boolean pair = !off.isEmpty() && DualWielding.of(player).isPresent();
+            if (previous != null
+                    && previous.slot == slot
+                    && previous.paired == pair
+                    && same(previous.main, main)
+                    && same(previous.off, off)) return previous;
+            return new Gear(slot, main.copy(), off.copy(), pair);
+        }
+    }
+
+    static Life observe(ServerPlayer player) {
+        Life life = life(player);
+        Gear old = life.gear;
+        life.gear = Gear.read(player, old);
+        if (old != null && old != life.gear) {
+            life.equipment++;
+            if (life.trial()) invalidate(player, "swap");
+            var receipt = life.box.receive(player, life, Command.SWAP, 0, 0, 0, 0);
+            life.box.finish(player, life, receipt, Result.ACCEPTED);
+        }
+        if (life.trial() && (life.yaw != player.getYRot() || life.pitch != player.getXRot())) {
+            life.yaw = player.getYRot();
+            life.pitch = player.getXRot();
+            var aim = life.box.receive(player, life, Command.AIM, 0, 0, 0, 0);
+            life.box.finish(player, life, aim, Result.ACCEPTED);
+        }
+        return life;
+    }
+
+    /** Called by the policy that accepted an interruption, never by an unverified request. */
+    public static void invalidate(ServerPlayer player, String reason) {
+        Life life = life(player);
+        life.generation++;
+        life.reason = reason;
+        life.box.cancel(player, life);
+    }
+
+    /**
+     * The server's selected bundle and support points. Unversioned graphs keep their own offset.
+     */
+    public static void pin(
+            LivingEntity body, String revision, String entry, double offset, List<Anchor> anchors) {
+        Life life = life(body);
+        if (!life.revision.equals(revision) && body instanceof ServerPlayer player) {
+            invalidate(player, "revision");
+        }
+        life.revision = revision;
+        life.offset = life.trial() ? offset : Double.NaN;
+        life.entry = life.trial() ? entry : "";
+        life.anchors = List.copyOf(anchors);
+    }
+
+    /** Record only a direction that passed the roll checks. Rolls still decides when it starts. */
+    public static void rollDirection(ServerPlayer player, float x, float z) {
+        life(player).direction = new Vec3(x, 0, z).normalize();
+    }
+
+    private record Status(
+            long equipment,
+            long generation,
+            String revision,
+            String entry,
+            double offset,
+            boolean holding,
+            boolean rolling,
+            double rollEnd,
+            Guard guard,
+            List<Anchor> anchors) {
+        static Status of(LivingEntity body, Life life) {
+            if (body instanceof ServerPlayer player) {
+                boolean rolling = Rolls.isRolling(player);
+                Guard guard =
+                        Blocks.isUp(player)
+                                ? Guard.WEAPON
+                                : player.isBlocking() ? Guard.SHIELD : Guard.DOWN;
+                return new Status(
+                        life.equipment,
+                        life.generation,
+                        life.revision,
+                        life.entry,
+                        life.offset,
+                        life.holding,
+                        rolling,
+                        rolling ? Rolls.endsAt(player) : 0,
+                        guard,
+                        life.anchors);
+            }
+            return new Status(
+                    life.equipment,
+                    life.generation,
+                    life.revision,
+                    life.entry,
+                    life.offset,
+                    false,
+                    false,
+                    0,
+                    Guard.DOWN,
+                    life.anchors);
+        }
+    }
+
+    static SnapshotMessage snapshot(LivingEntity body, Run run, Footing footing) {
+        Life life = life(body);
+        Status status = Status.of(body, life);
+        boolean active = run != null && footing != null;
+        long tick = active ? footing.tick() : body.level().getServer().getTickCount();
+        return new SnapshotMessage(
+                body.getId(),
+                life.header(),
+                tick,
+                active ? footing.to() : Travel.stand(body),
+                active ? footing.ground() : body.onGround(),
+                status.holding,
+                status.rolling,
+                status.rollEnd,
+                status.rolling ? life.direction : Vec3.ZERO,
+                status.guard,
+                life.reason,
+                life.anchors,
+                active
+                        ? Optional.of(
+                                new SnapshotMessage.Active(
+                                        about(body, run, footing, false),
+                                        run.start(),
+                                        run.tick(tick),
+                                        life.entry,
+                                        Double.isNaN(life.offset) ? run.part().from() : life.offset,
+                                        run.timing()))
+                        : Optional.empty());
+    }
+
+    private static SnapshotMessage current(LivingEntity body) {
+        return snapshot(body, Engine.of(body).orElse(null), STOOD.get(body.getUUID()));
+    }
+
+    private static void status(ServerPlayer player) {
+        Life life = observe(player);
+        Status status = Status.of(player, life);
+        if (!status.equals(life.last)) {
+            life.last = status;
+            tell(player, current(player));
+        }
+    }
+
     private Sync() {}
 
     public static void register() {
         // They arrive on the server's thread.
         ServerPlayNetworking.registerGlobalReceiver(
                 InputMessage.TYPE, (message, context) -> Inbox.read(context.player(), message));
+        ServerPlayNetworking.registerGlobalReceiver(
+                SnapshotMessage.Request.TYPE,
+                (message, context) -> {
+                    ServerPlayer player = context.player();
+                    Life life = observe(player);
+                    long tick = player.server.getTickCount();
+                    if (life.requested != tick) {
+                        life.requested = tick;
+                        send(player, current(player));
+                    }
+                });
         EntityTrackingEvents.START_TRACKING.register((seen, viewer) -> comes(viewer, seen));
+        EntityTrackingEvents.STOP_TRACKING.register((seen, viewer) ->
+                NEWCOMERS.removeIf(pair -> pair.seen == seen && pair.viewer == viewer));
         ServerTickEvents.START_SERVER_TICK.register(server -> Walk.before());
         ServerTickEvents.END_SERVER_TICK.addPhaseOrdering(Event.DEFAULT_PHASE, AFTER);
         ServerTickEvents.END_SERVER_TICK.register(
                 AFTER,
                 server -> {
+                    server.getPlayerList().getPlayers().forEach(Sync::status);
                     late();
                     Walk.tick(server.getTickCount());
                     Past.tick(server.getTickCount());
                 });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            Inbox.forget(handler.player.getUUID());
+            LIVES.remove(handler.player);
             Walk.forget(handler.player);
             Past.forget(handler.player);
         });
@@ -74,7 +349,7 @@ public final class Sync {
             STOOD.clear();
             TOLD.clear();
             NEWCOMERS.clear();
-            Inbox.clear();
+            LIVES.clear();
             Walk.clear();
             Past.clear();
         });
@@ -87,15 +362,15 @@ public final class Sync {
      */
     public static void changed(Fighter fighter, Run run, Footing footing, boolean joined) {
         LivingEntity body = fighter.body();
+        life(body).enter(run);
         STOOD.put(body.getUUID(), footing);
-        if (!(body instanceof Player)) {
-            TOLD.put(body.getUUID(), footing.to().feet());
-        }
+        TOLD.put(body.getUUID(), footing.to().feet());
         if (body instanceof ServerPlayer player) {
             Walk.of(player).runs(run);
             Inbox.acted(player, run.action());
         }
         tell(body, about(body, run, footing, joined));
+        tell(body, snapshot(body, run, footing));
     }
 
     /**
@@ -104,7 +379,8 @@ public final class Sync {
      * after somebody, whom they see a little late.
      */
     static void stood(LivingEntity body, Run run, Footing footing) {
-        if (STOOD.replace(body.getUUID(), footing) == null || body instanceof Player) {
+        Footing previous = STOOD.replace(body.getUUID(), footing);
+        if (previous == null) {
             return;
         }
         Vec3 is = footing.to().feet();
@@ -117,9 +393,15 @@ public final class Sync {
                         && !run.step().isEmpty()
                         && run.part().turn().stream()
                                 .anyMatch(turn -> at >= turn.first() && at <= turn.end() + 2);
-        if (turns || told.distanceTo(is) > ASTRAY) {
+        boolean drift = told.distanceTo(is) > ASTRAY;
+        boolean faced =
+                previous.to().yaw() != footing.to().yaw()
+                        || previous.to().pitch() != footing.to().pitch();
+        if (turns || drift || faced || previous.ground() != footing.ground())
+            tell(body, snapshot(body, run, footing));
+        if (turns || drift) {
             told = is;
-            tell(body, about(body, run, footing, false));
+            if (!(body instanceof Player)) tell(body, about(body, run, footing, false));
         }
         TOLD.put(body.getUUID(), told);
     }
@@ -136,7 +418,7 @@ public final class Sync {
                         contact.time() - run.start(),
                         contact.victim(),
                         contact.place());
-        tell(body, new ContactMessage(told, hurt));
+        tell(body, new ContactMessage(told, hurt, Optional.of(life(body).enter(run))));
     }
 
     public static void over(Fighter fighter, Run run, End end) {
@@ -148,7 +430,12 @@ public final class Sync {
             Walk.of(player).rests();
             answered = Inbox.answered(player);
         }
-        tell(body, new EndMessage(body.getId(), answered, run.action(), end));
+        Life life = life(body);
+        Visit ended = life.enter(run);
+        life.reason = end.name().toLowerCase(Locale.ROOT);
+        life.anchors = List.of();
+        tell(body, new EndMessage(body.getId(), answered, run.action(), end, Optional.of(ended)));
+        tell(body, snapshot(body, null, null));
     }
 
     /** What a body does now, for its own game too if it is a player's. */
@@ -177,7 +464,7 @@ public final class Sync {
 
     /** Somebody comes into view. Their game hears of the body itself only later in this tick. */
     static void comes(ServerPlayer viewer, Entity seen) {
-        if (STOOD.containsKey(seen.getUUID())) {
+        if (seen instanceof ServerPlayer || STOOD.containsKey(seen.getUUID())) {
             NEWCOMERS.add(new Newcomer(viewer, seen));
         }
     }
@@ -185,7 +472,11 @@ public final class Sync {
     /** At the very end of a tick, after the engine. */
     static void late() {
         for (Newcomer newcomer : List.copyOf(NEWCOMERS)) {
-            if (newcomer.seen instanceof LivingEntity body && !newcomer.viewer.isRemoved()) {
+            if (newcomer.seen instanceof LivingEntity body
+                    && !newcomer.viewer.isRemoved()
+                    && !body.isRemoved()
+                    && body.level() == newcomer.viewer.level()) {
+                send(newcomer.viewer, current(body));
                 Footing footing = STOOD.get(body.getUUID());
                 Engine.of(body)
                         .filter(run -> footing != null)
