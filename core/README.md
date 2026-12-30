@@ -8,6 +8,11 @@ other (`api.combat`, `api.loot`, `api.poi`), [loot bags](#loot-bags), the world'
 open once it remembers something (`api.gate`). And it has what all gear shares: rarity, effects,
 gems, rolling and re-rolling (`api.gear`).
 
+## Melee weapons
+
+An item that implements `CombatOnly` tells Slop Combat to swing even when aimed at a block.
+Slop Weapons also stops block breaking with these items on both sides.
+
 ## Drawn weapons
 
 From 0.69.0, an item that implements `DrawnBow` supplies the full draw in ticks and the grip and

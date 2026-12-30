@@ -160,3 +160,5 @@ Titles.describe(bar, new BarInfo(Optional.empty(), List.of(0.5F), Optional.of(we
 
 `client.api.ClientTitles` does the same in a player's own game, without the server, and
 `secondBars` fills the second bar, as Slop Combat does with stagger.
+Give `SecondBar` a fill of `SecondBar.LOCKED` to mark a closed bar with stripes.
+A positive gain shows at least five pixels of the design while the bar fills.
