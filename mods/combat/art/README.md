@@ -9,6 +9,92 @@ A drawing is a glTF. The compiler turns it into the two files the game reads: th
 
 Commit the results too. A test fails if they don't fit the drawing.
 
+## Sketch a sword cut
+
+From the repository root, use Python 3.10+, the repository JDK and the film stand's
+ffmpeg (set `FFMPEG` if it isn't on PATH).
+
+```sh
+art=mods/combat/art
+python3 -B "$art/sketch.py" bake "$art/test/dash.py"
+python3 -B "$art/sketch.py" bake "$art/test/dash.py" --context back --left
+python3 -B "$art/sketch.py" bake "$art/test/dash.py" --all
+python3 -B "$art/sketch.py" play "$art/test/dash.py"
+```
+
+The first call runs `:mods:combat:prepareSketch` through Gradle. Run that task
+again after changing Java, switching checkouts or updating dependencies.
+`SLOP_GRADLE` can name the stand's Gradle wrapper. The warm loop runs the
+compiler and renderer in headless Java without starting Minecraft.
+Use trusted Python files only. One file exports a variable called `move`.
+
+Try this in `mods/combat/art/test/reversal.py` and run the first command
+with that filename. The right hand winds left for four ticks. At six it
+passes low across the middle. The point goes wide right and the hand
+returns to guard by fourteen.
+
+```python
+from kit import Motion, Move, key
+
+move = Move((
+    key(0, "guard"),
+    key(4, "coil", "wind"),
+    key(6, "cross", "pass", blade=(0, -8)),
+    key(8, "reap", "pass"),
+    key(14, "guard"),
+), live=(4, 8), versions={
+    "still": Motion(),
+    "forward": Motion((0, .5), plants=(("right_toe", 0, 4), ("left_toe", 8, 14))),
+    "low": Motion(sink=1, edits={6: dict(lean=30)}),
+}, markers={"ring": 6})
+```
+
+* Times are quarter-tick multiples on a single clock. Begin at zero. End on
+  the same pose after danger so a buffered repeat catches. The profile gives
+  light a repeat window from the end of danger to the last key, no late bridge.
+  `markers` are cosmetic. The gameplay entry is `catch` at zero.
+* The first version runs by default. `versions=CONTEXTS` gives still, forward,
+  back, side, airborne, crouched and sprinting. Change one with
+  `CONTEXTS | {"forward": Motion((0, 1))}`. A motion can change any key by
+  tick, lower hips by `sink` pixels, add `lean` degrees, tuck knees by `tuck`
+  pixels, and step (left, forward) in blocks during the live interval. The
+  graph and support take the same quarter-tick samples. Tuck assumes an
+  existing jump. These are alternative trials. Selecting by movement in a
+  fight still needs graph wiring. T1 has no crouch condition.
+* `plants` names toe or heel, start, end and optionally plant, pivot, slide
+  or release. Gaps are free. By default the right toe drives until danger
+  and the left catches at the end of danger. Tuck defaults to both free.
+  The solver aims at the middle of a plant in room space. If the packed
+  foot slips, shorten the plant, reduce the step or soften the twist.
+* `key` takes a tick, a pose name, the ease **into** it and overrides. Use
+  `wind` to accelerate, `strike` for a fast start, `pass` through contact,
+  `over` to go beyond a target and brake, `settle` for a soft stop.
+  `cut(4, 6, 14)` builds a guard, draw, cross, bury, overshoot and return.
+  Change `chamber` and `follow` by name. See [the vocabulary](kit/__init__.py).
+  For a different style pass `style=SWORD | {"guard": my_pose}` to Move.
+* In a Pose, height is hip pixels. Twist, lean and bank turn the chest.
+  Arm and free are heading right, dip, elbow plane and fold. Blade points
+  are heading right and elevation in degrees. The grip solver shares the
+  wrist correction with the arm. The compiler derives the exact path from
+  the result. Eye gives fist right, up and ahead in blocks, then blade
+  heading and elevation. It has its own elbow solve. Only the world path hits.
+* Read `build/sketch/<filename without suffix>/<context>/report.txt`.
+  Beside it are the glTF source, assets and data trees, a three-beat
+  `sheet.png` and a quarter-speed `quarter.mp4`. Red marks the sword side,
+  blue the free side. Gold steel means live. Dots trace the last tick.
+  `--left` mirrors both views through the engine. Use the same right-handed
+  files for either arm. P1 checks the packed grip and feet. A sampled
+  torso capsule warns about self-intersection. This rehearsal omits terrain,
+  armor, camera effects and actual accepted travel.
+* `play` bakes first, stages a temporary light-only iron sword trial,
+  uses the stand's two quick cameras and records three stills around the middle beat per view in
+  `testbed/run/shots/screenshots`. Use a disposable BossShots world.
+  For a queue use `--helper path/to/ask.py`. Pick one context and use
+  the client's main arm setting. Neither command installs a stock move.
+  Each pack uses the same sketch ID and the stock straight sword calibration.
+  Combine trials only after assigning unique IDs, balance and exits.
+* Run `python3 -B -m unittest discover -s mods/combat/art/test` for the Python checks.
+
 ## By script
 
 `bake.py` has curves, turns, arms, legs that stand on the ground, and the writer. It needs only Python 3. `test/cross.py` is a small example, `clips/sword.py` the sword's whole phrase with feet that stand and an own view: `python3 mods/combat/art/test/cross.py` writes its glTF. Kinds that share a blow share its curves in the script; each kind still gets a clip of its own, as length and beat differ.
