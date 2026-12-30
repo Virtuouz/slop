@@ -5,6 +5,9 @@
 
 - Third-person version 2 trials hold the loaded toe or heel through a shortened
   step and keep the weapon in the corrected grip. No stock weapon opts in.
+- Version 2 trials can choose an opener by movement. Both openers and returns can
+  read a forward hop, sneak and lack of directional input. Keep vertical speed when
+  starting a step in the air. Existing files retain their graph ways.
 
 - Version 2 trials allow a ground jump during a cut and use the cut's own step for
   post-roll trim. Requires Core 0.96.0. Shipped weapons keep their movement rules.
