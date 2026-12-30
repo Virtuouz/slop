@@ -1,6 +1,7 @@
 # Unreleased
 
-- Resource packs can give melee weapons textured box models with glowing details. Slots keep their pictures. Both parts need a model. Shipped weapons keep their looks.
+- Resource packs can give melee weapons textured box models with glowing details. Slots keep their pictures. Both parts need a model. The Coulter on a Long Handle now uses these models in all five forms.
+- Try the large hammer with `/give @s slop_weapons:great_hammer`. It borrows the regular hammer swings and has no recipe or loot rolls.
 
 - Packs can draw weapons up to 15 pixels thick with `"deep": true` in the grip file and set `held_size` up to 5. The shipped hammer stays the same.
 

@@ -735,6 +735,15 @@ A file with a wrong or unknown field is skipped, and the log names the file and 
 that isn't valid JSON at all stops the world from loading, as with other data pack files of this
 kind.
 
+### Calibrated legacy weapons
+
+An item assignment in `slop_combat/weapon` may name a `calibration` alongside its
+`items` and `moveset`. For legacy swings this supplies the held length. The swing
+shapes still decide hits. The Great Hammer trial borrows `slop_combat:hammer`
+and binds `slop_weapons:great_hammer` at 1.875 blocks from grip to tip. Its
+`face`, `head` and `haft` sections are available for the future drawing.
+A moveset override takes precedence. Graph moves keep their own profile bindings.
+
 ### Movesets
 
 `data/<pack>/slop_combat/moveset/<name>.json` says how a kind of weapon fights. It has the ID

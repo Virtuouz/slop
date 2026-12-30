@@ -1,9 +1,11 @@
 package io.github.virtuouz.slop.combat.impl.data;
 
+import com.google.common.collect.MapMaker;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.Moves;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.move.Calibration;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -78,6 +80,14 @@ public final class CombatData {
                         problems.add(file(WEAPONS, id) + " is skipped: " + loaded.error());
                         return;
                     }
+                    loaded.value()
+                            .get()
+                            .calibration()
+                            .ifPresent(key -> {
+                                if (Calibration.find(registries, key).isEmpty())
+                                    problems.add(
+                                            file(WEAPONS, id) + " has no valid calibration " + key);
+                            });
                     ResourceLocation moveset = loaded.value().get().moveset();
                     if (!moveset.equals(Movesets.NONE) && moveset(registries, moveset).isEmpty()) {
                         problems.add(
@@ -150,13 +160,43 @@ public final class CombatData {
     }
 
     public static Optional<ResourceLocation> choose(RegistryAccess registries, ItemStack stack) {
+        return assignment(registries, stack).map(WeaponEntry::moveset);
+    }
+
+    // The renderer asks for every stack. Only resolve the full priority order for candidates.
+    private static final Map<Registry<Loaded<WeaponEntry>>, List<WeaponEntry.ItemRef>> CALIBRATED =
+            new MapMaker().weakKeys().makeMap();
+
+    public static Optional<WeaponEntry> calibrated(RegistryAccess data, ItemStack stack) {
+        var registry = data.registry(WEAPONS);
+        if (registry.isEmpty()) return Optional.empty();
+        var items =
+                CALIBRATED.computeIfAbsent(
+                        registry.get(),
+                        r ->
+                                r.stream()
+                                        .flatMap(loaded -> loaded.value().stream())
+                                        .filter(entry -> entry.calibration().isPresent())
+                                        .flatMap(entry -> entry.items().stream())
+                                        .flatMap(List::stream)
+                                        .toList());
+        for (var item : items) {
+            if (item.tag()
+                    ? stack.is(TagKey.create(Registries.ITEM, item.id()))
+                    : item.id().equals(BuiltInRegistries.ITEM.getKey(stack.getItem())))
+                return assignment(data, stack).filter(entry -> entry.calibration().isPresent());
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<WeaponEntry> assignment(RegistryAccess registries, ItemStack stack) {
         if (stack.isEmpty()) {
             return Optional.empty();
         }
         Map<ResourceLocation, WeaponEntry> entries = new LinkedHashMap<>();
         all(registries, WEAPONS)
                 .forEach((id, loaded) -> loaded.value().ifPresent(e -> entries.put(id, e)));
-        return Assignments.choose(
+        return Assignments.assignment(
                 entries,
                 BuiltInRegistries.ITEM.getKey(stack.getItem()),
                 tag -> stack.is(TagKey.create(Registries.ITEM, tag)),

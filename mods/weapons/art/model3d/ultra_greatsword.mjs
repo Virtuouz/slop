@@ -1,5 +1,5 @@
 // The ultra greatsword as the game has it today, the Coulter on its long handle
-// (../great_blade.mjs), as a real model (#873). Nothing here is in the game.
+// (../great_blade.mjs), as a real model (#873).
 //
 // It is not drawn anew. The flat drawing is laid along the weapon and given the thickness that
 // its shading only pretends: an edge ground thin, a thick back, a collar,

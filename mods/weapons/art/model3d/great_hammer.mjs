@@ -1,5 +1,5 @@
 // The large hammer, head C "caged relic drums" (../great_hammer.mjs), as a real model in all five
-// forms and three families (#873, #889). No shipped weapon selects it yet.
+// forms and three families (#873, #889).
 //
 // THE SIZE. 2.5 blocks from butt to crown, 1.75 from face to face and 0.75 deep: 80 by 56 by 24
 // texels at 32 a block. The head is the last 24 of the 80. The joint is at y 0: the haft ends

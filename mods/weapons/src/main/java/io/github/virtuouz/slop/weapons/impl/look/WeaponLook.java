@@ -50,6 +50,7 @@ public final class WeaponLook {
                     "long_bow", new String[] {"long_limbs", "bow_grip"},
                     "sword", new String[] {"straight_blade", "short_grip"},
                     "dagger", new String[] {"shiv_blade", "short_grip"},
+                    "great_hammer", new String[] {"great_hammer_c", "great_haft"},
                     "hammer", new String[] {"maul_head", "long_handle"},
                     "ultra_greatsword", new String[] {"coulter", "long_handle"});
 

@@ -66,6 +66,10 @@ class WikiFactsTest {
         PowerCurve curve = read("power_curve", CurveData.CODEC).get("default");
         ScoreSettings settings = new ScoreSettings(curve, config.powerScale(), config.maxShare());
         Map<String, WeaponType> types = read("weapon_type", WeaponType.CODEC);
+        // Command-only trial gear has no crafted or loot rolls to publish.
+        var trial = types.remove("great_hammer");
+        assertEquals(0, trial.weight());
+        assertEquals(4.70588235, trial.heldSize());
         // The wiki lists casting gear alongside the weapons that supply its rolls.
         Path casting =
                 Path.of(

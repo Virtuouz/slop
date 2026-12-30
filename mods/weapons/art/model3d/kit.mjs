@@ -1,5 +1,5 @@
 // Weapons as real models (#873): a part is a handful of boxes with a texture, written by a small
-// file such as great_hammer.mjs. Nothing here is in the game. See docs/weapon-models-3d.md.
+// file such as great_hammer.mjs. See docs/weapon-models-3d.md.
 //
 // SPACE. One unit is one texel, 1/32 of a block at size 1. y runs along the weapon, from the joint
 // (y 0, where head meets handle) to the tip; the handle lies below 0. x is across: a sword's back
@@ -161,8 +161,8 @@ export function shows(bone, form) {
 }
 
 /**
- * The quads the game draws of handle and head in a form, counted as BoxMesh.java makes them: of
- * each face what no other box covers, in rectangles, cut again wherever shining texels begin or
+ * The quads the game draws of handle and head in a form, counted as BoxMesh.java makes them. We
+ * drop covered faces, clip flush patches, then cut wherever shining texels begin or
  * end. So a light painted across a face costs quads, and a box of light costs none.
  */
 export function mesh(parts, form) {
@@ -192,11 +192,14 @@ export function mesh(parts, form) {
             for (const [n, u, v, x, y] of [[1, -3, -2, 0, d], [-3, -1, -2, d, d], [-1, 3, -2, d + w, d], [3, 1, -2, 2 * d + w, d], [2, -1, -3, d, 0], [-2, -1, -3, d + w, 0]]) {
                 const plane = end(box, n), s = Math.sign(n);
                 let open = [[0, 0, Math.round(off(box, u, end(box, u))), Math.round(off(box, v, end(box, v)))]], earlier = true;
+                const full = open;
+                let flush = false;
                 for (const other of boxes) {
                     if (other === box) { earlier = false; continue; }
                     const beyond = (end(other, n) - plane) * s;
                     if (beyond < 0 || (beyond === 0 && earlier) || (end(other, -n) - plane) * s > 0) continue;
                     const cut = [off(box, u, end(other, -u)), off(box, v, end(other, -v)), off(box, u, end(other, u)), off(box, v, end(other, v))];
+                    if (!beyond && cut[0] < full[0][2] && cut[1] < full[0][3] && cut[2] > 0 && cut[3] > 0) flush = true;
                     const next = [];
                     for (const r of open) {
                         const l = Math.max(r[0], cut[0]), t = Math.max(r[1], cut[1]), rt = Math.min(r[2], cut[2]), b = Math.min(r[3], cut[3]);
@@ -209,7 +212,7 @@ export function mesh(parts, form) {
                     open = next;
                     if (!open.length) break;
                 }
-                for (const r of open) emit(box.uv[0] + x, box.uv[1] + y, r);
+                for (const r of flush || !open.length ? open : full) emit(box.uv[0] + x, box.uv[1] + y, r);
             }
         }
     });

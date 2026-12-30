@@ -1,0 +1,9 @@
+{
+  "item": "slop_weapons:great_hammer",
+  "head": "slop_weapons:great_hammer",
+  "handle": "slop_weapons:great",
+  "attack_speed": 0.8,
+  "damage_factor": 1.1,
+  "weight": 0,
+  "held_size": 4.70588235
+}

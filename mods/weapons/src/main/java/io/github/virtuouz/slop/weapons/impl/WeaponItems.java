@@ -27,6 +27,7 @@ public final class WeaponItems {
     public static final Item LONG_BOW = new BowWeapon("long_limbs", 0.8);
     public static final Item SWORD = new MeleeWeapon();
     public static final Item DAGGER = new MeleeWeapon();
+    public static final Item GREAT_HAMMER = new MeleeWeapon();
     public static final Item HAMMER = new MeleeWeapon();
     public static final Item ULTRA_GREATSWORD = new MeleeWeapon();
 
@@ -39,6 +40,7 @@ public final class WeaponItems {
         register(id("sword"), SWORD);
         register(id("dagger"), DAGGER);
         register(id("hammer"), HAMMER);
+        register(id("great_hammer"), GREAT_HAMMER);
         register(id("ultra_greatsword"), ULTRA_GREATSWORD);
         register(id("short_bow"), SHORT_BOW);
         register(id("long_bow"), LONG_BOW);
@@ -72,7 +74,8 @@ public final class WeaponItems {
                                         Enchanting.found(weapon, level.registryAccess(), random))
                                 .toList());
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
-                .register(entries -> ALL.forEach(entries::accept));
+                .register(entries ->
+                        ALL.stream().filter(item -> item != GREAT_HAMMER).forEach(entries::accept));
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             WeaponRegistries.problems(server.registryAccess()).forEach(SlopWeapons.LOGGER::warn);
             NamedWeapons.problems(server.registryAccess()).forEach(SlopWeapons.LOGGER::warn);

@@ -27,6 +27,119 @@ class WeaponGeometryTest {
                 1);
     }
 
+    private static Optional<ResourceLocation> shipped(String name) {
+        return Optional.of(ResourceLocation.parse("slop_weapons:" + name));
+    }
+
+    @Test
+    void shippedForms() {
+        for (boolean hammer : List.of(true, false))
+            for (String family : List.of("metal", "bone", "arcane")) {
+                var made = new WeaponLook.Made(MaterialColors.of(0xC8C8CC), family);
+                for (int form = 1; form <= 5; form++) {
+                    var request =
+                            new WeaponLook.Request(
+                                    hammer ? "great_hammer" : "ultra_greatsword",
+                                    Optional.empty(),
+                                    Optional.empty(),
+                                    Optional.empty(),
+                                    form);
+                    var picture = WeaponLook.compose(FILES, request, made, made);
+                    var whole =
+                            WeaponGeometry.compose(FILES, request, family, family)
+                                    .orElseThrow()
+                                    .calibrated(picture);
+                    assertEquals(hammer ? 4 : 2.28225, whole.head().facts().width(), .00001);
+                    if (!hammer) {
+                        var original = picture.outline().orElseThrow();
+                        assertEquals(original.length(), whole.outline().length());
+                        assertEquals(original.back(), whole.outline().back());
+                        assertEquals(picture.edge(family, form).orElseThrow(), whole.edge());
+                        double tip =
+                                whole.head().boxes().stream()
+                                        .mapToDouble(b -> b.high().y)
+                                        .max()
+                                        .orElseThrow();
+                        assertEquals(
+                                original.length(), (tip - whole.grip().y) * whole.unit(), .000001);
+                    }
+                    if (hammer) {
+                        var sockets = whole.handle().facts().sockets();
+                        assertEquals(-8, sockets.get("lead_near").y);
+                        assertEquals(-44, sockets.get("lead_far").y);
+                        assertEquals(1.875, whole.outline().length() * 4, .00001);
+                    }
+                    boolean lit = false;
+                    for (var part : List.of(whole.head(), whole.handle())) {
+                        var geo =
+                                JsonParser.parseString(
+                                                FILES.text(part.id().withSuffix(".geo.json"))
+                                                        .orElseThrow())
+                                        .getAsJsonObject();
+                        var bones =
+                                geo.getAsJsonArray("minecraft:geometry")
+                                        .get(0)
+                                        .getAsJsonObject()
+                                        .getAsJsonArray("bones");
+                        int expected = 0;
+                        for (var node : bones) {
+                            var bone = node.getAsJsonObject();
+                            String name = bone.get("name").getAsString();
+                            if (name.matches("f[1-5][1-5]_.*")
+                                    && (form < name.charAt(1) - '0' || form > name.charAt(2) - '0'))
+                                continue;
+                            if (bone.has("cubes")) expected += bone.getAsJsonArray("cubes").size();
+                        }
+                        assertEquals(expected, part.boxes().size());
+                        var mesh = BoxMesh.of(whole, part);
+                        assertFalse(mesh.isEmpty());
+                        lit |= mesh.stream().anyMatch(BoxMesh.Quad::glow);
+                        for (var quad : mesh) {
+                            var mask = part.mask();
+                            if (mask.isEmpty()) {
+                                assertFalse(quad.glow());
+                                continue;
+                            }
+                            int width = mask.get().width(),
+                                    height = mask.get().argb().length / width;
+                            float u = 0, v = 0;
+                            for (var vertex : quad.vertices()) {
+                                u += vertex.u() / 4;
+                                v += vertex.v() / 4;
+                            }
+                            int texel = (int) (v * height) * width + (int) (u * width);
+                            assertEquals((mask.get().argb()[texel] >>> 24) >= 128, quad.glow());
+                        }
+                    }
+                    assertEquals(family.equals("arcane") || hammer && family.equals("metal"), lit);
+                }
+            }
+    }
+
+    @Test
+    void incompleteGreatBladesAndOverlaysStayFlat() {
+        for (var blade : List.of("ploughshare", "tine", "coulter"))
+            for (var handle : List.of("long_handle", "short_haft"))
+                for (var family : List.of("metal", "bone", "arcane"))
+                    for (int form = 1; form <= 5; form++) {
+                        boolean pair = blade.equals("coulter") && handle.equals("long_handle");
+                        var request =
+                                new WeaponLook.Request(
+                                        "ultra_greatsword",
+                                        shipped(blade),
+                                        shipped(handle),
+                                        pair ? shipped("gravemaker") : Optional.empty(),
+                                        form);
+                        assertTrue(
+                                WeaponGeometry.compose(FILES, request, family, family).isEmpty());
+                        var made = new WeaponLook.Made(MaterialColors.of(0xC8C8CC), family);
+                        assertTrue(
+                                WeaponLook.compose(FILES, request, made, made)
+                                        .outline()
+                                        .isPresent());
+                    }
+    }
+
     @Test
     void textureFormsAreSideBySide() {
         var strip = new WeaponLook.Image(5, new int[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
@@ -148,7 +261,9 @@ class WeaponGeometryTest {
                     public Optional<String> text(ResourceLocation file) {
                         return source(file)
                                 .flatMap(FILES::text)
-                                .map(s -> s.replace("\"all\"", "\"f35_teeth\""));
+                                .map(s ->
+                                        s.replaceAll(
+                                                "\"(all|f[1-5][1-5]_form)\"", "\"f35_teeth\""));
                     }
                 };
         assertTrue(WeaponGeometry.compose(shared, request, "bone", "bone").isEmpty());

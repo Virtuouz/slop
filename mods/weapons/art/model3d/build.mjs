@@ -8,7 +8,7 @@
 //
 // It writes mods/weapons/art/drafts/models3d/<weapon>/ (steel in the folder itself, bone and
 // arcane in folders of their own, as weapon_looks has them). A part is one model for all five
-// forms: a bone's name says which forms show its boxes. No shipped weapon selects them yet.
+// forms: a bone's name says which forms show its boxes.
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';

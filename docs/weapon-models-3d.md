@@ -1,17 +1,17 @@
 # Weapons as real models
 
-## Implementation in #883
+## Shipped models (#902)
 
-Weapons now reads the box format described below. See the [pack instructions](../mods/weapons/README.md#optional-box-models).
-No shipped part selects it. Run the [BossShots comparison](../testbed/film/weapon_boxes.shots)
-to enable the trial pack in testbed. It gives the hammer its draft size in that world.
-The trial uses the existing hammer and Coulter swings and the existing slot art.
+The Coulter and Long Handle and the command-only Great Hammer C use all five forms.
+See the [pack instructions](../mods/weapons/README.md#optional-box-models) for commands and scale.
+The [BossShots comparison](../testbed/film/weapon_boxes.shots) uses the pixel trial pack
+for the old pictures. Both sizes now come from the weapon types.
 
-The kit writes calibration points as `[-z, -x, y]` after subtracting the grip, in blocks.
-Combat's path has +Z along the weapon, +Y toward the cutting edge, +X toward the flat.
-These files describe the drafts only. A combat profile also needs matching move sections
-and clearance for the sweep radius. The trial installs no calibration. The flat haft's
-grip file already has the corrected height of 54.1.
+Combat uses legacy attack shapes for both. The ultra retains the original drawing's
+projected length, back and trail. The trial hammer binds its own calibration to the
+borrowed swings for length. The kit writes points as `[-z, -x, y]` after subtracting
+the grip, in blocks. Future graph moves need matching sections and radius clearance.
+The lead hand sockets are reserved for that work.
 
 ## Every form and family (#889)
 
@@ -22,7 +22,7 @@ named `f35_form` hold what forms III to V show. Sockets, sections and so the cal
 same in every form. The Coulter's forms are the shipped drawings of each form, converted, so each
 form has boxes of its own. The hammer's forms are modelled by hand and share most boxes.
 The quad counts the build prints are counted as `BoxMesh` cuts faces, which is more than one quad
-a visible face: it cuts a face around every box that touches it and at every edge of light.
+a visible face: it drops covered faces and cuts around flush patches and at every edge of light.
 
 ## Original proposal and prototype (#873)
 
