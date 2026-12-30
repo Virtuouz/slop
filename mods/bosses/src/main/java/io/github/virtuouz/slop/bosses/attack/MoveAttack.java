@@ -74,6 +74,36 @@ public final class MoveAttack extends Attack<MoveSettings> {
         return next();
     }
 
+    static boolean reaches(
+            Boss boss, MoveSettings.Stroke stroke, Vec3 from, LivingEntity target, double stands) {
+        Vec3 offset = target.position().subtract(from);
+        // The entry step is horizontal. It cannot carry a ground stroke up a pillar.
+        if (offset.y > stroke.up() * boss.getScale() || offset.y < -1.25 * boss.getScale()) {
+            return false;
+        }
+        MoveDriver.Entry way = stroke.way().to(from, boss.getYRot(), stands, target.position());
+        if (way == null) {
+            return false;
+        }
+        if (!ENGINE) {
+            return offset.horizontalDistance() <= stroke.plain().reach();
+        }
+        Vec3 forward = offset.multiply(1, 0, 1).normalize();
+        Vec3 step = forward.scale(way.approach());
+        if (offset.y > 1.25
+                && Math.abs(offset.horizontalDistance() - way.approach() - stroke.way().distance())
+                        > 0.8) {
+            return false;
+        }
+        AABB body = boss.getBoundingBox().move(from.subtract(boss.position()));
+        AABB approach = body.expandTowards(step);
+        AABB swing = body.move(step).expandTowards(forward.scale(stroke.advance()));
+        if (offset.y > 1.25) {
+            swing = swing.expandTowards(0, offset.y, 0);
+        }
+        return boss.level().noBlockCollision(boss, approach.minmax(swing).deflate(0.001));
+    }
+
     private boolean next() {
         MoveSettings.Stroke now = settings.strokes().get(stroke + 1);
         LivingEntity them = aim(now);
@@ -86,7 +116,12 @@ public final class MoveAttack extends Attack<MoveSettings> {
                                         boss.getYRot(),
                                         attacks.stands,
                                         them.position());
-        if (way == null) {
+        if (way == null
+                || !isOrdered()
+                        && them != null
+                        && !boss.isNoAi()
+                        && (!boss.terrain().clear(boss, boss.position(), them)
+                                || !reaches(boss, now, boss.position(), them, attacks.stands))) {
             return false;
         }
         if (ENGINE) {

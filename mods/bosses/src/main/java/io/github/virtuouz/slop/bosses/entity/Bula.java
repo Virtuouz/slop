@@ -420,7 +420,9 @@ public class Bula extends BossBehavior {
         LivingEntity target = boss.getTarget();
         if (target != null) {
             Vec3 across = target.position().subtract(boss.position()).multiply(1, 0, 1);
-            if (across.length() > APART && !attacks.still()) {
+            if (boss.terrain().steering() && !attacks.still()) {
+                way = boss.terrain().flight(boss, CLOSE_IN);
+            } else if (across.length() > APART && !attacks.still()) {
                 way = across.normalize().scale(CLOSE_IN);
             }
             if (attacks.turns()) {
@@ -452,6 +454,12 @@ public class Bula extends BossBehavior {
                         + (rests ? BulaNumbers.of(boss).restHeight() : HOVER);
         double most = rests ? SETTLE : LIFT;
         double climb = Mth.clamp((height - boss.getY()) * (rests ? 0.15 : 0.05), -most, LIFT);
+        // The height map includes the ceiling. Don't lift him through it in a barricaded room.
+        if (target != null && boss.terrain().wall.tracked()) {
+            var body = boss.getBoundingBox();
+            if (!boss.level().noBlockCollision(boss, body.move(way))) way = Vec3.ZERO;
+            if (!boss.level().noBlockCollision(boss, body.move(0, climb, 0))) climb = 0;
+        }
         boss.setDeltaMovement(way.x, climb, way.z);
     }
 

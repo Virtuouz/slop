@@ -22,6 +22,7 @@
       "io.github.virtuouz.slop.bosses.test.AttackGameTest",
       "io.github.virtuouz.slop.bosses.test.MoveAttackGameTest",
       "io.github.virtuouz.slop.bosses.test.AvelineGameTest",
+      "io.github.virtuouz.slop.bosses.test.TerrainGameTest",
       "io.github.virtuouz.slop.bosses.test.BeastGameTest",
       "io.github.virtuouz.slop.bosses.test.SituationGameTest",
       "io.github.virtuouz.slop.bosses.test.BulaFightGameTest",
