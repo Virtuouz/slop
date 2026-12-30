@@ -1,5 +1,7 @@
 # Unreleased
 
+- Two Featherweight ultra greatswords use the paired hammer motion. Each weapon checks its own reach and shape on shared blows. Replacing either weapon with one that no longer qualifies cancels pending hits and returns you to the main hand’s combo.
+
 - Clarify target lock, Passing Cut and the message for missing mods.
 
 - Show the number and any rebound key for each ability on item tooltips. All nine slots can be used, including spells and gem skills.

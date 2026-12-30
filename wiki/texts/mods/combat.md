@@ -19,7 +19,7 @@ A streak follows the edge of a swinging weapon. The material gives it color and 
 When you deal damage, your swing can hang for a moment and sparks fly. An enemy can flinch or duck and still fight. Only a strong blow, Knockback or a sprint lifts it off its feet. These effects leave the timing of your next attack alone. You can turn each one down or off in your settings.
 
 ### Two weapons
-Put a weapon into each hand and both fight. A two-handed weapon needs both hands, unless a gem or an effect says otherwise.
+Put a weapon into each hand to alternate attacks. Each two-handed weapon needs enough Grip, Featherweight or Giant's Grip. If either fails that check, you fight with the main hand alone.
 
 ### Rolling and blocking
 A roll keeps every hit off you for a moment. Blocking with a weapon takes away part of a hit, and a shield all of it. Raise either just before the hit for a perfect block, which costs nothing.
