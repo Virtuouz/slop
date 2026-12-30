@@ -578,6 +578,29 @@ public final class StrikeGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void oneMoveHasOneStaggerBudgetPerBoss(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Mob first = mob(helper, EntityType.WITHER, NEAR);
+        Mob second = mob(helper, EntityType.WITHER, NEAR);
+        Graph.Blow a = blow("a", "main", 1, THIRD, 25, false);
+        Graph.Blow b = blow("b", "main", 3, THIRD, 25, false);
+        Graph.Blow c = blow("c", "main", 5, THIRD, 25, false);
+        Run move = run(player, 1, a, b, c);
+        for (int i = 0; i < 3; i++) {
+            helper.assertTrue(strike(player, move, i, first), "Missed blow " + i);
+        }
+        helper.assertTrue(strike(player, move, 2, second), "Missed the other boss");
+        helper.assertTrue(strike(player, run(player, 2, a), 0, first), "Missed next move");
+        helper.assertTrue(
+                STAGGERED.get(first).equals(List.of(25.0, 15.0, 25.0)),
+                "Stagger " + STAGGERED.get(first));
+        helper.assertTrue(STAGGERED.get(second).equals(List.of(25.0)), "Shared budget");
+        first.discard();
+        second.discard();
+        end(helper, player);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void theMovesOwnHopIsNoCriticalHitButAFallIs(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         Mob husk = mob(helper, EntityType.HUSK, NEAR);

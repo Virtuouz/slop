@@ -328,8 +328,10 @@ public final class SwordGameTest implements FabricGameTest {
                     helper.assertTrue(
                             shares.equals(List.of(0.75, 0.95, 1.5, 0.75)), "Shares: " + shares);
                     helper.assertTrue(
-                            STAGGERED.get(fight.player.getUUID()).isEmpty(),
-                            "A light cut staggered");
+                            STAGGERED
+                                    .get(fight.player.getUUID())
+                                    .equals(List.of(5.0, 5.0, 10.0, 5.0)),
+                            "Light stagger " + STAGGERED.get(fight.player.getUUID()));
                     helper.assertTrue(Stamina.get(fight.player) == 100, "A light cut cost");
                 });
         // A whole swing's worth wears by one, and a cut worth more than a swing counts as one:
