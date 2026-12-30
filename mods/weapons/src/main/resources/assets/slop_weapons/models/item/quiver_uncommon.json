@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "slop_weapons:item/archery/quiver_uncommon"
+  }
+}

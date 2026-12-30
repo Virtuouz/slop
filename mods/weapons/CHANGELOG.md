@@ -1,5 +1,7 @@
 # Unreleased
 
+- Make and upgrade bundles of broadheads or hooks. Fletch eight arrows with a stick or bamboo and a feather. Craft a Common quiver or find arrows and quivers in dungeons. Tooltips preview the parts. Flight effects and quiver storage are still to come.
+
 - Swords, daggers, hammers and ultra greatswords no longer break blocks, even in Creative. Switch to a tool to mine.
 
 - Clarify weapon stats, inactive effects, gem cooldowns and workbench prompts.
