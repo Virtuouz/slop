@@ -1,5 +1,7 @@
 # Unreleased
 
+- Version 2 trials allow a ground jump during a cut and use the cut's own step for
+  post-roll trim. Requires Core 0.96.0. Shipped weapons keep their movement rules.
 - Version 2 profiles bind each hand to a calibrated length. Sweeps and spacing
   use the same grip-relative points. Creative range adds nothing to a blade.
   Stock weapons still use version 1.
