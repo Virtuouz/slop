@@ -67,6 +67,7 @@ public final class MoveData {
     }
 
     public static void register() {
+        Calibration.register();
         DynamicRegistries.registerSynced(GRAPHS, Loaded.codec(Graph.CODEC));
         DynamicRegistries.registerSynced(PATHS, Loaded.codec(BladePath.CODEC));
         DynamicRegistries.registerSynced(PROFILES, Loaded.codec(Profile.CODEC), SYNC);
@@ -159,10 +160,11 @@ public final class MoveData {
                     return required(data, MANIFESTS, manifest)
                             .flatMap(m ->
                                     Plan.bind(
-                                            id,
-                                            m,
-                                            graph -> read(data, graph),
-                                            support -> required(data, SUPPORT, support)));
+                                                    id,
+                                                    m,
+                                                    graph -> read(data, graph),
+                                                    support -> required(data, SUPPORT, support))
+                                            .flatMap(bundle -> Calibration.check(data, bundle)));
                 });
     }
 

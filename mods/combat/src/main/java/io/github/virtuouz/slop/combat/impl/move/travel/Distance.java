@@ -44,16 +44,15 @@ final class Distance {
     /** How far ahead of the feet the edge comes in a blow. */
     private static double reach(Run run, Graph.Blow blow) {
         Track track = run.track(blow.track());
-        double length = run.ask().length(run.plan().side(run.part(), blow));
+        var edge = run.edge(blow);
         double first = blow.at().first();
         double end = blow.at().end();
         int parts = Math.max(1, (int) Math.ceil((end - first) / TICKS));
         double most = 0;
         for (int i = 0; i <= parts; i++) {
             Track.Pose pose = track.at(run.part().from() + first + (end - first) * i / parts);
-            for (Vec3 point : run.plan().edge(blow)) {
-                Vec3 longer = new Vec3(point.x, point.y, point.z * length);
-                most = Math.max(most, pose.point(longer).z);
+            for (Vec3 point : edge) {
+                most = Math.max(most, pose.point(point).z);
             }
         }
         return most;
