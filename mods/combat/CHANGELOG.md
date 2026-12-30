@@ -1,6 +1,6 @@
 # Unreleased
 
-- Let animators cue Core effect files at a hand, weapon, feet, blade contact or flight landing. Stock moves keep their existing effects.
+- Let animators cue Core effect files at a hand, weapon, feet, blade contact or flight landing. Stock moves keep their existing effects. Requires Core 0.99.0.
 - Report weapon contacts with blocks and leap landings to observers and the
   combat recorder. Set maximum impact in a moveset, graph node or kit move.
   This adds no visible effect. Update both sides to `engine_25`.
