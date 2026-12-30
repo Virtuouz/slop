@@ -10,6 +10,10 @@
   keep their existing controls and moves. Correct steps, hands and speed during a cut.
   Spectators follow Passing Cut turns and see a weapon block already held on arrival.
 - Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
+- Report the first hostile hit avoided by a paid roll to its owner as `perfect_dodge`.
+  This is an engine hook only. Rolls have no new attack, dash or visible effect yet.
+- Sketch sword moves and movement variants from named poses. Check both views
+  offline or rehearse a trial in the film stand. No changes to stock attacks.
 
 - Third-person version 2 trials hold the loaded toe or heel through a shortened
   step and keep the weapon in the corrected grip. No stock weapon opts in.

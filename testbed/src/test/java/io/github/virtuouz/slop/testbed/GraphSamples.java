@@ -2,35 +2,27 @@ package io.github.virtuouz.slop.testbed;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Moves;
-import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.Drawing;
 import io.github.virtuouz.slop.combat.impl.clip.Playing;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Beat;
-import io.github.virtuouz.slop.combat.impl.move.BladePath;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
-import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Course;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.move.engine.SampleDecisions;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
-import io.github.virtuouz.slop.combat.impl.move.travel.SampleField;
 import io.github.virtuouz.slop.combat.impl.pose.Gait;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
 import io.github.virtuouz.slop.combat.impl.pose.OwnView;
 import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -41,11 +33,12 @@ import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
 /** One settled command stream. No key recognition, damage calculation or network prediction. */
-final class GraphSamples implements MoveSamples.Source, Course.Striker {
+final class GraphSamples extends SampleDecisions implements MoveSamples.Source, Course.Striker {
     private final JsonObject job;
     private final Moves moves;
-    private final SampleField field;
-    private final Map<ResourceLocation, Plan> plans = new HashMap<>();
+    private int visit;
+    private int number;
+
     private final Map<ResourceLocation, Clip> clips = new HashMap<>();
     private final List<JsonObject> events = new ArrayList<>();
     private final Playing playing = new Playing();
@@ -58,53 +51,14 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
     private Clip clip;
 
     GraphSamples(JsonObject job) {
+        super(job);
         this.job = job;
-        var id = ResourceLocation.parse(job.get("profile").getAsString());
-        moves =
-                data(id, "moveset", Moveset.CODEC)
-                        .moves()
-                        .orElseThrow(() -> new IllegalArgumentException(id + " has no graph"));
-        field =
-                new SampleField(
-                        job.has("fixture") ? job.getAsJsonObject("fixture") : new JsonObject());
-        plan(moves.light());
-        moves.heavy().ifPresent(this::plan);
+        moves = pack.moves;
     }
 
-    private static byte[] resource(String path) {
-        try (var in = GraphSamples.class.getResourceAsStream(path)) {
-            if (in == null) throw new IllegalArgumentException("Missing " + path);
-            return in.readAllBytes();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static <T> T data(ResourceLocation id, String kind, Codec<T> codec) {
-        var bytes =
-                resource(
-                        "/data/"
-                                + id.getNamespace()
-                                + "/slop_combat/"
-                                + kind
-                                + "/"
-                                + id.getPath()
-                                + ".json");
-        return codec.parse(
-                        JsonOps.INSTANCE,
-                        JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)))
-                .getOrThrow();
-    }
-
-    private Plan plan(ResourceLocation id) {
-        return plans.computeIfAbsent(
-                id,
-                key ->
-                        Plan.of(
-                                        key,
-                                        data(key, "graph", Graph.CODEC),
-                                        path -> data(path, "path", BladePath.CODEC))
-                                .getOrThrow());
+    @Override
+    protected void report(JsonObject row) {
+        events.add(row);
     }
 
     private JsonObject event(String kind, double time, Run run) {
@@ -112,6 +66,7 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
         line.addProperty("event", kind);
         line.addProperty("t", time);
         if (run != null) {
+            if (pack.bundle != null) line.addProperty("visit", visit);
             line.addProperty("action", run.action());
             line.addProperty("graph", run.plan().id().toString());
             line.addProperty("node", run.node());
@@ -155,12 +110,31 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
                     case LEAVE -> run.time(run.part().thrown().orElseThrow().leave());
                     case BACK -> run.time(run.part().thrown().orElseThrow().back());
                 };
+        if (beat == Beat.NODE && pack.bundle != null) {
+            entered(run, ++visit);
+        }
         var line = event(beat.name(), at, run);
         line.addProperty("name", name);
         if (beat == Beat.NODE) {
             line.addProperty("end", run.end());
             line.addProperty("speed", run.ask().speed());
             line.addProperty("scale", run.ask().mainLength());
+            if (pack.bundle != null) {
+                line.addProperty(
+                        "trim_limit",
+                        run.plan()
+                                .profile()
+                                .rules()
+                                .orElseThrow()
+                                .nodes()
+                                .get(run.node())
+                                .motion()
+                                .trim());
+                if (pack.off != null)
+                    line.addProperty("off_length", pack.off.base() * run.ask().offLength());
+                line.addProperty("revision", pack.bundle.manifest().revision());
+                line.addProperty("length", pack.main.base() * run.ask().mainLength());
+            }
         }
         events.add(line);
         action = run.action();
@@ -185,23 +159,50 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
             next =
                     Run.begin(
                             action + 1,
-                            plan(id),
+                            pack.plan(id),
                             ask,
                             tick,
                             r -> Leap.room(r, field.stand(), field));
         }
         if (next.isEmpty()) return false;
-        rollAt = Double.POSITIVE_INFINITY;
-        course = new Course(0, next.get());
-        last = null;
-        beat(course.run(), Beat.NODE, course.run().node());
+        start(next.get());
         return true;
     }
 
-    private void input(String command, int tick) {
+    private void start(Run run) {
+        rollAt = Double.POSITIVE_INFINITY;
+        course = new Course(0, run);
+        last = null;
+        beat(course.run(), Beat.NODE, course.run().node());
+    }
+
+    private void input(JsonObject press, int tick) {
+        String command = press.get("input").getAsString();
         var line = event("INPUT", tick, course == null ? null : course.run());
         line.addProperty("input", command);
         events.add(line);
+        if (pack.bundle != null) {
+            line.addProperty("press", ++number);
+            if (!command.equals("roll") && !command.equals("stop")) {
+                if (Double.isFinite(rollAt) && course != null) {
+                    line.addProperty("reason", "rolling");
+                    line.addProperty("accepted", false);
+                    return;
+                }
+                var next =
+                        attack(
+                                course == null ? null : course.run(),
+                                last,
+                                action + 1,
+                                Graph.Input.valueOf(command.toUpperCase(Locale.ROOT)),
+                                tick,
+                                press,
+                                line);
+                if (next != null) start(next);
+                line.addProperty("accepted", next != null || retained(number));
+                return;
+            }
+        }
         boolean accepted =
                 switch (command) {
                     case "stop" -> {
@@ -218,6 +219,19 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
                     default -> press(Graph.Input.valueOf(command.toUpperCase(Locale.ROOT)), tick);
                 };
         line.addProperty("accepted", accepted);
+        if (pack.bundle != null) {
+            line.addProperty(
+                    "reason",
+                    course == null
+                            ? "idle"
+                            : !accepted
+                                    ? "no roll window"
+                                    : command.equals("roll") ? "roll window" : "forced stop");
+            if (accepted) {
+                cancel(tick);
+                if (command.equals("roll")) line.addProperty("due", rollAt);
+            }
+        }
     }
 
     private void finish(int tick) {
@@ -229,12 +243,27 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
                     case ROLLED -> rollAt;
                     default -> tick;
                 };
+        if (pack.bundle != null) cancel(at);
         events.add(event(end.name(), at, run));
         last = end == End.DONE ? run : null;
         var retry = course.unspent();
         course = null;
         playing.tick(tick, null, last == null);
         if (retry != null) press(retry, tick);
+    }
+
+    private Footing motion(Run run, Stand before, double from, double to) {
+        var segment = field.segment(run, before, from, to);
+        var wanted = segment.requested();
+        var actual = segment.to().feet().subtract(before.feet());
+        if (wanted.lengthSqr() > 0) {
+            var motion = event("MOTION", from, run);
+            motion.addProperty("until", to);
+            motion.add("requested", MoveSamples.array(wanted.x, wanted.y, wanted.z));
+            motion.add("accepted", MoveSamples.array(actual.x, actual.y, actual.z));
+            events.add(motion);
+        }
+        return segment;
     }
 
     List<String> play() {
@@ -245,14 +274,19 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
         for (int tick = 0; tick < ticks; tick++) {
             while (index < inputs.size()
                     && inputs.get(index).getAsJsonObject().get("tick").getAsDouble() == tick) {
-                input(inputs.get(index++).getAsJsonObject().get("input").getAsString(), tick);
+                input(inputs.get(index++).getAsJsonObject(), tick);
                 if (course != null && course.end() != null) finish(tick);
             }
             var footing = new Footing(tick + 1, field.stand(), field.stand(), true);
             if (course != null) {
                 playing.tick(tick, course.run(), false);
-                footing = field.move(course, tick + 1);
-                course.tick(footing, field, this);
+                if (pack.bundle == null) {
+                    footing = field.move(course, tick + 1);
+                    course.tick(footing, field, this);
+                } else {
+                    footing = field.start(course, tick + 1);
+                    course.tick(footing, field, this, this::motion);
+                }
                 playing.tick(tick + 1, course.run(), false);
                 if (course.end() != null) finish(tick + 1);
             }
@@ -269,21 +303,16 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
                     shown = now.run();
                     frame = now.tick();
                     var id = shown.part().clip();
-                    clip =
-                            clips.computeIfAbsent(
-                                    id,
-                                    key ->
-                                            Clip.read(
-                                                    resource(
-                                                            "/assets/"
-                                                                    + key.getNamespace()
-                                                                    + "/slop_combat/clip/"
-                                                                    + key.getPath()
-                                                                    + ".clip")));
+                    clip = clips.computeIfAbsent(id, pack::clip);
                 }
                 if (shown != null) {
-                    var at = footing.at(time);
+                    var at = pack.bundle == null ? footing.at(time) : field.at(time);
                     var line = MoveSamples.line(time, this, at.feet(), field.target(time));
+                    if (pack.bundle != null && now != null) {
+                        line.addProperty("node", shown.node());
+                        line.addProperty("action", shown.action());
+                        line.addProperty("clip_tick", frame);
+                    }
                     line.addProperty("phase", now == null ? "IDLE" : now.kind().name());
                     if (now != null && now.kind() == Playing.Kind.RUNS) {
                         var edges = new JsonObject();
@@ -308,11 +337,13 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
 
     @Override
     public boolean pair() {
-        return false;
+        return pack.off != null;
     }
 
     @Override
     public double length(boolean own) {
+        if (pack.main != null)
+            return pack.main.base() * shown.ask().mainLength() * (own ? 1 : Gait.PIXELS);
         double tip =
                 shown.plan().graph().edges().values().stream()
                         .flatMap(List::stream)
@@ -320,6 +351,13 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
                         .max()
                         .orElseThrow();
         return tip * shown.ask().mainLength() * (own ? 1 : Gait.PIXELS);
+    }
+
+    @Override
+    public double otherLength(boolean own) {
+        return pack.off == null
+                ? length(own)
+                : pack.off.base() * shown.ask().offLength() * (own ? 1 : Gait.PIXELS);
     }
 
     @Override
@@ -344,9 +382,17 @@ final class GraphSamples implements MoveSamples.Source, Course.Striker {
     @Override
     public OwnView own(double time) {
         OwnHold[] hands = Drawing.own(clip, frame, false);
+        if (hands == null && pack.bundle != null) return null;
         if (hands == null) throw new IllegalArgumentException("No own view for " + shown.node());
         var hand = hands[0];
         return new OwnView(
-                new OwnView.Held(hand.arm(1, false), hand.fist(), hand.blade(), hand.flat()), null);
+                new OwnView.Held(hand.arm(1, false), hand.fist(), hand.blade(), hand.flat()),
+                pair()
+                        ? new OwnView.Held(
+                                hands[1].arm(-1, false),
+                                hands[1].fist(),
+                                hands[1].blade(),
+                                hands[1].flat())
+                        : null);
     }
 }

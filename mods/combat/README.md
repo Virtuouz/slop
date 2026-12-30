@@ -300,6 +300,26 @@ you stand still. It costs 25 stamina.
 - The view sinks a little in first person, unless view bobbing is off. Others see dust or a splash
   and hear a rustle.
 
+### Perfect dodge hook
+
+A paid roll can earn one `perfect_dodge` confirmation. There is no visible reward yet.
+A near miss, a bare immunity check, a hazard or an ally earns nothing. The
+server checks the whole protected span, including a second roll's shorter protection.
+It checks the hit against other immunity and the damage cooldown before issuing the grant.
+The first qualifying contact wins. A projectile must actually intersect on the game's
+clipped flight path. It still flies through. The check uses base impact without rolling
+critical damage or applying enchantments. Packs can add direct boss attacks to the
+`#slop_combat:blows` damage type tag. Keep lingering hazards out.
+
+`Rolls.perfectDodge(player)` and the owner's `ClientRolls.perfectDodge()` return the
+same kind of read-only `EvadeGrant` or null. The number identifies the paid roll.
+The attacker's entity ID is a cue only. The grant lasts through the later of the roll
+exit and final protected tick (age 8 by default), within this life and world, until
+replaced by a paid roll. The client estimates age from its predicted start.
+The future response must validate gear and mark the grant spent on the server before
+dispatch. Keep the first grant recorded to prevent another interception rearming it.
+An in-roll attack must also preserve the existing first-swing dash window.
+
 ## Stamina
 
 You have 100. It comes back at 20 a second, starting a second after you last used some. Only that
@@ -892,6 +912,12 @@ vanilla:
 ```json
 { "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
+
+## Trying a sword drawing
+
+The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the packed
+move and films first- and third-person views offline. Try the three studies in `art/test` with
+`art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
 
 ## Move profiles for pack authors
 
