@@ -1,5 +1,9 @@
 # Unreleased
 
+- Rehearse movement attacks with two daggers in the optional sketch packs.
+  Give the blades separate paths and split each move’s hit credit among its
+  cuts. Spin once with both arms out after a perfect dodge.
+
 - Let animators cue Core effect files at a hand, weapon, feet, blade contact or flight landing. Stock moves keep their existing effects. Requires Core 0.99.0.
 - Rehearse the sprint vault with a rising player step, the jumping wheel
   and early links on the sketch mace. Include step height in the preview

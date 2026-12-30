@@ -101,6 +101,7 @@ public final class Preview {
                 throw new java.io.UncheckedIOException(e);
             }
         }
+        pair = shield.length == 0 && plan.track(node, "off") != null;
     }
 
     /** The shield's handle and the way its plate faces at a tick, in model axes. */
@@ -124,6 +125,16 @@ public final class Preview {
             if (mirror) out[k].x = -out[k].x;
         }
         return out;
+    }
+
+    // With a weapon in each hand, each is gold only through its own blows.
+    private final boolean pair;
+
+    private boolean live(String track, double t) {
+        for (var blow : plan.node(node).blows())
+            if (blow.track().equals(track) && t >= blow.at().first() && t < blow.at().end())
+                return true;
+        return false;
     }
 
     private static Preview validate(Path dir, boolean mirror, float length) throws IOException {
@@ -210,6 +221,17 @@ public final class Preview {
     private static final class Camera {
         private final int view;
         private final Vector3f offset;
+        // A sheet may ask for another look: SKETCH_REAR turns the rear camera (radians round
+        // the fighter, 0 is straight behind), SKETCH_ZOOM enlarges, SKETCH_FOLLOW keeps the
+        // fighter in the middle of a move that travels far.
+        private static final float REAR = number("SKETCH_REAR", StudySword.TURN);
+        private static final float ZOOM = number("SKETCH_ZOOM", StudySword.ZOOM);
+
+        private static float number(String name, float otherwise) {
+            var value = System.getenv(name);
+            return value == null ? otherwise : Float.parseFloat(value);
+        }
+
         private final int[] pixels;
         private final float[] depth = new float[W * H];
         private final int stride;
@@ -230,10 +252,10 @@ public final class Preview {
                 return new Vector3f(W / 2f + zoom * point.x, H / 2f - zoom * point.y, zoom);
             }
             var p = new Vector3f(point).add(offset).sub(0, 9, 0);
-            p.rotateY(view == 0 ? (float) Math.PI / 2 : StudySword.TURN)
+            p.rotateY(view == 0 ? (float) Math.PI / 2 : REAR)
                     .rotateX(view == 0 ? -.088f : StudySword.TILT);
             float distance = (view == 0 ? 3.4f : StudySword.FAR) / (float) Support.PIXEL;
-            float zoom = StudySword.ZOOM * (view == 0 ? 4.3f : 4.95f) * distance / (distance - p.z);
+            float zoom = ZOOM * (view == 0 ? 4.3f : 4.95f) * distance / (distance - p.z);
             return new Vector3f(W / 2f - zoom * p.x, 151 + StudySword.DROP + zoom * p.y, zoom);
         }
 
@@ -415,8 +437,11 @@ public final class Preview {
     }
 
     private Vector3f tip(Stance stance) {
-        return new Vector3f(stance.main().fist())
-                .fma((float) (length / Support.PIXEL), stance.main().blade());
+        return tip(stance.main());
+    }
+
+    private Vector3f tip(Stance.Hand hand) {
+        return new Vector3f(hand.fist()).fma((float) (length / Support.PIXEL), hand.blade());
     }
 
     /** For a study implement with a head: the least room on every eighth tick, and when. */
@@ -530,16 +555,24 @@ public final class Preview {
         for (double t = 0; t <= clip.ticks(); t += .125) {
             var stance = pose(t);
             var body = stance.solve(mirror ? -1 : 1, false, false);
-            var point = stance.main().fist();
-            var end = tip(stance);
-            // Approximate the trunk by a capsule. Ignore the fist itself.
-            for (int i = 2; i <= 16; i++) {
-                var blade = new Vector3f(point).lerp(end, i / 16f);
-                for (int j = 0; j <= 8; j++) {
-                    var centre = new Vector3f(body.hips()).lerp(body.neck(), j / 8f);
-                    if (blade.distance(centre) < 3) {
-                        throw new IllegalArgumentException(
-                                "blade passes through torso at tick " + t);
+            var hands =
+                    pair
+                            ? new Stance.Hand[] {stance.main(), stance.other()}
+                            : new Stance.Hand[] {stance.main()};
+            for (var hand : hands) {
+                var point = hand.fist();
+                var end = tip(hand);
+                // Approximate the trunk by a capsule. Ignore the fist itself.
+                for (int i = 2; i <= 16; i++) {
+                    var blade = new Vector3f(point).lerp(end, i / 16f);
+                    for (int j = 0; j <= 8; j++) {
+                        var centre = new Vector3f(body.hips()).lerp(body.neck(), j / 8f);
+                        if (blade.distance(centre) < 3) {
+                            throw new IllegalArgumentException(
+                                    (hand == stance.main() ? "blade" : "left blade")
+                                            + " passes through torso at tick "
+                                            + t);
+                        }
                     }
                 }
             }
@@ -589,8 +622,13 @@ public final class Preview {
             double t, String name, boolean sheet, Stance stance, Stance.Solved solved) {
         int views = sheet ? 4 : 3;
         var image = new BufferedImage(W * views, H, BufferedImage.TYPE_INT_RGB);
-        var offset = travel(t).sub(travel(clip.ticks()).mul(.5f));
-        int color = !quiet && t >= live.first() && t < live.end() ? LIVE : STEEL;
+        var offset =
+                System.getenv("SKETCH_FOLLOW") != null
+                        ? new Vector3f()
+                        : travel(t).sub(travel(clip.ticks()).mul(.5f));
+        boolean main = pair ? live("main", t) : t >= live.first() && t < live.end();
+        int color = !quiet && main ? LIVE : STEEL;
+        int second = !quiet && live("off", t) ? LIVE : STEEL;
         var plate = carried(t);
         var base = image.createGraphics();
         int side = mirror ? -1 : 1;
@@ -612,6 +650,8 @@ public final class Preview {
                     }
                 }
                 c.sword(hands[0].fist(), hands[0].weapon(), length * .8f / .9375f, color);
+                if (pair)
+                    c.sword(hands[1].fist(), hands[1].weapon(), length * .8f / .9375f, second);
                 // Model axes are left, down, back. The own view is right, up, back.
                 if (plate != null)
                     c.shield(
@@ -628,6 +668,15 @@ public final class Preview {
                         var dot = c.project(tip(pose(past)).add(travel(past)).sub(travel(t)));
                         g.setColor(new Color(0x70989b));
                         g.fillOval((int) dot.x, (int) dot.y, 4, 4);
+                        if (pair) {
+                            dot =
+                                    c.project(
+                                            tip(pose(past).other())
+                                                    .add(travel(past))
+                                                    .sub(travel(t)));
+                            g.setColor(new Color(0x9b8a70));
+                            g.fillOval((int) dot.x, (int) dot.y, 4, 4);
+                        }
                     }
                 c.box(new Limb(solved.neck(), solved.head(), Bend.NONE), 0, 4, 4, -8, 0, 0xe2eaf5);
                 c.box(
@@ -647,11 +696,18 @@ public final class Preview {
                         stance.main().weapon(),
                         length / (float) Support.PIXEL,
                         color);
+                if (pair)
+                    c.sword(
+                            stance.other().fist(),
+                            stance.other().weapon(),
+                            length / (float) Support.PIXEL,
+                            second);
                 if (plate != null)
                     c.shield(solved.other().point(new Vector3f(side, 9, 0)), plate[0], plate[1], 1);
             }
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
-            g.setColor(new Color(view == 3 ? INK : color));
+            int label = color == LIVE || second == LIVE ? LIVE : STEEL;
+            g.setColor(new Color(view == 3 ? INK : label));
             g.drawString(
                     switch (view) {
                         case 0 -> name + "  /  SIDE  /  " + t + " t";

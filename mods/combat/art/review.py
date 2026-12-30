@@ -20,6 +20,8 @@ W, H = 360, 272
 
 def beats(move):
     """Anticipation, first live, midpoint, follow-through and return."""
+    if move.beats:
+        return list(move.beats)
     ticks = [k.tick for k in move.keys]
     a, b = move.live
     follow = next(t for t in ticks if t > b) if ticks[-2] > b else b
@@ -39,12 +41,32 @@ def effect_line(cue):
 
 def measure(folder, move, motion):
     """The bars of the plan that can be counted without the game."""
-    path = json.loads((folder/DATA/"path/cut.json").read_text())["tracks"]["main"]
+    if not (move.kind and move.kind.pair):
+        return measure_hand(folder, move, motion)
+    # A pair: each blade against its own blows, as the hand that holds it in this cell.
+    lines, notes = [], []
+    for hand in ("main", "off"):
+        track = ("off" if hand == "main" else "main") if motion.reverse else hand
+        spans = [row[2:4] for row in move.blows if row[1] == hand]
+        if not spans:
+            lines.append(f"{track} hand: no blow of its own")
+            continue
+        span = min(a for a, _ in spans), max(b for _, b in spans)
+        numbers, flags = measure_hand(folder, move, motion, track, span, hand == "off",
+                                      min(spans))
+        lines.append(f"{track} hand: {numbers}")
+        notes += [f.replace("FLAG ", f"FLAG {track} hand: ") for f in flags]
+    return "\n  ".join(lines), notes
+
+
+def measure_hand(folder, move, motion, track="main", span=None, second=False, first=None):
+    """first: the hand's first blow, if it has several. The load is weighed against that."""
+    path = json.loads((folder/DATA/"path/cut.json").read_text())["tracks"][track]
     support = json.loads((folder/DATA/"support/cut.json").read_text())
     root = support["art"]["root"]
     # The packed pelvis, in pixels: what the legs really allowed.
     height = [row[2]*16/.9375 for row in support["pelvis"]]
-    length = CALIBRATION["base"]
+    length = move.kind.base if move.kind else CALIBRATION["base"]
     # The compiler leaves out rows that say nothing new. Read the path at every quarter tick.
     rows, path = path, []
     for place in root:
@@ -64,7 +86,7 @@ def measure(folder, move, motion):
         held.append([p+q for p, q in zip(row[1:4], along)])
         edges.append((apply(row[4:], (0, 1, 0)), apply(row[4:], (1, 0, 0))))
     speed = [sqrt(sum((q-p)**2 for p, q in zip(a, b)))*4 for a, b in zip(tips, tips[1:])]
-    a, b = move.live
+    a, b = span or move.live
     end = move.keys[-1].tick
     live = range(round(a*4), round(b*4))
     fast = max(speed[i] for i in live)
@@ -91,7 +113,9 @@ def measure(folder, move, motion):
     still = max((j-i for i in range(len(calm)) for j in range(i, len(calm)+1)
                  if j <= round(b*4)+16 and all(s < .12*fast for s in calm[i:j])), default=0)/4
     travel = root[-1][1:4]
-    grip = max((strain(p), k.tick) for p, k in zip(poses, move.keys))
+    if second:
+        from kit.twin import strain2
+    grip = max(((strain2 if second else strain)(p), k.tick) for p, k in zip(poses, move.keys))
     low, tick = min((tip[1], row[0]) for tip, row in zip(tips, root))
     # The own view: a fist over the aim, or steel lying on it for long, hides the target.
     from kit import aim, blend
@@ -99,7 +123,8 @@ def measure(folder, move, motion):
     for (k, p), (l, q) in zip(zip(move.keys, poses), zip(move.keys[1:], poses[1:])):
         steps = round((l.tick-k.tick)*4)
         for i in range(steps):
-            x, y, z, yaw, pitch = blend(p.eye, q.eye, i/steps)
+            x, y, z, yaw, pitch = (blend(p.eye2, q.eye2, i/steps) if second
+                                   else blend(p.eye, q.eye, i/steps))
             now = k.tick+i/4
             if z > .1 and sqrt(x*x+y*y)/z < .3:
                 covered.append(now)
@@ -108,23 +133,24 @@ def measure(folder, move, motion):
                        for j in range(2, 9))
             lain += near < .06 and not a <= now <= b
     from kit import off_hand_faults
-    faults = off_hand_faults(move, motion)
+    faults = [] if move.kind and move.kind.pair else off_hand_faults(move, motion)
     for start, end, reason in move.off:
         notes.append(f"off hand excused {start:g} to {end:g}: {reason}")
     reach = max(tips[i][2] for i in live)
+    bar = move.kind.kink if move.kind else 40
     bars = [
         ("off hand: "+"; ".join(f"tick {t:g} {words}" for t, words in faults[:3])
          + (f" and {len(faults)-3} more" if len(faults) > 3 else ""), not faults),
         (f"own view: fist over the aim at tick {covered[0] if covered else 0:g}", not covered),
         (f"own view: steel lies on the aim for {lain/4:g} ticks outside danger", lain <= 4),
         (f"tip below flat floor by {-low:.2f} blocks at tick {tick:g}", low >= 0),
-        ("load at least twice the live span", a >= 2*(b-a)),
+        ("load at least twice the live span", a >= 2*((first[1] if first else b)-a)),
         ("tip fastest at least three times slowest", fast >= 3*max(slow, 1e-6)),
         ("a beat of near stillness, two ticks", still >= 2),
         ("chest turns or folds 60 degrees", chest >= 60),
         ("hips rise or sink 3 px", max(height)-min(height) >= 3),
-        ("no kink in the live path (under 40 degrees a quarter tick beyond its turn)",
-         kink[0] < 40+(90/min((a+b)/2, 8) if motion.turn else 0)),
+        (f"no kink in the live path (under {bar:g} degrees a quarter tick beyond its turn)",
+         kink[0] < bar+(90/min((a+b)/2, 8) if motion.turn else 0)),
         ("edge leads (within 30 degrees)", lead[0] < 30),
         (f"blade square to the forearm (off by {grip[0]:.0f} degrees at key {grip[1]:g})",
          grip[0] < 8),
@@ -173,8 +199,8 @@ def main():
         times = beats(move)
         try:
             export(folder, move, motion)
-            java("Preview", folder, "false", "_".join(origin).upper(), str(CALIBRATION["base"]),
-                 *map(str, times))
+            java("Preview", folder, "false", "_".join(origin).upper(),
+                 str(move.kind.base if move.kind else CALIBRATION["base"]), *map(str, times))
             numbers, notes = measure(folder, move, motion)
         except ValueError as error:
             report.append(f"{name}  ({kinds[name]})\n  FAILED {error}")

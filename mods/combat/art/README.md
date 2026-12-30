@@ -531,6 +531,69 @@ and the review prints the reason. Weight comes from the hips, chest and head, no
 `SLOP_FREE_ARM=ff5cc8` colours the arm in the pictures, and `review.py --before <kept folder>`
 adds a row of each move's load and follow-through then and now.
 
+## A weapon in each hand
+
+[trial/daggers](trial/daggers) is the dual daggers' first slice. Its dual style matches
+`slop_combat:dagger` in both hands. The stand equips two Slop Weapons iron shivs. A single
+dagger, a mixed pair and swords keep their usual moves. Run from the repository root after
+`:mods:combat:prepareSketch`. Use a fresh world for each script.
+
+```sh
+art=mods/combat/art
+pair=$art/trial/daggers
+mkdir -p build/film
+python3 -B "$art/sketch.py" set "$pair/daggers.py" --stage
+python3 -B "$pair/film_daggers.py" > build/film/daggers.shots
+python3 -B "$pair/film_daggers.py" --stock > build/film/stock.shots
+```
+
+Use `--views side` or `--takes ground dodge` for a shorter run. In the dodge take the husk
+owns the incoming arrow. Leave resistance off so the roll can intercept a damaging shot.
+
+- [kit/twin.py](kit/twin.py): a move for a pair is three tracks on one clock, `body()` keys
+  and `hand()` keys for the right and the left, and `phrase()` reads them at every quarter
+  tick. Headings are to the right for either hand. `Pose.twin` is the left blade, and with
+  it `Pose.free` is the arm that holds it. The compiler then gets `blade_l`, the path the
+  track `off`, the support both sockets.
+- `Move(kind=...)` names the weapon: its calibration, which goes into the sketch pack, its
+  length and whether it is a pair. `Move(blows=((name, hand, from, to, share), ...))` gives
+  each blade its own danger. In the pictures a blade is gold only through its own blows, and
+  the review counts each hand against its own.
+- A reverse grip is the same closed fist with the blade out of its other end. No fist can
+  lie along its own blade: punch a thrust with a folded arm, and in a hook let the blade
+  trail the fist. `phrase()` slides a fist that asks for more and refuses the move if that
+  happens in danger.
+- A mirrored cell of a pair changes hands: the left does what the right did, and the blows
+  go with it.
+- `barrel()` lays the body level and turns it once about its own long axis. `level()` lays
+  it level without a turn: draw it upright, and what is above the head is ahead in the air.
+  In any turn free feet now stay with the body while it travels.
+- In `responses`, `"perfect_dodge": "heavy roll"` gives the reply its own milestone and
+  removes the destination cell's exits. `"roll": "stock roll/dagger/slop_combat/dagger"`
+  keeps the shipped roll cut. Its eight ticks use the start of a twelve-tick drawing.
+  The manifest records the length of the drawing.
+- `Move(beats=...)` picks the five ticks a review shows.
+
+A `Kind` carries its own kink bar for the review (`kink`, 40 degrees a quarter tick unless
+set). The dagger's is 65: at .55 of a block on a folded arm its tip goes round a circle about
+six tenths the sword's at the same hand speed, so an honest hook turns that much faster a
+quarter tick, and the sword's bar flagged every one of them. Real corners still show: a
+reversal inside danger reads 110 and more.
+
+`dive()` is the third turn drawn upright: as `level()`, but tipped past level, head down.
+
+Append `pass roll/dagger/slop_combat/dagger` to the perfect dodge cell to borrow the
+stock reply's `pass` and `face`. The drawing still sets the distance and timing. A response
+has a single destination and no exits. Press again after recovery to start a new attack.
+
+The dash after a perfect dodge is the pinwheel (`trial/daggers/dash.py`, turn `pinwheel()`):
+one turn about the body's long axis over the pass while it tips to 74 degrees and back, arms
+open, a blade trailing each fist. The level lunge it replaced is `trial/daggers/lunge.py`
+and stays as the sprint opener. `trial/daggers/strips.py build/review/911-dash.png` draws
+both large. For such sheets Preview reads three environment switches: `SKETCH_FOLLOW` keeps a
+far-travelling fighter in the middle, `SKETCH_REAR` turns the rear camera (radians, 0 is
+straight behind) and `SKETCH_ZOOM` enlarges.
+
 ## Draw a roll
 
 A roll belongs to the weapon in the main hand ([the plan](../../../docs/combat-animation-upgrade-plan.md#the-roll-belongs-to-the-weapon)).

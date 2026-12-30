@@ -12,8 +12,8 @@ from kit import ROOT, CALIBRATION
 from kit.export import export, java, play, prepare
 
 
-def render(folder, name, mirror, beats=()):
-    java("Preview", folder, str(mirror), name.upper(), str(CALIBRATION["base"]), *map(str, beats))
+def render(folder, name, mirror, beats=(), length=CALIBRATION["base"]):
+    java("Preview", folder, str(mirror), name.upper(), str(length), *map(str, beats))
 
 
 def sketch(source, move, context, mirror, beats=()):
@@ -32,7 +32,8 @@ def sketch(source, move, context, mirror, beats=()):
             (folder/name).unlink(missing_ok=True)
         export(folder, move, move.versions[context])
         baked = perf_counter()
-        render(folder, source.stem, mirror, beats)
+        render(folder, source.stem, mirror, beats,
+               move.kind.base if move.kind else CALIBRATION["base"])
         message = (f"{source.stem} {context} passed packed grip, foot contacts, torso screen, "
                    f"catch and bundle checks. Live ticks {move.live}. "
                    f"Bake {baked-start:.2f}s, check and render {perf_counter()-baked:.2f}s.")

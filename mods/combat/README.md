@@ -1015,6 +1015,21 @@ crouch. Hold during the return of a light to try the same heavy mid-chain.
 The upward draw lifts the pose while the player stays on the ground.
 Remove both packs and restart the world to return to the stock iron sword.
 
+## Trying the dual dagger drawings
+
+Stage the [dagger rehearsal](art/README.md#a-weapon-in-each-hand) and enable both
+`sketch` packs in a fresh test world. Equip two daggers. Tap three times at rest
+for the hook, cross and paired finish. Tap as you step sideways for a slip,
+sneak for a low cut or hold for the pin and hammer. Try a sprint jump and tap on
+the way up, on landing and on the way down from another jump. Tap just after
+rolling past an enemy to stab behind you.
+
+The trial keeps the roll cut. A perfect dodge launches the pinwheel. Both blades
+sweep wide during one tilted turn. The trial steps up to 5.5 blocks, then turns
+back if it passed an enemy. The level lunge opens a sprint attack. Without the packs, two daggers
+keep the usual paired combo and the [passing dash](#two-daggers) of up to seven
+blocks. The rehearsal adds no sword binding.
+
 ## Trying the large hammer drawing
 
 The [hammer study](art/README.md#two-hands-on-a-haft) uses a mace in a disposable

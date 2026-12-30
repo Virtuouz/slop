@@ -68,6 +68,53 @@ class TableTest(unittest.TestCase):
             rotation("spin", 1, 1, 6)
 
     @unittest.skipUnless(CLASSPATH.exists(), "requires prepareSketch")
+    def test_daggers(self):
+        source = SOURCE.parents[1]/"trial/daggers/daggers.py"
+        spec = runpy.run_path(str(source))
+        steps = spec["steps"]
+        _, cells, errors = table(source, steps, spec["dash"], spec["heavy"])
+        self.assertFalse(errors)
+        with tempfile.TemporaryDirectory() as d:
+            compile_table(Path(d), [*steps, "heavy"], cells, responses=spec["responses"])
+            data = Path(d)/DATA
+
+            def read(name):
+                return json.loads((data/(name+".json")).read_text())
+
+            pair = read("dual/cut")
+            self.assertFalse((data/"weapon").exists())
+            for side in ("main", "off"):
+                self.assertEqual(pair[side], {"moveset": "slop_combat:dagger"})
+            calibration = read("calibration/dagger")
+            self.assertEqual(calibration["base"], .55)
+            for graph in ("cut", "heavy"):
+                rules = read("profile/"+graph)["rules"]
+                binding = rules["binding"]
+                self.assertEqual(binding["main"], "sketch:dagger")
+                self.assertEqual(binding["off"], binding["main"])
+                self.assertEqual(binding["responses"]["perfect_dodge"]["node"], "heavy_roll")
+                for key, node in read("graph/"+graph)["nodes"].items():
+                    strokes = rules["nodes"][key]["blows"]
+                    self.assertEqual(set(strokes), {b["id"] for b in node["blows"]})
+                    for channel in rules["nodes"][key]["budget"]:
+                        self.assertAlmostEqual(sum(b["share"][channel] for b in strokes.values()), 1)
+                    if key != "tuck":
+                        self.assertAlmostEqual(sum(b["damage"] for b in node["blows"]),
+                                               node["ticks"]/12.5)
+                    for blow in node["blows"]:
+                        stroke = strokes[blow["id"]]
+                        self.assertEqual(blow["track"], stroke["hand"])
+                        self.assertIn(stroke["surface"], calibration["sections"])
+            self.assertEqual(rules["nodes"]["heavy_roll"]["exits"], [])
+            light = read("graph/cut")["nodes"]
+            for key, hands in (("left", ["main", "off"]), ("right", ["off", "main"])):
+                self.assertEqual([b["track"] for b in light["s1_"+key]["blows"]], hands)
+            self.assertEqual(len(light["s3_still"]["blows"]), 4)
+            self.assertEqual(binding["responses"]["roll"]["node"], "tuck")
+            self.assertEqual(light["tuck"]["ticks"], 8)
+            self.assertEqual(read("manifest/cut")["support"]["sketch:dagger_placeholder"]["ticks"], 12)
+
+    @unittest.skipUnless(CLASSPATH.exists(), "requires prepareSketch")
     def test_sword_slice(self):
         source = SOURCE.parents[1]/"trial/sword/slice.py"
         spec = runpy.run_path(str(source))

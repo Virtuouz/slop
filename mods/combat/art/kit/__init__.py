@@ -40,6 +40,10 @@ class Pose:
     shield: tuple = ()
     turn: float = 0  # degrees the blade rolls about itself, on top of what its edge asks for
     eye_off: tuple = ()  # the other fist in the own view: blocks right, up and ahead of the eye
+    # A second weapon, in the left hand: its blade's heading right and elevation, and its fist
+    # and blade in the own view. With these, free is the arm that holds it. See kit/twin.py.
+    twin: tuple = ()
+    eye2: tuple = ()
 
 
 # The arm without a weapon is a balance arm, not a second weapon arm. It hangs by the hip, a
@@ -178,6 +182,21 @@ def check_fx(cue, end):
 
 
 @dataclass(frozen=True)
+class Kind:
+    """The weapon a move is drawn for, where it is not the straight sword."""
+    name: str  # its calibration in the sketch pack
+    base: float  # blocks from the grip to the tip
+    sections: dict  # edge and blade, as in a calibration
+    radius: float = .01
+    pair: bool = False  # one in each hand, on the tracks main and off
+    # Degrees the tip's way may turn in a quarter tick of danger before a review calls it a
+    # kink. 40 is the sword's. A shorter blade on a folded arm goes round a smaller circle
+    # at the same hand speed, so its honest arcs turn faster by about the ratio of lengths.
+    kink: float = 40
+    moveset: str = ""
+
+
+@dataclass(frozen=True)
 class Move:
     keys: tuple
     live: tuple
@@ -193,6 +212,10 @@ class Move:
     quiet: bool = False
     impact: int = None
     cues: tuple = ()
+    kind: Kind = None  # the straight sword if left out
+    # (name, "main" or "off", from, to, share): each blade's own danger. live spans them all.
+    blows: tuple = ()
+    beats: tuple = ()  # the five ticks a review shows instead of the ones it would pick
 
     def __post_init__(self):
         if self.impact is not None and (type(self.impact) is not int or not 0 <= self.impact <= 3):
@@ -302,9 +325,9 @@ def contacts(motion, end, start, stop):
     return [dict(point=p, mode=m, **{"from": a, "to": b}) for p, a, b, m in spans]
 
 
-def section(name, radius):
-    a, b = SECTIONS[name]
-    return dict(track="main", start=a, end=b, radius=radius)
+def section(name, radius, sections=SECTIONS, track="main"):
+    a, b = sections[name]
+    return dict(track=track, start=a, end=b, radius=radius)
 
 
 def draw(move, motion, off=False, entries=None):
@@ -321,7 +344,7 @@ def draw(move, motion, off=False, entries=None):
         if not 0 <= launch < land <= end:
             raise ValueError("step outside the clip")
     spans = contacts(motion, end, launch, land)
-    if motion.turn and (motion.turn not in ("spin", "flip", "corkscrew")
+    if motion.turn and (motion.turn not in ("spin", "flip", "corkscrew", "barrel", "level", "dive", "pinwheel")
                         or motion.plants or not motion.tuck):
         raise ValueError("turns require free feet and a tuck")
 
@@ -349,10 +372,21 @@ def draw(move, motion, off=False, entries=None):
             yaw, dip, plane, fold = arm
             return -yaw, dip, -plane, fold
 
-        x, y, z, yaw, pitch = p.eye
+        def across(eye):
+            x, y, z, yaw, pitch = eye
+            return -x, y, z, -yaw, pitch
+
         (a, b, c), (d, e, f) = p.feet
+        if p.twin:
+            # A pair changes hands with the side: what the left did the right does now.
+            return replace(p, twist=-p.twist, bank=-p.bank, arm=reverse(p.free),
+                           free=reverse(p.arm), blade=(-p.twin[0], p.twin[1]),
+                           twin=(-p.blade[0], p.blade[1]), eye=across(p.eye2),
+                           eye2=across(p.eye), feet=((-d, e, f), (-a, b, c)),
+                           shift=(-p.shift[0], p.shift[1]), head=(-p.head[0], p.head[1]),
+                           face=-p.face)
         return replace(p, twist=-p.twist, bank=-p.bank, arm=reverse(p.arm), free=reverse(p.free),
-                       blade=(-p.blade[0], p.blade[1]), eye=(-x, y, z, -yaw, pitch),
+                       blade=(-p.blade[0], p.blade[1]), eye=across(p.eye),
                        feet=((-d, e, f), (-a, b, c)), shift=(-p.shift[0], p.shift[1]),
                        head=(-p.head[0], p.head[1]), face=-p.face,
                        grip=tuple(-v if i == 0 else v for i, v in enumerate(p.grip)),
@@ -402,6 +436,15 @@ def draw(move, motion, off=False, entries=None):
     roll = (lambda t: 0) if move.weapon else edges([], held, end)
     # The edge solver does not know that the last grip meets the first.
     unwind = (roll(0)-roll(end)+180) % 360-180
+    twin = bool(poses[0].twin)
+
+    def held2(t):
+        p = at(t)
+        return arm(t, [(t, *p.free, *p.twin, 0)], facing(t))
+
+    if twin:
+        roll2 = edges([], held2, end)
+        unwind2 = (roll2(0)-roll2(end)+180) % 360-180
     slid = {}
     if move.quiet:
         # Nothing cuts in a guard clip: the flat faces where the pose turns it.
@@ -415,6 +458,9 @@ def draw(move, motion, off=False, entries=None):
             if span["point"].startswith(name) and span["mode"] in ("plant", "pivot"):
                 anchors.append((span["from"], span["to"]))
         anchors.append((end, end))
+        if motion.turn:
+            # In a turn the feet are the body's own. They go where it goes, at once.
+            anchors = []
 
         def mark(tick):
             return at(tick).feet[side > 0]
@@ -472,7 +518,10 @@ def draw(move, motion, off=False, entries=None):
                     p = replace(p, height=min(p.height, sole[1]+sqrt(11.6**2-far)))
         free = p.free[0]+yaw, *p.free[1:]
         other = (*sleeve(*free), IDENTITY)
-        if move.weapon:
+        if twin:
+            upper, elbow, blade = held2(t)
+            other = upper, elbow, rot(blade, Z(roll2(t)+unwind2*recovery))
+        elif move.weapon:
             main, other, slid[t] = move.weapon.hands(p, yaw, shift, t)
         elif p.shield:
             # The shield is held like a weapon: the same grip correction as the sword arm.
@@ -482,17 +531,18 @@ def draw(move, motion, off=False, entries=None):
                       rot(Y(yaw+p.twist), X(p.lean), Z(p.bank)),
                       rot(Y(yaw+.14*p.twist+p.head[0]), X(.22*p.lean+p.head[1])), main,
                       other, feet)
-        if not off:
+        if not (twin or off):
             del joints["blade_l"]
         if motion.turn:
             # Rotate the whole solved drawing around the hips. Joint folds stay local.
-            q = rotation(motion.turn, t, start, stop, motion.reverse)
+            q = rotation(motion.turn, t, start, stop, motion.reverse, end)
             pelvis, position = joints["hips"]
             # Pivot inversions about the trunk so the crown clears the floor.
             x, height, z = position
             lift = 7*(1-apply(q, (0, 1, 0))[1])
             joints["hips"] = rot(q, pelvis), (x, height+lift/16, z)
-            for name in ("head", "chest", "arm_r", "arm_l", "blade_r", "leg_l", "leg_r"):
+            for name in ("head", "chest", "arm_r", "arm_l", "blade_r", "leg_l", "leg_r",
+                         *(("blade_l",) if twin else ())):
                 joints[name] = rot(q, joints[name])
             if move.weapon:
                 joints["hips"] = joints["hips"][0], move.weapon.around(p, yaw, q, joints["hips"][1])
@@ -508,6 +558,12 @@ def draw(move, motion, off=False, entries=None):
         return (x, y, z), apply(look(-yaw, pitch), (0, 0, 1))
 
     elbow = forearms(end, eye, ways=24)
+
+    def eye2(t):
+        x, y, z, yaw, pitch = at(t).eye2
+        return (x, y, z), apply(look(-yaw, pitch), (0, 0, 1))
+
+    elbow2 = forearms(end, eye2, side=-1, ways=24) if twin else None
 
     def own(t):
         x, y, z, yaw, pitch = at(t).eye
@@ -525,19 +581,37 @@ def draw(move, motion, off=False, entries=None):
             left = -a, b, c
         turn = look(yaw, pitch, 180-p.hold[1] if move.weapon else 0)
         other = turn if move.weapon else look(*p.shield) if p.shield else IDENTITY
-        return {"hand_r": (turn, (-x, y, z)), "elbow_r": (IDENTITY, (-ex, ey, ez)),
+        hands = {"hand_r": (turn, (-x, y, z)), "elbow_r": (IDENTITY, (-ex, ey, ez)),
                 "hand_l": (other, left),
                 "elbow_l": (IDENTITY, (left[0]+.17, left[1]-.38, left[2]-.37)
                             if p.eye_off else (.61, -.8, .31))}
 
+        if twin:
+            x, y, z, yaw, pitch = at(t).eye2
+            ex, ey, ez = blend(elbow2(t), elbow2(0), pickup)
+            hands |= {"hand_l": (look(yaw, pitch), (-x, y, z)),
+                      "elbow_l": (IDENTITY, (-ex, ey, ez))}
+        return hands
+
     if move.weapon:
         parts = move.weapon.art(lambda t: slid[t])
     else:
+        kind = move.kind
+        sections = kind.sections if kind else SECTIONS
+        radius = kind.radius if kind else .01
         grip = lambda t: (ZERO, IDENTITY)  # noqa: E731
-        face = dict(track="off", start=[-.52, -.15, 0], end=[.52, -.15, 0], radius=.1)
-        parts = dict(sockets={"main": ("main", grip)} | ({"off": ("off", grip)} if off else {}),
-                     strike={"edge": section("edge", .01)} | ({"face": face} if off else {}),
-                     solid={"blade": section("blade", .02)} | ({"rim": face} if off else {}))
+        sockets = {"main": ("main", grip)}
+        strike = {"edge": section("edge", radius, sections)}
+        solid = {"blade": section("blade", radius+.01, sections)}
+        if twin or off:
+            sockets["off"] = ("off", grip)
+        if twin:
+            strike["off_edge"] = section("edge", radius, sections, "off")
+            solid["off_blade"] = section("blade", radius+.01, sections, "off")
+        elif off:
+            face = dict(track="off", start=[-.52, -.15, 0], end=[.52, -.15, 0], radius=.1)
+            strike["face"] = solid["rim"] = face
+        parts = dict(sockets=sockets, strike=strike, solid=solid)
     art = support(travel, spans=spans, **parts, entries=entries or {"catch": 0},
                   cosmetic=move.markers)
     drawing = bake(end, pose, own, support=art)
@@ -560,12 +634,31 @@ def cut(start, hit, end, chamber="draw", follow="bury", **cross):
             key(end, "guard"))
 
 
-def rotation(kind, tick, start, stop, reverse=False):
+def rotation(kind, tick, start, stop, reverse=False, end=None):
     """Finish a revolution at contact, with the live opening in the last quarter."""
     contact = (start+stop)/2
     duration = min(contact, 8)
     u = max(0, min(1, (tick-contact)/duration+1))
     angle = 360*EASE["settle"](u)
+    if kind == "pinwheel":
+        # One turn about the body's own long axis, spread over the whole pass: a quarter to
+        # open, half through danger, a quarter to close. The body tips forward to nearly
+        # level at the middle and is upright again a tick after danger ends.
+        smooth = lambda v: v*v*(3-2*v)
+        whole = stop+1 if end is None else min(end, stop+1)
+        u = max(0, min(1, tick/whole))
+        yaw = 360*(.5*u+.5*smooth(u))
+        tip = 74*smooth(min(1, u/.4))*smooth(min(1, (1-u)/.4))
+        return rot(X(tip), Y(-yaw if reverse else yaw))
+    if kind in ("barrel", "level", "dive"):
+        # The body lies level along its way, head first. It tips over in the first third
+        # of the turn and stands up again after danger. A barrel also turns once about
+        # its own long axis meanwhile.
+        yaw = (-angle if reverse else angle) if kind == "barrel" else 0
+        tip = EASE["settle"](min(1, 3*u))
+        if end is not None and tick > stop:
+            tip = 1-EASE["settle"](min(1, (tick-stop)/min(4, end-stop)))
+        return rot(X((112 if kind == "dive" else 78)*tip), Y(yaw))
     if tick == start and (u == 1 or angle < 270):
         raise ValueError("shorten danger or load longer to strike late in the turn")
     yaw = -angle if reverse else angle
@@ -586,6 +679,27 @@ def flip(tuck=5, **changes):
 
 def corkscrew(tuck=4, **changes):
     return Motion(turn="corkscrew", tuck=tuck, **changes)
+
+
+def barrel(tuck=1, **changes):
+    """A level turn about the body's own long axis, head first along the way."""
+    return Motion(turn="barrel", tuck=tuck, **changes)
+
+
+def level(tuck=1, **changes):
+    """The body thrown level, head first along the way, without a turn. Draw it upright:
+    what is above the head in the keys is ahead of it in the air."""
+    return Motion(turn="level", tuck=tuck, **changes)
+
+
+def pinwheel(tuck=1, **changes):
+    """One turn about the long axis while the body tips to nearly level and back: drawn upright."""
+    return Motion(turn="pinwheel", tuck=tuck, **changes)
+
+
+def dive(tuck=1, **changes):
+    """As level(), but tipped past level: head first and downward."""
+    return Motion(turn="dive", tuck=tuck, **changes)
 
 
 def lunge(distance=.8, lean=13):
