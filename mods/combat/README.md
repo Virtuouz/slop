@@ -987,6 +987,12 @@ Give a different shape its own calibration and matching drawing.
   takes registry access, stack and nullable holder and returns an optional length
   in blocks. Other renderers need to honor that length or use a static calibration.
 
+### Sketching a movement table
+
+The [drawing kit](art/README.md#build-a-movement-table) turns light combo steps and movement
+contexts into one trial graph and profile. Check the block player, calibrated sword and
+black silhouettes offline. The trial pack stays under `build/sketch`. Stock attacks are unchanged.
+
 ### Choosing the first attack
 
 Graph ways already allow a sprint or air start. For the same movement conditions as exits

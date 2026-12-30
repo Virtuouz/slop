@@ -1,5 +1,9 @@
 # Unreleased
 
+- Preview a bent block player and the trial sword in colour and silhouette. Generate
+  movement openers and returns from one table. Add spin, flip, corkscrew, lunge,
+  drag and low sweep helpers for drawing moves.
+
 - Sketch sword moves and movement variants from named poses. Check both views
   offline or rehearse a trial in the film stand. No changes to stock attacks.
 

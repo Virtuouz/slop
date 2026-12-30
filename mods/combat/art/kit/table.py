@@ -1,0 +1,148 @@
+"""Resolve cells before baking. A fallback borrows art, never its combo position."""
+from dataclasses import replace
+import runpy
+import shutil
+
+from bake import write
+from kit import CALIBRATION, ROOT, draw
+from kit.export import ID, bundle, fragments, java
+
+COLUMNS = "roll rising falling landed crouch sprint back left right forward still".split()
+DIRECTIONS = dict(left=(1, 0), right=(-1, 0), forward=(0, 1), back=(0, -1), sprint=(0, 1))
+
+
+def table(source, steps, dash=.8):
+    if not .5 <= dash <= 1.5 or not steps:
+        raise ValueError("give at least one step and a dash of .5 to 1.5 blocks")
+    rows = list(steps)
+    for key, row in steps.items():
+        if not isinstance(key, str) or not key.isidentifier():
+            raise ValueError(f"give row {key!r} a name such as one or two")
+        if set(row)-set(COLUMNS):
+            raise ValueError(f"{key} unknown columns {set(row)-set(COLUMNS)}")
+    cells = {(r, c): steps[r].get(c) for r in rows for c in COLUMNS}
+    lines, resolved, files, errors = [], {}, {}, []
+
+    def resolve(cell, stack=()):
+        if cell in stack:
+            raise ValueError(f"cycle through {cell}")
+        if cell in resolved:
+            return resolved[cell]
+        r, c = cell
+        spec = cells.get(cell)
+        if not isinstance(spec, str) or not spec.strip():
+            raise ValueError(f"missing {r} {c}")
+        op, *args = spec.split()
+        if op in ("fallback", "mirror"):
+            if len(args) != 2:
+                raise ValueError(f"{op} needs row and column")
+            original, move, motion = resolve(tuple(args), stack+(cell,))
+            if op == "fallback":
+                if c in ("forward", "back", "left", "right") and not any(motion.step):
+                    raise ValueError("stationary fallback on a direction, try carry")
+                result = original, move, motion
+            else:
+                x, z = motion.step
+                result = cell, move, replace(motion, reverse=not motion.reverse, step=(-x, z))
+        elif op == "carry":
+            if c not in DIRECTIONS or args:
+                raise ValueError("carry needs a ground direction")
+            _, move, motion = resolve((r, "still"), stack+(cell,))
+            x, z = DIRECTIONS[c]
+            # Release the drive foot during the dash. Preserve later pivots.
+            plants = tuple(p for p in motion.plants if p[1] >= move.live[0])
+            result = cell, move, replace(motion, step=(x*dash, z*dash), lean=motion.lean+6*z,
+                                         bank=8*x, dash=True, plants=plants)
+        else:
+            path = source.parent/op
+            if path not in files:
+                files[path] = runpy.run_path(str(path))["move"]
+            move = files[path]
+            version = args[0] if args else next(iter(move.versions), None)
+            if len(args) > 1 or version not in move.versions:
+                raise ValueError(f"choose a version of {op} from {list(move.versions)}")
+            result = cell, move, move.versions[version]
+        resolved[cell] = result
+        return result
+
+    for cell, spec in cells.items():
+        label = " ".join(cell)
+        try:
+            resolve(cell)
+            op, *args = spec.split()
+            if op == "carry":
+                lines.append(f"{label}  carried  {dash:g} blocks")
+            elif op == "fallback":
+                lines.append(f"{label}  fallback  {' '.join(args)}")
+            else:
+                lines.append(f"{label}  authored  {spec}")
+        except (ValueError, KeyError, OSError) as error:
+            lines.append(f"{label}  missing  {error}")
+            errors.append(label)
+    return lines, resolved, errors
+
+
+def compile_table(folder, rows, resolved):
+    def name(r, c):
+        return f"s{rows.index(r)+1}_{c}"
+
+    def targets(row):
+        for column in COLUMNS:
+            yield dict(when=[] if column == "still" else [column],
+                       target=dict(graph=ID, node=name(row, column), entry="catch"))
+
+    graph = profile = None
+    art = {}
+    for i, row in enumerate(rows):
+        following = rows[(i+1) % len(rows)]
+        for column in COLUMNS:
+            cell = row, column
+            key = name(*cell)
+            origin, move, motion = resolved[cell]
+            clip = name(*origin)
+            if clip not in art:
+                gltf = draw(move, motion)
+                write(folder/f"source/sketch/{clip}.gltf", gltf)
+                art[clip] = gltf["extras"]["slop_support"]
+            single, companion = fragments(move, art[clip])
+            node = single["nodes"].pop("cut")
+            rule = companion["rules"]["nodes"].pop("cut")
+            if graph is None:
+                graph, profile = single, companion
+                graph["ways"] = [dict(to=name(rows[0], "still"))]
+                profile["rules"]["openers"] = list(targets(rows[0]))
+            node["clip"] = rule["motion"]["support"] = "sketch:"+clip
+            node["blows"][0]["id"] = key
+            rule["blows"] = {key: rule["blows"]["cut"]}
+            rule["exits"] = [rule["exits"][0] | target for target in targets(following)]
+            # Graph checks reachability before version 2 reads the ordered exits.
+            node["links"] = [dict(on="light", to=e["target"]["node"]) for e in rule["exits"]]
+            graph["nodes"][key] = node
+            profile["rules"]["nodes"][key] = rule
+    bundle(folder, graph, profile)
+    java("Preview", folder, "false", "", str(CALIBRATION["base"]))
+
+
+def moveset(source):
+    folder = ROOT/"build/sketch"/source.stem/"set"
+    folder.mkdir(parents=True, exist_ok=True)
+    report = folder/"report.txt"
+    for kind in ("source", "assets", "data"):
+        if (folder/kind).exists():
+            shutil.rmtree(folder/kind)
+    lines = []
+    try:
+        spec = runpy.run_path(str(source))
+        rows = spec["steps"]
+        lines, resolved, errors = table(source, rows, spec.get("dash", .8))
+        if errors:
+            raise ValueError("unresolved cells "+", ".join(errors))
+        compile_table(folder, list(rows), resolved)
+    except Exception as error:
+        for kind in ("assets", "data"):
+            if (folder/kind).exists():
+                shutil.rmtree(folder/kind)
+        report.write_text("\n".join(lines+[f"Failed. {error}"])+"\n")
+        raise
+    report.write_text("\n".join(lines+["Packed paths, supports and profile passed."])+"\n")
+    print(report)
