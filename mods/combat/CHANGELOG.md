@@ -1,6 +1,18 @@
 # Unreleased
 
 - Add an opt-in, bounded developer trace for server and client events. Requires Slop Core 0.95.0.
+- Check version 2 move bundles and refuse incomplete styles by name. Legacy packs keep their fallback to swings.
+- Keep the first attack press and its direction during a version 2 move in the input trial.
+  A tap on impact can now lead to one return. Stock weapons keep their original timing.
+
+- In version 2 trials, start the next step in the remaining part of the tick. A blocked
+  step loses the distance it could not cover. Stock graphs keep their existing timing.
+
+- Correct the step, striking hand and speed when the server chose a different way into the
+  same cut. Other players follow Passing Cut's turn and see a weapon block already held when
+  they come into view.
+
+- Export and check optional support data for version 2 drawings. Existing clips and paths stay unchanged.
 - Update the server and all players together for Combat protocol `engine_17`. Older clients
   see the required protocol at join. Track input decisions in order and send full move state
   to subscribers, including players who start watching during a turn or block. Stock weapons

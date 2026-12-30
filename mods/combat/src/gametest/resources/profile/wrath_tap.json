@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {"stance": "trial:sword", "rig": "trial:player", "main": "trial:steel", "manifest": "trial:revision", "required": ["slop_combat:sword", "slop_combat:sword_heavy"], "responses": {}, "milestones": []},
+    "nodes": {
+      "wrath": {
+        "motion": {"support": "trial:wrath", "carry": 0.4, "trim": 0, "air_turn": 12, "brake": 1},
+        "exits": [{"on": "light", "open": 3.2, "yield_at": 8, "late": 10, "target": {"graph": "slop_combat:sword", "node": "middle", "entry": "catch"}}, {"on": "heavy", "open": 3.2, "yield_at": 8, "late": 10, "target": {"graph": "slop_combat:sword_heavy", "node": "shoulder", "entry": "catch"}}],
+        "roll": [],
+        "budget": {"damage": 0.75, "stagger": 5, "push": 1, "exhaustion": 1, "proc": 1.7, "resource": 1, "wear": 1},
+        "blows": {"wrath": {"hand": "main", "surface": "edge", "solid": "blade", "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}}}
+      },
+      "middle": {
+        "motion": {"support": "trial:middle", "carry": 0.4, "trim": 0, "air_turn": 12, "brake": 1},
+        "exits": [],
+        "roll": [],
+        "budget": {"damage": 0.95, "stagger": 5, "push": 1, "exhaustion": 1, "proc": 1.7, "resource": 1, "wear": 1},
+        "blows": {"middle": {"hand": "main", "surface": "edge", "solid": "blade", "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}}}
+      },
+      "high": {
+        "motion": {"support": "trial:high", "carry": 0.4, "trim": 0, "air_turn": 12, "brake": 1},
+        "exits": [],
+        "roll": [],
+        "budget": {"damage": 1.5, "stagger": 10, "push": 1, "exhaustion": 1, "proc": 1.7, "resource": 1, "wear": 1},
+        "blows": {"high": {"hand": "main", "surface": "edge", "solid": "blade", "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}}}
+      }
+    }
+  }
+}

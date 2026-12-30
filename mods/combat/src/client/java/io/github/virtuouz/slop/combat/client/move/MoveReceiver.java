@@ -1,77 +1,216 @@
 package io.github.virtuouz.slop.combat.client.move;
 
+import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.client.pose.MovePoses;
+import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
+import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
+import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Prediction;
 import io.github.virtuouz.slop.combat.impl.move.travel.RunClock;
+import io.github.virtuouz.slop.combat.impl.net.HoldMessage;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 
 /** Hears from the server what everybody nearby does. */
 final class MoveReceiver {
+    // A numeric entity ID can be reused after unloading or changing worlds.
+    private static final Map<LivingEntity, RunClock> CLOCKS = new WeakHashMap<>();
+
     private MoveReceiver() {}
 
     static void register() {
         // All arrive on the game's main thread.
         ClientPlayNetworking.registerGlobalReceiver(
-                RunMessage.TYPE, (message, context) -> run(context.client().level, message));
+                SnapshotMessage.TYPE, (message, context) -> snapshot(context.client(), message));
         ClientPlayNetworking.registerGlobalReceiver(
-                EndMessage.TYPE, (message, context) -> end(message));
+                CommandReply.TYPE,
+                (message, context) -> {
+                    Prediction own = OwnMove.prediction();
+                    if (own != null) {
+                        own.told(message);
+                        show(context.client(), own);
+                    }
+                });
+        // Changes and late joins also send a v1 run. Walk alone sends a bare position fix.
         ClientPlayNetworking.registerGlobalReceiver(
-                ContactMessage.TYPE, (message, context) -> met(message));
+                RunMessage.TYPE,
+                (message, context) -> {
+                    if (OwnMove.is(message.entity())) OwnMove.prediction().place(message);
+                });
+        ClientPlayNetworking.registerGlobalReceiver(
+                EndMessage.TYPE, (message, context) -> end(context.client(), message));
+        ClientPlayNetworking.registerGlobalReceiver(
+                ContactMessage.TYPE, (message, context) -> met(context.client(), message));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> CLOCKS.clear());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            Prediction own = OwnMove.prediction();
+            if (own != null
+                    && own.needsSnapshot()
+                    && ClientPlayNetworking.canSend(SnapshotMessage.Request.TYPE))
+                ClientPlayNetworking.send(new SnapshotMessage.Request());
+        });
     }
 
-    private static void run(ClientLevel level, RunMessage message) {
-        if (OwnMove.is(message.entity())) {
-            OwnMove.told(message);
-            return;
+    private static void show(Minecraft client, Prediction own) {
+        if (client.player == null || !OwnMove.is(client.player.getId())) return;
+        int id = client.player.getId();
+        if (own.run() == null) {
+            ClientRuns.end(id);
+        } else {
+            Seen seen = ClientRuns.of(id);
+            if (seen == null || seen.run() != own.run()) ClientRuns.set(id, own.run(), own.stand());
+            seen = ClientRuns.of(id);
+            if (!seen.stand().equals(own.stand())) seen.moved(own.stand(), ClientRuns.now());
         }
-        if (level == null
-                || !(level.getEntity(message.entity()) instanceof LivingEntity body)
-                || !Prediction.sane(message)) {
-            return;
-        }
-        if (!(body instanceof Player)) {
-            if (!ClientRuns.watch(body, message)) {
-                ClientRuns.end(message.entity());
+    }
+
+    private static void snapshot(Minecraft client, SnapshotMessage state) {
+        int id = state.entity();
+        if (client.level == null
+                || !(client.level.getEntity(id) instanceof LivingEntity body)
+                || !body.getUUID().equals(state.header().visit().actor().uuid())) return;
+        RunClock clock = CLOCKS.computeIfAbsent(body, ignored -> new RunClock());
+        SnapshotMessage previous = clock.latest();
+        if (!clock.accept(state)) return;
+        if (body == client.player) {
+            if (OwnMove.is(id)) {
+                Prediction own = OwnMove.prediction();
+                own.told(state);
+                show(client, own);
             }
             return;
         }
-        Seen seen = ClientRuns.of(message.entity());
-        Run last = seen == null ? null : seen.run();
-        if (last != null && message.action() < last.action()) {
+        if (body instanceof Player player) status(player, previous, state);
+        if (state.active().isEmpty()) {
+            ClientRuns.end(id);
             return;
         }
-        double now = ClientRuns.now();
-        double start = RunClock.start(last, message, now);
-        message.run(id -> MoveData.plan(level.registryAccess(), id), start + message.age())
-                .ifPresentOrElse(
-                        run -> ClientRuns.set(message.entity(), run, message.at()),
-                        () -> ClientRuns.end(message.entity()));
+        var active = state.active().get();
+        if (!(body instanceof Player)) {
+            if (!ClientRuns.watch(body, active.run())) ClientRuns.end(id);
+            return;
+        }
+        long now = ClientRuns.now();
+        Run run =
+                RunClock.restore(
+                                active,
+                                key -> MoveData.plan(body.level().registryAccess(), key),
+                                now - (state.tick() - active.start()))
+                        .orElse(null);
+        if (run == null) {
+            ClientRuns.end(id);
+            return;
+        }
+        Seen seen = ClientRuns.of(id);
+        if (seen != null
+                && (previous == null
+                        || !previous.header()
+                                .visit()
+                                .actor()
+                                .equals(state.header().visit().actor()))) ClientRuns.end(id);
+        ClientRuns.set(id, run, state.at());
+        seen = ClientRuns.of(id);
+        if (!seen.stand().equals(state.at())) seen.moved(state.at(), now);
     }
 
-    private static void end(EndMessage message) {
+    static SnapshotMessage latest(LivingEntity body) {
+        RunClock clock = CLOCKS.get(body);
+        return clock == null ? null : clock.latest();
+    }
+
+    private static void status(Player player, SnapshotMessage before, SnapshotMessage state) {
+        if (before == null || before.guard() != state.guard()) {
+            boolean up = state.guard() == SnapshotMessage.Guard.WEAPON;
+            boolean both =
+                    up
+                            && DualWielding.of(player).isEmpty()
+                            && Movesets.of(
+                                            player.level().registryAccess(),
+                                            player.getMainHandItem())
+                                    .map(found -> found.moveset().twoHanded())
+                                    .orElse(false);
+            PlayerPoses.guard(
+                    player, up ? PlayerPoses.Guarding.UP : PlayerPoses.Guarding.DOWN, both);
+        }
+        if (state.rolling()
+                && state.rollEnd() > state.tick()
+                && (before == null || before.rollEnd() != state.rollEnd())) {
+            PlayerPoses.roll(
+                    player,
+                    state.rollDirection().x,
+                    state.rollDirection().z,
+                    state.rollEnd() - state.tick());
+        } else if (!state.rolling() && (before == null || before.rolling())) {
+            PlayerPoses.stopRoll(player);
+        }
+        if (before != null && before.holding() == state.holding()) return;
+        if (!state.holding()) {
+            PlayerPoses.release(player);
+            MovePoses.release(player);
+        } else if (Weapon.of(player).isPresent()) {
+            MovePoses.hold(player, Steering.NONE);
+        } else {
+            var pair = DualWielding.of(player);
+            pair.map(DualWielding.Pair::weapon)
+                    .or(() ->
+                            Movesets.of(player.level().registryAccess(), player.getMainHandItem()))
+                    .ifPresent(found -> {
+                        var set = found.moveset();
+                        double speed =
+                                pair.map(DualWielding.Pair::speed)
+                                        .orElseGet(() ->
+                                                player.getAttributeValue(Attributes.ATTACK_SPEED));
+                        if (set.heavy().isEmpty() || speed <= 0) return;
+                        PlayerPoses.hold(
+                                player,
+                                HoldMessage.AFTER,
+                                PlayerPoses.swing(
+                                        player, set, pair, 0, false, StepWay.NONE, 20 / speed),
+                                PlayerPoses.swing(
+                                        player, set, pair, 0, true, StepWay.NONE, 20 / speed),
+                                CombatConfig.get().holdTicks(),
+                                set.twoHanded());
+                    });
+        }
+    }
+
+    private static void end(Minecraft client, EndMessage message) {
+        if (message.visit().isPresent()) {
+            if (client.level == null) return;
+            RunClock clock = CLOCKS.get(client.level.getEntity(message.entity()));
+            if (clock == null || !clock.end(message.visit().get())) return;
+        }
         if (OwnMove.is(message.entity())) {
             OwnMove.told(message);
-            return;
-        }
-        Seen seen = ClientRuns.of(message.entity());
-        // A late word about an older move doesn't end the one after it.
-        if (seen != null && message.action() >= seen.action()) {
+        } else if (message.visit().isPresent()) {
             ClientRuns.end(message.entity());
         }
     }
 
-    private static void met(ContactMessage message) {
-        if (OwnMove.is(message.contact().attacker())) {
-            OwnMove.met(message);
-        }
+    private static void met(Minecraft client, ContactMessage message) {
+        if (client.level == null) return;
+        int id = message.contact().attacker();
+        RunClock clock = CLOCKS.get(client.level.getEntity(id));
+        if (message.visit().isPresent() && (clock == null || !clock.first(message))) return;
+        if (OwnMove.is(id)) OwnMove.met(message);
         ClientRuns.met(message);
     }
 }

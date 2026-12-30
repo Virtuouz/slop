@@ -5,10 +5,12 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -76,6 +78,40 @@ public final class Onlooker {
         }
         run.ifPresent(next -> before.follow(next, message));
         return run.map(next -> before);
+    }
+
+    private SnapshotMessage applied;
+
+    /** Keep the current stand separate from the lock carried in a throw announcement. */
+    public boolean restore(
+            @Nullable SnapshotMessage state, Function<ResourceLocation, Optional<Plan>> plans) {
+        if (state == null || applied == state) return true;
+        if (state.active().isEmpty()) return false;
+        var active = state.active().get();
+        Run next =
+                RunClock.restore(active, plans, now - (state.tick() - active.start())).orElse(null);
+        if (next == null) return false;
+        applied = state;
+        run = next;
+        last = null;
+        yaw = state.at().yaw();
+        pitch = state.at().pitch();
+        yawOff = pitchOff = 0;
+        place = state.at().feet();
+        slip = Vec3.ZERO;
+        seen.follow(next);
+        seen.moved(state.at(), now);
+        return true;
+    }
+
+    /** Between snapshots, follow the same target as the owner, including during a pass. */
+    public static Stand player(Run run, Stand last, LivingEntity body, long tick) {
+        return Travel.turned(
+                run,
+                last,
+                Travel.stand(body),
+                tick,
+                Travel.faces(run, tick) ? Travel.mark(run, body, Crowd.of(body)) : null);
     }
 
     public Seen seen() {

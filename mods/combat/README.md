@@ -219,7 +219,8 @@ hand's moveset says.
   format of abilities and of the states they give. The sword's moveset has [Passing Cut](#passing-cut).
 - `moves`: `light` and, if there is one, `heavy`, each the ID of a move in `slop_combat/graph`. The pair
   then does these instead of the attacks above. A moveset takes the same field, and the sword's has
-  it. If a named move is missing, the log says so and the attacks above stay.
+  it. With legacy profiles a missing move leaves the attacks above in place.
+  [Version 2](#move-profiles-for-pack-authors) refuses the incomplete style.
 
 The file that names both hands most exactly wins (an item over a tag over a moveset), then the
 higher `priority`, then the ID in alphabetical order.
@@ -894,9 +895,63 @@ vanilla:
 
 ## Move profiles for pack authors
 
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
+No shipped weapon selects it. For graph `pack:cut`, the companion is
+`data/pack/slop_combat/profile/cut.json`. Absent, `{}` and `{"version":1}` keep the old
+rules, including the switch to swings if a named heavy is broken. Omitting the heavy keeps
+a light-only move. A present unreadable companion or a failed version 2 bundle refuses
+both attacks and logs why. Fix the named file and restart the world.
+
+The light profile names the whole style. Include self and all dependencies in `binding.required`
+(directly or through another required graph). Use the same manifest, rig, stance and hand
+calibrations throughout. Include the heavy if named, ability moves and replies. Each graph
+needs its own v2 profile. Each path needs `stand`, `main` and, for two implements, `off`.
+
+For `binding.manifest` equal to `pack:release`, put the release index in
+`data/pack/slop_combat/manifest/release.json`. Its fields are
+
+- `revision` (a nonempty string), `rig`, `stance` and `stance_sha256` for the animation JSON.
+- `support`, keyed by each node's `motion.support` ID. Each value names `clip`, its
+  `sha256` and duration in `ticks`, `sockets` mapping hands to calibration IDs, and
+  `bridges`, the list of entry names validated for late or offset pickup. Hash the exact
+  file bytes and use 64 lower-case hex digits. Give a changed release a new revision.
+
+The matching `support/<id>.json` supplies gameplay entries, sockets and strike and solid
+section tracks under `art`. The bake owns pose and plant validation. The client checks
+local art against the synced index and keeps its previous valid clip set if a reload fails.
+Peer agreement, new input rules and calibrated contact come in later rows. Keep trial
+packs off live servers until those pieces are in place.
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
 for development. The game still reads the existing graphs and paths. Adding a profile file has no
-effect in this release.
+effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+export and check a support file with travel, foot contacts, grip sockets, weapon sections
+and entry markers. Existing clips keep their format.
+
+For a pinned trial revision, the server moves up to each decision and sweeps from the
+feet it reached. At attack speed 2, wrath ends at 6.4. A linked middle cut spends the
+remaining 0.6 tick immediately (0.078 blocks straight ahead on open ground), then asks
+for 0.29 blocks in tick 8. A wall or another body can shorten either step. Removing it
+doesn't restore lost distance. V1 still takes those first 0.368 blocks together in tick 8.
+
+`Course.tick` takes a `Motion` for the trial. It receives absolute times within the tick.
+Use `Footing.segments()` for the accepted path, including a stop or slide, and
+`Footing.at(time)` on each segment. The four-argument footing still spans a whole tick.
+The movement switch follows `Sync.pin`. Restore revision `v1` at a move boundary to
+return to the stock path.
+
+`Footing.forSweep()` extends one straight segment to give the existing sweep its
+per-tick speed bound. Only sample it inside the segment's original time range.
+
+The version 2 input trial keeps the first eligible attack press and its direction. A second
+click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
+as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
+can still give a heavy instead. Stock swords keep their original click timing.
+
+For integration, `Presses.provide` takes a lookup for the player and running move. Supply
+the validated profile on both sides. It defaults to `Profile.LEGACY`. The key samples the
+upcoming tick and the server checks its own clock. The trial changes when a press counts.
+The existing server queue still waits for the graph link. Exit selection, late hold expiry
+and prediction of early returns belong to the next stage.
 
 ### Developer trace
 
@@ -935,12 +990,26 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
   and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
   each tick. Wear alone does not advance the equipment revision. Server aim is sampled alongside
   commands. A changed trial aim also gets its own receipt.
-- N2 should register client receivers for `CommandReply.TYPE` and `SnapshotMessage.TYPE`.
-  The server sends them to subscribers only. A snapshot stands alone, including on late tracking.
-  Use its current stand even if the nested run has a throw lock. Compare the whole visit, revision,
-  branch and timing. The nested run holds the pass route and hand lengths. An absent run still
-  carries guard, roll, wind-up and end state. The owner can send `SnapshotMessage.Request` to
-  recover from lost history. The server answers at most once per tick.
+
+### Client corrections
+
+The owner and spectators subscribe to full snapshots. The owner also listens for terminal
+command replies. A visit identifies one occurrence of a node, even on a loop. The snapshot
+selects the graph, entry, step, steering, hands, speed map, clip offset, pass route and flight
+state. Its current feet and facing are independent of a thrown weapon's lock. Walking corrections
+still use collision checks. The server alone charges costs and decides hits.
+
+- `Prediction` keeps the last 64 command replies, handles gaps and exact refusals and asks for a
+  full snapshot if it loses history. Recheck the waiting attack against the corrected window.
+  Never send it again. A new life, generation, equipment or manifest drops old work.
+- `RunClock` filters old visits, ends and duplicate contacts. `MoveReceiver` restores spectators
+  from the current state, including a weapon block, wind-up or remaining roll time. Shield use
+  still comes from the game's item state. A snapshot plays no past impacts.
+- `Onlooker.player` follows the pass target between updates. The current snapshot in
+  `MoveReceiver.latest` also carries ground and support anchors for presentation.
+- `BranchReplayGameTest` covers correction at the same node, a server-only wall during Passing
+  Cut, a late observer, a held guard, and command ordering. It compares simulation samples.
+  Use a second client under latency to check the rendered grip, foot placement and camera.
 
 ## For other mods
 
