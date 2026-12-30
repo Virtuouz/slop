@@ -16,14 +16,7 @@ public final class Deeds {
     public static final ResourceLocation EVENT =
             ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, "ability");
 
-    // What the blow that is being done just now did to its victim.
-    private static float dealt;
-
     private Deeds() {}
-
-    public static void register() {
-        CombatSignals.HIT.register((attacker, target, damage, heavy, swing) -> dealt = damage);
-    }
 
     /**
      * It begins: the cooldown runs, others hear of it, and what it does at once is done.
@@ -46,11 +39,6 @@ public final class Deeds {
         }
     }
 
-    /** Before a blow of its move is done, so that {@link #hit} knows what came of it. */
-    public static void watch() {
-        dealt = 0;
-    }
-
     /** A blow of its move hurt somebody. */
     public static void hit(
             ServerPlayer player,
@@ -58,8 +46,8 @@ public final class Deeds {
             Ability ability,
             ResourceLocation kind,
             String blow,
-            Entity victim) {
-        float damage = dealt;
+            Entity victim,
+            float damage) {
         for (Ability.Does does : ability.does()) {
             if (does.when() == Ability.When.HIT
                     && does.blow().filter(only -> !only.equals(blow)).isEmpty()) {

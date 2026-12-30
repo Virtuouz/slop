@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Track;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
@@ -24,6 +25,7 @@ import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.mixin.StunnedGoalsAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.HitPauses;
 import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
@@ -80,6 +82,7 @@ public final class StrikeGameTest implements FabricGameTest {
     // Teams know players by name.
     private static int names;
 
+    private static final Map<Entity, Runnable> NESTED = new HashMap<>();
     private static final Map<Entity, Entity> PARTS = new HashMap<>();
     private static final Map<Entity, List<Float>> HITS = new HashMap<>();
     private static final Map<Entity, List<String>> CLICKS = new HashMap<>();
@@ -87,7 +90,10 @@ public final class StrikeGameTest implements FabricGameTest {
     private static final Map<Entity, List<Double>> STAGGERED = new HashMap<>();
     private static final List<Entity> INTERRUPTED = new ArrayList<>();
 
+    private static final Map<Entity, List<Double>> RESOURCES = new HashMap<>();
+
     static {
+        EnemyHitboxes.registerOwner(PARTS::get);
         // As a mod does that gives a mob several hitboxes: the attack goes on to the mob.
         AttackEntityCallback.EVENT.register((player, level, hand, target, result) -> {
             if (!target.getTags().contains(PART)) {
@@ -97,9 +103,14 @@ public final class StrikeGameTest implements FabricGameTest {
             return InteractionResult.SUCCESS;
         });
         CombatSignals.HIT.register((attacker, target, damage, heavy, swing) -> {
+            Runnable nested = NESTED.remove(target);
+            if (nested != null) nested.run();
             HITS.computeIfAbsent(target, key -> new ArrayList<>()).add(damage);
             CLICKS.computeIfAbsent(target, key -> new ArrayList<>())
                     .add((heavy ? "heavy " : "light ") + swing);
+            RESOURCES
+                    .computeIfAbsent(target, key -> new ArrayList<>())
+                    .add(HitShare.resourceOf(attacker));
             SHARES.computeIfAbsent(target, key -> new ArrayList<>()).add(HitShare.of(attacker));
         });
         Stagger.ADDED.register((mob, player, points) ->
@@ -491,6 +502,127 @@ public final class StrikeGameTest implements FabricGameTest {
                 });
     }
 
+    private static Run trial(ServerPlayer player, int action) {
+        var base =
+                run(
+                        player,
+                        action,
+                        blow("a", "main", 1, 2),
+                        blow("b", "main", 2, 2),
+                        blow("c", "main", 3, 2),
+                        blow("d", "main", 4, 2),
+                        blow("e", "main", 5, 2),
+                        blow("f", "main", 6, 2));
+        var strokes = new HashMap<String, Profile.Stroke>();
+        for (Graph.Blow blow : base.part().blows()) {
+            double n = blow.id().equals("a") ? .5 : .25;
+            var share = new Profile.Budget(n, n, 0, n, blow.id().equals("b") ? .5 : 0, n, n);
+            strokes.put(
+                    blow.id(),
+                    new Profile.Stroke(
+                            Graph.Side.MAIN,
+                            "edge",
+                            "edge",
+                            (blow.id().equals("e") || blow.id().equals("f"))
+                                    ? Optional.of("a")
+                                    : Optional.empty(),
+                            share));
+        }
+        var budget = new Profile.Budget(1, 60, 1, .5, 1, 2, 1);
+        var node =
+                new Profile.Node(
+                        new Profile.Motion(ID, 0, 0, 0, 0),
+                        List.of(),
+                        List.of(),
+                        budget,
+                        strokes,
+                        Optional.empty());
+        var binding =
+                new Profile.Binding(
+                        ID, ID, ID, Optional.empty(), ID, List.of(ID), Map.of(), List.of());
+        var profile =
+                new Profile(2, Optional.of(new Profile.Companion(binding, Map.of("n", node))));
+        var plan = new Plan(ID, base.plan().graph(), base.plan().paths(), profile);
+        return Run.begin(action, plan, base.ask(), base.start(), r -> true).orElseThrow();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void nestedHitsDoNotReplaceAbsorptionOrKillCredit(GameTestHelper helper) {
+        ServerPlayer attacker = player(helper);
+        ServerPlayer other = player(helper);
+        Mob shielded = mob(helper, EntityType.HUSK, NEAR);
+        Mob weak = mob(helper, EntityType.HUSK, NEAR);
+        shielded.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(10);
+        shielded.setAbsorptionAmount(10);
+        weak.setHealth(1);
+        var run = trial(attacker, 1);
+        NESTED.put(shielded, () -> strike(other, trial(other, 1), 0, weak));
+        var contact =
+                new Contact(
+                        attacker.getId(),
+                        1,
+                        "a",
+                        Graph.Side.MAIN,
+                        run.time(1),
+                        shielded.getId(),
+                        shielded.position());
+        var result =
+                PlayerStrikes.resolve(
+                        attacker, run, run.part().blows().getFirst(), contact, shielded);
+        helper.assertTrue(
+                result != null && result.owner() == shielded && !weak.isAlive(), "nested kill");
+        near(helper, 3.5, result.loss(), "absorption only");
+        near(helper, 0, lost(shielded), "health intact");
+        near(helper, 1, HITS.get(weak).getFirst(), "killing hit");
+        helper.assertTrue(strike(attacker, run, 4, shielded), "group named like a blow");
+        helper.assertFalse(strike(attacker, run, 5, shielded), "group already paid");
+        end(helper, attacker, other);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void trialChannelsAndDeniedParts(GameTestHelper helper) {
+        ItemStack blade = sword();
+        blade.enchant(enchantment(helper, Enchantments.FIRE_ASPECT), 1);
+        ServerPlayer player = player(helper, PLAYER, blade, ItemStack.EMPTY);
+        Mob a = mob(helper, EntityType.HUSK, NEAR);
+        Mob b = mob(helper, EntityType.HUSK, NEAR);
+        Entity proxy = helper.spawn(EntityType.INTERACTION, NEAR);
+        proxy.addTag(PART);
+        PARTS.put(proxy, a);
+        var trial = trial(player, 1);
+        a.setInvulnerable(true);
+        helper.assertFalse(strike(player, trial, 0, proxy), "immune part");
+        a.setInvulnerable(false);
+        helper.assertFalse(strike(player, trial, 0, a), "no retry through body");
+        helper.assertTrue(strike(player, trial, 0, b), "independent body");
+        helper.assertFalse(b.isOnFire(), "zero share must not start the enchantment clock");
+        near(helper, 0, b.getDeltaMovement().horizontalDistance(), "no push");
+        near(helper, 3.5, lost(b), "half damage");
+        near(helper, .025, player.getFoodData().getExhaustionLevel(), "quarter exhaustion");
+        for (int i = 1; i < 3; i++) {
+            helper.assertTrue(strike(player, trial, i, proxy), "forwarded hit");
+            helper.assertFalse(strike(player, trial, i, a), "duplicate body");
+            helper.assertTrue(strike(player, trial, i, b), "other body");
+        }
+        helper.assertTrue(b.isOnFire(), "first positive proc");
+        helper.assertFalse(strike(player, trial, 3, b), "damage exhausted");
+        near(helper, 7, lost(b), "total");
+        near(helper, 3.5, lost(a), "only two quarters");
+        helper.assertTrue(SHARES.get(b).equals(List.of(0.0, .5, 0.0)), "proc " + SHARES.get(b));
+        helper.assertTrue(
+                RESOURCES.get(b).equals(List.of(1.0, .5, .5)), "resource " + RESOURCES.get(b));
+        near(helper, 1, HitShare.resourceOf(player), "restored");
+        helper.assertTrue(
+                STAGGERED.get(b).equals(List.of(30.0, 15.0, 15.0)), "stagger " + STAGGERED.get(b));
+        PARTS.remove(proxy);
+        helper.runAfterDelay(
+                2,
+                () -> {
+                    near(helper, 1, blade.getDamageValue(), "one wear across the crowd");
+                    end(helper, player);
+                });
+    }
+
     // ---- Damage
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -777,15 +909,88 @@ public final class StrikeGameTest implements FabricGameTest {
     // ---- Guard and roll
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aCaughtReplyCannotStartAnother(GameTestHelper helper) {
+        var first = player(helper);
+        var second = player(helper, NEAR, sword(), ItemStack.EMPTY);
+        helper.runAfterDelay(
+                JOINED,
+                () -> {
+                    first.setYHeadRot(0);
+                    second.setYHeadRot(180);
+                    helper.assertTrue(Blocks.raise(first, 1), "First guard refused");
+                    withPvp(
+                            helper,
+                            () -> first.hurt(first.damageSources().playerAttack(second), 5));
+                    helper.runAfterDelay(
+                            1,
+                            () -> {
+                                helper.assertTrue(Engine.replying(first), "No answer");
+                                helper.assertTrue(Blocks.raise(second, 1), "Second guard refused");
+                                withPvp(
+                                        helper,
+                                        () ->
+                                                second.hurt(
+                                                        second.damageSources().playerAttack(first),
+                                                        5));
+                                near(helper, 20, second.getHealth(), "Return guard");
+                                near(helper, 100, Staminas.get(second), "Return cost");
+                            });
+                    helper.runAfterDelay(
+                            2,
+                            () -> {
+                                helper.assertTrue(
+                                        Engine.of(second).isEmpty() && Blocks.isUp(second),
+                                        "Recursive answer");
+                                end(helper, first, second);
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void counterPaysOnlyItsOwnDamageAndWear(GameTestHelper helper) {
+        var player = player(helper);
+        Mob close = mob(helper, EntityType.HUSK, NEAR);
+        helper.runAfterDelay(
+                JOINED,
+                () -> {
+                    close.setPos(player.position().add(0, 0, 1.2));
+                    player.setYHeadRot(0);
+                    helper.assertTrue(Blocks.raise(player, 1), "Guard refused");
+                    for (int n = 0; n < 5; n++)
+                        player.hurt(player.damageSources().mobAttack(close), 1);
+                    helper.runAfterDelay(
+                            6,
+                            () -> {
+                                near(helper, 5.25, lost(close), "Counter damage");
+                                helper.assertTrue(
+                                        hits(close) == 1
+                                                && SHARES.get(close).equals(List.of(0.0))
+                                                && RESOURCES.get(close).equals(List.of(0.0)),
+                                        "Repeated hits or extra credit");
+                                helper.assertTrue(
+                                        STAGGERED.get(close).equals(List.of(15.0)),
+                                        "Double stagger");
+                                near(
+                                        helper,
+                                        0,
+                                        player.getMainHandItem().getDamageValue(),
+                                        "Fractional wear");
+                                end(helper, player);
+                            });
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void aGuardPaysForEveryBlowByItsShare(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ServerPlayer one = player(helper, NEAR, sword(), ItemStack.EMPTY);
         ServerPlayer three = player(helper, NEAR, sword(), ItemStack.EMPTY);
+        ServerPlayer split = player(helper, NEAR, sword(), ItemStack.EMPTY);
         // Somebody who just joined can't be hurt for a while.
         helper.runAfterDelay(
                 JOINED,
                 () -> {
-                    for (ServerPlayer guard : List.of(one, three)) {
+                    for (ServerPlayer guard : List.of(one, three, split)) {
                         guard.teleportTo(
                                 helper.getLevel(),
                                 guard.getX(),
@@ -810,13 +1015,16 @@ public final class StrikeGameTest implements FabricGameTest {
                                 for (int i = 0; i < 3; i++) {
                                     strike(player, run, i, three);
                                 }
+                                var trial = trial(player, 3);
+                                for (int i = 0; i < 3; i++) strike(player, trial, i, split);
                             });
                     double cost = most - Staminas.get(one);
                     helper.assertTrue(cost > 0, "One swing cost nothing");
                     near(helper, cost, most - Staminas.get(three), "Stamina");
                     near(helper, one.getHealth(), three.getHealth(), "Health");
                     helper.assertTrue(one.getHealth() > 13.5, "The guard did nothing");
-                    end(helper, player, one, three);
+                    near(helper, cost, most - Staminas.get(split), "guard independent of proc");
+                    end(helper, player, one, three, split);
                 });
     }
 

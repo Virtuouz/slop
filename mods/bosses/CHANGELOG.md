@@ -1,5 +1,7 @@
 # Unreleased
 
+- Tell Combat version 2 trials which boss owns each extra hitbox. Requires Slop Core 0.97.0.
+
 - Box a boss in during a fight and it can smash a way out. Fire marks the wall a second before
   it bursts. Step back to dodge the pieces. The new `break_out` setting respects `mobGriefing`.
 

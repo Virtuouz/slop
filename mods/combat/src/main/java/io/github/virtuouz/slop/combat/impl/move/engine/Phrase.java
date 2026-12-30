@@ -2,7 +2,9 @@ package io.github.virtuouz.slop.combat.impl.move.engine;
 
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One time through a light combo: full once so many clicks in a row have hurt somebody as the whole
@@ -10,12 +12,61 @@ import java.util.Set;
  * that stands for a later click skips a part, so no full combo comes of it.
  */
 final class Phrase {
+    private final List<String> milestones;
+    @Nullable private String mark;
+    private boolean markedHit;
+
+    Phrase(List<String> milestones) {
+        this.milestones = List.copyOf(milestones);
+        first = "";
+        clicks = 0;
+    }
+
+    /** A landing or automatic exit can supply the mark, but cannot add a click. */
+    void visit(@Nullable String next) {
+        if (next == null) return;
+        if (mark != null) broken = true;
+        else if (step(next) == 1) hurt = 0;
+        mark = next;
+    }
+
+    void hit(boolean marked) {
+        if (marked) markedHit = true;
+    }
+
+    void reset() {
+        hurt = 0;
+        broken = mark != null;
+    }
+
+    boolean complete(boolean eligible) {
+        boolean valid =
+                eligible
+                        && !broken
+                        && markedHit
+                        && hurt < milestones.size()
+                        && milestones.get(hurt).equals(mark);
+        mark = null;
+        markedHit = false;
+        broken = false;
+        hurt = valid ? hurt + 1 : 0;
+        if (hurt == 0 || hurt != milestones.size()) return false;
+        hurt = 0;
+        return true;
+    }
+
     private final String first;
     private final int clicks;
     private int hurt;
     private boolean broken;
 
+    /** Variants share a click number. Only complete() awards credit. */
+    int step(String milestone) {
+        return milestones.indexOf(milestone) + 1;
+    }
+
     Phrase(Graph graph) {
+        milestones = List.of();
         String name =
                 graph.ways().stream()
                         .filter(way -> way.from().isEmpty())

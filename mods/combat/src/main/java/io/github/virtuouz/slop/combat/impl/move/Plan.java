@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.impl.move;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.combat.SlopCombat;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -270,9 +271,7 @@ public record Plan(
                     String name = n.getKey();
                     String where = plan.id + " nodes." + name + " ";
                     var node = n.getValue();
-                    node.milestone()
-                            .ifPresent(m ->
-                                    require(milestones.add(m), where + "duplicate milestone " + m));
+                    node.milestone().ifPresent(milestones::add);
                     plan.checkBake(bundle, name, where);
                     double close = 0;
                     for (var window : node.roll()) {
@@ -379,6 +378,18 @@ public record Plan(
         for (var blow : node.blows()) {
             var stroke = rule.blows().get(blow.id());
             var hand = stroke.hand();
+            double damage = rule.budget().damage() * stroke.share().damage();
+            double stagger = rule.budget().stagger() * stroke.share().stagger();
+            if (Math.abs(damage - blow.damage()) > 1e-6
+                    || Math.abs(stagger - blow.stagger()) > 1e-6)
+                SlopCombat.LOGGER.warn(
+                        "{}blow {} uses profile damage {} and stagger {} instead of graph {} and {}",
+                        where,
+                        blow.id(),
+                        damage,
+                        stagger,
+                        blow.damage(),
+                        blow.stagger());
             require(
                     blow.track().equals(art.strike.get(stroke.surface())),
                     where + "support " + support + " strike." + stroke.surface());

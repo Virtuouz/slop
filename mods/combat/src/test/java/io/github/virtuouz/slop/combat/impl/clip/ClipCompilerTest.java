@@ -57,6 +57,46 @@ class ClipCompilerTest {
     }
 
     @Test
+    void stockCutsLeadWithAnEdgeAtPeakSpeed() throws IOException {
+        BladePath sword = stockBlade("sword");
+        checkEdge(sword, 3.25, 5);
+        checkEdge(sword, 11.25, 13);
+        checkEdge(sword, 28.25, 30);
+        checkEdge(sword, 63.25, 65);
+        checkEdge(stockBlade("passing_cut"), 6.75, 9);
+    }
+
+    private static BladePath stockBlade(String name) throws IOException {
+        Path file = MOD.resolve("art/clips/slop_combat/" + name + ".gltf");
+        return ClipCompiler.compile(Files.readAllBytes(file)).path();
+    }
+
+    private static Vector3d tip(Track track, double tick) {
+        Track.Pose pose = track.at(tick);
+        return pose.turn().transform(new Vector3d(0, 0, 0.9)).add(pose.place());
+    }
+
+    // In the blade's frame, Y cuts and X slaps. Ignore motion along the blade.
+    private static void checkEdge(BladePath path, double first, double last) {
+        Track track = path.tracks().get("main");
+        Track roll = path.tracks().get("main_roll");
+        double peak = 0;
+        double error = 90;
+        for (double t = first; t <= last; t += 0.25) {
+            Vector3d motion = tip(track, t + 0.25).sub(tip(track, t - 0.25));
+            track.at(t).turn().rotateZ(Drawing.roll(roll, t)).transformInverse(motion);
+            double speed = Math.hypot(motion.x, motion.y);
+            double angle = Math.toDegrees(Math.atan2(Math.abs(motion.x), Math.abs(motion.y)));
+            assertTrue(angle < 10, "At " + t + " the edge is off by " + angle + " degrees");
+            if (speed > peak) {
+                peak = speed;
+                error = angle;
+            }
+        }
+        assertTrue(error < 5, "Cut from " + first + " misses the edge by " + error + " degrees");
+    }
+
+    @Test
     void bladesSitInTheFistsAndPointAsDrawn() throws IOException {
         BladePath path = ClipCompiler.compile(Files.readAllBytes(CROSS)).path();
         assertEquals(20, path.ticks());

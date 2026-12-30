@@ -58,7 +58,7 @@ public record Profile(int version, Optional<Companion> rules) {
                 Codecs.record(
                         b ->
                                 b.group(
-                                                DataCodecs.named("graph", Graph.CODEC)
+                                                DataCodecs.named("graph", Graph.STAGED)
                                                         .fieldOf("graph")
                                                         .forGetter(Source::graph),
                                                 Profile.CODEC
@@ -72,7 +72,7 @@ public record Profile(int version, Optional<Companion> rules) {
         }
 
         public String problem() {
-            if (profile.rules.isEmpty()) return null;
+            if (profile.rules.isEmpty()) return graph.legacyProblem();
             var nodes = profile.rules.get().nodes;
             if (!nodes.keySet().equals(graph.nodes().keySet()))
                 return "rules.nodes must match graph nodes";
@@ -80,8 +80,18 @@ public record Profile(int version, Optional<Companion> rules) {
                 String where = "rules.nodes." + entry.getKey() + ".";
                 Node node = entry.getValue();
                 Graph.Node base = graph.nodes().get(entry.getKey());
+                if (node.motion.hang > 0
+                        && (base.flight().isPresent() || profile.rules.orElseThrow().airLimit == 0))
+                    return where + "motion.hang needs air_limit and a non-flight node";
+                boolean landing =
+                        node.exits.stream()
+                                .anyMatch(e ->
+                                        e.on == Request.AUTO && e.when.contains(Condition.LANDED));
+                if (landing && base.flight().isPresent())
+                    return where + "use flight.to for a flight landing";
                 for (Exit exit : node.exits) {
-                    if (exit.yieldAt > base.ticks()) return where + "exits.yield_at after end";
+                    if (exit.yieldAt > base.ticks() && !(landing && exit.on == Request.AUTO))
+                        return where + "exits.yield_at after end";
                 }
                 for (Window window : node.roll) {
                     if (window.close > base.ticks()) return where + "roll.close after end";
@@ -117,9 +127,14 @@ public record Profile(int version, Optional<Companion> rules) {
         RISING,
         FALLING,
         LANDED,
+        LANDED_HOP,
+        LANDED_SPRINT,
+        PLUNGE,
+        SLIDE,
         SPRINT,
         SUPPORTED,
         AIR,
+        AIR_READY,
         WADING,
         SWIMMING,
         MOVED,
@@ -213,7 +228,18 @@ public record Profile(int version, Optional<Companion> rules) {
     }
 
     public record Motion(
-            ResourceLocation support, double carry, double trim, double airTurn, double brake) {
+            ResourceLocation support,
+            double carry,
+            double trim,
+            double airTurn,
+            double brake,
+            double sneakScale,
+            boolean keepSprint,
+            int hang) {
+        public Motion(
+                ResourceLocation support, double carry, double trim, double airTurn, double brake) {
+            this(support, carry, trim, airTurn, brake, 1, false, 0);
+        }
 
         public static final Codec<Motion> CODEC =
                 Codecs.record(
@@ -235,7 +261,16 @@ public record Profile(int version, Optional<Companion> rules) {
                                                         .forGetter(Motion::airTurn),
                                                 DataCodecs.named("brake", TIME)
                                                         .fieldOf("brake")
-                                                        .forGetter(Motion::brake))
+                                                        .forGetter(Motion::brake),
+                                                Codecs.field("sneak_scale", 0, 1)
+                                                        .optionalFieldOf("sneak_scale", 1.0)
+                                                        .forGetter(Motion::sneakScale),
+                                                Codec.BOOL
+                                                        .optionalFieldOf("keep_sprint", false)
+                                                        .forGetter(Motion::keepSprint),
+                                                DataCodecs.named("hang", Codec.intRange(0, 4))
+                                                        .optionalFieldOf("hang", 0)
+                                                        .forGetter(Motion::hang))
                                         .apply(b, Motion::new),
                         v -> null);
     }
@@ -410,7 +445,16 @@ public record Profile(int version, Optional<Companion> rules) {
                         v -> null);
     }
 
-    public record Companion(Binding binding, Map<String, Node> nodes, List<Opener> openers) {
+    public record Companion(
+            Binding binding,
+            Map<String, Node> nodes,
+            List<Opener> openers,
+            double plungeHeight,
+            int airLimit) {
+        public Companion(Binding binding, Map<String, Node> nodes, List<Opener> openers) {
+            this(binding, nodes, openers, 3, 0);
+        }
+
         public Companion(Binding binding, Map<String, Node> nodes) {
             this(binding, nodes, List.of());
         }
@@ -432,11 +476,17 @@ public record Profile(int version, Optional<Companion> rules) {
                                                                 "openers",
                                                                 Opener.CODEC.listOf(0, 64))
                                                         .optionalFieldOf("openers", List.of())
-                                                        .forGetter(Companion::openers))
+                                                        .forGetter(Companion::openers),
+                                                Codecs.field("plunge_height", 0.1, 400)
+                                                        .optionalFieldOf("plunge_height", 3.0)
+                                                        .forGetter(Companion::plungeHeight),
+                                                DataCodecs.named("air_limit", Codec.intRange(0, 8))
+                                                        .optionalFieldOf("air_limit", 0)
+                                                        .forGetter(Companion::airLimit))
                                         .apply(b, Companion::new),
                         v -> {
-                            if (v.nodes.isEmpty() || v.nodes.size() > 64)
-                                return "nodes: expected 1 to 64";
+                            if (v.nodes.isEmpty() || v.nodes.size() > Graph.PROFILE_LIMIT)
+                                return "nodes: expected 1 to 256";
                             for (int i = 0; i < v.openers.size(); i++) {
                                 var when = v.openers.get(i).when;
                                 for (int j = 0; j < i; j++)

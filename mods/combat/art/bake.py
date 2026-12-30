@@ -257,6 +257,19 @@ def files_axes(turn):
     return x, -y, -z, w
 
 
+def stock_roll(pose, roll):
+    """Keep the original sword's sweep. Changing the twist of a key bends the interpolated tip path."""
+    def draw(t):
+        drawn = pose(t)
+        # From the old -roll to the drawn +roll. Keep the original quaternion sign too.
+        correction = 2*roll(t)
+        drawn["blade_r"] = rot(drawn["blade_r"], Z(360-correction))
+        drawn["track_main_roll"] = files_axes(Z(correction))
+        return drawn
+
+    return draw
+
+
 def support(root, *, spans, sockets, strike, solid, entries, cosmetic):
     """Root and grip-local sockets return (position, rotation) in blocks and file axes."""
     def sample(times):

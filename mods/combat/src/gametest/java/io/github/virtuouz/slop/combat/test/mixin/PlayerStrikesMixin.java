@@ -15,14 +15,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Tests of the keys only want to know which blow met somebody, not what it does. */
 @Mixin(PlayerStrikes.class)
 abstract class PlayerStrikesMixin {
-    @Inject(method = "strike", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "resolve", at = @At("HEAD"), cancellable = true)
     private static void slopCombatTest$caught(
             ServerPlayer player,
             Run run,
             Graph.Blow blow,
             Contact contact,
             Entity victim,
-            CallbackInfoReturnable<Boolean> result) {
-        Caught.by(player).ifPresent(caught -> result.setReturnValue(caught.strike(run, blow)));
+            CallbackInfoReturnable<PlayerStrikes.Result> result) {
+        Caught.by(player)
+                .ifPresent(caught ->
+                        result.setReturnValue(
+                                caught.strike(run, blow)
+                                        ? new PlayerStrikes.Result(victim, 1, null)
+                                        : null));
     }
 }

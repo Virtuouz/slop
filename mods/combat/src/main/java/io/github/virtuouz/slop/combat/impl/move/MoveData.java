@@ -68,7 +68,7 @@ public final class MoveData {
 
     public static void register() {
         Calibration.register();
-        DynamicRegistries.registerSynced(GRAPHS, Loaded.codec(Graph.CODEC));
+        DynamicRegistries.registerSynced(GRAPHS, Loaded.codec(Graph.STAGED));
         DynamicRegistries.registerSynced(PATHS, Loaded.codec(BladePath.CODEC));
         DynamicRegistries.registerSynced(PROFILES, Loaded.codec(Profile.CODEC), SYNC);
         DynamicRegistries.registerSynced(MANIFESTS, Loaded.codec(Plan.Manifest.CODEC));
@@ -110,6 +110,11 @@ public final class MoveData {
                                                 + ": "
                                                 + profile.error());
                             return required(data, GRAPHS, id)
+                                    .flatMap(graph ->
+                                            profile.value().orElseThrow().rules().isEmpty()
+                                                            && graph.legacyProblem() != null
+                                                    ? DataResult.<Graph>error(graph::legacyProblem)
+                                                    : DataResult.success(graph))
                                     .flatMap(graph ->
                                             Plan.of(id, graph, clip -> path(data, clip))
                                                     .mapError(message ->
@@ -215,6 +220,8 @@ public final class MoveData {
             return Optional.of(skipped(key, loaded.error()));
         }
         Graph graph = loaded.value().get();
+        if (!declared(registries, key.location()) && graph.legacyProblem() != null)
+            return Optional.of(skipped(key, graph.legacyProblem()));
         return Plan.of(key.location(), graph, path -> path(registries, path))
                 .error()
                 .map(error -> skipped(key, error.message()))

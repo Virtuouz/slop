@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Swept;
 import io.github.virtuouz.slop.combat.impl.move.Target;
+import io.github.virtuouz.slop.combat.impl.move.engine.GuardReply;
 import io.github.virtuouz.slop.combat.impl.move.travel.Past;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import java.util.ArrayList;
@@ -105,9 +106,22 @@ public final class Late {
         private final Set<String> spent = new HashSet<>();
         // A newly placed block can end a delayed stroke even before the player crosses it.
         private final Set<String> stopped = new HashSet<>();
-        private final Set<Integer> owners = new HashSet<>();
+        private final Set<Integer> owners;
 
-        public boolean reserve(Run run, Graph.Blow blow, int owner) {
+        public Visit() {
+            this(new HashSet<>());
+        }
+
+        private Visit(Set<Integer> owners) {
+            this.owners = owners;
+        }
+
+        /** Delayed contacts retain their own attempts and share the action limit. */
+        public Visit continuation() {
+            return new Visit(owners);
+        }
+
+        static String key(Run run, Graph.Blow blow) {
             var stroke =
                     run.plan()
                             .profile()
@@ -117,10 +131,13 @@ public final class Late {
                             .get(run.node())
                             .blows()
                             .get(blow.id());
-            String key = stroke.group().map(g -> "group/" + g).orElse("blow/" + blow.id());
+            return stroke.group().map(g -> "group/" + g).orElse("blow/" + blow.id());
+        }
+
+        public boolean reserve(Run run, Graph.Blow blow, int owner) {
             if (owners.size() >= 16 && !owners.contains(owner)) return false;
             owners.add(owner);
-            return spent.add(key + "/" + owner);
+            return spent.add(key(run, blow) + "/" + owner);
         }
     }
 
@@ -173,7 +190,13 @@ public final class Late {
         }
 
         public void before(double until) {
-            while (!events.isEmpty() && events.peek().due < until) events.remove().apply.run();
+            while (!events.isEmpty() && events.peek().due < until) {
+                double due = events.peek().due;
+                do {
+                    events.remove().apply.run();
+                } while (!events.isEmpty() && events.peek().due == due);
+                GuardReply.flush();
+            }
         }
     }
 

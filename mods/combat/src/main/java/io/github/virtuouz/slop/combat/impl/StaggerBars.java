@@ -294,10 +294,27 @@ public final class StaggerBars {
         sound(mob, SoundEvents.SHIELD_BREAK, 1.5F, 0.5F);
     }
 
+    private static void sparks(Mob mob) {
+        ((ServerLevel) mob.level())
+                .sendParticles(
+                        ParticleTypes.CRIT,
+                        mob.getX(),
+                        mob.getY() + mob.getBbHeight() + 0.2,
+                        mob.getZ(),
+                        6,
+                        mob.getBbWidth() / 3,
+                        0.1,
+                        mob.getBbWidth() / 3,
+                        0.05);
+    }
+
     private static void tick(MinecraftServer server) {
         if (!INTERRUPTED.isEmpty()) {
             long tick = server.getTickCount();
             INTERRUPTED.entrySet().removeIf(e -> tick >= e.getValue() || e.getKey().isRemoved());
+            INTERRUPTED.forEach((mob, until) -> {
+                if ((until - tick) % 4 == 0) sparks(mob);
+            });
         }
         if (BARS.isEmpty()) {
             return;
@@ -343,17 +360,7 @@ public final class StaggerBars {
             interrupt(mob);
         }
         if (bar.stunLeft % 4 == 0) {
-            ((ServerLevel) mob.level())
-                    .sendParticles(
-                            ParticleTypes.CRIT,
-                            mob.getX(),
-                            mob.getY() + mob.getBbHeight() + 0.2,
-                            mob.getZ(),
-                            6,
-                            mob.getBbWidth() / 3,
-                            0.1,
-                            mob.getBbWidth() / 3,
-                            0.05);
+            sparks(mob);
         }
         // The wither moves its own health bar in the AI that is paused.
         if (mob instanceof WitherBoss wither) {

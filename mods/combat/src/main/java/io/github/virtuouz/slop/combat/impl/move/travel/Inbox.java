@@ -64,7 +64,7 @@ public final class Inbox {
         int graphAck() {
             for (Receipt command : pending.values()) {
                 switch (command.command) {
-                    case PRESS, RELEASE, HOLD, ABILITY -> {
+                    case PRESS, RELEASE, HOLD, ABILITY, STEER -> {
                         return command.number - 1;
                     }
                     default -> {}
@@ -145,7 +145,7 @@ public final class Inbox {
             case GUARD_UP, GUARD_DOWN -> "guard_ineligible";
             case ROLL -> "roll_ineligible";
             case HITS -> "invalid_report";
-            case AIM, SWAP -> "ignored";
+            case AIM, SWAP, STEER -> "ignored";
         };
     }
 

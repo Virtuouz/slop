@@ -197,3 +197,11 @@ tasks.register('stressServer', net.fabricmc.loom.task.prod.ServerProductionRunTa
         "-Dslop.stress.against=${perfProperty('perf_against') ? rootProject.file(perfProperty('perf_against')) : ''}".toString())
     jvmArgs.addAll(perfProperty('perf_jvm').tokenize(' '))
 }
+
+// Keep the film helper's display, queue and Loom classpath for all three games.
+if ((project.findProperty('shots') ?: '').trim().startsWith('duel ')) {
+    tasks.named('runBossShots').configure {
+        mainClass.set('io.github.virtuouz.slop.testbed.DuelLauncher')
+        systemProperty 'slop.duel.script', file('film/duel.py').absolutePath
+    }
+}
