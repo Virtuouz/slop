@@ -30,6 +30,13 @@ public record MaterialColors(int[] ramp, int fleck, int[] light) {
         return new MaterialColors(ramp, ramp[1], PURPLE);
     }
 
+    public int hookEdge() {
+        int shine = ramp[4];
+        return Math.max(shine >> 16, Math.max(shine >> 8 & 255, shine & 255)) < 150
+                ? mix(shine, SHINE, 0.28)
+                : shine;
+    }
+
     public MaterialColors withFleck(int color) {
         return new MaterialColors(ramp, color, light);
     }

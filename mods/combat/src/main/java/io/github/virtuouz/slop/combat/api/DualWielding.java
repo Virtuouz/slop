@@ -55,13 +55,33 @@ public final class DualWielding {
      * @param hands the hand that strikes each light attack of that moveset
      * @param mainSpeed the main hand weapon's attack speed, and {@code offSpeed} the other's
      * @param speed the attack speed of the pair's combo
+     * @param wovenOff the offhand moveset for a woven pair. Authored pairs specify their own blows.
      */
     public record Pair(
             Movesets.Found weapon,
             List<Hand> hands,
             double mainSpeed,
             double offSpeed,
-            double speed) {
+            double speed,
+            Optional<Moveset> wovenOff) {
+        public Pair(
+                Movesets.Found weapon,
+                List<Hand> hands,
+                double mainSpeed,
+                double offSpeed,
+                double speed) {
+            this(weapon, hands, mainSpeed, offSpeed, speed, Optional.empty());
+        }
+
+        /** Shared timing, but each weapon lands its own blow. */
+        public Attack offAttack(int step, boolean heavy, Steering keys, Attack shared) {
+            if (wovenOff.isEmpty() || hand(step, heavy) != Hand.BOTH) return shared;
+            Moveset off = wovenOff.get();
+            Attack third = off.light().get(2 % off.light().size());
+            Attack attack = heavy ? off.heavy().orElse(third) : third;
+            return attack.toward(attack.choose(keys));
+        }
+
         /** The hand that strikes this attack. */
         public Hand hand(int step, boolean heavy) {
             return heavy ? Hand.BOTH : hands.get(Math.floorMod(step, hands.size()));
