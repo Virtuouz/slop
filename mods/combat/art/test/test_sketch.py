@@ -1,0 +1,93 @@
+"""Run with unittest discovery from art."""
+from dataclasses import replace
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from kit import CONTEXTS, Motion, Move, contacts, cut, draw, key
+from kit.export import fragments
+
+
+class SketchTest(unittest.TestCase):
+    def setUp(self):
+        self.move = Move(cut(4, 6, 14), (4, 8), CONTEXTS, {"spark": 6})
+
+    def test_one_curve_for_graph_and_support(self):
+        art = draw(self.move, CONTEXTS["side"])["extras"]["slop_support"]
+        graph, profile = fragments(self.move, art)
+        steps = graph["nodes"]["cut"]["step"]
+        self.assertEqual(steps, [row[:4] for row in art["root"]])
+        self.assertEqual(steps[-1][1:], [.48, 0, 0])
+        rule = profile["rules"]["nodes"]["cut"]
+        self.assertEqual(rule["exits"][0]["yield_at"], 14)
+        self.assertEqual(art["entries"][rule["exits"][0]["target"]["entry"]], 0)
+        self.assertEqual(art["cosmetic"], {"spark": 6})
+
+    def test_seven_distinct_versions_and_movement_edits(self):
+        poses = self.move.poses(Motion(edits={6: dict(blade=(0, -15))}))
+        self.assertEqual(poses[2].blade, (0, -15))
+        self.assertEqual(len(set(CONTEXTS)), 7)
+        self.assertEqual(self.move.poses(CONTEXTS["crouched"])[0].height, poses[0].height-2)
+        spans = contacts(CONTEXTS["airborne"], 14, 4, 8)
+        self.assertEqual([s["mode"] for s in spans], ["release", "release"])
+
+    def test_back_step_starts_at_positive_zero(self):
+        from math import copysign
+
+        art = draw(self.move, CONTEXTS["back"])["extras"]["slop_support"]
+        graph, _ = fragments(self.move, art)
+        steps = graph["nodes"]["cut"]["step"]
+        self.assertEqual(copysign(1, steps[0][3]), 1)
+        self.assertLess(steps[-1][3], 0)
+
+    def test_early_errors(self):
+        for message, move in [
+                ("catch", replace(self.move, keys=self.move.keys[:-1]+(key(14, "coil"),))),
+                ("catch", replace(self.move, live=(4,14))),
+                ("quarter", replace(self.move, keys=cut(4.1, 6, 14))),
+                ("increasing", replace(self.move, keys=cut(6, 6, 14)))]:
+            with self.assertRaisesRegex(ValueError, message):
+                move.poses(Motion())
+        with self.assertRaisesRegex(ValueError, "grip impossible at tick 6"):
+            self.move.poses(Motion(edits={6: dict(arm=(2, 4, 8, 172))}))
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            contacts(Motion(plants=(("left_toe", 0, 5), ("left_heel", 4, 8))), 14, 4, 8)
+
+    def test_repeat_meets_both_views(self):
+        import base64
+        import struct
+
+        gltf = draw(self.move, CONTEXTS["forward"])
+        data = base64.b64decode(gltf["buffers"][0]["uri"].split(",")[1])
+        for view in gltf["animations"]:
+            for sampler in view["samplers"]:
+                track = gltf["accessors"][sampler["output"]]
+                buf = gltf["bufferViews"][track["bufferView"]]
+                offset = buf["byteOffset"]
+                width = int(track["type"][-1])
+                fmt = "<"+"f"*width
+                first = struct.unpack_from(fmt, data, offset)
+                last = struct.unpack_from(fmt, data, offset+buf["byteLength"]-width*4)
+                if width == 4:
+                    self.assertAlmostEqual(abs(sum(x*y for x,y in zip(first, last))), 1, places=5)
+                else:
+                    for a, b in zip(first, last):
+                        self.assertAlmostEqual(a, b, places=5)
+
+    def test_studies_with_compiler(self):
+        import runpy
+        import tempfile
+        from kit.export import ASSETS, CLASSPATH, DATA, export
+
+        if not CLASSPATH.exists():
+            self.skipTest("run :mods:combat:prepareSketch to exercise the packed files")
+        for name in ("dash", "hop", "sweep"):
+            move = runpy.run_path(str(Path(__file__).with_name(name+".py")))["move"]
+            for context, motion in move.versions.items():
+                with self.subTest(name=name, context=context), tempfile.TemporaryDirectory() as d:
+                    folder = Path(d)
+                    export(folder, move, motion)
+                    self.assertEqual((folder/ASSETS/"support/cut.json").read_bytes(),
+                                     (folder/DATA/"support/cut.json").read_bytes())
+                    self.assertTrue((folder/ASSETS/"clip/cut.clip").read_bytes().startswith(b"SLCP"))

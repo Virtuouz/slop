@@ -1,6 +1,11 @@
 package io.github.virtuouz.slop.testbed.stress;
 
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
+import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
+import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
 import io.github.virtuouz.slop.combat.impl.net.BlockMessage;
 import io.github.virtuouz.slop.combat.impl.net.HitsMessage;
@@ -252,8 +257,79 @@ final class FakeClient {
         return (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90;
     }
 
+    // The harness clears KINDS at the measurement boundary, even for clients in flight.
+    static final String COMMAND = "command ";
+    private final Outcomes outcomes = new Outcomes(KINDS);
+
+    static final class Outcomes {
+        private final Map<String, Long> counts;
+        private long lastAction;
+
+        Outcomes(Map<String, Long> counts) {
+            this.counts = counts;
+        }
+
+        void count(String key) {
+            counts.merge(COMMAND + key, 1L, Long::sum);
+        }
+
+        // An accepted release can queue. Only the owner's new run proves a start.
+        void start(int owner, int entity, boolean joined, long action, String move) {
+            if (owner == entity && !joined && action > lastAction) {
+                lastAction = action;
+                count("graph started " + move);
+            }
+        }
+
+        void see(int owner, CustomPacketPayload payload) {
+            if (payload instanceof CommandReply reply) {
+                count(reply.command() + " " + reply.result());
+            } else if (payload instanceof RunMessage run) {
+                start(owner, run.entity(), run.joined(), run.action(), run.move().toString());
+            } else if (payload instanceof SwingReply reply && reply.accepted()) {
+                count("legacy started");
+            }
+        }
+    }
+
+    private void watchFight() {
+        if (channel.pipeline().get("fight") != null) return;
+        channel.pipeline()
+                .addLast(
+                        "fight",
+                        new ChannelOutboundHandlerAdapter() {
+                            @Override
+                            public void write(
+                                    ChannelHandlerContext context,
+                                    Object message,
+                                    ChannelPromise promise) {
+                                if (message instanceof ClientboundCustomPayloadPacket custom) {
+                                    outcomes.see(player.getId(), custom.payload());
+                                }
+                                context.write(message, promise);
+                            }
+                        });
+    }
+
+    private void tap() {
+        outcomes.count("graph attempts");
+        send(new InputMessage(++number, InputMessage.Kind.PRESS, Steering.NONE.code()));
+        send(new InputMessage(++number, InputMessage.Kind.RELEASE, Steering.NONE.code()));
+    }
+
+    void fight(Vec3 target, boolean attack) {
+        watchFight();
+        answer();
+        Vec3 here = player.position();
+        Vec3 way = target.subtract(here).multiply(1, 0, 1);
+        Vec3 to = here.add(way.normalize().scale(Mth.clamp(way.length() - 2.3, -WALK, WALK)));
+        move(to, yaw(way), true);
+        if (attack) tap();
+    }
+
     /** One tick of going to the nearest enemy and hitting it, or of circling the middle. */
     void fight(Vec3 middle, double radius) {
+        watchFight();
         answer();
         if (!player.isAlive()) {
             return;
@@ -303,11 +379,17 @@ final class FakeClient {
         if (enemy != null && near.size() > 0 && now >= nextSwing && hitsAt < 0) {
             nextSwing = now + 8;
             swings++;
-            number++;
-            HANDLING.enter();
-            player.connection.handleAnimate(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
-            HANDLING.exit();
-            send(new AttackMessage(number, AttackMessage.LIGHT));
+            if (Weapon.of(player).isPresent()) {
+                tap();
+            } else {
+                outcomes.count("legacy attempts");
+                number++;
+                HANDLING.enter();
+                player.connection.handleAnimate(
+                        new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                HANDLING.exit();
+                send(new AttackMessage(number, AttackMessage.LIGHT));
+            }
         }
         // Now and then it rolls or holds its guard up for a moment.
         int beat = (now + player.getId() * 7) % 100;

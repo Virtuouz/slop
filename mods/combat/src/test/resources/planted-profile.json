@@ -1,0 +1,162 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "slop_combat:sword",
+      "rig": "p2:player",
+      "main": "slop_combat:straight_sword",
+      "manifest": "p2:sword",
+      "required": [
+        "p2:sword"
+      ],
+      "responses": {},
+      "milestones": []
+    },
+    "nodes": {
+      "wrath": {
+        "motion": {
+          "support": "p2:sword",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 8,
+            "late": 10,
+            "target": {
+              "graph": "p2:sword",
+              "node": "middle",
+              "entry": "middle"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 1,
+          "stagger": 1,
+          "push": 1,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wrath": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {
+              "damage": 1,
+              "stagger": 1,
+              "push": 1,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        }
+      },
+      "middle": {
+        "motion": {
+          "support": "p2:sword",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 13,
+            "late": 10,
+            "target": {
+              "graph": "p2:sword",
+              "node": "high",
+              "entry": "high"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 1,
+          "stagger": 1,
+          "push": 1,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "middle": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {
+              "damage": 1,
+              "stagger": 1,
+              "push": 1,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        }
+      },
+      "high": {
+        "motion": {
+          "support": "p2:sword",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 3.2,
+            "yield_at": 19,
+            "late": 10,
+            "target": {
+              "graph": "p2:sword",
+              "node": "wrath",
+              "entry": "wrath"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 1,
+          "stagger": 1,
+          "push": 1,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "high": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {
+              "damage": 1,
+              "stagger": 1,
+              "push": 1,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
