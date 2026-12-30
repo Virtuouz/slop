@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.engine.Presses;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import java.util.OptionalDouble;
 import net.minecraft.world.entity.player.Player;
@@ -74,8 +75,7 @@ public final class MoveKeys {
     }
 
     /**
-     * Before the key is read: a press in the middle of a move does nothing, neither to the move nor
-     * to a block behind it.
+     * Before the key is read, set the window for the current move.
      *
      * @param ticks the clock of the key
      */
@@ -83,9 +83,18 @@ public final class MoveKeys {
         Run run = run(player);
         if (run != null) {
             moved = true;
-            key.busyUntil(ticks + Rules.open(run) - ClientRuns.now());
+            var profile = Presses.profile(player, run);
+            presses.before(
+                    key,
+                    ticks,
+                    ClientRuns.now(),
+                    run,
+                    profile,
+                    profile.rules().isPresent()
+                            && Weapon.of(player).flatMap(w -> w.moves().heavy()).isPresent());
         } else if (moved) {
             moved = false;
+            presses.finished(key);
             if (!ClientRolls.rolling()) {
                 key.open();
             }

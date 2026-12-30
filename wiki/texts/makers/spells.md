@@ -6,7 +6,7 @@ A spell of [Slop Magic](/mods/magic/) is a file made of actions that can be put 
 
 {{example mods/magic/src/gametest/resources/data/mypack/slop_magic/spell/grave_wind.json}}
 
-Its sigil is one line from the first point to the last. Points go from -1 to 1, to the right and down.
+Its sigil is one line from the first point to the last. Points go from -1 to 1, to the right and down. Repeat the first point at the end to make a loop that players can start anywhere. The order still sets the direction.
 
 {{example mods/magic/src/gametest/resources/data/mypack/slop_magic/sigil/wind.json}}
 

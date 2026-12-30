@@ -48,9 +48,9 @@ and swings as soon as it is ready.
 - **Spared:** villagers, traders, animals and neutral mobs that aren't attacking, golems, your own
   pets, allies of your team, armor stands, boats and other things that aren't alive are only hit
   when you aim at them.
-- **Mining:** a click at a block in reach mines it, unless an enemy is where the swing would go.
-  Holding on to mine never turns into a heavy attack, also when you move onto the block within the
-  0.3 seconds.
+- **Mining** with a melee weapon from Slop Weapons is off. Tap to swing or hold for a heavy
+  attack even when aiming at a block. With vanilla swords and axes a click at a block still mines
+  it unless an enemy is where the swing would go.
 - **Two or more players** on one enemy all do full damage. In vanilla they would take turns.
 - Batting back a ghast's fireball happens at once, as in vanilla.
 
@@ -86,7 +86,8 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
 |---|---|---|---|---|
 | Time at 1.6 swings a second | 8 ticks | 13 | 19 | 18.75 |
 | The blade passes | tick 3 to 5 | 3 to 5 | 7 to 9 | 3 to 5 |
-| Damage | 0.75 | 0.95 | 1.5 | 1.7, and 15 stagger |
+| Damage | 0.75 | 0.95 | 1.5 | 1.7 |
+| Stagger | 5 | 5 | 10 | 15 |
 | Step toward the enemy, at most | 0.7 blocks | 0.6 | 0.9 | 0.9 |
 
 - **As strong as before.** The three taps take 40 ticks and do 3.2 swings' damage, as the three swings
@@ -155,7 +156,12 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
 - **Who:** any two weapons with a moveset. One-handed ones pair freely. A two-handed one in either
   hand needs the player's **grip** (the attribute `slop_combat:grip`, 0 unless something raises it)
   to be at least its moveset's `grip` (1), or the item component `slop_combat:one_handed` on that
-  stack. Until then the off hand does nothing and a line above the hotbar says why.
+  stack. With Slop Weapons, Featherweight or Giant's Grip also works. Check **each** weapon. Two
+  ultra greatswords can pair, even with the effect on one and the gem in the other. They use the
+  paired hammer motion unless a resource pack gives them their own.
+- **Main hand only:** if either weapon lacks grip, a line above the hotbar tells you. You keep the
+  main weapon's whole moveset. Changing either weapon so the pair no longer qualifies stops pending
+  hits. Damage already dealt stays and the next combo starts over.
 - **A shield, or anything you can use in the off hand** (food, a totem, a bow, a torch or another
   block) works as ever and is never a pair.
 - **Attacks:** the light combo alternates the hands, the heavy attack uses both. A weapon's hits use
@@ -172,7 +178,9 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
   as with one weapon: effects act from the main hand, gems from both. Numbered abilities always belong to the main hand.
 
 Without a file the pair's combo is the two movesets woven together: main, off, main, off, then the
-main hand's third attack with both. The heavy attack is the main hand's.
+third attack of each together (wrapping around shorter combos). The main hand sets the timing
+and step of a shared blow. On a heavy attack each strikes its own heavy, or the off hand's third
+light if it has no heavy. A narrow thrust can miss an enemy the other blade sweeps up.
 
 Attacks that [move you](#steps) do so in a pair too, and a [full combo](#full-combos) earns what the main
 hand's moveset says.
@@ -583,9 +591,19 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 
 ## Stagger
 
-Heavy attacks and perfect blocks fill a boss's stagger bar, light attacks don't. A heavy attack adds
-its moveset's `stagger` (sword 15, hammer 22.5, axe 18, dagger 9), a perfect block 15. Some weapon
-effects add points too.
+Light attacks fill a boss's stagger bar a little. Finish the combo for a bigger gain.
+A perfect block adds 15. Some weapon effects add points too.
+
+| Weapon | Light hits in order | Heavy hit |
+|---|---|---|
+| Dagger | 3, 3, 3, 6 | 9 |
+| Sword | 5, 5, 10 | 15 |
+| Axe | 6, 12 | 18 |
+| Hammer | 16, 24 | 40 |
+
+For player moves with several blows, each enemy can take up to 40 points from the move,
+or as much as its strongest landed blow if a pack gives it more. Each new attack in a
+combo starts afresh. A striped bar is locked. Wait until it clears to build stagger again.
 
 - **Who has one:** the Wither, the Warden and the Elder Guardian (the entity tag
   `slop_combat:staggerable`), and the mobs another mod registers. Ordinary mobs and players have
@@ -702,10 +720,10 @@ one, put a file at the same path into your data pack.
   "move_speed": 0.6,
   "combo_reset": 1.0,
   "light": [
-    { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "hit_ticks": 7, "duration": 1.0, "damage": 0.95 },
-    { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "hit_ticks": 7, "duration": 1.0, "damage": 1.05 }
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 140 }, "hit_at": 0.55, "hit_ticks": 7, "duration": 1.0, "damage": 0.95, "stagger": 16 },
+    { "shape": { "type": "arc", "reach": 3.2, "angle": 60 }, "hit_at": 0.6, "hit_ticks": 7, "duration": 1.0, "damage": 1.05, "stagger": 24 }
   ],
-  "heavy": { "shape": { "type": "arc", "reach": 3.5, "angle": 90 }, "hit_at": 0.65, "hit_ticks": 4, "duration": 1.6, "damage": 1.8, "stagger": 22.5 },
+  "heavy": { "shape": { "type": "arc", "reach": 3.5, "angle": 90 }, "hit_at": 0.65, "hit_ticks": 4, "duration": 1.6, "damage": 1.8, "stagger": 40 },
   "block": { "angle": 120, "reduction": 0.6 }
 }
 ```
@@ -873,6 +891,84 @@ vanilla:
 ```json
 { "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
+
+## Move profiles for pack authors
+
+The [version 2 contract](../../docs/combat-engine.md#move-profiles) and a test reader are available
+for development. The game still reads the existing graphs and paths. Adding a profile file has no
+effect in this release. The [drawing tools](art/README.md#support-for-version-2) can also
+export and check a support file with travel, foot contacts, grip sockets, weapon sections
+and entry markers. Existing clips keep their format.
+
+For a pinned trial revision, the server moves up to each decision and sweeps from the
+feet it reached. At attack speed 2, wrath ends at 6.4. A linked middle cut spends the
+remaining 0.6 tick immediately (0.078 blocks straight ahead on open ground), then asks
+for 0.29 blocks in tick 8. A wall or another body can shorten either step. Removing it
+doesn't restore lost distance. V1 still takes those first 0.368 blocks together in tick 8.
+
+`Course.tick` takes a `Motion` for the trial. It receives absolute times within the tick.
+Use `Footing.segments()` for the accepted path, including a stop or slide, and
+`Footing.at(time)` on each segment. The four-argument footing still spans a whole tick.
+The movement switch follows `Sync.pin`. Restore revision `v1` at a move boundary to
+return to the stock path.
+
+`Footing.forSweep()` extends one straight segment to give the existing sweep its
+per-tick speed bound. Only sample it inside the segment's original time range.
+
+The version 2 input trial keeps the first eligible attack press and its direction. A second
+click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
+as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
+can still give a heavy instead. Stock swords keep their original click timing.
+
+For integration, `Presses.provide` takes a lookup for the player and running move. Supply
+the validated profile on both sides. It defaults to `Profile.LEGACY`. The key samples the
+upcoming tick and the server checks its own clock. The trial changes when a press counts.
+The existing server queue still waits for the graph link. Exit selection, late hold expiry
+and prediction of early returns belong to the next stage.
+
+## Move networking
+
+Update the server and all players together. Configuration requires `slop_combat:engine_17`.
+Use matching jars and packs to roll back. This change does not select any new moves.
+
+The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
+
+- The server numbers received commands across channels within an actor life. Match
+  `CommandReply.command` and `number` to the original input. Graph commands retain the shared
+  attack and ability counter. A nonzero `skip` closes missing graph numbers from `skip` up to
+  but excluding `number`. Duplicates and floods never enter the graph queue. `header.acknowledged`
+  covers only the contiguous prefix of final server decisions. A later receipt can finish first.
+  `header.graphAck` uses the graph counter. A v1 `REFUSED` end names the exact refused input.
+- V1 still delegates immediately to the existing policy, including its own internal waits.
+  Acceptance means that policy took the command. I1/I2 can call `Inbox.retain(player)` during
+  dispatch, check `Inbox.current` before later work and call `Inbox.complete` once at settlement.
+  G1 calls `Sync.invalidate` on an accepted interruption. It closes old pending work even if
+  the guard has already dropped by dispatch time.
+- Bind the validated manifest with `Sync.pin` before trial input. Supply the entry name, clip
+  offset and current support anchors. The default revision is `v1`, with the graph's own offset
+  and no anchors. The trial checks both hands and pair eligibility on receipt, on dispatch and
+  each tick. Wear alone does not advance the equipment revision. Server aim is sampled alongside
+  commands. A changed trial aim also gets its own receipt.
+
+### Client corrections
+
+The owner and spectators subscribe to full snapshots. The owner also listens for terminal
+command replies. A visit identifies one occurrence of a node, even on a loop. The snapshot
+selects the graph, entry, step, steering, hands, speed map, clip offset, pass route and flight
+state. Its current feet and facing are independent of a thrown weapon's lock. Walking corrections
+still use collision checks. The server alone charges costs and decides hits.
+
+- `Prediction` keeps the last 64 command replies, handles gaps and exact refusals and asks for a
+  full snapshot if it loses history. Recheck the waiting attack against the corrected window.
+  Never send it again. A new life, generation, equipment or manifest drops old work.
+- `RunClock` filters old visits, ends and duplicate contacts. `MoveReceiver` restores spectators
+  from the current state, including a weapon block, wind-up or remaining roll time. Shield use
+  still comes from the game's item state. A snapshot plays no past impacts.
+- `Onlooker.player` follows the pass target between updates. The current snapshot in
+  `MoveReceiver.latest` also carries ground and support anchors for presentation.
+- `BranchReplayGameTest` covers correction at the same node, a server-only wall during Passing
+  Cut, a late observer, a held guard, and command ordering. It compares simulation samples.
+  Use a second client under latency to check the rendered grip, foot placement and camera.
 
 ## For other mods
 

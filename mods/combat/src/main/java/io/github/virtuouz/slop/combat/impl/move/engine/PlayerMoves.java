@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
+import io.github.virtuouz.slop.combat.impl.dual.Grip;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Beat;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
@@ -34,8 +35,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.EnderDragonPart;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -80,28 +79,6 @@ public final class PlayerMoves {
     private record Press(long at, Steering held, Grip grip) {}
 
     record Wanted(Graph.Input input, Steering held, Grip grip) {}
-
-    /** What the hands hold. Read from the inventory: during a hit they answer for each other. */
-    record Grip(int slot, Item main, @Nullable Item off) {
-        static Grip of(ServerPlayer player, Weapon weapon) {
-            return of(player, weapon.pair().isPresent());
-        }
-
-        static Grip of(ServerPlayer player, boolean pair) {
-            Inventory inventory = player.getInventory();
-            return new Grip(
-                    inventory.selected,
-                    inventory.items.get(inventory.selected).getItem(),
-                    pair ? inventory.offhand.getFirst().getItem() : null);
-        }
-
-        boolean holds(ServerPlayer player) {
-            Inventory inventory = player.getInventory();
-            return inventory.selected == slot
-                    && inventory.items.get(slot).is(main)
-                    && (off == null || inventory.offhand.getFirst().is(off));
-        }
-    }
 
     static final class State {
         ServerPlayer player;
@@ -210,7 +187,7 @@ public final class PlayerMoves {
             return false;
         }
         player.resetLastActionTime();
-        state.press = new Press(now(player), held, Grip.of(player, weapon));
+        state.press = new Press(now(player), held, Grip.of(player, weapon.pair().isPresent()));
         return weapon.moves().heavy().isPresent() || settle(player, state, Graph.Input.LIGHT);
     }
 
@@ -231,11 +208,13 @@ public final class PlayerMoves {
             return false;
         }
         Run run = Engine.of(player).orElse(null);
-        return run == null
-                || state.body == null
-                // It is about to be stopped, and this press is the next weapon's.
-                || !state.body.grip.holds(player)
-                || state.body.weapon.id().equals(weapon.id()) && soon >= Rules.open(run);
+        // A changed grip means this press is the next weapon's.
+        if (run == null || state.body == null || !state.body.grip.holds(player)) return true;
+        if (!state.body.weapon.id().equals(weapon.id())) return false;
+        var profile = Presses.profile(player, run);
+        return profile.rules().isEmpty()
+                ? soon >= Rules.open(run)
+                : Presses.accepts(profile, run, now(player), weapon.moves().heavy().isPresent());
     }
 
     /** Whether the key was down long enough. The player's game counts the press's own tick too. */

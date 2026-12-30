@@ -7,12 +7,15 @@ Weapons with random effects whose whole power is still known to the game. Strong
 ### What there is
 - [Weapons of our own](/gear/weapons/) put together from parts that change how they feel. Find them, or [make](/gear/weapons/) a plain one.
 - The [short bow](/gear/weapons/short_bow/) and the [longbow](/gear/weapons/long_bow/), with a stronger shot when you time the release.
+- [Arrowheads and quivers](/gear/weapons/) to make or find. Arrow effects and quiver storage are still to come.
 - [Lesser spells](/gear/weapons/#spells) on arcane weapons.
 - Effects such as bleeding, cold, more health or a faster step.
 - Hammers and [ultra greatswords](/gear/weapons/ultra_greatsword/) that take both hands.
 - [Gems](/gear/gems/) for epic and legendary weapons, which change how you fight.
 - Named weapons made by hand, such as [Gravemaker](/items/#gravemaker).
 - The game's own melee weapons, and those of other mods, can roll effects too.
+
+Swords, daggers, hammers and ultra greatswords from Slop Weapons leave grass, flowers and even thin layers of snow alone. Switch to a tool to break blocks, even in Creative.
 
 ### Numbered abilities
 Hold the item in your main hand. **1** is reserved for its kind of weapon. From **2** on, the named weapon’s own ability comes first, followed by a keyed spell, other keyed effects and then gem skills. Passives take no number. Look for the keys in the tooltip. For example, on a sword with a keyed spell on **2**, Left-Behind Shade uses **3**. Without Slop Combat, keyed spells, effects and gems still work.

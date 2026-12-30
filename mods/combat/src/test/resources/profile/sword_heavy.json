@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "trial:sword",
+      "rig": "trial:player",
+      "main": "trial:steel",
+      "manifest": "trial:revision",
+      "required": ["slop_combat:sword_heavy"],
+      "responses": {},
+      "milestones": []
+    },
+    "nodes": {
+      "shoulder": {
+        "motion": {"support": "trial:shoulder", "carry": 0.4, "trim": 0, "air_turn": 12, "brake": 1},
+        "exits": [
+          {"on": "heavy", "open": 5, "yield_at": 18.75, "late": 10,
+           "when": ["supported"], "target": {"graph": "slop_combat:sword_heavy", "node": "shoulder", "entry": "loaded"}},
+          {"on": "heavy", "open": 5, "yield_at": 18.75, "late": 10}
+        ],
+        "roll": [{"open": 0, "close": 1.2}, {"open": 5, "close": 18.75}],
+        "budget": {"damage": 1.7, "stagger": 15, "push": 1, "exhaustion": 1, "proc": 1.7, "resource": 1, "wear": 1},
+        "blows": {
+          "shoulder": {
+            "hand": "main", "surface": "edge", "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        }
+      }
+    }
+  }
+}

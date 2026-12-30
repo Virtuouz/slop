@@ -29,6 +29,13 @@ public final class AttackKey {
         NOTHING
     }
 
+    // In a profile window only the first down can become a hold.
+    private boolean firstOnly;
+
+    public void firstOnly(boolean value) {
+        firstOnly = value;
+    }
+
     // What the current press does: it keeps doing it until released.
     private Press press = Press.NONE;
     // The attack to swing as soon as the last one's time is over, or null.
@@ -65,7 +72,7 @@ public final class AttackKey {
                 press = mines.getAsBoolean() ? Press.MINE : Press.SWING;
                 if (clicks > 0 && press == Press.SWING) {
                     unread = true;
-                    if (heavy) {
+                    if (heavy && !(firstOnly && clicks > 1)) {
                         heldSince = now - 1;
                     } else {
                         wanted = Kind.LIGHT;

@@ -211,7 +211,7 @@ export function reference(root, settings, site) {
     stamina: () => figure(draw.stamina(combat)),
     block: () => figure(draw.block(moveset('sword').block.angle, combat.block.shield_angle)),
     swings: () => figure(draw.swings(fs.readdirSync(at(MOVES)).sort().map(f => moveset(f.replace('.json', ''))).filter(m => !m.moves)), 'Drawn from the game’s own files, all at one scale. The dot is you, looking up the page.'),
-    stagger: () => figure(draw.stagger(combat.stagger.vanilla_bar, [['Heavy attack, sword', moveset('sword').heavy.stagger], ['Heavy attack, hammer', moveset('hammer').heavy.stagger], ['Perfect block', combat.block.perfect_stagger]])),
+    stagger: () => figure(draw.stagger(combat.stagger.vanilla_bar, [['First light, sword', moveset('sword').light[0].stagger], ['Last light, sword', moveset('sword').light.at(-1).stagger], ['Heavy attack, sword', moveset('sword').heavy.stagger], ['Heavy attack, hammer', moveset('hammer').heavy.stagger], ['Perfect block', combat.block.perfect_stagger]])),
     jobs: () => figure(draw.jobs()),
     shapes: () => figure(draw.shapes()),
     family: () => {
