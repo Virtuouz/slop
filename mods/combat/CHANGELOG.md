@@ -2,6 +2,7 @@
 
 - Light attacks build stagger, especially combo finishers. Hammers build the most.
   A move with many hits has a limit per enemy. A locked bar shows stripes.
+- Keep light and heavy attacks with Slop Weapons melee weapons even when the crosshair moves onto a block.
 
 - Clarify target lock, Passing Cut and the message for missing mods.
 
