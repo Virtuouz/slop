@@ -89,8 +89,18 @@ public final class WeaponLook {
     /**
      * @param gripX where the hand takes it, in pixels of the big picture from the left
      * @param gripY the same from the top
+     * @param deep whether the grip file selects the deeper scale
      */
-    public record Result(Picture picture, Picture icon, double gripX, double gripY) {
+    public record Result(Picture picture, Picture icon, double gripX, double gripY, boolean deep) {
+        public Result(Picture picture, Picture icon, double gripX, double gripY) {
+            this(picture, icon, gripX, gripY, false);
+        }
+
+        /** A calibrated world length can put a deep head through the first-person camera. */
+        public float firstPerson(float normal, float calibrated) {
+            return deep ? Math.min(normal, calibrated) : calibrated;
+        }
+
         /** Sample the leading corners of the finished pixels, after growth and recoloring. */
         public Optional<BladeModel.Edge> edge(String family, int form) {
             return BladeModel.Edge.of(
@@ -221,11 +231,16 @@ public final class WeaponLook {
         double[] grip = pair(at, "grip", 7, field - 7);
         double[] offset = pair(at, "blade_offset", 0, 0);
 
+        // All layers share the grip file's depth scale. Older packs use 32 gray levels per pixel.
+        boolean deep =
+                at.get("deep") instanceof JsonPrimitive flag
+                        && flag.isBoolean()
+                        && flag.getAsBoolean();
         Picture[] pictures = new Picture[2];
         for (int i = 0; i < 2; i++) {
             int size = i == 0 ? field : ICON;
             String suffix = i == 0 ? "" : "_icon";
-            Canvas canvas = new Canvas(files, size, suffix);
+            Canvas canvas = new Canvas(files, size, suffix, deep ? 16 : 32);
             int dx = (int) Math.round(offset[0] * size / field);
             int dy = (int) Math.round(offset[1] * size / field);
             int form = Math.clamp(request.form(), 1, FORMS);
@@ -251,7 +266,7 @@ public final class WeaponLook {
             }
             pictures[i] = new Picture(size, canvas.colors, canvas.depths, canvas.glow);
         }
-        return new Result(pictures[0], pictures[1], grip[0], grip[1]);
+        return new Result(pictures[0], pictures[1], grip[0], grip[1], deep);
     }
 
     private static ResourceLocation own(String path) {
@@ -306,11 +321,13 @@ public final class WeaponLook {
         private final Files files;
         private final int size;
         private final String suffix;
+        private final int depthUnit;
         private final int[] colors;
         private final int[] depths;
         private final boolean[] glow;
 
-        private Canvas(Files files, int size, String suffix) {
+        private Canvas(Files files, int size, String suffix, int depthUnit) {
+            this.depthUnit = depthUnit;
             this.files = files;
             this.size = size;
             this.suffix = suffix;
@@ -400,7 +417,7 @@ public final class WeaponLook {
                                     .filter(map ->
                                             map.width() == image.width()
                                                     && from < map.argb().length)
-                                    .map(map -> Math.clamp((map.argb()[from] & 255) / 32, 1, 7))
+                                    .map(map -> Math.max(1, (map.argb()[from] & 255) / depthUnit))
                                     .orElse(2);
                 }
             }

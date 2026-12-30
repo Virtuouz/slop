@@ -63,6 +63,8 @@ public final class Rolls {
         long start;
         int ticks;
         int protectedTicks;
+        int paidNumber;
+        @Nullable EvadeGrant grant;
         int restTicks;
         // Whether the last roll followed another one at once.
         boolean second;
@@ -79,7 +81,11 @@ public final class Rolls {
         }
 
         boolean rolls(ServerPlayer now) {
-            return !canceled && player == now && now.serverLevel() == level && now.isAlive();
+            return !canceled && sameLife(now);
+        }
+
+        boolean sameLife(ServerPlayer now) {
+            return player == now && now.serverLevel() == level && now.isAlive();
         }
 
         boolean rested(long now) {
@@ -140,13 +146,42 @@ public final class Rolls {
         if (entity instanceof LivingEntity living && States.untouchable(living)) {
             return true;
         }
-        if (!(entity instanceof ServerPlayer player)) {
-            return false;
-        }
+        return entity instanceof ServerPlayer player && protectedRoll(player) != null;
+    }
+
+    private static @Nullable State protectedRoll(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
         return state != null
-                && state.rolls(player)
-                && RollCurve.protects(state.elapsed(player), state.protectedTicks);
+                        && state.rolls(player)
+                        && RollCurve.protects(state.elapsed(player), state.protectedTicks)
+                ? state
+                : null;
+    }
+
+    static void intercepted(ServerPlayer player, Entity attacker) {
+        State state = protectedRoll(player);
+        if (state == null || state.grant != null) {
+            return;
+        }
+        state.grant =
+                new EvadeGrant(
+                        state.paidNumber,
+                        attacker.getId(),
+                        Math.max(state.ticks, state.protectedTicks));
+        if (ServerPlayNetworking.canSend(player, EvadeGrant.TYPE)) {
+            ServerPlayNetworking.send(player, state.grant);
+        }
+    }
+
+    /** Read-only until G2/C3 dispatch perfect_dodge. Never rearm a spent roll. */
+    public static @Nullable EvadeGrant perfectDodge(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null
+                        && state.sameLife(player)
+                        && state.grant != null
+                        && state.grant.live(state.paidNumber, state.elapsed(player))
+                ? state.grant
+                : null;
     }
 
     /**
@@ -204,7 +239,7 @@ public final class Rolls {
         return begin(player, state, number, direction);
     }
 
-    /** Keep the paid roll's rest clock, but give up protection and its attack opportunity. */
+    /** End protection and the dash. Keep the rest clock and any dodge already earned. */
     public static void guard(ServerPlayer player) {
         moveOver(player, false);
         State state = PLAYERS.get(player.getUUID());
@@ -259,6 +294,8 @@ public final class Rolls {
         state.level = player.serverLevel();
         state.start = player.server.getTickCount();
         state.ticks = config.ticks();
+        state.paidNumber = number;
+        state.grant = null;
         // Half the protection and the rest of both: whoever rolled too early is still caught.
         state.protectedTicks = config.protectedTicks() / (second ? 2 : 1);
         state.restTicks = config.restTicks() * (second ? 2 : 1);

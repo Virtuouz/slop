@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.client;
 
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
+import io.github.virtuouz.slop.combat.impl.EvadeGrant;
 import io.github.virtuouz.slop.combat.impl.RollCurve;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.net.RollMessage;
@@ -58,6 +59,7 @@ public final class ClientRolls {
     private long groundedAt;
     private long pressedAt = -1;
     private int number;
+    @Nullable private EvadeGrant grant;
     // The running roll.
     private long start = -1000;
     // Whether it followed another one at once.
@@ -93,7 +95,27 @@ public final class ClientRolls {
         ClientPlayNetworking.registerGlobalReceiver(
                 RollSettingsMessage.TYPE, (message, context) -> rolls.settings = message);
         ClientPlayNetworking.registerGlobalReceiver(
+                EvadeGrant.TYPE,
+                (grant, context) -> {
+                    if (context.player() == rolls.player
+                            && grant.live(rolls.number, rolls.ticks - rolls.start)) {
+                        rolls.grant = grant;
+                    }
+                });
+        ClientPlayNetworking.registerGlobalReceiver(
                 RollReply.TYPE, (reply, context) -> rolls.answered(reply));
+    }
+
+    /** The server's confirmation for prediction of the local perfect_dodge response. */
+    public static @Nullable EvadeGrant perfectDodge() {
+        ClientRolls rolls = instance;
+        return rolls != null
+                        && rolls.player != null
+                        && rolls.player.isAlive()
+                        && rolls.grant != null
+                        && rolls.grant.live(rolls.number, rolls.ticks - rolls.start)
+                ? rolls.grant
+                : null;
     }
 
     /** Whether the player is in a roll, as far as their own game knows. */
@@ -150,6 +172,7 @@ public final class ClientRolls {
     private void tick(Minecraft client) {
         if (client.player != player) {
             // Joined, died or changed dimension.
+            grant = null;
             player = client.player;
             start = -1000;
             moving = false;
@@ -235,6 +258,7 @@ public final class ClientRolls {
         sprinted = player.isSprinting();
         player.setSprinting(false);
         canceled = false;
+        grant = null;
         start = ticks;
         moved = 0;
         moving = true;
