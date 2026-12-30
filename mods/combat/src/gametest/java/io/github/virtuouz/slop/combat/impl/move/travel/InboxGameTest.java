@@ -47,7 +47,7 @@ public final class InboxGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void onlyTheCurrentEngineCanJoin(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        for (int version : List.of(16, 17)) {
+        for (int version : List.of(16, 17, 18)) {
             Connection connection = new Connection(PacketFlow.SERVERBOUND);
             EmbeddedChannel channel = new EmbeddedChannel(connection);
             var listener =
@@ -59,7 +59,7 @@ public final class InboxGameTest implements FabricGameTest {
                     .invoker()
                     .onSendConfiguration(listener, server);
             Object sent = channel.readOutbound();
-            if (version == 16) {
+            if (version < 18) {
                 helper.assertTrue(
                         sent instanceof ClientboundDisconnectPacket packet
                                 && packet.reason()

@@ -1,5 +1,11 @@
 # Unreleased
 
+- Combat protocol `engine_18` adds live steering to version 2 exits. Update
+  server and players together. Trial profiles can catch a landing, branch by
+  fall height or slide, limit air actions, hang briefly on hit, preserve sprint
+  and scale crouch steps. Up to 256 nodes can share named combo steps.
+  Stock weapons keep their attacks and timings.
+
 - Version 2 trials can choose an opener by movement. Both openers and returns can
   read a forward hop, sneak and lack of directional input. Keep vertical speed when
   starting a step in the air. Existing files retain their graph ways.

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move.engine;
 
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -15,7 +16,26 @@ final class Phrase {
     private int hurt;
     private boolean broken;
 
+    private final List<String> milestones;
+
+    Phrase(List<String> milestones) {
+        this.milestones = milestones;
+        first = "";
+        clicks = milestones.size();
+    }
+
+    int step(String milestone) {
+        int step = milestones.indexOf(milestone) + 1;
+        if (step == 1) {
+            hurt = 0;
+            broken = false;
+        }
+        broken |= step == 0 || step != hurt + 1;
+        return step;
+    }
+
     Phrase(Graph graph) {
+        milestones = List.of();
         String name =
                 graph.ways().stream()
                         .filter(way -> way.from().isEmpty())

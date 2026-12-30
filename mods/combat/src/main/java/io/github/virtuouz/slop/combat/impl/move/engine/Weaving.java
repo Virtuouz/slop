@@ -127,7 +127,8 @@ final class Weaving {
                 state.counted = null;
             }
         }
-        if (!trial) state.forgetKeys();
+        if (trial) state.movement.steer(order.keys());
+        else state.forgetKeys();
         state.ability =
                 new Kept(
                         message.number(),

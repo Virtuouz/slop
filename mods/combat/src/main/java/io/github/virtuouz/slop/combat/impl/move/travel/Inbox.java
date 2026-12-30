@@ -62,7 +62,7 @@ public final class Inbox {
         int graphAck() {
             for (Receipt command : pending.values()) {
                 switch (command.command) {
-                    case PRESS, RELEASE, HOLD, ABILITY -> {
+                    case PRESS, RELEASE, HOLD, ABILITY, STEER -> {
                         return command.number - 1;
                     }
                     default -> {}

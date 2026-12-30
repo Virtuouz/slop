@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
@@ -35,6 +36,7 @@ public final class OwnMove {
     @Nullable private static LocalPlayer player;
     @Nullable private static Prediction own;
     private static int number;
+    private static Steering lastKeys;
     // What is shown of it.
     @Nullable private static Run shown;
 
@@ -62,6 +64,7 @@ public final class OwnMove {
         ((MultiPlayerGameModeAccessor) Minecraft.getInstance().gameMode)
                 .slop_combat$sendCarriedItem();
         ClientPlayNetworking.send(new InputMessage(sent, kind, held.code()));
+        lastKeys = held;
         double free = Math.max(rolled, locked);
         reads(now, kind)
                 .ifPresent(input ->
@@ -96,6 +99,8 @@ public final class OwnMove {
                 .slop_combat$sendCarriedItem();
         ClientPlayNetworking.send(
                 new InputMessage(sent, InputMessage.Kind.ABILITY, held.code(), slot));
+        lastKeys = held;
+        prediction.steer(held);
         ability.move()
                 .ifPresent(move ->
                         prediction.ability(
@@ -129,7 +134,7 @@ public final class OwnMove {
                                             : Optional.of(Graph.Input.LIGHT);
                             case RELEASE -> Optional.of(Graph.Input.LIGHT);
                             case HOLD -> Optional.of(Graph.Input.HEAVY);
-                            case ABILITY -> Optional.empty();
+                            case ABILITY, STEER -> Optional.empty();
                         });
     }
 
@@ -224,6 +229,21 @@ public final class OwnMove {
             return;
         }
         Prediction prediction = of(now);
+        Run running = prediction.run();
+        if (running != null && Rules.trial(running)) {
+            var options = Minecraft.getInstance().options;
+            Steering keys =
+                    Steering.of(
+                            (options.keyUp.isDown() ? 1 : 0) - (options.keyDown.isDown() ? 1 : 0),
+                            (options.keyLeft.isDown() ? 1 : 0)
+                                    - (options.keyRight.isDown() ? 1 : 0));
+            if (!keys.equals(lastKeys) && ClientPlayNetworking.canSend(InputMessage.TYPE)) {
+                ClientPlayNetworking.send(
+                        new InputMessage(++number, InputMessage.Kind.STEER, keys.code()));
+                lastKeys = keys;
+            }
+            prediction.steer(keys);
+        } else lastKeys = null;
         prediction.tick(tick);
         LookTurn.tick(now, prediction);
         if (!now.isAlive()) {
