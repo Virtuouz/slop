@@ -8,12 +8,16 @@ import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import java.util.List;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
@@ -37,31 +41,31 @@ abstract class BlockingMixin {
             DamageSource source,
             Operation<Boolean> original,
             @Local(argsOnly = true) LocalFloatRef amount,
-            @Share("perfect") LocalBooleanRef perfect) {
+            @Share("caught") LocalBooleanRef caught,
+            @Share("partial") LocalBooleanRef partial) {
         boolean shield = original.call(self, source);
         if (!(self instanceof ServerPlayer player)) {
             return shield;
         }
-        return Blocks.hit(
-                player,
-                source,
-                shield,
-                new Blocks.Amount() {
-                    @Override
-                    public void perfect() {
-                        perfect.set(true);
-                    }
+        boolean stopped =
+                Blocks.hit(
+                        player,
+                        source,
+                        shield,
+                        new Blocks.Amount() {
+                            @Override
+                            public float get() {
+                                return amount.get();
+                            }
 
-                    @Override
-                    public float get() {
-                        return amount.get();
-                    }
-
-                    @Override
-                    public void set(float value) {
-                        amount.set(value);
-                    }
-                });
+                            @Override
+                            public void set(float value) {
+                                partial.set(value < amount.get());
+                                amount.set(value);
+                            }
+                        });
+        caught.set(stopped);
+        return stopped;
     }
 
     /** Replace the two vanilla impulses only for the catch. Wear has already run. */
@@ -76,8 +80,8 @@ abstract class BlockingMixin {
             LivingEntity self,
             LivingEntity attacker,
             Operation<Void> original,
-            @Share("perfect") LocalBooleanRef perfect) {
-        if (!perfect.get()) original.call(self, attacker);
+            @Share("caught") LocalBooleanRef caught) {
+        if (!caught.get()) original.call(self, attacker);
         else if (self instanceof ServerPlayer player
                 && player.isUsingItem()
                 && attacker.canDisableShield()) player.disableShield();
@@ -95,8 +99,48 @@ abstract class BlockingMixin {
             double x,
             double z,
             Operation<Void> original,
-            @Share("perfect") LocalBooleanRef perfect) {
-        if (!perfect.get()) original.call(self, strength, x, z);
+            @Share("caught") LocalBooleanRef caught,
+            @Share("partial") LocalBooleanRef partial) {
+        if (!caught.get()) original.call(self, partial.get() ? strength * 0.4 : strength, x, z);
+    }
+
+    /** Sync chip damage before LocalPlayer.hurtTo would start a second hurt flash. */
+    @WrapOperation(
+            method = "hurt",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/Level;broadcastDamageEvent(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;)V"))
+    private void slop_combat$chip(
+            Level level,
+            net.minecraft.world.entity.Entity victim,
+            DamageSource source,
+            Operation<Void> original,
+            @Share("partial") LocalBooleanRef partial) {
+        if (partial.get() && victim instanceof ServerPlayer player && player.isAlive()) {
+            var health =
+                    SynchedEntityData.DataValue.create(
+                            LivingEntityAccessor.slop_combat$health(), player.getHealth());
+            player.connection.send(
+                    new ClientboundSetEntityDataPacket(player.getId(), List.of(health)));
+        } else original.call(level, victim, source);
+    }
+
+    @WrapOperation(
+            method = "hurt",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/entity/LivingEntity;indicateDamage(DD)V"))
+    private void slop_combat$flinch(
+            LivingEntity self,
+            double x,
+            double z,
+            Operation<Void> original,
+            @Share("partial") LocalBooleanRef partial) {
+        if (!partial.get() || !self.isAlive()) original.call(self, x, z);
     }
 
     @Inject(method = "isBlocking", at = @At("HEAD"), cancellable = true)

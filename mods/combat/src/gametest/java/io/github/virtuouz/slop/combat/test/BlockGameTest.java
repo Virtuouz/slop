@@ -159,6 +159,44 @@ public final class BlockGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void aHuskBlowHasLessRecoilOnGuard(GameTestHelper helper) {
+        fight(
+                helper,
+                sword(),
+                f -> {
+                    f.from(0);
+                    recoil(f, 3, 0.4);
+                    f.raise(1);
+                    f.after(
+                            9,
+                            () -> {
+                                recoil(f, 1.2F, 0.16);
+                                f.lower();
+                                shield(f);
+                                f.after(
+                                        9,
+                                        () -> {
+                                            recoil(f, 0, 0);
+                                            f.end();
+                                        });
+                            });
+                });
+    }
+
+    private static void recoil(Fight f, float damage, double impulse) {
+        var player = f.player();
+        player.setDeltaMovement(Vec3.ZERO);
+        player.setOnGround(true);
+        f.expect(f.hit(f.melee(), 3), damage, "Husk");
+        var speed = player.getDeltaMovement();
+        f.helper()
+                .assertTrue(
+                        Math.abs(speed.horizontalDistance() - impulse) < 0.001
+                                && Math.abs(speed.y - impulse) < 0.001,
+                        "Recoil " + speed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void oneFaceAnswersThreeHits(GameTestHelper helper) {
         fight(
                 helper,
@@ -176,6 +214,7 @@ public final class BlockGameTest implements FabricGameTest {
                         mob.setNoAi(false);
                         mob.setNoGravity(true);
                         mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
+                        mob.setOnGround(true);
                         mob.setPos(player.position().add((n - 1) * 0.66, 0, 1.25));
                         f.expect(f.hit(f.sources().mobAttack(mob), DAMAGE), 0, "Protected " + n);
                         helper.assertTrue(Engine.of(player).isEmpty(), "Early reply");
@@ -203,6 +242,8 @@ public final class BlockGameTest implements FabricGameTest {
                             () -> {
                                 for (Mob mob : mobs) {
                                     helper.assertTrue(StaggerBars.interrupted(mob), "No opening");
+                                    helper.assertTrue(
+                                            mob.getDeltaMovement().y <= 0.101, "Launched");
                                     helper.assertTrue(
                                             mob.getZ() > start + 1.4,
                                             "No push " + (mob.getZ() - start));

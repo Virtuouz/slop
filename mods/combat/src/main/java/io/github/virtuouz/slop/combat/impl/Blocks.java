@@ -318,7 +318,6 @@ public final class Blocks {
                         state.raisedAt,
                         state.fresh,
                         settings.shieldPerfectSeconds())) {
-            amount.perfect();
             if (counts) perfect(player, source, amount, settings, state, true);
             return;
         }
@@ -349,7 +348,6 @@ public final class Blocks {
         if (eligible(source)
                 && BlockRules.perfect(
                         now(player), state.raisedAt, state.fresh, settings.perfectSeconds())) {
-            amount.perfect();
             if (counts(player, source, damage, 0) && first(player, source, state)) {
                 perfect(player, source, amount, settings, state, false);
             }
@@ -560,8 +558,6 @@ public final class Blocks {
 
     /** The damage of the hit being blocked. */
     public interface Amount {
-        default void perfect() {}
-
         float get();
 
         void set(float amount);

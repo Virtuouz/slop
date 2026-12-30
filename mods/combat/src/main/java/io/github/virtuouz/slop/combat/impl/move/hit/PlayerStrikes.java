@@ -215,7 +215,11 @@ public final class PlayerStrikes {
                 CombatEvents.observed()
                         ? StrikeTrace.begin(player, run, blow, contact, victim, living)
                         : null;
+        double rise = living.getDeltaMovement().y;
         living.knockback(paid.push(), -away.x, -away.z);
+        // Keep existing vertical motion. A face push adds at most a small hop.
+        var pushed = living.getDeltaMovement();
+        if (pushed.y > rise + 0.10) living.setDeltaMovement(pushed.x, rise + 0.10, pushed.z);
 
         if (living instanceof ServerPlayer) living.hurtMarked = true;
         boolean opened =
