@@ -430,7 +430,7 @@ public final class Prediction {
     public void exit(Evade evade, int ticks) {
         if (run != null && run.dodge() == null && !run.response(Response.ROLL)) return;
         stand = Travel.stand(body);
-        begin(evade.run(body, evade.perfect(body, movement.held()), action + 1, now, ticks), 0);
+        begin(evade.run(body, evade.perfect(body, movement, crowd), action + 1, now, ticks), 0);
     }
 
     /** The server refused the roll, so there the move still runs. */
@@ -1071,6 +1071,7 @@ public final class Prediction {
             action = same.action = message.action();
             same.start = start;
             if (Rules.trial(next) && (facts == null || changed)) facts = new Rules.Facts(movement);
+            movement.rememberSide(next);
             run = next;
             passLooked = next.passed() != null;
             looked =

@@ -237,6 +237,7 @@ public final class Rules {
         private int sprint;
         private boolean sneaking;
         private boolean slide;
+        private StepWay lastSide = StepWay.RIGHT;
         @Nullable private Steering keys;
         private boolean moved;
         private int hop;
@@ -278,7 +279,18 @@ public final class Rules {
             }
         }
 
+        StepWay lastSide() {
+            return lastSide;
+        }
+
+        public void rememberSide(Run run) {
+            var pass = run.part().pass().orElse(null);
+            if (pass != null && pass.beside().isPresent() && run.perfectDodge())
+                lastSide = pass.right() != run.ask().mirrored() ? StepWay.RIGHT : StepWay.LEFT;
+        }
+
         public void enter(Player player, Run run) {
+            rememberSide(run);
             if (counted == run.action()) return;
             counted = run.action();
             if (!supported(player)) aerials++;

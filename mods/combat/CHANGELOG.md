@@ -53,6 +53,7 @@
 
 - Steer a perfect dodge beside a target and link out of the response.
   Hold left or right during the trial dagger roll and tap during the spin.
+  Release both directions to pass on the nearer side of the enemy.
   Stock daggers keep their straight seven-block pass.
 
 - Let version 2 moves choose a low idle or follow-up from the fighter’s posture.

@@ -24,6 +24,7 @@ import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Result;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
@@ -750,7 +751,7 @@ public final class PlayerMoves {
         body.stroke = response.roll();
         state.cutting = false;
         state.body = body;
-        if (response.perfect()) response = evade.perfect(player, state.movement.held());
+        if (response.perfect()) response = evade.perfect(player, state.movement, Crowd.of(player));
         Run run = evade.run(player, response, state.action + 1, now(player), ticks);
         var target =
                 evade.bundle()

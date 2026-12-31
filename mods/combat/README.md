@@ -1158,9 +1158,11 @@ rolling past an enemy to stab behind you.
 
 The trial keeps the roll cut. A perfect dodge launches the pinwheel. Both blades
 sweep wide during one tilted turn. Hold left or right as the roll ends to pick
-which side of the enemy to pass. With neither held, the right-handed drawing
-passes on the right. Tap during the spin to link at tick 6, or let the turn
-play out. The trial steps up to 5.5 blocks. The level lunge opens a sprint attack.
+which side of the enemy to pass. Release both to take the nearer side. If
+the enemy is slightly left of your aim, you pass on its right. Within 1/16
+block of centre you keep your last side. The first tie and a dash without a
+target go right. Tap during the spin to link at tick 6, or let the turn play out.
+The trial steps up to 5.5 blocks. The level lunge opens a sprint attack.
 Without the packs, two daggers keep the usual paired combo and the [passing dash](#two-daggers) of up to seven
 blocks. The rehearsal adds no sword binding.
 
@@ -1905,7 +1907,10 @@ milestone. It starts a fresh action with a separate per-body budget at roll exit
 It starts at the node origin without flight and can take ordinary buffered exits.
 Add `perfect_dodge_left` and `perfect_dodge_right` beside the default response to
 select other targets by held strafe at launch. Missing sides use the default.
-Both the choice and the path mirror with the main hand. Omit the default to
+With both variants and a default pass that specifies `beside`, the default
+lane also selects the nearer side when neither strafe key is down. Give the
+variants matching lanes and opposite pass sides. Both the choice and the
+path mirror with the main hand. Omit the default to
 leave the grant unused.
 
 On a perfect dodge, `pass` normally measures a straight line along the look.
