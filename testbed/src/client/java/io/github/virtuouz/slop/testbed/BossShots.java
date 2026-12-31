@@ -165,6 +165,7 @@ public final class BossShots implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Echo.register();
         String script = System.getProperty("slop.shots", "");
         if (script.isBlank()) {
             return;
@@ -323,6 +324,7 @@ public final class BossShots implements ClientModInitializer {
             return; // read before the world is made
         }
         if (Film.run(game, line)
+                || Echo.run(game, line)
                 || FireShots.run(line)
                 || Trial.run(game, line)
                 || FigureStand.run(game, line)
