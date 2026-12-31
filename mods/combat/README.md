@@ -1037,6 +1037,10 @@ vanilla:
 
 ## Bending the spine in move clips
 
+The [testbed figure](art/trial/figure/README.md) films a wide player with
+independent shoulders, boots and attached props. Its trial keys run in
+BossShots only.
+
 The [optional waist track](art/README.md#bend-the-middle-of-a-move) lets the
 chest and waist lean, bend and twist separately. In third person, on your own
 player and on others, the skin, jacket and armor boxes that follow the body

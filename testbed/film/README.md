@@ -93,6 +93,9 @@ turns the player's look to where an arrow meets the mob that `walk` moves.
 
 ## The stand for combat moves
 
+Use the [figure command](../../mods/combat/art/trial/figure/README.md)
+for third-person joint studies without a gameplay move.
+
 ```sh
 testbed/film/combat.py sword            # eight takes, films, picture sheet and table
 testbed/film/combat.py sword --quick    # two takes: from the side and in the own view

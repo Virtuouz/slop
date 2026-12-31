@@ -1,5 +1,7 @@
 # Unreleased
 
+- Pose a player with movable shoulders, boots and linked cloth on the
+  developer film stand. Stock clips stay unchanged.
 - Launch a vault with velocity, gravity and optional midair pushes. The
   hammer trial follows the arc down to the landing. Interrupt a carried
   leap and the fighter keeps moving, slides and gets up. Update both sides

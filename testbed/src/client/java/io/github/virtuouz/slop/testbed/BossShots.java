@@ -202,6 +202,7 @@ public final class BossShots implements ClientModInitializer {
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
+        FigureStand.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
             frame();
@@ -321,6 +322,7 @@ public final class BossShots implements ClientModInitializer {
         if (Film.run(game, line)
                 || FireShots.run(line)
                 || Trial.run(game, line)
+                || FigureStand.run(game, line)
                 || Keys.run(game, line)
                 || Hand.run(game, line)
                 || Guide.run(line)
