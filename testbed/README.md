@@ -62,3 +62,53 @@ The fist holds the case eight pixels from its mouth. Clear the off-hand
 stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
+
+## Editing stage takes
+
+Use [Edit](film/Edit.java) offline after the camera, combat and world effects
+have rendered. Work in a private directory under `build/`. Each line of the
+edit list has seven tab-separated fields. Image paths are relative to the
+list. Use `-` for absent layers and start comment lines with `#`.
+
+| Field | Meaning |
+| --- | --- |
+| frame | First output index, then consecutive integers |
+| A | Opaque take PNG, with its source index in the filename |
+| B | Optional second take, including motion through the overlap |
+| b1000 | Incoming share from 0 to 1000, zero without B |
+| matte | RGBA cover, e.g. black with a transparent aperture |
+| glow | Selected foreground RGBA pass allowed across the matte |
+| type | Screen graphics RGBA pass, above all other layers |
+
+Keep every input the same size. The editor blends display RGB, then paints
+the last three layers in order using straight alpha. Reuse one type path to
+keep it level through rolls and cuts. To hold rain and particles too, repeat
+the same row with only the output index changed. Jump to the intended source
+on release. Use the already rendered glow with transparency outside the
+selected effect. An opaque black background will cover the action.
+
+From the repository root with a JDK and Python 3, generate the example lists
+once. Supply the named local takes and original plates before exporting.
+The two moving handles start together at frame 859. The rain take starts at
+640. The court and its isolated rim start at 2546. Each directory starts at
+`00000.png`. The lists use only the samples needed.
+
+```sh
+mkdir -p build/edit
+python3 testbed/film/edit_cues.py build/edit
+java testbed/film/Edit.java build/edit/blend.tsv build/dissolve
+"$FFMPEG" -framerate 30 -start_number 859 -i build/dissolve/%05d.png \
+  -c:v libx264 -pix_fmt yuv420p -crf 14 build/dissolve.mp4
+```
+
+Export to a fresh directory each time. Compare two exports with `diff -qr`.
+The index repeats the edit decisions. Each source repeat column shows
+`reuse` for the first path used again or names the first matching path for
+a possible capture stall. The last column names the first matching output
+frame. Matches use RGB CRC32 as a diagnostic. Check exact holds on PNGs
+before lossy encoding.
+
+```sh
+javac -d build testbed/film/Edit.java testbed/film/EditTest.java
+java -ea -cp build EditTest
+```
