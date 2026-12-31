@@ -1064,6 +1064,10 @@ blocks. The rehearsal adds no sword binding.
 
 ## Trying the large hammer drawing
 
+The [offline path study](art/trial/paths/README.md) compares drawing
+a hammer head through two blows with setting individual poses. It leaves
+the playable drawings alone.
+
 [Chart a clip or chain](art/README.md#chart-motion) offline to compare head
 and hip speeds, roll, lift, travel and changes at each link.
 

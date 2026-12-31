@@ -1,5 +1,7 @@
 # Unreleased
 
+- Draw a hammer head path and speed curve in the offline combat kit.
+  Compare the solved body and head speed with twelve poses on film.
 - Rehearse whole-body turns around a grip, the hips or the feet in both views.
   Choose the short arc or draw multiple revolutions. Stock moves stay the same.
 - Chart packed weapon and hip motion across sketch links with `art/motion.py`.
