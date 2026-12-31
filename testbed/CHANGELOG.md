@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stage the broken paving rehearsal with three fixed echoes and temporary
+  stones. See the [shot directions](README.md#broken-paving-rehearsal).
 - Stage the remote cuts with a hidden runner, an inverted return and a
   front-facing landing. See [Remote cuts](README.md#remote-cuts).
 - Stage the [long guard](README.md#long-guard) with two distant sweeps,

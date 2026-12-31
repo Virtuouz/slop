@@ -122,7 +122,7 @@ public final class Stage {
     }
 
     static String takeName() {
-        return active.folder.getName();
+        return active == null ? "" : active.folder.getName();
     }
 
     static void figures(WorldRenderContext context) {

@@ -93,6 +93,45 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Broken paving rehearsal
+
+Run [s13.shots](src/main/resources/stage/s13.shots) through BossShots in a
+disposable flat world. It builds the arena, then captures two 960×720 takes
+at 30 fps. A take name ending in `-clean` omits the effect stand-ins. The
+players are posed wide meshes with Combat limb solves, independent of the
+server and the move graphs. No player input is needed.
+
+Stage index zero is frame 1177. Use indices 6 through 87 inclusive for
+S032–S034. Keep 0–5 and 88–93 for the joins. For a pickup use scene ticks
+`(frame - 1177) * 2 / 3`. The [camera](src/main/resources/stage/s13.json)
+and both players share this clock. The actor list is empty because the
+stand draws the two meshes directly.
+
+For S12 and S14, sample `BrokenPaving.sample(knight, frame)` on both sides
+of each join. Adjacent position differences times 30 give blocks per second.
+Heights are relative to Y 80. Runner yaw is east from north, knight yaw
+east from south. At 1183 the runner checks at (−3.5, 0, 9.8) facing 18°
+and the knight dives at (−.85, 1.48, 1.5) facing −19°. At 1265 the runner
+loads at (−.27, 0, 7.15) facing 16° and the knight begins turning at
+(0, .08, 4) facing −8°. In BrokenPavingTake the two arc mounts use the solved
+fists and the edge rotations from trail and side. The knight's right fist
+carries the shaft with a slide on plant. The other hand is free.
+
+For X07 use the SLIPS departure poses at 1183, 1214 and 1243. Their fixed
+echoes span 1184–1213, 1216–1242 and 1244–1270. The brush crosses the plane
+Z 8.3 at 1193–1202. Stone rises around (0, 80, 5) from 1218. The last chips
+clear by 1258. For X24 carry the prior mint and disc tails through 1186
+and follow the jaw mounts on the knight. The local effects are placeholders.
+
+One-sided root velocities in world blocks per second, XYZ order. The
+first outgoing runner segment is hidden during the rightward escape.
+
+| Frame | Player | In | Out |
+| --- | --- | --- | --- |
+| 1183 | runner | 2.5, 0, 0 | 19.875, 0, −.75 |
+| 1183 | knight | .75, −1.6, 2.5 | 1.86, −4.92, 8.4 |
+| 1265 | runner | .75, 0, −2.7 | .3, 0, −.3 |
+| 1265 | knight | 0, .343, 0 | 0, 2.04, 0 |
 ## Remote cuts
 
 Run the S19 rehearsal from the root with S03's figure stand available.
