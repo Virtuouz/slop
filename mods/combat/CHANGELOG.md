@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let the offline chain and six-view recorder follow links with numeric
+  entry ticks, including fractional pickups in the hammer trial.
 - Match the offline Blender hammer rig to the playable shoulder and boot
   pivots. Rehearse a lift with a sliding main grip and a low sweep, and
   measure how older Actions move when rebound.

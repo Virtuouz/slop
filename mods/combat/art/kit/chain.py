@@ -24,8 +24,13 @@ def route(folder, nodes):
                 if opener["target"]["node"] == node:
                     entry = opener["target"]["entry"]
                     break
-        art = read("support/"+part["clip"].split(":")[1])["art"]
-        start, end = art["entries"][entry], part["ticks"]
+        # Numeric entries are already node ticks. Only names refer to clip marks.
+        if isinstance(entry, str):
+            art = read("support/"+part["clip"].split(":")[1])["art"]
+            start = art["entries"][entry]
+        else:
+            start = entry
+        end = part["ticks"]
         if i+1 < len(nodes):
             for link in rules["nodes"][node]["exits"]:
                 if link["target"]["node"] == nodes[i+1]:

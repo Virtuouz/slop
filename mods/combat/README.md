@@ -1186,6 +1186,8 @@ lift and low sweep directly with the packed preview. This offline study
 needs no game pack.
 
 [Film a clip or chain from six angles](art/films.md) in the kit or the game.
+The offline chain accepts both named entry marks and numeric pickup ticks,
+including the standing hammer finisher at tick 1.5.
 
 The [offline path study](art/trial/paths/README.md) compares drawing
 a hammer head through two blows with setting individual poses. It leaves

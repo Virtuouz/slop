@@ -210,7 +210,10 @@ class TableTest(unittest.TestCase):
     def test_bundle(self):
         _, cells, _ = table(SOURCE, self.steps)
         with tempfile.TemporaryDirectory() as d:
-            compile_table(Path(d), list(self.steps), cells)
+            compile_table(Path(d), list(self.steps), cells,
+                          entries={("s1_forward", "s2_forward"): 3, ("s2_forward", "s1_still"): 1.5})
+            visits = list(route(Path(d), ["s1_forward", "s2_forward", "s1_still"]))
+            self.assertEqual([float(start) for _, start, _ in visits], [0, 3, 1.5])
             data = Path(d)/DATA
             graph = json.loads((data/"graph/cut.json").read_text())["nodes"]
             rules = json.loads((data/"profile/cut.json").read_text())["rules"]
