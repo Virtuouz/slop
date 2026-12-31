@@ -95,6 +95,10 @@ public final class Stage {
         return active != null;
     }
 
+    static float sceneTick() {
+        return (float) active.time;
+    }
+
     public static float roll() {
         return active == null ? 0 : (float) Math.toRadians(active.view.roll());
     }

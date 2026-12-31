@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stage the first flurry with two player drawings, mounted props and
+  optional blade guides. See [S04](film/s04.md).
 - Play several articulated figures and attached film props on the same stage clock.
   Add the [pass behind rehearsal](README.md#pass-behind).
 - BossShots can direct individual zombie and skeleton doubles through Combat clips.

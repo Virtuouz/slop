@@ -63,6 +63,11 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## First flurry
+
+[Film S04](film/s04.md) for two player drawings on the stage clock.
+The script records the same camera and wrist tracks with and without
+sweep guides. The second take shows the three overlapping cuts at 364.
 ## First orbit
 
 Run [s02.shots](src/main/resources/stage/s02.shots) through BossShots in a

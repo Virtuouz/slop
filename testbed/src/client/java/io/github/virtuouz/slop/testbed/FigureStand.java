@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.testbed;
 
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -29,7 +30,9 @@ final class FigureStand {
     private static final List<FigureClip> queued = new ArrayList<>();
     @Nullable private static FigureStand stand;
     @Nullable private FigureClip clip;
+    private final List<StageDrawing> drawings = new ArrayList<>();
     private int start;
+    private boolean guides;
     private final ModelPart model;
     private final ResourceLocation white;
 
@@ -57,13 +60,17 @@ final class FigureStand {
         WorldRenderEvents.AFTER_ENTITIES.register(Stage::drawOrbit);
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             Stage.figures(context);
-            if (stand != null && stand.clip != null) {
+            if (stand == null) return;
+            if (stand.clip != null) {
                 float tick =
                         Minecraft.getInstance().player.tickCount
                                 - stand.start
                                 + context.tickCounter().getGameTimeDeltaPartialTick(true);
-                stand.draw(context, stand.clip, tick);
+                stand.draw(context, stand.clip, tick, null);
             }
+            if (Stage.busy())
+                for (var drawing : stand.drawings)
+                    stand.draw(context, drawing.clip(), Stage.sceneTick(), drawing);
         });
     }
 
@@ -71,9 +78,21 @@ final class FigureStand {
         if (!line.startsWith("figure ")) return false;
         if (stand == null) stand = new FigureStand(game);
         if (line.startsWith("figure stage ")) {
-            queued.add(FigureClip.read(line.substring("figure stage ".length())));
+            String json = line.substring("figure stage ".length());
+            // Plain clips belong to one take. Wrapped drawings persist for the guide replay.
+            if (JsonParser.parseString(json).getAsJsonObject().has("clip")) {
+                stand.drawings.add(StageDrawing.read(json));
+            } else {
+                queued.add(FigureClip.read(json));
+            }
             return true;
         }
+        if (line.equals("figure guides")) {
+            stand.guides = true;
+            return true;
+        }
+        stand.guides = false;
+        stand.drawings.clear();
         if (line.equals("figure off")) queued.clear();
         stand.clip = line.equals("figure off") ? null : FigureClip.read(line.substring(7));
         stand.start = game.player.tickCount;
@@ -87,10 +106,14 @@ final class FigureStand {
     }
 
     static void paintFigure(WorldRenderContext context, FigureClip drawing, float tick) {
-        if (stand != null) stand.draw(context, drawing, tick);
+        if (stand != null) stand.draw(context, drawing, tick, null);
     }
 
-    private void draw(WorldRenderContext context, FigureClip drawing, float tick) {
+    private void draw(
+            WorldRenderContext context,
+            FigureClip drawing,
+            float tick,
+            @Nullable StageDrawing staged) {
         var parts = drawing.pose(tick);
         var eye = context.camera().getPosition();
         var p = drawing.origin();
@@ -144,10 +167,11 @@ final class FigureStand {
                         stack.popPose();
                     });
         }
+        if (staged != null) staged.draw(context, parts, tick, white, guides);
         stack.popPose();
     }
 
-    private static void pivot(PoseStack stack, Limb joint) {
+    static void pivot(PoseStack stack, Limb joint) {
         stack.pushPose();
         var v = joint.at();
         stack.translate(v.x / 16, v.y / 16, v.z / 16);
