@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -10,6 +11,8 @@ import org.joml.Vector3f;
  * because the limbs are only worked out afterwards, by {@link #solve}. Counts as the player model
  * does: in pixels, x to the left, y down from the neck of someone standing, z back.
  *
+ * @param waistTurn orientation halfway down the trunk, in the same space as the chest
+ * @param spineWeight fades the extra joint in and out across moves without a waist track
  * @param main the hand of the weapon, and the leg on its side
  */
 public record Stance(
@@ -20,7 +23,27 @@ public record Stance(
         Hand main,
         Hand other,
         Foot mainFoot,
-        Foot otherFoot) {
+        Foot otherFoot,
+        Quaternionf waistTurn,
+        float spineWeight) {
+    public Stance(
+            Vector3f hips,
+            Quaternionf pelvis,
+            Quaternionf chest,
+            Quaternionf head,
+            Hand main,
+            Hand other,
+            Foot mainFoot,
+            Foot otherFoot) {
+        this(hips, pelvis, chest, head, main, other, mainFoot, otherFoot, chest, 0);
+    }
+
+    private Bend curve(Quaternionf trunk) {
+        if (spineWeight == 0) return waist(pelvis, trunk);
+        Bend bent = Bend.torso(pelvis, waistTurn, trunk);
+        return spineWeight == 1 ? bent : waist(pelvis, trunk).mix(bent, spineWeight);
+    }
+
     /** Around here, above the feet, blades and arms follow the look up and down. */
     public static final float SHOULDERS = 24 - 21;
 
@@ -54,12 +77,22 @@ public record Stance(
      * @param elbow which way it points
      * @param weapon takes +z to where the weapon points and +y to where its edge faces
      */
-    public record Hand(Vector3f fist, Vector3f elbow, Quaternionf weapon) {
+    public record Hand(
+            Vector3f fist, Vector3f elbow, Quaternionf weapon, @Nullable Quaternionf wrist) {
+        public Hand(Vector3f fist, Vector3f elbow, Quaternionf weapon) {
+            this(fist, elbow, weapon, null);
+        }
+
+        public Hand holding(Vector3f position, Quaternionf rotation) {
+            return new Hand(position, elbow, rotation, wrist);
+        }
+
         Hand mix(Hand to, float how) {
             return new Hand(
                     new Vector3f(fist).lerp(to.fist, how),
                     toward(elbow, to.elbow, how),
-                    new Quaternionf(weapon).slerp(to.weapon, how));
+                    new Quaternionf(weapon).slerp(to.weapon, how),
+                    Bend.mixWrist(wrist, to.wrist, how));
         }
 
         public Vector3f blade() {
@@ -137,7 +170,9 @@ public record Stance(
                 main.mix(to.main, how),
                 other.mix(to.other, how),
                 stepped(mainFoot, to.mainFoot, legs),
-                stepped(otherFoot, to.otherFoot, legs));
+                stepped(otherFoot, to.otherFoot, legs),
+                new Quaternionf(waistTurn).slerp(to.waistTurn, how),
+                spineWeight + (to.spineWeight - spineWeight) * how);
     }
 
     /** A foot that comes to stand somewhere else goes there and doesn't slide. */
@@ -170,7 +205,9 @@ public record Stance(
                         turned(mainFoot.knee, from.mainFoot.knee, to.mainFoot.knee, left)),
                 new Foot(
                         mended(otherFoot.sole, from.otherFoot.sole, to.otherFoot.sole, left),
-                        turned(otherFoot.knee, from.otherFoot.knee, to.otherFoot.knee, left)));
+                        turned(otherFoot.knee, from.otherFoot.knee, to.otherFoot.knee, left)),
+                mended(waistTurn, from.waistTurn, to.waistTurn, left),
+                Math.clamp(spineWeight + (from.spineWeight - to.spineWeight) * left, 0, 1));
     }
 
     /**
@@ -182,6 +219,10 @@ public record Stance(
                 .hands(from.main.mix(main, 1 - left), from.other.mix(other, 1 - left));
     }
 
+    private static Quaternionf orIdentity(@Nullable Quaternionf q) {
+        return q == null ? new Quaternionf() : q;
+    }
+
     /**
      * Choose once against the pickup frame. Rechoosing as the haft swings can reverse mid-blend.
      */
@@ -190,7 +231,7 @@ public record Stance(
         Stance pose = planted ? caught(from, to, left) : mended(from, to, left);
         var start = nearestFace(to.main.weapon, from.main.weapon);
         var turn = mended(main.weapon, start, to.main.weapon, left);
-        return pose.hands(new Hand(pose.main.fist, pose.main.elbow, turn), pose.other);
+        return pose.hands(pose.main.holding(pose.main.fist, turn), pose.other);
     }
 
     /** Local +Z is the haft. Absolute dot ignores the sign of a quaternion. */
@@ -201,15 +242,21 @@ public record Stance(
 
     public Stance nearHaft(Stance reference) {
         return hands(
-                new Hand(main.fist, main.elbow, nearestFace(reference.main.weapon, main.weapon)),
-                other);
+                main.holding(main.fist, nearestFace(reference.main.weapon, main.weapon)), other);
     }
 
     private static Hand mended(Hand hand, Hand from, Hand to, float left) {
         return new Hand(
                 mended(hand.fist, from.fist, to.fist, left),
                 turned(hand.elbow, from.elbow, to.elbow, left),
-                mended(hand.weapon, from.weapon, to.weapon, left));
+                mended(hand.weapon, from.weapon, to.weapon, left),
+                hand.wrist == null && from.wrist == null && to.wrist == null
+                        ? null
+                        : mended(
+                                orIdentity(hand.wrist),
+                                orIdentity(from.wrist),
+                                orIdentity(to.wrist),
+                                left));
     }
 
     static Vector3f mended(Vector3f at, Vector3f from, Vector3f to, float left) {
@@ -239,19 +286,32 @@ public record Stance(
                 around(main, angle),
                 around(other, angle),
                 mainFoot,
-                otherFoot);
+                otherFoot,
+                new Quaternionf(waistTurn).rotateLocalY(angle),
+                spineWeight);
     }
 
     private static Hand around(Hand hand, float angle) {
         return new Hand(
                 new Vector3f(hand.fist).rotateY(angle),
                 new Vector3f(hand.elbow).rotateY(angle),
-                new Quaternionf(hand.weapon).rotateLocalY(angle));
+                new Quaternionf(hand.weapon).rotateLocalY(angle),
+                hand.wrist);
     }
 
     /** With hips and head as another has them. */
     public Stance on(Vector3f hips, Quaternionf pelvis, Quaternionf head) {
-        return new Stance(hips, pelvis, chest, head, main, other, mainFoot, otherFoot);
+        return new Stance(
+                hips,
+                pelvis,
+                chest,
+                head,
+                main,
+                other,
+                mainFoot,
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     /**
@@ -265,7 +325,7 @@ public record Stance(
         float across = Math.clamp((main.fist.x + 5 * side) * side / 9, -1, 1);
         float turn = -side * across * 0.6F;
         Quaternionf body = new Quaternionf(chest).rotateLocalY(turn);
-        Vector3f neck = neck(hips, body, waist(pelvis, body));
+        Vector3f neck = neck(hips, body, curve(body));
         return new Stance(
                 hips,
                 pelvis,
@@ -274,12 +334,17 @@ public record Stance(
                 free(main, neck, body, -side),
                 armed ? free(other, neck, body, side) : other,
                 mainFoot,
-                otherFoot);
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     private static Hand free(Hand hand, Vector3f neck, Quaternionf chest, int x) {
         return new Hand(
-                hand.fist, natural(shoulder(neck, chest, x), chest, hand.fist, x), hand.weapon);
+                hand.fist,
+                natural(shoulder(neck, chest, x), chest, hand.fist, x),
+                hand.weapon,
+                hand.wrist);
     }
 
     /** The chest leans further forward, by so many radians. */
@@ -292,15 +357,37 @@ public record Stance(
                 main,
                 other,
                 mainFoot,
-                otherFoot);
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     public Stance feet(Foot main, Foot other) {
-        return new Stance(hips, pelvis, chest, head, this.main, this.other, main, other);
+        return new Stance(
+                hips,
+                pelvis,
+                chest,
+                head,
+                this.main,
+                this.other,
+                main,
+                other,
+                waistTurn,
+                spineWeight);
     }
 
     public Stance hands(Hand main, Hand other) {
-        return new Stance(hips, pelvis, chest, head, main, other, mainFoot, otherFoot);
+        return new Stance(
+                hips,
+                pelvis,
+                chest,
+                head,
+                main,
+                other,
+                mainFoot,
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     /** All of it somewhere else, by so many pixels. */
@@ -310,10 +397,16 @@ public record Stance(
                 pelvis,
                 chest,
                 head,
-                new Hand(new Vector3f(main.fist).add(x, y, z), main.elbow, main.weapon),
-                new Hand(new Vector3f(other.fist).add(x, y, z), other.elbow, other.weapon),
+                new Hand(new Vector3f(main.fist).add(x, y, z), main.elbow, main.weapon, main.wrist),
+                new Hand(
+                        new Vector3f(other.fist).add(x, y, z),
+                        other.elbow,
+                        other.weapon,
+                        other.wrist),
                 mainFoot.moved(x, y, z),
-                otherFoot.moved(x, y, z));
+                otherFoot.moved(x, y, z),
+                waistTurn,
+                spineWeight);
     }
 
     /** The hips lower, and the feet where they are. */
@@ -326,7 +419,9 @@ public record Stance(
                 main,
                 other,
                 mainFoot,
-                otherFoot);
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     /**
@@ -340,7 +435,7 @@ public record Stance(
         if (down == 0) {
             return this;
         }
-        Vector3f here = neck(hips, chest, waist(pelvis, chest)).add(0, 2, 0);
+        Vector3f here = neck(hips, chest, curve(chest)).add(0, 2, 0);
         Vector3f way =
                 new Vector3f(here)
                         .sub(0, SHOULDERS, 0)
@@ -362,7 +457,9 @@ public record Stance(
                 tilted(main, down),
                 tilted(other, down),
                 mainFoot,
-                otherFoot);
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     /** How far the hips could rise over a foot before the leg is straight. Up is less. */
@@ -377,7 +474,8 @@ public record Stance(
         return new Hand(
                 new Vector3f(hand.fist).sub(0, SHOULDERS, 0).rotateX(down).add(0, SHOULDERS, 0),
                 new Vector3f(hand.elbow).rotateX(down),
-                new Quaternionf(hand.weapon).rotateLocalX(down));
+                new Quaternionf(hand.weapon).rotateLocalX(down),
+                hand.wrist);
     }
 
     /** How the lower end of a body bends so that the hips stay as they are under the chest. */
@@ -411,7 +509,7 @@ public record Stance(
         float aside = slim ? 0.5F : 1;
         Vector3f middle = new Vector3f(hips);
         Quaternionf trunk = new Quaternionf(chest);
-        Bend waist = waist(pelvis, trunk);
+        Bend waist = curve(trunk);
         Vector3f neck = neck(middle, trunk, waist);
         for (int i = 0; i < TRIES; i++) {
             if (near != 0 || far != 0) {
@@ -419,8 +517,8 @@ public record Stance(
                 if (far != 0) lower(middle, otherFoot, side, far);
                 neck = neck(middle, trunk, waist);
             }
-            Vector3f pull = pull(neck, trunk, main.fist, -side, aside);
-            Vector3f second = pull(neck, trunk, other.fist, side, aside);
+            Vector3f pull = pull(neck, trunk, main, -side, aside);
+            Vector3f second = pull(neck, trunk, other, side, aside);
             boolean first = pull.length() >= second.length();
             Vector3f wanted = first ? pull : second;
             if (wanted.length() < NEAR) {
@@ -434,7 +532,7 @@ public record Stance(
                 around.div(angle);
                 float by = Math.min(LEANS, 0.6F * angle);
                 trunk.premul(new Quaternionf().rotationAxis(by, around));
-                waist = waist(pelvis, trunk);
+                waist = curve(trunk);
             } else {
                 middle.add(wanted);
             }
@@ -452,7 +550,7 @@ public record Stance(
                 leg(middle, mainFoot, -side, near),
                 leg(middle, otherFoot, side, far),
                 middle,
-                neck.distance(neck(hips, chest, waist(pelvis, chest))));
+                neck.distance(neck(hips, chest, curve(chest))));
     }
 
     static Vector3f shoulder(Vector3f neck, Quaternionf chest, int x) {
@@ -460,12 +558,12 @@ public record Stance(
     }
 
     /** What is missing for an arm to get to its place, or how far it is too near to fold up. */
-    private static Vector3f pull(
-            Vector3f neck, Quaternionf chest, Vector3f fist, int x, float aside) {
-        Vector3f way = new Vector3f(fist).sub(shoulder(neck, chest, x));
+    private static Vector3f pull(Vector3f neck, Quaternionf chest, Hand hand, int x, float aside) {
+        Vector3f way = new Vector3f(hand.fist).sub(shoulder(neck, chest, x));
         float far = way.length();
         // The fist hangs beside the shoulder's middle, which makes the way a bit longer.
-        float most = (float) Math.sqrt(REACH * REACH + aside * aside);
+        float reach = hand.wrist == null ? REACH : Skeleton.ARM;
+        float most = (float) Math.sqrt(reach * reach + aside * aside);
         if (far < 1.0E-3F) {
             // Any way out will do.
             return new Vector3f(0, -NEAREST, 0);
@@ -477,8 +575,20 @@ public record Stance(
             Vector3f neck, Quaternionf chest, Hand hand, int x, float aside, boolean armed) {
         Vector3f shoulder = shoulder(neck, chest, x);
         Vector3f pole =
-                armed ? eased(shoulder, neck, chest, hand, x, aside) : new Vector3f(hand.elbow);
-        return Limb.reach(shoulder, hand.fist, Skeleton.ARM, ELBOW, true, pole, x * aside);
+                armed && hand.wrist == null
+                        ? eased(shoulder, neck, chest, hand, x, aside)
+                        : new Vector3f(hand.elbow);
+        Limb arm =
+                Limb.reach(
+                        shoulder,
+                        hand.fist,
+                        Skeleton.ARM,
+                        ELBOW,
+                        true,
+                        pole,
+                        x * aside,
+                        hand.wrist != null);
+        return hand.wrist == null ? arm : arm.wrist(hand.wrist, x * aside);
     }
 
     /**
@@ -582,7 +692,8 @@ public record Stance(
         return new Hand(
                 Skeleton.fist(arm, aside),
                 arm.turn().transform(new Vector3f(0, 0, 1)),
-                new Quaternionf(weapon));
+                new Quaternionf(weapon),
+                arm.bend().wrist());
     }
 
     /**

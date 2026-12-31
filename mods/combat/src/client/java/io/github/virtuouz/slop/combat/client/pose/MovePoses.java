@@ -441,6 +441,7 @@ public final class MovePoses {
     @Nullable private static LivingEntity drawn;
     private static Stance stance;
     private static float amount;
+    private static float slide;
     private static boolean pair;
     private static boolean plate;
 
@@ -504,6 +505,7 @@ public final class MovePoses {
                         Stance.hand(limb(other), side * aside, blade[1]),
                         Stance.foot(near),
                         Stance.foot(far));
+        slide = 0;
         plate = guard != null && guard.shield();
         if (guard != null) {
             Stance pose = guard.body(side < 0).looking(Math.clamp(down, -.26F, .26F));
@@ -648,6 +650,9 @@ public final class MovePoses {
             state.right.clear();
             state.left.clear();
         }
+        Overlap overlap = clip != null && now.kind() != Playing.Kind.HELD ? Overlap.of(run) : null;
+        if (overlap != null)
+            all = overlap.body(run, clip, now.tick(), how, all, player.getOffhandItem().isEmpty());
         if (exact && running) {
             how = 1;
             all = drawing;
@@ -674,7 +679,14 @@ public final class MovePoses {
             // cock the empty elbow again. An occupied hand keeps its item pose.
             Limb arm = limb(other);
             if (player.getOffhandItem().isEmpty()) {
-                Limb free = Drawing.balance(clip, now.tick(), run.ask().mirrored());
+                boolean mirrored = run.ask().mirrored();
+                Limb free = Drawing.balance(clip, now.tick(), mirrored, aside);
+                if (overlap != null)
+                    free =
+                            overlap.balance(
+                                    now.tick(),
+                                    free,
+                                    t -> Drawing.balance(clip, t, mirrored, aside));
                 Limb mixed =
                         state.balance.at(
                                 now,
@@ -695,6 +707,7 @@ public final class MovePoses {
         drawn = player;
         stance = all;
         amount = locked ? 1 : how;
+        slide = Drawing.slide(run.track("main_grip"), now.tick()) / .9375F;
         pair = armed;
         return true;
     }
@@ -806,10 +819,18 @@ public final class MovePoses {
         if (grip == null || along == null || edge == null) {
             return hand;
         }
+        if (side == Graph.Side.MAIN) {
+            float shift = Drawing.slide(run.track("main_grip"), run.part().from() + run.tick(time));
+            if (shift != 0) {
+                Vec3 offset = along.subtract(grip).scale(shift);
+                grip = grip.add(offset);
+                along = along.add(offset);
+                edge = edge.add(offset);
+            }
+        }
         Matrix4f back = new Matrix4f(IN_WORLD).invert();
-        return new Stance.Hand(
+        return hand.holding(
                 back.transformPosition(grip.subtract(from).toVector3f()),
-                hand.elbow(),
                 Stance.turned(
                         back.transformDirection(along.subtract(grip).toVector3f()),
                         back.transformDirection(edge.subtract(grip).toVector3f())));
@@ -854,6 +875,7 @@ public final class MovePoses {
         Quaternionf turn = item.turn(hand.transform(held.blade()), hand.transform(held.flat()));
         Vector3f usually = usual.transformPosition(new Vector3f(item.grip()));
         Vector3f grip = usually.lerp(ThirdPerson.FIST, amount);
+        if (main && slide != 0) grip.fma(-slide * amount, hand.transform(held.blade()));
         Vector3f at = grip.sub(turn.transform(new Vector3f(item.grip())));
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(turn);

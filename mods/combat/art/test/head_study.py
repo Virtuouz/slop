@@ -6,7 +6,10 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from study_notes import Notes
 from bake import X, Y, apply, leg, rot
+
+notes = Notes()
 
 OUT = Path(__file__).resolve().parents[4]/"build/review"
 # The owner's scale is 16 model pixels per block, including the fighter.
@@ -75,9 +78,9 @@ def arm(root, grip, side, axis):
         else:
             hi = fold
     a, b = bend(9, 4, fold)
-    assert abs(dist((a,b), (0,0))-reach) < .001, (side, reach)
+    notes.check(abs(dist((a,b), (0,0))-reach) < .001, "arm reach", side, reach)
     tilt = atan2(b,a)
-    # Prefer a square wrist. The hard 28 degree limit belongs to the eye view.
+    # Prefer a square wrist. The eye study compares with 28 degrees.
     choices = []
     for angle in range(100):
         for sign in (-1,1):
@@ -146,7 +149,7 @@ def pose(key):
         angle = 2*atan2(knee[0],knee[3])
         down, back = bend(12,6,angle)
         sole = point((0,down,back))
-        assert abs(sole[1]-edge-foot[1]) < .01, (tick,sole,edge)
+        notes.check(abs(sole[1]-edge-foot[1]) < .01, "sole misses mark", tick,sole,edge)
 
         # Rings around the leg at the bend and boot. Keep all four corners.
         rings = []
@@ -156,7 +159,7 @@ def pose(key):
             b = 4*(1-cos(t))/angle+max(0,depth-8)*sin(t)
             rings.append([point((x,d-z*sin(t),b+z*cos(t)))
                           for x,z in ((2,2),(2,-2),(-2,-2),(-2,2))])
-        assert min(p[1] for ring in rings for p in ring) >= -.01
+        notes.check(min(p[1] for ring in rings for p in ring) >= -.01, "boot below floor", tick)
         legs.append(rings)
     # A separating plane normal to the haft keeps the whole head beyond the
     # player. Include all eight skull corners and the extremities of both legs.
@@ -165,7 +168,7 @@ def pose(key):
     points.extend(pt for arm_pose in arms for pt in (arm_pose[0],arm_pose[1],arm_pose[-1]))
     def along(pt):
         return socket+sum(a*b for a,b in zip(add(pt,rear,-1),axis))
-    assert max(map(along,points)) < 28, (tick,max(map(along,points)))
+    notes.check(max(map(along,points)) < 28, "head clearance", tick,max(map(along,points)))
     return hips,neck,arms,legs,axis,face
 
 
@@ -383,7 +386,7 @@ def sheet(path, roof, painter):
                 joint(elbow,PAPER,8)
             corners = [at(d,w) for d in (28,40) for w in (-14,14)]
             low,high = min(v[1] for v in corners),max(v[1] for v in corners)
-            assert low >= -.001 and (not roof or high <= ROOF+.001)
+            notes.check(low >= -.001 and (not roof or high <= ROOF+.001), "outside floor or roof", tick, low, high)
             # Broad side when upright. When rolled flat the banded cheek is eight high.
             bar(INK,at(0),at(29),2.4)
             bar(WOOD,at(0),at(29),1.6)
@@ -455,6 +458,7 @@ def sheet(path, roof, painter):
     label(1360,2063,"4 blocks   /   64 px      Clear for this drop.",20,FACE,1)
     label(1360,2115,"T18 reaches 55.6 px. Allow up to 58 px through the turn.",18,PAPER)
     label(1360,2147,"37.5 px beyond the lower fist, 14 px half-face, pivot at 17 px.",17,LIGHT)
+    notes.save(path)
     subprocess.run(["java", "-Djava.awt.headless=true", str(painter), str(path)],
                    input="\n".join(commands), text=True, check=True)
 

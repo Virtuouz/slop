@@ -17,8 +17,12 @@ import java.util.TreeMap;
  * of the same ID, and nothing else.
  *
  * <p>A body's joints are turned as the model stands: each by itself in the body's space, x to the
- * left, y up, z forward, except elbows and knees, which bend about x from the part above them. Hips
- * also have a place, in units of 16 of the model's pixels above the ground.
+ * left, y up, z forward, except wrists (local to the forearm), elbows and knees, which bend about x
+ * from the part above them. Hips also have a place, in units of 16 of the model's pixels above the
+ * ground.
+ *
+ * <p>An optional waist turns in body space between the chest and hips. Without it the body keeps
+ * the original bend and twist below the chest.
  *
  * <p>The own view has a stage of its own. Its hands' places are the middles of the closed fists in
  * blocks from the eye, turned as in a blade path, and an elbow's place is where it points.
@@ -31,6 +35,7 @@ public record Clip(Map<String, Track> body, Map<String, Track> own) {
             List.of(
                     "hips", "chest", "head", "arm_r", "elbow_r", "leg_r", "knee_r", "arm_l",
                     "elbow_l", "leg_l", "knee_l");
+    static final List<String> OPTIONAL_BODY = List.of("waist", "wrist_r", "wrist_l");
     public static final List<String> OWN = List.of("hand_r", "elbow_r", "hand_l", "elbow_l");
 
     private static final int MAGIC = 0x534C4350;
@@ -41,20 +46,23 @@ public record Clip(Map<String, Track> body, Map<String, Track> own) {
     public Clip {
         body = Map.copyOf(body);
         own = Map.copyOf(own);
-        check(body, BODY, "body");
+        check(body, BODY, OPTIONAL_BODY, "body");
         if (!own.isEmpty()) {
-            check(own, OWN, "own");
+            check(own, OWN, List.of(), "own");
         }
     }
 
-    private static void check(Map<String, Track> tracks, List<String> joints, String view) {
+    private static void check(
+            Map<String, Track> tracks, List<String> joints, List<String> optional, String view) {
         for (String joint : joints) {
             if (!tracks.containsKey(joint)) {
                 throw new IllegalArgumentException(view + ": " + joint + " is missing");
             }
         }
-        if (tracks.size() != joints.size()) {
-            throw new IllegalArgumentException(view + ": may only have " + joints);
+        if (tracks.keySet().stream()
+                .anyMatch(name -> !joints.contains(name) && !optional.contains(name))) {
+            throw new IllegalArgumentException(
+                    view + ": may only have " + joints + " and " + optional);
         }
     }
 

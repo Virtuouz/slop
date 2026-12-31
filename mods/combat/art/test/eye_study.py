@@ -5,7 +5,10 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from study_notes import Notes
 from bake import apply, curve, forearms, look
+
+notes = Notes()
 
 # Right, up, forward from the eye in blocks, then heading, lift and roll.
 # Keep the broad side toward the eye. The grip leads the point under the sight.
@@ -189,8 +192,8 @@ def face(color, *points):
         if (y > H/2) != (b > H/2) and a+dx*(H/2-b)/dy > W/2:
             inside = not inside
         u = max(0, min(1, ((W/2-a)*dx+(H/2-b)*dy)/max(.00001, dx*dx+dy*dy)))
-        assert (a+u*dx-W/2)**2+(b+u*dy-H/2)**2 > 12**2
-    assert not inside
+        notes.check((a+u*dx-W/2)**2+(b+u*dy-H/2)**2 > 12**2, "within 12 px of aim", screen)
+    notes.check(not inside, "covers aim", screen)
     if drawing:
         polygon(screen, color)
 
@@ -344,7 +347,7 @@ def main():
             right, left = [sample(t) for sample in pair]
             for side, sample in [(1, right), (-1, left)]:
                 hand, _, _, along, joint, wrist = sample
-                assert abs(wrist) <= 28 and side*joint[0] >= 0 and min(along[1:]) > 0, (t, sample)
+                notes.check(abs(wrist) <= 28 and side*joint[0] >= 0 and min(along[1:]) > 0, "wrist, elbow side or depth", t, sample)
                 margins.append((abs(wrist), side*joint[0], hand[1]-joint[1], hand[2]-joint[2]))
             sword(right, False)
             shield(left, guard)
@@ -371,7 +374,7 @@ def main():
             label(x+300, y+H+28, f"R {right[-1]:.1f}°   L {left[-1]:.1f}°", 16, MUTED)
             label(x, y+H+56, action, 18)
     rect(32, 1268, WIDTH-64, 1, 0x46606B)
-    label(32, 1306, "WRISTS    /    R and L show tilt from square. Limit 28°.", 18, INK, True)
+    label(32, 1306, "WRISTS    /    R and L show tilt from square. Guide 28°.", 18, INK, True)
     label(760, 1306, "ELBOWS    /    Stay on their own side, below and behind each fist.", 18, INK, True)
     label(32, 1348, f"Every 1/40 tick    /    Peak tilt {max(tilt):.1f}°    •    Minimum elbow gaps in blocks"
           f"    /    {min(side):.3f} from centre    •    {min(low):.3f} below    •    {min(back):.3f} behind", 17, MUTED)
@@ -382,6 +385,7 @@ def main():
     data = gd.gdImagePngPtr(out, c.byref(size))
     path = Path(__file__).resolve().parents[4]/"build/review/eye_study.png"
     path.parent.mkdir(parents=True, exist_ok=True)
+    notes.save(path)
     path.write_bytes(c.string_at(data, size.value))
 
 

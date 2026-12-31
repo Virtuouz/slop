@@ -138,8 +138,15 @@ public final class Drawing {
 
     /** The packed pelvis is already in blocks. Keep the look and crouch offsets. */
     public static Vector3f place(Support support, Clip clip, double tick, boolean mirrored) {
-        return place(support.pelvis().at(tick).place(), mirrored)
-                .sub(place(clip.body().get("hips").at(tick).place(), mirrored));
+        return place(support.pelvis().at(tick).place(), mirrored).sub(hips(clip, tick, mirrored));
+    }
+
+    private static Vector3f hips(Clip clip, double tick, boolean mirrored) {
+        Vector3d at = clip.body().get("hips").at(tick).place();
+        // Rig counts sixteen pixels per unit before the player scale. Older clips
+        // used block units here and rely on the support correction above.
+        if (clip.body().containsKey("waist")) at.mul(16 * SIZE);
+        return place(at, mirrored);
     }
 
     /** The study declares two interchangeable faces in its visual support data. */
@@ -162,9 +169,8 @@ public final class Drawing {
         Vec3 blade = seen.at(now.run(), socket.track(), vector(at.point(new Vec3(0, 0, 1))), time);
         Vec3 flat = seen.at(now.run(), socket.track(), vector(at.point(new Vec3(0, 1, 0))), time);
         if (grip == null || blade == null || flat == null) return hand;
-        return new Stance.Hand(
+        return hand.holding(
                 back.transformPosition(grip.subtract(origin).toVector3f()),
-                hand.elbow(),
                 Stance.turned(
                         back.transformDirection(blade.subtract(grip).toVector3f()),
                         back.transformDirection(flat.subtract(grip).toVector3f())));
@@ -176,6 +182,11 @@ public final class Drawing {
 
     private static Vector3f way(Vector3d v, boolean mirrored) {
         return new Vector3f((float) (mirrored ? -v.x : v.x), (float) -v.y, (float) -v.z);
+    }
+
+    /** Signed distance from the painted grip to the main fist, in blocks. */
+    public static float slide(@Nullable Track grip, double tick) {
+        return grip == null ? 0 : (float) grip.at(tick).place().z;
     }
 
     // Apply twist after interpolation. Rolling the path keys themselves bends the sweep.
@@ -198,13 +209,19 @@ public final class Drawing {
      * @param mirrored for a left-handed player
      */
     public static Stance.Solved joints(Clip clip, double tick, boolean mirrored) {
-        Vector3f hips = place(clip.body().get("hips").at(tick).place(), mirrored);
+        Vector3f hips = hips(clip, tick, mirrored);
         Quaternionf pelvis = turn(clip, "hips", tick, mirrored);
         Quaternionf chest = turn(clip, "chest", tick, mirrored);
-        Vector3f neck = Stance.neck(hips, chest, Stance.waist(pelvis, chest));
+        Bend curve =
+                clip.body().containsKey("waist")
+                        ? Bend.torso(pelvis, turn(clip, "waist", tick, mirrored), chest)
+                        : Stance.waist(pelvis, chest);
+        Vector3f neck = Stance.neck(hips, chest, curve);
         // Files have the main hand at the right.
         int side = mirrored ? -1 : 1;
         Limb main = limb(clip, "arm_r", "elbow_r", 4, tick, mirrored);
+        if (clip.body().containsKey("wrist_r"))
+            main = main.wrist(turn(clip, "wrist_r", tick, mirrored), -side);
         Limb other = balance(clip, tick, mirrored);
         main = at(main, chest.transform(new Vector3f(-5 * side, 2, 0)).add(neck));
         other = at(other, chest.transform(new Vector3f(5 * side, 2, 0)).add(neck));
@@ -215,7 +232,7 @@ public final class Drawing {
         return new Stance.Solved(
                 neck,
                 chest,
-                Stance.waist(pelvis, chest),
+                curve,
                 turn(clip, "head", tick, mirrored),
                 main,
                 other,
@@ -242,7 +259,11 @@ public final class Drawing {
                         Stance.hand(joints.main(), -side, none),
                         Stance.hand(joints.other(), side, none),
                         Stance.foot(joints.mainLeg()),
-                        Stance.foot(joints.otherLeg()));
+                        Stance.foot(joints.otherLeg()),
+                        joints.waist().spine() == null
+                                ? joints.chest()
+                                : turn(clip, "waist", tick, mirrored),
+                        joints.waist().spine() == null ? 0 : 1);
         return held(drawn, path, tick, mirrored);
     }
 
@@ -266,8 +287,10 @@ public final class Drawing {
         Track.Pose at = track.at(tick);
         if (side == Graph.Side.MAIN) {
             at.turn().rotateZ(roll(path.tracks().get("main_roll"), tick));
+            float slide = slide(path.tracks().get("main_grip"), tick);
+            if (slide != 0) at.place().add(at.turn().transform(new Vector3d(0, 0, slide)));
         }
-        return new Stance.Hand(place(at.place(), mirrored), hand.elbow(), weapon(at, mirrored));
+        return hand.holding(place(at.place(), mirrored), weapon(at, mirrored));
     }
 
     /**
@@ -316,7 +339,14 @@ public final class Drawing {
 
     /** A free arm follows its keyed fold, even when the trunk moves to reach the weapon. */
     public static Limb balance(Clip clip, double tick, boolean mirrored) {
-        return limb(clip, "arm_l", "elbow_l", 4, tick, mirrored);
+        return balance(clip, tick, mirrored, 1);
+    }
+
+    public static Limb balance(Clip clip, double tick, boolean mirrored, float aside) {
+        Limb arm = limb(clip, "arm_l", "elbow_l", 4, tick, mirrored);
+        return clip.body().containsKey("wrist_l")
+                ? arm.wrist(turn(clip, "wrist_l", tick, mirrored), mirrored ? -aside : aside)
+                : arm;
     }
 
     private static Limb limb(

@@ -3,8 +3,10 @@ package io.github.virtuouz.slop.combat.client;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.client.camera.MoveCamera;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
+import java.util.Map;
 
 /**
  * Each player's own choices, in {@code config/slop_combat_client.json}.
@@ -24,9 +26,10 @@ public record ClientSettings(
         boolean combatCamera,
         boolean turnLook,
         int abilitySize,
-        boolean showAbilities) {
+        boolean showAbilities,
+        Map<String, MoveCamera.View> moveCameras) {
     private static final ClientSettings DEFAULT =
-            new ClientSettings(true, 1, 1, 1, .55, 1, false, true, 18, true);
+            new ClientSettings(true, 1, 1, 1, .55, 1, false, true, 18, true, Map.of());
 
     static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -70,7 +73,13 @@ public record ClientSettings(
                                                     "show_abilities",
                                                     Codec.BOOL,
                                                     DEFAULT.showAbilities)
-                                            .forGetter(ClientSettings::showAbilities))
+                                            .forGetter(ClientSettings::showAbilities),
+                                    Settings.setting(
+                                                    "move_cameras",
+                                                    Codec.unboundedMap(
+                                                            Codec.STRING, MoveCamera.View.CODEC),
+                                                    DEFAULT.moveCameras)
+                                            .forGetter(ClientSettings::moveCameras))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

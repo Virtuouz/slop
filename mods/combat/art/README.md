@@ -68,10 +68,11 @@ move = Move((
 }, markers={"ring": 6})
 ```
 
-* Times are quarter-tick multiples on a single clock. Begin at zero.
-  Use `Move(open=True)` when the end differs from the start. The default
-  checks a repeatable loop. Neither endpoint has to be a carry. The profile gives
-  light a repeat window from the end of danger to the last key, no late bridge.
+* Begin at zero and end on a quarter tick. Interior keys may fall between
+  samples. End in the pose the performance needs. For a seamless repeat,
+  match the first pose. Danger may reach either endpoint. See the
+  [illustrated review and technical limits](gates.md).
+  The default light repeat window runs from the end of danger to the last key.
   `markers` are cosmetic. The gameplay entry is `catch` at zero.
 * Set `impact=0` through `impact=3` on `Move` for the maximum ground impact.
   Omit it to inherit the weapon's [default](../../../docs/combat-engine.md#ground-contacts).
@@ -86,9 +87,10 @@ move = Move((
   openers and returns, including crouch.
 * `plants` names toe or heel, start, end and optionally plant, pivot, slide
   or release. Gaps are free. By default the right toe drives until danger
-  and the left catches at the end of danger. Tuck defaults to both free.
-  The solver aims at the middle of a plant in room space. If the packed
-  foot slips, shorten the plant, reduce the step or soften the twist.
+  and the left catches at the end of danger. Tuck, turn and explicit
+  travel default to both free. For any move use
+  `plants=(("left_toe", 0, end, "release"),)` to release both feet.
+  The compiler checks every declared plant against the packed foot.
 * `key` takes a tick, a pose name, the ease **into** it and overrides. Use
   `wind` to accelerate, `strike` to decelerate, `pass` through contact,
   `over` to go beyond a target and brake, `settle` for a soft stop.
@@ -102,7 +104,7 @@ move = Move((
   the result. Eye gives fist right, up and ahead in blocks, then blade
   heading and elevation. It has its own elbow solve. Only the world path hits.
 * Read `build/sketch/<filename without suffix>/<context>/report.txt`.
-  Beside it are the glTF source, assets and data trees, a three-beat
+  Beside it are the illustrated `review.html`, source, assets, data, a three-beat
   `sheet.png` and a quarter-speed `quarter.mp4`. Red marks the sword side,
   blue the free side. Gold steel means live. Dots trace the last tick.
   `--left` mirrors both views through the engine. Use the same right-handed
@@ -124,6 +126,54 @@ move = Move((
   clear floor with full requested travel. A line marks floor height at
   the root. A foot nearer the lens can project below it.
 * Run `python3 -B -m unittest discover -s mods/combat/art/test` for the Python checks.
+
+### Bend the middle of a move
+
+Give a pose or key `waist=(twist, lean, bank)` in degrees. Like the chest, the
+waist turns from the facing of the drawing. Positive values turn right, bow
+forward and tip the top to the left. For example, `lean=-78, waist=(4, -30, 0)`
+spreads the arch across both joints. Keep the arm directions you want in the
+drawing's space. Both shoulder pivots travel with
+the chest. The head keeps its own orientation at the new neck position.
+
+The kit writes a body-space rotation named `waist` at the blade sample times.
+At keys without a value in that move it follows the chest. Omit it throughout
+for the original rig and file layout. The renderer turns from chest to waist
+to hips over two four-pixel spans, keeping the two pixels at either end rigid.
+Rebake the clip, path and support together when changing the waist. The own
+view has separate hands and elbows. Stage those independently.
+
+Compare `art/test/spine.py` with `--context before` and `--context after`.
+The three held poses are at ticks 15, 35 and 49. The lift belongs to the
+drawing only. The study changes no stock attacks.
+
+## Turn a wrist
+
+Use `wrist=(bend, turn, bank)` for the main fist and `off_wrist` for the other.
+The three numbers are degrees in the forearm's local model axes. The kit composes
+Y turn × X bend × Z bank. In a straight hanging arm, positive bend tips a grip
+pointing forward down the arm. For example, the contact in [wrist_cut.py](test/wrist_cut.py)
+uses `arm=(0, 0, 0, 0), blade=(0, 0), wrist=(90, 0, 0)`. The fist turns around
+its centre. Draw the blade direction separately. It still sets the item and hit path.
+Both hands can rotate on the same shaft, as in [wrist_haft.py](test/wrist_haft.py).
+
+A single key opts that hand into wrist control for the clip. Other keys default to
+zero wrist rotation. The arm and blade keep the directions you give them instead of
+sharing the old 26° correction. Give `held` and both ends of `swing` the wrist angles
+when using those helpers so they also preserve the hand aim. Omit the channel
+everywhere to retain the old solve. The kit colours the last two pixels of a turned
+fist for inspection. The game deforms the existing skin and sleeves.
+
+Export either or both optional body nodes `wrist_r`, `wrist_l` as local rotations
+after the elbow in file axes. Each uses the usual quaternion track through the end
+of the clip. Add intermediate keys to specify long turns. The existing track reader
+rejects neighbouring rotations over 170°. The separate first-person rig is unchanged.
+
+```sh
+art=mods/combat/art
+python3 -B "$art/sketch.py" bake "$art/test/wrist_cut.py" --beats 12 14 16
+SKETCH_REAR=-2.22 SKETCH_ZOOM=2.3 python3 -B "$art/sketch.py" bake "$art/test/wrist_haft.py" --beats 4 16 25
+```
 
 ## Effect cues
 
@@ -196,15 +246,14 @@ steps = {"one": dict(
   Add a space and the version name to pick another. An authored file can
   serve several cells. Choose a different file for a different strike.
 * `carry` gives Still a directional step, leg lift and lean. It works for
-  forward, back, left, right and sprint. This helper covers 0.5 to 1.5 blocks
-  in the last six ticks of load or less. Set `dash` in blocks. The strike
+  forward, back, left, right and sprint. The dash runs in the last six ticks of load or less. Set `dash` in blocks. The strike
   keeps its clock and facing. Adapt plants if a foot lifts or slides.
 * `mirror one left` reflects the cut and sideways step while keeping the
   grip in the main hand. It generates a distinct clip. The client's own
   left-handed setting still applies once, to the entire result.
 * `fallback one rising` reuses that cell's clip and support unchanged.
   The destination gets its own node so the next tap advances from the
-  current row. Do not send held directions to a stationary strike.
+  current row. The report labels a stationary directional fallback.
 * Check `report.txt` for each authored, carried, fallback or missing cell.
   A missing reference or a cycle fails the command. The engine accepts
   up to 256 nodes in a version 2 graph.
@@ -313,7 +362,7 @@ Standing 1 uses the table option `tap = 2` with a heavy row. A light
 settles on release. For a two-tick tap the standing opener picks up at
 clip tick 2, so first live still falls 5.5 ticks after down. This is a
 fixed entry offset. A longer tap delays first live by the extra time held.
-Only use it on a stationary wind-up, before any step, launch or danger.
+An entry may skip part of a step. The reader rejects skipped danger or launch.
 Leave it out for a full wind-up. Links default to the catch. To join two poses, set `entries` in the table file.
 Set `buffer` on a Move for a custom early window in game ticks.
 Keys are pairs of source and destination node names. Values are node ticks or
@@ -350,8 +399,7 @@ move = Move(keys, live=(5.5, 7.5), leave=10, versions={"still": Motion((0, .2), 
   as `hand=(right, down, fold)` from the shoulder. `square` slides it the least way off the
   blade's line and `grip` picks the elbow, because a closed fist holds the blade within 26°
   of square to the forearm. The hand goes first and the blade follows a quarter turn behind.
-  An arm stretched along its own blade cannot be drawn. Keep both away from straight up
-  and straight down, where a heading means nothing.
+  Supply `arm` and `blade` in a pose to choose another line. Inspect the packed grip.
 * A Pose also takes `feet` (right then left, pixels left, up and forward of its mark),
   `shift` (hips left and forward) and `head` (degrees right and down). A planted foot stays
   on the floor where it came down while the body travels over it. A free one flies to its
@@ -380,10 +428,8 @@ low = Move(cut(6, 7, 14, "coil", "reap"), (6, 8), {"low": low_sweep(6, 7)})
 ```
 
 The helpers return Motion values. Any weapon can use them. The three turns
-rotate the pelvis, trunk, head, limbs and grip together. These presets tuck free
-feet, take up to eight ticks and finish at the live midpoint. Their code
-checks for danger in the last quarter turn. Change the preset when the
-performance needs a different arc. They assume air and add no
+rotate the pelvis, trunk, head, limbs and grip together. They tuck free
+feet by default, take up to eight ticks and finish at the live midpoint. They assume air and add no
 launch or camera rotation. Change `tuck` in pixels, use `reverse=True` or
 supply `edits` by tick. [spin.py](test/spin.py) shows a different load.
 
@@ -451,10 +497,11 @@ Bake it down to this:
 - glTF 2.0, one buffer inside the file, linear keys, at most 4 MiB. Time begins at 0, 20 ticks are a second.
 - Nodes without children, scale or a rest turn. +X is the player's left, +Y up, +Z forward.
 - One animation for the body. Each of these nodes turns: `hips`, `chest`, `head`, and with `_r` and `_l`: `arm`, `elbow`, `leg`, `knee`, `blade`. Leave `blade_l` out for a single weapon. Turns are in the body's space, but elbows and knees bend about X from the part above them. Limbs hang down at rest.
+- Add an optional [`waist`](#bend-the-middle-of-a-move) rotation at the blade key times to control the middle of the trunk.
 - `hips` also moves, in units of 16 of the model's pixels above the ground.
 - A blade points along -Z, with its flat side to X, and has its keys when hips, chest and arm have theirs. Where its fist is follows from the arm.
 - Optional: a second animation called `own` for the own view, with `hand_r`, `hand_l`, `elbow_r`, `elbow_l`. Hands are the closed fists in blocks from the eye, and turn with the blade along +Z. An elbow's place says where the arm comes from. It is a wish: the closed fist holds a weapon within 28° of square to the forearm, and the game turns the forearm if a drawing asks for more. Keep the wish close to that, or the arm swings about by itself.
-- Outside, the game puts fists and weapons on the blade path. If one is out of the arm's reach, the shoulders and then the hips go after it. A drawing that needs this by more than 6 pixels fails a test, with its node and tick.
+- Outside, the game puts fists and weapons on the blade path. If one is out of the arm's reach, the shoulders and then the hips go after it. Check the reach notes and the packed socket validation.
 - A node called `track_<name>` with a place and a turn becomes a path of its own: a thrown weapon, a claw, a tail. Along +Z, in blocks from the feet. A file may have only these, for a creature.
 
 What isn't right is refused with the reason.
@@ -482,8 +529,9 @@ Use clip ticks throughout, including across nodes. The input becomes the sidecar
 * `sockets` maps each held hand (`main` right, `off` left) to a path track name and
   a function of time returning a position and turn in that track's grip space.
   In JSON each value has `track` and `offset`. Use zero offset and identity rotation
-  at the primary fist. For a second hand on the shaft use the same track and draw
-  its offset, including any slide. For twins use separate tracks.
+  at a fixed primary fist. For a [sliding grip](#sliding-and-letting-go), match its
+  Z offset to the `main_grip` track. For a second hand on the shaft use the same
+  weapon track and draw its offset, including any slide. For twins use separate tracks.
 * `strike` and `solid` map section names to capsules with `track`, local xyz
   `start` and `end`, and `radius`. +Z follows the implement. Include harmless
   shaft in the solid check. Match the profile's surface and solid names.
@@ -658,9 +706,8 @@ first: `HAMMER`, measured from the weapon's own model and calibration.
 A pose with `grip` and `hold` is solved for both arms. `grip` is the main fist in pixels
 right, up and ahead of the hips. `hold` is the other fist's place along the haft and the
 head's roll. `blade` stays the haft's line, heading and elevation, and may run past 90 for
-a haft that goes over the top. The main fist is the item's grip and cannot slide. The other
-fist slides where its arm is too short, and both give way toward the body where that is not
-enough: the kit notes every tick it had to bring them in.
+a haft that goes over the top. Older keys leave the main fist at the painted grip and
+let the other fist slide to help both arms reach.
 
 ```python
 from kit import Motion, Move
@@ -682,8 +729,8 @@ move = Move(keys, live=(5, 7), leave=9, weapon=HAMMER, style=STYLE,
   about local +Z. The hammer opts in. Export writes the cosmetic marker
   `main_half_turn` at zero so the client also recognizes the symmetry
   during pickup. A change from ahead to across still asks for a real turn.
-- Each key's fists are moved, as little as it takes, so that the haft's butt clears the
-  chest and both arms reach. The head stays where the key put it. `exact=True` keeps a
+- On legacy keys the fists move as little as it takes for the haft's butt to clear the
+  chest and both arms to reach. The head stays where the key put it. `exact=True` keeps a
   key as written before the sampled arm solve. `trial/hammer/depth.py` lists where the haft still lies in the chest.
 - `onto(grip, head)` gives the fist and line that put the head at a place, for a head
   that must stay in the ground while the body moves. `home(tick, over=, face=)` is the
@@ -692,8 +739,35 @@ move = Move(keys, live=(5, 7), leave=9, weapon=HAMMER, style=STYLE,
   `crouch`, `air`. The staged stance file binds rest and run only.
 - `markers=dict(plant=, lift=)` name the ticks between which the head may be in the ground.
 
-Preview sweeps head and haft against body and floor on every eighth tick and writes
-`clearance.txt`. A turn in the air goes around a point between fighter and head.
+Preview measures head and haft against the body and the head against the floor every
+eighth tick. In `clearance.txt` negative pixels mean overlap. A turn in the air goes
+around a point between fighter and head.
+
+### Sliding and letting go
+
+[The grip study](trial/grips/draw.py) brings the forward hand down to the hand at the
+butt. The rear hand then leaves the haft, swings wide and catches it again.
+
+```sh
+python3 -B mods/combat/art/sketch.py bake mods/combat/art/trial/grips/draw.py --beats 0 12 17 24 29 42
+```
+
+Use these arguments on `hold` keys. Each key starts from its stance. The same easing
+as the rest of the pose carries the hands between keys.
+
+- `slide=6` places the main fist six model pixels toward the head from the painted
+  grip. Negative slides go toward the butt. The weapon keeps its size.
+- `spread=-13` places the other fist thirteen pixels toward the butt **from the main
+  fist**, so here it sits at −7. Use this instead of `off` for authored spacing.
+- `release=(-9, 1, -4)` moves that fist nine pixels left, one up and four back from
+  its place on the shaft in the fighter's facing. Return to `(0, 0, 0)` to catch.
+  While free, only that arm adjusts for its reach. Give it room at both ends.
+
+Authored spacing applies through the clip. The solver can move both hands together
+for reach while attached. These keys skip automatic chest avoidance by default.
+The sketch command adds pictures at the closest head and haft approaches to
+`sheet.png` and lists the distances, parts and ticks in `report.txt`. A crossing
+can still be rendered. Packed socket and foot checks still apply.
 
 ```sh
 python3 -B mods/combat/art/trial/hammer/review.py build/review/903.png
@@ -857,10 +931,9 @@ owns the incoming arrow. Leave resistance off so the roll can intercept a damagi
   length and whether it is a pair. `Move(blows=((name, hand, from, to, share), ...))` gives
   each blade its own danger. In the pictures a blade is gold only through its own blows, and
   the review counts each hand against its own.
-- A reverse grip is the same closed fist with the blade out of its other end. No fist can
-  lie along its own blade: punch a thrust with a folded arm, and in a hook let the blade
-  trail the fist. `phrase()` slides a fist that asks for more and refuses the move if that
-  happens in danger.
+- A reverse grip is the same closed fist with the blade out of its other end.
+  `phrase()` reports large corrections to the fist during danger. The last body
+  and hand keys can differ from the first.
 - A mirrored cell of a pair changes hands: the left does what the right did, and the blows
   go with it.
 - `barrel()` lays the body level and turns it once about its own long axis. `level()` lays
@@ -1014,8 +1087,7 @@ python3 -B mods/combat/art/sketch.py set "$guard/sword_set.py" --stage
 python3 -B "$guard/film_guard.py" sword_set > build/film/guard.shots
 ```
 
-* A guard clip is not a cut. `Move(open=True)` lets it end in another pose than it began in
-  (a raise, a release, a broken guard). `Move(quiet=True)` says nothing in it is dangerous:
+* Older guards use `Move(open=True)`. Every move can now end in another pose. `Move(quiet=True)` says nothing in it is dangerous:
   `live` then only names the beat the clip is about, the steel is never drawn live, and the
   blade keeps the roll the pose gives it. `Pose(turn=degrees)` rolls the blade about itself.
 * `Pose(shield=(heading, elevation, roll))` puts a shield in the other hand, held like a

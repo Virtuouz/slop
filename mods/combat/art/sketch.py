@@ -10,6 +10,8 @@ from time import perf_counter
 
 from kit import ROOT, CALIBRATION
 from kit.export import export, java, play, prepare
+from kit.observations import illustrate
+from review import measure
 
 
 def render(folder, name, mirror, beats=(), length=CALIBRATION["base"]):
@@ -28,19 +30,29 @@ def sketch(source, move, context, mirror, beats=()):
         for name in ("source", "data", "assets", "frames"):
             if (folder/name).exists():
                 shutil.rmtree(folder/name)
-        for name in ("sheet.png", "quarter.mp4"):
+        for name in ("sheet.png", "quarter.mp4", "review.html", "clearance.txt"):
             (folder/name).unlink(missing_ok=True)
         export(folder, move, move.versions[context])
         baked = perf_counter()
-        render(folder, source.stem, mirror, beats,
-               move.kind.base if move.kind else CALIBRATION["base"])
-        message = (f"{source.stem} {context} passed packed grip, foot contacts, torso screen, "
-                   f"catch and bundle checks. Live ticks {move.live}. "
+        length = move.kind.base if move.kind else CALIBRATION["base"]
+        room = ""
+        if move.weapon:
+            # Show the closest approaches too, even if the haft goes through the body.
+            render(folder, "", mirror, length=length)
+            line = (folder/"clearance.txt").read_text().split(" rows")[0]
+            words = line.split()
+            times = beats or (*move.live, sum(move.live)/2)
+            beats = sorted(set(times) | {float(words[4]), float(words[8])})
+            room = f"Clearance in pixels (part and tick) {line}. "
+        render(folder, source.stem, mirror, beats, length)
+        numbers, notes = measure(folder, move, move.versions[context])
+        illustrate(folder, notes, move)
+        message = (f"{source.stem} {context} packed. See review.html and sheet.png. {room}"
                    f"Bake {baked-start:.2f}s, check and render {perf_counter()-baked:.2f}s.")
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as e:
         report.write_text(f"{source.stem} {context} failed. {e}\n")
         raise
-    report.write_text(message+"\n")
+    report.write_text("\n".join([message, numbers, *notes])+"\n")
     print(message, folder, flush=True)
     return folder
 

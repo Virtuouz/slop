@@ -3,16 +3,13 @@ package io.github.virtuouz.slop.combat.client.pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
+import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
 import io.github.virtuouz.slop.core.client.Limbs;
 import net.minecraft.client.model.geom.ModelPart;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Draws a part of a model bent, with the texture it has: skin, second layer and armor alike. */
 public final class Bending {
-    // The bend is drawn as this many straight pieces.
-    private static final int PIECES = 5;
-
     private static final float EPSILON = 1.0E-3F;
 
     private Bending() {}
@@ -34,9 +31,31 @@ public final class Bending {
         }
     }
 
+    /** The slim model offsets the pivot before turning. Its item still starts one pixel aside. */
+    public static void hand(ModelPart part, PoseStack stack) {
+        Bend bend = of(part);
+        if (bend.wrist() == null || Math.abs(bend.aside()) != .5F) {
+            follow(part, stack);
+            return;
+        }
+        float shift = bend.aside() / 16;
+        var undo = ThirdPerson.turned(part).transformInverse(new Vector3f(shift, 0, 0));
+        stack.translate(undo.x, undo.y, undo.z);
+        follow(part, stack);
+        stack.translate(-shift, 0, 0);
+    }
+
     /** Goes to the far end of a bent part, for what hangs there, such as an item in the hand. */
     public static void follow(ModelPart part, PoseStack poseStack) {
         follow(part, poseStack, Float.MAX_VALUE);
+        Bend bend = of(part);
+        if (bend.wrist() != null) {
+            float x = bend.aside() / 16;
+            float y = Skeleton.ARM / 16;
+            poseStack.translate(x, y, 0);
+            poseStack.mulPose(bend.wrist());
+            poseStack.translate(-x, -y, 0);
+        }
     }
 
     /** Goes to where the bend takes what sits at a height, down from the part's pivot. */
@@ -46,12 +65,13 @@ public final class Bending {
             return;
         }
         // Below the bend all is moved alike.
-        float y = Math.min(height, bend.joint() + Bend.HALF);
-        float how = bend.part(y);
+        float y =
+                Math.min(
+                        height,
+                        bend.spine() == null ? bend.joint() + Bend.HALF : bend.cut(bend.pieces()));
         Vector3f at = bend.move(new Vector3f(0, y, 0));
         poseStack.translate(at.x / 16, at.y / 16, at.z / 16);
-        poseStack.mulPose(
-                new Quaternionf().rotationX(bend.angle() * how).rotateY(bend.twist() * how));
+        poseStack.mulPose(bend.rotation(y));
         poseStack.translate(0, -y / 16, 0);
     }
 
@@ -101,7 +121,7 @@ public final class Bending {
     }
 
     // Everything is drawn by one thread, many boxes in every frame.
-    private static final Cut[] CUTS = new Cut[PIECES + 3];
+    private static final Cut[] CUTS = new Cut[Bend.MAX_PIECES + 3];
     private static final Vector3f LOWER = new Vector3f();
     private static final Vector3f UPPER = new Vector3f();
     private static final Vector3f AT = new Vector3f();
@@ -131,8 +151,8 @@ public final class Bending {
         }
         int last = 0;
         CUTS[0].set(low, bend, pose);
-        for (int i = 0; i <= PIECES; i++) {
-            float at = bend.joint() + Bend.HALF * (2.0F * i / PIECES - 1);
+        for (int i = 0; i <= bend.pieces(); i++) {
+            float at = bend.cut(i);
             if (at > CUTS[last].y + EPSILON && at < high - EPSILON) {
                 CUTS[++last].set(at, bend, pose);
             }

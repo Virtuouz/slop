@@ -64,7 +64,9 @@ public final class ClipCompiler {
             if (name.startsWith(FREE)) {
                 blades.put(name.substring(FREE.length()), track(name, node.getValue()));
             } else if (!name.startsWith("blade_")) {
-                require(player && Clip.BODY.contains(name), "unexpected node " + name);
+                require(
+                        player && (Clip.BODY.contains(name) || Clip.OPTIONAL_BODY.contains(name)),
+                        "unexpected node " + name);
                 joints.put(name, track(name, node.getValue()));
             }
         }
@@ -113,13 +115,20 @@ public final class ClipCompiler {
     private static Track blade(Map<String, List<Track.Key>> body, String side) {
         List<Track.Key> blade = body.get("blade" + side);
         List<List<Track.Key>> bones = new ArrayList<>();
-        for (String name : List.of("hips", "chest", "arm" + side, "elbow" + side)) {
+        for (String name : List.of("hips", "chest", "arm" + side, "elbow" + side, "waist")) {
+            if (name.equals("waist") && !body.containsKey(name)) continue;
             require(body.containsKey(name), name + " is missing");
             List<Track.Key> bone = body.get(name);
             require(
                     bone.size() == blade.size(),
                     name + " needs a key wherever blade" + side + " has one");
             bones.add(bone);
+        }
+        var waist = body.get("waist");
+        var slide = side.equals("_r") ? body.get("track_main_grip") : null;
+        if (slide != null) {
+            require(slide.size() == blade.size(), "main grip needs a key per blade key");
+            bones.add(slide);
         }
         List<Track.Key> keys = new ArrayList<>();
         for (int i = 0; i < blade.size(); i++) {
@@ -136,9 +145,16 @@ public final class ClipCompiler {
                             bones.get(1).get(i).turn(),
                             bones.get(2).get(i).turn(),
                             bones.get(3).get(i).turn(),
-                            side.equals("_r") ? -1 : 1);
+                            side.equals("_r") ? -1 : 1,
+                            waist == null ? null : waist.get(i).turn(),
+                            null,
+                            key.tick());
             // Drawn blades point along -z, as Blender's arrows do. A path's point along +z.
             Quaterniond turn = key.turn().rotateY(Math.PI);
+            // Sweep from the painted grip even as the fist slides toward the head.
+            if (slide != null) {
+                fist.sub(turn.transform(new Vector3d(0, 0, slide.get(i).place().z)));
+            }
             keys.add(
                     new Track.Key(
                             key.tick(),

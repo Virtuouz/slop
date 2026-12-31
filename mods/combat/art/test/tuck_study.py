@@ -7,7 +7,10 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from study_notes import Notes
 from bake import X, Y, Z, apply, arm, leg, rot
+
+notes = Notes()
 
 OUT = Path(__file__).resolve().parents[4] / "build/review"
 TIP = 11.2  # Frame.BLADE * 16, provisional until measured with ItemGrip
@@ -132,17 +135,17 @@ def pose(key):
     floor = max(v[1] for _,vs,_ in parts for v in vs)
     if t == 10:
         floor += 1
-    assert all(v[2] > -17 for _,vs,_ in parts for v in vs)
-    assert all(v[1] < floor for n,vs,_ in parts if n == "head" for v in vs)
+    notes.check(all(v[2] > -17 for _,vs,_ in parts for v in vs), "body crosses target plane", t)
+    notes.check(all(v[1] < floor for n,vs,_ in parts if n == "head" for v in vs), "head on floor", t)
     supports = {name for name,vs,_ in parts if max(v[1] for v in vs) > floor-.1}
     if t == 10:
-        assert not supports
+        notes.check(not supports, "unexpected support", t, supports)
     elif t == 3:
-        assert "arm1" in supports
+        notes.check("arm1" in supports, "arm support", t, supports)
     elif t == 4:
-        assert "chest" in supports
+        notes.check("chest" in supports, "chest support", t, supports)
     else:
-        assert ("foot-1" if support.startswith("Right") else "foot1") in supports
+        notes.check(("foot-1" if support.startswith("Right") else "foot1") in supports, "foot support", t, supports)
     return parts, blades, floor, bones
 
 
@@ -235,7 +238,7 @@ class Sheet:
 
         span = [horizontal(v) for _,vs,_ in parts for v in vs]
         target_edge = horizontal((5 if x>0 else -5,0,-17))
-        assert min(span)>target_edge if x>0 else max(span)<target_edge
+        notes.check(min(span)>target_edge if x>0 else max(span)<target_edge, "target silhouette overlap", t)
         span.extend(horizontal(v) for vs in blades.values() for v in vs)
         span.extend(horizontal((a,0,-17)) for a in (-5,5))
         mid = (min(span)+max(span))/2
@@ -288,16 +291,16 @@ class Sheet:
             self.path(color,0,across(-7),tip,across(7))
             self.path(WHITE,2,across(6),tip)
             self.path(color,3,across(-9),across(9))
-            assert min(floor-v[1] for v in points) > 0
+            notes.check(min(floor-v[1] for v in points) > 0, "blade below floor", t, color)
             # Only the colored segment can cross the defender's plane.
             start,end = points[-2:]
-            assert start[2] > -17
-            assert (end[2] < -17) == (live == color)
-            if live == color:
+            notes.check(start[2] > -17, "blade base beyond target", t, color)
+            notes.check((end[2] < -17) == (live == color), "contact differs from live beat", t, color)
+            if live == color and start[2] > -17 >= end[2]:
                 u = (-17-start[2])/(end[2]-start[2])
                 hit = tuple(g+u*(h-g) for g,h in zip(start,end))
                 height = floor-hit[1]
-                assert abs(hit[0]) < 5 and 0 < height < 22
+                notes.check(abs(hit[0]) < 5 and 0 < height < 22, "outside target", t, hit)
                 a,b = project(hit)
                 self.path(GOLD,3,(a-13,b),(a,b-13),(a+13,b),(a,b+13),(a-13,b))
                 self.text(GOLD,16,ox+347,oy+34,f"Hit  {height:.1f} px up")
@@ -361,6 +364,8 @@ class Sheet:
             if key[0] in (3,6):
                 color = L if key[0] == 3 else R
                 fist,_,tip = pose(key)[1][color][1:]
+                if not fist[2] > -17 >= tip[2]:
+                    continue
                 u = (-17-fist[2])/(tip[2]-fist[2])
                 self.lanes.append((color,fist,tuple(a+u*(b-a) for a,b in zip(fist,tip))))
         self.cols = len(keys)//2
@@ -369,6 +374,7 @@ class Sheet:
         self.text("aec2d4",16,32,1305,
                   f"V4     /     DUAL DAGGERS         •         Gold spine and contact diamond         •         Grip to tip {TIP:g} model px (study estimate)         •         Pose draft only")
         OUT.mkdir(exist_ok=True, parents=True)
+        notes.save(OUT/name)
         with TemporaryDirectory(dir=OUT) as tmp:
             java = Path(tmp)/"Sheet.java"
             java.write_text(RASTER)

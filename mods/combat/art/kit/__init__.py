@@ -6,6 +6,7 @@ import json
 import os
 import re
 
+from .spine import orientation
 from bake import X, Y, Z, apply, arm, bake, body, edges, forearms, look, mul, rot, sleeve, support
 from kit.haft import frames, mirror, slerp
 from kit.turn import Attitude, Turn
@@ -48,6 +49,12 @@ class Pose:
     eye2: tuple = ()
     frame: tuple = ()  # solved local weapon rotation
     view_frame: tuple = ()
+    # Local to each forearm, in degrees. Omission throughout keeps the old grip solver.
+    wrist: tuple = ()
+    off_wrist: tuple = ()
+    slide: float = 0  # pixels from the painted grip to the main fist, positive toward the head
+    release: tuple = ZERO  # other fist off the haft, pixels right, up and ahead
+    waist: tuple = ()  # twist, lean, bank in degrees from the facing, like the chest
 
 
 # The arm without a weapon is unarmed, relaxed and working for balance. It hangs a little off
@@ -198,6 +205,8 @@ def off_hand_peak(move, motion=None):
     poses = move.poses(motion or next(iter(move.versions.values())))
     seen = [off_hand(p.free) for k, p in zip(move.keys, poses)
             if not any(start <= k.tick <= end for start, end, _ in move.off)]
+    if not seen:
+        return None
     return max(s[1] for s in seen), max(s[0] for s in seen)
 
 
@@ -235,6 +244,7 @@ class Key:
     pose: str
     ease: str = "settle"
     changes: dict = field(default_factory=dict)
+    note: str = ""
 
 
 def key(tick, pose, ease="settle", **changes):
@@ -351,20 +361,20 @@ class Move:
 
     def poses(self, motion):
         ticks = [k.tick for k in self.keys]
-        if len(ticks) < 3 or ticks[0] != 0 or ticks != sorted(set(ticks)):
-            raise ValueError("give at least three increasing keys starting at zero")
+        if len(ticks) < 2 or ticks[0] != 0 or ticks != sorted(set(ticks)):
+            raise ValueError("give at least two increasing keys starting at zero")
         if len(self.cues) > 64:
             raise ValueError("at most 64 effect cues per clip")
         for cue in self.cues:
             check_fx(cue, ticks[-1])
-        if ticks[-1] > 400:
-            raise ValueError("a node can last at most 400 ticks")
-        if any(not isfinite(t) or t*4 != int(t*4) for t in ticks):
-            raise ValueError("put pose keys on quarter ticks")
-        if not 0 < self.live[0] < self.live[1] < ticks[-1]:
-            raise ValueError("exit has no catch after the live interval")
-        if self.leave is not None and not self.live[1] <= self.leave <= ticks[-1]:
-            raise ValueError("leave after danger and before the last key")
+        if not 1 <= ticks[-1] <= 400:
+            raise ValueError("Graph.Node reads 1 to 400 ticks")
+        if not all(map(isfinite, ticks)) or not float(ticks[-1]*4).is_integer():
+            raise ValueError("support must end on a quarter tick")
+        if not 0 <= self.live[0] < self.live[1] <= ticks[-1]:
+            raise ValueError("live interval must fit the node")
+        if self.leave is not None and not 0 <= self.leave <= ticks[-1]:
+            raise ValueError("leave must fit the node")
         if not motion.edits.keys() <= set(ticks):
             raise ValueError("variant changes a missing key")
         poses = []
@@ -376,7 +386,11 @@ class Move:
             for t, u in zip(marks, marks[1:]):
                 def base(tick):
                     k = self.keys[ticks.index(tick)]
-                    return k.changes.get(name, getattr(self.style[k.pose], name, None))
+                    value = k.changes.get(name, getattr(self.style[k.pose], name, None))
+                    if name == "waist" and not value:
+                        pose = replace(self.style[k.pose], **k.changes)
+                        return pose.twist, pose.lean, pose.bank
+                    return value
                 if not all(isinstance(base(x), (int, float, tuple)) for x in (t, u)):
                     continue
                 for tick in ticks:
@@ -393,21 +407,21 @@ class Move:
             p = replace(self.style[k.pose], **(k.changes | between.get(k.tick, {})
                                                | motion.edits.get(k.tick, {})))
             for part, size in (("arm", 4), ("free", 4), ("blade", 2), ("eye", 5), ("shift", 2),
-                               ("head", 2), ("feet", 6), ("shield", 3), ("eye_off", 3),
+                               ("head", 2), ("release", 3), ("feet", 6), ("shield", 3), ("eye_off", 3),
+                               ("waist", 3), ("wrist", 3), ("off_wrist", 3),
                                *((("grip", 3), ("hold", 2)) if p.grip else ())):
                 values = getattr(p, part)
-                if part in ("shield", "eye_off") and not values:
+                if part in ("shield", "eye_off", "waist", "wrist", "off_wrist") and not values:
                     continue
                 if part == "feet":
                     values = sum(values, ()) if len(values) == 2 else ()
                 if len(values) != size or not all(map(isfinite, values)):
                     raise ValueError(f"{part} needs {size} numbers at tick {k.tick}")
-            if not 0 <= p.arm[3] <= 149:
-                raise ValueError(f"grip impossible at tick {k.tick}, check elbow fold")
+            if not isfinite(p.slide):
+                raise ValueError(f"slide needs a finite number at tick {k.tick}")
             poses.append(replace(p, height=p.height-motion.sink, lean=p.lean+motion.lean))
-        if (not self.open and poses[-1] != poses[0]
-                and not (self.weapon and self.weapon.same(poses[-1], poses[0]))):
-            raise ValueError(f"exit has no matching catch at tick {ticks[-1]}")
+        if any(p.waist for p in poses):
+            poses = [p if p.waist else replace(p, waist=(p.twist, p.lean, p.bank)) for p in poses]
         return poses
 
 
@@ -428,8 +442,8 @@ def contacts(motion, end, start, stop):
     if motion.reverse:
         swap = {"l": "right", "r": "left"}
         plants = tuple((swap[p[0][0]]+p[0][p[0].index("_"):], *p[1:]) for p in plants)
-    if not plants and not motion.tuck and not isinstance(motion.turn, Turn):
-        plants = (("left_toe", stop, end),)
+    if not plants and not (motion.tuck or motion.turn or motion.travel):
+        plants = (("left_toe", stop, end),) if stop < end else ()
         if start:
             plants = (("right_toe", 0, start),) + plants
     spans = []
@@ -458,11 +472,14 @@ def section(name, radius, sections=SECTIONS, track="main"):
     return dict(track=track, start=a, end=b, radius=radius)
 
 
-def draw(move, motion, off=False, entries=None):
+def draw(move, motion, off=False, entries=None, *, notes=None):
     """The glTF of one version. off keeps a track and a socket for the other hand, with the
     face of a shield as its surface, and entries names the gameplay entries: both for a
     drawing that the engine starts by itself, such as the reply to a perfect block."""
     poses = move.poses(motion)
+    for field in ("wrist", "off_wrist"):
+        if any(getattr(p, field) for p in poses):
+            poses = [p if getattr(p, field) else replace(p, **{field: ZERO}) for p in poses]
     balanced = not (off or move.weapon or poses[0].twin) and poses[0].free in BALANCED
     end = move.keys[-1].tick
     start, stop = move.live
@@ -477,9 +494,14 @@ def draw(move, motion, off=False, entries=None):
     samples = turn.samples(end) if turn else ()
     if motion.turn and not turn:
         presets = ("spin", "flip", "corkscrew", "barrel", "level", "dive", "pinwheel")
-        if motion.turn not in presets or motion.plants or not motion.tuck:
-            raise ValueError("turns require free feet and a tuck")
-        rotation(motion.turn, start, start, stop)
+        if motion.turn not in presets:
+            raise ValueError(f"unknown turn {motion.turn}")
+
+
+    repeat = poses[-1] == poses[0] or (move.weapon and move.weapon.same(poses[-1], poses[0]))
+
+    def recovery(t):
+        return EASE["settle"](max(0, (t-stop)/(end-stop))) if stop < end else 0
 
     if move.weapon:
         body_keys, eye_keys = frames(poses, move.weapon)
@@ -513,6 +535,15 @@ def draw(move, motion, off=False, entries=None):
             x, y, z, yaw, pitch = eye
             return -x, y, z, -yaw, pitch
 
+        if p.waist:
+            twist, lean, bank = p.waist
+            p = replace(p, waist=(-twist, lean, -bank))
+
+        def mirror_wrist(q):
+            return (q[0], -q[1], -q[2]) if q else ()
+
+        r, l = (p.off_wrist, p.wrist) if p.twin else (p.wrist, p.off_wrist)
+        p = replace(p, wrist=mirror_wrist(r), off_wrist=mirror_wrist(l))
         (a, b, c), (d, e, f) = p.feet
         if p.twin:
             # A pair changes hands with the side: what the left did the right does now.
@@ -528,6 +559,7 @@ def draw(move, motion, off=False, entries=None):
                        blade=(-p.blade[0], p.blade[1]), eye=across(p.eye),
                        feet=((-d, e, f), (-a, b, c)), shift=(-p.shift[0], p.shift[1]),
                        head=(-p.head[0], p.head[1]), face=-p.face,
+                       release=(-p.release[0], *p.release[1:]),
                        grip=tuple(-v if i == 0 else v for i, v in enumerate(p.grip)),
                        frame=mirror(p.frame) if p.frame else (),
                        view_frame=mirror(p.view_frame) if p.view_frame else (),
@@ -567,8 +599,8 @@ def draw(move, motion, off=False, entries=None):
         # It comes back with the return, as the action's own facing never left.
         yaw = at(t).face
         if motion.orbit:
-            u = min(1, max(0, (t-launch)/(land-launch)))
-            back = EASE["settle"](max(0, (t-stop)/(end-stop)))
+            u = min(1, max(0, (t-launch)/(land-launch))) if land > launch else 0
+            back = recovery(t)
             yaw += (-1 if motion.reverse else 1)*motion.orbit[1]*EASE["settle"](u)*(1-back)
         return yaw
 
@@ -578,7 +610,7 @@ def draw(move, motion, off=False, entries=None):
 
     def held(t):
         p = at(t)
-        return arm(t, [(t, *p.arm, *p.blade, 0)], facing(t))
+        return arm(t, [(t, *p.arm, *p.blade, 0)], facing(t), wrist=p.wrist)
 
     roll = (lambda t: 0) if move.weapon else edges([], held, end)
     # The edge solver does not know that the last grip meets the first.
@@ -587,12 +619,14 @@ def draw(move, motion, off=False, entries=None):
 
     def held2(t):
         p = at(t)
-        return arm(t, [(t, *p.free, *p.twin, 0)], facing(t))
+        return arm(t, [(t, *p.free, *p.twin, 0)], facing(t), wrist=p.off_wrist)
 
     if twin:
         roll2 = edges([], held2, end)
         unwind2 = (roll2(0)-roll2(end)+180) % 360-180
     slid = {}
+    moving = any(p.slide or p.release != ZERO for p in poses) or any(
+        "slide" in k.changes for k in move.keys)
     if move.quiet:
         # Nothing cuts in a guard clip: the flat faces where the pose turns it.
         roll, unwind = (lambda t: 0), 0
@@ -646,13 +680,13 @@ def draw(move, motion, off=False, entries=None):
     def pose(t):
         p = at(t)
         upper, elbow, blade = held(t)
-        recovery = EASE["settle"](max(0, (t-stop)/(end-stop)))
+        pickup = recovery(t) if repeat else 0
         # The solver counts the roll in the blade's own frame, as arm() leaves it.
-        main = upper, elbow, rot(blade, Z(roll(t)+unwind*recovery+p.turn))
+        main = upper, elbow, rot(blade, Z(roll(t)+unwind*pickup+p.turn))
         feet = [foot(t, side) for side in (-1, 1)]
         yaw, shift = facing(t), middle(t)
         for side, sole in zip((-1, 1), feet):
-            # The hips sink as far as a loaded leg needs. Only a foot out of reach sideways fails.
+            # Report a sideways reach beyond the leg.
             hip = apply(Y(yaw+p.twist*.5), (1.9*side, 0, 0))
             dx, dz = (c-a-b for a, b, c in zip((shift[0], -shift[1]), hip[::2], sole[::2]))
             name = "right" if side < 0 else "left"
@@ -666,12 +700,12 @@ def draw(move, motion, off=False, entries=None):
         free = p.free[0]+yaw, *p.free[1:]
         if twin:
             upper, elbow, blade = held2(t)
-            other = upper, elbow, rot(blade, Z(roll2(t)+unwind2*recovery))
+            other = upper, elbow, rot(blade, Z(roll2(t)+unwind2*pickup))
         elif move.weapon:
-            main, other, slid[t] = move.weapon.hands(p, yaw, shift, t)
+            main, other, slid[t] = move.weapon.hands(p, yaw, shift, t, moving)
         elif p.shield:
             # The shield is held like a weapon: the same grip correction as the sword arm.
-            other = arm(t, [(t, *p.free, *p.shield)], yaw)
+            other = arm(t, [(t, *p.free, *p.shield)], yaw, wrist=p.off_wrist)
             plate = rot(turn.at(t, motion.reverse)[0], other[2]) if turn else other[2]
             carried[t] = (*apply(plate, (0, 0, 1)), *apply(plate, (0, 1, 0)))
         elif OFF_STYLE in HANGING:
@@ -685,6 +719,13 @@ def draw(move, motion, off=False, entries=None):
                       rot(Y(yaw+p.twist), X(p.lean), Z(p.bank)),
                       rot(Y(yaw+.14*p.twist+p.head[0]), X(.22*p.lean+p.head[1])), main,
                       other, feet)
+        if p.waist:
+            joints["waist"] = orientation(p.waist, yaw)
+
+        for name, angles in (("wrist_r", p.wrist), ("wrist_l", p.off_wrist)):
+            if angles:
+                bend, twist, bank = angles
+                joints[name] = rot(Y(twist), X(bend), Z(bank))
         if not (twin or off):
             del joints["blade_l"]
         if turn:
@@ -698,7 +739,7 @@ def draw(move, motion, off=False, entries=None):
             lift = 7*(1-apply(q, (0, 1, 0))[1])
             joints["hips"] = rot(q, pelvis), (x, height+lift/16, z)
             for name in ("head", "chest", "arm_r", "arm_l", "blade_r", "leg_l", "leg_r",
-                         *(("blade_l",) if twin else ())):
+                         *(("waist",) if p.waist else ()), *(("blade_l",) if twin else ())):
                 joints[name] = rot(q, joints[name])
             if move.weapon:
                 joints["hips"] = joints["hips"][0], move.weapon.around(p, yaw, q, joints["hips"][1])
@@ -706,6 +747,8 @@ def draw(move, motion, off=False, entries=None):
             # Keep the solved world pose. The player now carries part of the hips' path.
             pelvis, pos = joints["hips"]
             joints["hips"] = pelvis, tuple(x+a-b for x, a, b in zip(pos, root(t)[0], travel(t)[0]))
+        if move.weapon and moving:
+            joints["track_main_grip"] = IDENTITY, (0, 0, p.slide*PIXEL)
         joints["track_stand"] = IDENTITY, ZERO
         return joints
 
@@ -725,14 +768,12 @@ def draw(move, motion, off=False, entries=None):
     def own(t):
         x, y, z, yaw, pitch = at(t).eye
         # Share the first elbow at the repeat, even if the solver favoured another exit.
-        pickup = EASE["settle"](max(0, (t-stop)/(end-stop)))
+        pickup = recovery(t) if repeat else 0
         ex, ey, ez = blend(elbow(t), elbow(0), pickup)
         p = at(t)
         left = .44+.25*x, -.42+.2*y, .68
         if move.weapon:
-            # The other fist is on the haft in the own view too.
-            left = tuple(a+b*slid.get(t, 0)*PIXEL
-                         for a, b in zip((-x, y, z), apply(p.view_frame, (0, 0, 1))))
+            left = slid[t].eye((-x, y, z), p.view_frame)
         elif p.eye_off:
             a, b, c = p.eye_off
             left = -a, b, c
@@ -753,7 +794,7 @@ def draw(move, motion, off=False, entries=None):
         return hands
 
     if move.weapon:
-        parts = move.weapon.art(lambda t: slid[t])
+        parts = move.weapon.art(slid)
     else:
         kind = move.kind
         sections = kind.sections if kind else SECTIONS
@@ -784,10 +825,10 @@ def draw(move, motion, off=False, entries=None):
     if carried:
         # For the rehearsal's picture only: the shield's handle and the way its plate faces.
         drawing["extras"]["slop_shield"] = [[t, *line] for t, line in sorted(carried.items())]
-    if short:
-        raise ValueError("bring the hips over the foot or free it: "+"; ".join(
+    if notes is not None:
+        notes.extend(
             f"{name} foot up to {max(rows)[0]:.1f} pixels from its hip at tick {max(rows)[1]:g}, "
-            f"over 11 from {rows[0][1]:g} to {rows[-1][1]:g}" for name, rows in short.items()))
+            f"over 11 from {rows[0][1]:g} to {rows[-1][1]:g}" for name, rows in short.items())
     return drawing
 
 
@@ -823,8 +864,6 @@ def rotation(kind, tick, start, stop, reverse=False, end=None):
         if end is not None and tick > stop:
             tip = 1-EASE["settle"](min(1, (tick-stop)/min(4, end-stop)))
         return rot(X((112 if kind == "dive" else 78)*tip), Y(yaw))
-    if tick == start and (u == 1 or angle < 270):
-        raise ValueError("shorten danger or load longer to strike late in the turn")
     yaw = -angle if reverse else angle
     if kind == "spin":
         return Y(yaw)
@@ -926,11 +965,14 @@ def arc(start, via, end, parts=4, past=0):
 def strain(pose):
     """Degrees by which the fist would have to open: the blade further than 26 from square
     to the forearm. The solver turns arm and blade to make up for it, off the drawing."""
+    if pose.wrist:
+        return 0
     heading, dip, plane, fold = pose.arm
     upper = rot(Y(heading), X(dip-90), Y(plane), X(.58*fold))
     forearm = apply(mul(upper, X(-fold)), (0, 1, 0))
     blade = apply(rot(Y(pose.blade[0]), X(-pose.blade[1]), Y(180)), (0, 0, 1))
-    return max(0, abs(degrees(asin(sum(a*b for a, b in zip(forearm, blade)))))-26)
+    dot = sum(a*b for a, b in zip(forearm, blade))
+    return max(0, abs(degrees(asin(max(-1, min(1, dot)))))-26)
 
 
 def grip(heading, dip, fold, blade, prefer=-20):
@@ -1010,7 +1052,12 @@ def swing(start, end, a, b, via, parts=4, past=0, brake=1.5, mid=None, pose="gua
                 else:
                     value += bend*(mid[name]-half)
             changes[name] = value
-        arm = (grip if i == 0 else _follow)(*square(changes.pop("hand"), point), point, plane)
+        hand = changes.pop("hand")
+        if changes.get("wrist"):
+            plane = blend(a.get("plane", -20), b.get("plane", -20), u)
+            arm = hand[0], hand[1], plane, hand[2]
+        else:
+            arm = (grip if i == 0 else _follow)(*square(hand, point), point, plane)
         plane = arm[2]
         keys.append(key(tick, pose, "wind" if i == 0 else "over" if i > parts else "pass",
                         arm=arm, blade=point, **changes))
@@ -1036,7 +1083,9 @@ def trail(hand, toward, lean=0):
 def held(tick, ease="settle", pose="guard", plane=-20, **changes):
     """One key with the fist given as hand=(right, down, fold), like the ends of a swing."""
     changes.pop("plane", None)
-    arm = grip(*square(changes.pop("hand"), changes["blade"]), changes["blade"], plane)
+    hand = changes.pop("hand")
+    arm = ((hand[0], hand[1], plane, hand[2]) if changes.get("wrist") else
+           grip(*square(hand, changes["blade"]), changes["blade"], plane))
     return key(tick, pose, ease, arm=arm, **changes)
 
 

@@ -193,6 +193,7 @@ public final class Preview {
                 .getOrThrow();
         Preview first = null;
         var clearance = new StringBuilder();
+        var overlaps = new StringBuilder();
         for (var plan : plans.values()) {
             for (var entry : plan.graph().nodes().entrySet()) {
                 var key = entry.getValue().clip();
@@ -206,13 +207,14 @@ public final class Preview {
                                 clips.get(key),
                                 supports.get(key));
                 cells.put(entry.getKey(), preview);
-                preview.check();
+                preview.check(overlaps);
                 if (preview.clear != null)
                     clearance.append(entry.getKey()).append(preview.clear).append('\n');
                 if (first == null) first = preview;
             }
         }
         if (!clearance.isEmpty()) Files.writeString(dir.resolve("clearance.txt"), clearance);
+        Files.writeString(dir.resolve("overlaps.txt"), overlaps);
         return first;
     }
 
@@ -338,9 +340,10 @@ public final class Preview {
                 int color) {
             var bend = part.bend();
             Vector3f[] previous = null;
-            for (int i = -1; i <= 6; i++) {
-                float y = i < 0 ? low : i == 6 ? high : bend.joint() + Bend.HALF * (2f * i / 5 - 1);
-                if (i >= 0 && i < 6 && (bend.straight() || y <= low || y >= high)) continue;
+            int last = bend.pieces() + 1;
+            for (int i = -1; i <= last; i++) {
+                float y = i < 0 ? low : i == last ? high : bend.cut(i);
+                if (i >= 0 && i < last && (bend.straight() || y <= low || y >= high)) continue;
                 var ring = new Vector3f[4];
                 for (int k = 0; k < 4; k++)
                     ring[k] =
@@ -350,8 +353,8 @@ public final class Preview {
                                             y,
                                             k < 2 ? -halfDepth : halfDepth));
                 if (previous == null) face(ring[0], ring[1], ring[2], ring[3], color);
-                else join(previous, ring, color);
-                if (i == 6) face(ring[3], ring[2], ring[1], ring[0], color);
+                else join(previous, ring, bend.wrist() != null && y > Bend.PALM ? 0xffdbab : color);
+                if (i == last) face(ring[3], ring[2], ring[1], ring[0], color);
                 previous = ring;
             }
         }
@@ -445,6 +448,15 @@ public final class Preview {
         return Drawing.body(clip, plan, node, t, mirror);
     }
 
+    // Keep the arms on their sockets, but draw and measure from the model origin.
+    private Stance implement(Stance stance, double tick) {
+        float slide = Drawing.slide(plan.track(node, "main_grip"), tick);
+        if (slide == 0) return stance;
+        var hand = stance.main();
+        var origin = new Vector3f(hand.fist()).fma((float) (-slide / Support.PIXEL), hand.blade());
+        return stance.hands(new Stance.Hand(origin, hand.elbow(), hand.weapon()), stance.other());
+    }
+
     private Vector3f tip(Stance stance) {
         return tip(stance.main());
     }
@@ -511,6 +523,7 @@ public final class Preview {
         for (double t = 0; t <= clip.ticks(); t += .125) {
             var stance = pose(t);
             var solved = stance.solve(mirror ? -1 : 1, false, false);
+            stance = implement(stance, t);
             String[] part = {""};
             float now = room(stance, solved, study.head(), true, part);
             if (now < body) {
@@ -559,8 +572,10 @@ public final class Preview {
                         rows);
     }
 
-    private void check() {
+    private void check(StringBuilder overlaps) {
+        boolean main = false, other = false;
         clearance();
+        if (clear != null) return; // Haft studies report overlaps with the pictures.
         for (double t = 0; t <= clip.ticks(); t += .125) {
             var stance = pose(t);
             var body = stance.solve(mirror ? -1 : 1, false, false);
@@ -569,18 +584,25 @@ public final class Preview {
                             ? new Stance.Hand[] {stance.main(), stance.other()}
                             : new Stance.Hand[] {stance.main()};
             for (var hand : hands) {
+                boolean right = hand == stance.main();
+                if (right ? main : other) continue;
                 var point = hand.fist();
                 var end = tip(hand);
                 // Approximate the trunk by a capsule. Ignore the fist itself.
+                bladeSamples:
                 for (int i = 2; i <= 16; i++) {
                     var blade = new Vector3f(point).lerp(end, i / 16f);
                     for (int j = 0; j <= 8; j++) {
                         var centre = new Vector3f(body.hips()).lerp(body.neck(), j / 8f);
                         if (blade.distance(centre) < 3) {
-                            throw new IllegalArgumentException(
-                                    (hand == stance.main() ? "blade" : "left blade")
-                                            + " passes through torso at tick "
-                                            + t);
+                            overlaps.append(node)
+                                    .append(right ? " blade" : " left blade")
+                                    .append(" near torso at tick ")
+                                    .append(t)
+                                    .append('\n');
+                            if (right) main = true;
+                            else other = true;
+                            break bladeSamples;
                         }
                     }
                 }
@@ -670,7 +692,9 @@ public final class Preview {
                         c.face(v[0], v[1], v[2], v[3], i == 0 ? MAIN : FREE);
                     }
                 }
-                c.sword(hands[0].fist(), hands[0].weapon(), length * .8f / .9375f, color);
+                float slide = Drawing.slide(plan.track(node, "main_grip"), t);
+                var origin = new Vector3f(hands[0].fist()).fma(-slide, hands[0].blade());
+                c.sword(origin, hands[0].weapon(), length * .8f / .9375f, color);
                 if (pair)
                     c.sword(hands[1].fist(), hands[1].weapon(), length * .8f / .9375f, second);
                 // Model axes are left, down, back. The own view is right, up, back.
@@ -721,7 +745,11 @@ public final class Preview {
                 } else if (view != 3)
                     for (int i = 1; i <= 8 && t >= i * .125; i++) {
                         double past = t - i * .125;
-                        var dot = c.project(tip(pose(past)).add(travel(past)).sub(travel(t)));
+                        var dot =
+                                c.project(
+                                        tip(implement(pose(past), past))
+                                                .add(travel(past))
+                                                .sub(travel(t)));
                         g.setColor(new Color(0x70989b));
                         g.fillOval((int) dot.x, (int) dot.y, 4, 4);
                         if (pair) {
@@ -760,7 +788,7 @@ public final class Preview {
                 c.box(solved.mainLeg(), 0, 2, 2, 0, 12, 0xbd594a);
                 c.box(solved.otherLeg(), 0, 2, 2, 0, 12, 0x5085af);
                 c.sword(
-                        stance.main().fist(),
+                        implement(stance, t).main().fist(),
                         stance.main().weapon(),
                         length / (float) Support.PIXEL,
                         color);

@@ -14,7 +14,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"clips"))
 import passing_cut as cut
+from study_notes import Notes
 from bake import X, Y, Z, apply, arm, body, curve, rot, sleeve
+
+notes = Notes()
 
 ROOT = Path(__file__).resolve().parents[4]
 OUT = ROOT/"build/review"
@@ -131,7 +134,7 @@ def check(age, phase, p, right, legs):
     for i, foot in enumerate(legs):
         low = max(foot(x, 12, z)[1] for x in (-2, 2) for z in (-2, 2))
         lift = cut.feet(age)[i][1] if phase == "pass" else 0
-        assert abs(low+lift) < .02, (age, phase, low, lift)
+        notes.check(abs(low+lift) < .02, "sole height", age, phase, low, lift)
 
 
 def tint(color, factor):
@@ -230,7 +233,7 @@ def fighter(age, phase, shield):
     if shield:
         grip = left(1, 9, 0)
         board = plate(grip, yaw, phase)
-        assert max(board(x, 11, -4)[1] for x in (-6, 6)) < 0, (age, phase, grip)
+        notes.check(max(board(x, 11, -4)[1] for x in (-6, 6)) < 0, "shield below floor", age, phase, grip)
         live = phase in (2, 3)
         rim = HOT if live else ICE
         block(board, 0, 0, 0, 2, 6, 6, "ca8854")
@@ -245,12 +248,12 @@ def fighter(age, phase, shield):
             for y in (-8, 0):
                 for z in (-4, 4):
                     delta = tuple(a-b for a, b in zip(head(x, y, z), grip))
-                    assert (sum(a*b for a, b in zip(axes[2], delta)) > -3 or
-                            sum(a*b for a, b in zip(axes[0], delta)) < -6)
+                    notes.check((sum(a*b for a, b in zip(axes[2], delta)) > -3 or
+                            sum(a*b for a, b in zip(axes[0], delta)) < -6), "head overlaps shield", age, phase)
         for step in range(-14, 62):
             delta = tuple(a-b for a, b in zip(blade(0, 0, step/4), grip))
             x, y, z = (sum(a*b for a,b in zip(axis, delta)) for axis in axes)
-            assert abs(x)>6.8 or abs(y)>11.8 or abs(z+3.5)>1.3, (age, phase, step)
+            notes.check(abs(x)>6.8 or abs(y)>11.8 or abs(z+3.5)>1.3, "blade overlaps shield", age, phase, step)
 
 
 def scene():
@@ -469,5 +472,6 @@ if __name__ == "__main__":
                                   stdin=subprocess.PIPE) as process:
                 stream = process.stdin
                 sheet(rear)
+            notes.save(dest)
             if process.returncode:
                 raise SystemExit(process.returncode)

@@ -131,6 +131,33 @@ class ClipCompilerTest {
     }
 
     @Test
+    void aWristTurnsWithoutMovingTheBladePath() throws IOException {
+        var source = JsonParser.parseString(Files.readString(CROSS)).getAsJsonObject();
+        var nodes = source.getAsJsonArray("nodes");
+        var channels =
+                source.getAsJsonArray("animations")
+                        .get(0)
+                        .getAsJsonObject()
+                        .getAsJsonArray("channels");
+        var rotation = channels.get(1).getAsJsonObject().deepCopy();
+        rotation.getAsJsonObject("target").addProperty("node", nodes.size());
+        nodes.add(JsonParser.parseString("{\"name\":\"wrist_r\"}"));
+        channels.add(rotation);
+        var compiled = ClipCompiler.compile(source.toString().getBytes(StandardCharsets.UTF_8));
+        assertEquals(ClipCompiler.compile(Files.readAllBytes(CROSS)).path(), compiled.path());
+        var clip = Clip.read(compiled.clip().orElseThrow().write());
+        var right = Drawing.body(clip, compiled.path(), 2, false).solve(1, false, true);
+        var left = Drawing.body(clip, compiled.path(), 2, true).solve(-1, true, true);
+        var q = right.main().bend().wrist();
+        var mirrored = left.main().bend().wrist();
+        assertEquals(q.x, mirrored.x);
+        assertEquals(-q.y, mirrored.y);
+        assertEquals(-q.z, mirrored.z);
+        assertEquals(.5F, left.main().bend().aside());
+        assertTrue(left.other().bend().wrist() == null);
+    }
+
+    @Test
     void aClipComesBackFromItsFile() throws IOException {
         Clip clip = ClipCompiler.compile(Files.readAllBytes(CROSS)).clip().orElseThrow();
         byte[] file = clip.write();

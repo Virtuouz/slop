@@ -122,7 +122,8 @@ final class OwnMoves {
                     guard.weight(),
                     null,
                     null,
-                    time);
+                    time,
+                    0);
         }
         Run run = now.run();
         boolean armed = main || run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
@@ -155,6 +156,12 @@ final class OwnMoves {
             return false;
         }
         OwnHold shown = drawn != null ? drawn[main ? 0 : 1] : usual(run, now.tick(), main, side);
+        if (drawn != null && now.kind() != Playing.Kind.HELD) {
+            Overlap overlap = Overlap.of(run);
+            if (overlap != null && (main || !plate)) {
+                shown = overlap.own(run, body, clip, now.tick(), drawn, main);
+            }
+        }
         if (eye == null && now.kind() == Playing.Kind.RUNS) {
             float off =
                     (float)
@@ -173,8 +180,25 @@ final class OwnMoves {
             how = Math.max(how, guard.weight());
         }
         return draw(
-                player, partial, lowered, stack, poseStack, buffers, light, main, arm, side, armed,
-                plate, shown, symmetric, how, run, clip, time);
+                player,
+                partial,
+                lowered,
+                stack,
+                poseStack,
+                buffers,
+                light,
+                main,
+                arm,
+                side,
+                armed,
+                plate,
+                shown,
+                symmetric,
+                how,
+                run,
+                clip,
+                time,
+                now.tick());
     }
 
     private static boolean halfTurn(@Nullable Run run, @Nullable Clip clip) {
@@ -202,7 +226,8 @@ final class OwnMoves {
             float how,
             @Nullable Run run,
             @Nullable Clip clip,
-            double time) {
+            double time,
+            double tick) {
         boolean slim = Bodies.slim(player);
         boolean left = arm == HumanoidArm.LEFT;
         ItemDisplayContext context =
@@ -267,14 +292,17 @@ final class OwnMoves {
             float usual = before != null ? FirstPerson.length(player, stack, left) : item.length();
             float length = Mth.lerp(how, usual, FirstPerson.length(player, stack, left));
             float scale = length / item.length();
+            Vector3f grip =
+                    before != null && carry.contextual()
+                            ? before.gripDuring(held, how)
+                            : held.fist();
+            if (main && run != null) grip = origin(run, tick, grip, held, how);
             FirstPerson.item(
                     player,
                     stack,
                     context,
                     item,
-                    before != null && carry.contextual()
-                            ? before.gripDuring(held, how)
-                            : held.fist(),
+                    grip,
                     held.blade(),
                     held.flat(),
                     scale,
@@ -289,6 +317,11 @@ final class OwnMoves {
                     });
         }
         return true;
+    }
+
+    private static Vector3f origin(Run run, double tick, Vector3f fist, OwnHold held, float how) {
+        float slide = Drawing.slide(run.track("main_grip"), tick);
+        return slide == 0 ? fist : new Vector3f(fist).fma(-slide * how, held.blade());
     }
 
     private static void trail(
@@ -329,8 +362,13 @@ final class OwnMoves {
         double tick = run.part().from() + run.tick(time);
         OwnHold[] drawn = clip == null ? null : Drawing.own(clip, tick, run.ask().mirrored());
         OwnHold at = drawn != null ? drawn[main ? 0 : 1] : usual(run, tick, main, side);
+        Overlap overlap = Overlap.of(run);
+        Clip body = overlap == null ? null : Clips.get(run.part().clip());
+        if (drawn != null && overlap != null && body != null) {
+            at = overlap.own(run, body, clip, tick, drawn, main);
+        }
         return new Matrix4f()
-                .translation(at.fist())
+                .translation(main ? origin(run, tick, at.fist(), at, 1) : at.fist())
                 .rotate(item.turn(at.blade(), at.flat()))
                 .scale(scale)
                 .translate(-item.grip().x, -item.grip().y, -item.grip().z);

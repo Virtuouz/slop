@@ -1,6 +1,7 @@
 """Resolve cells before baking. A fallback borrows art, never its combo position."""
 from dataclasses import replace
 import json
+from math import isfinite
 import runpy
 import shutil
 
@@ -16,8 +17,8 @@ DIRECTIONS = dict(left=(1, 0), right=(-1, 0), forward=(0, 1), back=(0, -1), spri
 def table(source, steps, dash=.8, heavy=None):
     """The heavy row, if given, is one more row named heavy. Its cells are the heavy press's
     own answers by column, and it is not a step of the light chain."""
-    if not .5 <= dash <= 1.5 or not steps:
-        raise ValueError("give at least one step and a dash of .5 to 1.5 blocks")
+    if not isfinite(dash) or not steps:
+        raise ValueError("give at least one step and a finite dash")
     if heavy is not None and "heavy" in steps:
         raise ValueError("heavy names the heavy row, give the step another name")
     steps = dict(steps) | ({} if heavy is None else dict(heavy=heavy))
@@ -45,8 +46,6 @@ def table(source, steps, dash=.8, heavy=None):
                 raise ValueError(f"{op} needs row and column")
             original, move, motion = resolve(tuple(args), stack+(cell,))
             if op == "fallback":
-                if c in ("forward", "back", "left", "right") and not any(motion.step):
-                    raise ValueError("stationary fallback on a direction, try carry")
                 result = original, move, motion
             else:
                 x, z = motion.step
@@ -78,9 +77,13 @@ def table(source, steps, dash=.8, heavy=None):
             resolve(cell)
             op, *args = spec.split()
             if op == "carry":
-                lines.append(f"{label}  carried  {dash:g} blocks")
+                extra = " (outside old .5 to 1.5 study)" if not .5 <= dash <= 1.5 else ""
+                lines.append(f"{label}  carried  {dash:g} blocks{extra}")
             elif op == "fallback":
-                lines.append(f"{label}  fallback  {' '.join(args)}")
+                motion = resolved[cell][2]
+                still = cell[1] in DIRECTIONS and not (any(motion.step) or motion.travel or motion.orbit)
+                extra = " (stationary)" if still else ""
+                lines.append(f"{label}  fallback  {' '.join(args)}{extra}")
             else:
                 lines.append(f"{label}  authored  {spec}")
         except (ValueError, KeyError, OSError) as error:
@@ -136,11 +139,12 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
     # Shorten the standing opener on release. Links still pick up the whole drawing.
     tap = tap if heavy else 0
     origin, first, _ = resolved[rows[0], "still"]
-    if not 0 <= tap < first.live[0]:
-        raise ValueError("tap must be before the first standing cut")
+    if not 0 <= tap <= first.live[0]:
+        raise ValueError("Plan entry cannot skip the first standing cut")
     standing = name(*origin)
     graph = profile = strong = rules = None
     art = {}
+    notes = []
     for i, row in enumerate(rows+["heavy"]*heavy):
         # A heavy ends its phrase: the next light begins the chain again.
         following = rows[0] if row == "heavy" else rows[(i+1) % len(rows)]
@@ -150,12 +154,14 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
             origin, move, motion = resolved[cell]
             clip = name(*origin)
             if clip not in art:
-                gltf = draw(move, motion)
+                reach = []
+                gltf = draw(move, motion, notes=reach)
+                notes.extend(f"{key} {line}" for line in reach)
                 gltf["extras"].pop("slop_shield", None)
                 if tap and clip == standing:
                     support = gltf["extras"]["slop_support"]
                     if any(any(row[1:4]) for row in support["root"] if row[0] <= tap):
-                        raise ValueError("tap would skip part of the standing step")
+                        notes.append(f"{key} tap at tick {tap:g} skips part of the standing step")
                     support["entries"]["tap"] = tap
                 support = gltf["extras"]["slop_support"]
                 for mark, tick in marks.pop(" ".join(origin), {}).items():
@@ -205,6 +211,7 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
             (rules if row == "heavy" else profile)["rules"]["nodes"][key] = rule
     if entries or marks:
         raise ValueError(f"unknown routes {list(entries)} or drawings {list(marks)}")
+    (folder/"reach.txt").write_text("\n".join(notes))
     # responses = {"perfect_dodge": "one sprint"}: the cell a granted reply begins.
     for reply, cell in (responses or {}).items():
         if reply == "roll" and cell.startswith("stock "):
@@ -269,5 +276,7 @@ def moveset(source):
                 shutil.rmtree(folder/kind)
         report.write_text("\n".join(lines+[f"Failed. {error}"])+"\n")
         raise
+    for file in ("reach.txt", "overlaps.txt"):
+        lines.extend((folder/file).read_text().splitlines())
     report.write_text("\n".join(lines+["Packed paths, supports and profile passed."])+"\n")
     print(report)

@@ -52,7 +52,16 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
             Map<ResourceLocation, Clip> clips,
             Map<ResourceLocation, String> hashes,
             Map<ResourceLocation, String> stances,
-            Map<ResourceLocation, AnimationSet> animations) {
+            Map<ResourceLocation, AnimationSet> animations,
+            Map<ResourceLocation, Overlap> overlap) {
+        Art(
+                Map<ResourceLocation, Clip> clips,
+                Map<ResourceLocation, String> hashes,
+                Map<ResourceLocation, String> stances,
+                Map<ResourceLocation, AnimationSet> animations) {
+            this(clips, hashes, stances, animations, Map.of());
+        }
+
         Art(
                 Map<ResourceLocation, Clip> clips,
                 Map<ResourceLocation, String> hashes,
@@ -213,7 +222,11 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
                     }
                 });
         return new Art(
-                Map.copyOf(read), Map.copyOf(hashes), Map.copyOf(stances), Map.copyOf(animations));
+                Map.copyOf(read),
+                Map.copyOf(hashes),
+                Map.copyOf(stances),
+                Map.copyOf(animations),
+                Overlap.read(resources));
     }
 
     @Override

@@ -1,5 +1,18 @@
 # Unreleased
 
+- Let sketch moves finish on the floor or in the air. Show pose, timing and
+  clearance notes beside pictures while keeping packed file checks.
+- Let client packs add head, free arm, torso and weapon follow-through to
+  individual move clips. Stock weapons keep their existing motion.
+- Add an optional waist rotation to move clips and the sketch kit. The chest
+  can arch or twist independently while the fists keep the baked grip.
+- Choose a camera per move in the optional combat camera settings. Try a
+  raised rear view, a temporary shoulder view or a wider first-person view.
+- Let a drawn weapon slide through both fists and the off hand release and
+  return. Show the closest haft and head clearances in the sketch sheet.
+  The grip study uses optional packs and leaves shipped moves alone.
+- Let a clip bend and turn either wrist in third person. Try the sword and
+  two-handed haft studies in the sketch kit.
 - Draw a hammer head path and speed curve in the offline combat kit.
   Compare the solved body and head speed with twelve poses on film.
 - Rehearse whole-body turns around a grip, the hips or the feet in both views.

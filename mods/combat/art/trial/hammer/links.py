@@ -79,11 +79,11 @@ def measure(folder, exits, entries=False):
         # Separate receipt of a node from visible displacement during the pickup.
         begin = max(due, seen)
         origin = at(samples, begin)
-        first = next(t for t, p in samples if t > begin and dist(p, origin) >= .05)
+        first = next((t for t, p in samples if t > begin and dist(p, origin) >= .05), None)
         speeds = [dist(at(samples, due+i), at(samples, due+i+1))
                   for i in range(-2, ceil(begin+4-due))]
         yield (folder.name, node, target, start, opened, leave, due, entry, entry-due,
-               seen, round(first-due, 2), sum(x < .1 for x in speeds),
+               seen, round(first-due, 2) if first is not None else "still", sum(x < .1 for x in speeds),
                " ".join(f"{x:.3f}" for x in speeds))
 
 

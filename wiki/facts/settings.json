@@ -403,6 +403,7 @@
     "ability_size": 18,
     "combat_camera": false,
     "drawn_animations": true,
+    "move_cameras": {},
     "reactions": 1.0,
     "shake": 0.55,
     "show_abilities": true,

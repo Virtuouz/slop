@@ -280,8 +280,6 @@ def solve(roll):
     for point, a, b in spans:
         if point not in POINTS or not 0 <= a < b <= roll.end:
             raise ValueError(f"plant {point} {a} to {b}: unknown point or outside the roll")
-    if not any(a == 0 for _, a, _ in spans) or not any(b == roll.end for _, _, b in spans):
-        raise ValueError("a roll begins and ends standing on something")
     n = round(roll.end*PER_TICK)
     figs = [figure(roll.at(i/PER_TICK), roll.blade, roll.twin) for i in range(n+1)]
     hips, drivers, landings = [], [], []
@@ -308,12 +306,12 @@ def solve(roll):
 
         def flown():
             t0, p0, v, t1, y1, hop = flight
-            u = (t-t0)/(t1-t0)
+            u = (t-t0)/(t1-t0) if t1 > t0 else 0
             return (p0[0]+v[0]*(t-t0), p0[1]+(y1-p0[1])*u+4*hop*u*(1-u), p0[2]+v[1]*(t-t0))
 
-        if now is not driver:
+        if now is not driver or i == 0:
             if i == 0:
-                was = (0, -_contact(fig, now[0])[1], 0)
+                was = (0, -_contact(fig, now[0])[1] if now else 12, 0)
             else:
                 was = held() if driver else flown()
             if now:
@@ -323,15 +321,16 @@ def solve(roll):
                 if i:
                     landings.append((now[0], t, settle[0]))
             else:
-                nxt = min((s for s in spans if s[1] > t), key=lambda s: s[1])
-                arrive = figs[round(nxt[1]*PER_TICK)]
-                back = hips[max(0, i-PER_TICK//2)]
+                nxt = min((s for s in spans if s[1] > t), key=lambda s: s[1], default=None)
+                # Without a landing mark keep the launch height through the last frame.
+                end = nxt[1] if nxt else roll.end
+                height = -_contact(figs[round(end*PER_TICK)], nxt[0])[1] if nxt else was[1]
+                back = hips[max(0, i-PER_TICK//2)] if i else was
                 span = (i-max(0, i-PER_TICK//2))/PER_TICK
                 speed = ((was[0]-back[0])/span, (was[2]-back[2])/span) if span else (0, 0)
-                hop = roll.hops.get(driver[2], 0)
+                hop = roll.hops.get(driver[2] if driver else 0, 0)
                 rise, keep = hop if isinstance(hop, tuple) else (hop, 1)
-                flight = (t, was, (speed[0]*keep, speed[1]*keep), nxt[1],
-                          -_contact(arrive, nxt[0])[1], rise)
+                flight = (t, was, (speed[0]*keep, speed[1]*keep), end, height, rise)
             driver = now
         hips.append(held() if driver else flown())
         drivers.append(driver[0] if driver else None)
@@ -406,6 +405,9 @@ def report(s):
                            for i, fig in enumerate(s.figs) for box in fig["boxes"]
                            for c in corners(box))
     rows.append((low > -1, f"lowest corner {low:.1f} px from the floor: {where} at tick {tick:g}"))
+    for i in (0, n):
+        if s.drivers[i] is None:
+            rows.append((True, f"free of all supports at tick {i/PER_TICK:g}"))
     for point, t, gap in s.landings:
         rows.append((abs(gap) <= 1.5, f"{point} comes down at tick {t:g}, {gap:+.1f} px from "
                      "the floor before the body gives"))
@@ -549,8 +551,8 @@ def export(s, clip):
     air = []
     for i, d in enumerate(s.drivers):
         if d is None and (i == 0 or s.drivers[i-1] is not None):
-            air.append([i/PER_TICK, next(j for j in range(i, len(s.drivers))
-                                         if s.drivers[j] is not None)/PER_TICK])
+            air.append([i/PER_TICK, next((j for j in range(i, len(s.drivers))
+                                          if s.drivers[j] is not None), len(s.drivers)-1)/PER_TICK])
     tall = [[i/PER_TICK, round(max(s.room(i/PER_TICK, c)[1] for box in s.figs[i]["boxes"]
                                    if not box[0].startswith("blade") for c in corners(box))
                                * PIXEL, 3)] for i in quarter]

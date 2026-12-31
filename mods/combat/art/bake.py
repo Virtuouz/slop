@@ -61,12 +61,14 @@ def apply(q, xyz):
     return rot(q, (*xyz, 0), (-x, -y, -z, w))[:3]
 
 
-def arm(t, keys, spin=0):
+def arm(t, keys, spin=0, *, wrist=False):
     """Arm, elbow and blade. A key is the tick, then where the arm points: heading (to the right),
     dip, elbow plane, fold. Then the blade: heading, elevation, roll. All in degrees."""
     heading, dip, plane, fold, azimuth, elevation, roll = curve(t, keys)
     upper = rot(Y(spin+heading), X(dip-90), Y(plane), X(.58*fold))
     sword = rot(Y(spin+azimuth), X(-elevation), Z(roll), Y(180))
+    if wrist:
+        return upper, X(-fold), sword
     # Share the grip correction. Turning the blade alone spoils the sweep.
     forearm = apply(mul(upper, X(-fold)), (0,1,0))
     blade = apply(sword, (0,0,1))

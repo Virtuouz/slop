@@ -261,6 +261,29 @@ you may only see part of it. The sight stays on your aim as the camera moves.
 
 Only your look turns. How far a blow can turn and what it hits stay up to the server.
 
+### Trying a camera for one move
+
+With the [large hammer rehearsal](#trying-the-large-hammer-drawing) installed,
+put these fields in `config/slop_combat_client.json` and sprint into a tap.
+
+```json
+{
+  "combat_camera": true,
+  "move_cameras": {"sketch:cut#s1_sprint": "shoulder"}
+}
+```
+
+Each key joins the graph ID and node name with `#`. The map starts empty.
+All three choices raise the rear view and pull back in anticipation of the
+step's height and travel. Aim still belongs to the player. Walls can shorten
+the camera's path and the front view stays unchanged.
+
+- `rear` leaves first person alone. Use F5 to watch from behind.
+- `shoulder` cuts from first person to the rear view for this node. When
+  it ends or is interrupted, you see your selected F5 view again.
+- `wide` stays in first person and eases both the hand and the world out
+  to 105 degrees if narrower. A swing behind your eyes still leaves the frame.
+
 ## Drawing a bow
 
 With Slop Weapons, hold use to draw a bow. The arms follow the grip and
@@ -1003,6 +1026,16 @@ vanilla:
 { "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
 
+## Bending the spine in move clips
+
+The [optional waist track](art/README.md#bend-the-middle-of-a-move) lets the
+chest and waist lean, bend and twist separately. In third person, on your own
+player and on others, the skin, jacket and armor boxes that follow the body
+bend together. The neck and shoulders move with the chest. Held items follow
+the fists on the baked path. First person shows hands and weapons on its own
+tracks or uses the path when those tracks are absent. The camera stays put.
+Clips without a waist track use the original bend.
+
 ## Trying a sword drawing
 
 The [marks command](art/marks.md) measures a finished clip or chain and drafts
@@ -1014,8 +1047,13 @@ The [animation ledger](../../docs/combat-animation-ledger.md) traces the timing,
 travel and pose choices in the trials and lists what to redraw first.
 
 The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the packed
-move and films first- and third-person views offline. Try the three studies in `art/test` with
+move and films first- and third-person views offline. See the [illustrated review](art/gates.md)
+for a long airborne example and a guide to the checks. Try the studies in `art/test` with
 `art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
+
+Try the optional [wrist studies](art/README.md#turn-a-wrist) for a sword cut
+in line with the arm and two hands turning on a haft. These third-person tracks
+leave the existing weapon paths and clips alone.
 
 For the [first sword slice](art/README.md#draw-a-cut-the-body-can-hold), enable
 both `sketch` packs in a test world. Tap once on the rise of a sprint jump, again
@@ -1037,6 +1075,34 @@ The balance trial uses `[3, 10, 18]`. At rest one breath takes 64 ticks.
 Omit the field for the original `[0, 4, 9]`. A held item keeps its own pose.
 Authored locomotion cycles control the sleeve directly.
 Remove both packs and restart the world to return to the stock iron sword.
+
+### Secondary motion for a move
+
+A client resource pack can add follow-through to a version 2 move. Match the clip ID,
+so `sketch:s1_still` reads `assets/sketch/slop_combat/overlap/s1_still.json`.
+Moves that reuse a clip share its settings. No shipped clip opts in.
+
+```json
+{"head": 1, "arm": 1, "torso": 1, "weapon": 0.32}
+```
+
+Each strength goes from 0 (also the default) to 1. The head trails its own turn and the
+chest. The torso keeps turning briefly after a stop. The empty arm follows its fist's
+path with a delay. The weapon swings about the main fist without adding shaft roll.
+A second grip on the main track moves with it. A separate off-hand weapon stays
+on its own track. First person uses the hand channels on its own drawing.
+
+The springs sample the previous eight ticks of the clip, so pausing, seeking or arriving
+late needs no render history. They start fresh on a different clip. Holds, dodges and
+throws skip this layer. It can move the visible head past a contact or into the floor.
+Check the swing against the unchanged strike path before choosing strengths.
+
+To compare, stage either [trial slice](art/README.md) and run
+`python3 -B mods/combat/art/trial/overlap.py hammer` (or `sword`) from the repository
+root. It writes a separate resource pack and prints a BossShots script. In a disposable
+world with both sketch packs, tap twice at rest with the mace or iron sword. Toggle
+the extra overlap resource pack and repeat. The study uses full weapon strength on
+the hammer and 0.32 on the sword.
 
 ## Trying the ultra greatsword
 
@@ -1138,8 +1204,13 @@ at the latest.
 
 During a live cut, correction smoothing applies to the body and free joints.
 The implement and its loaded hands use the current path and socket offsets.
-Use a zero primary offset at the painted grip. A second hand can follow a
-moving offset on the same track. Combat uses the server path.
+The [grip study](art/README.md#sliding-and-letting-go) adds an optional
+`track_main_grip` node with a translation key at each `blade_r` key. Its Z is
+the main fist’s signed distance in blocks from the painted grip, positive toward
+the tip. The compiler subtracts that distance along the weapon to keep the
+server path at the painted grip. The main socket carries the same offset.
+The other socket on that path can move off axis to release and return. Omit
+the track for the usual fixed main grip.
 
 `PlantedTest` bakes the existing sword with the test contacts from
 `art/test/planted.py` and records the middle cut at eighth ticks in

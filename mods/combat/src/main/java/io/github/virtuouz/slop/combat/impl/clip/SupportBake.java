@@ -177,6 +177,7 @@ public final class SupportBake {
                 joints.get("arm" + suffix).at(t).turn(),
                 joints.get("elbow" + suffix).at(t).turn(),
                 side,
+                joints.containsKey("waist") ? joints.get("waist").at(t).turn() : null,
                 target,
                 t);
     }

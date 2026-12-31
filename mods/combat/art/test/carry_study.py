@@ -12,9 +12,11 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from study_notes import Notes
 from bake import X, Y, Z, apply, rot
 from head_study import DARK, GUIDE, HALF, HOT, INK, LENGTH, LIGHT, LOAD, PAPER, WOOD, add, cross, unit
 
+notes = Notes()
 OUT = Path(__file__).resolve().parents[4]/"build/review"
 HEAD, DEEP = 12, 6          # the head is the last 12 px of the 40, and 12 px deep
 UPPER, FORE = 4, 5          # shoulder pivot to elbow, elbow to the centre of the fist
@@ -254,10 +256,10 @@ def settle(p):
 def check(name, p):
     faces, n = build(p)
     for limb_name in ("right arm", "left arm", "right leg", "left leg"):
-        assert n[limb_name] < .01, (name, limb_name, "out of reach by", round(n[limb_name], 2))
-    assert n["body"][0] > .5, (name, "head in the", n["body"])
-    assert n["shaft"][0] > 0, (name, "haft in the", n["shaft"])
-    assert n["low"] > -.01 and n["feet"] > -.05, (name, "under the ground", n["low"], n["feet"])
+        notes.check(n[limb_name] < .01, "limb reach", name, limb_name, "out of reach by", round(n[limb_name], 2))
+    notes.check(n["body"][0] > .5, "head near body", name, "head in the", n["body"])
+    notes.check(n["shaft"][0] > 0, "haft inside body", name, "haft in the", n["shaft"])
+    notes.check(n["low"] > -.01 and n["feet"] > -.05, "below floor", name, "under the ground", n["low"], n["feet"])
     return faces, n
 
 
@@ -393,6 +395,7 @@ class Sheet:
             self.commands.append(f"F {tag} {tint(color, k)} "+" ".join(f"{a-x:.2f} {b-y:.2f} {c:.6f}" for a, b, c in points))
 
     def paint(self, path, crops=()):
+        notes.save(path)
         for name, x, y, w, h in crops:
             self.commands.append(f"C {name} {x} {y} {w} {h}")
         with tempfile.TemporaryDirectory(dir=OUT) as folder:

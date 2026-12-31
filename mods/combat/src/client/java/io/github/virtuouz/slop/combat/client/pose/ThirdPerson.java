@@ -506,7 +506,9 @@ public final class ThirdPerson {
                 new Bend(
                         before.angle() + after.angle(),
                         after.straight() ? before.joint() : after.joint(),
-                        before.twist()));
+                        before.twist(),
+                        before.wrist(),
+                        before.aside()));
     }
 
     /** A rolling body's weapon lies along the line it tumbles around, clear of the ground. */
@@ -673,9 +675,7 @@ public final class ThirdPerson {
     /** How an item in the hand at the end of this arm is turned in the model. */
     static Quaternionf hand(ModelPart arm) {
         Bend bend = Bending.of(arm);
-        return turned(arm)
-                .rotateX(bend.angle())
-                .rotateY(bend.twist())
+        return bend.end(turned(arm))
                 .mul(Axis.XP.rotationDegrees(-90))
                 .mul(Axis.YP.rotationDegrees(180));
     }

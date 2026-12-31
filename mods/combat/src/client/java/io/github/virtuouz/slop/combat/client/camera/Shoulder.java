@@ -14,13 +14,14 @@ public final class Shoulder {
     private double last = -1;
     private double pull;
     private double close;
+    private double framing;
 
     public float yawOffset() {
-        return (float) (-12 * close * zoom);
+        return (float) ((-12 * close - 21 * framing) * zoom);
     }
 
     public float pitchOffset() {
-        return (float) ((12 * close + .30 * pull) * zoom);
+        return (float) ((12 * close + .30 * pull + 10 * framing) * zoom);
     }
 
     private double zoom = 1;
@@ -54,6 +55,14 @@ public final class Shoulder {
             Vec3 away = new Vec3(back.x, 0, back.z).normalize();
             double lower = Math.min(1, pull / 6);
             offset = offset.add(away.scale(pull)).add(0, (-.75 - offset.y) * lower, 0);
+        }
+        MoveCamera move = CombatCamera.move();
+        framing = move.blend();
+        if (framing > 0) {
+            offset =
+                    offset.add(back.normalize().scale(move.back()))
+                            .add(new Vec3(camera.getLeftVector()).scale(-3.4 * framing))
+                            .add(0, move.rise(), 0);
         }
         offset = offset.add(anchor.subtract(eye));
         double limit = 1;

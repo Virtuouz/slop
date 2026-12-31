@@ -1,9 +1,7 @@
 """The large hammer: one implement in two fists, carried with its head behind.
 
-The main fist is fixed on the haft at the model's grip. The other fist sits beside it toward
-the butt and slides. A hammer pose says where the main fist is, in pixels to the right, up and
-ahead of the hips, where the haft points, where the other fist is on it and how the head is
-rolled. Both arms are solved from that, so the fists are on the haft at every sample.
+The grip locates the main fist relative to the hips. Slide places it on the model.
+Spread and release locate the other fist relative to the main one.
 """
 from dataclasses import dataclass, replace
 from math import asin, atan2, cos, degrees, radians, sin, sqrt
@@ -11,8 +9,9 @@ import json
 import os
 
 from bake import X, Y, Z, apply, mul, rot
-from kit import IDENTITY, PIXEL, RES, ROOT, Pose, key
+from kit import IDENTITY, PIXEL, RES, ROOT, ZERO, Pose, key
 from kit.haft import clearance, dot, nearest
+from kit.spine import down as spine_down, orientation as waist_orientation
 
 MODEL = ROOT/"mods/weapons/art/drafts/models3d/great_hammer/calibration.json"
 PX = 1/PIXEL  # model pixels to a block
@@ -40,7 +39,7 @@ def _conj(q):
     return -q[0], -q[1], -q[2], q[3]
 
 
-def shoulders(hips, pelvis, chest):
+def shoulders(hips, pelvis, chest, waist=None):
     """Neck and both shoulder pivots as the game's rig has them, in model pixels: x to the
     left, y down from the neck of someone standing, z back."""
     lower = mul(_conj(chest), pelvis)
@@ -50,7 +49,8 @@ def shoulders(hips, pelvis, chest):
     y, z = y*cos(-bend)-z*sin(-bend), y*sin(-bend)+z*cos(-bend)
     twist = atan2(-z, x)
     origin = hips[0], 24-hips[1], hips[2]
-    spine = apply(chest, _bend(bend, 8, twist, (0, 12, 0)))
+    spine = (spine_down(chest, waist, pelvis) if waist else
+             apply(chest, _bend(bend, 8, twist, (0, 12, 0))))
     neck = tuple(a-b for a, b in zip(origin, spine))
     return neck, {side: tuple(a+b for a, b in zip(apply(chest, (side*5, 2, 0)), neck))
                   for side in (-1, 1)}
@@ -127,6 +127,28 @@ def reach(shoulder, target, side, pole):
 
 
 @dataclass(frozen=True)
+class Grips:
+    slide: float
+    spread: float
+    release: tuple  # right, up, ahead
+    local: tuple  # release in path axes
+
+    def eye(self, fist, turn):
+        x, y, z = self.release
+        return tuple(a+b*self.spread*PIXEL+d*PIXEL
+                     for a, b, d in zip(fist, apply(turn, (0, 0, 1)), (-x, y, z)))
+
+    def socket(self, main):
+        if not self.slide and self.local == ZERO:
+            # Keep old support files byte-for-byte, including the integer zeros.
+            return (ZERO if main else (0, 0, self.spread*PIXEL)), IDENTITY
+        if main:
+            return (0, 0, self.slide*PIXEL), IDENTITY
+        x, y, z = self.local
+        return (x*PIXEL, y*PIXEL, (self.slide+self.spread+z)*PIXEL), IDENTITY
+
+
+@dataclass(frozen=True)
 class Weapon:
     """An implement the kit can draw instead of the straight sword."""
     name: str
@@ -170,13 +192,13 @@ class Weapon:
         heading, elevation = p.blade
         return rot(Y(yaw+heading), X(-elevation), Z(p.hold[1]), Y(180))
 
-    def hands(self, p, yaw, shift, tick):
+    def hands(self, p, yaw, shift, tick, moving=False):
         """Both arms and the implement for a pose with a grip. Fists that cannot reach are
         brought in, and the note says by how much."""
         hips = shift[0], p.height, -shift[1]
         pelvis = Y(yaw+p.twist*.5)
         chest = rot(Y(yaw+p.twist), X(p.lean), Z(p.bank))
-        neck, pivots = shoulders(hips, pelvis, chest)
+        neck, pivots = shoulders(hips, pelvis, chest, waist_orientation(p.waist, yaw) if p.waist else None)
         right, up, ahead = p.grip
         off = apply(Y(yaw), (-right, -up, -ahead))
         grip = hips[0]+off[0], 24-hips[1]+off[1], hips[2]+off[2]
@@ -217,22 +239,28 @@ class Weapon:
             # How deep the haft, from its butt to short of the head, lies in the chest.
             worst = 0, 0
             for i in range(25):
-                at = butt+(self.head[0]*PX-2-butt)*i/24
+                at = butt+(self.head[0]*PX-2-butt)*i/24-p.slide
                 x, y, z = apply(_conj(chest), tuple(g+a*at-n for g, a, n in zip(grip, along, neck)))
                 worst = max(worst, (min(4+thick-abs(x), 2+thick-abs(z), y+thick, 12+thick-y), at))
             return worst
 
         for _ in range(8):
-            grip = clearance(grip, along, neck, hips)
+            if not moving:
+                grip = clearance(grip, along, neck, hips)
             way = tuple(g-s for s, g in zip(pivots[-1], grip))
             far = sqrt(sum(a*a for a in way))
             if not least <= far <= most:
                 to = max(least, min(most, far))
                 pulled += abs(far-to)
-                grip = tuple(s+a*to/far for s, a in zip(pivots[-1], way))
+                grip = tuple(s+a*to/far for s, a in zip(pivots[-1], way)) if far else (
+                    pivots[-1][0], pivots[-1][1]+to, pivots[-1][2])
+            if p.release != ZERO:
+                # The free arm cannot pull the weapon back toward its shoulder.
+                at = wanted
+                break
             # The other fist slides along where its arm is too short, never over the main one.
-            at = max(low, min(high, wanted))
-            if off(at):
+            at = wanted if moving else max(low, min(high, wanted))
+            if not moving and off(at):
                 at = min((low+(high-low)*i/40 for i in range(41)),
                          key=lambda v: (abs(off(v)), abs(v-wanted)))
             gap = off(at)
@@ -250,8 +278,25 @@ class Weapon:
         if pulled > 1.5:
             self.note(tick, f"fists brought in {pulled:.1f} px to reach the haft", soft=pulled < 3.5)
         upper, elbow, _ = reach(pivots[-1], grip, -1, pole(-1)(pivots[-1], grip))
-        other, fold, _ = reach(pivots[1], second(at), 1, pole(1)(pivots[1], second(at)))
-        return (upper, elbow, blade), (other, fold, IDENTITY), at
+        target = second(at)
+        local = release = ZERO
+        if p.release != ZERO:
+            delta = apply(Y(yaw), tuple(-v for v in p.release))
+            way = tuple(g+d-s for g, d, s in zip(target, delta, pivots[1]))
+            far = sqrt(sum(a*a for a in way))
+            length = max(least, min(most, far))
+            if abs(far-length) > .01:
+                self.note(tick, f"free hand adjusted {abs(far-length):.1f} px for reach", soft=True)
+            direction = _unit(way) if far else (0, 1, 0)
+            free = tuple(s+a*length for s, a in zip(pivots[1], direction))
+            delta = tuple(f-g for f, g in zip(free, target))
+            release = tuple(-v for v in apply(Y(-yaw), delta))
+            # The file flips model Y and Z, then turns the blade round Y.
+            x, y, z = apply(_conj(blade), delta)
+            local = -x, -y, z
+            target = free
+        other, fold, _ = reach(pivots[1], target, 1, pole(1)(pivots[1], target))
+        return (upper, elbow, blade), (other, fold, IDENTITY), Grips(p.slide, at, release, local)
 
     def same(self, a, b):
         """Compare the actual frames, including at either pole."""
@@ -265,7 +310,7 @@ class Weapon:
         head: it hangs almost where it was and the body goes around it."""
         right, up, ahead = p.grip
         along = apply(self.line(p, yaw), (0, 0, 1))
-        middle = sum(self.head[:2])/2*PX
+        middle = sum(self.head[:2])/2*PX-p.slide
         pivot = tuple(self.pivot*(g+a*middle)
                       for g, a in zip(apply(Y(yaw), (-right, -up, -ahead)), along))
         dx, dy, dz = (a-b for a, b in zip(pivot, apply(q, pivot)))
@@ -275,9 +320,8 @@ class Weapon:
         if self.notes is not None:
             self.notes.append((tick, words, soft))
 
-    def art(self, second):
-        """Sockets and sections of the support sidecar. second(t) is the other fist's place on
-        the haft in pixels."""
+    def art(self, grips):
+        """Both socket tracks are relative to the same painted origin."""
         sections = self.calibration["sections"]
 
         def capsule(name, radius):
@@ -285,8 +329,8 @@ class Weapon:
             return dict(track="main", start=a, end=b, radius=radius)
 
         return dict(
-            sockets={"main": ("main", lambda t: ((0, 0, 0), IDENTITY)),
-                     "off": ("main", lambda t: ((0, 0, second(t)*PIXEL), IDENTITY))},
+            sockets={"main": ("main", lambda t: grips[t].socket(True)),
+                     "off": ("main", lambda t: grips[t].socket(False))},
             strike={self.surface: capsule(self.surface, self.radius)},
             solid={self.solid: capsule(self.solid, .05)})
 
@@ -351,8 +395,6 @@ def _parts():
 
 def hammer(shift=0):
     """Move the main grip toward the butt by shift texels, keeping the model full size."""
-    if not 0 <= shift <= 6:
-        raise ValueError("leave room for the other fist: grip shift must be 0 to 6 texels")
     offset = shift/32
     calibration = json.loads(MODEL.read_text())
     for field in ("min", "base", "max"):
@@ -360,6 +402,11 @@ def hammer(shift=0):
     for section in calibration["sections"].values():
         for point in section:
             point[2] += offset
+    base = calibration["base"]
+    if not .01 <= calibration["min"] <= base <= calibration["max"] <= 32 or any(
+            sqrt(sum(x*x for x in p)) > base
+            for section in calibration["sections"].values() for p in section):
+        raise ValueError("Calibration requires lengths in .01 to 32 and sections within base")
     scale = 60/(60+shift)
     parts = tuple(((a+shift/60)*scale, (b+shift/60)*scale, w*scale, d*scale, paint, y*scale)
                   for a, b, w, d, paint, y in _parts())
@@ -431,11 +478,11 @@ STYLE = {"carry": CARRY, "walk": WALK[0], "walk2": WALK[1], "run": RUN[0], "run2
 WEAPONS = {"sketch:great_hammer": HAMMER}
 
 
-def _fit(height, twist, lean, bank, grip, way, off):
+def _fit(height, twist, lean, bank, grip, way, off, waist=()):
     """How deep the haft lies in the chest and how far the fists are from reaching it, for a
     main fist and the haft's direction, both right, up and ahead of the hips."""
     pelvis, chest = Y(twist*.5), rot(Y(twist), X(lean), Z(bank))
-    neck, pivots = shoulders((0, height, 0), pelvis, chest)
+    neck, pivots = shoulders((0, height, 0), pelvis, chest, waist_orientation(waist, 0) if waist else None)
     fist = -grip[0], 24-height-grip[1], -grip[2]
     along = -way[0], -way[1], -way[2]
     butt, thick = HAMMER.calibration["sections"][HAMMER.solid][0][2]*PX, 1.1
@@ -459,7 +506,7 @@ def settle(changes, base):
     as little as that takes. The head stays exactly where the key put it: the haft is aimed
     at it again from the new fist."""
     pose = replace(base, **{k: v for k, v in changes.items() if k in ("height", "twist", "lean",
-                                                                     "bank", "grip", "blade")})
+                                                                     "bank", "grip", "blade", "waist")})
     heading, elevation = radians(pose.blade[0]), radians(pose.blade[1])
     way = sin(heading)*cos(elevation), sin(elevation), cos(heading)*cos(elevation)
     head = tuple(g+w*REACH for g, w in zip(pose.grip, way))
@@ -472,7 +519,7 @@ def settle(changes, base):
                 aim = _unit(tuple(h-f for f, h in zip(fist, head)))
                 fist = tuple(h-a*REACH for h, a in zip(head, aim))
                 deep, short = _fit(pose.height, pose.twist, pose.lean, pose.bank, fist, aim,
-                                   changes.get("off", base.hold[0]))
+                                   changes.get("off", base.hold[0]), pose.waist)
                 cost = sqrt(dx*dx+dy*dy+dz*dz)+60*max(0, deep+.3)+60*short
                 if best is None or cost < best[0]:
                     best = cost, fist
@@ -486,7 +533,13 @@ def hold(tick, ease="settle", pose="carry", **changes):
     haft, faces where the striking faces look (see roll). The own view follows the body
     unless eye says otherwise."""
     base = STYLE[pose]
-    if not changes.pop("exact", False) and ("grip" in changes or "blade" in changes):
+    if "spread" in changes:
+        if "off" in changes:
+            raise ValueError("choose spread or legacy off")
+        changes["off"] = changes.pop("spread")
+        changes.setdefault("slide", base.slide)
+    moving = "slide" in changes or "release" in changes
+    if not changes.pop("exact", moving) and ("grip" in changes or "blade" in changes):
         changes |= settle(changes, base)
     blade = changes.get("blade", base.blade)
     if {"off", "faces", "turn"} & set(changes):

@@ -54,6 +54,7 @@ def main():
         java("Preview", folder, "false", name.upper(), str(CALIBRATION["base"]), *map(str, times))
         sheets[name] = folder/"sheet.png", times, spec["beats"]
         numbers, notes = review.measure(folder, move, motion)
+        review.illustrate(folder, notes, move)
         end = move.keys[-1].tick
         if move.quiet:
             # A guard clip has no cut to count. Its arm and its own view still have rules.

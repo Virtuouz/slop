@@ -70,6 +70,6 @@ abstract class PlayerModelMixin {
     @Inject(method = "translateToHand", at = @At("TAIL"))
     private void slop_combat$hand(HumanoidArm arm, PoseStack poseStack, CallbackInfo info) {
         PlayerModel<?> model = (PlayerModel<?>) (Object) this;
-        Bending.follow(arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm, poseStack);
+        Bending.hand(arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm, poseStack);
     }
 }
