@@ -25,6 +25,9 @@ roll directly in the blade frame.
 
 Commit the results too. A test fails if they don't fit the drawing.
 
+Use [marks.py](marks.md) to draft editable move timings and steps from a finished
+drawing. The guide compares both trial chains and the sprint vault with their hand-set marks.
+
 ## Sketch a sword cut
 
 From the repository root, use Python 3.10+, the repository JDK and the film stand's
@@ -212,6 +215,48 @@ steps = {"one": dict(
   connectivity. The ordered profile exits select the attack. These are
   light-only sketch packs with trial damage and timing. Test one at a time.
 
+## Chart motion
+
+Use the same JDK and `prepareSketch` as above. From the repository root, run
+one command per chain. Each writes a 1280 × 720 PNG and a CSV beside it.
+
+```sh
+art=mods/combat/art
+python3 -B "$art/motion.py" "$art/trial/hammer/scoop.py" build/review/scoop.png --chain still
+python3 -B "$art/motion.py" "$art/trial/hammer/slice.py" build/review/vault.png
+python3 -B "$art/motion.py" "$art/trial/hammer/slice.py" build/review/matching.png \
+    --chain "one still" "two still@3" "three still@1.5"
+python3 -B "$art/motion.py" "$art/trial/sword/slice.py" build/review/sword.png
+```
+
+Choose versions of a single Move or cells of a table, including repeats.
+Omit `--chain` for the first version, the table's own chain or, failing that,
+the standing light rows. Each link runs from zero to `leave` if set. The last
+clip finishes its recovery. Append `@start:stop` in clip ticks (multiples of 0.125) to override
+either end, e.g. `"two still@3:12"`. Use `--hand off` for the other blade of a pair.
+
+Read across in clip ticks. These are packed tracks on a level floor, with
+fixed aim, no hit stop and no blend. Each CSV row ends an eighth-tick interval.
+
+- Gold follows the centre of the hammer head or the calibrated blade tip.
+  Blue follows the pelvis. Both speeds include root movement. Acceleration
+  is signed change of head speed per tick, assuming rest only before the chain.
+- Roll is the signed twist of each relative rotation about the moving shaft
+  (+Z). Net roll adds these increments within clips. A half-turn still counts
+  on a two-faced head. Compare the roll gap at a join with the roll rate
+  inside each clip before deciding what to redraw.
+- Green measures root height above the initial floor and cumulative horizontal
+  path length. The lower strips count time above that floor and time with both
+  feet released separately. Free feet alone say nothing about actual clearance.
+- Pink marks each cut. Align the new root to the old one. Compare the last
+  velocity before and first after, keeping the position gap separate.
+  A stationary side has no direction. For more than four joins the bottom
+  rows plot speed jumps and direction changes against time. The CSV keeps
+  all values on the first interval after each join.
+
+These are observations for review. The chart sets no pass marks and cannot
+tell which part of a gap the in-game transition will show.
+
 ## Draw a cut the body can hold
 
 [trial/sword](trial/sword) is the sword's first slice, drawn with the parts below.
@@ -347,11 +392,59 @@ at the named load key. Low sweep sinks the body and changes the named load
 and crossing keys. Tune the grip and contact times to the drawing. The
 trial exporter supplies one straight sword and a separate eye drawing.
 
+### Turn around a joint
+
+[turns.py](test/turns.py) rehearses a forward flip, a sideways wheel and a
+fall that ends on the back.
+
+```sh
+art=mods/combat/art
+python3 -B "$art/sketch.py" bake "$art/test/turns.py" --all --beats 4 9 12 15 20 25
+```
+
+```python
+from kit import Attitude, Motion, Turn
+
+twice = Motion(turn=Turn((
+    Attitude(0),
+    Attitude(5, pitch=74, yaw=180, winding=True, ease="wind"),
+    Attitude(11, pitch=74, yaw=540, winding=True),
+    Attitude(16, yaw=720, winding=True, ease="strike"),
+), pivot="hips"))
+```
+
+- Times are clip ticks. The first and last attitudes hold outside their keys.
+  The incoming key chooses the ease and path. By default quaternion interpolation
+  takes the short arc, so yaw 170 to -170 travels 20 degrees. With `winding=True`
+  the signed degree values run continuously, including every revolution.
+  Compose yaw about the body's length, then roll, then pitch. Positive yaw
+  turns right, roll tips the head left and pitch tips it forward.
+- Choose `hips`, `feet` (between soles), `foot_r`, `foot_l`, `hand_r` or `hand_l`.
+  The turn leaves that point where the underlying pose put it. To pivot on a
+  planted grip keep that fist still in world space. Changing its underlying
+  position moves the pivot too. Feet default to released. No tuck is required.
+- `Attitude.lift` raises just the drawing in pixels. For player movement use
+  `Motion.step` or supply `travel` rows of tick, height and forward distance
+  in blocks. With a Turn these rows carry the drawing and retain the sideways
+  step. Collision and hurt boxes follow accepted travel upright. Only the
+  weapon path follows the rotated grip.
+- First person turns both hands and elbows together around the selected hand
+  or an authored `Turn.eye` point (left, up, forward in blocks from the eye,
+  default `(0, -.25, .8)`). The camera stays level with the player's look.
+- The bake adds samples between quarter ticks to preserve winding. The current
+  packed Track allows 512 reduced keys and 170 degrees per interval. Keep the
+  root and sockets on quarter ticks. The compiler keeps extra samples in the
+  derived pelvis and feet when the packed hips turn between quarters. Use a
+  matching client and server for packs with these extra samples. Older readers
+  expect exactly one sample per quarter tick.
+
 ## By script
 
 `bake.py` has curves, turns, arms, legs that stand on the ground, and the writer. It needs only Python 3. `test/cross.py` is a small example, `clips/sword.py` the sword's whole phrase with feet that stand and an own view: `python3 mods/combat/art/test/cross.py` writes its glTF. Kinds that share a blow share its curves in the script; each kind still gets a clip of its own, as length and beat differ.
 
 ## With any other program
+
+[Edit a sword cut as a glTF scene](exchange.md) to work with a visible fighter, then return the take to the kit preview.
 
 Bake it down to this:
 
@@ -466,6 +559,67 @@ folds at middle tick 4 whenever the shield is equipped. It exercises no guard in
   light cell can leave into it, and a heavy leaves into step one.
 - The review counts two more bars for the own view: no fist over the aim, and no steel lying
   on the aim for more than a tick outside danger.
+
+## Weapons with a drawn animation file (two hands, a long blade, the drag)
+
+`kit/drawn.py` bakes moves of a weapon whose stock moves are an animation file. `Legacy.java`
+plays that file through the game's own solver, key presses and steps included, so a wrapped
+stroke is the stock stroke; new strokes are more tracks in the same file's words. The weapon is
+a track of its own (`track_main`) with two sockets on it, `main` and `off`. `Weapon` holds the
+blade's outline and thickness: `floor_gap` and `ground` keep it out of the floor, the `drag`
+channel lays it on it, and `Slab.java` rehearses the packed table with both fists on the sockets
+and draws side, rear and black pictures with the real outline. The ultra greatsword's table is
+`trial/ultra/moves.py` (`--stage` leaves it in the film stand), its sheet `trial/ultra/sheet.py`,
+its film scripts `trial/ultra/film.py`.
+
+### Rehearsing the ultra
+
+After `:mods:combat:prepareSketch`, run from the repository root with Slop Weapons
+sources present. The film generator reads the local U1 control archive (set `ULTRA_CONTROL` to its directory). The stand
+uses a flat world with seed 1. Save the film folder between runs, since a remote
+run can replace it.
+
+```sh
+ultra=mods/combat/art/trial/ultra
+python3 -B "$ultra/moves.py" --probe
+python3 -B "$ultra/film.py" build/film
+python3 -B "$ultra/moves.py" --preserve --stage
+# Run stock.shots and trial.shots as separate BossShots sessions.
+python3 -B "$ultra/moves.py" --stage
+# Run new.shots in a third session.
+```
+
+Keep the scripts separate. BossShots enables every requested data pack when
+creating the world, even if its line occurs after a recording. `pack sketch off`
+only removes the resource pack. The stock script uses neither pack. The comparison pack selects the original two
+side finishes. The default trial brings their blade beat forward four ticks.
+Both packs reuse the ultra's moveset ID so that the resting pose stays the same.
+Check the recording's route for `light=sketch:cut` and `heavy=Optional[sketch:heavy]`.
+The light chain dispatches on whole ticks at stock speed. Stroke four takes 38
+ticks to hand over and stroke five takes 32, keeping their combined 70 ticks.
+The travel curves include the flat stand's friction after a push from rest.
+Incoming walking speed and collision with a target can still change the result.
+Both use a separate graph for the thrust. A failed main grip stops the bake.
+The probe reports each packed arm's largest error in model pixels and its clip
+tick, sampling every eighth tick before the optional off-hand socket is removed.
+
+Run `check.py STOCK_TAKE TRIAL_TAKE OUTPUT.json` with two directories containing
+the stand's recordings. Each travel row holds the tick and both server positions.
+A legacy start is inferred from the first end-of-tick sample with a changed swing
+deadline. The graph reports its own start. Each tip row holds both render times
+and the distance in blocks between tips at the same output frame number, relative
+to the feet or in eye space. Missing tips give null. Repeated pictures count
+as displayed. Compare the recorded routes and selected nodes before judging a take.
+
+### Ultra spacing runs
+
+Stage the default trial, then run `python3 -B mods/combat/art/trial/ultra/ranges.py build/film/r3`.
+Run stock.shots, trial.shots and owner.shots separately and save each output before
+the next session. The two spacing runs reset the stationary husk during recovery
+to measure from the next stroke, as in `reach.py`. Directional inputs can still
+move the player before dispatch. The owner takes leave the husk where it spawned.
+The default trial follows the edge down to the heel in the weapon outline.
+The preservation pack keeps the draft calibration.
 
 ## Watch a chain offline
 

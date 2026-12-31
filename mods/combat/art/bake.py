@@ -289,11 +289,14 @@ def support(root, *, spans, sockets, strike, solid, entries, cosmetic):
     return sample
 
 
-def bake(end, body, own=None, per_tick=4, *, support=None):
+def bake(end, body, own=None, per_tick=4, *, support=None, extra=()):
     """Samples body(t), and own(t) for the own view, from tick 0 to end. Gives the glTF as a dict.
 
     own() already counts in the file's axes."""
     times = [i/per_tick for i in range(round(end*per_tick)+1)]
+    support_times = times
+    if extra:
+        times = sorted(set(times).union(extra))
     binary = bytearray()
     names, views, accessors, animations = [], [], [], []
 
@@ -331,7 +334,7 @@ def bake(end, body, own=None, per_tick=4, *, support=None):
     if support is not None:
         if per_tick != 4 or times[-1] != end:
             raise ValueError("support needs quarter ticks through the end")
-        drawing["extras"] = dict(slop_support=support(times))
+        drawing["extras"] = dict(slop_support=support(support_times))
     return drawing
 
 

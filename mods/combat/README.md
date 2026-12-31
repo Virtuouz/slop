@@ -388,6 +388,11 @@ all move as in vanilla.
 
 ### Drawn animations
 
+[Whole-body turns](art/README.md#turn-around-a-joint) let pack authors pitch,
+roll and yaw a move about the hips, feet or a hand. Only the drawn pose and
+weapon path rotate. Collision and hurt boxes stay upright at the player's
+accepted position. The camera follows the usual look.
+
 A resource pack can draw how a kind of weapon moves, instead of the worked-out poses: with the whole
 body, bending elbows, knees and waist, a stance, and feet that stay where they are set down. The own
 view then shows the arms too, as the plain blocks they are, with the grip square through the fist. A weapon
@@ -1000,6 +1005,11 @@ vanilla:
 
 ## Trying a sword drawing
 
+The [marks command](art/marks.md) measures a finished clip or chain and drafts
+danger, contacts, exits, travel and impact for review alongside the author's timings.
+
+The [glTF exchange study](art/exchange.md) lets you pose the fighter and sword in an external editor and replay the cut offline.
+
 The [animation ledger](../../docs/combat-animation-ledger.md) traces the timing,
 travel and pose choices in the trials and lists what to redraw first.
 
@@ -1028,6 +1038,15 @@ Omit the field for the original `[0, 4, 9]`. A held item keeps its own pose.
 Authored locomotion cycles control the sleeve directly.
 Remove both packs and restart the world to return to the stock iron sword.
 
+## Trying the ultra greatsword
+
+The [ultra rehearsal](art/README.md#rehearsing-the-ultra) uses the long-handled
+iron coulter at 0.8 attack speed. Both packs are for the film stand only.
+Tap in the air to open with a falling cut, tap on landing for a rising cut,
+or start crouched to sweep low. Jump into light two, three or four to flip.
+A held attack uses the thrust. The table can switch between the original side
+finishes and an earlier blade beat. The comparison is still under review.
+
 ## Trying the dual dagger drawings
 
 Stage the [dagger rehearsal](art/README.md#a-weapon-in-each-hand) and enable both
@@ -1044,6 +1063,13 @@ keep the usual paired combo and the [passing dash](#two-daggers) of up to seven
 blocks. The rehearsal adds no sword binding.
 
 ## Trying the large hammer drawing
+
+The [offline path study](art/trial/paths/README.md) compares drawing
+a hammer head through two blows with setting individual poses. It leaves
+the playable drawings alone.
+
+[Chart a clip or chain](art/README.md#chart-motion) offline to compare head
+and hip speeds, roll, lift, travel and changes at each link.
 
 [Preview a sequence offline](art/README.md#watch-a-chain-offline) before
 trying it in the client. The study treats both ends of the hammer head as

@@ -65,7 +65,7 @@ public final class Preview {
     private double[][] shield = new double[0][];
     private boolean quiet;
 
-    private static <T> T read(Path dir, String file, Codec<T> codec) throws IOException {
+    static <T> T read(Path dir, String file, Codec<T> codec) throws IOException {
         var path = dir.resolve("data/sketch/slop_combat/" + file + ".json");
         return codec.parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(path)))
                 .getOrThrow();
@@ -629,7 +629,7 @@ public final class Preview {
 
     private BufferedImage frame(
             double t, String name, boolean sheet, Stance stance, Stance.Solved solved) {
-        return frame(t, name, sheet, stance, solved, null, new Vector3f());
+        return frame(t, name, sheet, stance, solved, null, travel(t));
     }
 
     private BufferedImage frame(
@@ -681,6 +681,7 @@ public final class Preview {
                             new Vector3f(-plate[1].x, -plate[1].y, plate[1].z),
                             .05f);
             } else {
+                // This line marks the ground even while the root is airborne.
                 int floor = Math.round(c.project(new Vector3f(0, 24 - root.y, 0)).y);
                 stroke(g, view == 3 ? 0xb9c0c6 : 0x516277, 1, 0, floor, W, floor);
                 if (trail != null) {
