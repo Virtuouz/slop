@@ -505,8 +505,9 @@ twice = Motion(turn=Turn((
 - `Attitude.lift` raises just the drawing in pixels. For player movement use
   `Motion.step` or supply `travel` rows of tick, height and forward distance
   in blocks. With a Turn these rows carry the drawing and retain the sideways
-  step. Collision and hurt boxes follow accepted travel upright. Only the
-  weapon path follows the rotated grip.
+  step. Collision follows accepted travel upright. The weapon follows the
+  rotated grip. Set [`hurt=True`](../README.md#taking-hits-in-a-drawn-pose)
+  on the move to let incoming attacks follow the turned body too.
 - First person turns both hands and elbows together around the selected hand
   or an authored `Turn.eye` point (left, up, forward in blocks from the eye,
   default `(0, -.25, .8)`). The camera stays level with the player's look.

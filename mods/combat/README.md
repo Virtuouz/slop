@@ -8,6 +8,8 @@ what to install when joining. Fabric API is required, and the Slop core is inclu
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md). Attacks are being
 rebuilt as [moves](../../docs/combat-engine.md). [Swords](#swords) are the first to fight with them;
 every other weapon swings as described below.
+The [weapon animation audit](../../docs/animation/weapon-needs.md) separates
+current Combat settings from proposed axe, polearm, ranged and paired moves.
 
 ## Attacking
 
@@ -263,26 +265,33 @@ Only your look turns. How far a blow can turn and what it hits stay up to the se
 
 ### Trying a camera for one move
 
-With the [large hammer rehearsal](#trying-the-large-hammer-drawing) installed,
-put these fields in `config/slop_combat_client.json` and sprint into a tap.
+With the combat camera on, sprint and tap with the
+[trial hammer](#trying-the-large-hammer-drawing). From behind, the view rises
+and pulls back for the height and travel of the vault. In first person, the
+hand and world views widen to 105 degrees if narrower. You keep your aim
+and perspective. Walls can shorten the pullback and a swing behind your eyes
+can still leave the frame. The front view stays unchanged.
+
+For a big move, put `big=0` in the kit move's `markers` dictionary. The
+presence of `big` in the version 2 support art's `cosmetic` map selects
+`wide` for the whole node. Unmarked moves keep the usual view.
+
+To override a move, join its graph ID and node name with `#` in
+`config/slop_combat_client.json`. The map starts empty. For example,
+keep the raised rear camera but skip the wider first-person view with
 
 ```json
 {
   "combat_camera": true,
-  "move_cameras": {"sketch:cut#s1_sprint": "shoulder"}
+  "move_cameras": {"sketch:cut#s1_sprint": "rear"}
 }
 ```
 
-Each key joins the graph ID and node name with `#`. The map starts empty.
-All three choices raise the rear view and pull back in anticipation of the
-step's height and travel. Aim still belongs to the player. Walls can shorten
-the camera's path and the front view stays unchanged.
-
-- `rear` leaves first person alone. Use F5 to watch from behind.
-- `shoulder` cuts from first person to the rear view for this node. When
-  it ends or is interrupted, you see your selected F5 view again.
-- `wide` stays in first person and eases both the hand and the world out
-  to 105 degrees if narrower. A swing behind your eyes still leaves the frame.
+- `off` skips both changes for that move.
+- `rear` raises the rear view only.
+- `wide` gives both defaults above.
+- `shoulder` remains an explicit override for players who want to cut
+  to the rear view while in first person.
 
 ## Drawing a bow
 
@@ -412,9 +421,11 @@ all move as in vanilla.
 ### Drawn animations
 
 [Whole-body turns](art/README.md#turn-around-a-joint) let pack authors pitch,
-roll and yaw a move about the hips, feet or a hand. Only the drawn pose and
-weapon path rotate. Collision and hurt boxes stay upright at the player's
-accepted position. The camera follows the usual look.
+roll and yaw a move about the hips, feet or a hand. The drawn pose and
+weapon path rotate. Collision stays
+upright at the player's accepted position. A version 2 move can also
+[turn its target with the body](#taking-hits-in-a-drawn-pose).
+The camera follows the usual look.
 
 A resource pack can draw how a kind of weapon moves, instead of the worked-out poses: with the whole
 body, bending elbows, knees and waist, a stance, and feet that stay where they are set down. The own
@@ -1043,6 +1054,8 @@ danger, contacts, exits, travel and impact for review alongside the author's tim
 
 The [glTF exchange study](art/exchange.md) lets you pose the fighter and sword in an external editor and replay the cut offline.
 
+The [headless Blender study](art/exchange.md#headless-blender-study) adds a waist and wrist and compares the grip and tip with the packed path.
+
 The [animation ledger](../../docs/combat-animation-ledger.md) traces the timing,
 travel and pose choices in the trials and lists what to redraw first.
 
@@ -1213,6 +1226,12 @@ local art against the synced index and keeps its previous valid clip set if a re
 Peer agreement is still in development. Keep trial packs off live servers.
 
 ### Planted feet in a version 2 trial
+
+[Hold a point in the room](art/trial/anchors/README.md) through a turn,
+a step or a pole vault. The kit can anchor a toe, heel, either fist on
+a shared haft or the hammer head. The client holds both sockets together
+until release. If another grip takes over at that tick, the bake and client
+both use the new grip immediately. Preview reports low swings outside the danger spans.
 
 Use the same P1 file at `data/<pack>/slop_combat/support/<id>.json` and
 `assets/<pack>/slop_combat/support/<id>.json`. The server syncs the gameplay
@@ -1537,7 +1556,8 @@ the track leaves targeting and exit facts alone.
 | `prone` | 35% | `struck_prone` |
 | `airborne` | Full at the moving feet | `struck_airborne` |
 
-These trial heights scale the current player box from the feet. They affect
+Without a drawn target these heights scale the player box from the feet.
+They affect
 Combat swings and move sweeps against players. The footprint, terrain collision,
 vanilla projectiles and eyes stay unchanged. Use a lift or flight for travel.
 The `airborne` posture alone never launches the player.
@@ -1547,6 +1567,32 @@ from another living entity records the condition for the rest of that node,
 even if the player changes posture. In this study only a hit during the first
 low wait adds a second wait. Both waits accept input. Other hits let the
 movement continue. The existing `hurt` condition describes outgoing hits.
+
+### Taking hits in a drawn pose
+
+Set `hurt=True` on a sketch `Move` to follow the pelvis, upper chest and head.
+The recovery pack above and the trial dagger dash use it. Fire an arrow
+horizontally 1.55 blocks above the floor during the low wait, then aim low
+at the head. Try a cut across the space the dash leaves above the hips.
+The movement box and eyes stay where the game puts them.
+
+The compiler reads `extras.slop_hurt` alongside `slop_support`. It writes
+`hurt_pelvis`, `hurt_chest` and `hurt_head` from the packed joints into the
+blade path. All three tracks on a version 2 player move replace the posture
+height for hits. The posture still selects exits. Each target is a half-block
+cube. Arms, legs and client-only pose corrections are outside this model.
+
+Combat moves sweep each part between server ticks and count the earliest
+visible contact once. A delayed creature sweep can read the parts from the
+stroke's tick for up to four ticks. Player attacks still use current targets.
+Legacy swings test the parts without the usual extra reach for latency.
+
+Vanilla projectiles using the shared projectile sweep keep their usual
+margin, block checks and target search. A body part outside the upright
+candidate search can still be missed. Ordinary mobs check their whole
+attack box against each part. A mob at floor level can still reach a prone
+player. There is no sword arc in that check. Attacks using their own
+collision code, direct damage and player crosshair picking keep their rules.
 
 ### Jumping and rolling through a cut
 
@@ -1566,11 +1612,11 @@ A graph node can give its own `step` optional fields alongside it.
 }
 ```
 
-- `lift` gives pairs of node tick and height above takeoff in blocks. Use
-  increasing ticks inside the step, zero at either end and positive heights
-  between them. Leave step Y at zero. Straight lines join the keys by default.
+- `lift` gives pairs of node tick and drawn height in blocks. Use two or
+  more increasing ticks inside the step and nonnegative heights with at least
+  one positive height. Leave step Y at zero. Straight lines join the keys by default.
   Set `ease_lift` to ease into and out of each height. Repeat a height to hang.
-  Set `cross_edges` to clear gaps during lift. Below takeoff, gravity takes over.
+  Set `cross_edges` to clear gaps even on arcs that start and end at zero.
   Normal fall damage applies. See the [stress vault and limits](../../docs/combat-flight.md).
   The player, collision box and weapon rise together. There is no protection
   from hits. A low ceiling or the edge of the floor can cut the rise short.
@@ -1587,6 +1633,31 @@ A graph node can give its own `step` optional fields alongside it.
   lifted height out of the drawing once. Try the trial hammer on a mace.
   Sprint and tap to vault, crouch and tap for the launcher, or tap three
   times from standing for the finisher.
+
+For a step lasting at least 13 ticks from tick zero, try two arcs with `"lift": [[0,0],[2,0.75],[4,0],[5,0],[9,1.85],[13,0]]`.
+A zero separates arcs. Two zeroes leave time on the ground. Each takeoff
+uses the feet reached by the previous move and gets its own ceiling check.
+A block can end the descent early. Touchdown reports a landing without
+changing the node, its clock or its remaining blows.
+
+For an aerial opener, start at tick zero with a positive height. For example,
+`"lift": [[0,1.25],[2,1.05],[4,0.45]]` starts at the fighter's real height,
+moves down 0.8 blocks over four node ticks, then releases into gravity with
+the downward speed of the last leg. An arc open at either end can cross a
+ledge. A positive last height ends the drawn lift, even if the step and swing
+continue. Leave time in the step for the fall. A stationary step works too.
+The actual floor decides where the fighter lands. If the move ends first,
+ordinary movement takes over.
+
+The kit measures the support path from its first position. Draw the full
+heights when using `travel` or `lift`. Set `relative=True` with `lift`
+when the poses are already relative to the moving feet. To rehearse both
+paths, prepare the sketch classpath and run
+`python3 -B mods/combat/art/sketch.py set mods/combat/art/trial/arcs/arcs.py --stage`.
+Enable both sketch packs in a disposable world. With a mace, tap on level
+ground or jump and tap at the top beside a three-block drop. The
+[BossShots take](art/trial/arcs/arcs.shots) shows both from the side.
+On a stand without Git, prepend `0 revision <commit>;` with the checkout's ID.
 
 `motion.trim` limits the total horizontal distance in blocks of a post-roll step.
 Core checks the target and the offer. If the lesser of the limit and the distance to
@@ -1728,12 +1799,8 @@ clear terrain. Otherwise the ordinary step runs. The launch fixes the route.
 Use `face` for a turn that tracks the target during recovery. An early link
 can leave before that turn.
 
-Blade sweeps follow the drawing. Incoming Combat sweeps still test the upright
-entity box. `WorldField` gets `Target` from `Past.target`, with only the previous
-and current axis-aligned boxes. Tilting a hurt shape separately would need
-server pose samples, a search area covering their motion, swept tests against
-the moving shapes and history for delayed hits. Vanilla attacks and projectiles
-would need their own integration. The collision box stays upright.
+The dagger trial enables [drawn targets](#taking-hits-in-a-drawn-pose)
+on both sides of the pass. Its collision box stays upright.
 
 ## Move networking
 

@@ -12,6 +12,8 @@
     "HandSwapPlayerMixin",
     "HandSwapServerEntityMixin",
     "HandSwapServerPlayerMixin",
+    "HurtMeleeMixin",
+    "HurtProjectileMixin",
     "LivingEntityAccessor",
     "MovePacketAccessor",
     "MovePacketMixin",

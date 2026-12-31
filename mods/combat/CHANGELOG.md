@@ -1,5 +1,23 @@
 # Unreleased
 
+- Let trial moves take hits at the drawn pelvis, chest and head. Try the
+  dagger dash or fire over the prone fighter in the mace recovery pack.
+  Movement collision and stock moves stay the same.
+- With the combat camera on, big moves like the trial hammer vault raise
+  the rear view or widen first person. Set a move’s camera to `off` to opt out.
+- Expose optional waist and wrist joints in sword sketch exchange and measure
+  grip and tip differences through deep bends. Add a headless Blender trial.
+- Document the animation needs of axes, maces, polearms, bows, staffs and
+  mixed pairs. Existing moves and timings stay unchanged.
+- Plant a toe, heel, shared grip or hammer head in a version 2 drawing.
+  A new plant can take over on the exact release key.
+  Try the turning sweep and pole study. The preview measures head clearance
+  outside blows. Stock weapons keep their drawings and paths.
+
+- Begin a drawn attack in midair, land and leap again in the same swing,
+  or let gravity finish the descent. The optional mace trial shows a
+  three-block drop and two arcs with separate landing cues.
+
 - Draw several blows in one clip. Give each pass a contact mark, a share
   of the damage, a sound and an effect. The preview highlights each pass
   and the film stand records all of them from one press.

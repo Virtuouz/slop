@@ -7,6 +7,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
 import io.github.virtuouz.slop.combat.impl.move.Support;
 import io.github.virtuouz.slop.combat.impl.move.Track;
+import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -20,6 +21,7 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 /**
  * Turns a drawn glTF into what the game reads: the {@link Clip} for the picture and the {@link
@@ -109,7 +111,51 @@ public final class ClipCompiler {
                         clip.orElseThrow(() ->
                                         new IllegalArgumentException("support needs a player"))
                                 .write());
-        return new Compiled(clip, path, Optional.of(SupportBake.bake(art, packed, path)));
+        Support support = SupportBake.bake(art, packed, path);
+        if (!extras.getAsJsonObject().has("slop_hurt")
+                || !extras.getAsJsonObject().get("slop_hurt").getAsBoolean()) {
+            return new Compiled(clip, path, Optional.of(support));
+        }
+        addBody(blades, packed, support);
+        return new Compiled(
+                clip,
+                BladePath.checked(new BladePath(blades)).getOrThrow(IllegalArgumentException::new),
+                Optional.of(support));
+    }
+
+    /** Use the packed rig and the same hip correction as the renderer. */
+    private static void addBody(Map<String, Track> paths, Clip clip, Support support) {
+        Map<String, List<Track.Key>> parts = new TreeMap<>();
+        for (var key : support.pelvis().keys()) {
+            float t = key.tick();
+            var pose = Drawing.joints(clip, t, false);
+            var shift = Drawing.place(support, clip, t, false);
+            var trunk = new Limb(pose.neck(), pose.chest(), pose.waist());
+            center(parts, "hurt_pelvis", t, pose.hips(), shift);
+            center(parts, "hurt_chest", t, trunk.point(new Vector3f(0, 4, 0)), shift);
+            center(
+                    parts,
+                    "hurt_head",
+                    t,
+                    pose.head().transform(new Vector3f(0, -4, 0)).add(pose.neck()),
+                    shift);
+        }
+        parts.forEach((name, keys) -> {
+            require(!paths.containsKey(name), "duplicate hurt track " + name);
+            paths.put(name, track(name, keys));
+        });
+    }
+
+    private static void center(
+            Map<String, List<Track.Key>> parts,
+            String name,
+            float t,
+            Vector3f point,
+            Vector3f shift) {
+        var p = new Vector3f(point).add(shift);
+        float pixel = (float) Support.PIXEL;
+        parts.computeIfAbsent(name, ignored -> new ArrayList<>())
+                .add(new Track.Key(t, p.x * pixel, (24 - p.y) * pixel, -p.z * pixel, 0, 0, 0, 1));
     }
 
     private static Track blade(Map<String, List<Track.Key>> body, String side) {

@@ -92,7 +92,7 @@ def build(folder):
     def part(name, keys, live, body, exits, roll, quiet=False):
         nonlocal graph, profile
         motion = Motion(plants=(("right_toe", 0, keys[-1].tick, "release"),))
-        move = Move(keys, live, {}, weapon=HAMMER, style=STYLE, open=True, quiet=quiet)
+        move = Move(keys, live, {}, weapon=HAMMER, style=STYLE, open=True, quiet=quiet, hurt=True)
         entries = {"catch": 0, "knee": 8} if name == "counter" else {"catch": 0}
         drawing = draw(move, motion, entries=entries)
         write(folder/f"source/sketch/{name}.gltf", drawing)

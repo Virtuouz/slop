@@ -68,6 +68,8 @@ public final class Stride {
     private double keptFor = Double.NaN;
     private double distance;
     private double liftStart = Double.NaN;
+    private int arc;
+    private boolean open;
     private double floor;
     private double cap;
 
@@ -84,7 +86,8 @@ public final class Stride {
     /** Whether the run's step has the body in this tick. The keys are the player's otherwise. */
     public static boolean carries(Run run, long tick) {
         List<Graph.Place> step = run.step();
-        if (lifting(run, Travel.since(run, tick), tick)) return true;
+        if (lifting(run, Travel.since(run, tick), tick) || falling(run, Travel.since(run, tick)))
+            return true;
         int first = 0;
         int last = step.size() - 1;
         while (first < last && step.get(first).at().equals(step.get(first + 1).at())) {
@@ -105,9 +108,16 @@ public final class Stride {
     }
 
     static boolean lifting(Run run, double from, double to) {
+        return run.arc(from, to) >= 0;
+    }
+
+    /** Keep simulating the fall even if the last part of the step has no forward travel. */
+    static boolean falling(Run run, double from) {
         if (!run.lifts()) return false;
-        var lift = run.part().stride().lift();
-        return run.time(lift.getFirst().tick()) < to && run.time(lift.getLast().tick()) > from;
+        var last = run.part().stride().lift().getLast();
+        return last.blocks() > 0
+                && from >= run.time(last.tick())
+                && from < run.time(run.step().getLast().tick());
     }
 
     /** Whether the body is in the air by its own leap, or takes off in this tick. */
@@ -148,7 +158,8 @@ public final class Stride {
             boolean first,
             double start,
             double end) {
-        boolean lifting = lifting(run, start, end);
+        int current = run.arc(start, end);
+        boolean lifting = current >= 0;
         Vec3 move;
         var roll = run.dodge();
         boolean drawn = roll != null && (roll.drawn() || !roll.air().isEmpty());
@@ -167,37 +178,42 @@ public final class Stride {
             double down = first ? fall : body.onGround() ? -1.0E-6 : 0;
             move = new Vec3(wanted.x, wanted.y != 0 ? wanted.y : down, wanted.z);
             if (lifting) {
-                if (liftStart != run.start()) {
+                var step = run.part().stride();
+                var keys = step.lift();
+                Graph.Height launch = keys.get(current);
+                if (liftStart != run.start() || arc != current) {
                     liftStart = run.start();
-                    // A linked move can arrive after its first airborne position. Measure
-                    // from the supporting block so that sample doesn't lift the whole arc.
-                    double peak =
-                            run.part().stride().lift().stream()
-                                    .mapToDouble(Graph.Height::blocks)
-                                    .max()
-                                    .orElseThrow();
-                    double gap =
-                            Entity.collideBoundingBox(
-                                            body,
-                                            new Vec3(0, -peak - EPSILON, 0),
-                                            body.getBoundingBox(),
-                                            body.level(),
-                                            List.of())
-                                    .y;
-                    floor = body.getY() + (gap < -peak ? 0 : gap);
-                    ground = floor;
+                    arc = current;
+                    open = launch.blocks() > 0 || endsInAir(keys, current);
+                    floor = body.getY();
+                    if (launch.blocks() > 0) {
+                        // The drawing's starting height is already in the world.
+                        floor -= step.height(run.tick(start));
+                    } else if (current == 0) {
+                        floor += supportGap(keys);
+                        ground = floor;
+                    }
                     cap = Double.POSITIVE_INFINITY;
                 }
                 // Hold the height across flat keys. Don't bank lift lost under a ceiling.
-                double height = Math.min(cap, run.stepped(end).y);
+                double height = Math.min(cap, step.height(run.tick(end)));
                 double up = floor + height - body.getY();
                 if (height == 0) up -= 1e-6;
                 move = new Vec3(move.x, up, move.z);
                 fall = STANDING;
+                if (open && end >= run.time(keys.getLast().tick()) && up < 0) {
+                    // Keep the descent when the drawing lets go above the landing.
+                    double since = Math.max(start, run.time(keys.get(keys.size() - 2).tick()));
+                    fall =
+                            falls(
+                                    body,
+                                    (height - Math.min(cap, step.height(run.tick(since))))
+                                            / (end - since));
+                }
             }
             // Past somebody it keeps no distance: the way was laid out around them.
             move = run.passes() ? move : keep(run, move);
-            if (!drawn && !(lifting && run.part().stride().crossEdges())) {
+            if (!drawn && !(lifting && (open || run.part().stride().crossEdges()))) {
                 Vec3 safe = Steps.stayUp(body, move, lowest());
                 if (lifting && safe.subtract(move).horizontalDistance() > EPSILON) {
                     cap = Math.max(0, body.getY() - floor);
@@ -221,8 +237,33 @@ public final class Stride {
         }
         if (body.onGround()) {
             ground = body.getY();
+            if (lifting) fall = STANDING;
         }
         return wanted;
+    }
+
+    private static boolean endsInAir(List<Graph.Height> keys, int current) {
+        for (int i = current + 1; i < keys.size(); i++) {
+            if (keys.get(i).blocks() == 0) return false;
+        }
+        return true;
+    }
+
+    /** A linked move can arrive after its first airborne position. */
+    private double supportGap(List<Graph.Height> keys) {
+        double peak = 0;
+        for (int i = 1; i < keys.size() && keys.get(i).blocks() > 0; i++) {
+            peak = Math.max(peak, keys.get(i).blocks());
+        }
+        double gap =
+                Entity.collideBoundingBox(
+                                body,
+                                new Vec3(0, -peak - EPSILON, 0),
+                                body.getBoundingBox(),
+                                body.level(),
+                                List.of())
+                        .y;
+        return gap < -peak ? 0 : gap;
     }
 
     /** Ground below this counts as none: a step climbs down what walking climbs up. */

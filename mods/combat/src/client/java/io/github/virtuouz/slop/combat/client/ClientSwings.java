@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
+import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.move.ClientTrace;
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
@@ -23,6 +24,7 @@ import io.github.virtuouz.slop.combat.impl.dual.Dual;
 import io.github.virtuouz.slop.combat.impl.dual.Grip;
 import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
+import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.net.AttackMessage;
@@ -48,6 +50,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
@@ -579,8 +582,22 @@ final class ClientSwings {
         ClientPlayNetworking.send(new HitsMessage(swing.number, ids.stream().toList()));
     }
 
+    private static List<AABB> parts(Entity target) {
+        if (target instanceof Player) {
+            var seen = ClientRuns.of(target.getId());
+            if (seen != null) {
+                var boxes =
+                        Recovery.boxes(
+                                seen.run(), seen.stand().at(target.position()), ClientRuns.now());
+                if (!boxes.isEmpty()) return boxes;
+            }
+        }
+        return List.of(target.getBoundingBox());
+    }
+
     private static void collect(Player player, Attack attack, double reach, Set<Integer> ids) {
-        for (Entity target : Targets.in(player, Targets.reaching(reach, attack.shape()))) {
+        for (Entity target :
+                Targets.in(player, Targets.reaching(reach, attack.shape()), ClientSwings::parts)) {
             if (ids.size() >= HitsMessage.MOST) break;
             ids.add(target.getId());
         }

@@ -8,6 +8,7 @@ import re
 
 from .spine import orientation
 from bake import X, Y, Z, apply, arm, bake, body, edges, forearms, look, mul, rot, sleeve, support
+from kit.anchors import Anchor, Anchors
 from kit.haft import frames, mirror, slerp
 from kit import spans
 from kit.spans import Span
@@ -273,6 +274,7 @@ class Motion:
     ease_lift: bool = False
     cross_edges: bool = False
     relative: bool = False  # poses drawn relative to the moving feet
+    anchors: tuple[Anchor, ...] = ()
 
 
 CONTEXTS = {
@@ -357,6 +359,7 @@ class Move:
     blows: tuple = ()
     beats: tuple = ()  # the five ticks a review shows instead of the ones it would pick
     buffer: float = None
+    hurt: bool = False  # bake the moving torso and head into the server path
 
     def __post_init__(self):
         if self.buffer is not None and not 0 <= self.buffer <= 2**22:
@@ -451,10 +454,15 @@ def blend(a, b, u):
 
 def contacts(motion, end, start, stop):
     plants = motion.plants
+    if motion.anchors:
+        feet = [p for p in motion.anchors if p.point.endswith(("_toe", "_heel"))]
+        sides = {p.point.split("_")[0] for p in feet}
+        plants = tuple(p for p in plants if p[0].split("_")[0] not in sides)
+        plants += tuple((p.point, p.start, p.end) for p in sorted(feet, key=lambda p: p.start))
     if motion.reverse:
         swap = {"l": "right", "r": "left"}
         plants = tuple((swap[p[0][0]]+p[0][p[0].index("_"):], *p[1:]) for p in plants)
-    if not plants and not (motion.tuck or motion.turn or motion.travel):
+    if not plants and not (motion.anchors or motion.tuck or motion.turn or motion.travel):
         plants = (("left_toe", stop, end),) if stop < end else ()
         if start:
             plants = (("right_toe", 0, start),) + plants
@@ -501,9 +509,12 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
         launch, land = motion.over
         if not 0 <= launch < land <= end:
             raise ValueError("step outside the clip")
+    pins = Anchors(motion, move.weapon, end) if motion.anchors else None
     spans = contacts(motion, end, launch, land)
     turn = motion.turn if isinstance(motion.turn, Turn) else None
-    samples = turn.samples(end) if turn else ()
+    samples = turn.samples(end) if turn else set()
+    if pins:
+        samples.update(t for p in motion.anchors for t in (p.start, p.end))
     if motion.turn and not turn:
         presets = ("spin", "flip", "corkscrew", "barrel", "level", "dive", "pinwheel")
         if motion.turn not in presets:
@@ -600,6 +611,8 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
             for (a, low), (b, high) in zip(motion.lift, motion.lift[1:]):
                 if a <= t <= b:
                     return (x, low+(high-low)*rise((t-a)/(b-a)), z), q
+            if t > motion.lift[-1][0]:
+                return (x, motion.lift[-1][1], z), q
             return root(t)
         if not motion.travel:
             return root(t)
@@ -654,7 +667,7 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
             if span["point"].startswith(name) and span["mode"] in ("plant", "pivot"):
                 anchors.append((span["from"], span["to"]))
         anchors.append((end, end))
-        if motion.turn:
+        if motion.turn or (pins and (pins.feet[name] or not motion.plants)):
             # In a turn the feet are the body's own. They go where it goes, at once.
             anchors = []
 
@@ -705,6 +718,8 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
             hip = apply(Y(yaw+p.twist*.5), (1.9*side, 0, 0))
             dx, dz = (c-a-b for a, b, c in zip((shift[0], -shift[1]), hip[::2], sole[::2]))
             name = "right" if side < 0 else "left"
+            if pins and pins.feet[name]:
+                continue
             if any(s["point"].startswith(name) and s["mode"] != "release"
                    and s["from"] <= t <= s["to"] for s in spans):
                 far = dx*dx+dz*dz
@@ -761,9 +776,16 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
         if not motion.relative and (motion.lift or (motion.travel and not turn)):
             # Keep the solved world pose. The player now carries part of the hips' path.
             pelvis, pos = joints["hips"]
-            joints["hips"] = pelvis, tuple(x+a-b for x, a, b in zip(pos, root(t)[0], travel(t)[0]))
+            # The clip stores sixteenths. A rendered player pixel is slightly smaller.
+            if pins:
+                pos = tuple(x+(a-b)/(16*PIXEL) for x, a, b in zip(pos, root(t)[0], travel(t)[0]))
+            else:
+                pos = tuple(x+a-b for x, a, b in zip(pos, root(t)[0], travel(t)[0]))
+            joints["hips"] = pelvis, pos
         if move.weapon and moving:
             joints["track_main_grip"] = IDENTITY, (0, 0, p.slide*PIXEL)
+        if pins:
+            pins.solve(joints, t, travel(t)[0], slid.get(t))
         joints["track_stand"] = IDENTITY, ZERO
         if body_track:
             joints["track_body"] = IDENTITY, joints["hips"][1]
@@ -830,13 +852,23 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
             strike["face"] = solid["rim"] = face
         parts = dict(sockets=sockets, strike=strike, solid=solid)
     markers = move.markers
+    if pins:
+        markers = markers | pins.markers
     if balanced:
         markers = markers | {"balance_arm": 0}
     if move.weapon and move.weapon.half_turn:
         markers = markers | {"main_half_turn": 0}
-    art = support(travel, spans=spans, **parts, entries=entries or {"catch": 0},
+    def displacement(t):
+        (x, y, z), q = travel(t)
+        return (x, y-start_height, z), q
+
+    # Support starts at the origin even when the pose starts in the air.
+    start_height = travel(0)[0][1]
+    art = support(displacement, spans=spans, **parts, entries=entries or {"catch": 0},
                   cosmetic=markers)
     drawing = bake(end, pose, own, support=art, extra=samples)
+    if move.hurt:
+        drawing["extras"]["slop_hurt"] = True
     if move.cues:
         drawing["extras"]["slop_support"]["cues"] = sorted(move.cues, key=lambda c: c["tick"])
     if carried:

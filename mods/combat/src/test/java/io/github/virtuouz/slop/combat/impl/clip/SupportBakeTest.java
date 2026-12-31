@@ -46,6 +46,24 @@ class SupportBakeTest {
     }
 
     @Test
+    void hurtTracksFollowThePackedBodyWithoutChangingTheBlade() throws IOException {
+        var base = ClipCompiler.compile(Files.readAllBytes(HOLD));
+        var drawing = JsonParser.parseString(Files.readString(HOLD)).getAsJsonObject();
+        drawing.getAsJsonObject("extras").addProperty("slop_hurt", true);
+        var compiled = ClipCompiler.compile(drawing.toString().getBytes(StandardCharsets.UTF_8));
+        var tracks = compiled.path().tracks();
+        assertEquals(base.path().tracks().size() + 3, tracks.size());
+        base.path().tracks().forEach((name, track) -> assertEquals(track, tracks.get(name)));
+        for (double t : new double[] {0, .25, .625, 1}) {
+            var hips = compiled.support().orElseThrow().pelvis().at(t).place();
+            assertTrue(hips.distance(tracks.get("hurt_pelvis").at(t).place()) < .001);
+            var chest = tracks.get("hurt_chest").at(t).place();
+            var head = tracks.get("hurt_head").at(t).place();
+            assertTrue(hips.y < chest.y && chest.y < head.y);
+        }
+    }
+
+    @Test
     void thePackedHipRoundTripsInBothHands() throws IOException {
         var compiled = ClipCompiler.compile(Files.readAllBytes(HOLD));
         var clip = Clip.read(compiled.clip().orElseThrow().write());

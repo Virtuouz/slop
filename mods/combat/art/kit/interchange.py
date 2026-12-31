@@ -10,15 +10,29 @@ from urllib.parse import unquote
 from bake import bake, files_axes, mul
 from kit import CALIBRATION, IDENTITY, PIXEL, ZERO
 
-# Joint offsets in model pixels. +Y up, +Z forward. Blades point down local -Z.
-RIG = {"hips": (None, ZERO), "chest": ("hips", (0, 4, 0)), "head": ("chest", (0, 8, 0))}
-for side, tag in ((-1, "_r"), (1, "_l")):
-    RIG["arm"+tag] = ("chest", (5*side, 6, 0))
-    RIG["elbow"+tag] = ("arm"+tag, (side, -4, 0))
-    RIG["leg"+tag] = ("hips", (1.9*side, 0, 0))
-    RIG["knee"+tag] = ("leg"+tag, (0, -6, 0))
-RIG["blade_r"] = ("elbow_r", (0, -5, 0))
 PREFIX = "data:application/octet-stream;base64,"
+
+
+def hierarchy(body):
+    """Offsets in model pixels. +Y up, +Z forward. Blades point down local -Z."""
+    rig = {"hips": (None, ZERO)}
+    if ("waist", "rotation") in body:
+        rig["waist"] = ("hips", (0, 4, 0))
+        rig["chest"] = ("waist", (0, 4, 0))
+        height = 4
+    else:
+        rig["chest"] = ("hips", (0, 4, 0))
+        height = 8
+    rig["head"] = ("chest", (0, height, 0))
+    for side, tag in ((-1, "_r"), (1, "_l")):
+        rig["arm"+tag] = ("chest", (5*side, height-2, 0))
+        rig["elbow"+tag] = ("arm"+tag, (side, -4, 0))
+        if ("wrist"+tag, "rotation") in body:
+            rig["wrist"+tag] = ("elbow"+tag, (0, -5, 0))
+        rig["leg"+tag] = ("hips", (1.9*side, 0, 0))
+        rig["knee"+tag] = ("leg"+tag, (0, -6, 0))
+    rig["blade_r"] = ("wrist_r", ZERO) if "wrist_r" in rig else ("elbow_r", (0, -5, 0))
+    return rig
 
 
 def buffer(doc, folder=None):
@@ -101,7 +115,7 @@ def sample(track, t, rotation):
     return tuple(u*x+v*y for x, y in zip(a, b))
 
 
-def mesh(doc, data, name):
+def mesh(doc, data, name, rig):
     """Rigid boxes in each joint's own frame, with the pivot at the joint."""
     positions = []
 
@@ -120,13 +134,18 @@ def mesh(doc, data, name):
                                    (.32, .89, .15, .056), (.89, .95, .105, .05),
                                    (.95, 1, .055, .045)):
             box((0, 0, -(a+b)/2), (depth, width, b-a), CALIBRATION["base"])
-    elif name in ("hips", "chest", "head"):
-        height = 4 if name == "hips" else 8
+    elif name in ("hips", "waist", "chest", "head"):
+        height = {"head": 8, "chest": rig["head"][1][1]}.get(name, 4)
         box((0, height/2, 0), (8, height, 8 if name == "head" else 4))
     else:
         paint = 1 if name.endswith("_r") else 2
         center = ((-1 if paint == 1 else 1), -1, 0) if name.startswith("arm") else (0, -3, 0)
-        box(center, (4, 6, 4))
+        if name.startswith("wrist"):
+            box(ZERO, (4, 2, 4))
+        elif name.startswith("elbow") and "wrist"+name[-2:] in rig:
+            box((0, -2, 0), (4, 4, 4))
+        else:
+            box(center, (4, 6, 4))
     start = len(data)
     for row in positions:
         data.extend(pack("<3f", *row))
@@ -139,21 +158,22 @@ def mesh(doc, data, name):
     return len(doc["meshes"])-1
 
 
-def offset(name):
-    return tuple(x*PIXEL for x in RIG[name][1])
+def offset(name, rig):
+    return tuple(x*PIXEL for x in rig[name][1])
 
 
 def scene(source):
     body = tracks(source, buffer(source), source["animations"][0])
+    rig = hierarchy(body)
     root = source["extras"]["slop_support"]["root"]
     previous = {}
 
     def pose(t):
         i = round(t*4)
         result, world = {}, {}
-        for name, (parent, _) in RIG.items():
+        for name, (parent, _) in rig.items():
             q = unit(body[name, "rotation"][1][i])
-            if parent and not name.startswith(("elbow", "knee")):
+            if parent and not name.startswith(("elbow", "knee", "wrist")):
                 x, y, z, w = world[parent]
                 q = mul((-x, -y, -z, w), q)
             world[name] = mul(world[parent], q) if parent else q
@@ -173,11 +193,11 @@ def scene(source):
     local = tracks(doc, data, doc["animations"][0])
     for i, node in enumerate(doc["nodes"]):
         name = node["name"]
-        node["mesh"] = mesh(doc, data, name)
-        parent = RIG[name][0]
+        node["mesh"] = mesh(doc, data, name, rig)
+        parent = rig[name][0]
         if parent:
-            doc["nodes"][list(RIG).index(parent)].setdefault("children", []).append(i)
-            node["translation"] = offset(name)
+            doc["nodes"][list(rig).index(parent)].setdefault("children", []).append(i)
+            node["translation"] = offset(name, rig)
         for path in ("rotation", "translation"):
             if (name, path) in body:
                 # Show the opening pose even when playback is paused.
@@ -188,20 +208,21 @@ def scene(source):
 
 def flatten(source, doc, folder=None):
     """Keep the sketch clock and sidecars. Split player travel back out of the hips."""
+    body = tracks(source, buffer(source), source["animations"][0])
+    rig = hierarchy(body)
     if len(doc["animations"]) != 1:
         raise ValueError("bake the scene as one animation")
     animation, = doc["animations"]
     local = tracks(doc, buffer(doc, folder), animation)
     nodes = {node["name"]: node for node in doc["nodes"]}
-    if set(nodes) != set(RIG) or len(nodes) != len(doc["nodes"]):
+    if set(nodes) != set(rig) or len(nodes) != len(doc["nodes"]):
         raise ValueError("export only the fighter, with the original joint names")
     for name, node in nodes.items():
         children = sorted(doc["nodes"][i]["name"] for i in node.get("children", []))
-        if "matrix" in node or children != sorted(k for k, (p, _) in RIG.items() if p == name):
+        if "matrix" in node or children != sorted(k for k, (p, _) in rig.items() if p == name):
             raise ValueError(f"keep the original hierarchy and TRS at {name}")
     result = deepcopy(source)
     data = buffer(result)
-    body = tracks(result, data, result["animations"][0])
     root = result["extras"]["slop_support"]["root"]
     if abs(max(times[-1] for times, _, _ in local.values())*20-root[-1][0]) > .001:
         raise ValueError("duration changed, retime the kit move and export again")
@@ -209,7 +230,7 @@ def flatten(source, doc, folder=None):
     for i, row in enumerate(root):
         t = body["hips", "translation"][0][i]
         world = {}
-        for name, (parent, _) in RIG.items():
+        for name, (parent, _) in rig.items():
             def read(path, default):
                 if (name, path) in local:
                     return sample(local[name, path], t, path == "rotation")
@@ -223,7 +244,7 @@ def flatten(source, doc, folder=None):
                 raise ValueError(f"{name} at tick {row[0]} has scale")
             pos = read("translation", ZERO)
             if parent:
-                if not dist(pos, offset(name)) < .00001:
+                if not dist(pos, offset(name, rig)) < .00001:
                     raise ValueError(f"{name} at tick {row[0]} moved off its pivot")
             else:
                 if len(pos) != 3 or not all(map(isfinite, pos)):
@@ -234,7 +255,7 @@ def flatten(source, doc, folder=None):
             if name.startswith(("elbow", "knee")):
                 if hypot(q[1], q[2]) > .00001:
                     raise ValueError(f"{name} at tick {row[0]} needs a local X bend")
-            else:
+            elif not name.startswith("wrist"):
                 q = world[name]
             previous[name] = same_side(previous.get(name, q), q)
             replace("rotation", previous[name])

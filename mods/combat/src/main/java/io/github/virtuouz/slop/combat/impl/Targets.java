@@ -4,8 +4,10 @@ import io.github.virtuouz.slop.combat.api.HitShape;
 import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.core.api.combat.CombatOnly;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.LivingEntity;
@@ -125,20 +127,34 @@ public final class Targets {
 
     /** Everything the shape takes along that the attacker can see, the nearest first. */
     public static List<Entity> in(Player attacker, HitShape shape) {
+        return in(attacker, shape, Recovery::parts);
+    }
+
+    public static List<Entity> in(
+            Player attacker, HitShape shape, Function<Entity, List<AABB>> parts) {
         Vec3 eyes = attacker.getEyePosition();
         double around = shape.range() + 4;
-        return attacker
-                .level()
-                .getEntities(
-                        attacker,
-                        attacker.getBoundingBox().inflate(around),
-                        target -> {
-                            if (!sweptUp(attacker, target)) return false;
-                            AABB box = Recovery.target(target);
-                            return shape.hits(eyes, attacker.getYRot(), attacker.getXRot(), box)
-                                    && visible(attacker, eyes, box);
-                        })
-                .stream()
+        AABB search = attacker.getBoundingBox().inflate(around);
+        var candidates =
+                new ArrayList<>(
+                        attacker.level()
+                                .getEntities(
+                                        attacker, search, target -> sweptUp(attacker, target)));
+        for (Player player : attacker.level().players()) {
+            if (!search.intersects(player.getBoundingBox())
+                    && sweptUp(attacker, player)
+                    && parts.apply(player).size() > 1) candidates.add(player);
+        }
+        return candidates.stream()
+                .filter(target ->
+                        parts.apply(target).stream()
+                                .anyMatch(box ->
+                                        shape.hits(
+                                                        eyes,
+                                                        attacker.getYRot(),
+                                                        attacker.getXRot(),
+                                                        box)
+                                                && visible(attacker, eyes, box)))
                 .sorted(Comparator.comparingDouble(attacker::distanceToSqr))
                 .toList();
     }

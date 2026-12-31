@@ -122,6 +122,7 @@ class TableTest(unittest.TestCase):
                 self.assertEqual(dash["blows"][0]["track"], "main" if side == "right" else "off")
                 # A solid touching the floor ends its sweep even when the edge clears it.
                 tracks = read("path/"+key)["tracks"]
+                self.assertTrue({"hurt_pelvis", "hurt_chest", "hurt_head"} <= tracks.keys())
                 for hand in ("main", "off"):
                     for t, x, y, z, *rotation in tracks[hand]:
                         if 1.25 <= t <= 5:

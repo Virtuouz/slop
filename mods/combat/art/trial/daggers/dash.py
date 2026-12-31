@@ -66,4 +66,4 @@ move = S["move"](12, trunk, right, left, blows, {
     "still": pinwheel(step=(0, 5.5), over=(1, 6)),
     "left": pinwheel(step=(1.2, 5.4), over=(1, 6)),
     "right": pinwheel(step=(-1.2, 5.4), over=(1, 6)),
-}, leave=6, beats=(1, 2, 3, 4, 5, 6), markers={"blend_end": 1})
+}, hurt=True, leave=6, beats=(1, 2, 3, 4, 5, 6), markers={"blend_end": 1})

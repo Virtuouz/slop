@@ -12,6 +12,28 @@ import org.junit.jupiter.api.Test;
 
 class MoveCameraTest {
     @Test
+    void bigMovesFrameBothViewsWithoutChangingPerspective() {
+        var view = MoveCamera.view(null, true);
+        var own = MoveCamera.sample(view, true, 6, 10, List.of());
+        assertFalse(own.detached());
+        assertEquals(105, own.fov(70));
+        var rear = MoveCamera.sample(view, false, 6, 10, List.of());
+        assertTrue(rear.rise() > 0);
+        assertTrue(rear.back() > 0);
+        assertEquals(70, rear.fov(70));
+    }
+
+    @Test
+    void leaveUnmarkedMovesAndPlayerChoicesAlone() {
+        assertEquals(View.OFF, MoveCamera.view(null, false));
+        for (View choice : View.values()) {
+            assertEquals(choice, MoveCamera.view(choice, true));
+            assertEquals(choice, MoveCamera.view(choice, false));
+        }
+        assertEquals(MoveCamera.NONE, MoveCamera.sample(View.OFF, false, 6, 10, List.of()));
+    }
+
+    @Test
     void onlyShoulderLeavesFirstPersonAndOnlyDuringTheNode() {
         assertEquals(MoveCamera.NONE, MoveCamera.sample(View.REAR, true, 8, 10, List.of()));
         assertEquals(MoveCamera.NONE, MoveCamera.sample(View.SHOULDER, true, -1, 10, List.of()));
@@ -45,6 +67,15 @@ class MoveCameraTest {
         var far =
                 MoveCamera.sample(
                         View.REAR, false, 5, 20, List.of(new Graph.Place(18, new Vec3(20, 0, 0))));
+        var lifted =
+                MoveCamera.sample(
+                        View.WIDE,
+                        false,
+                        5,
+                        20,
+                        List.of(new Graph.Place(18, Vec3.ZERO)),
+                        List.of(new Graph.Height(12, 10)));
+        assertEquals(high, lifted);
         assertTrue(high.rise() > small.rise());
         assertTrue(high.back() > small.back());
         assertTrue(far.back() > small.back());

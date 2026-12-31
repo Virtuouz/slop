@@ -46,7 +46,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -174,11 +173,14 @@ public final class PlayerStrikes {
     }
 
     private static boolean looksAt(ServerPlayer player, Entity target) {
-        AABB box = Recovery.target(target).inflate(0.3);
         Vec3 eyes = player.getEyePosition();
         double far = player.entityInteractionRange() + LENIENCE;
-        return box.contains(eyes)
-                || box.clip(eyes, eyes.add(player.getLookAngle().scale(far))).isPresent();
+        return Recovery.parts(target).stream()
+                .map(part -> part.inflate(.3))
+                .anyMatch(box ->
+                        box.contains(eyes)
+                                || box.clip(eyes, eyes.add(player.getLookAngle().scale(far)))
+                                        .isPresent());
     }
 
     /**
@@ -388,7 +390,13 @@ public final class PlayerStrikes {
             top = Math.max(top, place.at().y);
         }
         if (run.lifts()) {
-            for (Graph.Height key : run.part().stride().lift()) top = Math.max(top, key.blocks());
+            var lift = run.part().stride().lift();
+            for (Graph.Height key : lift) {
+                if (key.tick() > run.tick(time)) break;
+                if (key.blocks() == 0 && key.tick() < run.tick(time)) top = 0;
+                top = Math.max(top, key.blocks());
+            }
+            top -= lift.getFirst().blocks();
         }
         double fell = top - run.stepped(time).y;
         // The node before this one was the flight, and it is over.

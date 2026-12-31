@@ -1,20 +1,70 @@
 package io.github.virtuouz.slop.combat.impl.move;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.move.net.GroundMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.MoveHeader;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.RunClock;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class RunClockTest {
     private static final Stand STAND = new Stand(Vec3.ZERO, 0, 0);
     private final Plan plan = Trace.plan("steps");
+
+    @Test
+    void distinctLandingsInOneVisitSurviveReplay() {
+        var actor = new TraceEvent.Actor(new UUID(0, 1), 1);
+        var visit = new TraceEvent.Visit(actor, 1, 1, 1);
+        var header = new MoveHeader(visit, 1, "test", 0, 0);
+        RunClock viewer = new RunClock();
+        assertTrue(
+                viewer.accept(
+                        new SnapshotMessage(
+                                1,
+                                header,
+                                14,
+                                STAND,
+                                true,
+                                false,
+                                false,
+                                0,
+                                Vec3.ZERO,
+                                SnapshotMessage.Protection.NONE,
+                                SnapshotMessage.Guard.DOWN,
+                                "",
+                                List.of(),
+                                Optional.empty())));
+        for (int tick : List.of(4, 13)) {
+            var hit =
+                    new GroundContact(
+                            1,
+                            "",
+                            Graph.Side.MAIN,
+                            tick,
+                            tick,
+                            tick,
+                            Vec3.ZERO,
+                            Direction.UP,
+                            null,
+                            1,
+                            1);
+            var landing = new GroundMessage(visit, hit);
+            assertTrue(viewer.first(landing));
+            assertFalse(viewer.first(landing));
+        }
+    }
 
     private Run first() {
         Ask ask = new Ask(plan.id(), 1.6, 1, 1, false, Set.of(), Steering.NONE);

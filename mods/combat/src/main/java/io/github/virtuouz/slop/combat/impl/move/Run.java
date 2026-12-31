@@ -458,6 +458,23 @@ public record Run(
         return !part().stride().lift().isEmpty() && step() == part().step();
     }
 
+    /** First key of the last airborne arc overlapping this interval, or -1 on a rest. */
+    public int arc(double from, double to) {
+        if (!lifts()) return -1;
+        var lift = part().stride().lift();
+        int i = lift.size() - 1;
+        while (i > 0) {
+            Graph.Height next = lift.get(i);
+            if (time(next.tick()) <= from) break;
+            Graph.Height previous = lift.get(--i);
+            if (time(previous.tick()) < to && (previous.blocks() > 0 || next.blocks() > 0)) {
+                while (i > 0 && lift.get(i).blocks() > 0) i--;
+                return i;
+            }
+        }
+        return -1;
+    }
+
     public boolean inheritsSpeed() {
         return part().stride().inheritSpeed() && step() == part().step();
     }
@@ -472,7 +489,14 @@ public record Run(
             return Vec3.ZERO;
         }
         Vec3 at = place(step, tick(time));
-        if (lifts()) at = new Vec3(at.x, part().stride().height(tick(time)), at.z);
+        if (lifts()) {
+            Graph.Step stride = part().stride();
+            at =
+                    new Vec3(
+                            at.x,
+                            stride.height(tick(time)) - stride.lift().getFirst().blocks(),
+                            at.z);
+        }
         if (far < 1 && part().flight().isPresent()) {
             // Only the way through the air gets shorter, and not less high.
             Vec3 launch = place(step, Math.min(tick(time), part().flight().get().launch()));
