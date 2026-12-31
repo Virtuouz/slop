@@ -605,15 +605,24 @@ public final class Sync {
         STOOD.remove(body.getUUID());
         TOLD.remove(body.getUUID());
         int answered = 0;
+        Tumble.Release release = null;
         if (body instanceof ServerPlayer player) {
-            Walk.of(player).rests();
+            release = Walk.of(player).rests(end != End.DONE);
             answered = Inbox.answered(player);
         }
         Life life = life(body);
         Visit ended = life.enter(run);
         life.reason = end.name().toLowerCase(Locale.ROOT);
         life.anchors = List.of();
-        tell(body, new EndMessage(body.getId(), answered, run.action(), end, Optional.of(ended)));
+        tell(
+                body,
+                new EndMessage(
+                        body.getId(),
+                        answered,
+                        run.action(),
+                        end,
+                        Optional.of(ended),
+                        Optional.ofNullable(release)));
         tell(body, snapshot(body, null, null));
     }
 

@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.ClientBlocks;
 import io.github.virtuouz.slop.combat.client.ClientRolls;
+import io.github.virtuouz.slop.combat.client.pose.FallPose;
 import io.github.virtuouz.slop.combat.client.pose.MoveCues;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
@@ -75,6 +76,7 @@ final class MoveReceiver {
             ClientTrace.clear();
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            FallPose.tick();
             Prediction own = OwnMove.prediction();
             if (own != null
                     && own.needsSnapshot()
@@ -239,6 +241,8 @@ final class MoveReceiver {
             if (client.level == null) return;
             RunClock clock = CLOCKS.get(client.level.getEntity(message.entity()));
             if (clock == null || !clock.end(message.visit().get())) return;
+            if (client.level.getEntity(message.entity()) instanceof Player player)
+                message.release().ifPresent(release -> FallPose.start(player, release));
             if (message.end() == End.DONE) MoveCues.finish(message.entity());
             if (Live.on() && client.player != null) ClientTrace.end(client.player, message);
         }

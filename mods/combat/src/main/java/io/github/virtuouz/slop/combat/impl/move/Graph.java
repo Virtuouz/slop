@@ -152,7 +152,7 @@ public record Graph(
 
     /** Where a step has taken the body by a tick, from where it began: x left, y up, z forward. */
     public record Place(double tick, Vec3 at) implements Timed {
-        private static final Codec<Place> CODEC =
+        static final Codec<Place> CODEC =
                 Codecs.numbers("[tick, x, y, z]", 4)
                         .xmap(
                                 row ->
@@ -204,7 +204,27 @@ public record Graph(
             boolean easeLift,
             boolean crossEdges,
             Optional<Fall> fallBonus,
-            double knockout) {
+            double knockout,
+            Optional<Ballistic> ballistic) {
+        public Step(
+                List<Place> path,
+                List<Height> lift,
+                boolean inheritSpeed,
+                boolean easeLift,
+                boolean crossEdges,
+                Optional<Fall> fallBonus,
+                double knockout) {
+            this(
+                    path,
+                    lift,
+                    inheritSpeed,
+                    easeLift,
+                    crossEdges,
+                    fallBonus,
+                    knockout,
+                    Optional.empty());
+        }
+
         public Step(
                 List<Place> path,
                 List<Height> lift,
@@ -240,7 +260,10 @@ public record Graph(
                                                 .forGetter(Step::fallBonus),
                                         Codecs.field("knockout", Double.MIN_VALUE, Double.MAX_VALUE)
                                                 .optionalFieldOf("knockout", 4.0)
-                                                .forGetter(Step::knockout))
+                                                .forGetter(Step::knockout),
+                                        Ballistic.CODEC
+                                                .optionalFieldOf("ballistic")
+                                                .forGetter(Step::ballistic))
                                 .apply(b, Step::new));
 
         public double height(double tick) {
@@ -816,6 +839,17 @@ public record Graph(
             if ((flight.isPresent() || pass.isPresent())
                     && (!stride.lift.isEmpty() || stride.inheritSpeed))
                 return "flight and pass cannot use lift or inherit_speed";
+            if (stride.ballistic.isPresent()) {
+                var arc = stride.ballistic.get();
+                if (arc.landing() > ticks
+                        || flight.isPresent()
+                        || pass.isPresent()
+                        || !stride.lift.isEmpty()
+                        || stride.inheritSpeed
+                        || step().stream()
+                                .anyMatch(p -> p.tick > arc.launch().tick() || p.at.y != 0))
+                    return "ballistic needs its own air time and only a level approach step";
+            }
             return stride.problem(ticks);
         }
     }

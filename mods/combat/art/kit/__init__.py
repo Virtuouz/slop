@@ -277,6 +277,7 @@ class Motion:
     anchors: tuple[Anchor, ...] = ()
     fall_bonus: dict | None = None
     knockout: float = 4
+    ballistic: dict | None = None  # launch, gravity, impulses and clip phases
 
 
 CONTEXTS = {

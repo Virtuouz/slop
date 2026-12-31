@@ -161,6 +161,8 @@ public final class ThirdPerson {
             chest = placed(model.body).mul(before.invert());
             swingOut = 0;
         }
+        var fall = FallPose.of(player, partialTick);
+        if (fall != null) tuck(model, fall.tuck(), true);
         // Without a pose too: the second skin layer has already copied the bends of the player
         // drawn before.
         layers(model);
@@ -572,6 +574,16 @@ public final class ThirdPerson {
      * items and elytra turn with it.
      */
     public static void tumble(Player player, PoseStack poseStack, float bodyYaw, float partial) {
+        var fall = FallPose.of(player, partial);
+        if (fall != null) {
+            var turn = new Quaternionf().rotationZYX(fall.bank(), 0, fall.pitch());
+            var corners = RollPose.corners(fall.tuck(), true);
+            var middle = RollPose.middle(corners);
+            poseStack.translate(middle.x, RollPose.height(corners, middle, turn), middle.z);
+            poseStack.mulPose(turn);
+            poseStack.translate(-middle.x, -middle.y, -middle.z);
+            return;
+        }
         PlayerPoses.Shown shown = PlayerPoses.of(player, partial);
         if (shown == null || shown.roll() < 0 || player.isPassenger() || player.isFallFlying()) {
             return;

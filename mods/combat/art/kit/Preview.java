@@ -60,6 +60,7 @@ public final class Preview {
     private final Clip clip;
     private final Plan plan;
     private final Support support;
+    private final Timing clock;
 
     private final float length;
     private final String node;
@@ -89,6 +90,13 @@ public final class Preview {
         this.node = node;
         this.clip = clip;
         this.support = support;
+        var base = Timing.of(plan.node(node), plan.graph().clock(), 1.6, 0);
+        clock =
+                plan.node(node)
+                        .stride()
+                        .ballistic()
+                        .map(arc -> arc.clock(base, arc.descent(0)))
+                        .orElse(base);
         quiet = plan.node(node).blows().isEmpty();
         var picture = dir.resolve("picture.txt");
         if (Files.exists(picture)) {
@@ -453,7 +461,15 @@ public final class Preview {
     }
 
     private Vector3f travel(double t) {
-        var p = support.art().root().at(t).place();
+        var arc = plan.node(node).stride().ballistic().orElse(null);
+        var p = support.art().root().at(arc == null ? t : Math.min(t, arc.launch().tick())).place();
+        if (arc != null && t > arc.launch().tick()) {
+            var at =
+                    arc.position(
+                            clock.real(Math.min(t, arc.landing()))
+                                    - clock.real(arc.launch().tick()));
+            p.add(at.x, at.y, at.z);
+        }
         return new Vector3f((float) (mirror ? -p.x : p.x), (float) -p.y, (float) -p.z)
                 .mul((float) (1 / Support.PIXEL));
     }
@@ -940,7 +956,7 @@ public final class Preview {
         try (var stream = encoder.getOutputStream()) {
             for (int i = 4; i < args.length; i += 3) {
                 var p = cells.get(args[i]);
-                var clock = Timing.of(p.plan.node(p.node), p.plan.graph().clock(), 1.6, 0);
+                var clock = p.clock;
                 double entry = Double.parseDouble(args[i + 1]);
                 double end = Double.parseDouble(args[i + 2]);
                 double start = clock.real(entry);

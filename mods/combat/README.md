@@ -1741,6 +1741,11 @@ A graph node can give its own `step` optional fields alongside it.
 }
 ```
 
+- [`ballistic`](../../docs/combat-flight.md#a-ballistic-vault) launches the
+  fighter once. Gravity and optional impulses set the arc. The fall pose
+  lasts longer over a ledge. Interrupt a carried leap in the air and the
+  player tumbles on, skids and gets up. Try the sprint vault in the hammer
+  trial or stage `art/trial/leaps/plunge.py` for the same launch from rest.
 - `lift` gives pairs of node tick and drawn height in blocks. Use two or
   more increasing ticks inside the step and nonnegative heights with at least
   one positive height. Leave step Y at zero. Straight lines join the keys by default.
@@ -1943,7 +1948,7 @@ on both sides of the pass. Its collision box stays upright.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_27`.
+Update the server and all players together. Configuration requires `slop_combat:engine_28`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).

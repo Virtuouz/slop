@@ -3,7 +3,7 @@
 Rows are the combo steps, columns what the feet are doing at the press."""
 dash = .6
 one = dict(still="scoop.py still", forward="scoop.py forward", back="scoop.py back",
-           left="scoop.py side", right="scoop.py right", sprint="vault.py", rising="air_wheel.py",
+           left="scoop.py side", right="scoop.py right", sprint="../flight/vault.py", rising="air_wheel.py",
            falling="fallback one rising", landed="finisher.py", crouch="launcher.py",
            roll="fallback one still")
 steps = {

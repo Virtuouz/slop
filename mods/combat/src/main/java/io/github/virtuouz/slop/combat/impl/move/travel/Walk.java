@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import io.github.virtuouz.slop.combat.impl.Steps;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Posture;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
@@ -231,19 +232,48 @@ public final class Walk {
                                     && now.dodge() == null
                                     && !now.part().blows().isEmpty();
             if (aerial && !Rules.Movement.floor(player)) launch();
-            else if (!now.lifts() && now.part().flight().isEmpty()) releaseFall();
+            else if (!now.airStep() && now.part().flight().isEmpty()) releaseFall();
         }
         if (now.start() != trimStart) trimStart = Double.NaN;
         run = now;
         last = now;
     }
 
+    private Tumble tumble;
+
+    public static @Nullable Posture recovering(ServerPlayer player) {
+        Walk walk = WALKS.get(player.getUUID());
+        return walk == null || walk.player != player || walk.tumble == null
+                ? null
+                : walk.tumble.posture();
+    }
+
     void rests() {
+        rests(false);
+    }
+
+    Tumble.Release rests(boolean interrupted) {
+        var release =
+                !interrupted
+                                || stride == null
+                                || run == null
+                                || !Steps.may(player)
+                                || Rules.Movement.floor(player)
+                                || carriedAt < done
+                        ? null
+                        : stride.release(run);
+        if (release != null) {
+            tumble = new Tumble(release, player);
+            settle();
+            waiting.clear();
+            refused = null;
+        }
         jumpAt = Long.MIN_VALUE;
         trimStart = Double.NaN;
         releaseFall();
         run = null;
         ranAt = done;
+        return release;
     }
 
     /** One tick of the body in a move. */
@@ -279,7 +309,7 @@ public final class Walk {
         boolean takeoff =
                 first
                         && jumpAt == tick
-                        && !now.lifts()
+                        && !now.airStep()
                         && !leaps
                         && !player.level()
                                 .noCollision(player, player.getBoundingBox().move(0, -1e-4, 0));
@@ -327,7 +357,7 @@ public final class Walk {
                     at.x - from.x, at.y - from.y, at.z - from.z, player.onGround());
         }
         boolean ends = !carries(tick + 1);
-        if (ends && now.lifts()) {
+        if (ends && now.airStep()) {
             // Silence after touchdown must not settle back to a midair sample either.
             claim = at;
             fresh = false;
@@ -361,7 +391,7 @@ public final class Walk {
 
     private boolean fits(Run now, long tick, long then) {
         Vec3 more = Travel.gone(now, tick, then, yaw, speed);
-        if (now.lifts()) return near(player.position().add(more), claim);
+        if (now.airStep()) return near(player.position().add(more), claim);
         return near(player.position().add(more).multiply(1, 0, 1), claim.multiply(1, 0, 1));
     }
 
@@ -398,6 +428,7 @@ public final class Walk {
             // The game itself deals with those that make no sense.
             return packet;
         }
+        if (walk.tumble != null) return walk.rotation(packet);
         if (!walk.released && walk.waits(packet)) {
             return new ServerboundMovePlayerPacket.StatusOnly(player.onGround());
         }
@@ -431,7 +462,7 @@ public final class Walk {
         }
         // A position sent during lift can leave the queue after touchdown. It was
         // an observation of our step, never permission to move back up to that point.
-        boolean lifted = run != null && run.lifts() && carries(done + 1);
+        boolean lifted = run != null && run.airStep() && carries(done + 1);
         waiting.add(
                 new Waiting(
                         done + lead,
@@ -508,7 +539,8 @@ public final class Walk {
             fresh = true;
             if (Rules.trial(run) && run.part().flight().isEmpty()) {
                 // Like vanilla, infer takeoff from the ground edge. Never use the claimed height.
-                if (!run.lifts() && !packet.isOnGround() && at.y > player.getY()) jumpAt = done + 1;
+                if (!run.airStep() && !packet.isOnGround() && at.y > player.getY())
+                    jumpAt = done + 1;
                 return rotation(packet);
             }
             return still(packet);
@@ -610,6 +642,12 @@ public final class Walk {
     static void tick(long tick) {
         done = tick;
         for (Walk walk : List.copyOf(WALKS.values())) {
+            if (walk.tumble != null) {
+                if (walk.awaits() || walk.carriedAt == tick) continue;
+                if (!walk.tumble.advance(walk.player)) walk.tumble = null;
+                walk.moved();
+                continue;
+            }
             // Those that waited come now, as if they had just arrived.
             if (walk.lead > 0) {
                 walk.release(done);

@@ -72,6 +72,12 @@ public final class Stride {
     private boolean open;
     private double floor;
     private double cap;
+    private Tumble.Release release;
+    private double releaseStart = Double.NaN;
+
+    Tumble.Release release(Run run) {
+        return run.start() == releaseStart ? release : null;
+    }
 
     /**
      * @param fall the speed upward that the body has, below 0 if it falls
@@ -108,7 +114,7 @@ public final class Stride {
     }
 
     static boolean lifting(Run run, double from, double to) {
-        return run.arc(from, to) >= 0;
+        return run.inFlight(from, to) || run.arc(from, to) >= 0;
     }
 
     /** Keep simulating the fall even if the last part of the step has no forward travel. */
@@ -163,7 +169,15 @@ public final class Stride {
         Vec3 move;
         var roll = run.dodge();
         boolean drawn = roll != null && (roll.drawn() || !roll.air().isEmpty());
-        if (roll != null && roll.flying(run.tick(tick) * roll.ticks() / run.part().ticks())) {
+        if (run.inFlight(start, end)) {
+            var shot = run.ballistic();
+            double at = end - run.time(shot.launch().tick());
+            move = stop(wanted, Steps.GAP);
+            if (end >= run.time(shot.landing())) move = move.add(0, -1e-6, 0);
+            fall = shot.velocity(at).y;
+            leaps = true;
+        } else if (roll != null
+                && roll.flying(run.tick(tick) * roll.ticks() / run.part().ticks())) {
             move = stop(wanted, Steps.GAP);
             fall = STANDING;
             leaps = true;
@@ -227,6 +241,21 @@ public final class Stride {
         Vec3 from = body.position();
         body.move(MoverType.SELF, move);
         Vec3 less = wanted.subtract(body.position().subtract(from));
+        if (run.inFlight(start, end)) {
+            var shot = run.ballistic();
+            releaseStart = run.start();
+            Vec3 v = shot.velocity(end - run.time(shot.launch().tick()));
+            v = Travel.level(run.ask().mirrored() ? v.multiply(-1, 1, 1) : v, before.yaw());
+            if (less.horizontalDistance() > EPSILON) v = v.multiply(0, 1, 0);
+            if (body.verticalCollision) v = v.multiply(1, 0, 1);
+            release =
+                    body.onGround() ? null : new Tumble.Release(body.position(), v, shot.gravity());
+        } else if ((lifting || leaps || falling(run, start)) && end > start) {
+            // Keyed arcs have no launch velocity. Use the last accepted slice.
+            releaseStart = run.start();
+            Vec3 v = body.position().subtract(from).scale(1 / (end - start));
+            release = body.onGround() ? null : new Tumble.Release(body.position(), v, .08);
+        }
         cut |= less.horizontalDistance() > EPSILON;
         if (lifting && move.y > 0 && body.verticalCollision) {
             cap = Math.max(0, body.getY() - floor);
@@ -237,7 +266,7 @@ public final class Stride {
         }
         if (body.onGround()) {
             ground = body.getY();
-            if (lifting) fall = STANDING;
+            if (lifting || run.inFlight(start, end)) fall = STANDING;
         }
         return wanted;
     }
