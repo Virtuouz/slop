@@ -629,15 +629,17 @@ public final class Course {
                                                     null,
                                                     result.stop());
                                 if (world.fighter() instanceof PlayerMoves.Body player
-                                        && player.facts != null)
+                                        && player.facts != null) {
                                     player.facts.record(Profile.Condition.WALL);
+                                    player.facts.weaponStop(way.run());
+                                }
                             }
                         });
             }
-            if (begin >= result.stop()) continue;
+            if (begin >= result.stop() && !result.splashes()) continue;
             if (world != null && !(world.fighter().body() instanceof Player)) {
-                Late.save(world, way, visit, result.bounds(), order);
-            } else ways.add(way);
+                Late.save(world, way, visit, result, order);
+            } else if (begin < result.stop()) ways.add(way);
             for (Contact contact : result.contacts()) {
                 int part = contact.victim();
                 int owner = field.owner(part);

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
+import java.util.function.DoubleSupplier;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -14,6 +15,13 @@ import org.joml.Vector3f;
  * @param weapon takes +z to where the weapon points and +y to where its edge faces
  */
 public record OwnHold(Vector3f fist, Vector3f forearm, Quaternionf weapon) {
+    static DoubleSupplier wrist = () -> 28;
+
+    /** Authored eye tracks and legacy stances share the client's wrist setting. */
+    public static void wristLimit(DoubleSupplier degrees) {
+        wrist = degrees;
+    }
+
     // The box of the arm has to go on until it is out of sight, however wide the view is.
     private static final float FAR = 6;
     // A forearm never points back by more than this, as a sine.
@@ -111,19 +119,25 @@ public record OwnHold(Vector3f fist, Vector3f forearm, Quaternionf weapon) {
         Vector3f blade = blade();
         Vector3f held = Forearm.held(forearm, blade);
         if (held.z > -AHEAD) {
-            // About the weapon, on the side where the arm is, just as far as it has to.
-            float along = held.dot(blade);
-            Vector3f way = new Vector3f(0, 0, -1).fma(blade.z, blade).normalize();
-            Vector3f aside = new Vector3f(blade).cross(way);
-            float round = (float) Math.sqrt(1 - along * along);
-            float want = Math.min(1, (AHEAD + along * blade.z) / (round * -way.z));
-            float rest = (float) Math.sqrt(1 - want * want);
-            held =
-                    new Vector3f(blade)
-                            .mul(along)
-                            .fma(round * want, way)
-                            .fma(held.dot(aside) < 0 ? -round * rest : round * rest, aside)
-                            .normalize();
+            // Move onto the forward rim. If the blade points back, relax the tilt
+            // enough to reach that rim even when the wrist can turn a full 90 degrees.
+            float radius = (float) Math.sqrt(1 - AHEAD * AHEAD);
+            float width = (float) Math.hypot(blade.x, blade.y);
+            if (width < 1e-5F) {
+                held = new Vector3f(held.x, held.y, 0);
+                if (held.lengthSquared() < 1e-8F) held.set(0, 1, 0);
+                held.normalize(radius).z = -AHEAD;
+            } else {
+                float along =
+                        Math.clamp((held.dot(blade) + AHEAD * blade.z) / width, -radius, radius);
+                float across = (float) Math.sqrt(Math.max(0, radius * radius - along * along));
+                var axis = new Vector3f(blade.x, blade.y, 0).div(width);
+                var perpendicular = new Vector3f(-axis.y, axis.x, 0);
+                held =
+                        new Vector3f(0, 0, -AHEAD)
+                                .fma(along, axis)
+                                .fma(Math.copySign(across, held.dot(perpendicular)), perpendicular);
+            }
         }
         return new OwnHold(fist, held, weapon);
     }

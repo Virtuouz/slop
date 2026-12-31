@@ -209,12 +209,15 @@ public final class Late {
             List<ServerPlayer> players,
             List<AABB> blocks,
             double eyes,
-            ServerLevel level) {}
+            ServerLevel level,
+            BoxSweep.Wave wave) {}
 
     private static final Map<LivingEntity, List<Saved>> TRIALS = new LinkedHashMap<>();
 
     /** The path already ends at the original solid. Keep original eye clearance too. */
-    public static void save(WorldField world, Swept way, Visit visit, AABB bounds, Order order) {
+    public static void save(
+            WorldField world, Swept way, Visit visit, Sweep.Result result, Order order) {
+        AABB bounds = result.bounds();
         LivingEntity body = world.fighter().body();
         if (!(body.level() instanceof ServerLevel level)) return;
         var players =
@@ -236,7 +239,8 @@ public final class Late {
                         players,
                         world.blocks(bounds.minmax(eyes)),
                         world.eyes(),
-                        level);
+                        level,
+                        result.wave());
         var list = TRIALS.computeIfAbsent(body, key -> new ArrayList<>());
         list.add(saved);
         judge(saved, list, feet.tick(), order);
@@ -301,7 +305,25 @@ public final class Late {
                                     result.stop());
             }
         }
-        for (Contact contact : result.contacts()) {
+        List<Contact> contacts = result.contacts();
+        // Replay only the original impact. A new obstruction can cancel it.
+        if (saved.wave != null && result.stop() == way.until()) {
+            contacts = new ArrayList<>(contacts);
+            var sweep =
+                    new BoxSweep(
+                            body.getId(), way.run(), way.blow(), way.footing(), scene, id -> true);
+            for (var target : scene.near(saved.wave.bounds()))
+                sweep.splash(saved.wave, target, contacts);
+        }
+        for (Contact contact : contacts) {
+            if (contact.time() >= result.stop()) {
+                if (saved.wave == null || contact.time() != way.until()) continue;
+                Vec3 origin = saved.wave.hit().place().add(0, 1e-6, 0);
+                if (saved.blocks.stream()
+                        .anyMatch(box ->
+                                box.contains(origin)
+                                        || box.clip(origin, contact.place()).isPresent())) continue;
+            }
             Vec3 eyes = way.footing().at(contact.time()).feet().add(0, saved.eyes, 0);
             if (!way.run().plan().flies(way.run().part(), way.blow().track())
                     && saved.blocks.stream()

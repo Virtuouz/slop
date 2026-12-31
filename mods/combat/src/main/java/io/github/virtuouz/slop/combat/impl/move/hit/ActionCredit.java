@@ -34,11 +34,15 @@ final class ActionCredit {
 
     /** Hold before entering vanilla. A denied attack returns its amounts, never its attempt. */
     Budget take(int owner, Budget node, Budget share) {
+        return take(owner, node, share, 1);
+    }
+
+    Budget take(int owner, Budget node, Budget share, double power) {
         Budget left = remaining.getOrDefault(owner, cap);
         Budget hit =
                 new Budget(
-                        Math.min(left.damage(), node.damage() * share.damage()),
-                        Math.min(left.stagger(), node.stagger() * share.stagger()),
+                        Math.min(left.damage(), node.damage() * share.damage() * power),
+                        Math.min(left.stagger(), node.stagger() * share.stagger() * power),
                         Math.min(left.push(), node.push() * share.push()),
                         Math.min(left.exhaustion(), node.exhaustion() * share.exhaustion()),
                         Math.min(left.proc(), node.proc() * share.proc()),

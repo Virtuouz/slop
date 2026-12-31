@@ -293,6 +293,11 @@ keep the raised rear camera but skip the wider first-person view with
 - `shoulder` remains an explicit override for players who want to cut
   to the rear view while in first person.
 
+Without a separate first-person drawing, both arms follow the body drawing.
+The client shifts them and the weapon together to fit a broad head beside
+your aim. The actual hit path stays unchanged. Try the
+[vault study](art/README.md#derive-the-first-person-view).
+
 ## Drawing a bow
 
 With Slop Weapons, hold use to draw a bow. The arms follow the grip and
@@ -488,25 +493,17 @@ after.
 | `drag` | How far to lower a trailing blade to the ground, from 0 (usual) to 1 (rests on its back). Seen from outside |
 | `walk` | How much walking shows in legs and hips while the body moves, 0 to 1. At 0 they stay as drawn. 1 without it |
 
-In your own view **a fist never opens**: a weapon tilts in it by at most 28 degrees either way from
-standing square to the forearm. If `view_blade` points further, the whole arm turns with it and the
-hand stays where `view_hand` has it. With both hands on a shaft this counts for each fist.
+For a drawn first-person pose, `wrist_degrees` in `config/slop_combat_client.json`
+sets how far a weapon may tilt from square to the forearm. The default is 28 degrees.
+Use 0 for square or 90 to allow the full range. This applies to both hands.
+A move with [arms derived from its body](art/README.md#derive-the-first-person-view)
+uses the drawn elbows and grip directly.
 
-And **an elbow stays on its own side**: no further across than the breastbone, below its fist, and
-not in front of it. So a right arm comes into the picture from the lower right or from below. The
-elbow finds its place by itself. But where hand and weapon are drawn so that no arm can keep both
-rules, tests fail, and the drawing has to give. What helps: keep the hand within about 0.25 blocks of
-the middle when it is across the body, and let a weapon that is up on the far side lean back over the
-shoulder instead of standing upright or pointing forward. Cuts from the far side come in flat.
-Where an arm has to pass from behind its fist to below it, as when a hammer starts to strike, let the
-hands dip out of the picture for that moment.
-
-And **the arm stays calm**: it never swings out or spins while its weapon hardly moves. The code plans
-the way of the forearm for a whole movement, and once more when a roll, a block, a late click or
-another weapon breaks one off. There is nothing to draw for it.
-
-Tests hold every drawn weapon to these rules. Seen by others, an arm can still be nearly in line with
-its weapon in a blow.
+The legacy swing solver prefers an elbow below and behind its fist on the
+same side of the chest. It plans the forearm's path through the movement
+and plans again after an interruption. Tests check the stock drawings at
+the default setting. For an arm that crosses the chest or turns back
+toward the player, try a move with derived arms.
 
 Feet and hips go ahead of the chest, that of the hands, and those of the weapon, by themselves. What
 is hit stops the weapon for a moment in the attacker's own game.
@@ -1044,13 +1041,15 @@ chest and waist lean, bend and twist separately. In third person, on your own
 player and on others, the skin, jacket and armor boxes that follow the body
 bend together. The neck and shoulders move with the chest. Held items follow
 the fists on the baked path. First person shows hands and weapons on its own
-tracks or uses the path when those tracks are absent. The camera stays put.
+tracks or derives both arms from the body and weapon path. The camera stays put.
 Clips without a waist track use the original bend.
 
 ## Trying a sword drawing
 
 The [marks command](art/marks.md) measures a finished clip or chain and drafts
-danger, contacts, exits, travel and impact for review alongside the author's timings.
+danger, contacts, exits and travel alongside the author's timings. Speed
+stays separate from impact. [Compare with a film](art/truth.md) to see
+the rendered weapon path, server contacts and health changes.
 
 The [glTF exchange study](art/exchange.md) lets you pose the fighter and sword in an external editor and replay the cut offline.
 
@@ -1106,16 +1105,37 @@ A second grip on the main track moves with it. A separate off-hand weapon stays
 on its own track. First person uses the hand channels on its own drawing.
 
 The springs sample the previous eight ticks of the clip, so pausing, seeking or arriving
-late needs no render history. They start fresh on a different clip. Holds, dodges and
-throws skip this layer. It can move the visible head past a contact or into the floor.
-Check the swing against the unchanged strike path before choosing strengths.
+late needs no render history. At a link the blend carries the previous visible motion
+into the new clip's springs. A shared grip uses the socket spread and release on
+the blended shaft. Holds, dodges and throws skip this layer.
+
+To keep the main weapon at contact while the body follows through, add a pin.
+
+```json
+{"weapon": 1, "torso": 1, "pin": {"at": 11, "ticks": 0.8, "release": 2}}
+```
+
+`at` is an optional nonnegative clip tick. With it, the weapon catches on the drawn
+path even on a miss. Omit it to catch on a confirmed main-hand ground strike or
+damaging hit. The hold lasts `ticks × impact × stop` game ticks. The node's
+`impact` overrides the moveset's. The client's `stop` slider still turns it off.
+Use positive numbers for `ticks` and `release`. Over the release interval in game
+ticks, the weapon eases into the moving spring. A link takes over from the pose
+on screen. Neither the sweep nor the input windows wait.
+
+Third person holds the path at its world position, even as the fighter steps.
+The point stays where the blow landed if the target moves. First person holds
+the corresponding hand drawing relative to the eyes. Check both views for
+clearance and reach. A pin cannot put a missed drawing on the floor.
 
 To compare, stage either [trial slice](art/README.md) and run
 `python3 -B mods/combat/art/trial/overlap.py hammer` (or `sword`) from the repository
 root. It writes a separate resource pack and prints a BossShots script. In a disposable
 world with both sketch packs, tap twice at rest with the mace or iron sword. Toggle
 the extra overlap resource pack and repeat. The study uses full weapon strength on
-the hammer and 0.32 on the sword.
+the hammer and 0.32 on the sword. Add `--pin` after staging a fresh slice to
+keep the springs on in both takes and toggle just the pin on the second hammer
+blow or first sword cut.
 
 ## Trying the ultra greatsword
 
@@ -1354,6 +1374,73 @@ for the full bounds and defaults.
 - Give variants the same `milestone` for
   the same combo number. Keep each name once in `binding.milestones` and each
   blow ID unique in the graph.
+
+### Terrain choices in the hammer trial
+
+Run `:mods:combat:prepareSketch`, then
+`python3 -B mods/combat/art/trial/terrain/terrain.py --stage`. Use both sketch
+packs in a disposable world. Tap a mace from level ground with a clear view.
+
+- Leave room for a twelve-block leap. Try a rise of layered snow, stairs,
+  shallow water or a floor that falls away during the descent. The fighter
+  can brace on an early landing, drag the head in water or stay tucked until
+  touchdown. If still airborne after 60 extra ticks, the trial ends without
+  a ground recovery.
+- Put a roof three blocks above the floor over the start or just the landing.
+  The fighter bounds low and swings sideways instead of lifting overhead.
+- Stand just under two blocks from a waist-high wall. Compare the rebound
+  with a sneaking tap that lets the drawing run on. Both stop hit checks at
+  the first solid contact. [The film script](art/trial/terrain/film.py)
+  sets up the comparisons.
+
+A version 2 opener can require `"clearance":[[0,3,2],[-1,4,3]]`. Each point
+centers a one-block cube in blocks left, up and forward from the starting
+feet. The offsets turn with yaw and mirror for a left-handed fighter. A block
+collision in any cube skips the row. Put the variant needing more room first and
+finish with an unconditional row. This samples the space the author marks
+once. It cannot anticipate turns, shoves or new blocks during the move.
+The trial samples a straight corridor. When even the starting swing lacks
+room it refuses the tap. See [the opener rows](art/trial/terrain/terrain.py)
+for the full set of probes and the landing exits.
+
+Use `"when":["weapon_stop"]` on an `auto` exit for a recoil. A swept solid
+contact in this visit can take the exit from `open` onward, ahead of
+`yield_at`. A shoulder against a wall only supplies `wall`. The server
+makes the decision at a tick boundary. The recoil uses the incoming
+[momentum](#momentum-at-a-link) to set its pace. The drawing can still
+overlap the wall during the handoff. Choose a solid section that matches
+the part of the weapon that should bounce.
+
+### Weapon boxes and ground slams
+
+In a version 2 profile, add `volumes` to a blow under `rules.nodes.<node>.blows`.
+These three example boxes describe two equal faces and a weaker haft.
+
+```json
+"volumes": [
+  {"min":[-0.28,0.65,1.125], "max":[0.28,0.875,1.875],
+   "slam":{"radius":2,"height":0.5,"power":0.5}},
+  {"min":[-0.28,-0.875,1.125], "max":[0.28,-0.65,1.875],
+   "slam":{"radius":2,"height":0.5,"power":0.5}},
+  {"min":[-0.047,-0.047,-0.625], "max":[0.047,0.047,1.125], "power":0.35}
+]
+```
+
+- Give opposite corners in grip space in blocks at base length. +Z runs to the tip.
+  The server scales and turns the boxes with the track and sweeps them against
+  both bodies and blocks. Include every solid piece, even the butt. Keep the usual
+  edge, surface and solid for the drawing and pack checks. Omitting the list
+  or leaving it empty keeps the standard capsule sweep.
+- The first box to touch wins. List order breaks ties. `power` (0 to 1, default 1)
+  multiplies this blow's damage and stagger shares. Other credits stay unchanged.
+- An optional `slam` on a descending box triggers at the first solid stop on a top
+  face. It covers a cylinder above the impact in world blocks, with its own power
+  relative to the blow. Both the eyes and the impact need a clear path. Direct
+  hits and the area share one attempt per enemy. No ground means no area.
+- To try the full hammer after staging a disposable clip, run
+  `python3 -B mods/combat/art/trial/sweep.py <study.json> <staged-profile.json>`
+  before loading the pack. This writes the study model's boxes to each hammer
+  blow in that profile and adds a ground area to the blow named `slam`.
 
 ### Walls and contact order in a version 2 trial
 
@@ -1840,7 +1927,9 @@ The attack key starts the shared wind-up. The feet and the next input window
 run locally. Even a numbered acceptance can leave the choice open until dispatch.
 Both players therefore see the blade follow the server's first active snapshot
 for each visit. This can add about a round trip on the attacking screen. A refused
-press shows no cut. Late snapshots can advance a visit without rewinding it.
+press shows no cut. The client spreads a clock correction across the pickup.
+A link received late begins at its chosen catch. Joining a fight already in
+progress still shows the current pose.
 A matching step keeps its original start, even if the confirmation comes after
 the step ended. Spacing uses the target's latest reported horizontal position
 during knockback. Physical stops still check the body where it appears.
@@ -1866,6 +1955,19 @@ still use collision checks. The server alone charges costs and decides hits.
   Use a second client under latency to check the rendered grip, foot placement and camera.
 
 The server answers snapshot requests at most once per tick.
+
+`Playing` applies the correction after `MoveReceiver` selects a confirmed
+visit or the matching predicted lift. It keeps the previous clip position
+on the revised speed curve and eases the remaining time difference away.
+An on-time part-tick exit keeps its fraction. Both views, hand paths and
+grip sockets sample the corrected pose. World positions, hit decisions,
+input windows and trail history keep their own clocks.
+
+The easing takes at least twice the absolute time difference in game ticks.
+This keeps its rate positive even when a predicted lift ends several ticks
+ahead. A large correction can therefore outlast the pose blend and leave
+the picture temporarily off the server's contact time. Compare both clients
+in the [clock rehearsal](../../testbed/film/README.md#quarter-speed-clock-comparison).
 
 ## For other mods
 

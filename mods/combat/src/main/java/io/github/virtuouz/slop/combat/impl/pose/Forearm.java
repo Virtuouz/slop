@@ -16,7 +16,9 @@ import org.joml.Vector3f;
  */
 final class Forearm {
     /** So far a weapon tilts in the fist from standing square to the forearm, in degrees. */
-    static final double TILTS = 28;
+    static double tilts() {
+        return OwnHold.wrist.getAsDouble();
+    }
 
     private static final int TRIES = 9;
     private static final double LET_GO = 0.01;
@@ -158,7 +160,7 @@ final class Forearm {
     }
 
     private static double tried(int i) {
-        return TILTS * (2.0 * i / (TRIES - 1) - 1);
+        return tilts() * (2.0 * i / (TRIES - 1) - 1);
     }
 
     /**
@@ -167,10 +169,10 @@ final class Forearm {
      */
     static Vector3f held(Vector3f wanted, Vector3f blade) {
         double tilt = Math.toDegrees(Math.asin(Math.clamp(wanted.dot(blade), -1, 1)));
-        if (Math.abs(tilt) <= TILTS) {
+        if (Math.abs(tilt) <= tilts()) {
             return wanted;
         }
-        double angle = Math.toRadians(Math.copySign(TILTS, tilt));
+        double angle = Math.toRadians(Math.copySign(tilts(), tilt));
         return Weapon.square(wanted, blade)
                 .mul((float) Math.cos(angle))
                 .fma((float) Math.sin(angle), blade);

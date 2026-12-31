@@ -13,12 +13,14 @@ import io.github.virtuouz.slop.combat.impl.clip.Halt;
 import io.github.virtuouz.slop.combat.impl.clip.Playing;
 import io.github.virtuouz.slop.combat.impl.clip.Ready;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.GroundContact;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Support;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import io.github.virtuouz.slop.combat.impl.move.travel.Stride;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
@@ -84,6 +86,7 @@ public final class MovePoses {
         Stand before;
         Stand now;
         final Halt halt = new Halt();
+        @Nullable WeaponPin.Contact contact;
         // How much the legs walk by themselves.
         float walkBefore;
         float walk;
@@ -313,8 +316,33 @@ public final class MovePoses {
         if (state != null && seen != null) {
             float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             double now = ClientRuns.now() - 1 + partial;
+            Overlap overlap = Overlap.of(seen.run());
+            if (overlap != null && overlap.pin() != null) return;
             state.halt.bite(Math.max(now, seen.run().start() + at + INSIDE), amount);
         }
+    }
+
+    static void pin(Player player, Run run, double time, int impact, @Nullable Visit visit) {
+        State state = state(player);
+        Overlap overlap = Overlap.of(run);
+        if (state == null || overlap == null || overlap.pin() == null || overlap.pin().at() >= 0)
+            return;
+        if (visit != null && !visit.equals(ClientRuns.visit(player))) return;
+        if (state.contact != null
+                && state.contact.matches(run, visit)
+                && time < state.contact.time() + overlap.pin().ticks() * state.contact.impact())
+            return;
+        if (impact < 0) impact = GroundContact.impact(player, run, Graph.Side.MAIN, false);
+        state.contact = new WeaponPin.Contact(run, time, impact, null, visit);
+    }
+
+    @Nullable
+    static WeaponPin.Contact contact(
+            Player player, State state, Run run, WeaponPin pin, double time) {
+        Seen seen = ClientRuns.of(player.getId());
+        if (seen == null) return null;
+        state.contact = pin.current(player, seen, run, time, state.contact);
+        return state.contact;
     }
 
     static Stand stand(State state, float partial) {
@@ -377,7 +405,7 @@ public final class MovePoses {
                         .slerp(Axis.YP.rotationDegrees((float) (180 - toward)), how);
         // Model space looks down -Z. Conjugate the feet-space turn by a half turn.
         if (now.kind() == Playing.Kind.RUNS && now.run().dodge() != null && !paper) {
-            var root = now.run().rotation(time);
+            var root = now.run().rotation(now.sample(time));
             var local =
                     new Quaternionf(
                             (float) -root.x, (float) root.y, (float) -root.z, (float) root.w);
@@ -561,6 +589,13 @@ public final class MovePoses {
                                     intoPass(at, from.nearHaft(to), to, leftOver)
                             : MovePoses::intoPass;
         }
+        Overlap overlap = clip != null && now.kind() != Playing.Kind.HELD ? Overlap.of(run) : null;
+        // Feed the incoming spring through the same join as the outgoing, constrained pose.
+        boolean joining = running && !locked && now.change() != 0 && now.weight() == 1;
+        if (joining && overlap != null)
+            drawing =
+                    overlap.body(
+                            run, clip, now.tick(), 1, drawing, player.getOffhandItem().isEmpty());
         Stance shown = state.body.at(now.change(), time, state.playing.blendEnd(), drawing, blend);
         float how = (float) now.weight();
         float legs = rides ? 0 : how;
@@ -640,9 +675,33 @@ public final class MovePoses {
             state.right.clear();
             state.left.clear();
         }
-        Overlap overlap = clip != null && now.kind() != Playing.Kind.HELD ? Overlap.of(run) : null;
-        if (overlap != null)
+        if (!joining && overlap != null)
             all = overlap.body(run, clip, now.tick(), how, all, player.getOffhandItem().isEmpty());
+        if (running && overlap != null && support != null) {
+            WeaponPin pin = overlap.pin();
+            if (pin != null && run.track("main") != null) {
+                var hit = contact(player, state, run, pin, time);
+                if (hit != null && hit.stand() != null && pin.amount(hit, time) > 0) {
+                    float shift = Drawing.slide(run.track("main_grip"), now.tick());
+                    all =
+                            all.hands(
+                                    hit.anchor(
+                                            all.main(),
+                                            player.getPosition(partial).add(offset(player)),
+                                            new Matrix4f(IN_WORLD).invert(),
+                                            shift,
+                                            pin.amount(hit, time)),
+                                    all.other());
+                    locked = true;
+                }
+            }
+            var off = support.art().sockets().get(Graph.Side.OFF);
+            if (off != null && off.track().equals("main") && how == 1) {
+                all = WeaponPin.grip(all, support, now.tick(), run.ask().mirrored());
+                shared = true;
+                locked = true;
+            }
+        }
         if (exact && running) {
             how = 1;
             all = drawing;
@@ -810,8 +869,8 @@ public final class MovePoses {
                 Vec3 from = player.getPosition(partial - behind).add(offset(player));
                 shown =
                         shown.hands(
-                                there(seen, run, Graph.Side.MAIN, shown.main(), from, time),
-                                there(seen, run, Graph.Side.OFF, shown.other(), from, time));
+                                there(seen, now, Graph.Side.MAIN, shown.main(), from, time),
+                                there(seen, now, Graph.Side.OFF, shown.other(), from, time));
             }
         }
         return clip == null ? shown.carrying(side, armed) : shown;
@@ -828,20 +887,20 @@ public final class MovePoses {
 
     /** Where the path has a hand in the world, as the model of this body counts. */
     private static Stance.Hand there(
-            Seen seen, Run run, Graph.Side side, Stance.Hand hand, Vec3 from, double time) {
+            Seen seen, Playing.Now now, Graph.Side side, Stance.Hand hand, Vec3 from, double time) {
+        Run run = now.run();
+        double sample = now.sample(time);
         String track = side.track();
-        Vec3 grip = seen.at(run, track, Vec3.ZERO, time);
-        Vec3 along = seen.at(run, track, new Vec3(0, 0, 1), time);
+        Vec3 grip = seen.at(run, track, Vec3.ZERO, time, sample);
+        Vec3 along = seen.at(run, track, new Vec3(0, 0, 1), time, sample);
         double roll =
-                side == Graph.Side.MAIN
-                        ? Drawing.roll(run.track("main_roll"), run.part().from() + run.tick(time))
-                        : 0;
-        Vec3 edge = seen.at(run, track, new Vec3(-Math.sin(roll), Math.cos(roll), 0), time);
+                side == Graph.Side.MAIN ? Drawing.roll(run.track("main_roll"), now.tick()) : 0;
+        Vec3 edge = seen.at(run, track, new Vec3(-Math.sin(roll), Math.cos(roll), 0), time, sample);
         if (grip == null || along == null || edge == null) {
             return hand;
         }
         if (side == Graph.Side.MAIN) {
-            float shift = Drawing.slide(run.track("main_grip"), run.part().from() + run.tick(time));
+            float shift = Drawing.slide(run.track("main_grip"), now.tick());
             if (shift != 0) {
                 Vec3 offset = along.subtract(grip).scale(shift);
                 grip = grip.add(offset);
@@ -913,15 +972,15 @@ public final class MovePoses {
         return loose(state, time(state, partial), main ? Graph.Side.MAIN : Graph.Side.OFF) != null;
     }
 
-    /** The run in which a hand's weapon is loose, or null. */
+    /** The sample in which a hand's weapon is loose, or null. */
     @Nullable
-    private static Run loose(State state, double time, Graph.Side side) {
+    private static Playing.Now loose(State state, double time, Graph.Side side) {
         Playing.Now now = state.playing.at(time);
         if (now == null || now.kind() != Playing.Kind.RUNS || now.run().held()) {
             return null;
         }
         Run run = now.run();
-        double tick = run.tick(time);
+        double tick = now.tick() - run.part().from();
         return run.part()
                         .thrown()
                         .filter(thrown ->
@@ -929,7 +988,7 @@ public final class MovePoses {
                                         && tick >= thrown.leave()
                                         && tick < thrown.back())
                         .isPresent()
-                ? run
+                ? now
                 : null;
     }
 
@@ -946,12 +1005,11 @@ public final class MovePoses {
             }
             for (Graph.Side side : Graph.Side.values()) {
                 double time = time(one.getValue(), partial);
-                Run run = loose(one.getValue(), time, side);
+                Playing.Now now = loose(one.getValue(), time, side);
                 ItemStack stack =
                         side == Graph.Side.MAIN ? p.getMainHandItem() : p.getOffhandItem();
-                if (run != null && !stack.isEmpty()) {
-                    String track = run.part().thrown().orElseThrow().track();
-                    loose(context, p, stack, side, seen, track, time);
+                if (now != null && !stack.isEmpty()) {
+                    loose(context, p, stack, side, seen, now, time);
                 }
             }
         }
@@ -963,11 +1021,13 @@ public final class MovePoses {
             ItemStack stack,
             Graph.Side side,
             Seen seen,
-            String track,
+            Playing.Now now,
             double time) {
-        Vec3 grip = seen.at(track, Vec3.ZERO, time);
-        Vec3 along = seen.at(track, new Vec3(0, 0, 1), time);
-        Vec3 edge = seen.at(track, new Vec3(0, 1, 0), time);
+        String track = now.run().part().thrown().orElseThrow().track();
+        double sample = now.sample(time);
+        Vec3 grip = seen.at(now.run(), track, Vec3.ZERO, time, sample);
+        Vec3 along = seen.at(now.run(), track, new Vec3(0, 0, 1), time, sample);
+        Vec3 edge = seen.at(now.run(), track, new Vec3(0, 1, 0), time, sample);
         if (grip == null || along == null || edge == null) {
             return;
         }

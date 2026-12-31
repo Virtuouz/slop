@@ -40,6 +40,7 @@ public record Carry(ResourceLocation animation, List<Row> rows) {
                             HURT,
                             BLOCKED,
                             WALL,
+                            WEAPON_STOP,
                             PERFECT,
                             WHIFF,
                             HELD,

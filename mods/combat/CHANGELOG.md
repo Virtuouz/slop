@@ -1,5 +1,19 @@
 # Unreleased
 
+- Let client packs pin a weapon at impact while the body carries through.
+  Keep the second fist on a shared grip through spring-assisted links.
+- Let version 2 attacks choose an opener by block clearance and recoil when
+  the weapon strikes a solid surface. Try the optional mace rehearsal under
+  a roof, beside a wall and on uneven or submerged ground.
+- Draw both arms from a move’s body and grip tracks when first-person keys
+  are absent. Try the wide vault in the optional mace rehearsal.
+  Set `wrist_degrees` for separate hand drawings (default 28).
+- Ease late move updates through the swing in both views. Keep the hands
+  and weapon together when a linked attack changes time.
+- Compare sketch marks and motion charts with filmed client paths and server hits.
+  Account for link entries and strike height. Leave impact to the author.
+- Let version 2 blows sweep the weapon’s boxes with separate damage for each
+  face and the haft. A downward strike can also hit nearby enemies at ground contact.
 - Let trial moves take hits at the drawn pelvis, chest and head. Try the
   dagger dash or fire over the prone fighter in the mace recovery pack.
   Movement collision and stock moves stay the same.

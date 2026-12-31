@@ -13,6 +13,8 @@ import io.github.virtuouz.slop.combat.impl.move.Support;
 import io.github.virtuouz.slop.combat.impl.move.Timing;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
+import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
+import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -700,8 +702,27 @@ public final class Preview {
                 stroke(g, 0x779098, 1, W / 2 - 5, H / 2, W / 2 + 5, H / 2);
                 stroke(g, 0x779098, 1, W / 2, H / 2 - 5, W / 2, H / 2 + 5);
                 var hands = Drawing.own(clip, t, mirror);
+                boolean derived = hands == null;
+                if (derived) {
+                    var eyes =
+                            BodyEyes.sample(
+                                    clip,
+                                    plan.paths().get(node),
+                                    support,
+                                    t,
+                                    mirror,
+                                    length,
+                                    H / 360f,
+                                    (float) W / H);
+                    hands = new OwnHold[] {eyes.main(), eyes.other()};
+                }
                 for (int i = 0; i < 2; i++) {
-                    for (var quad : hands[i].arm(i == 0 ? side : -side, false).quads()) {
+                    int arm = i == 0 ? side : -side;
+                    var sleeve =
+                            derived
+                                    ? OwnArm.bent(hands[i], arm, side, false)
+                                    : hands[i].arm(arm, false);
+                    for (var quad : sleeve.quads()) {
                         if (!quad.skin()) continue;
                         var v = quad.corners();
                         c.face(v[0], v[1], v[2], v[3], i == 0 ? MAIN : FREE);
@@ -709,9 +730,13 @@ public final class Preview {
                 }
                 float slide = Drawing.slide(plan.track(node, "main_grip"), t);
                 var origin = new Vector3f(hands[0].fist()).fma(-slide, hands[0].blade());
-                c.sword(origin, hands[0].weapon(), length * .8f / .9375f, color);
+                c.sword(origin, hands[0].weapon(), derived ? length : length * .8f / .9375f, color);
                 if (pair)
-                    c.sword(hands[1].fist(), hands[1].weapon(), length * .8f / .9375f, second);
+                    c.sword(
+                            hands[1].fist(),
+                            hands[1].weapon(),
+                            derived ? length : length * .8f / .9375f,
+                            second);
                 // Model axes are left, down, back. The own view is right, up, back.
                 if (plate != null)
                     c.shield(

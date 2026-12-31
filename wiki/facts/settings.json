@@ -410,7 +410,8 @@
     "sparks": 1.0,
     "stop": 1.0,
     "trail": 1.0,
-    "turn_look": true
+    "turn_look": true,
+    "wrist_degrees": 28.0
   },
   "slop_core": {
     "armor_gems": 2,

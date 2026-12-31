@@ -21,7 +21,20 @@ public record Contact(
         double time,
         int victim,
         Vec3 place,
-        Vec3 normal) {
+        Vec3 normal,
+        double power) {
+    public Contact(
+            int attacker,
+            int action,
+            String blow,
+            Graph.Side side,
+            double time,
+            int victim,
+            Vec3 place,
+            Vec3 normal) {
+        this(attacker, action, blow, side, time, victim, place, normal, 1);
+    }
+
     /** Legacy and wire contacts have no server surface normal. */
     public Contact(
             int attacker,

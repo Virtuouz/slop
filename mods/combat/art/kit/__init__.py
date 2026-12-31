@@ -360,6 +360,7 @@ class Move:
     beats: tuple = ()  # the five ticks a review shows instead of the ones it would pick
     buffer: float = None
     hurt: bool = False  # bake the moving torso and head into the server path
+    derive_eye: bool = False
 
     def __post_init__(self):
         if self.buffer is not None and not 0 <= self.buffer <= 2**22:
@@ -796,13 +797,13 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
         x, y, z, yaw, pitch = p.eye
         return (x, y, z), apply(mirror(p.view_frame) if p.view_frame else look(-yaw, pitch), (0, 0, 1))
 
-    elbow = forearms(end, eye, ways=24)
+    elbow = None if move.derive_eye else forearms(end, eye, ways=24)
 
     def eye2(t):
         x, y, z, yaw, pitch = at(t).eye2
         return (x, y, z), apply(look(-yaw, pitch), (0, 0, 1))
 
-    elbow2 = forearms(end, eye2, side=-1, ways=24) if twin else None
+    elbow2 = forearms(end, eye2, side=-1, ways=24) if twin and not move.derive_eye else None
 
     def own(t):
         x, y, z, yaw, pitch = at(t).eye
@@ -866,7 +867,7 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
     start_height = travel(0)[0][1]
     art = support(displacement, spans=spans, **parts, entries=entries or {"catch": 0},
                   cosmetic=markers)
-    drawing = bake(end, pose, own, support=art, extra=samples)
+    drawing = bake(end, pose, None if move.derive_eye else own, support=art, extra=samples)
     if move.hurt:
         drawing["extras"]["slop_hurt"] = True
     if move.cues:

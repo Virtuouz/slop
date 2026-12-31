@@ -22,20 +22,7 @@ public record GroundContact(
         int impact) {
     public static GroundContact at(
             LivingEntity body, Run run, String blow, Graph.Side side, Sweep.BlockTouch hit) {
-        var stack = side == Graph.Side.MAIN ? body.getMainHandItem() : body.getOffhandItem();
-        var override = run.part().impact();
-        if (blow.isEmpty()) {
-            var landing = run.landingNode();
-            override = landing.impact().or(() -> run.part().impact());
-        }
-        int impact =
-                override.orElseGet(() ->
-                        Movesets.of(body.level().registryAccess(), stack)
-                                .map(kind ->
-                                        kind.moveset()
-                                                .impact()
-                                                .orElseGet(() -> fallback(kind.id().getPath())))
-                                .orElse(0));
+        int impact = impact(body, run, side, blow.isEmpty());
         double phase = run.tick(hit.time());
         return new GroundContact(
                 body.getId(),
@@ -49,6 +36,22 @@ public record GroundContact(
                 body.level().getBlockState(hit.block()),
                 hit.speed(),
                 impact);
+    }
+
+    public static int impact(LivingEntity body, Run run, Graph.Side side, boolean landingHit) {
+        var stack = side == Graph.Side.MAIN ? body.getMainHandItem() : body.getOffhandItem();
+        var override = run.part().impact();
+        if (landingHit) {
+            var landing = run.landingNode();
+            override = landing.impact().or(() -> run.part().impact());
+        }
+        return override.orElseGet(() ->
+                Movesets.of(body.level().registryAccess(), stack)
+                        .map(kind ->
+                                kind.moveset()
+                                        .impact()
+                                        .orElseGet(() -> fallback(kind.id().getPath())))
+                        .orElse(0));
     }
 
     /** Older packs have no impact field. */

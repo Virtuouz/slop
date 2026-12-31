@@ -396,3 +396,24 @@ on either client, including duplicates. Extra sweeps count Red's unmatched
 geometry estimates separately. Mend is Red's sum. Span disagreements count
 clients whose received ticks differ, with `?` for missing measurements.
 See [the delayed confirmation runs](duel-917.md).
+
+### Quarter-speed clock comparison
+
+Stage the trial hammer from the repository root with
+`python3 -B mods/combat/art/sketch.py set mods/combat/art/trial/hammer/slice.py --stage`.
+Run the duel script `duel 0,100,200 0 0 clock_sword,clock_hammer`. Archive
+`testbed/run/shots/film/duel` after each run. Use the same staged packs
+and script for both takes. The temporary server and clients load the
+sketch packs only when the hammer case is present.
+
+Red taps three times in third person. Blue watches from outside the swing.
+Both save every rendered frame for 3.3 seconds. The client TSVs include
+`phase` rows with action, node, render time, snapshot clip tick and displayed
+clip tick. Ignore repeated samples at the same render time. Compare within
+a node and account for the drawing's own speed curve.
+
+Run `python3 testbed/film/duel_clock.py BEFORE AFTER DEST` on the two
+archived folders. Set `FFMPEG` to the film stand's ffmpeg. Each 720p film
+pairs wall times at quarter speed, with the older run above and Red on
+the left. Slow clients repeat frames. The views can start on different
+frames even at zero added delay.

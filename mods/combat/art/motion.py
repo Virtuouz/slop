@@ -9,9 +9,11 @@ import runpy
 from tempfile import TemporaryDirectory
 
 from bake import mul
-from kit import CALIBRATION, Motion, Move
+from kit import Motion, Move
+from kit.observed import points, record, summary
 from kit.export import DATA, MOD, export, java, prepare
 from kit.table import table
+from kit.pickup import pickups
 
 
 @dataclass
@@ -35,6 +37,9 @@ def visits(source, chain):
         chain = chain or spec.get("chain") or [row+" still" for row in spec["steps"]]
         if errors:
             print("Unavailable cells:", ", ".join(errors))
+    names = [item.partition("@")[0] for item in chain]
+    entries = ([entry for _, entry in pickups(spec, resolved, names)] if "move" not in spec
+               and all(n in cells for n in names) else [0]*len(names))
     for i, item in enumerate(chain):
         name, _, window = item.partition("@")
         if name not in cells:
@@ -42,7 +47,7 @@ def visits(source, chain):
         move, motion = cells[name]
         end = move.keys[-1].tick
         first, _, last = window.partition(":")
-        start = float(first or 0)
+        start = float(first or entries[i])
         stop = float(last or (end if i == len(chain)-1 else move.leave or end))
         if not (0 <= start < stop <= end and all((v*8).is_integer() for v in (start, stop))):
             raise ValueError(f"{item} needs an increasing eighth-tick range inside 0..{end}")
@@ -53,9 +58,7 @@ def sample(folder, visit, hand):
     move = visit.move
     if hand == "off" and not (move.kind and move.kind.pair):
         raise ValueError("choose off only for paired weapons")
-    reach = move.kind.base if move.kind else CALIBRATION["base"]
-    if move.weapon:
-        reach = sum(move.weapon.head[:2])/2
+    reach, _ = points(move)
     folder.mkdir()
     export(folder, move, visit.motion)
     java("MotionSheet", folder, hand, str(reach), str(visit.start), str(visit.stop))
@@ -251,6 +254,8 @@ def main():
     parser.add_argument("--chain", nargs="+", help='versions or cells, e.g. "two still@3:12"')
     parser.add_argument("--hand", choices=("main", "off"), default="main")
     parser.add_argument("--helper")
+    parser.add_argument("--take", type=Path, nargs="+",
+                        help="single-target BossShots folders for this standing chain")
     args = parser.parse_args()
     if args.sheet.suffix.lower() != ".png":
         parser.error("give the chart a .png extension")
@@ -270,6 +275,16 @@ def main():
             writer = csv.DictWriter(out, fieldnames=dict.fromkeys(k for r in data for k in r))
             writer.writeheader()
             writer.writerows(data)
+    if args.take:
+        results = []
+        for i, take in enumerate(args.take):
+            path = args.sheet.with_suffix(f".{i}.csv")
+            samples, hurts = record(take, chain[0].move, args.hand, path)
+            result = summary(samples, hurts)
+            results.append(dict(take=take.name, path=path.name, **result))
+            print(take.name, "peak by client node", result["peaks"], "crossings",
+                  result["crossings"], "damage rows", len(result["hurts"]))
+        args.sheet.with_suffix(".takes.json").write_text(json.dumps(results, indent=2)+"\n")
 
 
 if __name__ == "__main__":

@@ -307,7 +307,7 @@ public final class FirstPerson {
     }
 
     /** As long as it really is, whatever its model says about one's own view. */
-    private static float outside(AbstractClientPlayer player, ItemStack stack, boolean left) {
+    static float outside(AbstractClientPlayer player, ItemStack stack, boolean left) {
         ItemDisplayContext context =
                 left
                         ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND

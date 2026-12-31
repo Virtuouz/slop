@@ -59,6 +59,52 @@ public record OwnArm(List<Quad> quads, Vector3f forearm, Vector3f fist) {
         return new OwnArm(quads, along, new Vector3f(grip));
     }
 
+    /**
+     * Keep the drawn forearm, even when the elbow comes in front of the fist. Only the sleeve above
+     * the elbow extends back out of frame.
+     */
+    public static OwnArm bent(OwnHold hold, int side, int weaponSide, boolean slim) {
+        var along = hold.forearm();
+        var fist = hold.fist();
+        float size = Math.clamp(-fist.z * .68F, 1, 1.8F);
+        var elbow = new Vector3f(fist).fma(-5 * PIXEL * size, along);
+        // Leave room below the fists for a planted head. Open the elbows to the
+        // weapon side as the haft points down, then follow the lift from below.
+        float plant = Math.clamp(.35F - hold.blade().y * 1.6F, 0, 1);
+        plant *= plant * (3 - 2 * plant);
+        // Anchor just past the image border instead of behind the eye. A sleeve
+        // running all the way to the near plane widens into a spike in wide view.
+        var root =
+                new Vector3f(weaponSide * 1.28F + side * .83F, -1.9F, -.98F)
+                        .lerp(
+                                new Vector3f(
+                                        weaponSide * 3.4F, side == weaponSide ? .52F : -.4F, -.98F),
+                                plant);
+        var upper = new Vector3f(elbow).sub(root);
+        if (upper.lengthSquared() < 1e-6F) upper.set(0, 1, -1);
+        upper.normalize();
+        var top = skin(upper, hold.blade(), side, slim, size);
+        var lower = skin(along, hold.blade(), side, slim, size);
+        var end = new Vector3f(fist).fma(END * PIXEL * size, along);
+        var quads = new ArrayList<Quad>();
+        for (boolean first : new boolean[] {true, false}) {
+            top.tube(quads, root, 20, new Vector3f(elbow).fma(.08F, upper), 25, first);
+            lower.tube(quads, new Vector3f(elbow).fma(-.08F, along), 25, end, 32, first);
+            lower.cap(quads, end, first);
+        }
+        return new OwnArm(quads, along, fist);
+    }
+
+    private static Skin skin(Vector3f along, Vector3f up, int side, boolean slim, float size) {
+        var thumb = Weapon.square(up, along);
+        return new Skin(
+                side,
+                slim,
+                along,
+                new Vector3f(along).cross(thumb).mul(side * size),
+                thumb.mul(size));
+    }
+
     /** An arm's directions, and where its sides are on a player's skin. */
     private record Skin(int side, boolean slim, Vector3f along, Vector3f back, Vector3f thumb) {
         // How far the second layer is from the skin, in pixels.

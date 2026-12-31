@@ -1,15 +1,19 @@
 package io.github.virtuouz.slop.combat.client.pose;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Actor;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
+import java.util.UUID;
 import java.util.function.DoubleFunction;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -141,5 +145,74 @@ class OverlapTest {
                     IllegalArgumentException.class,
                     () -> Overlap.parse(JsonParser.parseString(json).getAsJsonObject()));
         }
+    }
+
+    @Test
+    void markedStopScalesOnlyTheHoldAndReleasesIntoTheLiveSpring() {
+        var settings =
+                Overlap.parse(
+                        JsonParser.parseString(
+                                        """
+                                        {"pin":{"at":11,"ticks":0.75,"release":2}}
+                                        """)
+                                .getAsJsonObject());
+        var pin = settings.pin();
+        assertEquals(11, pin.at());
+        assertEquals(0, pin.weight(-.01, 2, 1));
+        assertEquals(0, pin.weight(0, 0, 1));
+        assertEquals(0, pin.weight(0, 2, 0));
+        assertEquals(1, pin.weight(1.5, 2, 1));
+        assertEquals(.5, pin.weight(2.5, 2, 1));
+        assertEquals(.5, pin.weight(1.75, 2, .5));
+        assertEquals(0, pin.weight(3.5, 2, 1));
+        assertEquals(1, pin.weight(0, 1, 1));
+        for (String fields :
+                new String[] {
+                    "{}",
+                    "{'ticks':1,'release':0}",
+                    "{'ticks':-1,'release':1}",
+                    "{'ticks':1,'release':1,'at':-1}",
+                    "{'ticks':1e999,'release':1}"
+                }) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> WeaponPin.parse(JsonParser.parseString(fields).getAsJsonObject()));
+        }
+    }
+
+    @Test
+    void clockCorrectionKeepsContactButLoopingBackDoesNot() {
+        Actor actor = new Actor(new UUID(0, 1), 1);
+        Visit cut = new Visit(actor, 1, 2, 3);
+        assertTrue(WeaponPin.same(cut, cut, 7, 6));
+        assertFalse(WeaponPin.same(cut, new Visit(actor, 1, 2, 4), 7, 7));
+        assertFalse(WeaponPin.same(null, null, 7, 6));
+    }
+
+    @Test
+    void joinedHandsKeepSpreadAndDeliberateReleaseAfterTheSpring() {
+        var main =
+                new Stance.Hand(
+                        new Vector3f(4, 5, 6),
+                        new Vector3f(0, 1, 0),
+                        new Quaternionf().rotationY(1));
+        var off = main.holding(new Vector3f(3, 9, 8), new Quaternionf());
+        var foot = new Stance.Foot(new Vector3f(), new Vector3f(0, 0, 1));
+        var pose =
+                new Stance(
+                        new Vector3f(),
+                        new Quaternionf(),
+                        new Quaternionf(),
+                        new Quaternionf(),
+                        main,
+                        off,
+                        foot,
+                        foot);
+        var sprung = FULL.at(.75, 1, 16, OverlapTest::stop).apply(pose, Overlap.Grip.SHARED);
+        var joined = WeaponPin.grip(sprung, new Vector3f(0, 0, -7));
+        var point = new Vector3f(main.fist()).fma(-7, joined.main().blade());
+        assertEquals(0, point.distance(joined.other().fist()), 1e-5);
+        var open = WeaponPin.grip(sprung, new Vector3f(2, 0, -7));
+        assertEquals(2, point.distance(open.other().fist()), 1e-5);
     }
 }

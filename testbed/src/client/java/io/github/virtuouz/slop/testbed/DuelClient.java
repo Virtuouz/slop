@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Set;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +25,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class DuelClient implements ClientModInitializer {
+    private static final boolean CLOCK = Boolean.getBoolean("slop.duel.clock");
     private static boolean filming;
     private static long next;
     private static long roll = -1000;
@@ -58,6 +60,10 @@ public final class DuelClient implements ClientModInitializer {
         game.options.pauseOnLostFocus = false;
         if (game.player == null || game.level == null || game.screen != null) return;
         if (++ready == 320) Duel.write(Duel.SIDE + ".ready", Integer.toString(game.player.getId()));
+        if (CLOCK) {
+            game.options.hideGui = true;
+            if (Duel.SIDE.equals("Red")) game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
         Keys.tick();
         Duel.tick = ClientRuns.now();
         String start = Duel.read((Duel.row + 1) + ".start");
@@ -83,7 +89,7 @@ public final class DuelClient implements ClientModInitializer {
         if (RollCurve.protects(
                 Duel.tick - roll, (int) Math.round(RollConfig.DEFAULT.protectionSeconds() * 20)))
             Duel.event("inferred", roll);
-        filming = ms < 2000;
+        filming = ms < (CLOCK ? 3300 : 2000);
         if (ClientRolls.perfectDodge() != null) Duel.event("dodge", game.player.getId());
         for (var player : game.level.players()) {
             Duel.span(player, ClientRuns.protection(player));
@@ -153,7 +159,7 @@ public final class DuelClient implements ClientModInitializer {
         if (!filming) return;
         long time = System.currentTimeMillis();
         if (time < next) return;
-        next = time + 200;
+        next = time + (CLOCK ? 1 : 200);
         try (var image = Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget())) {
             image.writeToFile(Duel.DIR.resolve(Duel.SIDE + "-" + time + ".png"));
         } catch (IOException e) {

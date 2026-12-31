@@ -129,6 +129,11 @@ public final class MoveCues {
         Run run = seen.run();
         for (var blow : run.part().blows()) {
             if (!blow.id().equals(hit.blow())) continue;
+            if (message.hurt()
+                    && hit.side() == Graph.Side.MAIN
+                    && world.getEntity(hit.attacker()) instanceof Player player)
+                MovePoses.pin(
+                        player, run, run.start() + hit.time(), -1, message.visit().orElse(null));
             if (message.hurt() && blow.sound().isPresent()) {
                 Vec3 at = hit.place();
                 world.playLocalSound(
@@ -179,6 +184,13 @@ public final class MoveCues {
                 || seen == null
                 || hit.blow().isEmpty()
                 || seen.action() != message.visit().action()) return;
+        if (hit.side() == Graph.Side.MAIN && world.getEntity(id) instanceof Player player)
+            MovePoses.pin(
+                    player,
+                    seen.run(),
+                    seen.run().time(hit.phase()),
+                    hit.impact(),
+                    message.visit());
         for (var blow : seen.run().part().blows()) {
             if (blow.id().equals(hit.blow()) && blow.cue().isPresent()) {
                 play(

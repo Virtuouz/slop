@@ -2,7 +2,9 @@ package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
+import io.github.virtuouz.slop.combat.client.camera.CombatCamera;
 import io.github.virtuouz.slop.combat.client.effect.MoveTrails;
+import io.github.virtuouz.slop.combat.impl.clip.BodyEyes;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.Drawing;
 import io.github.virtuouz.slop.combat.impl.clip.Playing;
@@ -11,6 +13,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Track;
 import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.Inertia;
+import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
 import io.github.virtuouz.slop.combat.impl.pose.OwnView;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
@@ -153,17 +156,21 @@ final class OwnMoves {
         }
         Clip clip = eye == null ? body : eye;
         OwnHold[] drawn = clip == null ? null : Drawing.own(clip, now.tick(), run.ask().mirrored());
+        boolean derived = clip != null && drawn == null;
+        if (derived) {
+            drawn = derive(player, run, clip, now.tick());
+        }
         if (drawn == null && !armed) {
             return false;
         }
         OwnHold shown = drawn != null ? drawn[main ? 0 : 1] : usual(run, now.tick(), main, side);
-        if (drawn != null && now.kind() != Playing.Kind.HELD) {
+        if (!derived && drawn != null && now.kind() != Playing.Kind.HELD) {
             Overlap overlap = Overlap.of(run);
             if (overlap != null && (main || !plate)) {
                 shown = overlap.own(run, body, clip, now.tick(), drawn, main);
             }
         }
-        if (eye == null && now.kind() == Playing.Kind.RUNS) {
+        if (!derived && eye == null && now.kind() == Playing.Kind.RUNS) {
             float off =
                     (float)
                             Math.toRadians(
@@ -184,8 +191,36 @@ final class OwnMoves {
                                 ? (at, from, to, left) -> at.shifted(from.nearHaft(to), to, left)
                                 : OwnHold::shifted);
         if (corrected != shown) {
-            shown = corrected.gripped();
+            shown = derived ? corrected : corrected.gripped();
             mending.shown(time, shown);
+        }
+        if (drawn != null && !plate && now.kind() == Playing.Kind.RUNS) {
+            Overlap overlap = Overlap.of(run);
+            if (overlap != null
+                    && overlap.pin() != null
+                    && (main || Overlap.Grip.of(run, body) == Overlap.Grip.SHARED)) {
+                WeaponPin pin = overlap.pin();
+                var hit = MovePoses.contact(player, state, run, pin, time);
+                if (hit != null && pin.amount(hit, time) > 0) {
+                    double tick = hit.run().part().from() + hit.run().tick(hit.time());
+                    OwnHold[] hands =
+                            derived
+                                    ? derive(player, hit.run(), clip, tick)
+                                    : Drawing.own(clip, tick, run.ask().mirrored());
+                    OwnHold held = hands[main ? 0 : 1];
+                    float shift =
+                            Drawing.slide(run.track("main_grip"), now.tick())
+                                    - Drawing.slide(run.track("main_grip"), tick);
+                    held =
+                            new OwnHold(
+                                    new Vector3f(held.fist()).fma(shift, held.blade()),
+                                    held.forearm(),
+                                    held.weapon());
+                    float weight = pin.amount(hit, time);
+                    shown = derived ? shown.shifted(held, shown, weight) : shown.mix(held, weight);
+                    mending.shown(time, shown);
+                }
+            }
         }
         float how = (float) now.weight();
         if (ready != null) {
@@ -212,6 +247,25 @@ final class OwnMoves {
                 clip,
                 time,
                 now.tick());
+    }
+
+    private static OwnHold[] derive(AbstractClientPlayer player, Run run, Clip body, double tick) {
+        var window = Minecraft.getInstance().getWindow();
+        float aspect = (float) window.getWidth() / Math.max(1, window.getHeight());
+        float slope = (float) Math.tan(Math.toRadians(CombatCamera.move().fov(70) / 2));
+        boolean mirror = run.ask().mirrored();
+        var support = run.plan().profile().version() == 2 ? ThirdPerson.support(run, body) : null;
+        var eyes =
+                BodyEyes.sample(
+                        body,
+                        run.plan().paths().get(run.node()),
+                        support,
+                        tick,
+                        mirror,
+                        FirstPerson.outside(player, player.getMainHandItem(), mirror),
+                        slope,
+                        aspect);
+        return new OwnHold[] {eyes.main(), eyes.other()};
     }
 
     private static boolean halfTurn(@Nullable Run run, @Nullable Clip clip) {
@@ -241,6 +295,7 @@ final class OwnMoves {
             @Nullable Clip clip,
             double time,
             double tick) {
+        boolean derived = clip != null && clip.own().isEmpty();
         boolean slim = Bodies.slim(player);
         boolean left = arm == HumanoidArm.LEFT;
         ItemDisplayContext context =
@@ -282,7 +337,15 @@ final class OwnMoves {
             poseStack.pushPose();
             Vector3f back = new Vector3f(held.forearm()).mul(-hidden);
             poseStack.translate(back.x, back.y, back.z);
-            FirstPerson.arm(player, held.arm(side, slim), arm, poseStack, buffers, light);
+            FirstPerson.arm(
+                    player,
+                    derived
+                            ? OwnArm.bent(held, side, main ? side : -side, slim)
+                            : held.arm(side, slim),
+                    arm,
+                    poseStack,
+                    buffers,
+                    light);
             poseStack.popPose();
         }
         if (plate) {
@@ -303,7 +366,13 @@ final class OwnMoves {
         } else if (item != null && armed && !MovePoses.isLoose(player, main)) {
             // From the size that the game shows it in to the one that fits the arm.
             float usual = before != null ? FirstPerson.length(player, stack, left) : item.length();
-            float length = Mth.lerp(how, usual, FirstPerson.length(player, stack, left));
+            float length =
+                    Mth.lerp(
+                            how,
+                            usual,
+                            derived
+                                    ? FirstPerson.outside(player, stack, left)
+                                    : FirstPerson.length(player, stack, left));
             float scale = length / item.length();
             Vector3f grip =
                     before != null && carry.contextual()
@@ -357,7 +426,7 @@ final class OwnMoves {
                         Vec3.ZERO,
                         time,
                         new Matrix4f(drawn.last().pose()),
-                        then -> held(run, clip, then, main, side, item, scale),
+                        then -> held(player, run, clip, then, main, side, item, scale),
                         item,
                         edge);
         MoveTrails.own(player, main ? Graph.Side.MAIN : Graph.Side.OFF, time, path, buffers);
@@ -365,6 +434,7 @@ final class OwnMoves {
 
     /** Where the drawing alone has a weapon at a moment of the run. */
     private static Matrix4f held(
+            AbstractClientPlayer player,
             Run run,
             @Nullable Clip clip,
             double time,
@@ -374,10 +444,12 @@ final class OwnMoves {
             float scale) {
         double tick = run.part().from() + run.tick(time);
         OwnHold[] drawn = clip == null ? null : Drawing.own(clip, tick, run.ask().mirrored());
+        boolean derived = clip != null && drawn == null;
+        if (derived) drawn = derive(player, run, clip, tick);
         OwnHold at = drawn != null ? drawn[main ? 0 : 1] : usual(run, tick, main, side);
         Overlap overlap = Overlap.of(run);
         Clip body = overlap == null ? null : Clips.get(run.part().clip());
-        if (drawn != null && overlap != null && body != null) {
+        if (!derived && drawn != null && overlap != null && body != null) {
             at = overlap.own(run, body, clip, tick, drawn, main);
         }
         return new Matrix4f()

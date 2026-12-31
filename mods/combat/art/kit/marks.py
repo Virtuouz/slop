@@ -38,6 +38,7 @@ class Frame:
     grip: tuple
     root: tuple
     grounded: bool = False
+    vertical: float = 0
 
 
 def frames(path, support, surface=None):
@@ -64,10 +65,14 @@ def frames(path, support, surface=None):
         grounded = any(span["mode"] in ("plant", "pivot") and span["from"] <= tick
                        and (tick < span["to"] or tick == span["to"] == end)
                        for span in art.get("spans", ()))
-        yield Frame(room(hip), room(head), room(grip), root, grounded)
+        # Either end can enter the target before the centre, especially on a drop.
+        end_point = room(add(grip, apply(turn, section["end"])))
+        middle = room(head)
+        vertical = abs(end_point[1]-middle[1])+section.get("radius", 0)
+        yield Frame(room(hip), middle, room(grip), root, grounded, vertical)
 
 
-def strikes(samples, speed=.45, height=2.25, width=1.25):
+def strikes(samples, speed=.45, height=2.25, width=1.25, bottom=0):
     """Group fast passes in front. Rank contact by speed near the line of aim."""
     spans = []
     for i, (a, b) in enumerate(zip(samples, samples[1:])):
@@ -77,7 +82,8 @@ def strikes(samples, speed=.45, height=2.25, width=1.25):
         x -= (a.hip[0]+b.hip[0])/2
         z -= (a.hip[2]+b.hip[2])/2
         # Count transverse cuts and descending blows, but not a pull straight back.
-        if (rate < speed or z <= 0 or abs(x) > width or not 0 <= y <= height
+        extent = (a.vertical+b.vertical)/2
+        if (rate < speed or z <= 0 or abs(x) > width or y+extent < bottom or y-extent > height
                 or -velocity[2] > hypot(*velocity[:2])):
             continue
         tick = i/4
@@ -130,15 +136,24 @@ def leave(samples, after, following):
     return min(range(start, end+1), key=rank)/4
 
 
-def propose(samples, following=None, fraction=.4, **target):
+def propose(samples, following=None, fraction=.4, entry=None, **target):
     passes = strikes(samples, **target)
+    # A pickup can start halfway through a fast return or skip it altogether.
+    pickup = []
+    if entry is not None:
+        while passes and passes[0]["at"][1] <= entry:
+            pickup.append(passes.pop(0))
+        if passes and (passes[0]["at"][0] < entry or
+                       len(passes) > 1 and passes[0]["at"][0] == entry):
+            pickup.append(passes.pop(0))
     peak = max((s["peak"] for s in passes), default=0)
     spans = [s for s in passes if s["peak"] >= fraction*peak]
-    impact = int(bool(spans)) + int(peak >= 1) + int(peak >= 2)
+    tier = int(bool(spans)) + int(peak >= 1) + int(peak >= 2)
     after = spans[-1]["at"][1] if spans else (len(samples)-1)/4
     travel = step(samples)
     apex = max(travel, key=lambda row: row[2])
-    return dict(graph=dict(step=travel, impact=impact, blows=[dict(at=s["at"]) for s in spans]),
+    return dict(graph=dict(step=travel, blows=[dict(at=s["at"]) for s in spans]),
                 profile=dict(exits=[dict(open=after, yield_at=leave(samples, after, following))]),
                 contacts=[s["contact"] for s in spans], peak=peak, lift=[apex[0], apex[2]],
+                speed_tier=tier, pickup=pickup,
                 weaker=[s for s in passes if s["peak"] < fraction*peak])

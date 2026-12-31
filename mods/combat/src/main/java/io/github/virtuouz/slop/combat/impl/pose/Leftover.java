@@ -156,7 +156,7 @@ public final class Leftover {
         Channel holds = weapon.hand() > 0 ? Channel.VIEW_ARM : Channel.VIEW_OTHER_ARM;
         Vector3f arm = Weapon.get(was, holds).add(Weapon.get(is, holds)).normalize();
         double tilt = Math.PI / 2 - arm.angle(weapon.blade(halfway));
-        double by = tilt - Math.toRadians(Forearm.TILTS);
+        double by = tilt - Math.toRadians(Forearm.tilts());
         return by > 0 ? new Past(arm, by) : null;
     }
 

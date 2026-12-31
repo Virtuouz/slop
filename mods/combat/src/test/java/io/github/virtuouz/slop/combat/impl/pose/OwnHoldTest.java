@@ -16,6 +16,20 @@ import org.junit.jupiter.api.Test;
 class OwnHoldTest {
     private static final Path MOD = Path.of(System.getProperty("slop.combat.folder"));
 
+    @Test
+    void wristCanFollowAWeaponInLineWithTheForearm() {
+        try {
+            OwnHold.wristLimit(() -> 90);
+            var blade = new org.joml.Quaternionf().rotationY((float) Math.PI);
+            var hand = OwnHold.of(new Vector3f(0, 0, -1), new Vector3f(), blade);
+            assertTrue(hand.forearm().dot(hand.blade()) > .999F);
+            var back = OwnHold.of(new Vector3f(0, 0, 1), new Vector3f(), blade);
+            assertTrue(back.forearm().isFinite());
+        } finally {
+            OwnHold.wristLimit(() -> 28);
+        }
+    }
+
     private static Clip study(String name) throws IOException {
         Path file = MOD.resolve("src/test/resources/eye/" + name + ".gltf");
         byte[] packed = ClipCompiler.compile(Files.readAllBytes(file)).clip().orElseThrow().write();

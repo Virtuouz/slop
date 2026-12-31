@@ -100,7 +100,6 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
                     if (clip == null) return Optional.of(where + " missing");
                     if (!bake.sha256().equals(hashes.get(bake.clip())))
                         return Optional.of(where + " wrong SHA-256");
-                    if (clip.own().isEmpty()) return Optional.of(where + " missing own view");
                     for (var tracks : java.util.List.of(clip.body(), clip.own())) {
                         for (var track : tracks.entrySet()) {
                             if (Math.abs(track.getValue().ticks() - bake.ticks()) > 1e-3)
