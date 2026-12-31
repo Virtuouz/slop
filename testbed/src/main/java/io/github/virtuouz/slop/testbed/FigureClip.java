@@ -34,16 +34,6 @@ record FigureClip(
         }
     }
 
-    FigureClip(
-            float[] origin,
-            Map<String, List<float[]>> tracks,
-            Map<String, String> parents,
-            List<Box> boxes,
-            Map<String, Integer> colors,
-            Map<String, String> props) {
-        this(List.of(), origin, tracks, parents, boxes, colors, props, List.of());
-    }
-
     FigureClip withProps(Map<String, String> mounts) {
         return new FigureClip(plants, origin, tracks, parents, boxes, colors, mounts, remnants);
     }

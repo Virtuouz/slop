@@ -1,9 +1,0 @@
-4 gamerule doMobSpawning false;
-6 gui 1 960 720;
-9 tp @a 0 -60 0;
-15 hud off;
-16 steady;
-18 view 0 101 4 0 102 0;
-31 tick rate 4;
-45 film arrival 65 arrival;
-116 tick rate 20

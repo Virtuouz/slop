@@ -447,27 +447,6 @@ the cut. The player steps toward negative X with the camera on positive Z.
 Impacts stay at the recorded lane ends. Spill covers exposed full blocks
 on the mark plane only. No projectile entities or block updates are needed.
 
-## Cave duellist
-
-Use `testbed/film/cave.shots` on a disposable BossShots world. The three reserved
-film names select short fits on the weapons clock, two saved pictures per frame.
-Keep the 9:16 window. These are separate probes, with no interpolation across cuts.
-
-| Film | Frames at 30 fps | What to inspect |
-|---|---|---|
-| cave1451 | 1451–1468 | Unobstructed short steps and lifted guard |
-| cave1500 | 1500–1523 | Gold across the face, left cuff clear of the lead's dotted sheath, then buckle |
-| cave1605 | 1605–1634 | Lift at 1609, heels and head down at 1625, hold |
-
-For another take call `CaveActor.draw(context, mark, yaw, pose)` in AFTER_ENTITIES.
-The mark is on the floor. Yaw is a world Y rotation in radians from +Z. Use
-`CavePose.sample(frame)` inside these windows or construct a pose from another
-solved biped clip. The origin moves right and back in local blocks, pitch in
-model radians about the hips and lift in blocks above the mark. The tunic follows
-the waist bend. The blade follows the right palm at (−1,9,0) and the cuff the
-left forearm at (1,6,0) in model pixels. Only the fitting preview draws the lead
-as simple shapes. Replace it with the lead actor in the duel.
-
 ## Directed fighters
 
 Run `testbed/film/fighters.shots` with BossShots in the disposable flat world.
@@ -604,24 +583,6 @@ use Core's [effect format](../../docs/effects.md). Their files live under
 * The rings use Core's textured `ring`. Set the plane with `at.turn`, the band edges
   with `inner` and `outer`, and the fade with `alpha`. Keep `ground` off for a tilt.
 
-## Scythe arrival
-
-Run `testbed/film/arrival.shots` in the disposable BossShots world. The final
-`arrival` in `film arrival 65 arrival` opts into the opening performance. Keep
-the 960 by 720 window and 60 degree perspective set by `view`. Read pictures
-00000 through 00193 at 60 per second and cut before 00194. Even numbers
-correspond to the 97 poses at 30 per second. The extra picture fills out
-the last game tick.
-
-`Arrival` uses the saved picture index for both the camera and the player
-model. Slow rendering can extend the take in real time. The player in the
-trace is the observer. The performing figure uses Combat arm reach and bent
-player parts on the client. The testbed supplies temporary scenery, gear,
-flight and particles. This rehearsal measures no server movement or hits.
-
-On a film host without Git, prepend `1 revision <commit>;` to a local copy of
-the script, using the revision of the tree sent to that host.
-
 ## Screen effects
 
 See the [cue list](screen.md). Run [screen.shots](screen.shots) on the film stand for a trial sword take with
@@ -729,21 +690,6 @@ Angles are degrees, composed yaw, pitch, roll (YXZ). Length includes the three p
 between grip and guard. The hip sheath begins just beyond that guard. The hands approach
 for nine ticks, own the prop from `take` through `returnAt`, then release over nine ticks.
 Allow at least 26 ticks between the two marks for the full stroke and return.
-
-## Terrace trial
-
-Run `terrace.shots` in a fresh disposable BossShots world. On an exported tree,
-prepend `1 revision <source revision>;` to the script. The name `film terrace`
-selects a directed camera and Combat stance trial. Keep frames 00000 through
-01011 at 60 fps. The last two round the capture up to a whole tick. One drawing
-frame in `Terrace` spans two exposures. The stage waits for every exposure, so
-weather can advance faster than the actors on a slow machine.
-
-Watch the high guard through the crossing and jump, the backward drops, and
-the broad exit below the lip. The model boxes follow solved player limbs.
-The other figures and impacts follow marks in the drawing. This trial checks
-posing and staging only. The local player's trace does not describe the proxy.
-Keep review films private.
 
 ## Victim reactions
 

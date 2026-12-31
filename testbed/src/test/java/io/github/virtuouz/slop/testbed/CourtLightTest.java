@@ -10,19 +10,21 @@ import org.junit.jupiter.api.Test;
 class CourtLightTest {
     @Test
     void cagePickupKeepsIndependentAgesFromBothAngles() {
-        var scene = Scene.load("cage");
-        var far = scene.lights().get(1);
-        var near = scene.lights().get(2);
-        double time = scene.time(8);
+        var scene = Scene.load("lights");
+        var far = scene.lights().get(3);
+        var near = scene.lights().get(4);
+        double time = scene.time(50);
         assertTrue(far.phase(time) > .5 && far.phase(time) < .8);
         assertTrue(near.phase(time) > 0 && near.phase(time) < .1);
         assertTrue(near.at()[1] < -60 && near.at()[1] + near.radius() > -60);
-        assertEquals(near.phase(time), scene.lights().get(8).phase(scene.time(50)), 1e-8);
+        double pickup = scene.time(92);
+        assertEquals(far.phase(time), scene.lights().get(5).phase(pickup), 1e-8);
+        assertEquals(near.phase(time), scene.lights().get(6).phase(pickup), 1e-8);
     }
 
     @Test
     void spokesRemainWhenChordsHaveCleared() {
-        var scene = Scene.load("field");
+        var scene = Scene.load("lights");
         var field = scene.lights().getFirst();
         assertTrue(field.spokes() >= 6);
         assertEquals(1, field.pulse(3), 1e-9);

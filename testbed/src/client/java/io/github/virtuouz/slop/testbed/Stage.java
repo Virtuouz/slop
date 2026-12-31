@@ -18,10 +18,6 @@ public final class Stage {
     @Nullable private static Stage active;
     private final Scene scene;
     private final StageMobs mobs;
-    @Nullable private final SkyBarrage barrage;
-    private final String sceneName;
-    @Nullable private final OrbitTake orbit;
-    @Nullable private final VaultTake vault;
     private final double from;
     private final double until;
     private final File folder;
@@ -42,18 +38,14 @@ public final class Stage {
     private Scene.View view;
 
     private Stage(Minecraft game, String[] args) {
-        sceneName = args[1];
-        scene = Scene.load(sceneName);
-        mobs = new StageMobs(game, sceneName);
-        orbit = sceneName.equals("s02") ? new OrbitTake() : null;
-        vault = sceneName.equals("s07") ? new VaultTake() : null;
+        scene = Scene.load(args[1]);
+        mobs = new StageMobs(game, args[1]);
         String name = args.length > 2 ? args[2] : args[1];
         if (!name.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException(name);
         from = args.length > 3 ? Double.parseDouble(args[3]) : 0;
         until = args.length > 4 ? Double.parseDouble(args[4]) : scene.end();
         if (!(from >= 0 && until > from && until <= scene.end()))
             throw new IllegalArgumentException("Bad range");
-        barrage = args[1].equals("s12") ? new SkyBarrage(!name.endsWith("-clean")) : null;
         folder = Film.folder(name);
         folder.mkdirs();
         audit = args.length > 5 && args[5].equals("audit") ? new StageAudit(folder) : null;
@@ -80,10 +72,6 @@ public final class Stage {
         active = new Stage(game, line.split(" +"));
     }
 
-    static void drawOrbit(WorldRenderContext context) {
-        if (active != null && active.orbit != null) active.orbit.draw(context, active.frame + 96);
-    }
-
     @Nullable
     static StageAudit audit() {
         return active == null ? null : active.audit;
@@ -99,26 +87,8 @@ public final class Stage {
         return false;
     }
 
-    static int frameOf(String scene) {
-        return active != null && active.sceneName.equals(scene) ? active.frame : -1;
-    }
-
     public static boolean busy() {
         return active != null;
-    }
-
-    static boolean takeNamed(String name) {
-        return active != null && active.folder.getName().equals(name);
-    }
-
-    static int frameFor(String name) {
-        return active != null && active.started && active.sceneName.equals(name)
-                ? active.frame
-                : -1;
-    }
-
-    static boolean cleanTake() {
-        return active != null && active.folder.getName().endsWith("-clean");
     }
 
     static float sceneTick() {
@@ -133,14 +103,6 @@ public final class Stage {
         return active == null ? 0 : active.view.fov();
     }
 
-    static double timeFor(String name) {
-        return active != null && active.sceneName.equals(name) ? active.time : -1;
-    }
-
-    static String takeName() {
-        return active == null ? "" : active.folder.getName();
-    }
-
     static void figures(WorldRenderContext context) {
         if (active == null) return;
         for (var clip : active.figures) FigureStand.paintFigure(context, clip, (float) active.time);
@@ -148,7 +110,6 @@ public final class Stage {
             for (var drawing : active.scene.figures())
                 if (active.time >= drawing.from())
                     FigureStand.paintFigure(context, drawing.clip(), (float) active.time);
-        if (active.vault != null) active.vault.draw(context, (float) (594 + active.time * 1.5));
     }
 
     static Film.View camera() {
@@ -203,16 +164,6 @@ public final class Stage {
         if (take == null || !take.started) return;
         take.tick++;
         for (StageActor actor : take.actors) actor.tick(take.tick);
-    }
-
-    static void drawBarrage(WorldRenderContext context) {
-        if (active != null && active.barrage != null)
-            active.barrage.draw(context, active.frame + 1073);
-    }
-
-    static void drawDistantHits(WorldRenderContext context) {
-        double time = timeFor("s09");
-        if (time >= 0) DistantPlayers.draw(context, DistantHits.FIRST + (float) (time * 1.5));
     }
 
     static void lights(Vec3 eye) {

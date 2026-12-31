@@ -173,8 +173,6 @@ public final class BossShots implements ClientModInitializer {
         if (script.startsWith("@")) {
             script = read(script.substring(1));
         }
-        if (script.contains("film terrace "))
-            WorldRenderEvents.AFTER_ENTITIES.register(Terrace::draw);
         for (String step : script.split(";")) {
             if (step.isBlank()) continue;
             String[] parts = step.strip().split(" ", 2);
@@ -203,21 +201,14 @@ public final class BossShots implements ClientModInitializer {
         WorldRenderEvents.LAST.register(Film::contacts);
         WorldRenderEvents.AFTER_ENTITIES.register(SetDetails::draw);
         WorldRenderEvents.AFTER_ENTITIES.register(Stage::drawMobs);
-        WorldRenderEvents.AFTER_ENTITIES.register(TerraceEntry::draw);
-        if (script.contains("stage w06"))
-            WorldRenderEvents.AFTER_ENTITIES.register(FieldArrival::draw);
-        WorldRenderEvents.AFTER_ENTITIES.register(StoneReturn::draw);
-        WorldRenderEvents.AFTER_ENTITIES.register(Stage::drawBarrage);
         ResourceManagerHelper.registerBuiltinResourcePack(
                 ResourceLocation.fromNamespaceAndPath("slop_testbed", "rolls"),
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
         WorldRenderEvents.AFTER_ENTITIES.register(BarrageTake::draw);
-        WorldRenderEvents.AFTER_ENTITIES.register(Film::cave);
         MobActors.register();
         RibbonShots.register();
-        WorldRenderEvents.LAST.register(Arrival::render);
         Flight.register();
         if (script.contains("film cloth_study "))
             WorldRenderEvents.AFTER_ENTITIES.register(ClothStudy::draw);
@@ -225,11 +216,7 @@ public final class BossShots implements ClientModInitializer {
         WorldRenderEvents.START.register(context -> Stage.beforeRender());
         WorldRenderEvents.LAST.register(context -> Stage.lights(context.camera().getPosition()));
         FigureStand.register();
-        WorldRenderEvents.AFTER_ENTITIES.register(Stage::drawDistantHits);
-        CrossingReply.register();
-        WheelStand.register();
         PavingStand.register();
-        WorldRenderEvents.AFTER_ENTITIES.register(BrokenPavingTake::draw);
         ScreenCues.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
