@@ -22,6 +22,36 @@ and trailing light. The hunter carries a decorative pair with great or
 reed. Use `film_prop:"empty"` for a costume without a visible main weapon.
 Omit costume to keep the existing skin. Enable cape visibility for runner.
 
+## Long guard
+
+Run the [S14 drawing](film/s14.py) from the project root. It uses the S03
+costumes and figure queue. Use a disposable world for the arena.
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/s14.py > build/film/s14.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/s14.shots"
+python3 -B -m unittest discover -s testbed/film -p test_s14.py
+```
+
+Read `testbed/run/shots/film/s14guard` at 30 fps. Picture 00000 is the incoming
+Slip and Plant recovery at 1264. Pictures 00001–00074 cover S035 and S036.
+00075 starts Rush at 1339. Both sweeps should miss across open paving.
+The [rear camera](src/main/resources/stage/s14.json) waits until 1311,
+then settles at 1317. Both actors face along Z, runner positive, knight
+negative. Sample all tracks at (frame − 1264) × 2/3 ticks. The hips track
+includes travel. The runner's cyan and second mounts stay on right and left
+respectively, warm on hips. The knight's hook stays on the right fist.
+
+| Frames | Effect handoff for the clean performance |
+| --- | --- |
+| 1264–1270 | Continue S13's fixed echo from 1244 and let the old dust clear. |
+| 1267–1269, 1291–1294 | Brush from cyan, blue on chest for three frames each. No rings or hit. |
+| 1309–1317 | No new echo. Leave the arrows behind on the retreat. |
+| 1329–1335 | Flare at the second grip, curl left. |
+| 1330 onward | Pool under knight hips, needles from 1334 through 1343. Pass both to S15. |
+| Throughout | Continue ambient arrows and warm tip glow on the shared clock. |
+
 ## Drawing sockets
 
 All distances are player pixels (16 per model block before player scale).

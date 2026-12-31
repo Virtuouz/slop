@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stage the [long guard](README.md#long-guard) with two distant sweeps,
+  a hovering opponent and a late camera retreat.
 - Stage the interrupted climb and the turning counter with two player figures in S17.
 - Stage two distant hits and the gathering jaws on two player figures in S09.
 - Stage the [vanishing leap](README.md#vanishing-leap) with two player figures.
