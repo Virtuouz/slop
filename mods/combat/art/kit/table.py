@@ -142,16 +142,34 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
     if not 0 <= tap <= first.live[0]:
         raise ValueError("Plan entry cannot skip the first standing cut")
     standing = name(*origin)
+    # A mirrored reply has a drawing and strikes of its own, outside the ordinary press table.
+    responses = dict(responses or {})
+    dash = responses.get("perfect_dodge")
+    extra = {}
+    if isinstance(dash, dict):
+        cell, _, source = dash["cell"].partition(" pass ")
+        r, c = cell.split()
+        side = dash["side"]
+        if not source or side not in ("left", "right"):
+            raise ValueError("a mirrored perfect dodge needs a pass source and a left or right side")
+        other = "left" if side == "right" else "right"
+        responses["perfect_dodge"] = dash["cell"]
+        responses["perfect_dodge_"+side] = dash["cell"]
+        other_cell = r, c+"_"+other
+        _, move, motion = resolved[r, c]
+        x, z = motion.step
+        extra[other_cell] = other_cell, move, replace(motion, reverse=not motion.reverse, step=(-x, z))
+        responses["perfect_dodge_"+other] = " ".join(other_cell)+" pass "+source
     graph = profile = strong = rules = None
     art = {}
     notes = []
     for i, row in enumerate(rows+["heavy"]*heavy):
         # A heavy ends its phrase: the next light begins the chain again.
         following = rows[0] if row == "heavy" else rows[(i+1) % len(rows)]
-        for column in COLUMNS:
+        for column in COLUMNS+[c for r, c in extra if r == row]:
             cell = row, column
             key = name(*cell)
-            origin, move, motion = resolved[cell]
+            origin, move, motion = extra[cell] if cell in extra else resolved[cell]
             clip = name(*origin)
             if clip not in art:
                 reach = []
@@ -215,28 +233,34 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
         raise ValueError(f"unknown routes {list(entries)} or drawings {list(marks)}")
     (folder/"reach.txt").write_text("\n".join(notes))
     # responses = {"perfect_dodge": "one sprint"}: the cell a granted reply begins.
-    for reply, cell in (responses or {}).items():
+    for reply, cell in responses.items():
         if reply == "roll" and cell.startswith("stock "):
             stock_roll(folder, cell.split()[1], graph, profile, rules)
             continue
+        perfect = reply in ("perfect_dodge", "perfect_dodge_left", "perfect_dodge_right")
         cell, _, source = cell.partition(" pass ")
         r, c = cell.split()
         if source:
             # Borrow the passing and facing rules, keeping the drawing's own step clock.
             data = RES/"data/slop_combat/slop_combat"
             stock = json.loads((data/f"profile/{source}.json").read_text())["rules"]
-            key = stock["binding"]["responses"][reply]["node"]
+            key = stock["binding"]["responses"]["perfect_dodge" if perfect else reply]["node"]
             part = json.loads((data/f"graph/{source}.json").read_text())["nodes"][key]
             move = (strong if r == "heavy" else graph)["nodes"][name(r, c)]
             move.update({field: part[field] for field in ("pass", "face")})
+            if isinstance(dash, dict) and perfect:
+                move["pass"].update(side=other if (r, c) in extra else side, beside=dash["beside"])
+                if (r, c) in extra:
+                    (strong if r == "heavy" else graph)["ways"].append(dict(to=name(r, c)))
         target = dict(graph=HEAVY if r == "heavy" else ID, node=name(r, c), entry="catch")
-        # A dodge response owns a single node through recovery.
-        if reply in ("perfect_dodge", "roll"):
+        if reply == "roll" or perfect:
             destination = rules if r == "heavy" else profile
             node = destination["rules"]["nodes"][target["node"]]
-            node["exits"] = []
+            if reply == "roll":
+                node["exits"] = []
+            else:
+                node["milestone"] = "perfect_dodge"
             if reply == "perfect_dodge":
-                node["milestone"] = reply
                 for part in (profile, rules):
                     if part:
                         part["rules"]["binding"]["milestones"].append(reply)

@@ -110,6 +110,22 @@ public record Evade(
                 .containsKey(response);
     }
 
+    public Response perfect(Player player, Steering held) {
+        StepWay side =
+                player.getMainArm() == HumanoidArm.LEFT ? held.across().mirrored() : held.across();
+        return switch (side) {
+            case LEFT ->
+                    has(Response.PERFECT_DODGE_LEFT)
+                            ? Response.PERFECT_DODGE_LEFT
+                            : Response.PERFECT_DODGE;
+            case RIGHT ->
+                    has(Response.PERFECT_DODGE_RIGHT)
+                            ? Response.PERFECT_DODGE_RIGHT
+                            : Response.PERFECT_DODGE;
+            default -> Response.PERFECT_DODGE;
+        };
+    }
+
     public Run run(Player player, Response response, int action, double start, int ticks) {
         var target =
                 bundle.root().profile().rules().orElseThrow().binding().responses().get(response);

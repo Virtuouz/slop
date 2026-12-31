@@ -171,6 +171,7 @@ public final class OwnMove {
      */
     public static void roll(int ticks) {
         dodging = false;
+        lastKeys = null;
         rolled = ClientRuns.now() + ticks;
         if (own != null) {
             own.roll();
@@ -189,6 +190,7 @@ public final class OwnMove {
 
     public static void exit(Evade evade, int ticks) {
         if (own != null && player != null && !ClientBlocks.isUp()) {
+            own.steer(steering());
             own.exit(evade, ticks);
             started();
         }
@@ -290,10 +292,11 @@ public final class OwnMove {
         }
         Prediction prediction = of(now);
         Run running = prediction.run();
-        if (running != null && Rules.trial(running)) {
+        if (running != null && Rules.trial(running) || ClientRolls.steeringReply()) {
             Steering keys = steering();
             boolean attack =
-                    running.dodge() != null
+                    running != null
+                            && running.dodge() != null
                             && !running.dodge().optional().isEmpty()
                             && Minecraft.getInstance().options.keyAttack.isDown()
                             && Minecraft.getInstance().screen == null;

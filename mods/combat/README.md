@@ -1123,9 +1123,11 @@ the way up, on landing and on the way down from another jump. Tap just after
 rolling past an enemy to stab behind you.
 
 The trial keeps the roll cut. A perfect dodge launches the pinwheel. Both blades
-sweep wide during one tilted turn. The trial steps up to 5.5 blocks, then turns
-back if it passed an enemy. The level lunge opens a sprint attack. Without the packs, two daggers
-keep the usual paired combo and the [passing dash](#two-daggers) of up to seven
+sweep wide during one tilted turn. Hold left or right as the roll ends to pick
+which side of the enemy to pass. With neither held, the right-handed drawing
+passes on the right. Tap during the spin to link at tick 6, or let the turn
+play out. The trial steps up to 5.5 blocks. The level lunge opens a sprint attack.
+Without the packs, two daggers keep the usual paired combo and the [passing dash](#two-daggers) of up to seven
 blocks. The rehearsal adds no sword binding.
 
 ## Trying the large hammer drawing
@@ -1671,13 +1673,42 @@ Y steps lift the player and the collision box together. Guard keeps the original
 recovery deadline. Queue an attack and change direction, crouch or jump to
 choose an exit. See the [file guide](../../docs/combat-engine.md#weapon-rolls).
 
-Without `dodge`, each response starts at the origin of a single node without flight or input exits.
+Without `dodge`, the roll stroke starts at the origin of a single node without flight or input exits.
 The roll stroke has no step. Its swing clock scales to the configured roll length
 and its sweep follows the player's accepted feet. The perfect dodge needs its own
 milestone. It starts a fresh action with a separate per-body budget at roll exit.
-On that node, `pass` measures distance along the look once, up to the length of
-the step. Use `face` after movement to turn back. Omit the response to leave the
-grant unused.
+It starts at the node origin without flight and can take ordinary buffered exits.
+Add `perfect_dodge_left` and `perfect_dodge_right` beside the default response to
+select other targets by held strafe at launch. Missing sides use the default.
+Both the choice and the path mirror with the main hand. Omit the default to
+leave the grant unused.
+
+On a perfect dodge, `pass` normally measures a straight line along the look.
+For a timed crossing, add these fields inside `pass` alongside `reach`, `wide`
+and `behind`.
+
+```json
+{
+  "side": "right",
+  "beside": {"offset": 0.7, "tick": 3, "lane": 0.3}
+}
+```
+
+`lane` adds blocks to each side of acquisition (0–8, default 0). The feet aim
+`offset` blocks (0.7–1) beside the target centre on the named clip tick,
+strictly between the step's first and last movement. After crossing, the
+fighter stays in that lane and accelerates out to `behind` beyond the far
+edge at the last moving key. The whole route must fit the step length and
+clear terrain. Otherwise the ordinary step runs. The launch fixes the route.
+Use `face` for a turn that tracks the target during recovery. An early link
+can leave before that turn.
+
+Blade sweeps follow the drawing. Incoming Combat sweeps still test the upright
+entity box. `WorldField` gets `Target` from `Past.target`, with only the previous
+and current axis-aligned boxes. Tilting a hurt shape separately would need
+server pose samples, a search area covering their motion, swept tests against
+the moving shapes and history for delayed hits. Vanilla attacks and projectiles
+would need their own integration. The collision box stays upright.
 
 ## Move networking
 

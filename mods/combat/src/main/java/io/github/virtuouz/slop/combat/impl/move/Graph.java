@@ -233,6 +233,27 @@ public record Graph(
     }
 
     /**
+     * Pass this far from the target centre at a clip tick. Lane adds acquisition width per side.
+     */
+    public record Beside(double offset, double tick, double lane) {
+        static final Codec<Beside> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                Codecs.field("offset", .7, 1)
+                                                        .fieldOf("offset")
+                                                        .forGetter(Beside::offset),
+                                                Codecs.field("tick", 0, LONGEST)
+                                                        .fieldOf("tick")
+                                                        .forGetter(Beside::tick),
+                                                Codecs.field("lane", 0, 8)
+                                                        .optionalFieldOf("lane", 0.0)
+                                                        .forGetter(Beside::lane))
+                                        .apply(b, Beside::new),
+                        b -> null);
+    }
+
+    /**
      * The step goes past whoever stands ahead and ends behind them, see "Passing" in {@code
      * docs/combat-engine.md}.
      *
@@ -241,7 +262,8 @@ public record Graph(
      * @param wide nobody wider than this is passed
      * @param right whether it tries their right side first. A left-handed body the other one
      */
-    public record Pass(double reach, double behind, double wide, boolean right) {
+    public record Pass(
+            double reach, double behind, double wide, boolean right, Optional<Beside> beside) {
         static final Codec<Pass> CODEC =
                 Codecs.record(
                         pass ->
@@ -267,15 +289,19 @@ public record Graph(
                                                                                         + " right"))
                                                         .optionalFieldOf("side", "left")
                                                         .forGetter(
-                                                                it -> it.right ? "right" : "left"))
+                                                                it -> it.right ? "right" : "left"),
+                                                Beside.CODEC
+                                                        .optionalFieldOf("beside")
+                                                        .forGetter(Pass::beside))
                                         .apply(
                                                 pass,
-                                                (reach, behind, wide, side) ->
+                                                (reach, behind, wide, side, beside) ->
                                                         new Pass(
                                                                 reach,
                                                                 behind,
                                                                 wide,
-                                                                side.equals("right"))),
+                                                                side.equals("right"),
+                                                                beside)),
                         pass -> null);
     }
 
@@ -468,6 +494,19 @@ public record Graph(
             Optional<Double> distance,
             Passing passing,
             Optional<Integer> impact) {
+        public double departure() {
+            int i = 0;
+            while (i + 1 < step().size() && step().get(i + 1).at().equals(step().getFirst().at()))
+                i++;
+            return step().get(i).tick();
+        }
+
+        public double arrival() {
+            int i = step().size() - 1;
+            while (i > 0 && step().get(i - 1).at().equals(step().getLast().at())) i--;
+            return step().get(i).tick();
+        }
+
         public Optional<Pass> pass() {
             return passing.pass();
         }
@@ -644,6 +683,12 @@ public record Graph(
             var face = face();
             if (pass.isPresent() && (flight.isPresent() || step().size() < 2)) {
                 return "pass: needs a step of the node's own, and no flight";
+            }
+            var beside = pass.flatMap(Pass::beside);
+            if (beside.isPresent()) {
+                var crossing = beside.get().tick();
+                if (crossing <= departure() || crossing >= arrival())
+                    return "pass.beside.tick must be inside the moving step";
             }
             if (face.isPresent()
                     && (pass.isEmpty()

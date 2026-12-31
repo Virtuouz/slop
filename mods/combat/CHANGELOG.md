@@ -1,5 +1,9 @@
 # Unreleased
 
+- Steer a perfect dodge beside a target and link out of the response.
+  Hold left or right during the trial dagger roll and tap during the spin.
+  Stock daggers keep their straight seven-block pass.
+
 - Let version 2 moves choose a low idle or follow-up from the fighter’s posture.
   Lower Combat targets while kneeling or prone and remember incoming hits by
   posture. Try both recoveries in the optional mace rehearsal.

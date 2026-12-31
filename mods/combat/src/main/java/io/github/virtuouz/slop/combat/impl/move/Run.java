@@ -204,6 +204,12 @@ public record Run(
         return dodge().rotation(tick(time) / part().ticks(), ask.mirrored());
     }
 
+    public boolean perfectDodge() {
+        return response(Profile.Response.PERFECT_DODGE)
+                || response(Profile.Response.PERFECT_DODGE_LEFT)
+                || response(Profile.Response.PERFECT_DODGE_RIGHT);
+    }
+
     public boolean response(Profile.Response kind) {
         return response(plan, node, kind);
     }
@@ -359,6 +365,20 @@ public record Run(
         double all = 0;
         double gone = 0;
         double tick = tick(time);
+        var beside = part().pass().flatMap(Graph.Pass::beside);
+        if (beside.isPresent() && perfectDodge() && passed.way.size() == 3) {
+            double cross = beside.get().tick();
+            Vec3 middle = passed.way.get(1);
+            if (tick <= cross)
+                return middle.scale(
+                        Math.clamp(
+                                (tick - part().departure()) / (cross - part().departure()),
+                                0.0,
+                                1.0));
+            // Keep the second blade beside the target as it comes around, then push away.
+            double leave = Math.clamp((tick - cross) / (part().arrival() - cross), 0.0, 1.0);
+            return middle.lerp(passed.way.getLast(), leave * leave * leave);
+        }
         for (int i = 1; i < step.size(); i++) {
             Graph.Place from = step.get(i - 1);
             Graph.Place to = step.get(i);

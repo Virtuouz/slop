@@ -1,7 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import io.github.virtuouz.slop.combat.impl.move.Graph;
-import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Room;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
@@ -17,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * Looks, as a node with a {@code pass} begins, whether its step can go past whoever stands ahead
  * and end behind them. The server and the player's own game both ask here, so nothing has to be
  * said about it unless they come to see it differently. Ordinary steps need room around the target.
- * A perfect dodge runs straight through bodies and still stops at terrain.
+ * A perfect dodge may cross bodies but still stops at terrain.
  */
 public final class Pass {
     /** So much room is left to whoever is passed. More than a step leaves before it stops. */
@@ -42,6 +41,11 @@ public final class Pass {
      * @param stand where the body stands, with the facing of the move
      */
     public static Run.Passed find(Run run, Stand stand, LivingEntity body, Crowd crowd, Room room) {
+        // A granted pass ignores bodies along the route, including on the approach.
+        if (run.perfectDodge()
+                && run.part().pass().flatMap(Graph.Pass::beside).isPresent()
+                && room instanceof WorldRoom)
+            room = new WorldRoom(body, (area, landing) -> List.of());
         return find(run, stand, body.getBoundingBox(), body.maxUpStep(), crowd, room);
     }
 
@@ -59,14 +63,16 @@ public final class Pass {
         double half = own.getXsize() / 2;
         Vec3 ahead = Travel.level(new Vec3(0, 0, 1), stand.yaw());
         Vec3 left = Travel.level(new Vec3(1, 0, 0), stand.yaw());
-        double far = pass.reach() + pass.wide() + 1;
+        var beside = run.perfectDodge() ? pass.beside().orElse(null) : null;
+        double lane = beside == null ? 0 : beside.lane();
+        double far = pass.reach() + pass.wide() + lane + 1;
         Crowd.Body first = null;
         double nearest = Double.MAX_VALUE;
         for (Crowd.Body other : crowd.bodies(own.inflate(far, 0, far))) {
             AABB box = other.box();
             Vec3 to = box.getCenter().subtract(stand.feet());
             double along = to.dot(ahead) - reach(box, ahead);
-            boolean inLine = Math.abs(to.dot(left)) < reach(box, left) + half;
+            boolean inLine = Math.abs(to.dot(left)) < reach(box, left) + half + lane;
             if (inLine && to.dot(ahead) > 0 && along <= pass.reach() && along < nearest) {
                 first = other;
                 nearest = along;
@@ -77,12 +83,22 @@ public final class Pass {
                 || Math.max(first.box().getXsize(), first.box().getZsize()) > pass.wide()) {
             return Run.Passed.NONE;
         }
-        if (run.response(Response.PERFECT_DODGE)) {
-            // Freeze the ray at launch. Only the turn after crossing may follow a body.
+        if (run.perfectDodge()) {
+            // Freeze the route at launch. Only the turn after crossing may follow a body.
             double end = nearest + 2 * reach(first.box(), ahead) + pass.behind();
             double limit = run.step().getLast().at().horizontalDistance();
             if (end > limit) return Run.Passed.NONE;
-            return new Run.Passed(first.id(), List.of(Vec3.ZERO, ahead.scale(end)));
+            if (beside == null)
+                return new Run.Passed(first.id(), List.of(Vec3.ZERO, ahead.scale(end)));
+            Vec3 to = first.box().getCenter().subtract(stand.feet());
+            double side = pass.right() != run.ask().mirrored() ? -1 : 1;
+            Vec3 across = left.scale(to.dot(left) + side * beside.offset());
+            Vec3 middle = ahead.scale(to.dot(ahead)).add(across);
+            Vec3 finish = ahead.scale(end).add(across);
+            List<Vec3> way = List.of(Vec3.ZERO, middle, finish);
+            if (middle.length() + finish.distanceTo(middle) > limit
+                    || !free(way, stand.feet(), up, room)) return Run.Passed.NONE;
+            return new Run.Passed(first.id(), way);
         }
         boolean right = pass.right() != run.ask().mirrored();
         for (int side : right ? new int[] {-1, 1} : new int[] {1, -1}) {

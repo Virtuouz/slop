@@ -940,7 +940,11 @@ owns the incoming arrow. Leave resistance off so the roll can intercept a damagi
   it level without a turn: draw it upright, and what is above the head is ahead in the air.
   In any turn free feet now stay with the body while it travels.
 - In `responses`, `"perfect_dodge": "heavy roll"` gives the reply its own milestone and
-  removes the destination cell's exits. `"roll": "stock roll/dagger/slop_combat/dagger"`
+  keeps the destination cell's exits. For a mirrored pair see
+  [the dagger table](trial/daggers/daggers.py). Its `cell` borrows pass and turn
+  from the named graph. `side` selects the default and `beside` sets the crossing.
+  The opposite side gets its own mirrored drawing and blade tracks.
+  `"roll": "stock roll/dagger/slop_combat/dagger"`
   keeps the shipped roll cut. Its eight ticks use the start of a twelve-tick drawing.
   The manifest records the length of the drawing.
 - `Move(beats=...)` picks the five ticks a review shows.
@@ -954,8 +958,8 @@ reversal inside danger reads 110 and more.
 `dive()` is the third turn drawn upright: as `level()`, but tipped past level, head down.
 
 Append `pass roll/dagger/slop_combat/dagger` to the perfect dodge cell to borrow the
-stock reply's `pass` and `face`. The drawing still sets the distance and timing. A response
-has a single destination and no exits. Press again after recovery to start a new attack.
+stock reply's `pass` and `face`. The drawing still sets the distance and timing. A tap during the
+spin can now take the light exit on landing, before the recovery turn.
 
 The dash after a perfect dodge is the pinwheel (`trial/daggers/dash.py`, turn `pinwheel()`):
 one turn about the body's long axis over the pass while it tips to 74 degrees and back, arms

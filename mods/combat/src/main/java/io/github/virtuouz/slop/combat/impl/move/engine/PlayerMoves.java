@@ -249,9 +249,11 @@ public final class PlayerMoves {
         return switch (message.kind()) {
             case STEER -> {
                 var steering = source(player, state);
-                if (steering == null
-                        || message.slot() != 0 && (message.slot() != 1 || steering.dodge() == null))
-                    yield false;
+                if (steering == null && !Rolls.isRolling(player)
+                        || message.slot() != 0
+                                && (message.slot() != 1
+                                        || steering == null
+                                        || steering.dodge() == null)) yield false;
                 state.cutting = message.slot() == 1;
                 state.movement.steer(Steering.of(message.held()));
                 yield true;
@@ -690,6 +692,7 @@ public final class PlayerMoves {
         Engine.roll(player);
         State state = PLAYERS.get(player.getUUID());
         if (state != null) {
+            state.movement.steer(Steering.NONE);
             state.forgetKeys();
             if (Engine.of(player).filter(Rules::trial).isPresent()) {
                 state.rolling = true;
@@ -718,6 +721,7 @@ public final class PlayerMoves {
         body.stroke = response.roll();
         state.cutting = false;
         state.body = body;
+        if (response.perfect()) response = evade.perfect(player, state.movement.held());
         Run run = evade.run(player, response, state.action + 1, now(player), ticks);
         var target =
                 evade.bundle()
@@ -917,6 +921,8 @@ public final class PlayerMoves {
             if (beat == Beat.NODE && trial && !borrowed) {
                 var node = run.plan().profile().rules().orElseThrow().nodes().get(run.node());
                 phrase.visit(node.milestone().orElse(null));
+                // The grant paid for entry. Ordinary decisions own the return, including late taps.
+                if (evade != null && !stroke && !node.exits().isEmpty()) evade = null;
             }
         }
 

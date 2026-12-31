@@ -10,11 +10,9 @@ already wound for what comes next.
 Drawn upright and tipped and turned by the motion: what is above the head here is ahead in
 the air. Twelve ticks on the engine's perfect-dodge node. Open by 1.75, both blades in
 danger from 1.25 to 5, feet down at 6, and the chain may leave at 6.
-The drawn travel starts at tick 1, after the coil, so a target one to three blocks ahead is
-met from about 2.3 to 3.6, on the widest part of the turn.
-
-Travel is the engine's: its node steps up to 7 blocks by tick 6 and passes the target. The
-versions here draw 5.5 blocks, about what the film showed, straight and to either side."""
+Lift the whole spread so neither solid blade ends its sweep against the floor.
+The rehearsal crosses beside the target at tick 3 within a 5.5-block step.
+The table mirrors the still drawing for the other side."""
 from pathlib import Path
 import runpy
 
@@ -35,10 +33,10 @@ trunk = [
     body(0),
     body(1, "strike", height=6.4, twist=-24, lean=20, bank=-8, shift=(0, 1), head=(10, -10),
          feet=((1, 0, -2), (-1, 0, 2))),
-    body(2.25, "pass", height=8, twist=0, lean=0, bank=0, shift=(0, 0), head=(0, -30),
-         feet=((4, -3, -3), (-4, -2, 3))),
-    body(4.5, "pass", height=8, twist=8, lean=0, bank=0, shift=(0, 0), head=(0, -30),
-         feet=((4.5, -3, -4), (-4.5, -2, 4))),
+    body(2.25, "pass", height=11.5, twist=0, lean=0, bank=0, shift=(0, 0), head=(0, -30),
+         feet=((4, .5, -3), (-4, 1.5, 3))),
+    body(4.5, "pass", height=11.5, twist=8, lean=0, bank=0, shift=(0, 0), head=(0, -30),
+         feet=((4.5, .5, -4), (-4.5, 1.5, 4))),
     body(6, "pass", height=5.6, twist=64, lean=30, bank=-8, shift=(0, 1.5), head=(20, -12),
          feet=((1, 0, -7), (0, 0, 5))),
     body(8.5, "pass", height=8.8, twist=32, lean=12, bank=-2, shift=(0, .5), head=(6, 0),

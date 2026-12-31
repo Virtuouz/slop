@@ -184,10 +184,18 @@ public record Profile(int version, Optional<Companion> rules) {
         AIR_ROLL_BACK,
         AIR_ROLL_LEFT,
         AIR_ROLL_RIGHT,
-        PERFECT_DODGE;
+        PERFECT_DODGE,
+        PERFECT_DODGE_LEFT,
+        PERFECT_DODGE_RIGHT;
+
+        public boolean perfect() {
+            return this == PERFECT_DODGE
+                    || this == PERFECT_DODGE_LEFT
+                    || this == PERFECT_DODGE_RIGHT;
+        }
 
         public boolean roll() {
-            return this != WEAPON && this != SHIELD && this != PERFECT_DODGE;
+            return this != WEAPON && this != SHIELD && !perfect();
         }
 
         public boolean air() {

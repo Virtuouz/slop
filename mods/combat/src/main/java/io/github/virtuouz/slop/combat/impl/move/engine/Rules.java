@@ -306,6 +306,10 @@ public final class Rules {
             return rules.airLimit() == 0 || aerials < rules.airLimit();
         }
 
+        public Steering held() {
+            return keys == null ? Steering.NONE : keys;
+        }
+
         public void steer(Steering held) {
             keys = held;
         }

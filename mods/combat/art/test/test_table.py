@@ -114,7 +114,20 @@ class TableTest(unittest.TestCase):
                         stroke = strokes[blow["id"]]
                         self.assertEqual(blow["track"], stroke["hand"])
                         self.assertIn(stroke["surface"], calibration["sections"])
-            self.assertEqual(rules["nodes"]["heavy_roll"]["exits"], [])
+            for side, key in (("right", "heavy_roll"), ("left", "heavy_roll_left")):
+                self.assertEqual(binding["responses"]["perfect_dodge_"+side]["node"], key)
+                dash = read("graph/heavy")["nodes"][key]
+                self.assertEqual(dash["pass"]["side"], side)
+                self.assertEqual(dash["pass"]["beside"], dict(offset=.7, tick=3, lane=.3))
+                self.assertEqual(dash["blows"][0]["track"], "main" if side == "right" else "off")
+                # A solid touching the floor ends its sweep even when the edge clears it.
+                tracks = read("path/"+key)["tracks"]
+                for hand in ("main", "off"):
+                    for t, x, y, z, *rotation in tracks[hand]:
+                        if 1.25 <= t <= 5:
+                            tip = apply(rotation, (0, 0, calibration["base"]))
+                            self.assertGreater(min(y, y+tip[1]), .105, (key, hand, t))
+                self.assertEqual({e["yield_at"] for e in rules["nodes"][key]["exits"]}, {6})
             light = read("graph/cut")["nodes"]
             for key, hands in (("left", ["main", "off"]), ("right", ["off", "main"])):
                 self.assertEqual([b["track"] for b in light["s1_"+key]["blows"]], hands)
