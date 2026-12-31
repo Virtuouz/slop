@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rehearse the first beam escape on two synchronized player drawings with
+  a fixed lane, moving camera and optional flash and cloud guides.
 - Rehearse the short plunge with two costumed player figures, mounted props
   and a camera on the same stage clock.
 - Stage a two-player rush, suspended wheel and plunge in the S06 film stand.
