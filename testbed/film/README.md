@@ -426,6 +426,35 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Blast studies
+
+`testbed/film/blast.shots` records four isolated 4:3 takes at 960×720. On a film host without
+Git, prepend `1 revision <commit>;` with the revision under test. These takes contain bright
+full-screen flashes. Play the pictures at 60 fps. The trial uses an iron sword and the wheel
+moveset already on the stand.
+
+In the testbed, try `/slop effect play slop_testbed:sunburst at ~ ~2 ~` from the side.
+The shaft runs along local X. Rotate the effect with the attachment's `turn`. Try
+`sunwheel` for the broken brush strokes, `sunband` for two thin expanding rings (start
+a little above a flat floor), or `sunstrike` for two slashes across the camera. All four
+use Core's [effect format](../../docs/effects.md). Their files live under
+`src/main/resources/assets/slop_testbed/slop_core/effect` in the testbed.
+
+* `slop_testbed:beam` draws a strip facing the viewer with a soft gold fringe.
+  Give it a fixed `length` in blocks, and animate `radius` and `alpha`. Film from across
+  the shaft. End-on the strip disappears.
+* `slop_testbed:spray` emits `count` sparks along the same `length` for `emit` ticks.
+  Each layer has its own `seed` and allowance of up to 16384 pieces. Set nominal
+  `lifetime` in ticks, `speed` in blocks per tick, exponential `drag` per tick, downward
+  `gravity` in blocks per tick squared and a `size` multiplier. The cloud stays at its
+  initial frame and fades with `alpha`. Particles pass through terrain.
+* `slop_testbed:flash` draws a `wash` or `slash` (`shape`) close to the lens. Use curves
+  for `color`, `alpha`, `angle` in degrees counterclockwise, centre `x` right and `y` up,
+  and half extents `width` and `height`. One unit is half the image height at 60° vertical
+  field of view. The cue still needs its world attachment within the effect's range.
+* The rings use Core's textured `ring`. Set the plane with `at.turn`, the band edges
+  with `inner` and `outer`, and the fade with `alpha`. Keep `ground` off for a tilt.
+
 ## Scythe arrival
 
 Run `testbed/film/arrival.shots` in the disposable BossShots world. The final

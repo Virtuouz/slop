@@ -1,0 +1,17 @@
+{
+  "life": {"hold": 9, "end": 0},
+  "layers": [
+    {"kind": "slop_core:ring", "texture": "slop_testbed:blast/band",
+      "at": {"turn": [90, 0, 0]},
+      "inner": {"by": "age", "points": [[0, 0.2], [2, 3], [9, 5]]},
+      "outer": {"by": "age", "points": [[0, 0.5], [2, 4.4], [9, 5.3]]},
+      "pieces": 160, "color": "#ffe8ce",
+      "alpha": {"by": "age", "points": [[0, 0], [1, 1], [5, 1], [9, 0]]}},
+    {"kind": "slop_core:ring", "texture": "slop_testbed:blast/band",
+      "at": {"turn": [91, 10, 0]},
+      "inner": {"by": "age", "points": [[0, 0.1], [2, 2.9], [9, 4.6]]},
+      "outer": {"by": "age", "points": [[0, 0.3], [2, 3.4], [9, 4.8]]},
+      "pieces": 160, "color": "#ffdab6", "gap": {"width": 55, "soft": 16},
+      "alpha": {"by": "age", "points": [[0, 0], [2, 1], [5, 1], [9, 0]]}}
+  ]
+}
