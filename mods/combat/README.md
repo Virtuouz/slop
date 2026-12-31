@@ -1142,8 +1142,13 @@ at the latest.
 
 During a live cut, correction smoothing applies to the body and free joints.
 The implement and its loaded hands use the current path and socket offsets.
-Use a zero primary offset at the painted grip. A second hand can follow a
-moving offset on the same track. Combat uses the server path.
+The [grip study](art/README.md#sliding-and-letting-go) adds an optional
+`track_main_grip` node with a translation key at each `blade_r` key. Its Z is
+the main fist’s signed distance in blocks from the painted grip, positive toward
+the tip. The compiler subtracts that distance along the weapon to keep the
+server path at the painted grip. The main socket carries the same offset.
+The other socket on that path can move off axis to release and return. Omit
+the track for the usual fixed main grip.
 
 `PlantedTest` bakes the existing sword with the test contacts from
 `art/test/planted.py` and records the middle cut at eighth ticks in

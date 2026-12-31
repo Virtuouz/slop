@@ -441,6 +441,7 @@ public final class MovePoses {
     @Nullable private static LivingEntity drawn;
     private static Stance stance;
     private static float amount;
+    private static float slide;
     private static boolean pair;
     private static boolean plate;
 
@@ -504,6 +505,7 @@ public final class MovePoses {
                         Stance.hand(limb(other), side * aside, blade[1]),
                         Stance.foot(near),
                         Stance.foot(far));
+        slide = 0;
         plate = guard != null && guard.shield();
         if (guard != null) {
             Stance pose = guard.body(side < 0).looking(Math.clamp(down, -.26F, .26F));
@@ -695,6 +697,7 @@ public final class MovePoses {
         drawn = player;
         stance = all;
         amount = locked ? 1 : how;
+        slide = Drawing.slide(run.track("main_grip"), now.tick()) / .9375F;
         pair = armed;
         return true;
     }
@@ -806,6 +809,15 @@ public final class MovePoses {
         if (grip == null || along == null || edge == null) {
             return hand;
         }
+        if (side == Graph.Side.MAIN) {
+            float shift = Drawing.slide(run.track("main_grip"), run.part().from() + run.tick(time));
+            if (shift != 0) {
+                Vec3 offset = along.subtract(grip).scale(shift);
+                grip = grip.add(offset);
+                along = along.add(offset);
+                edge = edge.add(offset);
+            }
+        }
         Matrix4f back = new Matrix4f(IN_WORLD).invert();
         return hand.holding(
                 back.transformPosition(grip.subtract(from).toVector3f()),
@@ -853,6 +865,7 @@ public final class MovePoses {
         Quaternionf turn = item.turn(hand.transform(held.blade()), hand.transform(held.flat()));
         Vector3f usually = usual.transformPosition(new Vector3f(item.grip()));
         Vector3f grip = usually.lerp(ThirdPerson.FIST, amount);
+        if (main && slide != 0) grip.fma(-slide * amount, hand.transform(held.blade()));
         Vector3f at = grip.sub(turn.transform(new Vector3f(item.grip())));
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(turn);

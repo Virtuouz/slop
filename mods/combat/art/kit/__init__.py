@@ -51,6 +51,8 @@ class Pose:
     # Local to each forearm, in degrees. Omission throughout keeps the old grip solver.
     wrist: tuple = ()
     off_wrist: tuple = ()
+    slide: float = 0  # pixels from the painted grip to the main fist, positive toward the head
+    release: tuple = ZERO  # other fist off the haft, pixels right, up and ahead
 
 
 # The arm without a weapon is unarmed, relaxed and working for balance. It hangs a little off
@@ -396,7 +398,8 @@ class Move:
             p = replace(self.style[k.pose], **(k.changes | between.get(k.tick, {})
                                                | motion.edits.get(k.tick, {})))
             for part, size in (("arm", 4), ("free", 4), ("blade", 2), ("eye", 5), ("shift", 2),
-                               ("head", 2), ("feet", 6), ("shield", 3), ("eye_off", 3), ("wrist", 3), ("off_wrist", 3),
+                               ("head", 2), ("release", 3), ("feet", 6), ("shield", 3), ("eye_off", 3),
+                               ("wrist", 3), ("off_wrist", 3),
                                *((("grip", 3), ("hold", 2)) if p.grip else ())):
                 values = getattr(p, part)
                 if part in ("shield", "eye_off", "wrist", "off_wrist") and not values:
@@ -405,6 +408,8 @@ class Move:
                     values = sum(values, ()) if len(values) == 2 else ()
                 if len(values) != size or not all(map(isfinite, values)):
                     raise ValueError(f"{part} needs {size} numbers at tick {k.tick}")
+            if not isfinite(p.slide):
+                raise ValueError(f"slide needs a finite number at tick {k.tick}")
             if not 0 <= p.arm[3] <= 149:
                 raise ValueError(f"grip impossible at tick {k.tick}, check elbow fold")
             poses.append(replace(p, height=p.height-motion.sink, lean=p.lean+motion.lean))
@@ -539,6 +544,7 @@ def draw(move, motion, off=False, entries=None):
                        blade=(-p.blade[0], p.blade[1]), eye=across(p.eye),
                        feet=((-d, e, f), (-a, b, c)), shift=(-p.shift[0], p.shift[1]),
                        head=(-p.head[0], p.head[1]), face=-p.face,
+                       release=(-p.release[0], *p.release[1:]),
                        grip=tuple(-v if i == 0 else v for i, v in enumerate(p.grip)),
                        frame=mirror(p.frame) if p.frame else (),
                        view_frame=mirror(p.view_frame) if p.view_frame else (),
@@ -604,6 +610,8 @@ def draw(move, motion, off=False, entries=None):
         roll2 = edges([], held2, end)
         unwind2 = (roll2(0)-roll2(end)+180) % 360-180
     slid = {}
+    moving = any(p.slide or p.release != ZERO for p in poses) or any(
+        "slide" in k.changes for k in move.keys)
     if move.quiet:
         # Nothing cuts in a guard clip: the flat faces where the pose turns it.
         roll, unwind = (lambda t: 0), 0
@@ -679,7 +687,7 @@ def draw(move, motion, off=False, entries=None):
             upper, elbow, blade = held2(t)
             other = upper, elbow, rot(blade, Z(roll2(t)+unwind2*recovery))
         elif move.weapon:
-            main, other, slid[t] = move.weapon.hands(p, yaw, shift, t)
+            main, other, slid[t] = move.weapon.hands(p, yaw, shift, t, moving)
         elif p.shield:
             # The shield is held like a weapon: the same grip correction as the sword arm.
             other = arm(t, [(t, *p.free, *p.shield)], yaw, wrist=p.off_wrist)
@@ -721,6 +729,8 @@ def draw(move, motion, off=False, entries=None):
             # Keep the solved world pose. The player now carries part of the hips' path.
             pelvis, pos = joints["hips"]
             joints["hips"] = pelvis, tuple(x+a-b for x, a, b in zip(pos, root(t)[0], travel(t)[0]))
+        if move.weapon and moving:
+            joints["track_main_grip"] = IDENTITY, (0, 0, p.slide*PIXEL)
         joints["track_stand"] = IDENTITY, ZERO
         return joints
 
@@ -745,9 +755,7 @@ def draw(move, motion, off=False, entries=None):
         p = at(t)
         left = .44+.25*x, -.42+.2*y, .68
         if move.weapon:
-            # The other fist is on the haft in the own view too.
-            left = tuple(a+b*slid.get(t, 0)*PIXEL
-                         for a, b in zip((-x, y, z), apply(p.view_frame, (0, 0, 1))))
+            left = slid[t].eye((-x, y, z), p.view_frame)
         elif p.eye_off:
             a, b, c = p.eye_off
             left = -a, b, c
@@ -768,7 +776,7 @@ def draw(move, motion, off=False, entries=None):
         return hands
 
     if move.weapon:
-        parts = move.weapon.art(lambda t: slid[t])
+        parts = move.weapon.art(slid)
     else:
         kind = move.kind
         sections = kind.sections if kind else SECTIONS

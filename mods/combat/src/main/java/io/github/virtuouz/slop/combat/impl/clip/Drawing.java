@@ -177,6 +177,11 @@ public final class Drawing {
         return new Vector3f((float) (mirrored ? -v.x : v.x), (float) -v.y, (float) -v.z);
     }
 
+    /** Signed distance from the painted grip to the main fist, in blocks. */
+    public static float slide(@Nullable Track grip, double tick) {
+        return grip == null ? 0 : (float) grip.at(tick).place().z;
+    }
+
     // Apply twist after interpolation. Rolling the path keys themselves bends the sweep.
     public static double roll(@Nullable Track roll, double tick) {
         if (roll == null) return 0;
@@ -267,6 +272,8 @@ public final class Drawing {
         Track.Pose at = track.at(tick);
         if (side == Graph.Side.MAIN) {
             at.turn().rotateZ(roll(path.tracks().get("main_roll"), tick));
+            float slide = slide(path.tracks().get("main_grip"), tick);
+            if (slide != 0) at.place().add(at.turn().transform(new Vector3d(0, 0, slide)));
         }
         return hand.holding(place(at.place(), mirrored), weapon(at, mirrored));
     }

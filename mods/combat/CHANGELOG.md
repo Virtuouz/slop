@@ -1,5 +1,8 @@
 # Unreleased
 
+- Let a drawn weapon slide through both fists and the off hand release and
+  return. Show the closest haft and head clearances in the sketch sheet.
+  The grip study uses optional packs and leaves shipped moves alone.
 - Let a clip bend and turn either wrist in third person. Try the sword and
   two-handed haft studies in the sketch kit.
 - Draw a hammer head path and speed curve in the offline combat kit.

@@ -510,8 +510,9 @@ Use clip ticks throughout, including across nodes. The input becomes the sidecar
 * `sockets` maps each held hand (`main` right, `off` left) to a path track name and
   a function of time returning a position and turn in that track's grip space.
   In JSON each value has `track` and `offset`. Use zero offset and identity rotation
-  at the primary fist. For a second hand on the shaft use the same track and draw
-  its offset, including any slide. For twins use separate tracks.
+  at a fixed primary fist. For a [sliding grip](#sliding-and-letting-go), match its
+  Z offset to the `main_grip` track. For a second hand on the shaft use the same
+  weapon track and draw its offset, including any slide. For twins use separate tracks.
 * `strike` and `solid` map section names to capsules with `track`, local xyz
   `start` and `end`, and `radius`. +Z follows the implement. Include harmless
   shaft in the solid check. Match the profile's surface and solid names.
@@ -686,9 +687,8 @@ first: `HAMMER`, measured from the weapon's own model and calibration.
 A pose with `grip` and `hold` is solved for both arms. `grip` is the main fist in pixels
 right, up and ahead of the hips. `hold` is the other fist's place along the haft and the
 head's roll. `blade` stays the haft's line, heading and elevation, and may run past 90 for
-a haft that goes over the top. The main fist is the item's grip and cannot slide. The other
-fist slides where its arm is too short, and both give way toward the body where that is not
-enough: the kit notes every tick it had to bring them in.
+a haft that goes over the top. Older keys leave the main fist at the painted grip and
+let the other fist slide to help both arms reach.
 
 ```python
 from kit import Motion, Move
@@ -710,8 +710,8 @@ move = Move(keys, live=(5, 7), leave=9, weapon=HAMMER, style=STYLE,
   about local +Z. The hammer opts in. Export writes the cosmetic marker
   `main_half_turn` at zero so the client also recognizes the symmetry
   during pickup. A change from ahead to across still asks for a real turn.
-- Each key's fists are moved, as little as it takes, so that the haft's butt clears the
-  chest and both arms reach. The head stays where the key put it. `exact=True` keeps a
+- On legacy keys the fists move as little as it takes for the haft's butt to clear the
+  chest and both arms to reach. The head stays where the key put it. `exact=True` keeps a
   key as written before the sampled arm solve. `trial/hammer/depth.py` lists where the haft still lies in the chest.
 - `onto(grip, head)` gives the fist and line that put the head at a place, for a head
   that must stay in the ground while the body moves. `home(tick, over=, face=)` is the
@@ -720,8 +720,35 @@ move = Move(keys, live=(5, 7), leave=9, weapon=HAMMER, style=STYLE,
   `crouch`, `air`. The staged stance file binds rest and run only.
 - `markers=dict(plant=, lift=)` name the ticks between which the head may be in the ground.
 
-Preview sweeps head and haft against body and floor on every eighth tick and writes
-`clearance.txt`. A turn in the air goes around a point between fighter and head.
+Preview measures head and haft against the body and the head against the floor every
+eighth tick. In `clearance.txt` negative pixels mean overlap. A turn in the air goes
+around a point between fighter and head.
+
+### Sliding and letting go
+
+[The grip study](trial/grips/draw.py) brings the forward hand down to the hand at the
+butt. The rear hand then leaves the haft, swings wide and catches it again.
+
+```sh
+python3 -B mods/combat/art/sketch.py bake mods/combat/art/trial/grips/draw.py --beats 0 12 17 24 29 42
+```
+
+Use these arguments on `hold` keys. Each key starts from its stance. The same easing
+as the rest of the pose carries the hands between keys.
+
+- `slide=6` places the main fist six model pixels toward the head from the painted
+  grip. Negative slides go toward the butt. The weapon keeps its size.
+- `spread=-13` places the other fist thirteen pixels toward the butt **from the main
+  fist**, so here it sits at −7. Use this instead of `off` for authored spacing.
+- `release=(-9, 1, -4)` moves that fist nine pixels left, one up and four back from
+  its place on the shaft in the fighter's facing. Return to `(0, 0, 0)` to catch.
+  While free, only that arm adjusts for its reach. Give it room at both ends.
+
+Authored spacing applies through the clip. The solver can move both hands together
+for reach while attached. These keys skip automatic chest avoidance by default.
+The sketch command adds pictures at the closest head and haft approaches to
+`sheet.png` and lists the distances, parts and ticks in `report.txt`. A crossing
+can still be rendered. Packed socket and foot checks still apply.
 
 ```sh
 python3 -B mods/combat/art/trial/hammer/review.py build/review/903.png

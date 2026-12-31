@@ -32,10 +32,19 @@ def sketch(source, move, context, mirror, beats=()):
             (folder/name).unlink(missing_ok=True)
         export(folder, move, move.versions[context])
         baked = perf_counter()
-        render(folder, source.stem, mirror, beats,
-               move.kind.base if move.kind else CALIBRATION["base"])
-        message = (f"{source.stem} {context} passed packed grip, foot contacts, torso screen, "
-                   f"catch and bundle checks. Live ticks {move.live}. "
+        length = move.kind.base if move.kind else CALIBRATION["base"]
+        room = "Passed torso screen."
+        if move.weapon:
+            # Show the closest approaches too, even if the haft goes through the body.
+            render(folder, "", mirror, length=length)
+            line = (folder/"clearance.txt").read_text().split(" rows")[0]
+            words = line.split()
+            times = beats or (*move.live, sum(move.live)/2)
+            beats = sorted(set(times) | {float(words[4]), float(words[8])})
+            room = f"Clearance in pixels (part and tick) {line}."
+        render(folder, source.stem, mirror, beats, length)
+        message = (f"{source.stem} {context} passed packed grip, foot contacts, "
+                   f"catch and bundle checks. {room} Live ticks {move.live}. "
                    f"Bake {baked-start:.2f}s, check and render {perf_counter()-baked:.2f}s.")
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as e:
         report.write_text(f"{source.stem} {context} failed. {e}\n")

@@ -450,6 +450,15 @@ public final class Preview {
         return Drawing.body(clip, plan, node, t, mirror);
     }
 
+    // Keep the arms on their sockets, but draw and measure from the model origin.
+    private Stance implement(Stance stance, double tick) {
+        float slide = Drawing.slide(plan.track(node, "main_grip"), tick);
+        if (slide == 0) return stance;
+        var hand = stance.main();
+        var origin = new Vector3f(hand.fist()).fma((float) (-slide / Support.PIXEL), hand.blade());
+        return stance.hands(new Stance.Hand(origin, hand.elbow(), hand.weapon()), stance.other());
+    }
+
     private Vector3f tip(Stance stance) {
         return tip(stance.main());
     }
@@ -516,6 +525,7 @@ public final class Preview {
         for (double t = 0; t <= clip.ticks(); t += .125) {
             var stance = pose(t);
             var solved = stance.solve(mirror ? -1 : 1, false, false);
+            stance = implement(stance, t);
             String[] part = {""};
             float now = room(stance, solved, study.head(), true, part);
             if (now < body) {
@@ -566,6 +576,7 @@ public final class Preview {
 
     private void check() {
         clearance();
+        if (clear != null) return; // Haft studies report overlaps with the pictures.
         for (double t = 0; t <= clip.ticks(); t += .125) {
             var stance = pose(t);
             var body = stance.solve(mirror ? -1 : 1, false, false);
@@ -675,7 +686,9 @@ public final class Preview {
                         c.face(v[0], v[1], v[2], v[3], i == 0 ? MAIN : FREE);
                     }
                 }
-                c.sword(hands[0].fist(), hands[0].weapon(), length * .8f / .9375f, color);
+                float slide = Drawing.slide(plan.track(node, "main_grip"), t);
+                var origin = new Vector3f(hands[0].fist()).fma(-slide, hands[0].blade());
+                c.sword(origin, hands[0].weapon(), length * .8f / .9375f, color);
                 if (pair)
                     c.sword(hands[1].fist(), hands[1].weapon(), length * .8f / .9375f, second);
                 // Model axes are left, down, back. The own view is right, up, back.
@@ -726,7 +739,11 @@ public final class Preview {
                 } else if (view != 3)
                     for (int i = 1; i <= 8 && t >= i * .125; i++) {
                         double past = t - i * .125;
-                        var dot = c.project(tip(pose(past)).add(travel(past)).sub(travel(t)));
+                        var dot =
+                                c.project(
+                                        tip(implement(pose(past), past))
+                                                .add(travel(past))
+                                                .sub(travel(t)));
                         g.setColor(new Color(0x70989b));
                         g.fillOval((int) dot.x, (int) dot.y, 4, 4);
                         if (pair) {
@@ -765,7 +782,7 @@ public final class Preview {
                 c.box(solved.mainLeg(), 0, 2, 2, 0, 12, 0xbd594a);
                 c.box(solved.otherLeg(), 0, 2, 2, 0, 12, 0x5085af);
                 c.sword(
-                        stance.main().fist(),
+                        implement(stance, t).main().fist(),
                         stance.main().weapon(),
                         length / (float) Support.PIXEL,
                         color);

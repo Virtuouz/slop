@@ -123,6 +123,11 @@ public final class ClipCompiler {
                     name + " needs a key wherever blade" + side + " has one");
             bones.add(bone);
         }
+        var slide = side.equals("_r") ? body.get("track_main_grip") : null;
+        if (slide != null) {
+            require(slide.size() == blade.size(), "main grip needs a key per blade key");
+            bones.add(slide);
+        }
         List<Track.Key> keys = new ArrayList<>();
         for (int i = 0; i < blade.size(); i++) {
             Track.Key key = blade.get(i);
@@ -141,6 +146,10 @@ public final class ClipCompiler {
                             side.equals("_r") ? -1 : 1);
             // Drawn blades point along -z, as Blender's arrows do. A path's point along +z.
             Quaterniond turn = key.turn().rotateY(Math.PI);
+            // Sweep from the painted grip even as the fist slides toward the head.
+            if (slide != null) {
+                fist.sub(turn.transform(new Vector3d(0, 0, slide.get(i).place().z)));
+            }
             keys.add(
                     new Track.Key(
                             key.tick(),
