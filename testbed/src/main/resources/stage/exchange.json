@@ -1,0 +1,42 @@
+{
+  "seed": 999, "fps": 30, "aspect": "16:9", "end": 62, "letterbox": false,
+  "actors": [
+    {
+      "name": "Ash", "type": "player", "at": [-1.4,-60,0.5], "yaw": -90,
+      "skin": "minecraft:textures/entity/player/wide/steve.png",
+      "gear": {"mainhand": "iron_sword", "chest": "chainmail_chestplate", "feet": "iron_boots"},
+      "actions": [
+        {"t":0,"op":"walk","duration":7,"by":[0.8,0,0]},
+        {"t":5,"op":"move","move":"slop_combat:sword","node":"wrath","speed":0.8},
+        {"t":22,"op":"hit","duration":4},
+        {"t":22,"op":"knock","duration":7,"by":[-0.85,0,0],"height":0.19},
+        {"t":29,"op":"move","move":"slop_combat:sword","node":"high","clock":[[4,4],[6,4]]},
+        {"t":50,"op":"hit","duration":4},
+        {"t":50,"op":"knock","duration":8,"by":[-1.18,0,0],"height":0.32}
+      ]
+    },
+    {
+      "name":"Brass", "type":"player","at":[2,-60,0.5],"yaw":90,
+      "skin":"minecraft:textures/entity/player/wide/kai.png",
+      "gear":{"mainhand":"golden_sword","head":"golden_helmet","chest":"netherite_chestplate","legs":"netherite_leggings","feet":"golden_boots"},
+      "actions":[
+        {"t":10,"op":"stagger","duration":6,"by":[0.35,0,0]},
+        {"t":16,"op":"move","move":"slop_combat:sword","node":"middle","speed":0.65},
+        {"t":39,"op":"hit","duration":4},
+        {"t":39,"op":"knock","duration":6,"by":[0.97,0,0],"height":0.14},
+        {"t":45,"op":"move","move":"slop_combat:sword","node":"wrath","speed":0.75}
+      ]
+    }
+  ],
+  "camera":[
+    {"t":0,"eye":[-2.8,-58.45,5.2],"at":[0.35,-59,0.5],"fov":39,"roll":-3},
+    {"t":15,"eye":[0,-58.95,4.7],"at":[0.95,-59,0.5],"fov":37,"roll":1},
+    {"t":28,"eye":[2.7,-58.1,4.25],"at":[0.65,-59,0.5],"fov":39,"roll":3},
+    {"t":29,"cut":true,"eye":[-1.5,-59.4,4.0],"at":[0.4,-58.85,0.5],"fov":45,"roll":-6},
+    {"t":42,"eye":[0.1,-58.8,4],"at":[1,-59,0.5],"fov":42,"roll":0},
+    {"t":62,"eye":[3.25,-57.75,4.75],"at":[0.5,-59,0.5],"fov":38,"roll":2}
+  ],
+  "slow":[{"t":36,"until":42,"rate":8}],
+  "shake":[{"t":10,"duration":3,"amount":0.06},{"t":22,"duration":4,"amount":0.07},
+           {"t":39,"duration":4,"amount":0.1},{"t":50,"duration":4,"amount":0.09}]
+}

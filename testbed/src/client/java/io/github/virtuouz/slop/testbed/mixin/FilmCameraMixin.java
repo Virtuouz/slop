@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.testbed.mixin;
 
 import io.github.virtuouz.slop.testbed.Film;
+import io.github.virtuouz.slop.testbed.Stage;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -27,6 +28,7 @@ abstract class FilmCameraMixin {
             setRotation(
                     (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90,
                     (float) -(Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG));
+            if (Stage.busy()) ((Camera) (Object) this).rotation().rotateZ(Stage.roll());
             setPosition(view.eye().x, view.eye().y, view.eye().z);
         }
     }

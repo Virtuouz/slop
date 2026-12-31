@@ -1,0 +1,157 @@
+package io.github.virtuouz.slop.testbed;
+
+import io.github.virtuouz.slop.combat.client.move.ClientRuns;
+import io.github.virtuouz.slop.testbed.mixin.ClientRunsClock;
+import io.github.virtuouz.slop.testbed.mixin.PlayerPosesClock;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import org.jetbrains.annotations.Nullable;
+
+/** A take owns the client clock from the first full frame after the command. */
+public final class Stage {
+    @Nullable private static Stage active;
+    private final Scene scene;
+    private final double from;
+    private final double until;
+    private final File folder;
+    private final List<StageActor> actors = new ArrayList<>();
+    private final CameraType previous;
+    private final boolean hud;
+    private final float originalRate;
+    private float rate;
+    private long poseClock;
+    private long moveClock;
+    private boolean started;
+    private int frame;
+    private int saved;
+    private int tick;
+    private double time;
+    private Scene.View view;
+
+    private Stage(Minecraft game, String[] args) {
+        scene = Scene.load(args[1]);
+        String name = args.length > 2 ? args[2] : args[1];
+        if (!name.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException(name);
+        from = args.length > 3 ? Double.parseDouble(args[3]) : 0;
+        until = args.length > 4 ? Double.parseDouble(args[4]) : scene.end();
+        if (!(from >= 0 && until > from && until <= scene.end()))
+            throw new IllegalArgumentException("Bad range");
+        folder = Film.folder(name);
+        folder.mkdirs();
+        previous = game.options.getCameraType();
+        hud = game.options.hideGui;
+        game.options.hideGui = true;
+        game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        game.getToasts().clear();
+        originalRate = rate = game.getSingleplayerServer().tickRateManager().tickrate();
+        int width =
+                switch (scene.aspect()) {
+                    case "9:16" -> 720;
+                    case "4:3" -> 960;
+                    default -> 1280;
+                };
+        int height = width == 720 ? 1280 : 720;
+        game.getWindow().setWindowed(width, height);
+        game.resizeDisplay();
+        view = scene.view(0);
+    }
+
+    static void start(Minecraft game, String line) {
+        if (active != null) throw new IllegalStateException("Overlapping takes");
+        active = new Stage(game, line.split(" +"));
+    }
+
+    public static boolean busy() {
+        return active != null;
+    }
+
+    public static float roll() {
+        return active == null ? 0 : (float) Math.toRadians(active.view.roll());
+    }
+
+    public static double fov() {
+        return active == null ? 0 : active.view.fov();
+    }
+
+    static Film.View camera() {
+        return new Film.View(active.view.eye(), active.view.at());
+    }
+
+    /** Return the exact number of whole ticks needed, then render the residual. */
+    public static int advance() {
+        Stage take = active;
+        Minecraft game = Minecraft.getInstance();
+        if (!take.started) {
+            // Breathing and trail sampling use absolute client ticks. Give every take
+            // the same origin, beyond the startup blends, on this disposable stand.
+            take.started = true;
+            take.poseClock = PlayerPosesClock.getTicks();
+            take.moveClock = ClientRunsClock.getTicks();
+            PlayerPosesClock.setTicks(100);
+            ClientRunsClock.setTicks(100);
+            for (var actor : take.scene.actors()) {
+                take.actors.add(
+                        new StageActor(
+                                game.level,
+                                actor,
+                                take.scene.seed(),
+                                -9000 - take.actors.size(),
+                                ClientRuns.now()));
+            }
+        }
+        take.time = take.scene.time(take.frame);
+        take.view = take.scene.view(take.time);
+        take.rate(take.scene.rate(take.time));
+        return (int) Math.floor(take.time) + 1 - take.tick;
+    }
+
+    private void rate(float value) {
+        if (rate == value) return;
+        rate = value;
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> server.tickRateManager().setTickRate(value));
+    }
+
+    public static float partial() {
+        return (float) (active.time - Math.floor(active.time));
+    }
+
+    public static float delta() {
+        return active.frame == 0 ? 1 : (float) (active.time - active.scene.time(active.frame - 1));
+    }
+
+    static void tick() {
+        Stage take = active;
+        if (take == null || !take.started) return;
+        take.tick++;
+        for (StageActor actor : take.actors) actor.tick(take.tick);
+    }
+
+    static void beforeRender() {
+        Stage take = active;
+        if (take == null) return;
+        for (StageActor actor : take.actors) actor.flash(take.time);
+    }
+
+    static void drawn(Minecraft game) {
+        Stage take = active;
+        if (take == null || take.tick == 0) return;
+        if (take.time >= take.from) {
+            File file = new File(take.folder, String.format(Locale.ROOT, "%05d.png", take.saved++));
+            Film.save(game, file, take.scene.letterbox());
+        }
+        if (take.scene.time(++take.frame) >= take.until) {
+            take.actors.forEach(StageActor::remove);
+            PlayerPosesClock.setTicks(take.poseClock + take.tick);
+            ClientRunsClock.setTicks(take.moveClock + take.tick);
+            take.rate(take.originalRate);
+            game.options.setCameraType(take.previous);
+            game.options.hideGui = take.hud;
+            active = null;
+        }
+    }
+}

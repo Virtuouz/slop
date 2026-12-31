@@ -202,6 +202,8 @@ public final class BossShots implements ClientModInitializer {
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
+        ClientTickEvents.END_WORLD_TICK.register(level -> Stage.tick());
+        WorldRenderEvents.START.register(context -> Stage.beforeRender());
         FigureStand.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
@@ -233,6 +235,7 @@ public final class BossShots implements ClientModInitializer {
         }
         BiomeShots.tick(game, server);
         // The script waits for the pictures of a biome.
+        if (Stage.busy()) return;
         if (!BiomeShots.busy() && !Guide.busy()) {
             tick++;
         }

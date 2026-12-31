@@ -425,3 +425,7 @@ archived folders. Set `FFMPEG` to the film stand's ffmpeg. Each 720p film
 pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
+
+## Scene playback
+
+The [stage command](../src/main/resources/stage/README.md) records a seeded cast of Combat players and mobs with a moving camera, cuts and slow motion.
