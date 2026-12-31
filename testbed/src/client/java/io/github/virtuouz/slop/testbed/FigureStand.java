@@ -44,7 +44,7 @@ final class FigureStand {
     private int start;
     private boolean guides;
     private final ModelPart model;
-    private final ResourceLocation white;
+    final ResourceLocation white;
 
     private FigureStand(Minecraft game) {
         spark.glow(0xbaffa85d, 0, 0, 0, 10);
@@ -79,6 +79,11 @@ final class FigureStand {
             if (Stage.frameFor("s08") >= 0) {
                 if (stand == null) stand = new FigureStand(Minecraft.getInstance());
                 FlurryStand.draw(context, stand, (float) (681 + Stage.timeFor("s08") * 1.5));
+            }
+            int escape = Stage.frameFor("s22");
+            if (escape >= 0) {
+                if (stand == null) stand = new FigureStand(Minecraft.getInstance());
+                BeamEscapeStand.draw(context, stand, escape + 2014);
             }
             int recovery = Stage.frameFor("s23");
             if (recovery >= 0) BeamRecoveryStand.draw(context, recovery + 2085);

@@ -40,6 +40,8 @@
 
 - Add command-only player costumes, glowing weapons, crossed swords
   and hip or hand scabbards for filming. See the [socket table](README.md#drawing-sockets).
+- Stage the delayed launch and airborne escape in S22 with clean and
+  temporary exposure takes on the same camera path.
 - Stage the second beam recovery with two posed players and separate
   mint and gold cues in the [S23 stand](src/main/resources/stage/s23.md).
 - Stage the [counter orbit](README.md#counter-orbit) with two posed players,

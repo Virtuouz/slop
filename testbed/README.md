@@ -93,6 +93,11 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Airborne beam escape
+
+[S22](src/main/resources/stage/s22.md) places two player figures in the
+film arena. Use the linked BossShots script in a disposable world to
+record the air dodge with and without the white flash and pose copies.
 ## Sky and barrage rehearsal
 
 Run [s12.shots](film/s12.shots) with BossShots in a disposable world. It

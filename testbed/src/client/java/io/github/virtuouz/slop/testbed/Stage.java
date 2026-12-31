@@ -101,6 +101,10 @@ public final class Stage {
         return active != null;
     }
 
+    static boolean takeNamed(String name) {
+        return active != null && active.folder.getName().equals(name);
+    }
+
     static int frameFor(String name) {
         return active != null && active.started && active.sceneName.equals(name)
                 ? active.frame
