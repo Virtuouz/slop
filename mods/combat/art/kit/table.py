@@ -117,7 +117,7 @@ def stock_roll(folder, source, graph, profile, rules):
 
 
 def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=None,
-                  entries=None, marks=None, balance=False, momentum=None):
+                  entries=None, marks=None, balance=False, momentum=None, charge=None):
     entries = dict(entries or {})
     marks = dict(marks or {})
     if landing not in ("landed", "supported"):
@@ -270,6 +270,8 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
     if heavy:
         for companion in (profile, rules):
             companion["rules"]["binding"]["required"] = [ID, HEAVY]
+        if charge:
+            charge(graph, profile["rules"], strong, rules["rules"])
         bundle(folder, graph, profile, strong, rules, kind=weapon, balance=balance)
     else:
         bundle(folder, graph, profile, kind=weapon, balance=balance)
@@ -296,7 +298,7 @@ def moveset(source):
                       landing=spec.get("landing", "landed"), tap=spec.get("tap", 0),
                       responses=spec.get("responses"), entries=spec.get("entries"),
                       marks=spec.get("marks"), balance=spec.get("balance", False),
-                      momentum=spec.get("momentum"))
+                      momentum=spec.get("momentum"), charge=spec.get("charge"))
     except Exception as error:
         for kind in ("assets", "data"):
             if (folder/kind).exists():

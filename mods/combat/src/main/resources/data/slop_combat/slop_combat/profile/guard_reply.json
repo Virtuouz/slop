@@ -27,7 +27,7 @@
     "nodes": {
       "counter": {
         "motion": {
-          "support": "slop_combat:guard_reply",
+          "support": "slop_combat:counter_reply",
           "carry": 0,
           "trim": 0,
           "air_turn": 0,

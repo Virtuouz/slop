@@ -106,6 +106,22 @@ public final class Presses {
     }
 
     private boolean pressed;
+    private boolean charging;
+
+    public void charge() {
+        charging = true;
+    }
+
+    public boolean release(boolean down) {
+        if (!charging || down) return false;
+        charging = false;
+        return true;
+    }
+
+    public boolean charging() {
+        return charging;
+    }
+
     private Steering held = Steering.NONE;
 
     /**
@@ -156,6 +172,7 @@ public final class Presses {
 
     /** Another weapon, or none: the press that was to come is off. */
     public void leave() {
+        charging = false;
         pressed = false;
     }
 }

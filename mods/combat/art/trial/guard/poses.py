@@ -23,7 +23,7 @@ COIL = full(height=8, twist=-54, lean=8, bank=-6, shift=(1.5, -1), head=(32, 4),
             eye=(-.2, -.3, .6, -86, 6), feet=((0, 0, 2.5), (1.5, 0, -2.5)))
 # Where the counter ends: thrown open, up on the lead leg, the blade high on the sword side.
 OPEN = full(height=10.6, twist=64, lean=10, bank=8, shift=(-1.5, 2.5), head=(-26, -4),
-            hand=(74, -28, 26), blade=(96, 34), free=(-158, 58, 0, 14),
+            hand=(74, -28, 26), blade=(96, 34), free=(-158, 58, 0, 24),
             eye=(.52, -.04, .62, 66, 46), feet=((0, 0, 3), (1.5, 0, -3)))
 
 CARRY = "the arm carries the shield"

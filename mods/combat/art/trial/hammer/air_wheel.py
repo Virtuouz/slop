@@ -38,4 +38,4 @@ keys = phrase(
     home(17.25, face=-720),
 )
 move = Move(keys, live=(5.5, 8.5), leave=8.5, weapon=HAMMER, style=STYLE,
-            versions={"air": Motion(tuck=.5)})
+            versions={"air": Motion(tuck=.5, fall_bonus={})})

@@ -694,10 +694,11 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 - A weapon answers with a short cut for 75% weapon damage. A shield steps
   forward and shoves enemies caught by its face. The shove briefly interrupts
   ordinary mobs and deals no damage. Look for sparks above their heads. Neither reply earns another reply.
-- Both replies take five ticks. Contact starts one tick in and lasts one tick.
+- The counter cut takes seven ticks and hits from tick 3 to 4. The shield
+  shove takes five ticks and hits from tick 1 to 2.
   A wall, distance or a sidestep can spoil the reply. You lose cover until
   it ends. Keep holding to resume ordinary guard, or release and raise again
-  to interrupt. The [guard trial](art/README.md#guard-clips) replaces the stock placeholders.
+  to interrupt. The [guard trial](art/README.md#guard-clips) adds drawn guards and a shield shove.
 - Named bosses in `#c:bosses` allow perfect blocks only for damage types
   in `#slop_combat:perfect_blockable` (empty by default). Ordinary blocking
   still applies. A shove can't move an immovable boss.
@@ -1157,9 +1158,11 @@ rolling past an enemy to stab behind you.
 
 The trial keeps the roll cut. A perfect dodge launches the pinwheel. Both blades
 sweep wide during one tilted turn. Hold left or right as the roll ends to pick
-which side of the enemy to pass. With neither held, the right-handed drawing
-passes on the right. Tap during the spin to link at tick 6, or let the turn
-play out. The trial steps up to 5.5 blocks. The level lunge opens a sprint attack.
+which side of the enemy to pass. Release both to take the nearer side. If
+the enemy is slightly left of your aim, you pass on its right. Within 1/16
+block of centre you keep your last side. The first tie and a dash without a
+target go right. Tap during the spin to link at tick 6, or let the turn play out.
+The trial steps up to 5.5 blocks. The level lunge opens a sprint attack.
 Without the packs, two daggers keep the usual paired combo and the [passing dash](#two-daggers) of up to seven
 blocks. The rehearsal adds no sword binding.
 
@@ -1187,6 +1190,43 @@ sprint vault moves the player up and forward. The finisher still lifts only
 the drawing.
 The study has two carry angles to compare. Remove both packs and restart the
 world to restore the usual mace. The shipped hammer keeps its two swings.
+
+### Holding a hammer charge
+
+Stage [charge.py](art/trial/hammer/charge.py) instead of the slice. With the
+mace, hold attack past the heavy threshold. Walk and aim while circling.
+Release during the first lap for the scoop, the second for the launcher,
+or later for the rising orbit. Roll away to cancel. Each lap in this
+stand-in lasts one second at normal game speed. Use
+`film_slice.py --study charge --rate 10` to record the three releases.
+
+A version 2 heavy node can have a `charge` like this one.
+
+```json
+{"walk":0.72,"levels":[
+  {"after":0,"node":"scoop","velocity":[0,0,0]},
+  {"after":20,"node":"lift","velocity":[0.3,0,0]},
+  {"after":40,"node":"orbit","velocity":[0.6,0,0]}
+]}
+```
+
+- Use a closed drawing without blows or ordinary exits. The graph's
+  `ticks` give one lap in game ticks. Use `turn` and profile `roll` windows
+  across that lap. `walk` is the fraction of walking speed from 0 to 1.
+- `levels` start at zero. Increase `after` in elapsed game ticks since
+  charge began, including previous laps. The last reached level lasts
+  until release. `node` names a release in the same graph at its start.
+  Keep these nodes reachable through graph links. One heavy payment and
+  one action budget cover all laps and the release.
+- `velocity` is the weapon momentum stored by the spin in blocks per tick
+  [left, up, forward] in the right-handed drawing. The release node's
+  `momentum.curve` uses that velocity. The trial values are estimates.
+- Charge weapons use the existing slot byte on HOLD and the subsequent
+  RELEASE. Values 1 through 127 encode (value − 1) / 127 of a tick.
+  The server counts whole ticks and chooses the level. A screen cancels
+  with RELEASE −1. Guard, equipment loss and an accepted roll also stop
+  the wind-up. Only this charge and its release show locally before the
+  server confirms the cut.
 
 ### Momentum at a link
 
@@ -1509,8 +1549,10 @@ pose and follows the step drawn for its node.
 
 Set `binding.responses.weapon` and `binding.responses.shield` on a version 2
 light graph. Each target names a graph, node and entry in the same validated
-bundle. Use the start of a five-tick node without a speed clock, exits,
-milestone, throw or flight. Give it one blow at `[1, 2]` and zero stagger.
+bundle. Use the start of a node without a speed clock, exits, milestone, throw
+or flight. Give it zero stagger and one blow. The stock counter uses seven
+ticks with the blow at `[3, 4]`. The stock shove uses five ticks with the blow
+at `[1, 2]`. Packs can use either timing for either response.
 Use the main `edge` for a weapon or the actual shield hand's `face` for a shove.
 The shove spends the push budget as knockback strength per body. Set
 `interrupts` to open ordinary enemies for the configured interval.
@@ -1520,8 +1562,6 @@ A moveset can also name a separate version 2 reply graph in `moves.guard`.
 This takes priority with an empty off hand or an off-hand shield. It lets the
 trial use the stock sword's light and heavy attacks. Put each reply's own
 `clip` on its graph node, with matching motion support and manifest entry.
-For the longer trial the only other timing accepted is seven ticks with
-the blow at `[3, 4]`.
 
 By default weapons without a version 2 style use `slop_combat:guard_reply`, as do
 offhand shields. A main-hand shield uses `slop_combat:shield_reply`.
@@ -1704,7 +1744,11 @@ A graph node can give its own `step` optional fields alongside it.
   one positive height. Leave step Y at zero. Straight lines join the keys by default.
   Set `ease_lift` to ease into and out of each height. Repeat a height to hang.
   Set `cross_edges` to clear gaps even on arcs that start and end at zero.
-  Normal fall damage applies. See the [stress vault and limits](../../docs/combat-flight.md).
+  An attack leap protects its landing. Losing two hearts in the air ends
+  the move and ordinary fall damage counts from release. Add `"fall_bonus": {}`
+  beside `step` to scale damage and impact with the actual descent, from 1×
+  at three blocks to 4× at 24. In the kit use `Motion(fall_bonus={}, knockout=4)`.
+  See [curve settings and the ledge trial](../../docs/combat-flight.md#landing-a-blow).
   The player, collision box and weapon rise together. There is no protection
   from hits. A low ceiling or the edge of the floor can cut the rise short.
   Touchdown on a block reports a landing in the same node. Linking out early
@@ -1863,7 +1907,10 @@ milestone. It starts a fresh action with a separate per-body budget at roll exit
 It starts at the node origin without flight and can take ordinary buffered exits.
 Add `perfect_dodge_left` and `perfect_dodge_right` beside the default response to
 select other targets by held strafe at launch. Missing sides use the default.
-Both the choice and the path mirror with the main hand. Omit the default to
+With both variants and a default pass that specifies `beside`, the default
+lane also selects the nearer side when neither strafe key is down. Give the
+variants matching lanes and opposite pass sides. Both the choice and the
+path mirror with the main hand. Omit the default to
 leave the grant unused.
 
 On a perfect dodge, `pass` normally measures a straight line along the look.
@@ -1894,7 +1941,7 @@ on both sides of the pass. Its collision box stays upright.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_25`.
+Update the server and all players together. Configuration requires `slop_combat:engine_27`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
@@ -1925,7 +1972,7 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
 
 The attack key starts the shared wind-up. The feet and the next input window
 run locally. Even a numbered acceptance can leave the choice open until dispatch.
-Both players therefore see the blade follow the server's first active snapshot
+Except for the [charge trial](#holding-a-hammer-charge), both players see the blade follow the server's first active snapshot
 for each visit. This can add about a round trip on the attacking screen. A refused
 press shows no cut. The client spreads a clock correction across the pickup.
 A link received late begins at its chosen catch. Joining a fight already in

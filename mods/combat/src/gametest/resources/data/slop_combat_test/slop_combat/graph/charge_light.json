@@ -1,0 +1,11 @@
+{
+  "ways": [{"to": "shoulder"}],
+  "edges": {"edge": [[0, 0, 0.2], [0, 0, 0.8]]},
+  "nodes": {
+    "shoulder": {
+      "ticks": 8,
+      "clip": "slop_combat_test:exits",
+      "blows": [{"id": "shoulder", "at": [3, 4], "track": "main", "edge": "edge", "radius": 0.05, "damage": 1, "stagger": 1}]
+    }
+  }
+}

@@ -276,16 +276,24 @@ public final class BlockGameTest implements FabricGameTest {
                     f.after(
                             1,
                             () -> {
-                                helper.assertTrue(
-                                        Engine.of(player).orElseThrow().node().equals("counter"),
-                                        "Missing cut");
+                                var reply = Engine.of(player).orElseThrow();
+                                helper.assertTrue(reply.node().equals("counter"), "Missing cut");
+                                helper.assertTrue(reply.end() - reply.start() == 7, "Cut length");
                                 helper.assertFalse(Blocks.isUp(player), "Covered during reply");
                                 helper.assertTrue(f.husk().getHealth() == before, "Early hit");
                             });
                     f.after(
+                            3,
+                            () -> helper.assertTrue(f.husk().getHealth() == before, "Early cut"));
+                    f.after(
                             6,
                             () -> {
                                 helper.assertTrue(f.husk().getHealth() < before, "No damage");
+                                helper.assertFalse(Blocks.isUp(player), "Early cover");
+                            });
+                    f.after(
+                            8,
+                            () -> {
                                 helper.assertTrue(
                                         STAGGERED.get(f.husk()).equals(List.of(15.0)),
                                         "Second stagger");

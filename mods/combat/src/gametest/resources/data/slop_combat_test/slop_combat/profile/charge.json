@@ -1,0 +1,76 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "slop_combat_test:exits",
+      "rig": "slop_combat_test:exits",
+      "main": "slop_combat_test:exits",
+      "manifest": "slop_combat_test:exits",
+      "required": ["slop_combat_test:charge_light", "slop_combat_test:charge"],
+      "responses": {},
+      "milestones": []
+    },
+    "nodes": {
+      "low": {
+        "motion": {"support": "slop_combat_test:exits", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [],
+        "roll": [],
+        "budget": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "low": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        },
+        "momentum": {"decay": 0, "full": 0.5, "curve": [[0, 0, 0], [8, 16, 8]]}
+      },
+      "middle": {
+        "motion": {"support": "slop_combat_test:exits", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [],
+        "roll": [],
+        "budget": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "middle": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        },
+        "momentum": {"decay": 0, "full": 0.5, "curve": [[0, 0, 0], [8, 16, 8]]}
+      },
+      "high": {
+        "motion": {"support": "slop_combat_test:exits", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [],
+        "roll": [],
+        "budget": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "high": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        },
+        "momentum": {"decay": 0, "full": 0.5, "curve": [[0, 0, 0], [8, 16, 8]]}
+      },
+      "spin": {
+        "motion": {"support": "slop_combat_test:exits", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [],
+        "roll": [{"open": 0, "close": 8}],
+        "budget": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {},
+        "charge": {
+          "walk": 0.72,
+          "levels": [
+            {"after": 0, "node": "low", "velocity": [0.0, 0, 0]},
+            {"after": 8, "node": "middle", "velocity": [0.25, 0, 0]},
+            {"after": 16, "node": "high", "velocity": [0.5, 0, 0]}
+          ]
+        }
+      }
+    }
+  }
+}

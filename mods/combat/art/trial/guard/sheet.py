@@ -16,7 +16,7 @@ import review  # noqa: E402
 
 W, H = 360, 272
 SWORD = ["sword_raise", "sword_hold", "sword_walk", "sword_release", "sword_recoil_light",
-         "sword_recoil_heavy", "sword_perfect", "sword_counter", "sword_counter_held",
+         "sword_recoil_heavy", "sword_perfect", "sword_counter",
          "sword_broken"]
 SHIELD = ["shield_raise", "shield_hold", "shield_walk", "shield_release", "shield_recoil_light",
           "shield_recoil_heavy", "shield_perfect", "shield_shove", "shield_shove_held"]
@@ -24,13 +24,13 @@ SHIELD = ["shield_raise", "shield_hold", "shield_walk", "shield_release", "shiel
 CONTRAST = [("sword_raise", 0, "READY, SWORD"), ("sword_raise", 5, "GUARD, SWORD"),
             ("shield_raise", 0, "READY, SHIELD"), ("shield_raise", 5, "GUARD, SHIELD")]
 SHAPES = [("sword_raise", 0, "ready"), ("sword_raise", 5, "guard"), ("sword_perfect", 1, "perfect block"),
-          ("sword_counter", 1, "counter, first live"), ("sword_counter", 3, "counter, end"),
+          ("sword_counter", 3, "counter, first live"), ("sword_counter", 5, "counter, end"),
           ("shield_raise", 0, "ready, shield"), ("shield_raise", 5, "guard, shield"),
           ("shield_perfect", 1, "perfect block, shield"),
           ("shield_shove", 1.5, "shove"), ("shield_shove", 2.25, "shove, end")]
 OWN = [("sword_raise", 0, "ready"), ("sword_raise", 5, "guard"), ("sword_perfect", 1, "perfect block"),
-       ("sword_counter", 1, "counter, first live"), ("sword_counter", 1.5, "counter, middle"),
-       ("sword_counter", 3, "counter, end"), ("shield_raise", 5, "guard, shield"),
+       ("sword_counter", 3, "counter, first live"), ("sword_counter", 3.5, "counter, middle"),
+       ("sword_counter", 5, "counter, end"), ("shield_raise", 5, "guard, shield"),
        ("shield_perfect", 1, "perfect block, shield"), ("shield_shove", 1.5, "shove")]
 
 

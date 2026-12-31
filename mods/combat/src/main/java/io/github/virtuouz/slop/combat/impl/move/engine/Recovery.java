@@ -1,8 +1,10 @@
 package io.github.virtuouz.slop.combat.impl.move.engine;
 
+import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Posture;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,7 +16,12 @@ import net.minecraft.world.phys.Vec3;
 public final class Recovery {
     private Recovery() {}
 
+    public static void hurt(ServerPlayer player, float lost) {
+        if (lost > 0 && Walk.knockedOut(player, lost)) Engine.stop(player, End.FELL);
+    }
+
     static Optional<Posture> current(ServerPlayer player) {
+        if (Walk.fallingOut(player)) return Optional.of(Posture.AIRBORNE);
         var run = Engine.of(player).orElse(null);
         if (run == null || !Rules.trial(run)) return Optional.empty();
         var node = run.plan().profile().rules().orElseThrow().nodes().get(run.node());

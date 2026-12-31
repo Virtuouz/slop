@@ -27,6 +27,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -437,6 +438,70 @@ public final class ApproachGameTest implements FabricGameTest {
     public void perfectReplyFreezesTheSideAndLinksOnLeave(GameTestHelper test) {
         var wire = lane(test, 3, 2, (line, tick) -> {});
         var player = wire.twin;
+        var evade = reply(player, false);
+        var movement = new Rules.Movement(player);
+        var crowd = Crowd.of(player);
+        test.assertTrue(
+                evade.perfect(player, movement, crowd) == Profile.Response.PERFECT_DODGE,
+                "neutral");
+        movement.steer(Steering.of(1, -1));
+        test.assertTrue(
+                evade.perfect(player, movement, crowd) == Profile.Response.PERFECT_DODGE_RIGHT,
+                "right");
+        wire.own.steer(Steering.of(1, 1));
+        wire.own.exit(evade, 8);
+        wire.own.steer(Steering.of(0, -1));
+        var dash = wire.own.run();
+        test.assertTrue(dash.perfectDodge() && dash.node().equals("aerial"), "retargeted");
+        var order =
+                Rules.Order.attack(Graph.Input.LIGHT, Steering.NONE, dash.time(3), dash.time(4))
+                        .buffered(dash, 3);
+        test.assertTrue(order.due(dash) == dash.time(6), "wrong leave");
+        var next =
+                Rules.link(player, dash, order, dash.time(6), new Rules.Facts(player))
+                        .orElseThrow();
+        test.assertTrue(
+                next.node().equals("ground") && next.start() == dash.time(6), "late return");
+        test.runAfterDelay(3, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void perfectReplyTakesTheNearSide(GameTestHelper test) {
+        var wire = lane(test, 3, 2, (line, tick) -> {});
+        var player = wire.player;
+        var evade = reply(player, true);
+        var movement = new Rules.Movement(player);
+        var crowd = Crowd.of(player);
+        var left = Profile.Response.PERFECT_DODGE_LEFT;
+        var right = Profile.Response.PERFECT_DODGE_RIGHT;
+        player.setYRot(90);
+        var centre = player.position().add(-2, 0, 0);
+        var foe = test.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(1.5, 2, 2.5));
+        foe.setPos(centre);
+        test.assertTrue(evade.perfect(player, movement, crowd) == right, "first tie");
+        foe.setPos(centre.add(0, 0, .7));
+        test.assertTrue(evade.perfect(player, movement, crowd) == right, "target left");
+        movement.steer(Steering.of(0, 1));
+        test.assertTrue(evade.perfect(player, movement, crowd) == left, "held left");
+        foe.setPos(centre.add(0, 0, -.7));
+        movement.steer(Steering.of(0, -1));
+        test.assertTrue(evade.perfect(player, movement, crowd) == right, "held right");
+        movement.steer(FORWARD);
+        var chosen = evade.perfect(player, movement, crowd);
+        test.assertTrue(chosen == left, "target right");
+        movement.enter(player, evade.run(player, chosen, 1, 0, 8));
+        foe.setPos(centre);
+        test.assertTrue(evade.perfect(player, movement, crowd) == left, "repeat left");
+        foe.setPos(centre.add(0, 0, .05));
+        test.assertTrue(evade.perfect(player, movement, crowd) == left, "inside dead zone");
+        foe.setPos(centre.add(0, 0, .08));
+        test.assertTrue(evade.perfect(player, movement, crowd) == right, "outside dead zone");
+        foe.discard();
+        test.assertTrue(evade.perfect(player, movement, crowd) == right, "no target");
+        test.runAfterDelay(3, test::succeed);
+    }
+
+    private static Evade reply(Player player, boolean beside) {
         var id = ResourceLocation.parse("slop_combat_test:approach");
         var bundle = MoveData.bundle(player.registryAccess(), id).getOrThrow();
         var plan = bundle.root();
@@ -464,10 +529,28 @@ public final class ApproachGameTest implements FabricGameTest {
                                 [{"on":"light","open":5,"yield_at":6,"late":0,
                                 "target":{"graph":"slop_combat_test:approach","node":"ground","entry":"middle"}}]
                                 """));
+        var graph = plan.graph();
+        if (beside) {
+            var data =
+                    Graph.CODEC.encodeStart(JsonOps.INSTANCE, graph).getOrThrow().getAsJsonObject();
+            for (String name : List.of("ground", "low", "aerial")) {
+                var node = data.getAsJsonObject("nodes").getAsJsonObject(name);
+                node.add("step", JsonParser.parseString("[[0,0,0,0],[6,0,0,5.5]]"));
+                var pass =
+                        JsonParser.parseString(
+                                        """
+                                        {"reach":4,"wide":1,"behind":1,"beside":{"offset":0.7,"tick":3,"lane":0.3}}
+                                        """)
+                                .getAsJsonObject();
+                pass.addProperty("side", name.equals("aerial") ? "left" : "right");
+                node.add("pass", pass);
+            }
+            graph = Graph.CODEC.parse(JsonOps.INSTANCE, data).getOrThrow();
+        }
         var trial =
                 new Plan(
                         id,
-                        plan.graph(),
+                        graph,
                         plan.paths(),
                         Profile.CODEC.parse(JsonOps.INSTANCE, file).getOrThrow());
         var bound =
@@ -477,33 +560,12 @@ public final class ApproachGameTest implements FabricGameTest {
                                 k -> DataResult.success(trial),
                                 k -> DataResult.success(bundle.supports().get(k)))
                         .getOrThrow();
-        var evade =
-                new Evade(
-                        Weapon.of(player).orElseThrow(),
-                        Grip.of(player, false),
-                        bound,
-                        Profile.Response.ROLL,
-                        StepWay.NONE);
-        test.assertTrue(
-                evade.perfect(player, Steering.NONE) == Profile.Response.PERFECT_DODGE, "neutral");
-        test.assertTrue(
-                evade.perfect(player, Steering.of(1, -1)) == Profile.Response.PERFECT_DODGE_RIGHT,
-                "right");
-        wire.own.steer(Steering.of(1, 1));
-        wire.own.exit(evade, 8);
-        wire.own.steer(Steering.of(0, -1));
-        var dash = wire.own.run();
-        test.assertTrue(dash.perfectDodge() && dash.node().equals("aerial"), "retargeted");
-        var order =
-                Rules.Order.attack(Graph.Input.LIGHT, Steering.NONE, dash.time(3), dash.time(4))
-                        .buffered(dash, 3);
-        test.assertTrue(order.due(dash) == dash.time(6), "wrong leave");
-        var next =
-                Rules.link(player, dash, order, dash.time(6), new Rules.Facts(player))
-                        .orElseThrow();
-        test.assertTrue(
-                next.node().equals("ground") && next.start() == dash.time(6), "late return");
-        test.runAfterDelay(3, test::succeed);
+        return new Evade(
+                Weapon.of(player).orElseThrow(),
+                Grip.of(player, false),
+                bound,
+                Profile.Response.ROLL,
+                StepWay.NONE);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

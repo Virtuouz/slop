@@ -23,7 +23,7 @@ public final class MoveKeys {
         /**
          * @param held the movement keys at the press
          */
-        void send(InputMessage.Kind kind, Steering held);
+        void send(InputMessage.Kind kind, Steering held, int phase);
     }
 
     @Nullable private static Sender sender;
@@ -38,9 +38,26 @@ public final class MoveKeys {
         sender = by;
     }
 
-    private static void send(InputMessage.Kind kind, Steering held) {
+    private static int downPhase;
+    private static int upPhase;
+
+    public static void edge(boolean down, float partial) {
+        if (down) downPhase = InputMessage.phase(partial);
+        else upPhase = InputMessage.phase(partial);
+    }
+
+    boolean charging() {
+        return presses.charging();
+    }
+
+    void release(boolean down, boolean screen, Steering keys) {
+        if (presses.release(down && !screen && upPhase == 0))
+            send(InputMessage.Kind.RELEASE, keys, screen ? -1 : Math.max(1, upPhase));
+    }
+
+    private static void send(InputMessage.Kind kind, Steering held, int phase) {
         if (sender != null) {
-            sender.send(kind, held);
+            sender.send(kind, held, phase);
         }
     }
 
@@ -102,8 +119,20 @@ public final class MoveKeys {
     }
 
     /** After the key was read in a tick, see {@link Presses#tick}. */
-    boolean tick(AttackKey key, Steering now, boolean heavy, boolean paid) {
-        return presses.tick(key, now, heavy, paid, MoveKeys::send);
+    boolean tick(Player player, AttackKey key, Steering now, boolean heavy, boolean paid) {
+        return presses.tick(
+                key,
+                now,
+                heavy,
+                paid,
+                (kind, keys) -> {
+                    boolean charge = kind == InputMessage.Kind.HOLD && Weapon.charges(player);
+                    if (charge) {
+                        upPhase = 0;
+                        presses.charge();
+                    }
+                    send(kind, keys, charge ? Math.max(1, downPhase) : 0);
+                });
     }
 
     /** Another weapon, or none: the press that was to come is off. */

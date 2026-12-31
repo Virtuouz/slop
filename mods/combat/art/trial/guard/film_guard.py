@@ -17,7 +17,7 @@ from combat import HUSK, camera  # noqa: E402
 # Length, taps, held keys (tick, key, duration), and how far off a husk stands, if any.
 CHAINS = {
     "sword_set": (72, [0, 3, 27, 48, 54], [], None),
-    "sword_set_perfect": (56, [0, 10, 14, 19, 26], [(0, "forward", 10)], 2.6),
+    "sword_set_perfect": (56, [0, 10, 14, 21], [(0, "forward", 10)], 2.6),
     "shield_set": (72, [0, 3, 27, 48, 54], [], None),
     "shield_set_perfect": (38, [0, 12, 16, 21], [(0, "forward", 12)], 2.0),
 }

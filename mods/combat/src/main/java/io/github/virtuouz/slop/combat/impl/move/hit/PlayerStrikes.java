@@ -19,6 +19,7 @@ import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
+import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatEvents;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
@@ -292,7 +293,8 @@ public final class PlayerStrikes {
         double damage =
                 (trial ? credit.damage() : blow.damage())
                         * action.factor()
-                        * ofPair(action.pair(), off);
+                        * ofPair(action.pair(), off)
+                        * Walk.multiplier(player, run, contact.time());
         Strike strike =
                 new Strike(
                         state,
@@ -322,7 +324,8 @@ public final class PlayerStrikes {
         access.slop_combat$updateEquipment();
         // The file says how strong it is, not vanilla's own cooldown.
         access.slop_combat$setAttackStrengthTicker(10_000);
-        softLanding(player, run, contact.time());
+        if (run.part().stride().fallBonus().isPresent()) player.resetFallDistance();
+        else softLanding(player, run, contact.time());
         Runnable attack = () -> player.attack(victim);
         Runnable hit =
                 () ->

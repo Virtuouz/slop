@@ -166,7 +166,11 @@ public record Run(
         // server lengthens rolls. Ordinary weapon timing would stretch just the recovery.
         Timing timing;
         var pace = Momentum.settings(plan, node).orElse(null);
-        if (response(plan, node, Profile.Response.ROLL) || dodge(plan, node) != null) {
+        var rules = plan.profile().rules().orElse(null);
+        if (rules != null && rules.nodes().get(node).charge().isPresent()) {
+            double ticks = plan.node(node).ticks();
+            timing = new Timing(List.of(0.0, ticks), List.of(0.0, ticks));
+        } else if (response(plan, node, Profile.Response.ROLL) || dodge(plan, node) != null) {
             timing =
                     new Timing(
                             List.of(0.0, plan.node(node).ticks()),
@@ -194,6 +198,19 @@ public record Run(
     private static @Nullable Dodge dodge(Plan plan, String node) {
         var rules = plan.profile().rules().orElse(null);
         return rules == null ? null : rules.nodes().get(node).dodge().orElse(null);
+    }
+
+    /** Each lap keeps its predecessor for samples just before the fractional seam. */
+    public boolean sameVisit(Run other) {
+        return action == other.action
+                && node.equals(other.node)
+                && plan.id().equals(other.plan.id())
+                && (charge() == null || before == other.before);
+    }
+
+    public @Nullable Charge charge() {
+        var rules = plan.profile().rules().orElse(null);
+        return rules == null ? null : rules.nodes().get(node).charge().orElse(null);
     }
 
     public @Nullable Dodge dodge() {

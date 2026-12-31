@@ -1,4 +1,4 @@
-"""Stage an iron sword with both reply timings for BossShots."""
+"""Stage an iron sword with drawn guards for BossShots."""
 from hashlib import sha256
 import json
 import runpy
@@ -43,42 +43,41 @@ def build():
                 slots[slot] = "guard:"+name
     replies = dict(counter="sword_counter", shove="shield_shove")
     for name in replies.values():
-        for suffix in ("", "_held"):
-            bake(name+suffix, True)
+        bake(name, True)
     java("ClipCompiler", OUT/"source", OUT)
     (ASSETS/"support").mkdir()
-    for style, suffix, delay in (("five", "", 0), ("seven", "_held", 2)):
-        key = "guard:"+style
-        weapon = json.loads((STOCK/"moveset/sword.json").read_text())
-        weapon["moves"]["guard"] = key
-        save(DATA/f"moveset/{style}.json", weapon)
-        stance = ASSETS/f"animation/{style}.json"
-        save(stance, animation)
-        graph, profile, manifest = (json.loads((STOCK/k/"guard_reply.json").read_text())
-                                    for k in ("graph", "profile", "manifest"))
-        binding = profile["rules"]["binding"]
-        binding.update(stance=key, manifest=key, required=[key])
-        for target in binding["responses"].values():
-            target["graph"] = key
-        manifest.update(stance=key, stance_sha256=sha256(stance.read_bytes()).hexdigest())
-        template = manifest["support"].pop("slop_combat:guard_reply")
-        for node, base in replies.items():
-            name = base+suffix
-            clip = "guard:"+name
-            part = graph["nodes"][node]
-            path = DATA/f"support/{name}.json"
-            shutil.copy(path, ASSETS/"support")
-            support = json.loads(path.read_text())
-            step = [row[:4] for row in support["art"]["root"]]
-            part.update(clip=clip, step=step, ticks=5+delay)
-            part["blows"][0]["at"] = [1+delay, 2+delay]
-            profile["rules"]["nodes"][node]["motion"]["support"] = clip
-            digest = sha256((ASSETS/f"clip/{name}.clip").read_bytes()).hexdigest()
-            manifest["support"][clip] = dict(template, clip=clip, sha256=digest, ticks=5+delay)
-        manifest["revision"] = sha256(json.dumps([manifest, graph, profile]).encode()).hexdigest()[:16]
-        for kind, obj in (("graph", graph), ("profile", profile), ("manifest", manifest)):
-            save(DATA/kind/f"{style}.json", obj)
-    save(DATA/"weapon/sword.json", dict(items="minecraft:iron_sword", moveset="guard:five", priority=1000))
+    style = "sword"
+    key = "guard:"+style
+    weapon = json.loads((STOCK/"moveset/sword.json").read_text())
+    weapon["moves"]["guard"] = key
+    save(DATA/f"moveset/{style}.json", weapon)
+    stance = ASSETS/f"animation/{style}.json"
+    save(stance, animation)
+    graph, profile, manifest = (json.loads((STOCK/k/"guard_reply.json").read_text())
+                                for k in ("graph", "profile", "manifest"))
+    binding = profile["rules"]["binding"]
+    binding.update(stance=key, manifest=key, required=[key])
+    for target in binding["responses"].values():
+        target["graph"] = key
+    manifest.update(stance=key, stance_sha256=sha256(stance.read_bytes()).hexdigest())
+    templates = manifest.pop("support")
+    manifest["support"] = {}
+    for node, name in replies.items():
+        clip = "guard:"+name
+        part = graph["nodes"][node]
+        path = DATA/f"support/{name}.json"
+        shutil.copy(path, ASSETS/"support")
+        support = json.loads(path.read_text())
+        step = [row[:4] for row in support["art"]["root"]]
+        template = templates[part["clip"]]
+        part.update(clip=clip, step=step)
+        profile["rules"]["nodes"][node]["motion"]["support"] = clip
+        digest = sha256((ASSETS/f"clip/{name}.clip").read_bytes()).hexdigest()
+        manifest["support"][clip] = dict(template, clip=clip, sha256=digest)
+    manifest["revision"] = sha256(json.dumps([manifest, graph, profile]).encode()).hexdigest()[:16]
+    for kind, obj in (("graph", graph), ("profile", profile), ("manifest", manifest)):
+        save(DATA/kind/f"{style}.json", obj)
+    save(DATA/"weapon/sword.json", dict(items="minecraft:iron_sword", moveset="guard:sword", priority=1000))
     for kind, target, version in (("data", "datapacks", 48), ("assets", "resourcepacks", 34)):
         pack = ROOT/"testbed/run/shots"/target/"guard"
         if pack.exists():

@@ -30,18 +30,18 @@ def shots(views, styles):
         add(20, f"fill -12 -61 {z} 12 -61 {z} {block}")
     t = 120
     for style in styles:
+        if style not in ("stock", "sword"):
+            raise ValueError("choose stock or sword")
         for view in views:
             for scene in ("guard", "shield", "counter", "shove", "break", "stance"):
                 reply = scene in ("counter", "shove")
-                if style == "seven" and not reply:
-                    continue
                 plate = scene in ("shield", "shove")
                 add(t, "tick rate 20")
                 add(t+1, "tp @e[type=!player] 0 -60 -40")
                 add(t+2, "kill @e[type=!player]")
                 add(t+3, "item replace entity @a weapon.mainhand with air")
                 add(t+4, "tp @a 0.0 -60 0.0 0 0")
-                name = "slop_combat:sword" if style == "stock" else "guard:"+style
+                name = "slop_combat:sword" if style == "stock" else "guard:sword"
                 add(t+6, "trial minecraft:iron_sword "+name)
                 add(t+10, "item replace entity @a weapon.mainhand with iron_sword")
                 add(t+10, "item replace entity @a weapon.offhand with "+("shield" if plate else "air"))
@@ -89,4 +89,4 @@ def shots(views, styles):
 
 if __name__ == "__main__":
     print(shots(sys.argv[1].split(",") if len(sys.argv)>1 else VIEWS,
-                sys.argv[2:] or ("stock", "five", "seven")))
+                sys.argv[2:] or ("stock", "sword")))

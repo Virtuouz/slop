@@ -93,6 +93,22 @@ public record Profile(int version, Optional<Companion> rules) {
                     if (!curve.isEmpty() && node.dodge.isPresent())
                         return where + "dodge uses the paid roll clock";
                 }
+                if (node.charge.isPresent()) {
+                    if (!base.blows().isEmpty()
+                            || !node.exits.isEmpty()
+                            || node.dodge.isPresent()
+                            || base.thrown().isPresent()
+                            || base.flight().isPresent())
+                        return where + "charge needs a harmless loop without ordinary exits";
+                    for (var level : node.charge.get().levels()) {
+                        var target = nodes.get(level.node());
+                        if (target == null
+                                || target.charge.isPresent()
+                                || target.dodge.isPresent()
+                                || graph.nodes().get(level.node()).flight().isPresent())
+                            return where + "invalid charge release " + level.node();
+                    }
+                }
                 boolean landing =
                         node.exits.stream()
                                 .anyMatch(e ->
@@ -484,7 +500,33 @@ public record Profile(int version, Optional<Companion> rules) {
             Optional<Dodge> dodge,
             Optional<Double> buffer,
             Optional<Momentum.Settings> momentum,
-            List<BodyKey> body) {
+            List<BodyKey> body,
+            Optional<Charge> charge) {
+        public Node(
+                Motion motion,
+                List<Exit> exits,
+                List<Window> roll,
+                Budget budget,
+                Map<String, Stroke> blows,
+                Optional<String> milestone,
+                Optional<Dodge> dodge,
+                Optional<Double> buffer,
+                Optional<Momentum.Settings> momentum,
+                List<BodyKey> body) {
+            this(
+                    motion,
+                    exits,
+                    roll,
+                    budget,
+                    blows,
+                    milestone,
+                    dodge,
+                    buffer,
+                    momentum,
+                    body,
+                    Optional.empty());
+        }
+
         public Node(
                 Motion motion,
                 List<Exit> exits,
@@ -585,7 +627,10 @@ public record Profile(int version, Optional<Companion> rules) {
                                                 BodyKey.CODEC
                                                         .listOf()
                                                         .optionalFieldOf("body", List.of())
-                                                        .forGetter(Node::body))
+                                                        .forGetter(Node::body),
+                                                Charge.CODEC
+                                                        .optionalFieldOf("charge")
+                                                        .forGetter(Node::charge))
                                         .apply(b, Node::new),
                         Node::problem);
     }

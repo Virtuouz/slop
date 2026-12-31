@@ -237,6 +237,7 @@ public final class Rules {
         private int sprint;
         private boolean sneaking;
         private boolean slide;
+        private StepWay lastSide = StepWay.RIGHT;
         @Nullable private Steering keys;
         private boolean moved;
         private int hop;
@@ -278,7 +279,18 @@ public final class Rules {
             }
         }
 
+        StepWay lastSide() {
+            return lastSide;
+        }
+
+        public void rememberSide(Run run) {
+            var pass = run.part().pass().orElse(null);
+            if (pass != null && pass.beside().isPresent() && run.perfectDodge())
+                lastSide = pass.right() != run.ask().mirrored() ? StepWay.RIGHT : StepWay.LEFT;
+        }
+
         public void enter(Player player, Run run) {
+            rememberSide(run);
             if (counted == run.action()) return;
             counted = run.action();
             if (!supported(player)) aerials++;
@@ -329,7 +341,7 @@ public final class Rules {
             sneaking = player.isShiftKeyDown();
         }
 
-        private static boolean floor(Player player) {
+        public static boolean floor(Player player) {
             return !player.level()
                     .noBlockCollision(player, player.getBoundingBox().move(0, -1e-4, 0));
         }
@@ -536,6 +548,7 @@ public final class Rules {
             var bundle = MoveData.bundle(player.registryAccess(), plan.id()).result().orElseThrow();
             Run next =
                     Run.opening(action, plan, ask, target.node(), at, marker(bundle, plan, target));
+            if (next.charge() != null && input != Graph.Input.HEAVY) return Optional.empty();
             if (!next.entersInTime() || next.part().flight().isPresent() && !room.test(next))
                 return Optional.empty();
             if (Live.on() && player instanceof ServerPlayer server)
@@ -637,6 +650,7 @@ public final class Rules {
             return Optional.empty();
         double clip = marker(bundle, plan, target);
         Run next = run.linked(plan, wish, target.node(), at, clip, order.on == Request.AUTO);
+        if (next.charge() != null && order.on != Request.HEAVY) return Optional.empty();
         if (!next.entersInTime()
                 || next.part().flight().isPresent()
                         && !Leap.room(next, Travel.stand(player), new WorldRoom(player)))

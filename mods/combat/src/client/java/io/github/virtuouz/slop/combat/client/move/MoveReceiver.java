@@ -117,9 +117,11 @@ final class MoveReceiver {
         if (body == client.player) {
             if (!OwnMove.is(id)) return;
             Prediction own = OwnMove.prediction();
+            if (own.beforeCancel(state)) return;
             own.told(state);
             // Keep the confirmed drawing on the same lift sample as the local feet.
             Run predicted = own.run();
+            if (own.showCharge()) run = predicted;
             if (run != null
                     && run.lifts()
                     && predicted != null

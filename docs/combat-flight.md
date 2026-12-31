@@ -30,17 +30,55 @@ to the travelling feet. Otherwise the kit subtracts the root displacement from a
 drawn in world space. Use lift for height alone or travel for combined height and forward
 keys. The latter eases only the height. A hit-confirmed motion.hang is a separate effect.
 
-The server still calls ServerPlayer.doCheckFallDamage for an attack step. A descent
-from five blocks can hurt the attacker and dropping below takeoff can hurt more.
-A lift grants no invulnerability, fall reset or knockback resistance. Walk.go stops
-carrying this visit on hurtMarked or hurtTime of at least 9. Prediction.pushed releases
-the owner to ordinary movement on a velocity correction. Losing travel alone does not
-cancel the attack clock. Interruption rules can still stop the move.
+## Landing a blow
 
-TravelGameTest.airborneDamageAndKnockbackReleaseTheVault applies generic
-damage to one player and a marked velocity to another early in the hold. It checks
-that both leave the apex before the scheduled descent and keep the attack clock.
-The two tests use an ordinary graph without weapon-specific interruption logic.
+The owner requires a safe attack leap, a maximum of four times normal damage
+and a knock-out after two hearts of airborne damage. The following curve is a
+balance preference. Put these fields on the graph node beside the step.
+
+```json
+{
+  "fall_bonus": {"from": 3, "full": 24, "cap": 4},
+  "knockout": 4
+}
+```
+
+An empty bonus object uses those defaults. Without the object the blow keeps
+its usual damage. The multiplier climbs linearly from one at `from` to `cap`
+at `full`, then stays there. Require 0 ≤ from < full, 1 ≤ cap ≤ 4 and a
+positive knock-out threshold in health points. The separate profile condition
+`plunge_height` still selects a move. It does not measure the blow.
+
+The server starts with the fall already recorded on entry, follows the highest
+feet reached and keeps the descent through touchdown. A hit partway through
+a carried step counts only the descent up to contact. A roof or a
+raised floor can shorten it. Each new arc starts afresh. Mark the landing
+node too if a flight splits at touchdown. The bonus scales the blow after
+allocating its share. Wear, stamina and proc shares stay the same. A marked
+blow replaces the usual falling critical or mace smash. Ground cues get the
+rounded product of impact and multiplier. Zero stays silent. The existing
+signed byte carries up to 12 for a base impact of 3.
+
+A lift or flight protects its descent. Air entries, version 2 attacks begun
+aloft and marked plunges can also land through ordinary player movement.
+A landing report clears the fall counter. Only server support ends protection.
+A subsequent ordinary fall is unprotected. Our choice for an interruption
+or a move ending above the floor is to start counting again at release.
+
+Only health lost after mitigation and absorption counts toward knock-out.
+Airborne hits add up within an action. At the threshold the server ends
+the move with `FELL`, drops waiting contacts and reports the airborne
+posture until landing or a new action. A lighter hit keeps the step.
+A pure velocity correction can still displace the player without ending
+the attack. This uses the existing recovery state and pose fade.
+
+To rehearse, run `:mods:combat:prepareSketch`, then
+`python3 -B mods/combat/art/sketch.py set mods/combat/art/trial/leaps/plunge.py --stage`.
+Use both sketch packs in a disposable world. Stand on a seven-block ledge
+with a clear landing twelve blocks ahead. Tap a mace once. Repeat with
+five points of damage in the hold. The paired BossShots script is
+[leaps.shots](../mods/combat/art/trial/leaps/leaps.shots).
+Prepend `0 revision <commit>;` on a stand without Git.
 
 ## Where the numbers came from
 

@@ -1,5 +1,15 @@
 # Unreleased
 
+- Hold attack to gather momentum while walking and turning in the optional
+  hammer trial. Let go for one of three blows. Charge nodes can loop as
+  long as the key stays down. The player sees the spin and release locally.
+- Land attack leaps safely. Losing two hearts in midair knocks you out of
+  the move. Pack authors can give plunges and vaults up to four times
+  their normal damage and a stronger landing cue based on the fall.
+  Update both sides to `engine_27` for the synced leap settings and charged releases.
+- After a perfect weapon block, hold the deflection before cutting back.
+  The automatic counter takes seven ticks and hits from tick 3 to 4.
+  Shield shoves still take five ticks.
 - Let client packs pin a weapon at impact while the body carries through.
   Keep the second fist on a shared grip through spring-assisted links.
 - Let version 2 attacks choose an opener by block clearance and recoil when
@@ -43,6 +53,7 @@
 
 - Steer a perfect dodge beside a target and link out of the response.
   Hold left or right during the trial dagger roll and tap during the spin.
+  Release both directions to pass on the nearer side of the enemy.
   Stock daggers keep their straight seven-block pass.
 
 - Let version 2 moves choose a low idle or follow-up from the fighter’s posture.

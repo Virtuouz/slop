@@ -4,6 +4,6 @@ python3 -B mods/combat/art/sketch.py set mods/combat/art/trial/guard/sword_set_p
 
 A rehearsal only: the clips play as attack nodes on the iron sword, whatever the feet do.
 The guard key does not play them, and nothing has to hit the fighter."""
-ORDER = ('walk', 'perfect', 'counter', 'counter_held', 'broken')
+ORDER = ('walk', 'perfect', 'counter', 'broken')
 COLUMNS = "roll rising falling landed crouch sprint back left right forward still".split()
 steps = {name: dict.fromkeys(COLUMNS, f"sword_{name}.py") for name in ORDER}

@@ -5,9 +5,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from kit import Motion, Move, held, swing
 from poses import COIL, OPEN, WARD
 
-# The engine's reply: five ticks, danger from one to two, .55 blocks in by two.
-# HOLD ticks of stillness may stand between the deflection and the cut: none fit today.
-HOLD = 0
+# The deflection loads the cut. Hold it until the stride begins.
+HOLD = 2
 
 
 def phrase(hold):
@@ -21,7 +20,7 @@ def phrase(hold):
         held(0, **WARD),
         *((held(.5, "strike", **COIL),) if hold else ()),
         *arc,
-        held(cut+3, **OPEN | dict(height=10.3, twist=58, blade=(92, 40))),
+        held(cut+3, **OPEN | dict(height=10.3, twist=58, eye=(.52, -.44, .45, 66, 46), blade=(92, 40))),
         held(cut+4, **WARD),
     ), (cut, cut+1)
 
@@ -35,4 +34,4 @@ def motion(hold):
 
 keys, live = phrase(HOLD)
 move = Move(keys, live=live, versions={"still": motion(HOLD)})
-beats = (0, .5, 1, 1.5, 2, 3, 5)
+beats = (0, .5, 2.5, 3.5, 4, 5, 7)

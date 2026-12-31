@@ -11,7 +11,11 @@ import io.github.virtuouz.slop.combat.impl.move.Dodge;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Target;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
+import io.github.virtuouz.slop.combat.impl.move.travel.Pass;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -41,8 +45,7 @@ public record Evade(
     }
 
     public @Nullable Dodge dodge() {
-        var target =
-                bundle.root().profile().rules().orElseThrow().binding().responses().get(selected);
+        var target = responses().get(selected);
         if (target == null) return null;
         return bundle.plans()
                 .get(target.graph())
@@ -100,19 +103,28 @@ public record Evade(
                 StepWay.NONE);
     }
 
-    public boolean has(Response response) {
-        return bundle.root()
-                .profile()
-                .rules()
-                .orElseThrow()
-                .binding()
-                .responses()
-                .containsKey(response);
+    private Map<Response, Target> responses() {
+        return bundle.root().profile().rules().orElseThrow().binding().responses();
     }
 
-    public Response perfect(Player player, Steering held) {
-        StepWay side =
-                player.getMainArm() == HumanoidArm.LEFT ? held.across().mirrored() : held.across();
+    public boolean has(Response response) {
+        return responses().containsKey(response);
+    }
+
+    public Response perfect(Player player, Rules.Movement movement, Crowd crowd) {
+        StepWay side = movement.held().across();
+        if (side == StepWay.NONE
+                && has(Response.PERFECT_DODGE_LEFT)
+                && has(Response.PERFECT_DODGE_RIGHT)) {
+            var target = responses().get(Response.PERFECT_DODGE);
+            if (target != null) {
+                var pass =
+                        bundle.plans().get(target.graph()).node(target.node()).pass().orElse(null);
+                if (pass != null && pass.beside().isPresent())
+                    side = Pass.nearer(pass, player, crowd, movement.lastSide());
+            }
+        }
+        if (player.getMainArm() == HumanoidArm.LEFT) side = side.mirrored();
         return switch (side) {
             case LEFT ->
                     has(Response.PERFECT_DODGE_LEFT)
@@ -127,8 +139,7 @@ public record Evade(
     }
 
     public Run run(Player player, Response response, int action, double start, int ticks) {
-        var target =
-                bundle.root().profile().rules().orElseThrow().binding().responses().get(response);
+        var target = responses().get(response);
         var plan = bundle.plans().get(target.graph());
         var dodge = response.roll() ? dodge() : null;
         var way = dodge == null ? StepWay.NONE : direction;

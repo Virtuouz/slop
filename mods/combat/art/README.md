@@ -1185,14 +1185,16 @@ reply nodes use their authored steps. The guard clips use local poses and
 the walk uses distance travelled. The shield's off-hand track supplies the
 plate angle in both views.
 
-The default is five ticks with contact from 1 to 2. The debug switch in
-BossShots is `trial minecraft:iron_sword guard:seven` for contact from 3 to
-4. Switch back with `trial none`. To film the placeholders in the same world
-use `trial minecraft:iron_sword slop_combat:sword`. To restore stock entirely,
-start without either pack. Pass e.g. `side,own five seven` to `compare.py` for
-only those views and timings. The script uses the real Use key and server
-damage commands. The kit's earlier tap tables are still useful for rehearsing
-one drawing without a hit.
+Stock and trial use the same seven-tick counter with contact from 3 to 4.
+The shield shove keeps contact from 1 to 2 and ends at 5. To refresh the
+stock cut, copy `build/guard/source/slop_combat/counter_reply.gltf` from
+`replies.py` to `art/clips/slop_combat`, run `:mods:combat:compileClips` and
+update the counter step from the support root and the manifest clip hash.
+
+Pass `side,own stock sword` to `compare.py` to compare those views with
+and without the drawn guard slots. Start without either pack for stock play.
+The script uses the real Use key and server damage commands. The kit's
+earlier tap tables are still useful for rehearsing one drawing without a hit.
 
 ## Draw a stance
 
