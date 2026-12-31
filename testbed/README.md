@@ -93,6 +93,12 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Second beam
+
+Run the [S23 script](src/main/resources/stage/s23.shots) in a disposable
+flat world for the held cast, return and floating guard. The second take
+omits the light guides. See the [joins](src/main/resources/stage/s23.md).
+
 ## Two dodges
 
 [Stage the two evasions](film/s21.md) to check the scoop, return and

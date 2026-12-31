@@ -80,6 +80,8 @@ final class FigureStand {
                 if (stand == null) stand = new FigureStand(Minecraft.getInstance());
                 FlurryStand.draw(context, stand, (float) (681 + Stage.timeFor("s08") * 1.5));
             }
+            int recovery = Stage.frameFor("s23");
+            if (recovery >= 0) BeamRecoveryStand.draw(context, recovery + 2085);
             Stage.figures(context);
             if (stand == null) return;
             if (stand.clip != null) {

@@ -105,6 +105,10 @@ public final class Stage {
                 : -1;
     }
 
+    static boolean cleanTake() {
+        return active != null && active.folder.getName().endsWith("-clean");
+    }
+
     static float sceneTick() {
         return (float) active.time;
     }
