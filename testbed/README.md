@@ -63,6 +63,13 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Double suspension
+
+Run [s06.shots](src/main/resources/stage/s06.shots) in a disposable flat
+world through BossShots. It replaces the surface under the court and changes
+game rules. Two film player figures share a 99-frame camera track. See the
+[pose and effects pickups](src/main/resources/stage/s06.md) for the joins.
+
 ## Vertical wheel rehearsal
 
 Run [s05.shots](src/main/resources/stage/s05.shots) with BossShots in a

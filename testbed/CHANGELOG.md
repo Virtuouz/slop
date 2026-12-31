@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage a two-player rush, suspended wheel and plunge in the S06 film stand.
 - Stage a vertical scythe throw, sidestep and catch on two player models.
   See the [vertical wheel rehearsal](README.md#vertical-wheel-rehearsal).
 - Stage the first flurry with two player drawings, mounted props and

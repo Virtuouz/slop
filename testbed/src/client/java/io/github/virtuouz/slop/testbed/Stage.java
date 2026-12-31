@@ -97,6 +97,12 @@ public final class Stage {
         return active != null;
     }
 
+    static int frameFor(String name) {
+        return active != null && active.started && active.sceneName.equals(name)
+                ? active.frame
+                : -1;
+    }
+
     static float sceneTick() {
         return (float) active.time;
     }

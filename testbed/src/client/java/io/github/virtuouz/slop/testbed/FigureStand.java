@@ -59,6 +59,11 @@ final class FigureStand {
     static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(Stage::drawOrbit);
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            int frame = Stage.frameFor("s06");
+            if (frame >= 0) {
+                if (stand == null) stand = new FigureStand(Minecraft.getInstance());
+                SuspensionStand.draw(context, frame + 495);
+            }
             Stage.figures(context);
             if (stand == null) return;
             if (stand.clip != null) {
