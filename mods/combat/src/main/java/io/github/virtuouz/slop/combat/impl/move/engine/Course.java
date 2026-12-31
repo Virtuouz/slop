@@ -629,8 +629,10 @@ public final class Course {
                                                     null,
                                                     result.stop());
                                 if (world.fighter() instanceof PlayerMoves.Body player
-                                        && player.facts != null)
+                                        && player.facts != null) {
                                     player.facts.record(Profile.Condition.WALL);
+                                    player.facts.weaponStop(way.run());
+                                }
                             }
                         });
             }

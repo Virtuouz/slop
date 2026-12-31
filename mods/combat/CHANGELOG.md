@@ -1,5 +1,8 @@
 # Unreleased
 
+- Let version 2 attacks choose an opener by block clearance and recoil when
+  the weapon strikes a solid surface. Try the optional mace rehearsal under
+  a roof, beside a wall and on uneven or submerged ground.
 - Draw both arms from a move’s body and grip tracks when first-person keys
   are absent. Try the wide vault in the optional mace rehearsal.
   Set `wrist_degrees` for separate hand drawings (default 28).

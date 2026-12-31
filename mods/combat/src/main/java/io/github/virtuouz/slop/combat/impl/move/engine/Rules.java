@@ -30,6 +30,7 @@ import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -447,18 +448,31 @@ public final class Rules {
             entered = movement.touchdowns;
         }
 
-        // Only a new edge in this visit can advance an automatic landing.
+        // A brush lasts for this visit. A landing is an edge, never an old touchdown.
         public double automatic(Player player, Run run, double now) {
             var order = Order.automatic(run);
             double due = order.due(run);
-            if (movement.touchdowns > entered && movement.landed == 4 && now < due) {
+            boolean landed = movement.touchdowns > entered && movement.landed == 4;
+            boolean stopped = events.contains(Condition.WEAPON_STOP);
+            if ((landed || stopped) && now < due) {
                 for (var exit : exits(run))
                     if (exit.on() == Request.AUTO
-                            && exit.when().contains(Condition.LANDED)
+                            && (exit.when().contains(Condition.LANDED)
+                                    ? landed
+                                    : stopped && exit.when().contains(Condition.WEAPON_STOP))
                             && now >= exitTime(run, exit.open())
                             && sample(player, run, order, now).containsAll(exit.when())) return now;
             }
             return due;
+        }
+
+        void weaponStop(Run run) {
+            for (var exit : exits(run)) {
+                if (exit.when().contains(Condition.WEAPON_STOP)) {
+                    record(Condition.WEAPON_STOP);
+                    return;
+                }
+            }
         }
 
         public void record(Condition event) {
@@ -516,7 +530,7 @@ public final class Rules {
         if (ask.from().contains(Graph.From.PERFECT_BLOCK)) facts.add(Condition.PERFECT);
         if (player.horizontalCollision) facts.add(Condition.WALL);
         for (var opener : openers) {
-            if (!facts.containsAll(opener.when())) continue;
+            if (!facts.containsAll(opener.when()) || !clear(player, ask, opener)) continue;
             if (opener.target().isEmpty()) return Optional.empty();
             var target = opener.target().get();
             var bundle = MoveData.bundle(player.registryAccess(), plan.id()).result().orElseThrow();
@@ -542,6 +556,22 @@ public final class Rules {
             return Optional.of(next);
         }
         return Optional.empty();
+    }
+
+    // A sketch of the space the drawing needs. Actual travel still collides on every step.
+    private static boolean clear(Player player, Ask ask, Profile.Opener opener) {
+        for (var point : opener.clearance()) {
+            Vec3 offset =
+                    new Vec3(
+                                    ask.mirrored() ? -point.getFirst() : point.getFirst(),
+                                    point.get(1),
+                                    point.getLast())
+                            .yRot((float) Math.toRadians(-player.getYRot()));
+            Vec3 at = player.position().add(offset);
+            if (!player.level().noBlockCollision(player, new AABB(at, at).inflate(.5)))
+                return false;
+        }
+        return true;
     }
 
     /** A matching refusal is final too. Never fall through to a graph link. */
@@ -572,7 +602,8 @@ public final class Rules {
         for (var exit : exits(run)) {
             if (order.offers(exit)
                     && (!early
-                            || exit.when().contains(Condition.LANDED)
+                            || (exit.when().contains(Condition.LANDED)
+                                            || exit.when().contains(Condition.WEAPON_STOP))
                                     && at >= exitTime(run, exit.open()))
                     && (order.on == Request.AUTO || at <= run.time(exit.yieldAt()) + exit.late())
                     && facts.containsAll(exit.when())) return exit.target();

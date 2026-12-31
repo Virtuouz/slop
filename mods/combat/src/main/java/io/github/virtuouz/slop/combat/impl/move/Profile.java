@@ -167,7 +167,8 @@ public record Profile(int version, Optional<Companion> rules) {
         STRUCK_STANDING,
         STRUCK_KNEELING,
         STRUCK_PRONE,
-        STRUCK_AIRBORNE;
+        STRUCK_AIRBORNE,
+        WEAPON_STOP;
         static final Codec<Condition> CODEC = Codecs.named(values());
     }
 
@@ -205,7 +206,12 @@ public record Profile(int version, Optional<Companion> rules) {
         static final Codec<Response> CODEC = Codecs.named(values());
     }
 
-    public record Opener(List<Condition> when, Optional<Target> target) {
+    public record Opener(
+            List<Condition> when, Optional<Target> target, List<List<Double>> clearance) {
+        public Opener(List<Condition> when, Optional<Target> target) {
+            this(when, target, List.of());
+        }
+
         public static final Codec<Opener> CODEC =
                 Codecs.record(
                         b ->
@@ -215,7 +221,11 @@ public record Profile(int version, Optional<Companion> rules) {
                                                         .forGetter(Opener::when),
                                                 DataCodecs.named("target", Target.CODEC)
                                                         .optionalFieldOf("target")
-                                                        .forGetter(Opener::target))
+                                                        .forGetter(Opener::target),
+                                                Codecs.numbers("[left, up, forward]", 3)
+                                                        .listOf()
+                                                        .optionalFieldOf("clearance", List.of())
+                                                        .forGetter(Opener::clearance))
                                         .apply(b, Opener::new),
                         v -> null);
     }
@@ -709,10 +719,16 @@ public record Profile(int version, Optional<Companion> rules) {
                             for (int i = 0; i < v.openers.size(); i++) {
                                 var when = v.openers.get(i).when;
                                 for (int j = 0; j < i; j++)
-                                    if (when.containsAll(v.openers.get(j).when))
+                                    if (when.containsAll(v.openers.get(j).when)
+                                            && v.openers
+                                                    .get(i)
+                                                    .clearance
+                                                    .containsAll(v.openers.get(j).clearance))
                                         return "unreachable opener " + i;
                             }
-                            return !v.openers.isEmpty() && !v.openers.getLast().when.isEmpty()
+                            return !v.openers.isEmpty()
+                                            && (!v.openers.getLast().when.isEmpty()
+                                                    || !v.openers.getLast().clearance.isEmpty())
                                     ? "missing unconditional opener"
                                     : null;
                         });

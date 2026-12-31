@@ -1354,6 +1354,42 @@ for the full bounds and defaults.
   the same combo number. Keep each name once in `binding.milestones` and each
   blow ID unique in the graph.
 
+### Terrain choices in the hammer trial
+
+Run `:mods:combat:prepareSketch`, then
+`python3 -B mods/combat/art/trial/terrain/terrain.py --stage`. Use both sketch
+packs in a disposable world. Tap a mace from level ground with a clear view.
+
+- Leave room for a twelve-block leap. Try a rise of layered snow, stairs,
+  shallow water or a floor that falls away during the descent. The fighter
+  can brace on an early landing, drag the head in water or stay tucked until
+  touchdown. If still airborne after 60 extra ticks, the trial ends without
+  a ground recovery.
+- Put a roof three blocks above the floor over the start or just the landing.
+  The fighter bounds low and swings sideways instead of lifting overhead.
+- Stand just under two blocks from a waist-high wall. Compare the rebound
+  with a sneaking tap that lets the drawing run on. Both stop hit checks at
+  the first solid contact. [The film script](art/trial/terrain/film.py)
+  sets up the comparisons.
+
+A version 2 opener can require `"clearance":[[0,3,2],[-1,4,3]]`. Each point
+centers a one-block cube in blocks left, up and forward from the starting
+feet. The offsets turn with yaw and mirror for a left-handed fighter. A block
+collision in any cube skips the row. Put the variant needing more room first and
+finish with an unconditional row. This samples the space the author marks
+once. It cannot anticipate turns, shoves or new blocks during the move.
+The trial samples a straight corridor. When even the starting swing lacks
+room it refuses the tap. See [the opener rows](art/trial/terrain/terrain.py)
+for the full set of probes and the landing exits.
+
+Use `"when":["weapon_stop"]` on an `auto` exit for a recoil. A swept solid
+contact in this visit can take the exit from `open` onward, ahead of
+`yield_at`. A shoulder against a wall only supplies `wall`. The server
+makes the decision at a tick boundary. The recoil uses the incoming
+[momentum](#momentum-at-a-link) to set its pace. The drawing can still
+overlap the wall during the handoff. Choose a solid section that matches
+the part of the weapon that should bounce.
+
 ### Weapon boxes and ground slams
 
 In a version 2 profile, add `volumes` to a blow under `rules.nodes.<node>.blows`.
