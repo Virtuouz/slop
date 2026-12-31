@@ -11,6 +11,8 @@ import org.joml.Vector3f;
  * because the limbs are only worked out afterwards, by {@link #solve}. Counts as the player model
  * does: in pixels, x to the left, y down from the neck of someone standing, z back.
  *
+ * @param waistTurn orientation halfway down the trunk, in the same space as the chest
+ * @param spineWeight fades the extra joint in and out across moves without a waist track
  * @param main the hand of the weapon, and the leg on its side
  */
 public record Stance(
@@ -21,7 +23,27 @@ public record Stance(
         Hand main,
         Hand other,
         Foot mainFoot,
-        Foot otherFoot) {
+        Foot otherFoot,
+        Quaternionf waistTurn,
+        float spineWeight) {
+    public Stance(
+            Vector3f hips,
+            Quaternionf pelvis,
+            Quaternionf chest,
+            Quaternionf head,
+            Hand main,
+            Hand other,
+            Foot mainFoot,
+            Foot otherFoot) {
+        this(hips, pelvis, chest, head, main, other, mainFoot, otherFoot, chest, 0);
+    }
+
+    private Bend curve(Quaternionf trunk) {
+        if (spineWeight == 0) return waist(pelvis, trunk);
+        Bend bent = Bend.torso(pelvis, waistTurn, trunk);
+        return spineWeight == 1 ? bent : waist(pelvis, trunk).mix(bent, spineWeight);
+    }
+
     /** Around here, above the feet, blades and arms follow the look up and down. */
     public static final float SHOULDERS = 24 - 21;
 
@@ -148,7 +170,9 @@ public record Stance(
                 main.mix(to.main, how),
                 other.mix(to.other, how),
                 stepped(mainFoot, to.mainFoot, legs),
-                stepped(otherFoot, to.otherFoot, legs));
+                stepped(otherFoot, to.otherFoot, legs),
+                new Quaternionf(waistTurn).slerp(to.waistTurn, how),
+                spineWeight + (to.spineWeight - spineWeight) * how);
     }
 
     /** A foot that comes to stand somewhere else goes there and doesn't slide. */
@@ -181,7 +205,9 @@ public record Stance(
                         turned(mainFoot.knee, from.mainFoot.knee, to.mainFoot.knee, left)),
                 new Foot(
                         mended(otherFoot.sole, from.otherFoot.sole, to.otherFoot.sole, left),
-                        turned(otherFoot.knee, from.otherFoot.knee, to.otherFoot.knee, left)));
+                        turned(otherFoot.knee, from.otherFoot.knee, to.otherFoot.knee, left)),
+                mended(waistTurn, from.waistTurn, to.waistTurn, left),
+                Math.clamp(spineWeight + (from.spineWeight - to.spineWeight) * left, 0, 1));
     }
 
     /**
@@ -260,7 +286,9 @@ public record Stance(
                 around(main, angle),
                 around(other, angle),
                 mainFoot,
-                otherFoot);
+                otherFoot,
+                new Quaternionf(waistTurn).rotateLocalY(angle),
+                spineWeight);
     }
 
     private static Hand around(Hand hand, float angle) {
@@ -273,7 +301,17 @@ public record Stance(
 
     /** With hips and head as another has them. */
     public Stance on(Vector3f hips, Quaternionf pelvis, Quaternionf head) {
-        return new Stance(hips, pelvis, chest, head, main, other, mainFoot, otherFoot);
+        return new Stance(
+                hips,
+                pelvis,
+                chest,
+                head,
+                main,
+                other,
+                mainFoot,
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     /**
@@ -287,7 +325,7 @@ public record Stance(
         float across = Math.clamp((main.fist.x + 5 * side) * side / 9, -1, 1);
         float turn = -side * across * 0.6F;
         Quaternionf body = new Quaternionf(chest).rotateLocalY(turn);
-        Vector3f neck = neck(hips, body, waist(pelvis, body));
+        Vector3f neck = neck(hips, body, curve(body));
         return new Stance(
                 hips,
                 pelvis,
@@ -296,7 +334,9 @@ public record Stance(
                 free(main, neck, body, -side),
                 armed ? free(other, neck, body, side) : other,
                 mainFoot,
-                otherFoot);
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     private static Hand free(Hand hand, Vector3f neck, Quaternionf chest, int x) {
@@ -317,15 +357,37 @@ public record Stance(
                 main,
                 other,
                 mainFoot,
-                otherFoot);
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     public Stance feet(Foot main, Foot other) {
-        return new Stance(hips, pelvis, chest, head, this.main, this.other, main, other);
+        return new Stance(
+                hips,
+                pelvis,
+                chest,
+                head,
+                this.main,
+                this.other,
+                main,
+                other,
+                waistTurn,
+                spineWeight);
     }
 
     public Stance hands(Hand main, Hand other) {
-        return new Stance(hips, pelvis, chest, head, main, other, mainFoot, otherFoot);
+        return new Stance(
+                hips,
+                pelvis,
+                chest,
+                head,
+                main,
+                other,
+                mainFoot,
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     /** All of it somewhere else, by so many pixels. */
@@ -342,7 +404,9 @@ public record Stance(
                         other.weapon,
                         other.wrist),
                 mainFoot.moved(x, y, z),
-                otherFoot.moved(x, y, z));
+                otherFoot.moved(x, y, z),
+                waistTurn,
+                spineWeight);
     }
 
     /** The hips lower, and the feet where they are. */
@@ -355,7 +419,9 @@ public record Stance(
                 main,
                 other,
                 mainFoot,
-                otherFoot);
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     /**
@@ -369,7 +435,7 @@ public record Stance(
         if (down == 0) {
             return this;
         }
-        Vector3f here = neck(hips, chest, waist(pelvis, chest)).add(0, 2, 0);
+        Vector3f here = neck(hips, chest, curve(chest)).add(0, 2, 0);
         Vector3f way =
                 new Vector3f(here)
                         .sub(0, SHOULDERS, 0)
@@ -391,7 +457,9 @@ public record Stance(
                 tilted(main, down),
                 tilted(other, down),
                 mainFoot,
-                otherFoot);
+                otherFoot,
+                waistTurn,
+                spineWeight);
     }
 
     /** How far the hips could rise over a foot before the leg is straight. Up is less. */
@@ -441,7 +509,7 @@ public record Stance(
         float aside = slim ? 0.5F : 1;
         Vector3f middle = new Vector3f(hips);
         Quaternionf trunk = new Quaternionf(chest);
-        Bend waist = waist(pelvis, trunk);
+        Bend waist = curve(trunk);
         Vector3f neck = neck(middle, trunk, waist);
         for (int i = 0; i < TRIES; i++) {
             if (near != 0 || far != 0) {
@@ -464,7 +532,7 @@ public record Stance(
                 around.div(angle);
                 float by = Math.min(LEANS, 0.6F * angle);
                 trunk.premul(new Quaternionf().rotationAxis(by, around));
-                waist = waist(pelvis, trunk);
+                waist = curve(trunk);
             } else {
                 middle.add(wanted);
             }
@@ -482,7 +550,7 @@ public record Stance(
                 leg(middle, mainFoot, -side, near),
                 leg(middle, otherFoot, side, far),
                 middle,
-                neck.distance(neck(hips, chest, waist(pelvis, chest))));
+                neck.distance(neck(hips, chest, curve(chest))));
     }
 
     static Vector3f shoulder(Vector3f neck, Quaternionf chest, int x) {

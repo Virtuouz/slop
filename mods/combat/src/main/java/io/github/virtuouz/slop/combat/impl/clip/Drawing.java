@@ -138,8 +138,15 @@ public final class Drawing {
 
     /** The packed pelvis is already in blocks. Keep the look and crouch offsets. */
     public static Vector3f place(Support support, Clip clip, double tick, boolean mirrored) {
-        return place(support.pelvis().at(tick).place(), mirrored)
-                .sub(place(clip.body().get("hips").at(tick).place(), mirrored));
+        return place(support.pelvis().at(tick).place(), mirrored).sub(hips(clip, tick, mirrored));
+    }
+
+    private static Vector3f hips(Clip clip, double tick, boolean mirrored) {
+        Vector3d at = clip.body().get("hips").at(tick).place();
+        // Rig counts sixteen pixels per unit before the player scale. Older clips
+        // used block units here and rely on the support correction above.
+        if (clip.body().containsKey("waist")) at.mul(16 * SIZE);
+        return place(at, mirrored);
     }
 
     /** The study declares two interchangeable faces in its visual support data. */
@@ -202,10 +209,14 @@ public final class Drawing {
      * @param mirrored for a left-handed player
      */
     public static Stance.Solved joints(Clip clip, double tick, boolean mirrored) {
-        Vector3f hips = place(clip.body().get("hips").at(tick).place(), mirrored);
+        Vector3f hips = hips(clip, tick, mirrored);
         Quaternionf pelvis = turn(clip, "hips", tick, mirrored);
         Quaternionf chest = turn(clip, "chest", tick, mirrored);
-        Vector3f neck = Stance.neck(hips, chest, Stance.waist(pelvis, chest));
+        Bend curve =
+                clip.body().containsKey("waist")
+                        ? Bend.torso(pelvis, turn(clip, "waist", tick, mirrored), chest)
+                        : Stance.waist(pelvis, chest);
+        Vector3f neck = Stance.neck(hips, chest, curve);
         // Files have the main hand at the right.
         int side = mirrored ? -1 : 1;
         Limb main = limb(clip, "arm_r", "elbow_r", 4, tick, mirrored);
@@ -221,7 +232,7 @@ public final class Drawing {
         return new Stance.Solved(
                 neck,
                 chest,
-                Stance.waist(pelvis, chest),
+                curve,
                 turn(clip, "head", tick, mirrored),
                 main,
                 other,
@@ -248,7 +259,11 @@ public final class Drawing {
                         Stance.hand(joints.main(), -side, none),
                         Stance.hand(joints.other(), side, none),
                         Stance.foot(joints.mainLeg()),
-                        Stance.foot(joints.otherLeg()));
+                        Stance.foot(joints.otherLeg()),
+                        joints.waist().spine() == null
+                                ? joints.chest()
+                                : turn(clip, "waist", tick, mirrored),
+                        joints.waist().spine() == null ? 0 : 1);
         return held(drawn, path, tick, mirrored);
     }
 

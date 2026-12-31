@@ -21,6 +21,9 @@ import java.util.TreeMap;
  * from the part above them. Hips also have a place, in units of 16 of the model's pixels above the
  * ground.
  *
+ * <p>An optional waist turns in body space between the chest and hips. Without it the body keeps
+ * the original bend and twist below the chest.
+ *
  * <p>The own view has a stage of its own. Its hands' places are the middles of the closed fists in
  * blocks from the eye, turned as in a blade path, and an elbow's place is where it points.
  *
@@ -32,7 +35,7 @@ public record Clip(Map<String, Track> body, Map<String, Track> own) {
             List.of(
                     "hips", "chest", "head", "arm_r", "elbow_r", "leg_r", "knee_r", "arm_l",
                     "elbow_l", "leg_l", "knee_l");
-    static final List<String> WRISTS = List.of("wrist_r", "wrist_l");
+    static final List<String> OPTIONAL_BODY = List.of("waist", "wrist_r", "wrist_l");
     public static final List<String> OWN = List.of("hand_r", "elbow_r", "hand_l", "elbow_l");
 
     private static final int MAGIC = 0x534C4350;
@@ -43,7 +46,7 @@ public record Clip(Map<String, Track> body, Map<String, Track> own) {
     public Clip {
         body = Map.copyOf(body);
         own = Map.copyOf(own);
-        check(body, BODY, WRISTS, "body");
+        check(body, BODY, OPTIONAL_BODY, "body");
         if (!own.isEmpty()) {
             check(own, OWN, List.of(), "own");
         }

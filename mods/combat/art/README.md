@@ -125,6 +125,26 @@ move = Move((
   the root. A foot nearer the lens can project below it.
 * Run `python3 -B -m unittest discover -s mods/combat/art/test` for the Python checks.
 
+### Bend the middle of a move
+
+Give a pose or key `waist=(twist, lean, bank)` in degrees. Like the chest, the
+waist turns from the facing of the drawing. Positive values turn right, bow
+forward and tip the top to the left. For example, `lean=-78, waist=(4, -30, 0)`
+spreads the arch across both joints. Keep the arm directions you want in the
+drawing's space. Both shoulder pivots travel with
+the chest. The head keeps its own orientation at the new neck position.
+
+The kit writes a body-space rotation named `waist` at the blade sample times.
+At keys without a value in that move it follows the chest. Omit it throughout
+for the original rig and file layout. The renderer turns from chest to waist
+to hips over two four-pixel spans, keeping the two pixels at either end rigid.
+Rebake the clip, path and support together when changing the waist. The own
+view has separate hands and elbows. Stage those independently.
+
+Compare `art/test/spine.py` with `--context before` and `--context after`.
+The three held poses are at ticks 15, 35 and 49. The lift belongs to the
+drawing only. The study changes no stock attacks.
+
 ## Turn a wrist
 
 Use `wrist=(bend, turn, bank)` for the main fist and `off_wrist` for the other.
@@ -479,6 +499,7 @@ Bake it down to this:
 - glTF 2.0, one buffer inside the file, linear keys, at most 4 MiB. Time begins at 0, 20 ticks are a second.
 - Nodes without children, scale or a rest turn. +X is the player's left, +Y up, +Z forward.
 - One animation for the body. Each of these nodes turns: `hips`, `chest`, `head`, and with `_r` and `_l`: `arm`, `elbow`, `leg`, `knee`, `blade`. Leave `blade_l` out for a single weapon. Turns are in the body's space, but elbows and knees bend about X from the part above them. Limbs hang down at rest.
+- Add an optional [`waist`](#bend-the-middle-of-a-move) rotation at the blade key times to control the middle of the trunk.
 - `hips` also moves, in units of 16 of the model's pixels above the ground.
 - A blade points along -Z, with its flat side to X, and has its keys when hips, chest and arm have theirs. Where its fist is follows from the arm.
 - Optional: a second animation called `own` for the own view, with `hand_r`, `hand_l`, `elbow_r`, `elbow_l`. Hands are the closed fists in blocks from the eye, and turn with the blade along +Z. An elbow's place says where the arm comes from. It is a wish: the closed fist holds a weapon within 28° of square to the forearm, and the game turns the forearm if a drawing asks for more. Keep the wish close to that, or the arm swings about by itself.

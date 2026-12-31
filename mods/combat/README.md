@@ -1026,6 +1026,16 @@ vanilla:
 { "items": "minecraft:mace", "moveset": "slop_combat:none" }
 ```
 
+## Bending the spine in move clips
+
+The [optional waist track](art/README.md#bend-the-middle-of-a-move) lets the
+chest and waist lean, bend and twist separately. In third person, on your own
+player and on others, the skin, jacket and armor boxes that follow the body
+bend together. The neck and shoulders move with the chest. Held items follow
+the fists on the baked path. First person shows hands and weapons on its own
+tracks or uses the path when those tracks are absent. The camera stays put.
+Clips without a waist track use the original bend.
+
 ## Trying a sword drawing
 
 The [marks command](art/marks.md) measures a finished clip or chain and drafts

@@ -39,24 +39,18 @@ final class Rig {
             Quaterniond chest,
             Quaterniond arm,
             Quaterniond elbow,
-            int side) {
-        return fist(hips, pelvis, chest, arm, elbow, side, null, 0);
-    }
-
-    /** The support bake also checks the socket against the straight arm. */
-    static Vector3d fist(
-            Vector3d hips,
-            Quaterniond pelvis,
-            Quaterniond chest,
-            Quaterniond arm,
-            Quaterniond elbow,
             int side,
+            @Nullable Quaterniond waist,
             @Nullable Vector3d socket,
             double tick) {
         Vector3f origin =
                 new Vector3f((float) hips.x * 16, 24 - (float) hips.y * 16, (float) -hips.z * 16);
         Quaternionf torso = turn(chest);
-        Vector3f neck = Stance.neck(origin, torso, Stance.waist(turn(pelvis), torso));
+        Bend curve =
+                waist == null
+                        ? Stance.waist(turn(pelvis), torso)
+                        : Bend.torso(turn(pelvis), turn(waist), torso);
+        Vector3f neck = Stance.neck(origin, torso, curve);
         Vector3f shoulder = torso.transform(new Vector3f(side * 5, 2, 0)).add(neck);
         if (socket != null) {
             // One pixel beside the pivot line. Allow .02 px for packed joint rounding.

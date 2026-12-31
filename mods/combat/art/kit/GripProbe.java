@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.combat.impl.clip;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
-import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Support;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -26,11 +25,8 @@ public final class GripProbe {
             var compiled =
                     ClipCompiler.compile(drawing.toString().getBytes(StandardCharsets.UTF_8));
             var clip = Clip.read(compiled.clip().orElseThrow().write());
-            var joints = clip.body();
             for (var entry : art.sockets().entrySet()) {
                 var hand = entry.getKey();
-                int side = hand == Graph.Side.MAIN ? -1 : 1;
-                String suffix = side < 0 ? "_r" : "_l";
                 var socket = entry.getValue();
                 var track = compiled.path().tracks().get(socket.track());
                 double peak = 0;
@@ -41,15 +37,7 @@ public final class GripProbe {
                             weapon.turn()
                                     .transform(socket.offset().at(t).place())
                                     .add(weapon.place());
-                    var hips = joints.get("hips").at(t);
-                    var fist =
-                            Rig.fist(
-                                    hips.place(),
-                                    hips.turn(),
-                                    joints.get("chest").at(t).turn(),
-                                    joints.get("arm" + suffix).at(t).turn(),
-                                    joints.get("elbow" + suffix).at(t).turn(),
-                                    side);
+                    var fist = SupportBake.fist(clip, hand, t);
                     double error = fist.distance(target) / Support.PIXEL;
                     if (error > peak) {
                         peak = error;

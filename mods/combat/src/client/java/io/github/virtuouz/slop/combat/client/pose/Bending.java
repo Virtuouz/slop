@@ -6,14 +6,10 @@ import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
 import io.github.virtuouz.slop.core.client.Limbs;
 import net.minecraft.client.model.geom.ModelPart;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Draws a part of a model bent, with the texture it has: skin, second layer and armor alike. */
 public final class Bending {
-    // The bend is drawn as this many straight pieces.
-    private static final int PIECES = 5;
-
     private static final float EPSILON = 1.0E-3F;
 
     private Bending() {}
@@ -69,12 +65,13 @@ public final class Bending {
             return;
         }
         // Below the bend all is moved alike.
-        float y = Math.min(height, bend.joint() + Bend.HALF);
-        float how = bend.part(y);
+        float y =
+                Math.min(
+                        height,
+                        bend.spine() == null ? bend.joint() + Bend.HALF : bend.cut(bend.pieces()));
         Vector3f at = bend.move(new Vector3f(0, y, 0));
         poseStack.translate(at.x / 16, at.y / 16, at.z / 16);
-        poseStack.mulPose(
-                new Quaternionf().rotationX(bend.angle() * how).rotateY(bend.twist() * how));
+        poseStack.mulPose(bend.rotation(y));
         poseStack.translate(0, -y / 16, 0);
     }
 
@@ -124,7 +121,7 @@ public final class Bending {
     }
 
     // Everything is drawn by one thread, many boxes in every frame.
-    private static final Cut[] CUTS = new Cut[2 * PIECES + 3];
+    private static final Cut[] CUTS = new Cut[Bend.MAX_PIECES + 3];
     private static final Vector3f LOWER = new Vector3f();
     private static final Vector3f UPPER = new Vector3f();
     private static final Vector3f AT = new Vector3f();
@@ -154,17 +151,10 @@ public final class Bending {
         }
         int last = 0;
         CUTS[0].set(low, bend, pose);
-        for (int i = 0; i <= PIECES; i++) {
-            float at = bend.joint() + Bend.HALF * (2.0F * i / PIECES - 1);
+        for (int i = 0; i <= bend.pieces(); i++) {
+            float at = bend.cut(i);
             if (at > CUTS[last].y + EPSILON && at < high - EPSILON) {
                 CUTS[++last].set(at, bend, pose);
-            }
-        }
-        if (bend.wrist() != null) {
-            for (int i = 1; i <= PIECES; i++) {
-                float at = Bend.CUFF + (Bend.PALM - Bend.CUFF) * i / PIECES;
-                if (at > CUTS[last].y + EPSILON && at < high - EPSILON)
-                    CUTS[++last].set(at, bend, pose);
             }
         }
         CUTS[++last].set(high, bend, pose);

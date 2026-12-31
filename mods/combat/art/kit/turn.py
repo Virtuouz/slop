@@ -4,6 +4,7 @@ from math import acos, atan2, ceil, isfinite, sin, sqrt
 
 from bake import X, Y, Z, apply, files_axes, mul, rot
 from kit.roll import bent
+from kit.spine import down as spine_down
 
 
 @dataclass(frozen=True)
@@ -57,10 +58,14 @@ def _pivot(joints, name):
     hand = name.startswith("hand")
     if hand:
         chest = joints["chest"]
-        x, y, z, w = chest
-        _, down, back = apply(mul((-x, -y, -z, w), pelvis), (0, 1, 0))
-        dy, dz = bent(12, 8, atan2(back, down))
-        start = apply(chest, (side*5, 2-dy, -dz))
+        if "waist" in joints:
+            offset = spine_down(chest, joints["waist"], pelvis)
+            start = tuple(a-b for a, b in zip(apply(chest, (side*5, 2, 0)), offset))
+        else:
+            x, y, z, w = chest
+            _, down, back = apply(mul((-x, -y, -z, w), pelvis), (0, 1, 0))
+            dy, dz = bent(12, 8, atan2(back, down))
+            start = apply(chest, (side*5, 2-dy, -dz))
     else:
         start = apply(pelvis, (side*1.9, 0, 0))
     fold = joints[("elbow" if hand else "knee")+suffix]
@@ -126,7 +131,7 @@ class Turn:
         pelvis, place = joints["hips"]
         joints["hips"] = mul(q, pelvis), _plus(place, (dx/16, (lift-dy)/16, -dz/16))
         for bone in joints:
-            if bone.startswith(("arm_", "leg_", "blade_")) or bone in ("chest", "head"):
+            if bone.startswith(("arm_", "leg_", "blade_")) or bone in ("chest", "waist", "head"):
                 joints[bone] = mul(q, joints[bone])
 
     def own(self, hands, t, reverse=False, pair=False):

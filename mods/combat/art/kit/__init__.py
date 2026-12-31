@@ -6,6 +6,7 @@ import json
 import os
 import re
 
+from .spine import orientation
 from bake import X, Y, Z, apply, arm, bake, body, edges, forearms, look, mul, rot, sleeve, support
 from kit.haft import frames, mirror, slerp
 from kit.turn import Attitude, Turn
@@ -53,6 +54,7 @@ class Pose:
     off_wrist: tuple = ()
     slide: float = 0  # pixels from the painted grip to the main fist, positive toward the head
     release: tuple = ZERO  # other fist off the haft, pixels right, up and ahead
+    waist: tuple = ()  # twist, lean, bank in degrees from the facing, like the chest
 
 
 # The arm without a weapon is unarmed, relaxed and working for balance. It hangs a little off
@@ -381,7 +383,11 @@ class Move:
             for t, u in zip(marks, marks[1:]):
                 def base(tick):
                     k = self.keys[ticks.index(tick)]
-                    return k.changes.get(name, getattr(self.style[k.pose], name, None))
+                    value = k.changes.get(name, getattr(self.style[k.pose], name, None))
+                    if name == "waist" and not value:
+                        pose = replace(self.style[k.pose], **k.changes)
+                        return pose.twist, pose.lean, pose.bank
+                    return value
                 if not all(isinstance(base(x), (int, float, tuple)) for x in (t, u)):
                     continue
                 for tick in ticks:
@@ -399,10 +405,10 @@ class Move:
                                                | motion.edits.get(k.tick, {})))
             for part, size in (("arm", 4), ("free", 4), ("blade", 2), ("eye", 5), ("shift", 2),
                                ("head", 2), ("release", 3), ("feet", 6), ("shield", 3), ("eye_off", 3),
-                               ("wrist", 3), ("off_wrist", 3),
+                               ("waist", 3), ("wrist", 3), ("off_wrist", 3),
                                *((("grip", 3), ("hold", 2)) if p.grip else ())):
                 values = getattr(p, part)
-                if part in ("shield", "eye_off", "wrist", "off_wrist") and not values:
+                if part in ("shield", "eye_off", "waist", "wrist", "off_wrist") and not values:
                     continue
                 if part == "feet":
                     values = sum(values, ()) if len(values) == 2 else ()
@@ -413,6 +419,8 @@ class Move:
             if not 0 <= p.arm[3] <= 149:
                 raise ValueError(f"grip impossible at tick {k.tick}, check elbow fold")
             poses.append(replace(p, height=p.height-motion.sink, lean=p.lean+motion.lean))
+        if any(p.waist for p in poses):
+            poses = [p if p.waist else replace(p, waist=(p.twist, p.lean, p.bank)) for p in poses]
         if (not self.open and poses[-1] != poses[0]
                 and not (self.weapon and self.weapon.same(poses[-1], poses[0]))):
             raise ValueError(f"exit has no matching catch at tick {ticks[-1]}")
@@ -523,6 +531,10 @@ def draw(move, motion, off=False, entries=None):
         def across(eye):
             x, y, z, yaw, pitch = eye
             return -x, y, z, -yaw, pitch
+
+        if p.waist:
+            twist, lean, bank = p.waist
+            p = replace(p, waist=(-twist, lean, -bank))
 
         def mirror_wrist(q):
             return (q[0], -q[1], -q[2]) if q else ()
@@ -704,6 +716,9 @@ def draw(move, motion, off=False, entries=None):
                       rot(Y(yaw+p.twist), X(p.lean), Z(p.bank)),
                       rot(Y(yaw+.14*p.twist+p.head[0]), X(.22*p.lean+p.head[1])), main,
                       other, feet)
+        if p.waist:
+            joints["waist"] = orientation(p.waist, yaw)
+
         for name, angles in (("wrist_r", p.wrist), ("wrist_l", p.off_wrist)):
             if angles:
                 bend, twist, bank = angles
@@ -721,7 +736,7 @@ def draw(move, motion, off=False, entries=None):
             lift = 7*(1-apply(q, (0, 1, 0))[1])
             joints["hips"] = rot(q, pelvis), (x, height+lift/16, z)
             for name in ("head", "chest", "arm_r", "arm_l", "blade_r", "leg_l", "leg_r",
-                         *(("blade_l",) if twin else ())):
+                         *(("waist",) if p.waist else ()), *(("blade_l",) if twin else ())):
                 joints[name] = rot(q, joints[name])
             if move.weapon:
                 joints["hips"] = joints["hips"][0], move.weapon.around(p, yaw, q, joints["hips"][1])

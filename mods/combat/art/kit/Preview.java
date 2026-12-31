@@ -338,13 +338,9 @@ public final class Preview {
                 int color) {
             var bend = part.bend();
             Vector3f[] previous = null;
-            int last = bend.wrist() == null ? 6 : 11;
+            int last = bend.pieces() + 1;
             for (int i = -1; i <= last; i++) {
-                float y;
-                if (i < 0) y = low;
-                else if (i == last) y = high;
-                else if (i > 5) y = Bend.CUFF + (Bend.PALM - Bend.CUFF) * (i - 5) / 5;
-                else y = bend.joint() + Bend.HALF * (2f * i / 5 - 1);
+                float y = i < 0 ? low : i == last ? high : bend.cut(i);
                 if (i >= 0 && i < last && (bend.straight() || y <= low || y >= high)) continue;
                 var ring = new Vector3f[4];
                 for (int k = 0; k < 4; k++)

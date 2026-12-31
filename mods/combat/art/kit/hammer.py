@@ -11,6 +11,7 @@ import os
 from bake import X, Y, Z, apply, mul, rot
 from kit import IDENTITY, PIXEL, RES, ROOT, ZERO, Pose, key
 from kit.haft import clearance, dot, nearest
+from kit.spine import down as spine_down, orientation as waist_orientation
 
 MODEL = ROOT/"mods/weapons/art/drafts/models3d/great_hammer/calibration.json"
 PX = 1/PIXEL  # model pixels to a block
@@ -38,7 +39,7 @@ def _conj(q):
     return -q[0], -q[1], -q[2], q[3]
 
 
-def shoulders(hips, pelvis, chest):
+def shoulders(hips, pelvis, chest, waist=None):
     """Neck and both shoulder pivots as the game's rig has them, in model pixels: x to the
     left, y down from the neck of someone standing, z back."""
     lower = mul(_conj(chest), pelvis)
@@ -48,7 +49,8 @@ def shoulders(hips, pelvis, chest):
     y, z = y*cos(-bend)-z*sin(-bend), y*sin(-bend)+z*cos(-bend)
     twist = atan2(-z, x)
     origin = hips[0], 24-hips[1], hips[2]
-    spine = apply(chest, _bend(bend, 8, twist, (0, 12, 0)))
+    spine = (spine_down(chest, waist, pelvis) if waist else
+             apply(chest, _bend(bend, 8, twist, (0, 12, 0))))
     neck = tuple(a-b for a, b in zip(origin, spine))
     return neck, {side: tuple(a+b for a, b in zip(apply(chest, (side*5, 2, 0)), neck))
                   for side in (-1, 1)}
@@ -196,7 +198,7 @@ class Weapon:
         hips = shift[0], p.height, -shift[1]
         pelvis = Y(yaw+p.twist*.5)
         chest = rot(Y(yaw+p.twist), X(p.lean), Z(p.bank))
-        neck, pivots = shoulders(hips, pelvis, chest)
+        neck, pivots = shoulders(hips, pelvis, chest, waist_orientation(p.waist, yaw) if p.waist else None)
         right, up, ahead = p.grip
         off = apply(Y(yaw), (-right, -up, -ahead))
         grip = hips[0]+off[0], 24-hips[1]+off[1], hips[2]+off[2]
@@ -473,11 +475,11 @@ STYLE = {"carry": CARRY, "walk": WALK[0], "walk2": WALK[1], "run": RUN[0], "run2
 WEAPONS = {"sketch:great_hammer": HAMMER}
 
 
-def _fit(height, twist, lean, bank, grip, way, off):
+def _fit(height, twist, lean, bank, grip, way, off, waist=()):
     """How deep the haft lies in the chest and how far the fists are from reaching it, for a
     main fist and the haft's direction, both right, up and ahead of the hips."""
     pelvis, chest = Y(twist*.5), rot(Y(twist), X(lean), Z(bank))
-    neck, pivots = shoulders((0, height, 0), pelvis, chest)
+    neck, pivots = shoulders((0, height, 0), pelvis, chest, waist_orientation(waist, 0) if waist else None)
     fist = -grip[0], 24-height-grip[1], -grip[2]
     along = -way[0], -way[1], -way[2]
     butt, thick = HAMMER.calibration["sections"][HAMMER.solid][0][2]*PX, 1.1
@@ -501,7 +503,7 @@ def settle(changes, base):
     as little as that takes. The head stays exactly where the key put it: the haft is aimed
     at it again from the new fist."""
     pose = replace(base, **{k: v for k, v in changes.items() if k in ("height", "twist", "lean",
-                                                                     "bank", "grip", "blade")})
+                                                                     "bank", "grip", "blade", "waist")})
     heading, elevation = radians(pose.blade[0]), radians(pose.blade[1])
     way = sin(heading)*cos(elevation), sin(elevation), cos(heading)*cos(elevation)
     head = tuple(g+w*REACH for g, w in zip(pose.grip, way))
@@ -514,7 +516,7 @@ def settle(changes, base):
                 aim = _unit(tuple(h-f for f, h in zip(fist, head)))
                 fist = tuple(h-a*REACH for h, a in zip(head, aim))
                 deep, short = _fit(pose.height, pose.twist, pose.lean, pose.bank, fist, aim,
-                                   changes.get("off", base.hold[0]))
+                                   changes.get("off", base.hold[0]), pose.waist)
                 cost = sqrt(dx*dx+dy*dy+dz*dz)+60*max(0, deep+.3)+60*short
                 if best is None or cost < best[0]:
                     best = cost, fist
