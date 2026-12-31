@@ -9,6 +9,8 @@ import re
 from .spine import orientation
 from bake import X, Y, Z, apply, arm, bake, body, edges, forearms, look, mul, rot, sleeve, support
 from kit.haft import frames, mirror, slerp
+from kit import spans
+from kit.spans import Span
 from kit.turn import Attitude, Turn
 
 MOD = Path(__file__).resolve().parents[2]
@@ -170,10 +172,10 @@ def off_hand(free):
 
 
 def off_hand_phase(move, tick, brake=3):
-    a, b = move.live
     if tick in (0, move.keys[-1].tick):
         return "rest"
-    return "counter" if a-1.5 <= tick <= b+brake else "between"
+    counter = any(s.start-1.5 <= tick <= s.end+brake for s in move.spans)
+    return "counter" if counter else "between"
 
 
 def off_hand_faults(move, motion=None, brake=3):
@@ -337,7 +339,7 @@ class Kind:
 @dataclass(frozen=True)
 class Move:
     keys: tuple
-    live: tuple
+    live: tuple  # (start, end), a sequence of pairs or a sequence of Span values
     versions: dict
     markers: dict = field(default_factory=dict)
     weapon: object = None  # another implement than the straight sword, see hammer.py
@@ -362,6 +364,16 @@ class Move:
         if self.impact is not None and (type(self.impact) is not int or not 0 <= self.impact <= 3):
             raise ValueError("impact must be an integer from 0 to 3")
 
+    @property
+    def spans(self):
+        return spans.passes(self.live, self.blows)
+
+    @property
+    def window(self):
+        """The whole movement for step and exit defaults, including safe gaps."""
+        rows = self.spans
+        return min(s.start for s in rows), max(s.end for s in rows)
+
     def poses(self, motion):
         ticks = [k.tick for k in self.keys]
         if len(ticks) < 2 or ticks[0] != 0 or ticks != sorted(set(ticks)):
@@ -372,8 +384,7 @@ class Move:
             raise ValueError("Graph.Node reads 1 to 2**22 ticks")
         if not all(map(isfinite, ticks)) or not float(ticks[-1]*4).is_integer():
             raise ValueError("support must end on a quarter tick")
-        if not 0 <= self.live[0] < self.live[1] <= ticks[-1]:
-            raise ValueError("live interval must fit the node")
+        spans.check(self.spans, ticks[-1])
         if self.leave is not None and not 0 <= self.leave <= ticks[-1]:
             raise ValueError("leave must fit the node")
         if not motion.edits.keys() <= set(ticks):
@@ -483,9 +494,9 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
             poses = [p if getattr(p, field) else replace(p, **{field: ZERO}) for p in poses]
     balanced = not (off or move.weapon or poses[0].twin) and poses[0].free in BALANCED
     end = move.keys[-1].tick
-    start, stop = move.live
+    start, stop = move.window
 
-    launch, land = (max(0, start-6), start) if motion.dash else move.live
+    launch, land = (max(0, start-6), start) if motion.dash else move.window
     if motion.over:
         launch, land = motion.over
         if not 0 <= launch < land <= end:

@@ -44,6 +44,16 @@ public final class Playing {
     public record Now(Kind kind, Run run, double tick, double weight, int change, double mended) {
         /** A new cut can take the blade from the last catch until it needs the exact socket. */
         public boolean locksHands(double time) {
+            // A correction between passes may blend again until the next pass takes over.
+            if (kind == Kind.RUNS
+                    && run.part().thrown().isEmpty()
+                    && run.part().blows().size() > 1) {
+                for (var blow : run.part().blows()) {
+                    if (time < run.time(blow.at().end())
+                            && time + READY >= run.time(blow.at().first())) return true;
+                }
+                return false;
+            }
             if (change == 0) return weight >= 1;
             if (mended >= 1 || run.part().thrown().isPresent()) return true;
             for (var blow : run.part().blows()) {

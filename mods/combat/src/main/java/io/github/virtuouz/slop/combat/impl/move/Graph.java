@@ -430,7 +430,9 @@ public record Graph(
      * @param damage a factor on the damage of whoever asked for the move
      * @param stagger points for the stagger bar
      * @param interrupts whether it breaks off what an ordinary creature does. Never a boss
-     * @param cue which sound and sparks, if not the usual ones
+     * @param cue effect at the contact point
+     * @param contact intended contact in node ticks, independent of the actual sweep
+     * @param sound sound on confirmed damage
      */
     public record Blow(
             String id,
@@ -441,7 +443,33 @@ public record Graph(
             double damage,
             double stagger,
             boolean interrupts,
-            Optional<ResourceLocation> cue) {
+            Optional<ResourceLocation> cue,
+            Optional<Double> contact,
+            Optional<ResourceLocation> sound) {
+        public Blow(
+                String id,
+                Span at,
+                String track,
+                String edge,
+                double radius,
+                double damage,
+                double stagger,
+                boolean interrupts,
+                Optional<ResourceLocation> cue) {
+            this(
+                    id,
+                    at,
+                    track,
+                    edge,
+                    radius,
+                    damage,
+                    stagger,
+                    interrupts,
+                    cue,
+                    Optional.empty(),
+                    Optional.empty());
+        }
+
         /**
          * What the blow counts for whatever a hit sets off: a whole swing is 1. A weapon with many
          * small blows must not set off more in the same time than one with few large ones.
@@ -474,9 +502,20 @@ public record Graph(
                                                         .forGetter(Blow::interrupts),
                                                 ResourceLocation.CODEC
                                                         .optionalFieldOf("cue")
-                                                        .forGetter(Blow::cue))
+                                                        .forGetter(Blow::cue),
+                                                Codecs.field("contact", 0, LONGEST)
+                                                        .optionalFieldOf("contact")
+                                                        .forGetter(Blow::contact),
+                                                ResourceLocation.CODEC
+                                                        .optionalFieldOf("sound")
+                                                        .forGetter(Blow::sound))
                                         .apply(blow, Blow::new),
-                        blow -> null);
+                        blow ->
+                                blow.contact
+                                                .filter(t -> t < blow.at.first || t > blow.at.end)
+                                                .isPresent()
+                                        ? "contact must lie within the blow"
+                                        : null);
     }
 
     /** Group the two pass fields to keep the node within the codec's sixteen arguments. */

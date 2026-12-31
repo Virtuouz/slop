@@ -174,6 +174,13 @@ class Bar(unittest.TestCase):
             self.assertTrue(all(b["press"] < b["hit"] < length for b in blows), name)
             self.assertIn(move["class"], self.known["bar"])
 
+    def test_one_press_can_have_three_hits(self):
+        move = dict(main="minecraft:mace", presses=[0], hits=[31, 43, 56.5], length=89.5)
+        blows, _ = combat.combo(move)
+        self.assertEqual([b["hit"] for b in blows], move["hits"])
+        script = combat.script([("three", move)], ["stand/side"], 10)
+        self.assertEqual(script.count("press key.attack"), 1)
+
     def test_four_close_hits_reach_the_table(self):
         hits = [12, 14, 16, 18]
         move = {"class": "light", "presses": [0, 2, 4, 6], "hits": hits, "length": 30}

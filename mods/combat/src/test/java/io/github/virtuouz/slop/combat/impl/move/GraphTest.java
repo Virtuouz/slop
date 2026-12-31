@@ -41,6 +41,35 @@ class GraphTest {
     }
 
     @Test
+    void eachPassKeepsItsOwnMarkAndCues() {
+        var json =
+                JsonParser.parseString(
+                                """
+                                {"ways":[{"to":"cut"}],"edges":{"blade":[[0,0,0],[0,0,1]]},
+                                 "nodes":{"cut":{"ticks":40,"clip":"test:cut","blows":[]}}}
+                                """)
+                        .getAsJsonObject();
+        var blows = json.getAsJsonObject("nodes").getAsJsonObject("cut").getAsJsonArray("blows");
+        for (int i = 0; i < 19; i++) {
+            blows.add(
+                    JsonParser.parseString(
+                            """
+                            {"id":"hit%d","at":[%d,%d],"contact":%d,"track":"main","edge":"blade",
+                             "radius":0.1,"damage":0.05,"sound":"test:s%d","cue":"test:c%d"}
+                            """
+                                    .formatted(i, 2 * i, 2 * i + 1, 2 * i + 1, i, i)));
+        }
+        Graph graph = Graph.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(graph, roundTrip(NbtOps.INSTANCE, Graph.CODEC, graph));
+        var last = graph.nodes().get("cut").blows().getLast();
+        assertEquals(37.0, last.contact().orElseThrow());
+        assertEquals("test:s18", last.sound().orElseThrow().toString());
+        assertEquals("test:c18", last.cue().orElseThrow().toString());
+        blows.get(1).getAsJsonObject().addProperty("contact", 3.01);
+        assertTrue(Graph.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent());
+    }
+
+    @Test
     void bothFeetMustBeReleasedAtTheCurrentClipTick() {
         var root =
                 new Track(

@@ -234,7 +234,15 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
 
     public void enter(Run run, String entry) {
         node(Kind.ENTRY, run, entry, "", run.start());
-        if (view == View.SERVER)
+        if (view == View.SERVER) {
+            // Entry inside a marked pass skips its strike beat but still sweeps the remainder.
+            double first = run.tick(run.start());
+            for (var blow : run.part().blows()) {
+                if (blow.contact().isPresent()
+                        && blow.at().first() < first
+                        && first < blow.at().end())
+                    sweep(Kind.ACTIVE, run, blow, null, null, run.start());
+            }
             row(
                     Kind.CHOICE,
                     "",
@@ -245,6 +253,7 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
                             run.plan().id().toString(),
                             run.node(),
                             entry));
+        }
         run.plan()
                 .profile()
                 .rules()

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.google.gson.JsonParser;
+import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Actor;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Id;
@@ -13,6 +14,8 @@ import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Sample;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.View;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
+import io.github.virtuouz.slop.combat.impl.move.net.MoveHeader;
+import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.core.api.combat.Observation;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -20,6 +23,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -107,6 +111,21 @@ class CombatTraceTest {
         assertEquals("gap", gap.id().kind());
         assertEquals("overflow", gap.reason());
         assertEquals(2, gap.sample().row());
+    }
+
+    @Test
+    void entryInsideAPassRecordsOnlyTheRemainingPassAsActive() {
+        var plan = Trace.plan("spans");
+        var ask = new Ask(plan.id(), 1, 1, 1, false, Set.of(), Steering.NONE);
+        var run = Run.opening(7, plan, ask, "heavy", 100, 42);
+        var header = new MoveHeader(VISIT, 1, "trial", 0, 0);
+        try (CombatTrace trace = new CombatTrace(8)) {
+            new Live(View.SERVER, new UUID(0, 0), header, 100).enter(run, "middle");
+            var active = trace.rows().stream().filter(r -> r.id().kind().equals("active")).toList();
+            assertEquals(1, active.size());
+            assertEquals("high", active.getFirst().id().blow());
+            assertEquals(42, active.getFirst().sample().phase());
+        }
     }
 
     @Test

@@ -1422,6 +1422,20 @@ offhand shields. A main-hand shield uses `slop_combat:shield_reply`.
 The cut uses damage and wear credit. Neither stock reply pays proc,
 resource or combo credit.
 
+### Several blows in one move
+
+[Draw several passes](art/README.md#several-blows-in-one-drawing) on the same
+clock. Give each graph blow its own `id`, `at` interval and matching profile
+stroke. Each can hit the same victim once unless the strokes share a group.
+Gaps do no damage. In an ordinary multi-hit cut the hands lock to the path
+half a game tick before each pass and release at its end.
+
+A blow's optional `contact` marks the intended contact in node ticks inside
+`at`, including its endpoints. The sweep decides when it actually connects.
+The optional `sound` plays at the point of confirmed damage alongside the usual
+sounds. Use `cue` for a contact effect. The film stand records the marks and
+actual hits separately. Stock weapons keep their existing moves.
+
 ### Hit credit in a version 2 trial
 
 Each node sets a `budget`. Multiply each value by the matching stroke's

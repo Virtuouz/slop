@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
+import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
@@ -72,6 +73,7 @@ public final class Trace {
         if (player.level().isClientSide()) {
             var seen = ClientRuns.of(player.getId());
             if (seen != null) {
+                spans(line, seen.run(), ClientRuns.now());
                 line.addProperty("node", seen.run().node());
                 line.addProperty("age", ClientRuns.now() - seen.run().start());
             }
@@ -90,12 +92,33 @@ public final class Trace {
             }
             Engine.of(player)
                     .ifPresent(run -> {
+                        spans(line, run, player.getServer().getTickCount());
                         line.addProperty("node", run.node());
                         line.addProperty("age", player.getServer().getTickCount() - run.start());
                     });
         }
 
         TICKS.add(line.toString());
+    }
+
+    // Keep intended beats separate from measured contacts in events.jsonl.
+    private static void spans(JsonObject line, Run run, double now) {
+        var spans = new JsonArray();
+        for (var blow : run.part().blows()) {
+            if (blow.contact().isEmpty() || run.time(blow.at().end()) <= run.start()) continue;
+            var span = new JsonObject();
+            span.addProperty("id", blow.id());
+            span.addProperty("from", run.time(blow.at().first()) - run.start());
+            span.addProperty("until", run.time(blow.at().end()) - run.start());
+            span.addProperty("mark", run.time(blow.contact().get()) - run.start());
+            span.addProperty(
+                    "live", now >= run.time(blow.at().first()) && now < run.time(blow.at().end()));
+            span.addProperty("damage", blow.damage());
+            blow.sound().ifPresent(sound -> span.addProperty("sound", sound.toString()));
+            blow.cue().ifPresent(cue -> span.addProperty("cue", cue.toString()));
+            spans.add(span);
+        }
+        if (!spans.isEmpty()) line.add("spans", spans);
     }
 
     private Trace() {}

@@ -177,6 +177,37 @@ python3 -B "$art/sketch.py" bake "$art/test/wrist_cut.py" --beats 12 14 16
 SKETCH_REAR=-2.22 SKETCH_ZOOM=2.3 python3 -B "$art/sketch.py" bake "$art/test/wrist_haft.py" --beats 4 16 25
 ```
 
+## Several blows in one drawing
+
+Give `Move.live` one pair as before, a sequence of pairs, or named spans.
+For a finished drawing long enough for two sweeps and a slam, try these
+provisional marks. Use the actual drawing's timings when they change.
+
+```python
+from dataclasses import replace
+from kit import Span
+
+move = replace(move, live=(
+    Span("low", 29.5, 33, contact=31, sound="minecraft:entity.player.attack.sweep"),
+    Span("high", 41.5, 45, contact=43, sound="minecraft:entity.player.attack.strong"),
+    Span("slam", 53.5, 56.5, contact=56.5, weight=2,
+         sound="minecraft:block.anvil.land", cue="slop_core:burst"),
+), leave=56.5)
+```
+
+Each span has its own graph ID and profile stroke. Plain pairs in a sequence
+get names `hit1`, `hit2` and so on. Positive weights default to one and divide
+the node budget, including stagger and wear. Here the shares are a quarter,
+a quarter and a half. The contact mark defaults to the midpoint. A mark can
+be at either endpoint and never forces a hit. Use `hand="off"` for a paired
+weapon's other blade. Existing paired `blows` rows still supply their own spans.
+
+`move.spans` gives every pass. Only the intervals themselves turn the steel gold.
+`move.window` gives the first start and last end for step and exit defaults.
+Set `leave` earlier to let a link skip later passes. Use `Motion(over=...)` or `travel`
+to set the step independently. The graph no longer limits blows to sixteen.
+The separate limit on distinct victims per action still applies.
+
 ## Effect cues
 
 Import `fx` from `kit`. Add `cues` to a version 2 `Move`, alongside `markers`.

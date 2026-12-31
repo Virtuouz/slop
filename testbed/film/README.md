@@ -221,6 +221,14 @@ light chain each new deadline marks the tick the server accepted a swing.
 Compare those ticks, consecutive `at` positions and `serverTick` in the hurt
 rows of `trace.jsonl` at the same tick rate.
 
+One press can have several hits. For example, set `"presses": [0]`,
+`"hits": [31, 43, 56.5]` and `"length": 89.5` for three passes in one clip.
+Only the press starts an attack. For blows with authored contact marks,
+`ticks.jsonl` adds `spans` on both sides. Each row includes the blow ID,
+start, end and mark in game ticks from entry, whether it is live at the
+sample, graph damage factor and any sound or effect IDs. Check actual
+server contacts and health changes by visit and blow in `events.jsonl`.
+
 A film take also subscribes to core observations through Combat's recorder. It writes
 `events.jsonl` beside `trace.jsonl` and `ticks.jsonl`. The limit is 65,536 rows per take.
 The first lost sample becomes a gap in the last slot. Combat supplies live server and client rows. An empty

@@ -1,5 +1,8 @@
 # Unreleased
 
+- Draw several blows in one clip. Give each pass a contact mark, a share
+  of the damage, a sound and an effect. The preview highlights each pass
+  and the film stand records all of them from one press.
 - Ease attack lift keys, hold height and optionally cross edges. Allow longer
   clips, larger steps and faster turns. Try the separate flight sketch on a mace.
 

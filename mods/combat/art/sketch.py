@@ -41,7 +41,7 @@ def sketch(source, move, context, mirror, beats=()):
             render(folder, "", mirror, length=length)
             line = (folder/"clearance.txt").read_text().split(" rows")[0]
             words = line.split()
-            times = beats or (*move.live, sum(move.live)/2)
+            times = beats or [t for s in move.spans for t in (s.start, s.mark, s.end)]
             beats = sorted(set(times) | {float(words[4]), float(words[8])})
             room = f"Clearance in pixels (part and tick) {line}. "
         render(folder, source.stem, mirror, beats, length)

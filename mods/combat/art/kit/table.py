@@ -56,7 +56,7 @@ def table(source, steps, dash=.8, heavy=None):
             _, move, motion = resolve((r, "still"), stack+(cell,))
             x, z = DIRECTIONS[c]
             # Release the drive foot during the dash. Preserve later pivots.
-            plants = tuple(p for p in motion.plants if p[1] >= move.live[0])
+            plants = tuple(p for p in motion.plants if p[1] >= move.window[0])
             result = cell, move, replace(motion, step=(x*dash, z*dash), lean=motion.lean+6*z,
                                          bank=8*x, dash=True, plants=plants)
         else:
@@ -139,7 +139,7 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
     # Shorten the standing opener on release. Links still pick up the whole drawing.
     tap = tap if heavy else 0
     origin, first, _ = resolved[rows[0], "still"]
-    if not 0 <= tap <= first.live[0]:
+    if not 0 <= tap <= first.window[0]:
         raise ValueError("Plan entry cannot skip the first standing cut")
     standing = name(*origin)
     # A mirrored reply has a drawing and strikes of its own, outside the ordinary press table.
@@ -203,7 +203,7 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
                 strong["ways"] = [dict(to=name("heavy", "still"))]
                 rules["rules"]["openers"] = list(targets("heavy"))
             node["clip"] = rule["motion"]["support"] = "sketch:"+clip
-            # A cell with one blow names it after itself, a pair's cell adds each blow's name.
+            # A cell with one blow names it after itself, several keep their own names too.
             names = {b["id"]: key if len(node["blows"]) == 1 else f"{key}_{b['id']}"
                      for b in node["blows"]}
             for blow in node["blows"]:

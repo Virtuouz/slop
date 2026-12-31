@@ -56,7 +56,6 @@ public final class Preview {
     private final Clip clip;
     private final Plan plan;
     private final Support support;
-    private final Graph.Span live;
 
     private final float length;
     private final String node;
@@ -86,9 +85,7 @@ public final class Preview {
         this.node = node;
         this.clip = clip;
         this.support = support;
-        var part = plan.node(node);
-        quiet = part.blows().isEmpty();
-        live = quiet ? new Graph.Span(0, part.ticks()) : part.blows().getFirst().at();
+        quiet = plan.node(node).blows().isEmpty();
         var picture = dir.resolve("picture.txt");
         if (Files.exists(picture)) {
             try {
@@ -670,7 +667,7 @@ public final class Preview {
                 trail != null || System.getenv("SKETCH_FOLLOW") != null
                         ? new Vector3f()
                         : travel(t).sub(travel(clip.ticks()).mul(.5f));
-        boolean main = pair ? live("main", t) : t >= live.first() && t < live.end();
+        boolean main = live("main", t);
         int color = !quiet && main ? LIVE : STEEL;
         int second = !quiet && live("off", t) ? LIVE : STEEL;
         var plate = carried(t);
@@ -881,10 +878,15 @@ public final class Preview {
                                 .art()
                                 .cosmetic()
                                 .getOrDefault("blend_end", Double.POSITIVE_INFINITY);
+                double first =
+                        p.plan.node(p.node).blows().stream()
+                                .filter(b -> b.at().end() > entry)
+                                .mapToDouble(b -> b.at().first())
+                                .min()
+                                .orElse(end);
                 double window =
                         Math.clamp(
-                                Math.min(clock.real(p.live.first()) - .5, clock.real(limit))
-                                        - start,
+                                Math.min(clock.real(first) - .5, clock.real(limit)) - start,
                                 1,
                                 Playing.INTO);
                 var from = last;
@@ -939,11 +941,18 @@ public final class Preview {
         var dir = preview.dir;
         StudySword.write(dir.resolve("assets"), preview.length);
         if (args[2].isEmpty()) return;
-        double[] times = {
-            preview.live.first(),
-            (preview.live.first() + preview.live.end()) / 2,
-            preview.live.end()
-        };
+        double[] times =
+                preview.plan.node(preview.node).blows().stream()
+                        .flatMapToDouble(b ->
+                                java.util.stream.DoubleStream.of(
+                                        b.at().first(),
+                                        b.contact().orElse((b.at().first() + b.at().end()) / 2),
+                                        b.at().end()))
+                        .toArray();
+        if (times.length == 0) {
+            double end = preview.plan.node(preview.node).ticks();
+            times = new double[] {0, end / 2, end};
+        }
         // Any number of beats may follow the length: one row of the sheet each.
         if (args.length > 4) {
             times = new double[args.length - 4];

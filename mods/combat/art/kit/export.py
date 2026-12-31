@@ -46,8 +46,6 @@ def fragments(move, art, motion=None):
     step = [row[:4] for row in art["root"]]
     kind = move.kind
     radius = kind.radius if kind else .01
-    rows = move.blows or (("cut", "main", *move.live, 1),)
-    whole = sum(row[4] for row in rows)
     channels = "damage stagger push exhaustion proc resource wear".split()
     swing = 12.5
     budget = dict.fromkeys(channels, 1)
@@ -56,11 +54,11 @@ def fragments(move, art, motion=None):
         # Profile.Budget reads factors up to ten. Keep the whole preview clock.
         budget["damage"] = min(10, end/swing)
     blows, strokes = [], {}
-    for name, hand, start, stop, weight in rows:
+    for row, part in kit.spans.shares(move.spans, end):
+        name, hand = row.name, row.hand
         if motion and motion.reverse and kind and kind.pair:
             hand = "off" if hand == "main" else "main"
-        part = 1 if len(rows) == 1 else weight/whole
-        blows.append(dict(id=name, at=move.live if not move.blows else (start, stop), track=hand, edge="blade", radius=radius,
+        blows.append(dict(id=name, **row.fields(), track=hand, edge="blade", radius=radius,
                           damage=budget["damage"]*part, stagger=part))
         prefix = "" if hand == "main" else "off_"
         strokes[name] = dict(hand=hand, surface=prefix+"edge", solid=prefix+"blade",
@@ -93,7 +91,7 @@ def fragments(move, art, motion=None):
     movement = dict(support=ID, carry=0, trim=0, air_turn=0, brake=0)
     # Leaving early keeps the rest of the clip as the window for a late press.
     leave = end if move.leave is None else move.leave
-    link = dict(on="light", open=min(move.live[1], leave), yield_at=leave, late=ceil(end-leave),
+    link = dict(on="light", open=min(move.window[1], leave), yield_at=leave, late=ceil(end-leave),
                 target=dict(graph=ID, node="cut", entry="catch"))
     rule = dict(motion=movement, exits=[link], roll=[], budget=budget, blows=strokes)
     if move.buffer is not None:
@@ -245,17 +243,20 @@ def play(folder, move, helper):
     import combat
 
     run = ROOT/"testbed/run/shots"
-    job = dict(main="minecraft:iron_sword", presses=[0], hits=[sum(move.live)/2],
+    marks = [s.mark for s in move.spans]
+    job = dict(main=move.weapon.item if move.weapon else "minecraft:iron_sword", presses=[0], hits=marks,
                length=move.keys[-1].tick, datapack="sketch", resourcepack="sketch")
     script = combat.script([("sketch", job)], combat.QUICK, 10)
     lines = []
     for line in script.split(";"):
         if " film " in line:
             tick, _, take, _ = line.split()
-            when = int(tick)+combat.LEAD+round(sum(move.live)/2)
-            # Bracket the requested pose. Input and presentation need not share a tick.
-            for delay in (0, 2, 4):
-                lines.append(f"{when+delay} shot sketch_{take.split('/')[-1]}_{delay}")
+            for i, mark in enumerate(marks):
+                when = int(tick)+combat.LEAD+round(mark)
+                # Bracket each mark. Input and presentation need not share a tick.
+                for delay in (0, 2, 4):
+                    suffix = f"_{i}" if len(marks) > 1 else ""
+                    lines.append(f"{when+delay} shot sketch_{take.split('/')[-1]}{suffix}_{delay}")
             continue
         lines.append(line)
     shots = folder/"play.shots"
