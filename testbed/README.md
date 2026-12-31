@@ -121,6 +121,21 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Renewed melee
+
+With the S11 stage figures available, run the following from the root.
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/s27.py > build/film/s27.shots
+```
+
+Play the generated script in BossShots in a disposable world. It builds
+the arena at −256, 80, 0. The four figures and the S27 camera share a
+30 fps clock. Watch the pole return above the two sword carriers. Their
+skulls separate on picture 45 counting from zero. The last command saves
+53 pictures in the melee take. Omit its two time arguments to include
+the lead and exit pictures. The scene file alone plays only the camera.
 ## Summons rehearsal
 
 From the repository root, make `build/film` and run

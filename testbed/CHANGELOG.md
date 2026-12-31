@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stage the renewed melee with a returning pole, two sword carriers and a
+  camera kick in the S27 film script.
 - Stage a [crowded release](README.md#crowded-release) with two sword guards,
   a thrown pole and optional contact guides.
 - Stage the twin summons, fixed ghost and lateral dodge on the film court.
