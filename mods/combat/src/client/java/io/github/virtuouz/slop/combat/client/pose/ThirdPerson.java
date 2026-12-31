@@ -58,6 +58,13 @@ public final class ThirdPerson {
 
     private static final HashMap<ResourceLocation, Bake> BAKES = new HashMap<>();
 
+    public static boolean bigMove(Run run) {
+        if (run.plan().profile().version() != 2) return false;
+        Clip clip = Clips.get(run.part().clip());
+        Support support = clip == null ? null : support(run, clip);
+        return support != null && support.art().cosmetic().containsKey("big");
+    }
+
     @Nullable
     static Support support(Run run, Clip clip) {
         return support(run, clip, run.plan().profile());

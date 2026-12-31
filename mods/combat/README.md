@@ -265,26 +265,33 @@ Only your look turns. How far a blow can turn and what it hits stay up to the se
 
 ### Trying a camera for one move
 
-With the [large hammer rehearsal](#trying-the-large-hammer-drawing) installed,
-put these fields in `config/slop_combat_client.json` and sprint into a tap.
+With the combat camera on, sprint and tap with the
+[trial hammer](#trying-the-large-hammer-drawing). From behind, the view rises
+and pulls back for the height and travel of the vault. In first person, the
+hand and world views widen to 105 degrees if narrower. You keep your aim
+and perspective. Walls can shorten the pullback and a swing behind your eyes
+can still leave the frame. The front view stays unchanged.
+
+For a big move, put `big=0` in the kit move's `markers` dictionary. The
+presence of `big` in the version 2 support art's `cosmetic` map selects
+`wide` for the whole node. Unmarked moves keep the usual view.
+
+To override a move, join its graph ID and node name with `#` in
+`config/slop_combat_client.json`. The map starts empty. For example,
+keep the raised rear camera but skip the wider first-person view with
 
 ```json
 {
   "combat_camera": true,
-  "move_cameras": {"sketch:cut#s1_sprint": "shoulder"}
+  "move_cameras": {"sketch:cut#s1_sprint": "rear"}
 }
 ```
 
-Each key joins the graph ID and node name with `#`. The map starts empty.
-All three choices raise the rear view and pull back in anticipation of the
-step's height and travel. Aim still belongs to the player. Walls can shorten
-the camera's path and the front view stays unchanged.
-
-- `rear` leaves first person alone. Use F5 to watch from behind.
-- `shoulder` cuts from first person to the rear view for this node. When
-  it ends or is interrupted, you see your selected F5 view again.
-- `wide` stays in first person and eases both the hand and the world out
-  to 105 degrees if narrower. A swing behind your eyes still leaves the frame.
+- `off` skips both changes for that move.
+- `rear` raises the rear view only.
+- `wide` gives both defaults above.
+- `shoulder` remains an explicit override for players who want to cut
+  to the rear view while in first person.
 
 ## Drawing a bow
 

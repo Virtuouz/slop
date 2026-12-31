@@ -1,5 +1,7 @@
 # Unreleased
 
+- With the combat camera on, big moves like the trial hammer vault raise
+  the rear view or widen first person. Set a move’s camera to `off` to opt out.
 - Expose optional waist and wrist joints in sword sketch exchange and measure
   grip and tip differences through deep bends. Add a headless Blender trial.
 - Document the animation needs of axes, maces, polearms, bows, staffs and
