@@ -17,31 +17,49 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
             Set.of("left_heel", "left_toe", "right_heel", "right_toe");
 
     // Dense tracks may outlast the 512 keys of a reduced blade path.
-    private static final Codec<Track> SAMPLES =
-            Track.Key.CODEC
-                    .listOf(2, (int) Track.LONGEST * 4 + 1)
-                    .xmap(Track::new, Track::keys)
-                    .validate(track -> {
-                        List<Track.Key> keys = track.keys();
-                        for (int i = 0; i < keys.size(); i++) {
-                            var key = keys.get(i);
-                            double norm =
-                                    key.qx() * key.qx()
-                                            + key.qy() * key.qy()
-                                            + key.qz() * key.qz()
-                                            + key.qw() * key.qw();
-                            if (key.tick() != i * .25
-                                    || !Double.isFinite(key.place().length())
-                                    || !(Math.abs(norm - 1) < .0001)
-                                    || (i > 0
-                                            && Track.angle(keys.get(i - 1), key)
-                                                    > Math.toRadians(170))) {
-                                return DataResult.error(
-                                        () -> "invalid quarter-tick transform at " + key.tick());
-                            }
+    private static final Codec<Track> SAMPLES = samples(false);
+    private static final Codec<Track> JOINTS = samples(true);
+
+    private static Codec<Track> samples(boolean joints) {
+        int extra = joints ? 2 * Track.MOST_KEYS : 0;
+        return Track.Key.CODEC
+                .listOf(2, (int) Track.LONGEST * 4 + 1 + extra)
+                .xmap(Track::new, Track::keys)
+                .validate(track -> {
+                    List<Track.Key> keys = track.keys();
+                    double next = 0;
+                    for (int i = 0; i < keys.size(); i++) {
+                        var key = keys.get(i);
+                        double norm =
+                                key.qx() * key.qx()
+                                        + key.qy() * key.qy()
+                                        + key.qz() * key.qz()
+                                        + key.qw() * key.qw();
+                        // A packed turn may need extra samples between required quarters.
+                        boolean between =
+                                joints
+                                        && i > 0
+                                        && i + 1 < keys.size()
+                                        && key.tick() > keys.get(i - 1).tick()
+                                        && key.tick() < next;
+                        if (key.tick() == next) next += .25;
+                        else if (!between) {
+                            return DataResult.error(
+                                    () -> "missing quarter-tick transform at " + key.tick());
                         }
-                        return DataResult.success(track);
-                    });
+                        if (key.tick() > Track.LONGEST
+                                || !Double.isFinite(key.place().length())
+                                || !(Math.abs(norm - 1) < .0001)
+                                || (i > 0
+                                        && Track.angle(keys.get(i - 1), key)
+                                                > Math.toRadians(170))) {
+                            return DataResult.error(
+                                    () -> "invalid quarter-tick transform at " + key.tick());
+                        }
+                    }
+                    return DataResult.success(track);
+                });
+    }
 
     public enum Mode {
         PLANT,
@@ -272,8 +290,8 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
                     b ->
                             b.group(
                                             ART.fieldOf("art").forGetter(Support::art),
-                                            SAMPLES.fieldOf("pelvis").forGetter(Support::pelvis),
-                                            Codec.unboundedMap(Codecs.NAME, SAMPLES)
+                                            JOINTS.fieldOf("pelvis").forGetter(Support::pelvis),
+                                            Codec.unboundedMap(Codecs.NAME, JOINTS)
                                                     .fieldOf("feet")
                                                     .forGetter(Support::feet))
                                     .apply(b, Support::new),

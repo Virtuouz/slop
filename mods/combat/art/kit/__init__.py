@@ -8,6 +8,7 @@ import re
 
 from bake import X, Y, Z, apply, arm, bake, body, edges, forearms, look, mul, rot, sleeve, support
 from kit.haft import frames, mirror, slerp
+from kit.turn import Attitude, Turn
 
 MOD = Path(__file__).resolve().parents[2]
 ROOT = MOD.parents[1]
@@ -250,7 +251,7 @@ class Motion:
     edits: dict = field(default_factory=dict)  # tick -> pose overrides
     dash: bool = False  # finish travel by first live tick
     bank: float = 0
-    turn: str = ""
+    turn: str | Turn = ""
     reverse: bool = False
     over: tuple = ()  # ticks from and to for the step, eased, instead of the live interval
     travel: tuple = ()  # tick, lift and forward in blocks, taken out of the solved drawing
@@ -427,7 +428,7 @@ def contacts(motion, end, start, stop):
     if motion.reverse:
         swap = {"l": "right", "r": "left"}
         plants = tuple((swap[p[0][0]]+p[0][p[0].index("_"):], *p[1:]) for p in plants)
-    if not plants and not motion.tuck:
+    if not plants and not motion.tuck and not isinstance(motion.turn, Turn):
         plants = (("left_toe", stop, end),)
         if start:
             plants = (("right_toe", 0, start),) + plants
@@ -472,11 +473,12 @@ def draw(move, motion, off=False, entries=None):
         if not 0 <= launch < land <= end:
             raise ValueError("step outside the clip")
     spans = contacts(motion, end, launch, land)
-    if motion.turn and (motion.turn not in ("spin", "flip", "corkscrew", "barrel", "level", "dive", "pinwheel")
-                        or motion.plants or not motion.tuck):
-        raise ValueError("turns require free feet and a tuck")
-
-    if motion.turn:
+    turn = motion.turn if isinstance(motion.turn, Turn) else None
+    samples = turn.samples(end) if turn else ()
+    if motion.turn and not turn:
+        presets = ("spin", "flip", "corkscrew", "barrel", "level", "dive", "pinwheel")
+        if motion.turn not in presets or motion.plants or not motion.tuck:
+            raise ValueError("turns require free feet and a tuck")
         rotation(motion.turn, start, start, stop)
 
     if move.weapon:
@@ -557,7 +559,7 @@ def draw(move, motion, off=False, entries=None):
         for (a, h, z), (b, up, forward) in zip(motion.travel, motion.travel[1:]):
             if a <= t <= b:
                 u = (t-a)/(b-a)
-                return (0, h+(up-h)*u, z+(forward-z)*u), IDENTITY
+                return (root(t)[0][0] if turn else 0, h+(up-h)*u, z+(forward-z)*u), IDENTITY
         raise ValueError("travel must cover the clip")
 
     def facing(t):
@@ -670,7 +672,8 @@ def draw(move, motion, off=False, entries=None):
         elif p.shield:
             # The shield is held like a weapon: the same grip correction as the sword arm.
             other = arm(t, [(t, *p.free, *p.shield)], yaw)
-            carried[t] = (*apply(other[2], (0, 0, 1)), *apply(other[2], (0, 1, 0)))
+            plate = rot(turn.at(t, motion.reverse)[0], other[2]) if turn else other[2]
+            carried[t] = (*apply(plate, (0, 0, 1)), *apply(plate, (0, 1, 0)))
         elif OFF_STYLE in HANGING:
             # The elbow answers the shoulder a tick and a half late, so the forearm trails.
             late = at(max(0, t-OFF_TRAIL)).free
@@ -684,7 +687,9 @@ def draw(move, motion, off=False, entries=None):
                       other, feet)
         if not (twin or off):
             del joints["blade_l"]
-        if motion.turn:
+        if turn:
+            turn.body(joints, t, motion.reverse, twin)
+        elif motion.turn:
             # Rotate the whole solved drawing around the hips. Joint folds stay local.
             q = rotation(motion.turn, t, start, stop, motion.reverse, end)
             pelvis, position = joints["hips"]
@@ -697,7 +702,7 @@ def draw(move, motion, off=False, entries=None):
                 joints[name] = rot(q, joints[name])
             if move.weapon:
                 joints["hips"] = joints["hips"][0], move.weapon.around(p, yaw, q, joints["hips"][1])
-        if motion.travel or motion.lift:
+        if motion.lift or (motion.travel and not turn):
             # Keep the solved world pose. The player now carries part of the hips' path.
             pelvis, pos = joints["hips"]
             joints["hips"] = pelvis, tuple(x+a-b for x, a, b in zip(pos, root(t)[0], travel(t)[0]))
@@ -731,9 +736,9 @@ def draw(move, motion, off=False, entries=None):
         elif p.eye_off:
             a, b, c = p.eye_off
             left = -a, b, c
-        turn = p.view_frame or look(yaw, pitch)
-        other = turn if move.weapon else look(*p.shield) if p.shield else IDENTITY
-        hands = {"hand_r": (turn, (-x, y, z)), "elbow_r": (IDENTITY, (-ex, ey, ez)),
+        grip_turn = p.view_frame or look(yaw, pitch)
+        other = grip_turn if move.weapon else look(*p.shield) if p.shield else IDENTITY
+        hands = {"hand_r": (grip_turn, (-x, y, z)), "elbow_r": (IDENTITY, (-ex, ey, ez)),
                 "hand_l": (other, left),
                 "elbow_l": (IDENTITY, (left[0]+.17, left[1]-.38, left[2]-.37)
                             if p.eye_off else (.61, -.8, .31))}
@@ -743,6 +748,8 @@ def draw(move, motion, off=False, entries=None):
             ex, ey, ez = blend(elbow2(t), elbow2(0), pickup)
             hands |= {"hand_l": (look(yaw, pitch), (-x, y, z)),
                       "elbow_l": (IDENTITY, (-ex, ey, ez))}
+        if turn:
+            return turn.own(hands, t, motion.reverse, twin)
         return hands
 
     if move.weapon:
@@ -771,7 +778,7 @@ def draw(move, motion, off=False, entries=None):
         markers = markers | {"main_half_turn": 0}
     art = support(travel, spans=spans, **parts, entries=entries or {"catch": 0},
                   cosmetic=markers)
-    drawing = bake(end, pose, own, support=art)
+    drawing = bake(end, pose, own, support=art, extra=samples)
     if move.cues:
         drawing["extras"]["slop_support"]["cues"] = sorted(move.cues, key=lambda c: c["tick"])
     if carried:

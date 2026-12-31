@@ -392,6 +392,52 @@ at the named load key. Low sweep sinks the body and changes the named load
 and crossing keys. Tune the grip and contact times to the drawing. The
 trial exporter supplies one straight sword and a separate eye drawing.
 
+### Turn around a joint
+
+[turns.py](test/turns.py) rehearses a forward flip, a sideways wheel and a
+fall that ends on the back.
+
+```sh
+art=mods/combat/art
+python3 -B "$art/sketch.py" bake "$art/test/turns.py" --all --beats 4 9 12 15 20 25
+```
+
+```python
+from kit import Attitude, Motion, Turn
+
+twice = Motion(turn=Turn((
+    Attitude(0),
+    Attitude(5, pitch=74, yaw=180, winding=True, ease="wind"),
+    Attitude(11, pitch=74, yaw=540, winding=True),
+    Attitude(16, yaw=720, winding=True, ease="strike"),
+), pivot="hips"))
+```
+
+- Times are clip ticks. The first and last attitudes hold outside their keys.
+  The incoming key chooses the ease and path. By default quaternion interpolation
+  takes the short arc, so yaw 170 to -170 travels 20 degrees. With `winding=True`
+  the signed degree values run continuously, including every revolution.
+  Compose yaw about the body's length, then roll, then pitch. Positive yaw
+  turns right, roll tips the head left and pitch tips it forward.
+- Choose `hips`, `feet` (between soles), `foot_r`, `foot_l`, `hand_r` or `hand_l`.
+  The turn leaves that point where the underlying pose put it. To pivot on a
+  planted grip keep that fist still in world space. Changing its underlying
+  position moves the pivot too. Feet default to released. No tuck is required.
+- `Attitude.lift` raises just the drawing in pixels. For player movement use
+  `Motion.step` or supply `travel` rows of tick, height and forward distance
+  in blocks. With a Turn these rows carry the drawing and retain the sideways
+  step. Collision and hurt boxes follow accepted travel upright. Only the
+  weapon path follows the rotated grip.
+- First person turns both hands and elbows together around the selected hand
+  or an authored `Turn.eye` point (left, up, forward in blocks from the eye,
+  default `(0, -.25, .8)`). The camera stays level with the player's look.
+- The bake adds samples between quarter ticks to preserve winding. The current
+  packed Track allows 512 reduced keys and 170 degrees per interval. Keep the
+  root and sockets on quarter ticks. The compiler keeps extra samples in the
+  derived pelvis and feet when the packed hips turn between quarters. Use a
+  matching client and server for packs with these extra samples. Older readers
+  expect exactly one sample per quarter tick.
+
 ## By script
 
 `bake.py` has curves, turns, arms, legs that stand on the ground, and the writer. It needs only Python 3. `test/cross.py` is a small example, `clips/sword.py` the sword's whole phrase with feet that stand and an own view: `python3 mods/combat/art/test/cross.py` writes its glTF. Kinds that share a blow share its curves in the script; each kind still gets a clip of its own, as length and beat differ.

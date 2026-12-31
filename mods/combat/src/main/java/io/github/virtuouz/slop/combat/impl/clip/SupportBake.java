@@ -24,7 +24,14 @@ public final class SupportBake {
     static Support bake(Support.Art art, Clip clip, BladePath path) {
         require(art.root().ticks() == clip.ticks(), "root duration must match clip");
         Map<String, List<Track.Key>> rows = new TreeMap<>();
-        for (double t = 0; t <= clip.ticks(); t += .25) {
+        var times = new TreeSet<Double>();
+        for (double t = 0; t <= clip.ticks(); t += .25) times.add(t);
+        // A full revolution can hide between two identical quarter-tick poses.
+        for (var key : clip.body().get("hips").keys()) {
+            double t = key.tick();
+            if (times.add(t)) times.add(Math.floor(t * 4) / 4 + .125);
+        }
+        for (double t : times) {
             for (var entry : body(clip, t).entrySet()) {
                 var p = entry.getValue().place();
                 var q = entry.getValue().turn();
@@ -92,6 +99,10 @@ public final class SupportBake {
         }
         var times = new TreeSet<Double>();
         for (double t = 0; t <= clip.ticks(); t += .125) times.add(t);
+        support.pelvis().keys().forEach(key -> times.add((double) key.tick()));
+        support.feet()
+                .values()
+                .forEach(foot -> foot.keys().forEach(key -> times.add((double) key.tick())));
         times.addAll(art.entries().values());
         times.addAll(art.cosmetic().values());
         for (var cue : art.cues()) {

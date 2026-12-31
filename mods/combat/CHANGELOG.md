@@ -1,5 +1,7 @@
 # Unreleased
 
+- Rehearse whole-body turns around a grip, the hips or the feet in both views.
+  Choose the short arc or draw multiple revolutions. Stock moves stay the same.
 - Chart packed weapon and hip motion across sketch links with `art/motion.py`.
 - Draft editable move marks from a finished clip or chain with the offline
   [marks command](art/marks.md). Stock attacks keep their timings.

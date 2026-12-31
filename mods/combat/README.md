@@ -388,6 +388,11 @@ all move as in vanilla.
 
 ### Drawn animations
 
+[Whole-body turns](art/README.md#turn-around-a-joint) let pack authors pitch,
+roll and yaw a move about the hips, feet or a hand. Only the drawn pose and
+weapon path rotate. Collision and hurt boxes stay upright at the player's
+accepted position. The camera follows the usual look.
+
 A resource pack can draw how a kind of weapon moves, instead of the worked-out poses: with the whole
 body, bending elbows, knees and waist, a stance, and feet that stay where they are set down. The own
 view then shows the arms too, as the plain blocks they are, with the grip square through the fist. A weapon
