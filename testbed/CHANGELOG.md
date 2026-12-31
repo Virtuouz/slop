@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Play several articulated figures and attached film props on the same stage clock.
+  Add the [pass behind rehearsal](README.md#pass-behind).
 - BossShots can direct individual zombie and skeleton doubles through Combat clips.
   See [Directed fighters](film/README.md#directed-fighters) for cues and the sample take.
 - Stage smoky slash cages, free light chords and a pulsing court with radial
@@ -17,3 +19,7 @@
 
 - Add command-only player costumes, glowing weapons, crossed swords
   and hip or hand scabbards for filming. See the [socket table](README.md#drawing-sockets).
+- Stage two sidesteps, a plunge and a returning pole on two player rigs
+  in the [first orbit](src/main/resources/stage/s02.md) film rehearsal.
+- Add an optional world fracture pass to BossShots for waves, moving
+  panes, a one-frame colour hold and channel separation before the HUD.

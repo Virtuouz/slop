@@ -9,6 +9,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
 abstract class FilmDrawnMixin {
+    @Inject(
+            method = "render",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V",
+                            ordinal = 0))
+    private void slop_testbed$beforeOverlays(CallbackInfo info) {
+        Film.beforeOverlays();
+    }
+
     @Inject(method = "render", at = @At("TAIL"))
     private void slop_testbed$drawn(CallbackInfo info) {
         Film.drawn();

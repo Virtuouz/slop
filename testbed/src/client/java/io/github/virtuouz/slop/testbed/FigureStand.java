@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -24,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * BossShots stand for a wide player with plain painted parts and a separate boot below each shin.
  */
 final class FigureStand {
+    private static final List<FigureClip> queued = new ArrayList<>();
     @Nullable private static FigureStand stand;
     @Nullable private FigureClip clip;
     private int start;
@@ -51,25 +54,43 @@ final class FigureStand {
     }
 
     static void register() {
+        WorldRenderEvents.AFTER_ENTITIES.register(Stage::drawOrbit);
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
-            if (stand != null && stand.clip != null) stand.draw(context, stand.clip);
+            Stage.figures(context);
+            if (stand != null && stand.clip != null) {
+                float tick =
+                        Minecraft.getInstance().player.tickCount
+                                - stand.start
+                                + context.tickCounter().getGameTimeDeltaPartialTick(true);
+                stand.draw(context, stand.clip, tick);
+            }
         });
     }
 
     static boolean run(Minecraft game, String line) {
         if (!line.startsWith("figure ")) return false;
         if (stand == null) stand = new FigureStand(game);
+        if (line.startsWith("figure stage ")) {
+            queued.add(FigureClip.read(line.substring("figure stage ".length())));
+            return true;
+        }
+        if (line.equals("figure off")) queued.clear();
         stand.clip = line.equals("figure off") ? null : FigureClip.read(line.substring(7));
         stand.start = game.player.tickCount;
         return true;
     }
 
-    private void draw(WorldRenderContext context, FigureClip drawing) {
-        var game = Minecraft.getInstance();
-        float tick =
-                game.player.tickCount
-                        - start
-                        + context.tickCounter().getGameTimeDeltaPartialTick(true);
+    static List<FigureClip> take() {
+        var cast = List.copyOf(queued);
+        queued.clear();
+        return cast;
+    }
+
+    static void paintFigure(WorldRenderContext context, FigureClip drawing, float tick) {
+        if (stand != null) stand.draw(context, drawing, tick);
+    }
+
+    private void draw(WorldRenderContext context, FigureClip drawing, float tick) {
         var parts = drawing.pose(tick);
         var eye = context.camera().getPosition();
         var p = drawing.origin();
@@ -104,6 +125,24 @@ final class FigureStand {
             var size = box.size();
             stack.scale(size[0], size[1], size[2]);
             paint(stack, out, model.getChild("unit"), box.color());
+        }
+        if (drawing.props() != null) {
+            drawing.props()
+                    .forEach((joint, name) -> {
+                        var prop =
+                                switch (name) {
+                                    case "arc" -> PropModels.ARC;
+                                    case "wand" -> PropModels.WAND;
+                                    case "scythe" -> PropModels.SCYTHE;
+                                    case "mask" -> PropModels.MASK;
+                                    case "mail" -> PropModels.MAIL;
+                                    case "jaws" -> PropModels.JAWS;
+                                    default -> throw new IllegalArgumentException(name);
+                                };
+                        pivot(stack, parts.get(joint));
+                        prop.draw(stack, context.consumers(), LightTexture.FULL_BRIGHT);
+                        stack.popPose();
+                    });
         }
         stack.popPose();
     }

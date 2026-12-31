@@ -7,6 +7,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -16,9 +17,11 @@ import org.jetbrains.annotations.Nullable;
 public final class Stage {
     @Nullable private static Stage active;
     private final Scene scene;
+    @Nullable private final OrbitTake orbit;
     private final double from;
     private final double until;
     private final File folder;
+    private final List<FigureClip> figures = FigureStand.take();
     @Nullable private final StageAudit audit;
     private final List<StageActor> actors = new ArrayList<>();
     private final CameraType previous;
@@ -36,6 +39,7 @@ public final class Stage {
 
     private Stage(Minecraft game, String[] args) {
         scene = Scene.load(args[1]);
+        orbit = args[1].equals("s02") ? new OrbitTake() : null;
         String name = args.length > 2 ? args[2] : args[1];
         if (!name.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException(name);
         from = args.length > 3 ? Double.parseDouble(args[3]) : 0;
@@ -68,6 +72,10 @@ public final class Stage {
         active = new Stage(game, line.split(" +"));
     }
 
+    static void drawOrbit(WorldRenderContext context) {
+        if (active != null && active.orbit != null) active.orbit.draw(context, active.frame + 96);
+    }
+
     @Nullable
     static StageAudit audit() {
         return active == null ? null : active.audit;
@@ -93,6 +101,11 @@ public final class Stage {
 
     public static double fov() {
         return active == null ? 0 : active.view.fov();
+    }
+
+    static void figures(WorldRenderContext context) {
+        if (active == null) return;
+        for (var clip : active.figures) FigureStand.paintFigure(context, clip, (float) active.time);
     }
 
     static Film.View camera() {

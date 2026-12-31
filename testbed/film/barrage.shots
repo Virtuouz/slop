@@ -1,0 +1,17 @@
+6 gui 1 1280 720;
+8 hud off;
+9 tp @a 0 -60 12;
+10 time set 14000;
+11 gamerule doDaylightCycle false;
+12 gamerule doMobSpawning false;
+13 weather clear;
+25 view 1 -58 5 0 -58 -7;
+30 tick rate 3;
+42 barrage 854 clean;
+42 film gather 26;
+70 barrage 1118 clean;
+70 film lanes 46;
+116 tick rate 1;
+122 barrage 1118 dressed;
+122 film barrage 46;
+172 tick rate 20;

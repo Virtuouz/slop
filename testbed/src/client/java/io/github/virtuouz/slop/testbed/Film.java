@@ -79,11 +79,18 @@ public final class Film {
     private static int frame;
     private static int frames;
     private static int late;
+    private static int fractureStart;
     private static boolean arrival;
 
     @Nullable private static PlayerSkin skin;
 
     private Film() {}
+
+    static void cave(WorldRenderContext context) {
+        if ("cave1451".equals(name) || "cave1500".equals(name) || "cave1605".equals(name)) {
+            CaveActor.preview(context, Integer.parseInt(name.substring(4)) + frame / 2.0);
+        }
+    }
 
     static float terraceFrame() {
         return "terrace".equals(name) ? frame / 2F : -1;
@@ -170,6 +177,10 @@ public final class Film {
 
     /** Whether the step was one of this class's. */
     static boolean run(Minecraft game, String line) {
+        if (line.startsWith("barrage ")) {
+            BarrageTake.start(line);
+            return true;
+        }
         if (line.startsWith("carry ")) {
             Carry.select(line.substring(6));
             return true;
@@ -224,6 +235,10 @@ public final class Film {
             name = parts[1];
             arrival = parts.length > 3 && parts[3].equals("arrival");
             clipTicks = parts.length > 3 && parts[3].equals("clip");
+            fractureStart =
+                    parts.length == 5 && parts[3].equals("fracture")
+                            ? Integer.parseInt(parts[4])
+                            : -1;
             ticks = 0;
             frame = 0;
             late = 0;
@@ -295,6 +310,16 @@ public final class Film {
         return new File(System.getProperty("slop.shots.folder"), "film/" + of);
     }
 
+    static int captureFrame() {
+        return frame;
+    }
+
+    public static void beforeOverlays() {
+        if (name != null && fractureStart >= 0) {
+            FracturePass.draw(fractureStart + frame / 2);
+        }
+    }
+
     static double pavingTime() {
         return name == null ? 0 : frame / (double) PER_TICK;
     }
@@ -318,6 +343,7 @@ public final class Film {
         View flight = Flight.view();
         if (flight != null) return flight;
         if (terraceFrame() >= 0) return Terrace.camera(terraceFrame());
+        if (BarrageTake.active()) return BarrageTake.view(frame);
         Minecraft game = Minecraft.getInstance();
         if (follow && view != null && game.player != null) {
             Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
@@ -354,8 +380,10 @@ public final class Film {
         }
         Trace.frame(game, now, frame - before);
         if (frame >= frames) {
+            if (fractureStart >= 0) FracturePass.close();
             LOGGER.info("filmed {}: {} pictures, {} of them doubled", name, frames, late);
             name = null;
+            BarrageTake.stop();
             Trace.stop();
         }
     }

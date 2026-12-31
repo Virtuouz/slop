@@ -17,7 +17,8 @@ record FigureClip(
         Map<String, List<float[]>> tracks,
         Map<String, String> parents,
         List<Box> boxes,
-        Map<String, Integer> colors) {
+        Map<String, Integer> colors,
+        Map<String, String> props) {
     record Box(String joint, float[] center, float[] size, int color) {}
 
     static FigureClip read(String json) {

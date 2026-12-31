@@ -207,6 +207,8 @@ public final class BossShots implements ClientModInitializer {
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
+        WorldRenderEvents.AFTER_ENTITIES.register(BarrageTake::draw);
+        WorldRenderEvents.AFTER_ENTITIES.register(Film::cave);
         MobActors.register();
         RibbonShots.register();
         WorldRenderEvents.LAST.register(Arrival::render);
