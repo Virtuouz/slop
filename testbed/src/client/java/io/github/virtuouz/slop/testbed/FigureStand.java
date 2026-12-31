@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -33,6 +34,10 @@ final class FigureStand {
 
     private record Role(String skin, FigureClip clip) {}
 
+    private record Timed(FigureClip clip, float from, float until) {}
+
+    private final List<Timed> timed = new ArrayList<>();
+    private final PropMesh spark = new PropMesh();
     private final List<Role> cast = new ArrayList<>();
     @Nullable private FigureClip clip;
     private final List<StageDrawing> drawings = new ArrayList<>();
@@ -42,6 +47,8 @@ final class FigureStand {
     private final ResourceLocation white;
 
     private FigureStand(Minecraft game) {
+        spark.glow(0xbaffa85d, 0, 0, 0, 10);
+        spark.glow(0xffffefbe, 0, 0, 0, 4);
         var mesh = PlayerModel.createMesh(CubeDeformation.NONE, false).getRoot();
         for (String side : new String[] {"right", "left"}) {
             mesh.addOrReplaceChild(
@@ -69,6 +76,10 @@ final class FigureStand {
                 if (stand == null) stand = new FigureStand(Minecraft.getInstance());
                 SuspensionStand.draw(context, frame + 495);
             }
+            if (Stage.frameFor("s08") >= 0) {
+                if (stand == null) stand = new FigureStand(Minecraft.getInstance());
+                FlurryStand.draw(context, stand, (float) (681 + Stage.timeFor("s08") * 1.5));
+            }
             Stage.figures(context);
             if (stand == null) return;
             if (stand.clip != null) {
@@ -79,6 +90,10 @@ final class FigureStand {
                 stand.draw(context, stand.clip, tick, null, null);
             }
             if (Stage.busy()) {
+                float t = Stage.sceneTick();
+                for (Timed entry : stand.timed)
+                    if (t >= entry.from && t < entry.until)
+                        stand.draw(context, entry.clip, t, null, null, true);
                 for (Role role : stand.cast)
                     stand.draw(context, role.clip(), Stage.sceneTick(), null, role.skin());
                 for (var drawing : stand.drawings)
@@ -123,8 +138,22 @@ final class FigureStand {
         if (stand == null) stand = new FigureStand(game);
         if (line.startsWith("figure stage ")) {
             String json = line.substring("figure stage ".length());
-            // Plain clips belong to one take. Wrapped drawings persist for the guide replay.
-            if (JsonParser.parseString(json).getAsJsonObject().has("clip")) {
+            var value = JsonParser.parseString(json);
+            // Arrays replace the timed ensemble. Individual clips retain their queue semantics.
+            if (value.isJsonArray()) {
+                stand.clip = null;
+                stand.timed.clear();
+                for (var element : value.getAsJsonArray()) {
+                    var entry = element.getAsJsonObject();
+                    var clip = entry.getAsJsonObject("clip");
+                    if (entry.has("props")) clip.add("props", entry.get("props"));
+                    stand.timed.add(
+                            new Timed(
+                                    FigureClip.read(clip.toString()),
+                                    entry.get("from").getAsFloat(),
+                                    entry.get("until").getAsFloat()));
+                }
+            } else if (value.getAsJsonObject().has("clip")) {
                 stand.drawings.add(StageDrawing.read(json));
             } else {
                 queued.add(FigureClip.read(json));
@@ -137,6 +166,7 @@ final class FigureStand {
         }
         stand.guides = false;
         stand.drawings.clear();
+        stand.timed.clear();
         if (line.equals("figure off")) queued.clear();
         stand.clip = line.equals("figure off") ? null : FigureClip.read(line.substring(7));
         stand.start = game.player.tickCount;
@@ -159,6 +189,16 @@ final class FigureStand {
             float tick,
             @Nullable StageDrawing staged,
             @Nullable String costume) {
+        draw(context, drawing, tick, staged, costume, false);
+    }
+
+    private void draw(
+            WorldRenderContext context,
+            FigureClip drawing,
+            float tick,
+            @Nullable StageDrawing staged,
+            @Nullable String costume,
+            boolean emissiveGuides) {
         var parts = drawing.pose(tick);
         var eye = context.camera().getPosition();
         var p = drawing.origin();
@@ -166,7 +206,53 @@ final class FigureStand {
         stack.pushPose();
         stack.translate(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z);
         stack.scale(.9375f, -.9375f, -.9375f);
-        for (var entry : drawing.colors().entrySet()) {
+        body(context, parts, drawing.colors(), costume);
+        for (var box : drawing.boxes()) {
+            pivot(stack, parts.get(box.joint()));
+            var c = box.center();
+            stack.translate(c[0] / 16, c[1] / 16, c[2] / 16);
+            var size = box.size();
+            stack.scale(size[0], size[1], size[2]);
+            var layer =
+                    emissiveGuides && box.color() < 0
+                            ? RenderType.eyes(white)
+                            : RenderType.entitySolid(white);
+            paint(stack, context.consumers().getBuffer(layer), model.getChild("unit"), box.color());
+        }
+        if (drawing.props() != null) {
+            drawing.props()
+                    .forEach((joint, name) -> {
+                        var prop =
+                                switch (name) {
+                                    case "spark" -> spark;
+                                    case "arc" -> PropModels.ARC;
+                                    case "wand" -> PropModels.WAND;
+                                    case "scythe" -> PropModels.SCYTHE;
+                                    case "mask" -> PropModels.MASK;
+                                    case "mail" -> PropModels.MAIL;
+                                    case "jaws" -> PropModels.JAWS;
+                                    default -> throw new IllegalArgumentException(name);
+                                };
+                        pivot(stack, parts.get(joint));
+                        prop.draw(stack, context.consumers(), LightTexture.FULL_BRIGHT);
+                        stack.popPose();
+                    });
+        }
+        if (staged != null) staged.draw(context, parts, tick, white, guides);
+        stack.popPose();
+    }
+
+    void body(WorldRenderContext context, Map<String, Limb> parts, Map<String, Integer> colors) {
+        body(context, parts, colors, null);
+    }
+
+    private void body(
+            WorldRenderContext context,
+            Map<String, Limb> parts,
+            Map<String, Integer> colors,
+            @Nullable String costume) {
+        var stack = context.matrixStack();
+        for (var entry : colors.entrySet()) {
             String name = entry.getKey();
             String part =
                     switch (name) {
@@ -191,35 +277,6 @@ final class FigureStand {
                             : context.consumers().getBuffer(RenderType.entitySolid(white));
             paint(stack, surface, skin, entry.getValue());
         }
-        var out = context.consumers().getBuffer(RenderType.entitySolid(white));
-        for (var box : drawing.boxes()) {
-            pivot(stack, parts.get(box.joint()));
-            var c = box.center();
-            stack.translate(c[0] / 16, c[1] / 16, c[2] / 16);
-            var size = box.size();
-            stack.scale(size[0], size[1], size[2]);
-            paint(stack, out, model.getChild("unit"), box.color());
-        }
-        if (drawing.props() != null) {
-            drawing.props()
-                    .forEach((joint, name) -> {
-                        var prop =
-                                switch (name) {
-                                    case "arc" -> PropModels.ARC;
-                                    case "wand" -> PropModels.WAND;
-                                    case "scythe" -> PropModels.SCYTHE;
-                                    case "mask" -> PropModels.MASK;
-                                    case "mail" -> PropModels.MAIL;
-                                    case "jaws" -> PropModels.JAWS;
-                                    default -> throw new IllegalArgumentException(name);
-                                };
-                        pivot(stack, parts.get(joint));
-                        prop.draw(stack, context.consumers(), LightTexture.FULL_BRIGHT);
-                        stack.popPose();
-                    });
-        }
-        if (staged != null) staged.draw(context, parts, tick, white, guides);
-        stack.popPose();
     }
 
     static void pivot(PoseStack stack, Limb joint) {

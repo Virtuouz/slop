@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Stage two distant hits and the gathering jaws on two player figures in S09.
+- Stage the [vanishing leap](README.md#vanishing-leap) with two player figures.
+- Rehearse the first beam escape on two synchronized player drawings with
+  a fixed lane, moving camera and optional flash and cloud guides.
 - Rehearse the short plunge with two costumed player figures, mounted props
   and a camera on the same stage clock.
 - Stage a two-player rush, suspended wheel and plunge in the S06 film stand.
@@ -26,6 +30,12 @@
 
 - Add command-only player costumes, glowing weapons, crossed swords
   and hip or hand scabbards for filming. See the [socket table](README.md#drawing-sockets).
+- Stage the second flurry on two player figures, with a continuous recoil,
+  a camera whip and a separate cue sheet for the effects pass.
+- Stage the crossing reply on two player meshes with a tracked camera,
+  three-frame handles and a clean take for inspecting the poses.
+- Stage a two-player vault over a diving opponent with a free scythe,
+  two passing jaws and an overhead camera in the S07 film.
 - Film the scythe skim, planted hook and release in clean and dressed
   passes with a reverse-angle guide. See [S01](README.md#s01-arrival-and-release).
 - Stage two sidesteps, a plunge and a returning pole on two player rigs

@@ -63,6 +63,98 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Second flurry rehearsal
+
+Run [s08.shots](src/main/resources/stage/s08.shots) through BossShots in a
+disposable flat world. It replaces terrain near the origin. The 110 pictures
+in `film/s08` play at 30 fps. Both players use the figure stand and the
+stage camera. See [the join marks](src/main/resources/stage/s08.md) for the
+recoil, disc finish and effect attachments.
+## Distant hits
+
+Run [s09.shots](src/main/resources/stage/s09.shots) in a disposable
+BossShots world with the court available. Watch the backward check,
+sideways flight and gather before the jaws meet. See the
+[frame and socket notes](src/main/resources/stage/s09.md) for a bare
+floor, handles and effect anchors.
+## Crossing reply
+
+Run [s16.shots](src/main/resources/stage/s16.shots) in a disposable world
+to film the airborne curl, crossing and retreat with and without guide
+strokes. See [the drawing and join marks](src/main/resources/stage/s16.md)
+for the 30 fps clock, grip targets and camera.
+## Vanishing leap
+
+In a disposable world, generate the S18 rehearsal for BossShots from the
+project root. It builds an arena around (5,80,0).
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/test_s18.py
+python3 -B testbed/film/s18.py > build/film/leap.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/leap.shots"
+```
+
+Watch the red check, low return, backstep and aerial turn in
+`testbed/run/shots/film/leap`. The 50 pictures at 30 fps include a handle
+at each end. The last should show the hovering knight alone. Use
+[the drawing](film/s18.py) for the uninterrupted paths and
+[the camera](src/main/resources/stage/s18.json) for the eye and lens.
+The figure colours change by switching sections between pictures.
+The attack effects and the pale image left behind are separate passes.
+## First beam rehearsal
+
+In a disposable shots world, use the film helper with the script from
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/flank.py > build/film/flank.shots
+```
+
+**Flashing light** in the second take. Both record 114 pictures at 30 fps, 960×720,
+under `film/flank-clean` and `film/flank`. Picture zero is the S09 handle
+at frame 899 in the clean take. The marked take hides the lead until
+the frozen departure appears at 901. Use pictures 1–110 inclusive for S10. The last three are a
+provisional pickup into S11. No cut or speed change under the white.
+Look for the low plant on the blue band, the right point coming down,
+the hook going under and the lead stepping off the band. The actors
+are drawings on the wide player rig. They have no hitboxes or attacks.
+
+`figure stage <json>` replaces the stand with a list of drawings for
+subsequent stage takes. Each entry supplies a `clip` in the
+[figure format](../mods/combat/art/trial/figure/README.md), a `props`
+map from joint to arc, scythe, mask, mail, jaws or spark, and `from` inclusive
+and `until` exclusive in **scene ticks**. All tracks use the same zero,
+including for a partial take. Props use their local +Y for length.
+For emissive guides use a negative opaque ARGB box colour. End with
+`figure off`. The camera lives in [flank.json](src/main/resources/stage/flank.json).
+
+### S025 and S026 handoff
+
+Use `tick(frame)` from [flank.py](film/flank.py). The returned `lead()`
+and `knight()` clips include all joint channels through both handles.
+The hips track gives root XYZ relative to (8.5,80,0.5) in model pixels.
+Divide by (17.066667,−17.066667,−17.066667) and add the origin.
+For velocity subtract adjacent key positions and divide by their
+elapsed ticks. Facing is column four of SLIP and BEAM, in degrees.
+The item frames are blade_r and blade_l at the solved fists, with
+prop_r and prop_l rotating the mesh 90 degrees around X. The knight's
+left hand is free. The warm fitting follows pin on the lead's hips.
+At 899–900 keep the running lean and gathered jaws. At 1009–1010
+carry the loaded right hand into the rush and keep S folded.
+
+Replace `departure()` and `markers()` for X05. Freeze a runner at 901, wash 903–908,
+then hold the shaft down −Z from (8.5,81.76,−1.02). Break the core up
+at 933. Pass cyan foreground wisps at 950 and 969. Withdraw the core
+980–985. The gold volume stays in world space over the lane through
+1012 and thins in S11. Keep jaw, mantle and hip tracks alive for X24.
+The arrows and spirals continue across both joins.
+## Vault film
+
+Run [s07.shots](src/main/resources/stage/s07.shots) through BossShots
+in a disposable flat world. The [drawing notes](src/main/resources/stage/s07.md)
+give the two player poses, camera clock, loose scythe and jaw tracks,
+and the entry and exit marks for adjoining takes.
 ## S01 arrival and release
 
 Run [s01.shots](film/s01.shots) with BossShots in a disposable world.
