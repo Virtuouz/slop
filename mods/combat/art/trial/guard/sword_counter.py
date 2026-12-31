@@ -20,7 +20,7 @@ def phrase(hold):
         held(0, **WARD),
         *((held(.5, "strike", **COIL),) if hold else ()),
         *arc,
-        held(cut+3, **OPEN | dict(height=10.3, twist=58, blade=(92, 40))),
+        held(cut+3, **OPEN | dict(height=10.3, twist=58, eye=(.52, -.44, .45, 66, 46), blade=(92, 40))),
         held(cut+4, **WARD),
     ), (cut, cut+1)
 
