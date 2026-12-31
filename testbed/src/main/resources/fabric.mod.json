@@ -10,6 +10,6 @@
   },
   "mixins": ["slop_testbed.duel.mixins.json", { "config": "slop_testbed.film.mixins.json", "environment": "client" }],
   "depends": {
-    "slop_core": ">=0.95.0"
+    "slop_core": ">=0.100.0"
   }
 }

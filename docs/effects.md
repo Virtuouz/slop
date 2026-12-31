@@ -7,7 +7,7 @@ Not to be confused with `api.effect.Effects`, the particle shapes the server dra
 `api.gear.effect`, what gear does. This engine is `api.fx` on the server and `client.fx` in the game
 of a player.
 
-**State.** Built: the file format, the layers `ring`, `disc`, `mark`, `flame_sheet`, `fire` and `burst`, attachment to bones, to
+**State.** Built: the file format, the layers `ring`, `disc`, `mark`, `flame_sheet`, `fire`, `burst` and `sparks`, attachment to bones, to
 a holder and to a spot, the message, the command, budget and levels of detail. Written down here but
 not built yet is marked *(later)*: the format has its place already, so files don't change when it
 comes.
@@ -111,6 +111,7 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 | `slop_core:disc` | built | A filled circle clipped to the floor |
 | `slop_core:mark` | built | A drawing of cracks or furrows in the material under them |
 | `slop_core:burst` | built | One throw of fragments or puffs |
+| `slop_core:sparks` | built | A shower of glowing sparks shed along a line, which stays where it was shed |
 | `slop_core:stream` | *(later)* | Particles as long as it lives |
 | `slop_core:mesh` | *(later)* | A small model |
 | `slop_core:flicker` | *(later)* | Light on what is around |
@@ -144,6 +145,32 @@ sees the path at the current age. There is no collision or change to blocks. Bur
 Level 2 and distances over 32 blocks draw none, so a burst cannot carry a warning.
 A solid piece draws three faces (12 vertices), a flat one draws four vertices.
 The example costs 344 / 180 / 0 vertices per frame at the three levels.
+
+**`sparks`** (since Core 0.100.0) sheds glowing sparks along the attachment's left axis and
+leaves them in the world: the holder may move on. Try `/slop effect play slop_core:sparks at ~ ~1 ~`.
+The [example](../core/src/main/resources/assets/slop_core/slop_core/effect/sparks.json) is a
+small shower for a blade that meets something hard. It is the first kind taken over from the
+film stand, see the [plan](effects/promotion.md).
+
+| Key | Meaning | Default |
+|---|---|---|
+| `length` | Blocks of the line they are shed along, 0 to 128. 0 is one point | 0 |
+| `count` | Sparks, 1 to 4096 | 64 |
+| `seed` | 0 to 65535. The same seed gives the same shower in every game | 71 |
+| `emit` | Ticks over which they are shed, 0 to 400 | 2 |
+| `lifetime` | Ticks a spark lasts, 1 to 400. Each lasts 60 to 115 % of it and fades over its last ten | 20 |
+| `speed` | Blocks per tick at which they leave sideways, 0 to 4, each at 35 to 115 % | 0.38 |
+| `drag` | Share of its speed a spark loses in a tick, 0.001 to 1 | 0.14 |
+| `gravity` | Downward acceleration in blocks per tick squared, 0 to 1 | 0.009 |
+| `size` | Multiplies the width of each spark, 0 to 8. A spark is 0.36 to 1.4 blocks wide times this | 1 |
+| `color`, `ember` | Color while a spark is fresh, and over the last six ticks of its life | `#fff7ed`, `#ffbc80` |
+| `alpha` | How much of all of it is there, a number | 1 |
+
+Give the file a finite `life` that covers `emit` and `lifetime`. Sparks only add light, so they
+can't carry a warning. They pass through blocks. The flight is worked out from the age alone:
+a late viewer and a slow machine see the same shower. A layer draws every spark at level 0,
+every second at level 1 and every fourth at level 2, four vertices each. The example costs at
+most 192 / 96 / 0 vertices per frame, as its layer ends at level 1.
 
 ### Ground effects
 

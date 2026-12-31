@@ -10,6 +10,7 @@ public final class BuiltInKinds {
     public static final String MARK = "slop_core:mark";
     public static final String FIRE = "slop_core:fire";
     public static final String FLAME_SHEET = "slop_core:flame_sheet";
+    public static final String SPARKS = "slop_core:sparks";
     private static boolean done;
 
     private BuiltInKinds() {}
@@ -23,6 +24,7 @@ public final class BuiltInKinds {
             FxKinds.register(MARK, MarkPlan::read);
             FxKinds.register(FIRE, FirePlan::read);
             FxKinds.register(FLAME_SHEET, FlamePlan::read);
+            FxKinds.register(SPARKS, SparksPlan::read);
         }
     }
 }

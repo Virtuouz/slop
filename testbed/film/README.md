@@ -571,11 +571,9 @@ use Core's [effect format](../../docs/effects.md). Their files live under
 * `slop_testbed:beam` draws a strip facing the viewer with a soft gold fringe.
   Give it a fixed `length` in blocks, and animate `radius` and `alpha`. Film from across
   the shaft. End-on the strip disappears.
-* `slop_testbed:spray` emits `count` sparks along the same `length` for `emit` ticks.
-  Each layer has its own `seed` and allowance of up to 16384 pieces. Set nominal
-  `lifetime` in ticks, `speed` in blocks per tick, exponential `drag` per tick, downward
-  `gravity` in blocks per tick squared and a `size` multiplier. The cloud stays at its
-  initial frame and fades with `alpha`. Particles pass through terrain.
+* `slop_core:sparks` sheds `count` sparks along the same `length` for `emit` ticks.
+  It is Core's kind since 0.100.0 (it was `slop_testbed:spray`): see its keys in
+  [Effects](../../docs/effects.md#layers). A layer holds up to 4096 sparks.
 * `slop_testbed:flash` draws a `wash` or `slash` (`shape`) close to the lens. Use curves
   for `color`, `alpha`, `angle` in degrees counterclockwise, centre `x` right and `y` up,
   and half extents `width` and `height`. One unit is half the image height at 60° vertical

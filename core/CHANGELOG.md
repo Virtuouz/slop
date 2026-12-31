@@ -1,5 +1,8 @@
 # Unreleased
 
+- In 0.100.0, add `slop_core:sparks`: a shower of glowing sparks that stays where it was shed,
+  the same for every viewer. It is the first kind taken over from the film stand
+  ([plan](../docs/effects/promotion.md)).
 - In 0.99.0, play cosmetic effects at moving client points with the shared detail budget, initial values and contact material.
 - Add one-shot `slop_core:burst` layers for tumbling chips and dust. They use the same
   impact direction, strength, surface and ground sampler as ground effects.
