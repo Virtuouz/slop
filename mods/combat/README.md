@@ -1910,6 +1910,14 @@ attack recovery and roll cooldown. Press F3 to see the paid numbers beside
 the base for four seconds. A difference above 25% in duration or horizontal
 travel produces a warning and still loads. The optional BossShots data pack
 `slop_testbed:rolls` rehearses the kit drawings on daggers and an iron sword.
+In that pack only, hold a diamond sword and press Roll with back for a
+spring, right for a diagonal step, forward for a skid or left for a
+shoulder roll. Start from rest and tap Attack during the move to try the
+borrowed cut at ticks 10, 8, 18 or 6 respectively. Interrupting a cut can
+still move the player without playing the spring. The
+[trial drawings](art/trial/evade.py) mark `art.cosmetic.afterimage` in clip
+ticks for a future pose capture. The mark alone draws nothing.
+
 Use `roll_forward`, `roll_back`, `roll_left` and `roll_right` for movement variants,
 or `air_roll` and the same suffixes for an airborne start. The latter spends an
 air action. The body can turn through a cartwheel without tilting the camera.

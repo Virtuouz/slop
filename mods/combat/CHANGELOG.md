@@ -1,5 +1,8 @@
 # Unreleased
 
+- Rehearse a backward spring, diagonal step, low skid and shoulder roll
+  with the diamond sword in the optional BossShots rolls pack.
+
 - Pose a player with movable shoulders, boots and linked cloth on the
   developer film stand. Stock clips stay unchanged.
 - Launch a vault with velocity, gravity and optional midair pushes. The
