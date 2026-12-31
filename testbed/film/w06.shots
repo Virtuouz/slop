@@ -1,0 +1,15 @@
+1 hud off;
+2 gamemode spectator @a;
+3 gamerule doMobSpawning false;
+4 distance 8;
+5 tp @a 0 80 -11;
+18 filmset plain 0 80 0;
+70 view 0 83 -6 -1 81 0;
+75 fill -5 79 -4 3 79 6 grass_block;
+76 fill -5 80 -4 3 81 6 air;
+78 fill 5 80 8 5 85 8 dark_oak_log;
+79 fill 3 84 6 7 86 10 dark_oak_leaves[persistent=true];
+80 fill 4 87 7 6 87 9 dark_oak_leaves[persistent=true];
+95 settle;
+100 stage w06 w06;
+110 stage w06 bare;

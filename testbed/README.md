@@ -723,3 +723,55 @@ before lossy encoding.
 javac -d build testbed/film/Edit.java testbed/film/EditTest.java
 java -ea -cp build EditTest
 ```
+
+## Shared weapons cast
+
+[Cast](src/main/resources/stand/cast.json) selects private mob doubles by
+stage scene name. Use a disposable stand. Run [cast.shots](film/cast.shots)
+to see the moves from a fixed view. Three columns change every 36 frames.
+Read across the screen from the left.
+
+| First frame | Left | Centre | Right |
+| --- | --- | --- | --- |
+| 0 | K approach | Z reach | P background march |
+| 36 | K alternating high cuts | D low cross and reversal | U overhead club |
+| 72 | K turning leap | K recoil | U side fall |
+| 108 | A jab | A seated fall | L shield advance |
+| 144 | R thrust | B draw and release | Q chop |
+| 180 | Q2 recoil | Q fall | N watch |
+
+Run [w01](film/w01.shots), [w06](film/w06.shots) or [w09](film/w09.shots)
+in separate flat worlds to see them with the hunter. Add 0, 497 and 741
+respectively to the take index at 30 fps. The incoming bank starts at
+859. The clean takes suppress the passage effects and keep the same cast.
+
+Each role selects a body and optional SocketKit. Each take gives the edit
+frame of the first exposure and one track per appearance. Path rows give
+absolute frame, world X Y Z at the floor and unwrapped Minecraft yaw.
+The last mark is exclusive. Cue frame and span use the same clock.
+A loop repeats every span until the next cue. A single move holds its
+last pose. Start the cue before the first path mark to pick up mid-stride.
+Use an out mark for Gone. Render the puff separately. The stand makes
+no AI decisions and spawns no mobs or projectiles in the level.
+
+### Weapons edit marks
+
+Ranges below include both endpoints. These are directions for reusing
+the drawings, including shots that still have their own actors.
+
+| Role | Frames and drawing |
+| --- | --- |
+| K terrace skeleton | close 0–49, twin 50–73 (anticipate at 41), close 74–142, flinch 143–183, close 184–215, cross 216–229, fast close 230–281, close 282–321, load then leap 322–361, pursuit 362–418, wait 419–442, fall 443–471 |
+| Z first walkers | shamble 0–142, flinch 143–169, fall 170–196, gone 197–215. Field fall 506–529, gone 530–555 |
+| D armed walker | close 506–555, cross 556–599, twin 600–618, cross 619–638, twin 639–654, exit 655–705, close 706–791, cross 792–864, spread 865–888, flinch 889–899 |
+| U leader | shamble 506–555, club load 556–599, strike 600–669, rise 670–705, shamble 706–755, fall 756–783, gone 784–791 |
+| U and U2 bank | shamble 865–890, flinch 891–899, shamble 900–939, split fall 940–964, gone 965–974 |
+| U2 and U3 | shamble 771–791, offset clubs 792–864 |
+| A iron walker | jab 975–1009, flinch and slide 1010–1048, march 1049–1079, seated 1080–1104, gone 1105–1114 |
+| L shield skeleton | march 1115–1139, flinch 1140–1169, march across 1170–1198 |
+| R long blade | flinch 1115–1122, march 1123–1139, flinch 1140–1169, jab 1170–1198 |
+| B bow | aim 1199–1272, release 1273–1300, aim 1301–1359, release 1360–1384 |
+| Q and Q2 cave | march 1385–1394, chop 1395–1427, flinch 1428–1450, jab 1451–1472, chop 1473–1492, double flinch 1493–1534, chop 1535–1540, double flinch 1541–1582, chop 1583–1594, flinch 1595–1608, fall 1609–1635, gone 1636–1653 |
+| N distant | stand 1654–1686 |
+| Final Q | march 1687–1691, flinch 1692–1699, jab 1700–1712, chop 1713–1718, flinch 1719–1746 with edit hold from 1730 |
+| Background | P march 0–505, fog shamble 506–864, cave march at 1575 and 1677. Chickens, weather and distant crowd density belong to set dressing. |

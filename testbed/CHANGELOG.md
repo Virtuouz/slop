@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Share jointed opponents, timed attacks and falls across three weapons
+  stages. See the [cast and camera checks](README.md#shared-weapons-cast).
 - Stage the renewed melee with a returning pole, two sword carriers and a
   camera kick in the S27 film script.
 - Stage a [crowded release](README.md#crowded-release) with two sword guards,

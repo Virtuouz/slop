@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 public final class Stage {
     @Nullable private static Stage active;
     private final Scene scene;
+    private final StageMobs mobs;
     @Nullable private final SkyBarrage barrage;
     private final String sceneName;
     @Nullable private final OrbitTake orbit;
@@ -43,6 +44,7 @@ public final class Stage {
     private Stage(Minecraft game, String[] args) {
         sceneName = args[1];
         scene = Scene.load(sceneName);
+        mobs = new StageMobs(game, sceneName);
         orbit = sceneName.equals("s02") ? new OrbitTake() : null;
         vault = sceneName.equals("s07") ? new VaultTake() : null;
         String name = args.length > 2 ? args[2] : args[1];
@@ -95,6 +97,10 @@ public final class Stage {
             return true;
         }
         return false;
+    }
+
+    static int frameOf(String scene) {
+        return active != null && active.sceneName.equals(scene) ? active.frame : -1;
     }
 
     public static boolean busy() {
@@ -213,6 +219,10 @@ public final class Stage {
         Stage take = active;
         if (take != null && take.scene.lights() != null)
             CourtRenderer.draw(eye, take.scene.lights(), take.time);
+    }
+
+    static void drawMobs(WorldRenderContext context) {
+        if (active != null) active.mobs.draw(context, active.frame);
     }
 
     static void beforeRender() {
