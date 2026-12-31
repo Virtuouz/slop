@@ -135,7 +135,92 @@ public record Stance(
             Limb mainLeg,
             Limb otherLeg,
             Vector3f hips,
-            float followed) {}
+            float followed) {
+        /** A new plant can move the whole solved body even when the grip is continuous. */
+        public Solved shifted(Solved from, Solved to, float scale) {
+            Vector3f middle = mended(hips, from.hips, to.hips, scale);
+            Quaternionf trunk = mended(chest, from.chest, to.chest, scale);
+            Bend belt = shifted(waist, from.waist, to.waist, scale);
+            Vector3f top = Stance.neck(middle, trunk, belt);
+            // Keep the pivots on the moving trunk, even across a large turn.
+            Quaternionf turn = new Quaternionf(trunk).mul(new Quaternionf(chest).conjugate());
+            Vector3f shoulder = turn.transform(new Vector3f(main.at()).sub(neck)).add(top);
+            Vector3f opposite = turn.transform(new Vector3f(other.at()).sub(neck)).add(top);
+            Vector3f hip =
+                    turned(
+                            new Vector3f(mainLeg.at()).sub(hips),
+                            new Vector3f(from.mainLeg.at()).sub(from.hips),
+                            new Vector3f(to.mainLeg.at()).sub(to.hips),
+                            scale);
+            return new Solved(
+                    top,
+                    trunk,
+                    belt,
+                    mended(head, from.head, to.head, scale),
+                    shifted(shoulder, main, from.main, to.main, scale),
+                    shifted(opposite, other, from.other, to.other, scale),
+                    shifted(
+                            new Vector3f(middle).add(hip),
+                            mainLeg,
+                            from.mainLeg,
+                            to.mainLeg,
+                            scale),
+                    shifted(
+                            new Vector3f(middle).sub(hip),
+                            otherLeg,
+                            from.otherLeg,
+                            to.otherLeg,
+                            scale),
+                    middle,
+                    followed);
+        }
+
+        public static Limb shiftArm(Limb arm, Limb from, Limb to, float scale) {
+            return shifted(arm.at(), arm, from, to, scale);
+        }
+
+        private static Limb shifted(Vector3f pivot, Limb limb, Limb from, Limb to, float scale) {
+            return new Limb(
+                    pivot,
+                    mended(limb.turn(), from.turn(), to.turn(), scale),
+                    shifted(limb.bend(), from.bend(), to.bend(), scale));
+        }
+
+        private static Bend shifted(Bend bend, Bend from, Bend to, float scale) {
+            if (bend.spine() != null || from.spine() != null || to.spine() != null) {
+                Spine current = Spine.of(bend);
+                Spine a = Spine.of(from);
+                Spine b = Spine.of(to);
+                return new Bend(
+                        0,
+                        6,
+                        0,
+                        null,
+                        0,
+                        new Spine(
+                                mended(current.waist(), a.waist(), b.waist(), scale),
+                                mended(current.belt(), a.belt(), b.belt(), scale)));
+            }
+            return new Bend(
+                    bend.angle() + scale * delta(from.angle(), to.angle()),
+                    bend.joint(),
+                    bend.twist() + scale * delta(from.twist(), to.twist()),
+                    bend.wrist() == null && from.wrist() == null && to.wrist() == null
+                            ? null
+                            : mended(
+                                    orIdentity(bend.wrist()),
+                                    orIdentity(from.wrist()),
+                                    orIdentity(to.wrist()),
+                                    scale),
+                    bend.wrist() != null
+                            ? bend.aside()
+                            : from.wrist() != null ? from.aside() : to.aside());
+        }
+
+        private static float delta(float a, float b) {
+            return (float) Math.IEEEremainder(a - b, 2 * Math.PI);
+        }
+    }
 
     /** A direction between two others, the short way around. */
     private static Vector3f toward(Vector3f from, Vector3f to, float how) {
@@ -265,12 +350,24 @@ public record Stance(
 
     static Quaternionf mended(Quaternionf at, Quaternionf from, Quaternionf to, float left) {
         Quaternionf off = new Quaternionf(from).mul(new Quaternionf(to).conjugate());
-        return new Quaternionf().slerp(off, left).mul(at);
+        return scaled(off, left).mul(at).normalize();
     }
 
     static Vector3f turned(Vector3f at, Vector3f from, Vector3f to, float left) {
         Quaternionf off = new Quaternionf().rotationTo(to, from);
-        return new Quaternionf().slerp(off, left).transform(new Vector3f(at));
+        return scaled(off, left).transform(new Vector3f(at));
+    }
+
+    // A velocity sample can be much shorter than the time we advance it.
+    // Use the short rotation even when the two samples have opposite signs.
+    private static Quaternionf scaled(Quaternionf delta, float scale) {
+        float sine = (float) Math.sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+        if (sine == 0) return delta.identity();
+        double half = Math.atan2(sine, Math.abs(delta.w)) * scale;
+        float factor = (float) (Math.sin(half) / sine);
+        if (delta.w < 0) factor = -factor;
+        return delta.set(
+                delta.x * factor, delta.y * factor, delta.z * factor, (float) Math.cos(half));
     }
 
     /** Trunk, head and arms turned about the upright, over hips that stay: a rider. */

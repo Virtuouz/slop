@@ -27,6 +27,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -127,6 +129,18 @@ public final class MoveCues {
         Run run = seen.run();
         for (var blow : run.part().blows()) {
             if (!blow.id().equals(hit.blow())) continue;
+            if (message.hurt() && blow.sound().isPresent()) {
+                Vec3 at = hit.place();
+                world.playLocalSound(
+                        at.x,
+                        at.y,
+                        at.z,
+                        SoundEvent.createVariableRangeEvent(blow.sound().get()),
+                        SoundSource.PLAYERS,
+                        1,
+                        1,
+                        false);
+            }
             if (blow.cue().isPresent())
                 play(
                         world,

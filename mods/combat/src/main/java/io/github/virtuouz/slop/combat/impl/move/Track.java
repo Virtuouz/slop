@@ -15,7 +15,7 @@ public record Track(List<Key> keys) {
     /**
      * Two keys next to each other may not be turned further apart, or the way is anybody's guess.
      */
-    private static final double MOST_TURN = Math.toRadians(170);
+    private static final double MOST_TURN = Math.PI;
 
     /**
      * A place in blocks, x to the left, y up and z forward, and a turn as a quaternion.
@@ -72,17 +72,16 @@ public record Track(List<Key> keys) {
         }
     }
 
-    public static final int MOST_KEYS = 512;
-    public static final float LONGEST = 1200;
+    // Above 2^22, adjacent quarter ticks round to the same float.
+    public static final int LONGEST = 1 << 22;
 
     public static final Codec<Track> CODEC =
             Key.CODEC.listOf().xmap(Track::new, Track::keys).validate(Track::checked);
 
     public static DataResult<Track> checked(Track track) {
         List<Key> keys = track.keys;
-        if (keys.size() < 2 || keys.size() > MOST_KEYS) {
-            return DataResult.error(
-                    () -> "must have 2 to " + MOST_KEYS + " keys, got " + keys.size());
+        if (keys.size() < 2) {
+            return DataResult.error(() -> "must have at least 2 keys, got " + keys.size());
         }
         for (int i = 0; i < keys.size(); i++) {
             Key key = keys.get(i);
@@ -103,9 +102,9 @@ public record Track(List<Key> keys) {
             if (key.tick <= last.tick || key.tick > LONGEST) {
                 return DataResult.error(() -> "tick " + key.tick + " can't follow " + last.tick);
             }
-            if (angle(last, key) > MOST_TURN) {
+            if (angle(last, key) >= MOST_TURN) {
                 return DataResult.error(() ->
-                        "turns more than 170 degrees from tick "
+                        "ambiguous turn of 180 degrees from tick "
                                 + last.tick
                                 + " to "
                                 + key.tick

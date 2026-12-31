@@ -1,5 +1,26 @@
 # Unreleased
 
+- Draw several blows in one clip. Give each pass a contact mark, a share
+  of the damage, a sound and an effect. The preview highlights each pass
+  and the film stand records all of them from one press.
+- Ease attack lift keys, hold height and optionally cross edges. Allow longer
+  clips, larger steps and faster turns. Try the separate flight sketch on a mace.
+
+- Carry body and weapon motion across linked clips in both views. Let the
+  incoming clip’s `blend_end` marker extend or shorten the transition.
+
+- Steer a perfect dodge beside a target and link out of the response.
+  Hold left or right during the trial dagger roll and tap during the spin.
+  Stock daggers keep their straight seven-block pass.
+
+- Let version 2 moves choose a low idle or follow-up from the fighter’s posture.
+  Lower Combat targets while kneeling or prone and remember incoming hits by
+  posture. Try both recoveries in the optional mace rehearsal.
+
+- Let version 2 moves choose an entry and vary playback by weapon or body
+  momentum. Try the optional hammer table for a full lift, a carried drop
+  and a fresh wind-up after a pause.
+
 - Let sketch moves finish on the floor or in the air. Show pose, timing and
   clearance notes beside pictures while keeping packed file checks.
 - Let client packs add head, free arm, torso and weapon follow-through to

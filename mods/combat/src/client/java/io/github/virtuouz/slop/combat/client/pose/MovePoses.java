@@ -21,6 +21,7 @@ import io.github.virtuouz.slop.combat.impl.move.Support;
 import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import io.github.virtuouz.slop.combat.impl.move.travel.Stride;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
+import io.github.virtuouz.slop.combat.impl.pose.Inertia;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
@@ -91,8 +92,9 @@ public final class MovePoses {
         // The clip's own stance as it was drawn last, and what a jump of it makes up for.
         final Drawing.Plant right = new Drawing.Plant();
         final Drawing.Plant left = new Drawing.Plant();
-        final Mending<Limb> balance = new Mending<>();
-        final Mending<Stance> body = new Mending<>();
+        final Inertia<Stance> body = new Inertia<>(Stance::mended);
+        final Inertia<Stance.Solved> joints = new Inertia<>(Stance.Solved::shifted);
+        final Inertia<Limb> balance = new Inertia<>(Stance.Solved::shiftArm);
         final OwnMoves.State own = new OwnMoves.State();
         // The same for the way it faces.
         double yaw;
@@ -103,38 +105,6 @@ public final class MovePoses {
         State(Stand stand) {
             before = stand;
             now = stand;
-        }
-    }
-
-    /** Remembers what was drawn, for when a movement goes on somewhere else. */
-    static final class Mending<T> {
-        /** Something that is moved by what is left of the difference between two others. */
-        interface By<T> {
-            T of(T now, T from, T to, float left);
-        }
-
-        private int change;
-        private double time = Double.NEGATIVE_INFINITY;
-        @Nullable private T last;
-        @Nullable private T from;
-        @Nullable private T to;
-
-        T at(Playing.Now shown, double now, T stance, By<T> by) {
-            // A second picture of the same moment changes nothing.
-            if (shown.change() != change && now > time) {
-                from = shown.change() == 0 ? null : last;
-                to = stance;
-                change = shown.change();
-            }
-            T mended =
-                    from == null || shown.change() == 0
-                            ? stance
-                            : by.of(stance, from, to, (float) (1 - shown.mended()));
-            if (now > time) {
-                last = mended;
-                time = now;
-            }
-            return mended;
         }
     }
 
@@ -247,7 +217,7 @@ public final class MovePoses {
         Support support = clip == null ? null : ThirdPerson.support(run, clip);
         Double end = support == null ? null : support.art().cosmetic().get("blend_end");
         boolean contextual = !rules.get().binding().stance().rows().isEmpty();
-        if (end == null) return contextual ? 3 : Double.POSITIVE_INFINITY;
+        if (end == null) return contextual ? Playing.INTO : Double.POSITIVE_INFINITY;
         return run.time(end - run.part().from()) - run.start();
     }
 
@@ -557,9 +527,25 @@ public final class MovePoses {
                                     drawing.mainFoot().moved(shift.x, shift.y, shift.z),
                                     drawing.otherFoot().moved(shift.x, shift.y, shift.z));
         }
-        // Keep the turn of a free spin. Mixing toward a moving blade can reverse at 180 degrees.
+        boolean locked = running && support != null && now.locksHands(time);
+        // Approach the same socket that will be locked at the end of the load.
+        if (running && support != null && now.change() != 0 && !locked) {
+            Seen seen = ClientRuns.of(player.getId());
+            if (seen != null) {
+                Vec3 origin = player.getPosition(partial).add(offset(player));
+                drawing =
+                        sockets(
+                                drawing,
+                                seen,
+                                now,
+                                time,
+                                support,
+                                origin,
+                                new Matrix4f(IN_WORLD).invert());
+            }
+        }
         boolean planted = support != null && running && !support.art().freeFeet(now.tick());
-        Mending.By<Stance> blend = planted ? Stance::caught : Stance::mended;
+        Inertia.Shift<Stance> blend = planted ? Stance::caught : Stance::mended;
         boolean symmetric = Drawing.halfTurn(support);
         if (symmetric) {
             blend = (at, from, to, leftOver) -> at.catchHaft(from, to, leftOver, planted);
@@ -571,12 +557,11 @@ public final class MovePoses {
                                     intoPass(at, from.nearHaft(to), to, leftOver)
                             : MovePoses::intoPass;
         }
-        Stance shown = state.body.at(now, time, drawing, blend);
+        Stance shown = state.body.at(now.change(), time, state.playing.blendEnd(), drawing, blend);
         float how = (float) now.weight();
         float legs = rides ? 0 : how;
         Stance all = base.mix(symmetric && how < 1 ? shown.nearHaft(base) : shown, how, legs);
         int mainEdge = 0, otherEdge = 0;
-        boolean locked = running && support != null && now.locksHands(time);
         boolean shared = false;
         if (support != null) {
             Vec3 origin = player.getPosition(partial).add(offset(player));
@@ -625,26 +610,8 @@ public final class MovePoses {
             otherEdge = state.left.edge();
             Seen seen = ClientRuns.of(player.getId());
             if (locked && seen != null) {
-                var sockets = support.art().sockets();
-                shared = sockets.containsKey(Graph.Side.OFF);
-                all =
-                        all.hands(
-                                Drawing.place(
-                                        seen,
-                                        now,
-                                        time,
-                                        sockets.get(Graph.Side.MAIN),
-                                        all.main(),
-                                        origin,
-                                        back),
-                                Drawing.place(
-                                        seen,
-                                        now,
-                                        time,
-                                        sockets.get(Graph.Side.OFF),
-                                        all.other(),
-                                        origin,
-                                        back));
+                shared = support.art().sockets().containsKey(Graph.Side.OFF);
+                all = sockets(all, seen, now, time, support, origin, back);
             }
         } else if (!paper) {
             state.right.clear();
@@ -657,10 +624,24 @@ public final class MovePoses {
             how = 1;
             all = drawing;
         }
+        if (!paper && how == 1) state.body.shown(time, all);
         Stance.Solved solved =
                 exact && running
                         ? Drawing.joints(clip, now.tick(), run.ask().mirrored())
                         : all.solve(side, slim, armed || shared, mainEdge, otherEdge);
+        // The foot solver can replace the new clip's anchor in a single frame.
+        // Carry the actual joint rotations through that change too.
+        if (!paper) {
+            var continued =
+                    state.joints.at(
+                            now.change(),
+                            time,
+                            state.playing.blendEnd(),
+                            solved,
+                            Stance.Solved::shifted);
+            if (locked || exact) state.joints.shown(time, solved);
+            else solved = continued;
+        }
         if (support != null) {
             state.right.solved(solved.mainLeg());
             state.left.solved(solved.otherLeg());
@@ -689,10 +670,11 @@ public final class MovePoses {
                                     t -> Drawing.balance(clip, t, mirrored, aside));
                 Limb mixed =
                         state.balance.at(
-                                now,
+                                now.change(),
                                 time,
+                                state.playing.blendEnd(),
                                 free,
-                                (current, from, to, left) -> current.mix(from, left));
+                                Stance.Solved::shiftArm);
                 arm = arm.mix(mixed, how);
             }
             into(other, new Limb(solved.other().at(), arm.turn(), arm.bend()), built);
@@ -710,6 +692,22 @@ public final class MovePoses {
         slide = Drawing.slide(run.track("main_grip"), now.tick()) / .9375F;
         pair = armed;
         return true;
+    }
+
+    private static Stance sockets(
+            Stance pose,
+            Seen seen,
+            Playing.Now now,
+            double time,
+            Support support,
+            Vec3 origin,
+            Matrix4f back) {
+        var sockets = support.art().sockets();
+        return pose.hands(
+                Drawing.place(
+                        seen, now, time, sockets.get(Graph.Side.MAIN), pose.main(), origin, back),
+                Drawing.place(
+                        seen, now, time, sockets.get(Graph.Side.OFF), pose.other(), origin, back));
     }
 
     /** Lift the leading foot when the previous cut left it behind the player. */

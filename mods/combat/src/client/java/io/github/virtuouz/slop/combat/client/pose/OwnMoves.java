@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Track;
 import io.github.virtuouz.slop.combat.impl.pose.Holding;
+import io.github.virtuouz.slop.combat.impl.pose.Inertia;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
 import io.github.virtuouz.slop.combat.impl.pose.OwnView;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
@@ -40,8 +41,8 @@ final class OwnMoves {
     private OwnMoves() {}
 
     static final class State {
-        final MovePoses.Mending<OwnHold> main = new MovePoses.Mending<>();
-        final MovePoses.Mending<OwnHold> other = new MovePoses.Mending<>();
+        final Inertia<OwnHold> main = new Inertia<>(OwnHold::shifted);
+        final Inertia<OwnHold> other = new Inertia<>(OwnHold::shifted);
     }
 
     // Only the local player uses this lookup. A reload replaces the body clip too.
@@ -171,9 +172,21 @@ final class OwnMoves {
                                                     - player.getViewYRot(partial)));
             shown = shown.around(-ASIDE * (float) Math.tanh(off / ASIDE));
         }
-        MovePoses.Mending<OwnHold> mending = main ? state.own.main : state.own.other;
         boolean symmetric = main && halfTurn(run, body);
-        shown = mending.at(now, time, shown, symmetric ? OwnHold::catchHaft : OwnHold::mended);
+        Inertia<OwnHold> mending = main ? state.own.main : state.own.other;
+        OwnHold corrected =
+                mending.at(
+                        now.change(),
+                        time,
+                        state.playing.blendEnd(),
+                        shown,
+                        symmetric
+                                ? (at, from, to, left) -> at.shifted(from.nearHaft(to), to, left)
+                                : OwnHold::shifted);
+        if (corrected != shown) {
+            shown = corrected.gripped();
+            mending.shown(time, shown);
+        }
         float how = (float) now.weight();
         if (ready != null) {
             shown = ready.mix(symmetric ? shown.nearHaft(ready) : shown, how);

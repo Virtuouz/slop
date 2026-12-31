@@ -180,6 +180,14 @@ class ExitTest {
                         .getOrThrow()
                         .getAsJsonObject();
         data.addProperty("buffer", 41);
+        assertEquals(
+                41.0,
+                Profile.Node.CODEC
+                        .parse(JsonOps.INSTANCE, data)
+                        .getOrThrow()
+                        .buffer()
+                        .orElseThrow());
+        data.addProperty("buffer", -1);
         assertTrue(Profile.Node.CODEC.parse(JsonOps.INSTANCE, data).error().isPresent());
         data.addProperty("buffer", 0);
         assertEquals(

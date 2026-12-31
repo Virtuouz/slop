@@ -16,14 +16,14 @@ def observations(folder, move, motion):
             yield from path.read_text().splitlines()
     poses = move.poses(motion)
     end = move.keys[-1].tick
-    start, stop = move.live
+    start, stop = move.window
     if len(poses) == 2:
         yield "two keys, one transition at tick 0"
     if start == 0:
         yield "live from tick 0"
     if stop == end:
         yield f"live through the last tick {end:g}"
-    if move.leave is not None and move.leave < stop:
+    if move.leave is not None and any(s.start <= move.leave < s.end for s in move.spans):
         yield f"link opens during danger at tick {move.leave:g}"
     if poses[0] != poses[-1] and not (move.weapon and move.weapon.same(poses[0], poses[-1])):
         yield f"different exit pose at tick {end:g}"
@@ -66,7 +66,7 @@ def illustrate(folder, lines, move):
     rows = {}
     for text in lines:
         match = re.search(r"(?:\btick |^FX  )(\d+(?:\.\d+)?)", text)
-        tick = float(match[1]) if match else sum(move.live)/2
+        tick = float(match[1]) if match else sum(move.window)/2
         rows.setdefault(min(round(4*move.keys[-1].tick), round(4*tick)), []).append(text)
     page = ['<!doctype html><meta charset="utf-8"><title>Move review</title>',
             '<style>body{background:#101723;color:#e4e8ea;font:18px sans-serif;'

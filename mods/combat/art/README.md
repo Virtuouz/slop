@@ -25,6 +25,8 @@ roll directly in the blade frame.
 
 Commit the results too. A test fails if they don't fit the drawing.
 
+For an eased vault and the limits of the packed format see [flight](../../../docs/combat-flight.md).
+
 Use [marks.py](marks.md) to draft editable move timings and steps from a finished
 drawing. The guide compares both trial chains and the sprint vault with their hand-set marks.
 
@@ -175,6 +177,37 @@ python3 -B "$art/sketch.py" bake "$art/test/wrist_cut.py" --beats 12 14 16
 SKETCH_REAR=-2.22 SKETCH_ZOOM=2.3 python3 -B "$art/sketch.py" bake "$art/test/wrist_haft.py" --beats 4 16 25
 ```
 
+## Several blows in one drawing
+
+Give `Move.live` one pair as before, a sequence of pairs, or named spans.
+For a finished drawing long enough for two sweeps and a slam, try these
+provisional marks. Use the actual drawing's timings when they change.
+
+```python
+from dataclasses import replace
+from kit import Span
+
+move = replace(move, live=(
+    Span("low", 29.5, 33, contact=31, sound="minecraft:entity.player.attack.sweep"),
+    Span("high", 41.5, 45, contact=43, sound="minecraft:entity.player.attack.strong"),
+    Span("slam", 53.5, 56.5, contact=56.5, weight=2,
+         sound="minecraft:block.anvil.land", cue="slop_core:burst"),
+), leave=56.5)
+```
+
+Each span has its own graph ID and profile stroke. Plain pairs in a sequence
+get names `hit1`, `hit2` and so on. Positive weights default to one and divide
+the node budget, including stagger and wear. Here the shares are a quarter,
+a quarter and a half. The contact mark defaults to the midpoint. A mark can
+be at either endpoint and never forces a hit. Use `hand="off"` for a paired
+weapon's other blade. Existing paired `blows` rows still supply their own spans.
+
+`move.spans` gives every pass. Only the intervals themselves turn the steel gold.
+`move.window` gives the first start and last end for step and exit defaults.
+Set `leave` earlier to let a link skip later passes. Use `Motion(over=...)` or `travel`
+to set the step independently. The graph no longer limits blows to sixteen.
+The separate limit on distinct victims per action still applies.
+
 ## Effect cues
 
 Import `fx` from `kit`. Add `cues` to a version 2 `Move`, alongside `markers`.
@@ -194,7 +227,7 @@ Put `mine:ring` at `assets/mine/slop_core/effect/ring.json`. The kit checks file
 existence in the repository's main resources and in unpacked pack folders listed
 in `SLOP_FX_PACKS` (use the system path separator). Enable the pack in the game too.
 A missing or broken file there logs once and skips the effect. The compiler keeps
-up to 64 cues under `art.cues` in the support file. Ship its matching asset copy
+the cues under `art.cues` in the support file. Ship its matching asset copy
 as for the pose. `review.py` lists the packed cues beside the beats and in the report.
 
 - Times are clip ticks. Without `until`, a cue plays once at that world point.
@@ -246,7 +279,8 @@ steps = {"one": dict(
   Add a space and the version name to pick another. An authored file can
   serve several cells. Choose a different file for a different strike.
 * `carry` gives Still a directional step, leg lift and lean. It works for
-  forward, back, left, right and sprint. The dash runs in the last six ticks of load or less. Set `dash` in blocks. The strike
+  forward, back, left, right and sprint. The dash covers the chosen distance
+  in the last six ticks of load or less. Set `dash` in blocks. The strike
   keeps its clock and facing. Adapt plants if a foot lifts or slides.
 * `mirror one left` reflects the cut and sideways step while keeping the
   grip in the main hand. It generates a distinct clip. The client's own
@@ -255,8 +289,7 @@ steps = {"one": dict(
   The destination gets its own node so the next tap advances from the
   current row. The report labels a stationary directional fallback.
 * Check `report.txt` for each authored, carried, fallback or missing cell.
-  A missing reference or a cycle fails the command. The engine accepts
-  up to 256 nodes in a version 2 graph.
+  A missing reference or a cycle fails the command.
 * `data/sketch/slop_combat` contains the graph, profile, manifest, paths,
   supports and iron sword trial. `assets` holds the matching clips, supports
   and study model. Openers sample row one. Every light return samples the
@@ -599,9 +632,11 @@ folds at middle tick 4 whenever the shield is equipped. It exercises no guard in
   keep it. `ramp=0` is the old even pace.
 - A part edited at two ticks of a version is carried through the keys between them.
 - Set `markers={"blend_end": 1.25}` on a Move to finish the incoming blend
-  by that clip tick from a fresh start. This caps the usual three-tick
-  blend in both views. Allow at least one game tick. A correction starts
-  a new blend and the blade still locks before danger.
+  by that clip tick in both views. The marker can shorten or extend the
+  default three game ticks. Choose it after the linked entry. For example,
+  entering at 3 with `blend_end` at 8 gives five clip ticks to carry the
+  previous motion into the new drawing. The blade still locks half a game
+  tick before danger. A late arrival can leave less time or none.
 - A table may have `heavy = {...}` beside `steps`: the held press's cells by column. They are
   packed as a second graph, `sketch:heavy`, which the trial moveset names for the heavy. Every
   light cell can leave into it, and a heavy leaves into step one.
@@ -940,7 +975,11 @@ owns the incoming arrow. Leave resistance off so the roll can intercept a damagi
   it level without a turn: draw it upright, and what is above the head is ahead in the air.
   In any turn free feet now stay with the body while it travels.
 - In `responses`, `"perfect_dodge": "heavy roll"` gives the reply its own milestone and
-  removes the destination cell's exits. `"roll": "stock roll/dagger/slop_combat/dagger"`
+  keeps the destination cell's exits. For a mirrored pair see
+  [the dagger table](trial/daggers/daggers.py). Its `cell` borrows pass and turn
+  from the named graph. `side` selects the default and `beside` sets the crossing.
+  The opposite side gets its own mirrored drawing and blade tracks.
+  `"roll": "stock roll/dagger/slop_combat/dagger"`
   keeps the shipped roll cut. Its eight ticks use the start of a twelve-tick drawing.
   The manifest records the length of the drawing.
 - `Move(beats=...)` picks the five ticks a review shows.
@@ -954,8 +993,8 @@ reversal inside danger reads 110 and more.
 `dive()` is the third turn drawn upright: as `level()`, but tipped past level, head down.
 
 Append `pass roll/dagger/slop_combat/dagger` to the perfect dodge cell to borrow the
-stock reply's `pass` and `face`. The drawing still sets the distance and timing. A response
-has a single destination and no exits. Press again after recovery to start a new attack.
+stock reply's `pass` and `face`. The drawing still sets the distance and timing. A tap during the
+spin can now take the light exit on landing, before the recovery turn.
 
 The dash after a perfect dodge is the pinwheel (`trial/daggers/dash.py`, turn `pinwheel()`):
 one turn about the body's long axis over the pass while it tips to 74 degrees and back, arms

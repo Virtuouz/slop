@@ -1,0 +1,16 @@
+{
+  "about": "An edge stays in one body for the entire drawing. Each pass hits exactly once.",
+  "move": "spans",
+  "beats": true,
+  "targets": [{"at": [0, 0, 1], "size": [0.6, 1.8]}],
+  "expect": {
+    "end": [60, "done"],
+    "nodes": [[0, "heavy"]],
+    "beats": [[30, "strike low"], [42, "strike high"], [54, "strike slam"]],
+    "contacts": [
+      [30, "low", "main", 1, 29.5],
+      [42, "high", "main", 1, 41.5],
+      [54, "slam", "main", 1, 53.5]
+    ]
+  }
+}

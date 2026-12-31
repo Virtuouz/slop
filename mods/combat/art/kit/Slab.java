@@ -317,8 +317,10 @@ public final class Slab {
         boolean flying = at(air, t) > 0.001;
         var stance = pose(t);
         var solved = solve(stance, t, flying);
-        var live = plan.node(node).blows().getFirst().at();
-        int steel = t >= live.first() && t < live.end() ? 0xffcd64 : 0xc9d2dc;
+        boolean live =
+                plan.node(node).blows().stream()
+                        .anyMatch(b -> t >= b.at().first() && t < b.at().end());
+        int steel = live ? 0xffcd64 : 0xc9d2dc;
         var lift = new Vector3f(0, (float) (-at(air, t) / PX), 0);
         var offset = travel(t).sub(centre).add(lift);
         var base = sheet.createGraphics();

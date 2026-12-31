@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
@@ -732,7 +733,7 @@ public final class Swings {
                 || !swing.level.getWorldBorder().isWithinBounds(target.blockPosition())) {
             return false;
         }
-        AABB box = target.getBoundingBox();
+        AABB box = Recovery.target(target);
         double moved =
                 Math.min(
                         MOST_MOVED,

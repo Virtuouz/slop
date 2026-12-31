@@ -16,6 +16,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
@@ -173,7 +174,7 @@ public final class PlayerStrikes {
     }
 
     private static boolean looksAt(ServerPlayer player, Entity target) {
-        AABB box = target.getBoundingBox().inflate(0.3);
+        AABB box = Recovery.target(target).inflate(0.3);
         Vec3 eyes = player.getEyePosition();
         double far = player.entityInteractionRange() + LENIENCE;
         return box.contains(eyes)

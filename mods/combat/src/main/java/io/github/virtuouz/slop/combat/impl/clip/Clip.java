@@ -89,6 +89,10 @@ public record Clip(Map<String, Track> body, Map<String, Track> own) {
         for (var entry : new TreeMap<>(tracks).entrySet()) {
             List<Track.Key> keys = entry.getValue().keys();
             to.writeUTF(entry.getKey());
+            if (keys.size() > 65535) {
+                throw new IllegalArgumentException(
+                        entry.getKey() + " exceeds the unsigned short key count");
+            }
             to.writeShort(keys.size());
             for (Track.Key key : keys) {
                 to.writeFloat(key.tick());

@@ -392,7 +392,7 @@ public final class Prediction {
     public void exit(Evade evade, int ticks) {
         if (run != null && run.dodge() == null && !run.response(Response.ROLL)) return;
         stand = Travel.stand(body);
-        begin(evade.run(body, Response.PERFECT_DODGE, action + 1, now, ticks), 0);
+        begin(evade.run(body, evade.perfect(body, movement.held()), action + 1, now, ticks), 0);
     }
 
     /** The server refused the roll, so there the move still runs. */

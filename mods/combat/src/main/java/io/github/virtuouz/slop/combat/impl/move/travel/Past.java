@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import io.github.virtuouz.slop.combat.impl.move.Target;
+import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.core.api.combat.Immovable;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -62,7 +63,7 @@ public final class Past {
     private Past() {}
 
     public static Target target(Entity attacker, Entity target) {
-        AABB now = target.getBoundingBox();
+        AABB now = Recovery.target(target);
         if (attacker instanceof ServerPlayer player && moves(target)) {
             int ticks = delay(player);
             Trail trail =

@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
+import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import java.util.List;
 import java.util.Optional;
@@ -50,7 +51,7 @@ record StrikeTrace(
                             node.blows().get(blow.id()).surface(),
                             List.of(),
                             blow.radius(),
-                            Optional.of(part.getBoundingBox()),
+                            Optional.of(Recovery.target(part)),
                             OptionalDouble.empty(),
                             OptionalDouble.empty(),
                             OptionalDouble.empty(),

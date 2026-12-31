@@ -41,6 +41,35 @@ class GraphTest {
     }
 
     @Test
+    void eachPassKeepsItsOwnMarkAndCues() {
+        var json =
+                JsonParser.parseString(
+                                """
+                                {"ways":[{"to":"cut"}],"edges":{"blade":[[0,0,0],[0,0,1]]},
+                                 "nodes":{"cut":{"ticks":40,"clip":"test:cut","blows":[]}}}
+                                """)
+                        .getAsJsonObject();
+        var blows = json.getAsJsonObject("nodes").getAsJsonObject("cut").getAsJsonArray("blows");
+        for (int i = 0; i < 19; i++) {
+            blows.add(
+                    JsonParser.parseString(
+                            """
+                            {"id":"hit%d","at":[%d,%d],"contact":%d,"track":"main","edge":"blade",
+                             "radius":0.1,"damage":0.05,"sound":"test:s%d","cue":"test:c%d"}
+                            """
+                                    .formatted(i, 2 * i, 2 * i + 1, 2 * i + 1, i, i)));
+        }
+        Graph graph = Graph.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(graph, roundTrip(NbtOps.INSTANCE, Graph.CODEC, graph));
+        var last = graph.nodes().get("cut").blows().getLast();
+        assertEquals(37.0, last.contact().orElseThrow());
+        assertEquals("test:s18", last.sound().orElseThrow().toString());
+        assertEquals("test:c18", last.cue().orElseThrow().toString());
+        blows.get(1).getAsJsonObject().addProperty("contact", 3.01);
+        assertTrue(Graph.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent());
+    }
+
+    @Test
     void bothFeetMustBeReleasedAtTheCurrentClipTick() {
         var root =
                 new Track(
@@ -101,6 +130,26 @@ class GraphTest {
         }
     }
 
+    @Test
+    void longVaultEasesIntoAndOutOfTheHang() {
+        var json =
+                JsonParser.parseString(
+                        """
+                        {"ways":[{"to":"up"}],"nodes":{"up":{"ticks":2000,"clip":"test:up",
+                        "turn":[[0,2,360]],"tilt":120,
+                        "step":[[0,0,0,0],[40,0,0,120]],
+                        "lift":[[0,0],[10,50],[25,50],[35,0]],"ease_lift":true,"cross_edges":true}}}
+                        """);
+        var graph = Graph.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(graph, roundTrip(NbtOps.INSTANCE, Graph.CODEC, graph));
+        var step = graph.nodes().get("up").stride();
+        assertEquals(7.8125, step.height(2.5));
+        assertEquals(50, step.height(10));
+        assertEquals(50, step.height(24.75));
+        assertEquals(42.1875, step.height(27.5));
+        assertTrue(step.crossEdges());
+    }
+
     /** Changes one piece of a good file and expects the error to name the place. */
     private static void wrong(String move, String from, String to, String error)
             throws IOException {
@@ -118,7 +167,7 @@ class GraphTest {
         wrong("pair", "\"to\":\"cross\"", "\"to\":\"lift\"", "nothing leads to cross");
         wrong("pair", "\"clock\"", "\"clokc\"", "unknown field [clokc]");
         wrong("pair", "{\"swing\":10}", "{}", "clock: needs either swing or least");
-        wrong("pair", "{\"swing\":10}", "{\"swing\":0}", "swing: must be 1.0 to 100.0");
+        wrong("pair", "{\"swing\":10}", "{\"swing\":0}", "swing: must be 1.0 to 4194304.0");
         wrong(
                 "pair",
                 "\"at\":[2,4],\"track\":\"main\"",
@@ -130,7 +179,7 @@ class GraphTest {
         wrong("pair", "\"from\":\"air\"", "\"from\":\"flying\"", "must be one of [ground, sprint");
         wrong("pair", "[5,0,0,0.65]", "[1,0,0,0.65]", "step: ticks must rise");
         wrong("pair", "[5,0,0,0.65]", "[5,0,0]", "must be [tick, x, y, z]");
-        wrong("pair", "[0,2,12]", "[0,2,120]", "turn: ");
+        wrong("pair", "[0,2,12]", "[0,2,-120]", "turn: ");
         wrong("leap", "\"land\":[16,17]", "\"land\":[16,18]", "flight: ");
         wrong("leap", "{\"least\":1.6}", "{\"swing\":10}", "can't follow a weapon's speed");
         wrong("phrase", "\"back\":[[0,0,0,0]", "\"back\":[[0,0,0,1]", "steer: step: must begin");
@@ -149,11 +198,11 @@ class GraphTest {
     void mistakesInAPathAreNamed() {
         String ok = "[0,0,1,0,0,0,0,1],[4,0,1,0,0,0,0,1]";
         assertEquals("", path(ok));
-        assertTrue(path("[0,0,1,0,0,0,0,1]").contains("2 to 512 keys"));
+        assertTrue(path("[0,0,1,0,0,0,0,1]").contains("at least 2 keys"));
         assertTrue(path("[1,0,1,0,0,0,0,1],[4,0,1,0,0,0,0,1]").contains("begin at tick 0"));
         assertTrue(path(ok + ",[4,0,1,0,0,0,0,1]").contains("can't follow"));
         assertTrue(path("[0,0,1,0,0,0,0,1],[4,0,1,0,0,0,0,2]").contains("length 1"));
-        assertTrue(path("[0,0,1,0,0,0,0,1],[4,0,1,0,0,1,0,0]").contains("170 degrees"));
+        assertTrue(path("[0,0,1,0,0,0,0,1],[4,0,1,0,0,1,0,0]").contains("180 degrees"));
         assertTrue(path("[0,0,1,0],[4,0,1,0]").contains("a key is [tick"));
     }
 

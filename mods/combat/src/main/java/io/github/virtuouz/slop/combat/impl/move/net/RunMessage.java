@@ -3,11 +3,11 @@ package io.github.virtuouz.slop.combat.impl.move.net;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
-import io.github.virtuouz.slop.combat.impl.Steps;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.Track;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver.Entry;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,8 +61,6 @@ public record RunMessage(
         boolean joined,
         @Nullable Run.Passed passed)
         implements CustomPacketPayload {
-    /** A way past somebody has so many corners at most. */
-    private static final int CORNERS = 8;
 
     /** As it was before there were passes. */
     public RunMessage(
@@ -264,7 +262,7 @@ public record RunMessage(
             }
             // One that makes no sense is the node's own step.
             boolean sane =
-                    corners >= 2 && corners <= CORNERS && around.stream().allMatch(Steps::reaches);
+                    corners >= 2 && around.stream().allMatch(v -> Double.isFinite(v.lengthSqr()));
             passed = sane ? new Run.Passed(body, List.copyOf(around)) : Run.Passed.NONE;
         }
         return new RunMessage(
@@ -294,7 +292,7 @@ public record RunMessage(
 
     /** Numbers that make no sense are no reason to lose the connection. */
     private static Entry entry(float turn, float approach, float ticks) {
-        boolean sane = Float.isFinite(turn + approach) && ticks >= 1 && ticks <= 400;
+        boolean sane = Float.isFinite(turn + approach) && ticks >= 1 && ticks <= Track.LONGEST;
         return sane ? new Entry(turn, approach, ticks) : Entry.NONE;
     }
 

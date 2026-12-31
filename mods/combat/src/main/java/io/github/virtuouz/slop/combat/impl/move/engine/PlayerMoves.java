@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -157,6 +158,18 @@ public final class PlayerMoves {
     }
 
     public static void register() {
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
+            if (victim instanceof ServerPlayer player
+                    && !blocked
+                    && taken > 0
+                    && source.getEntity() instanceof LivingEntity enemy
+                    && enemy != player) {
+                State state = PLAYERS.get(player.getUUID());
+                if (state != null && state.body != null && state.body.facts != null) {
+                    Recovery.current(player).ifPresent(p -> state.body.facts.record(p.struck));
+                }
+            }
+        });
         Presses.provide((player, run) -> run.plan().profile());
         CombatSignals.BLOCK.register(
                 (defender, source, prevented) -> blocked(source.getEntity(), false));
@@ -236,9 +249,11 @@ public final class PlayerMoves {
         return switch (message.kind()) {
             case STEER -> {
                 var steering = source(player, state);
-                if (steering == null
-                        || message.slot() != 0 && (message.slot() != 1 || steering.dodge() == null))
-                    yield false;
+                if (steering == null && !Rolls.isRolling(player)
+                        || message.slot() != 0
+                                && (message.slot() != 1
+                                        || steering == null
+                                        || steering.dodge() == null)) yield false;
                 state.cutting = message.slot() == 1;
                 state.movement.steer(Steering.of(message.held()));
                 yield true;
@@ -677,6 +692,7 @@ public final class PlayerMoves {
         Engine.roll(player);
         State state = PLAYERS.get(player.getUUID());
         if (state != null) {
+            state.movement.steer(Steering.NONE);
             state.forgetKeys();
             if (Engine.of(player).filter(Rules::trial).isPresent()) {
                 state.rolling = true;
@@ -705,6 +721,7 @@ public final class PlayerMoves {
         body.stroke = response.roll();
         state.cutting = false;
         state.body = body;
+        if (response.perfect()) response = evade.perfect(player, state.movement.held());
         Run run = evade.run(player, response, state.action + 1, now(player), ticks);
         var target =
                 evade.bundle()
@@ -904,6 +921,8 @@ public final class PlayerMoves {
             if (beat == Beat.NODE && trial && !borrowed) {
                 var node = run.plan().profile().rules().orElseThrow().nodes().get(run.node());
                 phrase.visit(node.milestone().orElse(null));
+                // The grant paid for entry. Ordinary decisions own the return, including late taps.
+                if (evade != null && !stroke && !node.exits().isEmpty()) evade = null;
             }
         }
 

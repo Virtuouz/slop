@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.move.Field;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Momentum;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Room;
 import io.github.virtuouz.slop.combat.impl.move.Run;
@@ -330,13 +331,14 @@ public final class Course {
     }
 
     private double boundary(double at, double until) {
-        if (run.lifts()) {
-            for (Graph.Height key : run.part().stride().lift())
-                until = earlier(at, until, key.tick());
+        if (Momentum.settings(run.plan(), run.node()).isPresent()) {
+            for (double corner : run.timing().real()) {
+                double time = run.start() + corner;
+                if (time > at && time < until) until = time;
+            }
         }
-        for (Graph.Place key : run.step()) {
-            until = earlier(at, until, key.tick());
-        }
+        if (run.lifts()) until = nextKey(at, until, run.part().stride().lift());
+        until = nextKey(at, until, run.step());
         for (Graph.Blow blow : run.part().blows()) {
             until = earlier(at, earlier(at, until, blow.at().first()), blow.at().end());
         }
@@ -356,6 +358,18 @@ public final class Course {
             until = earlier(at, earlier(at, until, flight.land().first()), flight.land().end());
         }
         return until;
+    }
+
+    private double nextKey(double at, double until, List<? extends Graph.Timed> keys) {
+        // Search on the real clock. Inverting a fractional tick can round past a key.
+        int low = 0;
+        int high = keys.size();
+        while (low < high) {
+            int mid = (low + high) >>> 1;
+            if (run.time(keys.get(mid).tick()) <= at) low = mid + 1;
+            else high = mid;
+        }
+        return low == keys.size() ? until : Math.min(until, run.time(keys.get(low).tick()));
     }
 
     private double earlier(double at, double until, double key) {

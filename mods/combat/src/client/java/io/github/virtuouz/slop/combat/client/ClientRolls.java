@@ -165,6 +165,13 @@ public final class ClientRolls {
         if (instance != null && instance.authored) instance.canceled = true;
     }
 
+    public static boolean steeringReply() {
+        return rolling()
+                && instance.evade != null
+                && (instance.evade.has(Response.PERFECT_DODGE_LEFT)
+                        || instance.evade.has(Response.PERFECT_DODGE_RIGHT));
+    }
+
     static boolean rolling() {
         return instance != null
                 && !instance.canceled

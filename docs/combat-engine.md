@@ -32,7 +32,7 @@ Nothing in the engine is random. If something ever has to be, its seed goes into
 |---|---|
 | `clock` | `{"swing": 12.5}`: so many of the file's ticks are one swing at the weapon's speed. `{"least": 1.6}`: the game's ticks, but at least so many swings in all. Left out: the game's ticks |
 | `ways` | Where it begins; the first that fits. `from`: `ground`, `sprint`, `air`, `roll`, `perfect_block`, `leap` (see below), or left out for always. `to`: a node. `step`: instead of the node's |
-| `edges` | Names for what cuts: 2 to 9 points |
+| `edges` | Names for what cuts: at least 2 points |
 | `shoulders` | How high above the feet, 1.23 if left out as for a player. A tall boss needs its own |
 | `keep` | Ticks after a node's end in which its links still count, 10 if left out |
 | `nodes` | By name, see below |
@@ -48,7 +48,8 @@ A way in that stands for the second click is a node of its own whose link leads 
 | `tilt` | How far blades follow the look up and down, 45 degrees if left out |
 | `roll_until` | Until when a roll may call it off. Left out: always. 0: never |
 | `step` | `[tick, x, y, z]`, how far from the start. Several stages and steps back are fine |
-| `distance` | How near a player's step comes to whoever stands ahead, 0 to 8 blocks from the middle of the body to their edge. Left out: 0.7 of how far ahead the blade reaches in the node's blows, the shortest of them. See below |
+| `lift`, `ease_lift`, `cross_edges`, `inherit_speed` | Optional [height curve and step controls](combat-flight.md) |
+| `distance` | How near a player's step comes to whoever stands ahead, in blocks from the middle of the body to their edge. Left out: 0.7 of how far ahead the blade reaches in the node's blows, the shortest of them. See below |
 | `pass` | `reach`, `behind`, `wide` and maybe `side`: a player's step goes past whoever stands ahead and ends behind them. See below |
 | `face` | `[first, end, degrees a tick]`: when and how fast the move turns to whom it passed. Only with `pass`. See below |
 | `steer` | Other steps for `forward`, `back`, `left`, `right`, by the key held at the press. No key, or one that isn't there: `step` |
@@ -152,7 +153,7 @@ Match by visit and blow. Late hit checks and joining spectators never replay mar
 
 These are the stock rules. See [Move profiles](#move-profiles) for the version 2 contract.
 
-1. **Presses.** One counts in the last 4 ticks of a node, or in the last half of the time after its last blow if that is shorter. The newest player down up to `buffer` game ticks earlier waits for that opening (profile node overrides graph, graph overrides moveset, default 6, range 0–40). Once open the attack is reserved, and the next node begins exactly at the end of this one, with its fraction.
+1. **Presses.** One counts in the last 4 ticks of a node, or in the last half of the time after its last blow if that is shorter. The newest player down up to `buffer` game ticks earlier waits for that opening (profile node overrides graph, graph overrides moveset, default 6, nonnegative). Once open the attack is reserved, and the next node begins exactly at the end of this one, with its fraction.
 2. **Rolls.** One cancels, except less than 2 ticks before a blade lands: then it waits until that blow is over.
 3. **Slow weapons** gather and recover longer. A strike never takes more than 3 of the game's ticks, unless the file says so.
 4. **Reach** is where the blade passes. The asker's length stretches the edge, never the victim's box.
@@ -188,16 +189,15 @@ Reject errors including partial results.
   Timing, Rules, press gates, late links, roll delays, speed, movement, contact, guard, rewards,
   selection and fallback. No synthesized windows or extra asset requirements. Existing swings stay swings.
 * `Profile(version, rules)` requires numeric 2 for `rules` and requires `rules` for 2.
-  `Companion(binding, nodes, openers?, plunge_height?, air_limit?)` covers exactly the graph's node names
-  (1–256 for v2, 1–64 for v1). Each
+  `Companion(binding, nodes, openers?, plunge_height?, air_limit?)` covers exactly the graph's node names. Each
   `Node(motion, exits, roll, budget, blows, milestone?, dodge?)` covers exactly that node's blow IDs.
   Omit milestone for no credit. Empty lists/maps explicitly allow none. All other fields required
   unless marked `?` below. Use snake_case in JSON, Java camelCase, lower-case enum names,
   Graph names for local keys, resource IDs for files. Bounds inclusive and finite.
 * `Binding(stance, rig, main, off?, manifest, required, responses, milestones)` names the animation,
   rig, main and optional second calibration (absent for one implement), and release manifest by ID.
-  `required` lists 1–64 graph IDs including self. `responses` maps any of `weapon`, `shield`, `roll`,
-  `perfect_dodge` and the [weapon roll variants](#weapon-rolls) to a Target. Omission grants nothing. `milestones` lists 0–64 ordered local names,
+  `required` lists one or more graph IDs including self. `responses` maps any of `weapon`, `shield`, `roll`,
+  `perfect_dodge` and the [weapon roll variants](#weapon-rolls) to a Target. Omission grants nothing. `milestones` lists ordered local names,
   last is finisher, empty disables phrase reward. The light graph's binding governs the style.
 * T2 stages all required graphs transitively in effective pack order. Require declared heavy, ability,
   pair hands and eligible replies, matching rigs, unique names in the milestone list, reachable targets, valid windows
@@ -324,19 +324,19 @@ target in the destination binding.
   Missing ground responses retain the configured tumble. An air response
   requires a positive `air_limit` and spends one action until supported.
   Without one the stock ground grace still applies.
-* `dodge.ticks` is 2–40 game ticks for the entire node. All file times,
+* `dodge.ticks` is at least 2 game ticks for the entire node. All file times,
   including blows and exit windows, stretch uniformly. `cost` is 0–10000
-  stamina before the usual equipment modifiers. `recovery` is 0–200 game
+  stamina before the usual equipment modifiers. `recovery` is the number of game
   ticks before an ordinary attack after the roll. Explicit exits can
-  leave earlier. `cooldown` independently sets 0–200 ticks before the next
+  leave earlier. `cooldown` independently sets the ticks before the next
   roll, measured from the original end even after guard. Older profiles
   without `cooldown` use `recovery` for cooldown alone. Protected ages are inclusive from `protect_from`
   (default 0) to `protect_through` (at most duration, 0 disables).
   Second rolls halve the span and double cooldown. A guard ends motion,
   future strikes and protection immediately. An earned grant keeps its expiry.
-* Optional `dodge.turn` has up to 64 increasing
+* Optional `dodge.turn` has increasing
   `[fraction,yaw,pitch,roll]` keys. Fraction runs from 0 to 1. Use
-  unwrapped degrees within ±1440. Angles interpolate linearly from zero,
+  finite unwrapped degrees. Angles interpolate linearly from zero,
   then hold the last value. Finish upright. The engine uses Y-X-Z rotation
   about a pivot 0.9 blocks above the feet, with roll around forward.
   The third-person rig and swept tracks share the turn. Camera and aim stay
@@ -386,7 +386,7 @@ for cycles, roles and the optional resource-only table.
 
 ### Replacements for v2
 
-Times in files are fractional node ticks (0–400, converted with Timing), except `late` in game
+Times in files are fractional node ticks (converted with Timing, see [clock limits](combat-flight.md)), except `late` in game
 ticks. Intervals are half-open except the inclusive press deadline. Graph still owns the clock,
 ways, steering, flight, turn, clip, track and active spans. Rules 3, 8, 10, 12 and 14 stand.
 
@@ -403,7 +403,7 @@ ways, steering, flight, turn, clip, track and active spans. Rules 3, 8, 10, 12 a
 | 13 | Policy remembers normal completion, engine forgets | I2 uses explicit expiry and entry, renews speed at yield and hands back a woven predecessor once. N1/N2 replicate identity and correction. |
 
 **Openers.** On a fresh player attack, resolve light or heavy as usual. In that graph
-`rules.openers` is an ordered list of up to 64 `Opener(when?, target?)` rows. Absent or empty
+`rules.openers` is an ordered list of `Opener(when?, target?)` rows. Absent or empty
 preserves Graph's ordered ways, including their step overrides. Otherwise evaluate once at
 dispatch, after any wait. Use the first row whose conditions all hold. An absent target
 refuses. End with an unconditional row. A later row containing every condition of an earlier
@@ -440,7 +440,7 @@ Openers and exits share the following observations.
   `landed_hop` and `landed_sprint` restrict that catch to a detected hop or a sprint
   maintained through the air. Taking off clears the window.
 * `rising` and `falling` use the sign of vertical travel. A fall at least
-  `rules.plunge_height` blocks below last support (0.1–400, default 3) also
+  `rules.plunge_height` blocks below last support (at least 0.1, default 3) also
   matches `plunge`. A ledge drop can qualify. The apex is not the reference.
 * `sprint` includes the four ticks after sprinting. Pressing sneak on support in that
   window or during a sprint gives `slide` while sneaking on support. Author the slide
@@ -451,9 +451,9 @@ Openers and exits share the following observations.
   wall (horizontal collision), held (settled heavy), perfect and roll (unused recent roll,
   within ten ticks of its end). Visit events such as hurt and whiff belong to exits.
 
-**Exits.** Up to 64 `Exit(on, open, yield_at, late, when?, target?)` in priority order.
+**Exits.** List `Exit(on, open, yield_at, late, when?, target?)` in priority order.
 `on` is light, heavy, ability or auto (no press). Ask from open through yield_at,
-then through yield_at + late (0–40 game ticks). Require open ≤ yield_at ≤ node end
+then through yield_at + late (nonnegative game ticks). Require open ≤ yield_at ≤ node end
 except for the landing hold below.
 Keep the newest attack down in the buffer before open. Once open ignore repeats. That down can upgrade on
 server-verified hold. Dispatch at the later of yield and settlement within the deadline.
@@ -473,7 +473,7 @@ matching timing among variants. For ability exits match the target graph against
 slot before applying conditions. Moveless abilities retain their own immediate policy. Auto normally fires
 at yield without a command and has zero late time. To change moves on ordinary touchdown
 give an auto row `landed` and open it before the expected contact. On a non-flight landing
-table only, auto yield may exceed the node duration up to 400. Each excess tick holds
+table only, auto yield may exceed the node duration. Each excess tick holds
 the final pose for one game tick without repeating steps or blows. Flight uses its own
 landing target. The last row is the timeout case.
 
@@ -491,17 +491,17 @@ Give each new attack its own action and each node entry (including flight and au
 continuations) a new visit. Continuations retain action
 caps. Freeze speed per visit. Ordinary wear or speed changes do not restart a cut.
 
-**Air.** Set `rules.air_limit` to 1–8 attacks per stretch off support. Zero (default)
+**Air.** Set `rules.air_limit` to a positive number of attacks per stretch off support. Zero (default)
 keeps the old unrestricted inputs. `air_ready` means ordinary air with budget remaining.
 A new airborne action spends once even on miss. Auto and flight continuations share it.
 The count follows the actor across nodes and weapons and clears on support.
-With a positive limit a non-flight node may set `motion.hang` to 1–4 game ticks (default
+With a positive limit a non-flight node may set `motion.hang` to a number of game ticks (default
 0). The first damaging hit in eligible air holds height from the next tick, once per
 stretch. The hold ends with the visit or an outside push. The ordinary fall resumes
 with the saved vertical speed. No extra launch or fall-distance reset. Prediction waits
 for confirmed contact and the server corrects feet during the hold.
 
-**Defense.** Up to 64 sorted disjoint `Window(open, close)` within the node. A roll outside a window
+**Defense.** List sorted disjoint `Window(open, close)` within the node. A roll outside a window
 waits for the next opening or is refused if none remains. For R07 open at 3 so a roll at 1 drops the
 later blows. G1 takes eligible guard immediately from either source, even in a roll. End roll protection.
 Cancel any hit hang, landing window and slide on both sides. Keep spent air actions
@@ -517,12 +517,12 @@ K1 uses roll for a roll attack and perfect_dodge for one dash only on intercepte
 names P1's support sidecar. Author the dash itself with the graph's step or steer curve.
 The approach trial uses 0.6-block curves with zero extra carry. Sneak scale applies to
 the horizontal step before collision and edge checks.
-Carry and trim are limits in blocks (0–32), air_turn in degrees/game tick (0–180), brake in node
+Carry and trim are limits in blocks, air_turn in degrees/game tick, brake in node
 ticks. Zero grants no extra travel or turn and zero brake means immediate stop. Rotate cumulative
 differences by permitted facing. Take only excess positive projected speed once within remaining
 distance and stopping room. Brake before reversal. Trim substitutes distance on the same curve.
 Discard denied displacement. Apply outside forces and gravity once. Ordinary jumps keep time and
-spent blows. Only flight launches again. A failed landing falls harmlessly.
+spent blows. Lifted attack steps keep normal fall damage. Targeted flight has separate landing rules.
 
 P1 owns the generated format at `data/<pack>/slop_combat/support/<id>.json`. Leave SLCP v1 intact.
 Supply cumulative root, pelvis, left/right heel and toe transforms, plant/release/pivot/slide spans, grip sockets, strike and

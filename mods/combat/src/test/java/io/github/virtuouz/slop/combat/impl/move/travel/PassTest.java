@@ -339,12 +339,12 @@ class PassTest {
                                         ""))
                         .contains(
                                 "face: [first, end, degrees] must lie within a node with a pass"));
-        assertTrue(refused(MOVE.replace("[3, 20, 20]", "[3, 20, 60]")).contains("face:"));
+        assertTrue(refused(MOVE.replace("[3, 20, 20]", "[3, 20, -60]")).contains("face:"));
         assertTrue(refused(MOVE.replace("[3, 20, 20]", "[3, 28, 20]")).contains("face:"));
         assertTrue(
                 refused(MOVE.replace("\"wide\": 1.6", "\"wide\": 1.6, \"side\": \"up\""))
                         .contains("left or right"));
-        assertTrue(refused(MOVE.replace("\"reach\": 3.5", "\"reach\": 30")).contains("reach"));
+        assertTrue(refused(MOVE.replace("\"reach\": 3.5", "\"reach\": -30")).contains("reach"));
     }
 
     @Test
@@ -371,6 +371,77 @@ class PassTest {
             assertEquals(ticks, roll.end(), 1e-6);
             assertEquals(2, roll.tick(ticks * .25), 1e-6);
             assertEquals(6, roll.tick(ticks * .75), 1e-6);
+        }
+    }
+
+    @Test
+    void besideNeedsRoomAndReachesTheFrozenMarkOnTheClipClock() throws java.io.IOException {
+        String path = "roll/dagger/slop_combat/dagger";
+        var id = ResourceLocation.parse("slop_combat:" + path);
+        var file =
+                Graph.CODEC
+                        .encodeStart(JsonOps.INSTANCE, read("graph/" + path, Graph.CODEC))
+                        .getOrThrow()
+                        .getAsJsonObject();
+        var node = file.getAsJsonObject("nodes").getAsJsonObject("reversal");
+        var pass = node.getAsJsonObject("pass");
+        pass.add(
+                "beside",
+                JsonParser.parseString(
+                        """
+                        {"offset":0.8,"lane":0.3,"tick":3}
+                        """));
+        node.add("step", JsonParser.parseString("[[0,0,0,0],[1,0,0,0],[6,0,0,5.5],[12,0,0,5.5]]"));
+        Plan plan =
+                new Plan(
+                        id,
+                        graph(file.toString()),
+                        Map.of(),
+                        read("profile/" + path, Profile.CODEC));
+        var start = new Stand(Vec3.ZERO, 0, 0);
+        var scene = scene(foe(7, .7, 3, .6));
+        for (boolean mirrored : List.of(false, true)) {
+            var ask = new Ask(id, 2, 1, 1, mirrored, Set.of(), Steering.NONE);
+            var dash =
+                    Run.at(
+                            2,
+                            plan,
+                            ask,
+                            "reversal",
+                            -1,
+                            io.github.virtuouz.slop.combat.api.StepWay.NONE,
+                            10,
+                            0,
+                            0,
+                            false);
+            var clear = scene();
+            var route = Pass.find(dash, start, OWN, .6, scene, clear);
+            assertEquals(7, route.body());
+            var run = dash.passing(route);
+            assertEquals(0, run.passedBy(run.time(1)).length(), 1e-6);
+            var middle = run.passedBy(run.time(3));
+            assertEquals(.7 + (mirrored ? -.8 : .8), middle.x, 1e-6);
+            assertEquals(3, middle.z, 1e-6);
+            assertEquals(4.15, run.passedBy(run.time(6)).z, 1e-6);
+            assertEquals(run.passedBy(run.time(6)), run.passedBy(run.time(10)));
+            var wire = new FriendlyByteBuf(Unpooled.buffer());
+            RunMessage.CODEC.encode(wire, RunMessage.of(3, 4, run, start, 11));
+            var replay =
+                    RunMessage.CODEC
+                            .decode(wire)
+                            .run(key -> java.util.Optional.of(plan), 11)
+                            .orElseThrow();
+            assertTrue(middle.distanceTo(replay.passedBy(replay.time(3))) < 1e-5);
+            var wall = new Scene(List.of(), at -> true, at -> at.z < 2);
+            var pit = new Scene(List.of(), at -> at.z < 3.5, at -> true);
+            for (var blocked : List.of(wall, pit))
+                assertSame(Run.Passed.NONE, Pass.find(dash, start, OWN, .6, scene, blocked));
+            for (var other : List.of(foe(8, 1, 2, .6), foe(8, 0, 4.4, .6)))
+                assertSame(Run.Passed.NONE, Pass.find(dash, start, OWN, .6, scene(other), clear));
+        }
+        for (int tick : List.of(1, 6)) {
+            pass.getAsJsonObject("beside").addProperty("tick", tick);
+            assertTrue(refused(file.toString()).contains("beside.tick"));
         }
     }
 

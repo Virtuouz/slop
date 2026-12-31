@@ -136,7 +136,7 @@ public final class Travel {
     static double speed(Run run, boolean sprinting, Vec3 last) {
         if (!run.inheritsSpeed() || !sprinting && !run.ask().from().contains(Graph.From.SPRINT))
             return 0;
-        return Math.min(.4, last.horizontalDistance());
+        return last.horizontalDistance();
     }
 
     /** Borrow from the rest of the forward step, keeping its end and the authored lift. */

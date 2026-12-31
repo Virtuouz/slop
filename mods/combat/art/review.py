@@ -27,9 +27,10 @@ def beats(move):
     if move.beats:
         return list(move.beats)
     ticks = [k.tick for k in move.keys]
-    a, b = move.live
+    a, b = move.window
     follow = next(t for t in ticks if t > b) if ticks[-2] > b else b
-    return [max((t for t in ticks if t < a), default=0), a, (a+b)/2, follow, (follow+ticks[-1])/2]
+    marks = sorted(s.mark for s in move.spans)
+    return [max((t for t in ticks if t < a), default=0), a, marks[len(marks)//2], follow, (follow+ticks[-1])/2]
 
 
 def effect_line(cue):
@@ -47,13 +48,20 @@ def measure(folder, move, motion):
     """The bars of the plan that can be counted without the game."""
     extra = list(observations(folder, move, motion))
     if not (move.kind and move.kind.pair):
-        numbers, notes = measure_hand(folder, move, motion)
-        return numbers, extra+notes
+        if len(move.spans) == 1:
+            numbers, notes = measure_hand(folder, move, motion)
+            return numbers, extra+notes
+        lines, notes = [], extra
+        for s in move.spans:
+            numbers, flags = measure_hand(folder, move, motion, span=(s.start, s.end))
+            lines.append(f"{s.name} at {s.mark:g}: {numbers}")
+            notes.extend(flags)
+        return "\n  ".join(lines), notes
     # A pair: each blade against its own blows, as the hand that holds it in this cell.
     lines, notes = [], extra
     for hand in ("main", "off"):
         track = ("off" if hand == "main" else "main") if motion.reverse else hand
-        spans = [row[2:4] for row in move.blows if row[1] == hand]
+        spans = [(s.start, s.end) for s in move.spans if s.hand == hand]
         if not spans:
             lines.append(f"{track} hand: no blow of its own")
             continue
@@ -93,7 +101,7 @@ def measure_hand(folder, move, motion, track="main", span=None, second=False, fi
         held.append([p+q for p, q in zip(row[1:4], along)])
         edges.append((apply(row[4:], (0, 1, 0)), apply(row[4:], (1, 0, 0))))
     speed = [sqrt(sum((q-p)**2 for p, q in zip(a, b)))*4 for a, b in zip(tips, tips[1:])]
-    a, b = span or move.live
+    a, b = span or move.window
     end = move.keys[-1].tick
     live = range(floor(a*4), ceil(b*4))
     fast = max(speed[i] for i in live)
@@ -132,6 +140,7 @@ def measure_hand(folder, move, motion, track="main", span=None, second=False, fi
     # The own view: a fist over the aim, or steel lying on it for long, hides the target.
     from kit import aim, blend
     covered, lain = [], []
+    danger = move.spans
     for (k, p), (l, q) in zip(zip(move.keys, poses), zip(move.keys[1:], poses[1:])):
         for i in range(ceil(k.tick*4), ceil(l.tick*4)):
             now = i/4
@@ -143,7 +152,7 @@ def measure_hand(folder, move, motion, track="main", span=None, second=False, fi
             along = aim(yaw, pitch)
             near = min(sqrt((x+j*.1*along[0])**2+(y+j*.1*along[1])**2)/max(.1, z+j*.1*along[2])
                        for j in range(2, 9))
-            if near < .06 and not a <= now <= b:
+            if near < .06 and not any(s.start <= now <= s.end for s in danger):
                 lain.append(now)
     from kit import off_hand_faults, off_hand_peak
     faults = []

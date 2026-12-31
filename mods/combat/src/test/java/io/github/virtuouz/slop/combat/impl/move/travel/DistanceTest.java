@@ -45,7 +45,7 @@ class DistanceTest {
         double speed = Travel.speed(run, true, last);
         assertEquals(.28, speed, 1e-8);
         assertEquals(0, Travel.speed(run, false, last));
-        assertEquals(.4, Travel.speed(run, true, last.scale(10)));
+        assertEquals(2.8, Travel.speed(run, true, last.scale(10)), 1e-8);
         Vec3 first = Travel.gone(run, 0, .25, 0, speed).add(Travel.gone(run, .25, 1, 0, speed));
         assertEquals(.28, first.z, 1e-8);
         assertEquals(.5, first.y, 1e-8);

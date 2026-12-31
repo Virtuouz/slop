@@ -21,4 +21,5 @@ heavy = {c: "fallback heavy still" for c in one} | dict(
     right="heavy.py right", sprint="fallback heavy forward")
 # The engine's perfect-dodge reply begins the dash, where the engine grants one.
 responses = {"roll": "stock roll/dagger/slop_combat/dagger",
-             "perfect_dodge": "heavy roll pass roll/dagger/slop_combat/dagger"}
+             "perfect_dodge": dict(cell="heavy roll pass roll/dagger/slop_combat/dagger",
+                                   side="right", beside=dict(offset=.7, tick=3, lane=.3))}

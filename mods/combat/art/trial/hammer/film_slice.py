@@ -137,7 +137,10 @@ def shots(stock=False, carry=False, grip=False, both=False, rate=5, study=None):
     if grip:
         takes = {key: TRIAL[key] for key in ("still", "ground", "orbit", "air")}
     views = ("behind", "shoulder", "side", "own")
-    if study:
+    if study == "momentum":
+        takes = {"momentum": (157, None, [(6, 0), (25, 0), (68, 0), (112, 0)], [])}
+        views = ("shoulder", "side")
+    elif study:
         takes = buffered() if study == "buffered" else flow() if study == "flow" else solos(study == "vault")
         views = ("shoulder", "side", "own", "behind") if study == "solo" else ("shoulder", "side")
     for view in views:
@@ -163,6 +166,8 @@ def shots(stock=False, carry=False, grip=False, both=False, rate=5, study=None):
             if study:
                 rear = f"follow {eye} 3.45 -4.1 0 1.95 0.45"
                 side = f"follow {5.6 if name in ('left', 'orbit') else -5.6} 1.9 0.45 0 2.05 0.45"
+            if study == "momentum":
+                rear = "follow 3.6 3.25 -4.85 0 1.55 0.1"
             if study and (name.startswith("vault") or name == "full"):
                 rear = f"follow {eye} 2.75 -4.5 0 1.15 0.1"
                 if name.startswith("vault"):
@@ -189,7 +194,7 @@ def shots(stock=False, carry=False, grip=False, both=False, rate=5, study=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--study", choices=("solo", "vault", "flow", "buffered"))
+    mode.add_argument("--study", choices=("solo", "vault", "flow", "buffered", "momentum"))
     mode.add_argument("--stock", action="store_true")
     mode.add_argument("--carry", action="store_true")
     mode.add_argument("--grip", action="store_true")

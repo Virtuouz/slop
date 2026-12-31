@@ -29,7 +29,15 @@ public record Carry(ResourceLocation animation, List<Row> rows) {
             for (var condition : when) {
                 if (!facts.add(condition)) return "duplicate stance condition " + condition;
                 switch (condition) {
-                    case HURT,
+                    case STANDING,
+                            KNEELING,
+                            PRONE,
+                            AIRBORNE,
+                            STRUCK_STANDING,
+                            STRUCK_KNEELING,
+                            STRUCK_PRONE,
+                            STRUCK_AIRBORNE,
+                            HURT,
                             BLOCKED,
                             WALL,
                             PERFECT,

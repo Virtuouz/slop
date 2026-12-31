@@ -23,6 +23,20 @@ class ClipCompilerTest {
     private static final Path MOD = Path.of(System.getProperty("slop.combat.folder"));
     private static final Path CROSS = MOD.resolve("art/test/slop_combat_test/cross.gltf");
 
+    @Test
+    void longDenseClipsSurvivePacking() {
+        var keys =
+                java.util.stream.IntStream.rangeClosed(0, 8000)
+                        .mapToObj(i -> new Track.Key(i / 4f, 0, 0, 0, 0, 0, 0, 1))
+                        .toList();
+        var track = Track.checked(new Track(keys)).getOrThrow();
+        var body = new java.util.HashMap<String, Track>();
+        Clip.BODY.forEach(joint -> body.put(joint, track));
+        var read = Clip.read(new Clip(body, java.util.Map.of()).write());
+        assertEquals(2000, read.ticks());
+        assertEquals(keys, read.body().get("hips").keys());
+    }
+
     private static byte[] drawn(String from, String to) throws IOException {
         String text = Files.readString(CROSS);
         assertTrue(text.contains(from), "The drawing has no " + from);

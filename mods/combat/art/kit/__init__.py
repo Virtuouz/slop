@@ -9,6 +9,8 @@ import re
 from .spine import orientation
 from bake import X, Y, Z, apply, arm, bake, body, edges, forearms, look, mul, rot, sleeve, support
 from kit.haft import frames, mirror, slerp
+from kit import spans
+from kit.spans import Span
 from kit.turn import Attitude, Turn
 
 MOD = Path(__file__).resolve().parents[2]
@@ -170,10 +172,10 @@ def off_hand(free):
 
 
 def off_hand_phase(move, tick, brake=3):
-    a, b = move.live
     if tick in (0, move.keys[-1].tick):
         return "rest"
-    return "counter" if a-1.5 <= tick <= b+brake else "between"
+    counter = any(s.start-1.5 <= tick <= s.end+brake for s in move.spans)
+    return "counter" if counter else "between"
 
 
 def off_hand_faults(move, motion=None, brake=3):
@@ -268,6 +270,9 @@ class Motion:
     lift: tuple = ()  # tick and height in blocks, preserving horizontal travel
     inherit_speed: bool = False
     orbit: tuple = ()  # blocks to the point ahead and degrees around it to the left, for step
+    ease_lift: bool = False
+    cross_edges: bool = False
+    relative: bool = False  # poses drawn relative to the moving feet
 
 
 CONTEXTS = {
@@ -334,7 +339,7 @@ class Kind:
 @dataclass(frozen=True)
 class Move:
     keys: tuple
-    live: tuple
+    live: tuple  # (start, end), a sequence of pairs or a sequence of Span values
     versions: dict
     markers: dict = field(default_factory=dict)
     weapon: object = None  # another implement than the straight sword, see hammer.py
@@ -354,25 +359,32 @@ class Move:
     buffer: float = None
 
     def __post_init__(self):
-        if self.buffer is not None and not 0 <= self.buffer <= 40:
-            raise ValueError("buffer must be between 0 and 40 game ticks")
+        if self.buffer is not None and not 0 <= self.buffer <= 2**22:
+            raise ValueError("buffer must be within the clip clock")
         if self.impact is not None and (type(self.impact) is not int or not 0 <= self.impact <= 3):
             raise ValueError("impact must be an integer from 0 to 3")
+
+    @property
+    def spans(self):
+        return spans.passes(self.live, self.blows)
+
+    @property
+    def window(self):
+        """The whole movement for step and exit defaults, including safe gaps."""
+        rows = self.spans
+        return min(s.start for s in rows), max(s.end for s in rows)
 
     def poses(self, motion):
         ticks = [k.tick for k in self.keys]
         if len(ticks) < 2 or ticks[0] != 0 or ticks != sorted(set(ticks)):
             raise ValueError("give at least two increasing keys starting at zero")
-        if len(self.cues) > 64:
-            raise ValueError("at most 64 effect cues per clip")
         for cue in self.cues:
             check_fx(cue, ticks[-1])
-        if not 1 <= ticks[-1] <= 400:
-            raise ValueError("Graph.Node reads 1 to 400 ticks")
+        if not 1 <= ticks[-1] <= 2**22:
+            raise ValueError("Graph.Node reads 1 to 2**22 ticks")
         if not all(map(isfinite, ticks)) or not float(ticks[-1]*4).is_integer():
             raise ValueError("support must end on a quarter tick")
-        if not 0 <= self.live[0] < self.live[1] <= ticks[-1]:
-            raise ValueError("live interval must fit the node")
+        spans.check(self.spans, ticks[-1])
         if self.leave is not None and not 0 <= self.leave <= ticks[-1]:
             raise ValueError("leave must fit the node")
         if not motion.edits.keys() <= set(ticks):
@@ -472,7 +484,7 @@ def section(name, radius, sections=SECTIONS, track="main"):
     return dict(track=track, start=a, end=b, radius=radius)
 
 
-def draw(move, motion, off=False, entries=None, *, notes=None):
+def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None):
     """The glTF of one version. off keeps a track and a socket for the other hand, with the
     face of a shield as its surface, and entries names the gameplay entries: both for a
     drawing that the engine starts by itself, such as the reply to a perfect block."""
@@ -482,9 +494,9 @@ def draw(move, motion, off=False, entries=None, *, notes=None):
             poses = [p if getattr(p, field) else replace(p, **{field: ZERO}) for p in poses]
     balanced = not (off or move.weapon or poses[0].twin) and poses[0].free in BALANCED
     end = move.keys[-1].tick
-    start, stop = move.live
+    start, stop = move.window
 
-    launch, land = (max(0, start-6), start) if motion.dash else move.live
+    launch, land = (max(0, start-6), start) if motion.dash else move.window
     if motion.over:
         launch, land = motion.over
         if not 0 <= launch < land <= end:
@@ -579,19 +591,22 @@ def draw(move, motion, off=False, entries=None, *, notes=None):
             return (-x if motion.reverse else x, 0, z), IDENTITY
         return (motion.step[0]*u, 0, motion.step[1]*u), IDENTITY
 
+    def rise(u):
+        return u*u*(3-2*u) if motion.ease_lift else u
+
     def travel(t):
         if motion.lift:
             (x, _, z), q = root(t)
             for (a, low), (b, high) in zip(motion.lift, motion.lift[1:]):
                 if a <= t <= b:
-                    return (x, low+(high-low)*(t-a)/(b-a), z), q
+                    return (x, low+(high-low)*rise((t-a)/(b-a)), z), q
             return root(t)
         if not motion.travel:
             return root(t)
         for (a, h, z), (b, up, forward) in zip(motion.travel, motion.travel[1:]):
             if a <= t <= b:
                 u = (t-a)/(b-a)
-                return (root(t)[0][0] if turn else 0, h+(up-h)*u, z+(forward-z)*u), IDENTITY
+                return (root(t)[0][0] if turn else 0, h+(up-h)*rise(u), z+(forward-z)*u), IDENTITY
         raise ValueError("travel must cover the clip")
 
     def facing(t):
@@ -743,13 +758,15 @@ def draw(move, motion, off=False, entries=None, *, notes=None):
                 joints[name] = rot(q, joints[name])
             if move.weapon:
                 joints["hips"] = joints["hips"][0], move.weapon.around(p, yaw, q, joints["hips"][1])
-        if motion.lift or (motion.travel and not turn):
+        if not motion.relative and (motion.lift or (motion.travel and not turn)):
             # Keep the solved world pose. The player now carries part of the hips' path.
             pelvis, pos = joints["hips"]
             joints["hips"] = pelvis, tuple(x+a-b for x, a, b in zip(pos, root(t)[0], travel(t)[0]))
         if move.weapon and moving:
             joints["track_main_grip"] = IDENTITY, (0, 0, p.slide*PIXEL)
         joints["track_stand"] = IDENTITY, ZERO
+        if body_track:
+            joints["track_body"] = IDENTITY, joints["hips"][1]
         return joints
 
     def eye(t):

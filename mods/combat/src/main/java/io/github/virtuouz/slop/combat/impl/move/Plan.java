@@ -270,8 +270,7 @@ public record Plan(
                             response.getValue(),
                             plan.id + " responses." + response.getKey(),
                             false);
-                    if (response.getKey().roll()
-                            || response.getKey() == Profile.Response.PERFECT_DODGE) {
+                    if (response.getKey().roll() || response.getKey().perfect()) {
                         var t = response.getValue();
                         var destination = plans.get(t.graph());
                         var part = destination.node(t.node());
@@ -313,8 +312,9 @@ public record Plan(
                                         || !response.getKey().roll(),
                                 where + "missing dodge");
                         require(
-                                part.flight().isEmpty() && rule.exits().isEmpty(),
-                                where + "must be a single node");
+                                part.flight().isEmpty()
+                                        && (response.getKey().perfect() || rule.exits().isEmpty()),
+                                where + "no flight or ordinary roll exits");
                         if (response.getKey() == Profile.Response.ROLL) {
                             require(part.step().isEmpty(), where + "roll owns travel");
                         } else require(rule.milestone().isPresent(), where + "missing milestone");

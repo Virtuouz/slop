@@ -6,6 +6,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.Rolls;
+import io.github.virtuouz.slop.combat.impl.dual.Grip;
 import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
@@ -16,6 +17,7 @@ import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.Evade;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import java.util.ArrayList;
 import java.util.List;
@@ -429,6 +431,79 @@ public final class ApproachGameTest implements FabricGameTest {
                 });
         test.runAfterDelay(41, () -> expect(test, wire, "jump"));
         test.runAfterDelay(45, test::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void perfectReplyFreezesTheSideAndLinksOnLeave(GameTestHelper test) {
+        var wire = lane(test, 3, 2, (line, tick) -> {});
+        var player = wire.twin;
+        var id = ResourceLocation.parse("slop_combat_test:approach");
+        var bundle = MoveData.bundle(player.registryAccess(), id).getOrThrow();
+        var plan = bundle.root();
+        var file =
+                Profile.CODEC
+                        .encodeStart(JsonOps.INSTANCE, plan.profile())
+                        .getOrThrow()
+                        .getAsJsonObject();
+        var rules = file.getAsJsonObject("rules");
+        rules.getAsJsonObject("binding")
+                .add(
+                        "responses",
+                        JsonParser.parseString(
+                                """
+                                {"perfect_dodge":{"graph":"slop_combat_test:approach","node":"ground","entry":"middle"},
+                                "perfect_dodge_left":{"graph":"slop_combat_test:approach","node":"aerial","entry":"wrath"},
+                                "perfect_dodge_right":{"graph":"slop_combat_test:approach","node":"low","entry":"high"}}
+                                """));
+        rules.getAsJsonObject("nodes")
+                .getAsJsonObject("aerial")
+                .add(
+                        "exits",
+                        JsonParser.parseString(
+                                """
+                                [{"on":"light","open":5,"yield_at":6,"late":0,
+                                "target":{"graph":"slop_combat_test:approach","node":"ground","entry":"middle"}}]
+                                """));
+        var trial =
+                new Plan(
+                        id,
+                        plan.graph(),
+                        plan.paths(),
+                        Profile.CODEC.parse(JsonOps.INSTANCE, file).getOrThrow());
+        var bound =
+                Plan.bind(
+                                id,
+                                bundle.manifest(),
+                                k -> DataResult.success(trial),
+                                k -> DataResult.success(bundle.supports().get(k)))
+                        .getOrThrow();
+        var evade =
+                new Evade(
+                        Weapon.of(player).orElseThrow(),
+                        Grip.of(player, false),
+                        bound,
+                        Profile.Response.ROLL,
+                        StepWay.NONE);
+        test.assertTrue(
+                evade.perfect(player, Steering.NONE) == Profile.Response.PERFECT_DODGE, "neutral");
+        test.assertTrue(
+                evade.perfect(player, Steering.of(1, -1)) == Profile.Response.PERFECT_DODGE_RIGHT,
+                "right");
+        wire.own.steer(Steering.of(1, 1));
+        wire.own.exit(evade, 8);
+        wire.own.steer(Steering.of(0, -1));
+        var dash = wire.own.run();
+        test.assertTrue(dash.perfectDodge() && dash.node().equals("aerial"), "retargeted");
+        var order =
+                Rules.Order.attack(Graph.Input.LIGHT, Steering.NONE, dash.time(3), dash.time(4))
+                        .buffered(dash, 3);
+        test.assertTrue(order.due(dash) == dash.time(6), "wrong leave");
+        var next =
+                Rules.link(player, dash, order, dash.time(6), new Rules.Facts(player))
+                        .orElseThrow();
+        test.assertTrue(
+                next.node().equals("ground") && next.start() == dash.time(6), "late return");
+        test.runAfterDelay(3, test::succeed);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

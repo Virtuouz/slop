@@ -46,6 +46,20 @@ class SketchTest(unittest.TestCase):
         self.assertTrue(all(row[2] == 0 for row in node["step"]))
         self.assertEqual(node["step"][-1][3], 2)
 
+    def test_eased_vault_keeps_root_height_out_of_relative_poses(self):
+        motion = Motion((0, 12), over=(0, 14), lift=((0, 0), (4, 5), (10, 5), (14, 0)),
+                        ease_lift=True, cross_edges=True, relative=True)
+        drawing = draw(self.move, motion)
+        art = drawing["extras"]["slop_support"]
+        node = fragments(self.move, art, motion)[0]["nodes"]["cut"]
+        self.assertTrue(node["ease_lift"] and node["cross_edges"])
+        self.assertEqual(node["lift"], motion.lift)
+        self.assertEqual(art["root"][4][2], .78125)
+        self.assertEqual(art["root"][32][2], 5)
+        self.assertEqual(art["root"][52][2], .78125)
+        level = draw(self.move, replace(motion, lift=(), ease_lift=False, cross_edges=False))
+        self.assertEqual(drawing["buffers"], level["buffers"])
+
     def test_effects(self):
         from kit import fx
 
@@ -87,10 +101,11 @@ class SketchTest(unittest.TestCase):
         self.assertLess(steps[-1][3], 0)
 
     def test_early_errors(self):
+        replace(self.move, keys=cut(4, 6, 401)).poses(Motion())
         for message, move in [
                 ("live interval", replace(self.move, live=(4, 15))),
                 ("quarter", replace(self.move, keys=cut(4, 6, 14.1))),
-                ("Graph.Node", replace(self.move, keys=cut(4, 6, 401))),
+                ("Graph.Node", replace(self.move, keys=cut(4, 6, 2**22+1))),
                 ("increasing", replace(self.move, keys=cut(6, 6, 14)))]:
             with self.assertRaisesRegex(ValueError, message):
                 move.poses(Motion())

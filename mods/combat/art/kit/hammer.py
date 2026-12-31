@@ -344,7 +344,8 @@ class Weapon:
         graph["edges"] = {self.surface: sections[self.surface]}
         for node in graph["nodes"].values():
             for blow in node["blows"]:
-                blow.update(edge=self.surface, radius=self.radius, stagger=self.stagger)
+                blow.update(edge=self.surface, radius=self.radius,
+                            stagger=self.stagger*blow["stagger"])
         rules = profile["rules"]
         rules["binding"].update(main="sketch:"+self.name, stance="sketch:cut")
         for rule in rules["nodes"].values():

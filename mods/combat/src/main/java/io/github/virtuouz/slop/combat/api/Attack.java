@@ -6,6 +6,7 @@ import static io.github.virtuouz.slop.combat.impl.data.DataCodecs.number;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
+import io.github.virtuouz.slop.combat.impl.move.Track;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,7 +44,7 @@ public record Attack(
                                                     number("hit_at", 0, 1)
                                                             .fieldOf("hit_at")
                                                             .forGetter(Attack::hitAt),
-                                                    number("duration", 0.1, 10)
+                                                    number("duration", 0.1, Track.LONGEST)
                                                             .fieldOf("duration")
                                                             .forGetter(Attack::duration),
                                                     number("damage", 0, 10)
@@ -55,7 +56,7 @@ public record Attack(
                                                     named("pose", PoseHint.CODEC)
                                                             .optionalFieldOf("pose", PoseHint.NONE)
                                                             .forGetter(Attack::pose),
-                                                    number("hit_ticks", 0, 200)
+                                                    number("hit_ticks", 0, Track.LONGEST)
                                                             .optionalFieldOf("hit_ticks", 0.0)
                                                             .forGetter(a -> (double) a.hitTicks()),
                                                     named("step", Step.CODEC)

@@ -92,18 +92,22 @@ public record OwnHold(Vector3f fist, Vector3f forearm, Quaternionf weapon) {
         if (left <= 0) {
             return this;
         }
+        return shifted(from, to, left).gripped();
+    }
+
+    /** Keep the intermediate turns free until the full correction is known. */
+    public OwnHold shifted(OwnHold from, OwnHold to, float left) {
         return new OwnHold(
-                        Stance.mended(fist, from.fist, to.fist, left),
-                        Stance.turned(forearm, from.forearm, to.forearm, left),
-                        Stance.mended(weapon, from.weapon, to.weapon, left))
-                .gripped();
+                Stance.mended(fist, from.fist, to.fist, left),
+                Stance.turned(forearm, from.forearm, to.forearm, left),
+                Stance.mended(weapon, from.weapon, to.weapon, left));
     }
 
     /**
      * The whole arm turns with the weapon where the fist couldn't hold it. Nor may the elbow come
      * to lie ahead of the fist: one would see the arm from its wrong end.
      */
-    private OwnHold gripped() {
+    public OwnHold gripped() {
         Vector3f blade = blade();
         Vector3f held = Forearm.held(forearm, blade);
         if (held.z > -AHEAD) {

@@ -12,7 +12,7 @@ import struct
 import subprocess
 
 from bake import apply, bake, mul, support
-from kit import IDENTITY, MOD, PIXEL, ROOT, ZERO
+from kit import IDENTITY, MOD, PIXEL, ROOT, ZERO, spans
 
 CLASSPATH = MOD/"build/sketch.classpath"
 RATE = 4  # rows in a tick, as Legacy.java writes them
@@ -402,7 +402,7 @@ def settle(clip, weapon, ease=.15):
     spends on each changes. A stretch in which the tip stood is passed quickly, the quick
     stretches around it take the time. ease is the speed, in blocks a tick, a standing tip
     is counted as having."""
-    first = round((clip.live[1]+1)*RATE)
+    first = round((max(s.end for s in spans.passes(clip.live))+1)*RATE)
     last = round(clip.leave*RATE)
     while first < last and clip.root(first/RATE) != clip.root(clip.leave):
         first += 1
@@ -519,22 +519,31 @@ def pack(folder, weapon, clips, steps, heavy, power, landing="supported", motion
                 air = column in ("rising", "falling")
                 step = [[j/4, *clip.root(j/4)]
                         for j in range(round(clip.end*4)+1)]
-                link = dict(on="light", open=clip.live[1], yield_at=clip.leave,
+                passes = spans.passes(clip.live)
+                blows, strokes = [], {}
+                for span, share in spans.shares(passes, clip.end):
+                    if span.hand != "main":
+                        raise ValueError("a single drawn blade needs a main hand blow")
+                    name = node if len(passes) == 1 else f"{node}_{span.name}"
+                    blows.append(dict(id=name, **span.fields(), track="main", edge="blade",
+                                      radius=.02, damage=damage*share, stagger=stagger*share))
+                    strokes[name] = dict(hand="main", surface="edge", solid="blade",
+                                         share=dict.fromkeys(budget, share))
+                link = dict(on="light", open=max(s.end for s in passes), yield_at=clip.leave,
                             late=min(40, ceil(clip.end-clip.leave)))
                 exits = [link | t for t in targets(following, air)]
                 exits += [link | dict(on="heavy") | t for t in targets("heavy", air)]
                 graph["nodes"][node] = dict(
                     # Stock steps stop at bodies. The graph default leaves 70% of blade reach.
                     ticks=clip.end, clip="sketch:"+cells[column], step=step, distance=0,
-                    blows=[dict(id=node, at=list(clip.live), track="main", edge="blade",
-                                radius=.02, damage=damage, stagger=stagger)],
+                    blows=blows,
                     links=[dict(on=e["on"], to=e["target"]["node"]) for e in exits
                            if e["target"]["graph"] == which])
                 rules["nodes"][node] = dict(
                     motion=dict(support="sketch:"+cells[column], carry=0, trim=0, air_turn=0,
                                 brake=0) | (motion or {}).get(cells[column], {}),
                     exits=exits, roll=[], budget=budget,
-                    blows={node: dict(hand="main", surface="edge", solid="blade", share=budget)})
+                    blows=strokes)
                 if which == ID:
                     rules["nodes"][node]["milestone"] = row
         graphs[which], profiles[which] = graph, dict(version=2, rules=rules)

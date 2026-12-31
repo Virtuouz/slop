@@ -53,7 +53,11 @@ def read(path):
 def combo(move):
     """When each blow of the light combo begins and hits, in ticks from the first, and how long it takes."""
     if "presses" in move:
-        return with_hands([{"press": p, "hit": h} for p, h in zip(move["presses"], move["hits"])], move), move["length"]
+        presses, hits = move["presses"], move["hits"]
+        if len(presses) != len(hits):
+            # A continuous move can strike several times from one press.
+            presses = [max(p for p in presses if p <= h) for h in hits]
+        return with_hands([{"press": p, "hit": h} for p, h in zip(presses, hits)], move), move["length"]
     light = read(ROOT / move["moveset"])["light"]
     if "off" in move:
         light = [light[0], light[0], light[1], light[1], light[2 % len(light)]]
@@ -130,8 +134,8 @@ def script(jobs, takes, rate):
             step(f"tick rate {rate}", 4)
             begin = tick
             step(f"film {name}/{take} {ticks}")
-            for blow in blows:
-                steps.append(f"{begin + LEAD + blow['press']} press key.attack {move.get('hold', 1)}")
+            for press in move.get("presses", [b["press"] for b in blows]):
+                steps.append(f"{begin + LEAD + press} press key.attack {move.get('hold', 1)}")
             if whom == "walk":
                 step("hold forward 1")
                 for i in range(ticks):

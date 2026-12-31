@@ -9,11 +9,6 @@ import net.minecraft.world.phys.Vec3;
  * ends. Walking counts toward the distance: who runs, or is quick by an effect, gets no further.
  */
 public final class StepMotion {
-    /** Faster than this it never goes on average, in blocks a tick. It takes longer instead. */
-    private static final double FASTEST = 0.5;
-
-    private static final int SHORTEST = 3;
-
     // From here on walking begins to come back.
     private static final double WALKS = 0.4;
 
@@ -35,8 +30,7 @@ public final class StepMotion {
         public static Window of(Step step, int hit, double length) {
             int first = (int) Math.round(tick(step.from(), hit, length));
             int last = (int) Math.round(tick(step.to(), hit, length));
-            int ticks = Math.max(last - first, SHORTEST);
-            ticks = Math.max(ticks, (int) Math.ceil(step.distance() / FASTEST));
+            int ticks = Math.max(last - first, 1);
             return new Window(first, Math.clamp((int) Math.floor(length) - first, 1, ticks));
         }
 
@@ -64,7 +58,7 @@ public final class StepMotion {
         for (int tick = 0; tick < ticks; tick++) {
             carried += before.dot(way) * fades(tick) + walking.dot(way) * walks(tick);
         }
-        pushed = Math.max(0, Math.min(distance, FASTEST * ticks) - carried);
+        pushed = Math.max(0, distance - carried);
     }
 
     /**
@@ -106,7 +100,7 @@ public final class StepMotion {
     /** The speed upward that carries a body this high, in blocks a tick. */
     public static double lift(double height) {
         double low = 0;
-        double high = 1;
+        double high = Math.max(1, height);
         for (int i = 0; i < 30; i++) {
             double speed = (low + high) / 2;
             double at = 0;

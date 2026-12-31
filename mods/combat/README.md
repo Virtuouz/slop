@@ -880,8 +880,8 @@ An attack:
 |---|---|
 | `shape` | Where it hits, see below |
 | `hit_at` | When it hits, as a part of the duration (0 to 1) |
-| `hit_ticks` | The hit comes no later than this many ticks into the swing, however slow the weapon (0 to 200). Optional, without a limit if left out |
-| `duration` | 0.1 to 10. 1 is one swing at the weapon's attack speed: `20 / attack speed` ticks |
+| `hit_ticks` | The hit comes no later than this many ticks into the swing, however slow the weapon. Optional, without a limit if left out |
+| `duration` | At least 0.1. 1 is one swing at the weapon's attack speed: `20 / attack speed` ticks |
 | `damage` | Factor on the weapon's damage (0 to 10) |
 | `stagger` | Points for a stagger bar (0 to 1000, 0 if left out) |
 | `pose` | How it looks, where the shape shouldn't decide. Every field may be left out, see below |
@@ -930,9 +930,9 @@ begins can direct it:
 
 | In `step` | Meaning | If left out |
 |---|---|---|
-| `distance` | How far, in blocks (0 to 6) | required |
+| `distance` | How far, in blocks | required |
 | `from`, `to` | When it begins and is over: `0` is the swing's beginning, `1` its hit and `2` its end | `0`, `1` |
-| `jump` | How high it leaves the ground, in blocks (0 to 1) | `0` |
+| `jump` | How high it leaves the ground, in blocks | `0` |
 | `way` | `forward`, `back`, `left` or `right`, as the player looks when the swing begins | the choice's way, or `forward` |
 | `dash` | `true` for a push of the whole body in which nobody walks, see below | `false` |
 
@@ -944,7 +944,7 @@ If there are none, those held at the click do, which may come a moment before.
 - **It is one movement with the swing.** A step takes over the speed the body has, pushes off quickly,
   and runs out into walking. Walking and running count toward the distance, so nobody gets further
   by an effect of speed. Whatever slows the player shortens the step as much, water and lava to 60%.
-- It goes at most half a block a tick on average. A longer one takes longer, up to the swing's end.
+- The step uses the chosen interval rounded to whole ticks. Very fast client movement can trigger the game’s movement check.
 - **A dash shows no walking.** While it lasts and the weight is caught after it, the legs do only what
   is drawn for them, the body keeps facing where the player looks, and the view doesn't rock. This
   holds for every weapon, drawn or not, and for all who watch. What makes it look like a push is
@@ -1123,9 +1123,11 @@ the way up, on landing and on the way down from another jump. Tap just after
 rolling past an enemy to stab behind you.
 
 The trial keeps the roll cut. A perfect dodge launches the pinwheel. Both blades
-sweep wide during one tilted turn. The trial steps up to 5.5 blocks, then turns
-back if it passed an enemy. The level lunge opens a sprint attack. Without the packs, two daggers
-keep the usual paired combo and the [passing dash](#two-daggers) of up to seven
+sweep wide during one tilted turn. Hold left or right as the roll ends to pick
+which side of the enemy to pass. With neither held, the right-handed drawing
+passes on the right. Tap during the spin to link at tick 6, or let the turn
+play out. The trial steps up to 5.5 blocks. The level lunge opens a sprint attack.
+Without the packs, two daggers keep the usual paired combo and the [passing dash](#two-daggers) of up to seven
 blocks. The rehearsal adds no sword binding.
 
 ## Trying the large hammer drawing
@@ -1152,6 +1154,35 @@ sprint vault moves the player up and forward. The finisher still lifts only
 the drawing.
 The study has two carry angles to compare. Remove both packs and restart the
 world to restore the usual mace. The shipped hammer keeps its two swings.
+
+### Momentum at a link
+
+Stage [the momentum table](art/trial/hammer/momentum.py) instead of the slice.
+With a mace, tap from standing. Tap again as the head passes your knee to carry
+the rise into a drop. Wait for recovery and tap again for the full lift.
+Use `film_slice.py --study momentum` for the shoulder and side views.
+
+On a version 2 profile node try
+`"momentum": {"decay":5, "direction":[0,0,-1], "minimum":0.12, "full":0.38, "curve":[[0,0,0],[3,13,6],[10,24,12]]}`
+for a ten-tick drawing. In a kit table, define `momentum(name, rule)` to edit each
+node before validation and export the hips as the `body` track.
+
+- Give the earlier exit `"when":["momentum"]` and an entry matching the swing.
+  Keep an unconditional fallback. The source tests positive speed at least
+  `minimum` (default 0) in blocks per game tick along `direction` (left, up,
+  forward, mirrored with the fighter). Omit direction for any heading.
+  Set `body` to true to use body velocity. The destination chooses its own projection.
+- Server and prediction sample the last half game tick since entry, or less
+  for a shorter visit. Server choice and yield context show `momentum.weapon`
+  (first striking edge midpoint, main grip without a blow) and `momentum.body`
+  (hips if supplied). Both include drawn step travel. These local velocities
+  exclude collision corrections, walking and camera turns. After the drawing
+  ends they fade linearly over `decay` game ticks. A fresh start supplies zero.
+- Curve rows give node tick and elapsed game ticks at rest and at `full` speed
+  (default 1). Increase all columns from zero through the node end. Incoming
+  speed blends the time columns up to full. Entry skips the elapsed prefix.
+  The curve replaces the graph clock for movement, contacts and playback.
+  Omit it for ordinary timing. Paid rolls retain their own clock.
 
 ## Move profiles for pack authors
 
@@ -1301,7 +1332,7 @@ for the full bounds and defaults.
   airborne actions. `motion.hang` requires a positive limit and damage.
 - `motion.sneak_scale` defaults to full travel. `slide` reads a sneak press
   within four ticks of sprint. `motion.keep_sprint` preserves sprint on hit.
-- Up to 256 nodes fit in a v2 graph. Give variants the same `milestone` for
+- Give variants the same `milestone` for
   the same combo number. Keep each name once in `binding.milestones` and each
   blow ID unique in the graph.
 
@@ -1391,6 +1422,20 @@ offhand shields. A main-hand shield uses `slop_combat:shield_reply`.
 The cut uses damage and wear credit. Neither stock reply pays proc,
 resource or combo credit.
 
+### Several blows in one move
+
+[Draw several passes](art/README.md#several-blows-in-one-drawing) on the same
+clock. Give each graph blow its own `id`, `at` interval and matching profile
+stroke. Each can hit the same victim once unless the strokes share a group.
+Gaps do no damage. In an ordinary multi-hit cut the hands lock to the path
+half a game tick before each pass and release at its end.
+
+A blow's optional `contact` marks the intended contact in node ticks inside
+`at`, including its endpoints. The sweep decides when it actually connects.
+The optional `sound` plays at the point of confirmed damage alongside the usual
+sounds. Use `cue` for a contact effect. The film stand records the marks and
+actual hits separately. Stock weapons keep their existing moves.
+
 ### Hit credit in a version 2 trial
 
 Each node sets a `budget`. Multiply each value by the matching stroke's
@@ -1417,7 +1462,7 @@ list pays the full combo once. An empty list grants no full combos.
 
 ### Choosing a return
 
-Set `buffer` on a moveset in game ticks (0–40, default 6). A pair inherits the main
+Set `buffer` on a moveset in game ticks (nonnegative, default 6). A pair inherits the main
 hand setting. Set it on a graph to override the weapon for that move.
 A profile node’s own `buffer` wins over both. Zero disables early queuing. The newest down in the buffer wins. Once the window opens the
 attack is reserved. A change of direction can still steer its return. Release settles light. A heavy requires an explicit
@@ -1434,6 +1479,14 @@ A strike spanning entry sweeps only its remaining interval. Throws and launches
 must still be ahead. The usual correction blends during the new clip.
 A live return keeps the action facing. A late one takes current aim.
 
+At a clip change both views carry the last visible motion into the new drawing.
+The client estimates velocity from two rendered poses. It fades the position and
+rotation differences to zero while the new clip runs. Consecutive parts of the
+same drawing can play straight through. For a version 2 move, set the cosmetic
+marker `blend_end` to an absolute clip tick. Entering at 3 with a marker at 8
+allows five clip ticks at normal speed, subject to the hand lock before a blow.
+Without a marker the default is three game ticks. This changes no server path.
+
 Roll windows include their start and exclude their end. A roll at 1 in the test flurry
 waits until 3. It cancels later blows and keeps the node for a fresh return within the
 original deadline. A legal weave supersedes the tap, pays on entry and pauses the
@@ -1448,6 +1501,53 @@ prediction. A second tap at 12 leads to high at 13.5, then automatically to wrat
 at 16. An automatic continuation keeps the action and click. C3 still needs to
 carry the victim cap across that transition. `ExitTest` pins the current reset.
 
+### Recovering from a fall
+
+For an isolated trial run `:mods:combat:prepareSketch` and then
+`python3 -B mods/combat/art/trial/recover/recover.py --stage` from the root.
+Enable both sketch packs in a disposable world. Tap the mace once and wait.
+The fighter drops after the head, rests low and gets up. Tap again during the
+fall or while down to lift into a blow. A tap on one knee picks up the same
+blow at its knee marker. Roll or guard during the get-up to break away.
+[film.py](art/trial/recover/film.py) writes the two branches for BossShots.
+
+A version 2 profile node can declare a `body` track in node ticks.
+
+```json
+"body": [
+  {"at": 0, "state": "standing"},
+  {"at": 28, "state": "kneeling"},
+  {"at": 31, "state": "prone"}
+]
+```
+
+Start at zero and increase through at most the node end. The last key reached
+at dispatch supplies an exit condition, including on late entries. Pick the
+next attack with `light` or `heavy` and a resting clip with `auto`. For example,
+give the slam an automatic exit with `"when": ["prone"]` to the low wait.
+End each list with an unconditional row. Author the wait and rise as nodes
+with their own body tracks, empty blows, attack exits and roll windows. Guard
+uses its usual interruption. Ending the run releases the posture. Omitting
+the track leaves targeting and exit facts alone.
+
+| State | Combat target height | Incoming hit condition |
+|---|---|---|
+| `standing` | Full | `struck_standing` |
+| `kneeling` | 65% | `struck_kneeling` |
+| `prone` | 35% | `struck_prone` |
+| `airborne` | Full at the moving feet | `struck_airborne` |
+
+These trial heights scale the current player box from the feet. They affect
+Combat swings and move sweeps against players. The footprint, terrain collision,
+vanilla projectiles and eyes stay unchanged. Use a lift or flight for travel.
+The `airborne` posture alone never launches the player.
+
+Damage and knockback follow the usual rules in every state. Unblocked damage
+from another living entity records the condition for the rest of that node,
+even if the player changes posture. In this study only a hit during the first
+low wait adds a second wait. Both waits accept input. Other hits let the
+movement continue. The existing `hurt` condition describes outgoing hits.
+
 ### Jumping and rolling through a cut
 
 In version 2 an ordinary jump can start even while the step carries the player.
@@ -1456,7 +1556,7 @@ and landing. A flight or a step with `lift` supplies its own launch while it
 carries the player. The exit reads the change in height at the feet. The stock
 tumble still takes the movement keys and suppresses jump.
 
-A graph node can give its own `step` two optional fields alongside it.
+A graph node can give its own `step` optional fields alongside it.
 
 ```json
 {
@@ -1468,14 +1568,17 @@ A graph node can give its own `step` two optional fields alongside it.
 
 - `lift` gives pairs of node tick and height above takeoff in blocks. Use
   increasing ticks inside the step, zero at either end and positive heights
-  up to 32 between them. Leave step Y at zero. Straight lines join the keys.
+  between them. Leave step Y at zero. Straight lines join the keys by default.
+  Set `ease_lift` to ease into and out of each height. Repeat a height to hang.
+  Set `cross_edges` to clear gaps during lift. Below takeoff, gravity takes over.
+  Normal fall damage applies. See the [stress vault and limits](../../docs/combat-flight.md).
   The player, collision box and weapon rise together. There is no protection
   from hits. A low ceiling or the edge of the floor can cut the rise short.
   Touchdown on a block reports a landing in the same node. Linking out early
   gives the next move control immediately.
 - `inherit_speed` needs a forward step from tick zero. Out of a sprint, the
   first game tick can borrow forward distance from the rest of the step to
-  match incoming speed up to 0.4 blocks per tick. The endpoint stays put.
+  match incoming speed as far as the step allows. The endpoint stays put.
 - A step selected by steering or a way in replaces the node's own step and
   its options. Use neither option with a pass or flight. Old steps keep
   their own Y values.
@@ -1595,13 +1698,42 @@ Y steps lift the player and the collision box together. Guard keeps the original
 recovery deadline. Queue an attack and change direction, crouch or jump to
 choose an exit. See the [file guide](../../docs/combat-engine.md#weapon-rolls).
 
-Without `dodge`, each response starts at the origin of a single node without flight or input exits.
+Without `dodge`, the roll stroke starts at the origin of a single node without flight or input exits.
 The roll stroke has no step. Its swing clock scales to the configured roll length
 and its sweep follows the player's accepted feet. The perfect dodge needs its own
 milestone. It starts a fresh action with a separate per-body budget at roll exit.
-On that node, `pass` measures distance along the look once, up to the length of
-the step. Use `face` after movement to turn back. Omit the response to leave the
-grant unused.
+It starts at the node origin without flight and can take ordinary buffered exits.
+Add `perfect_dodge_left` and `perfect_dodge_right` beside the default response to
+select other targets by held strafe at launch. Missing sides use the default.
+Both the choice and the path mirror with the main hand. Omit the default to
+leave the grant unused.
+
+On a perfect dodge, `pass` normally measures a straight line along the look.
+For a timed crossing, add these fields inside `pass` alongside `reach`, `wide`
+and `behind`.
+
+```json
+{
+  "side": "right",
+  "beside": {"offset": 0.7, "tick": 3, "lane": 0.3}
+}
+```
+
+`lane` adds blocks to each side of acquisition (0–8, default 0). The feet aim
+`offset` blocks (0.7–1) beside the target centre on the named clip tick,
+strictly between the step's first and last movement. After crossing, the
+fighter stays in that lane and accelerates out to `behind` beyond the far
+edge at the last moving key. The whole route must fit the step length and
+clear terrain. Otherwise the ordinary step runs. The launch fixes the route.
+Use `face` for a turn that tracks the target during recovery. An early link
+can leave before that turn.
+
+Blade sweeps follow the drawing. Incoming Combat sweeps still test the upright
+entity box. `WorldField` gets `Target` from `Past.target`, with only the previous
+and current axis-aligned boxes. Tilting a hurt shape separately would need
+server pose samples, a search area covering their motion, swept tests against
+the moving shapes and history for delayed hits. Vanilla attacks and projectiles
+would need their own integration. The collision box stays upright.
 
 ## Move networking
 

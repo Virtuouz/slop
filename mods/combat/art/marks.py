@@ -52,7 +52,7 @@ def read(folder, drawings, surface):
         samples = list(frames(path, support, surface))
         hand = None
         if move:
-            hand = dict(danger=[row[2:4] for row in move.blows] or [move.live],
+            hand = dict(danger=[(s.start, s.end) for s in move.spans],
                         leave=move.leave if move.leave is not None else move.keys[-1].tick,
                         impact=move.impact, step=samples[-1].root,
                         lift=max(frame.root[1] for frame in samples), markers=move.markers)
