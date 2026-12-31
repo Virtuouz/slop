@@ -1,0 +1,10 @@
+{
+  "vertex":"slop_screen",
+  "fragment":"slop_glow",
+  "attributes":["Position"],
+  "samplers":[{"name":"DiffuseSampler"}],
+  "uniforms":[
+    {"name": "OutSize", "type": "float", "count": 2, "values": [0, 0]},
+    {"name": "InSize", "type": "float", "count": 2, "values": [0, 0]}
+  ]
+}

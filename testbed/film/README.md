@@ -426,6 +426,34 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Screen effects
+
+See the [cue list](screen.md). Run [screen.shots](screen.shots) on the film stand for a trial sword take with
+the scythe reference cues. The take includes rapid full-screen flashes.
+Use `screen scythe 1500 0.5 -59 0.5` on the first tick of a shot. The arguments
+select a [sheet](../src/client/resources/assets/slop_testbed/screen/scythe.json),
+a zero-based 30 fps frame and a world-space origin for the shells. Repeat the
+command to seek or change anchor. Use `screen off` to close the chain.
+A game tick advances 1.5 frames, with fractional sampling between ticks.
+
+The sheet uses Core effect layers and curves, driven by the input `frame`.
+Use one `slop_testbed:lens` layer. PanX and PanY are shutter travel in screen
+heights, Rush scales the distance from the pivot, Spin twists the lower field
+in radians and Ring lights the sweep. PivotX and PivotY are fractions from
+the top left. Top and Bottom are independent matte heights as fractions of
+the frame. Grade, Glow and Shade control violet tint, highlight spill and
+corner falloff. Wave bends the image, Split displaces wedges, Ice brings up
+cold edges, Threads adds crossing lines, Ink switches between high contrast
+polarities and Flash adds exposure. Each omitted strength defaults to zero.
+Use `slop_testbed:fracture` layers for the world geometry. First frame and
+duration are in sheet frames, offset and radius in blocks, cuts a count.
+The seeded cuts have no playback history, so jumping into a burst works.
+
+The pass order is lens, horizontal highlight spread, then vertical spread
+and colour with access to the exposed scene. The game resolves effect
+programs under the default shader namespace. The stand uses its own
+`slop_` names there and loads the chain only on request.
+
 ## Flying player
 
 Give BossShots `testbed/film/flight.shots` in a disposable world. It films 114 ticks at

@@ -1,0 +1,20 @@
+{
+  "vertex":"slop_screen",
+  "fragment":"slop_lens",
+  "attributes":["Position"],
+  "samplers":[{"name":"DiffuseSampler"}],
+  "uniforms":[
+    {"name": "OutSize", "type": "float", "count": 2, "values": [0, 0]},
+    {"name": "InSize", "type": "float", "count": 2, "values": [0, 0]},
+    {"name": "PanX", "type": "float", "count": 1, "values": [0]},
+    {"name": "PanY", "type": "float", "count": 1, "values": [0]},
+    {"name": "Rush", "type": "float", "count": 1, "values": [0]},
+    {"name": "Spin", "type": "float", "count": 1, "values": [0]},
+    {"name": "PivotX", "type": "float", "count": 1, "values": [0]},
+    {"name": "PivotY", "type": "float", "count": 1, "values": [0]},
+    {"name": "Ring", "type": "float", "count": 1, "values": [0]},
+    {"name": "Wave", "type": "float", "count": 1, "values": [0]},
+    {"name": "Split", "type": "float", "count": 1, "values": [0]},
+    {"name": "Frame", "type": "float", "count": 1, "values": [0]}
+  ]
+}
