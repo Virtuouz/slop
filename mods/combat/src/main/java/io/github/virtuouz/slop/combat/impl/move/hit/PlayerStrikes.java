@@ -411,6 +411,8 @@ public final class PlayerStrikes {
             }
             top -= lift.getFirst().blocks();
         }
+        var arc = run.ballistic();
+        if (arc != null) top = arc.position(arc.peak()).y;
         double fell = top - run.stepped(time).y;
         // The node before this one was the flight, and it is over.
         boolean landed = run.before() > 0;

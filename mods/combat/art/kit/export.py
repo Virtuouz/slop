@@ -64,6 +64,13 @@ def fragments(move, art, motion=None):
         strokes[name] = dict(hand=hand, surface=prefix+"edge", solid=prefix+"blade",
                              share=dict.fromkeys(channels, part))
     node = dict(ticks=end, clip=ID, step=step, blows=blows)
+    if motion and motion.ballistic is not None:
+        if motion.lift or motion.travel or motion.inherit_speed:
+            raise ValueError("ballistic replaces keyed flight and speed inheritance")
+        node["ballistic"] = motion.ballistic
+        launch = motion.ballistic["launch"][0]
+        approach = [row for row in step if row[0] <= launch]
+        node["step"] = approach if any(row[1] or row[3] for row in approach) else []
     if motion and (motion.travel or motion.lift):
         lift = motion.lift or tuple((t, y) for t, y, _ in motion.travel)
         up = [i for i, (_, y) in enumerate(lift) if y]

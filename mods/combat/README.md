@@ -1168,6 +1168,8 @@ blocks. The rehearsal adds no sword binding.
 
 ## Trying the large hammer drawing
 
+[Film a clip or chain from six angles](art/films.md) in the kit or the game.
+
 The [offline path study](art/trial/paths/README.md) compares drawing
 a hammer head through two blows with setting individual poses. It leaves
 the playable drawings alone.
@@ -1739,6 +1741,11 @@ A graph node can give its own `step` optional fields alongside it.
 }
 ```
 
+- [`ballistic`](../../docs/combat-flight.md#a-ballistic-vault) launches the
+  fighter once. Gravity and optional impulses set the arc. The fall pose
+  lasts longer over a ledge. Interrupt a carried leap in the air and the
+  player tumbles on, skids and gets up. Try the sprint vault in the hammer
+  trial or stage `art/trial/leaps/plunge.py` for the same launch from rest.
 - `lift` gives pairs of node tick and drawn height in blocks. Use two or
   more increasing ticks inside the step and nonnegative heights with at least
   one positive height. Leave step Y at zero. Straight lines join the keys by default.
@@ -1867,6 +1874,9 @@ listen with `ClientRuns.onGround`.
 
 ### Developer trace
 
+[Compare a recorded take with a reference shot](art/compare.md) offline.
+Review motion, silhouette, camera and light alongside the two clocks.
+
 Core 0.98.0 or later can record live input and refusal reasons, node transitions,
 milestones, wall stops, contacts and their cues, damage, guards and rolls. Recording
 is off by default. Open `new CombatTrace(limit)` for a take, close it and use
@@ -1941,7 +1951,7 @@ on both sides of the pass. Its collision box stays upright.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_27`.
+Update the server and all players together. Configuration requires `slop_combat:engine_28`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).

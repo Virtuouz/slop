@@ -50,6 +50,9 @@ public final class Film {
 
     @Nullable private static View view;
     private static boolean follow;
+    private static float orthoHeight;
+    static boolean clipTicks;
+
     private static boolean track;
     // Where the mob was last, for when it is gone.
     private static Vec3 tracked = Vec3.ZERO;
@@ -143,6 +146,10 @@ public final class Film {
         game.player.setXRot(pitch);
     }
 
+    public static float orthoHeight() {
+        return orthoHeight;
+    }
+
     /** Whether the step was one of this class's. */
     static boolean run(Minecraft game, String line) {
         String[] parts = line.split(" ");
@@ -153,6 +160,8 @@ public final class Film {
                     ResourceLocation.withDefaultNamespace(
                             "textures/entity/player/" + parts[1] + "/" + parts[2] + ".png");
             skin = new PlayerSkin(texture, null, null, null, arms, true);
+        } else if (line.startsWith("ortho ")) {
+            orthoHeight = Float.parseFloat(parts[1]);
         } else if (line.startsWith("mouse ")) {
             game.player.turn(Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
         } else if (line.equals("view own")) {
@@ -185,6 +194,7 @@ public final class Film {
             watch = parts[1].equals("on");
         } else if (line.startsWith("film ")) {
             name = parts[1];
+            clipTicks = parts.length > 3 && parts[3].equals("clip");
             ticks = 0;
             frame = 0;
             late = 0;

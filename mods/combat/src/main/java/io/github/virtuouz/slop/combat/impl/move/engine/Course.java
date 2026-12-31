@@ -45,6 +45,10 @@ public final class Course {
     public interface Striker {
         boolean able(Run run);
 
+        default Run forecast(Run next) {
+            return next;
+        }
+
         default boolean attacking() {
             return false;
         }
@@ -237,8 +241,8 @@ public final class Course {
                 }
                 for (Footing segment : motion == null ? List.of(footing) : footing.segments()) {
                     double stop = motion == null ? until : segment.end();
-                    if (run.lifts()) {
-                        if (run.arc(at, stop) >= 0
+                    if (run.airStep()) {
+                        if ((run.arc(at, stop) >= 0 || run.inFlight(at, stop))
                                 && (!segment.ground()
                                         || segment.to().feet().y < segment.from().feet().y)) {
                             airborneStep = true;
@@ -339,6 +343,14 @@ public final class Course {
                 if (time > at && time < until) until = time;
             }
         }
+        var arc = run.ballistic();
+        if (arc != null) {
+            until = earlier(at, earlier(at, until, arc.launch().tick()), arc.landing());
+            for (var impulse : arc.impulses()) {
+                double time = run.time(arc.launch().tick()) + impulse.tick();
+                if (time > at && time < until) until = time;
+            }
+        }
         if (run.lifts()) until = nextKey(at, until, run.part().stride().lift());
         until = nextKey(at, until, run.step());
         for (Graph.Blow blow : run.part().blows()) {
@@ -407,7 +419,7 @@ public final class Course {
         airborneStep = false;
         pressed = null;
         if (Rules.trial(run)) newVisit(next.action() == run.action());
-        run = next;
+        run = striker.forecast(next);
         blocked = false;
         looked = false;
         passed = false;

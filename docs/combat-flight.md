@@ -4,7 +4,61 @@ For #956 the owner says “There is nothing forcing players to low heights for t
 That rules out a creative ceiling. The figures below distinguish earlier preferences and
 assumptions from verified technical limits. They describe the code, not performance targets.
 
-## Authoring a vault
+## A ballistic vault
+
+Use `ballistic` on the node when gravity should carry the body. This example
+matches the optional hammer trial. The airborne part needs no step keys.
+
+```json
+{
+  "ballistic": {
+    "launch": [4, 0, 0.625, 0.375],
+    "gravity": 0.0390625,
+    "apex": 20, "fall": 25, "landing": 39
+  }
+}
+```
+
+Launch gives the rise cue in clip ticks and the velocity left, up and forward
+in blocks per game tick. An optional level approach step ends by launch.
+Leave out lift, speed inheritance, pass and targeted flight. A replacement
+step still takes over the whole path. Use `Motion(relative=True, ballistic=...)`
+in the kit and draw from the moving feet. Judge travel in the game film.
+The offline drawing alone has no terrain.
+
+For an extra push add e.g. `"impulses": [[7.5, 0, 0.15, -0.08]]` inside
+`ballistic`. The first value counts game ticks from takeoff. Give the pushes
+in time order. Each adds velocity from that instant without moving the
+body at the instant. For elapsed time t, height is vy t − g t² / 2 plus
+each earlier vertical push times its age. The horizontal axes work the
+same way without gravity. To choose a height h and level distance d
+without pushes, use vy = √(2gh) and forward speed d g / (2 vy).
+
+The example reaches five blocks at game tick 16 after launch and travels
+twelve by tick 32. A floor seven blocks lower gives about 40.79 ticks
+and 15.30 blocks. The clock maps the clip's apex to the highest point,
+then uses the fraction (fall − apex) / (landing − apex) of the level
+descent to leave the apex pose. A lower floor stretches the fall alone.
+A higher floor shortens both parts of the descent proportionally. The
+landing mark takes the blow and the start of recovery with it.
+
+The server and predicting player project the landing column at node entry,
+check support below the crest and solve again if the extra time changes
+the column. Server snapshots carry the resulting clock. This assumes a
+clear arc and a stable floor. A wall, ceiling, moving surface or a hole
+without support can invalidate the estimate. The collision box still
+decides actual movement. The clock does not continuously replan terrain.
+
+When interrupted during ballistic travel, the attack ends immediately.
+The server sends the feet, velocity and gravity with the end message.
+Future pushes are lost. The player continues along the free arc, skids
+prone, then rises through kneeling. Fall damage counts again from release.
+The default gravity of 0.08, the gentler trial gravity, retaining 78% of
+slide speed each tick until 0.025 blocks per tick, the tuck and the ten
+ticks to get up are design preferences. The world and clock formats
+below are technical limits. There is no creative height or distance limit.
+
+## Authoring a keyed vault
 
 Give a node a horizontal step and key height above takeoff independently. For example,
 
@@ -68,17 +122,22 @@ or a move ending above the floor is to start counting again at release.
 Only health lost after mitigation and absorption counts toward knock-out.
 Airborne hits add up within an action. At the threshold the server ends
 the move with `FELL`, drops waiting contacts and reports the airborne
-posture until landing or a new action. A lighter hit keeps the step.
+posture until landing. On interruption a carried keyed leap uses the
+last accepted slice for its velocity, then gravity of 0.08 and the same
+recovery as a ballistic launch. A lighter hit keeps the step.
 A pure velocity correction can still displace the player without ending
 the attack. This uses the existing recovery state and pose fade.
 
 To rehearse, run `:mods:combat:prepareSketch`, then
 `python3 -B mods/combat/art/sketch.py set mods/combat/art/trial/leaps/plunge.py --stage`.
 Use both sketch packs in a disposable world. Stand on a seven-block ledge
-with a clear landing twelve blocks ahead. Tap a mace once. Repeat with
-five points of damage in the hold. The paired BossShots script is
-[leaps.shots](../mods/combat/art/trial/leaps/leaps.shots).
-Prepend `0 revision <commit>;` on a stand without Git.
+with a clear landing about fifteen blocks ahead. Tap a mace once.
+Repeat with five points of damage at the apex. Generate the four BossShots
+takes with `python3 -B mods/combat/art/trial/leaps/film.py > build/film/ballistic.shots`.
+The alternating floor strips and upright ruler mark blocks. Play each
+sequence at 60 frames per second for real time and 15 for quarter speed.
+The older [paired rehearsal](../mods/combat/art/trial/leaps/leaps.shots)
+also includes a target.
 
 ## Where the numbers came from
 

@@ -4,8 +4,11 @@ import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import java.util.HashSet;
+import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
@@ -22,6 +25,31 @@ public final class Travel {
     private static final double LEAP = 2;
 
     private Travel() {}
+
+    /** Predict touchdown over the landing column. Collision still decides every actual step. */
+    public static Run forecast(Run run, LivingEntity body) {
+        var arc = run.ballistic();
+        if (arc == null) return run;
+        double top = arc.position(arc.peak()).y;
+        double high = Math.min(top, body.level().getMaxBuildHeight() + 1 - body.getY());
+        double depth = body.getY() + high - body.level().getMinBuildHeight() + 1;
+        if (depth <= 0 || high <= 0) return run;
+        // A lower floor moves the landing column forward. Stop if terrain alternates.
+        var seen = new HashSet<Double>();
+        while (true) {
+            Vec3 end = level(run.stepped(run.time(arc.landing())), body.getYRot());
+            var box = body.getBoundingBox().move(end.x, high, end.z);
+            double down =
+                    Entity.collideBoundingBox(
+                                    body, new Vec3(0, -depth, 0), box, body.level(), List.of())
+                            .y;
+            double floor = high + down;
+            if (down <= -depth || !seen.add(floor) || Math.abs(floor - end.y) < 1e-6) return run;
+            double duration = arc.descent(floor);
+            if (!(duration > arc.peak())) return run;
+            run = run.flying(duration);
+        }
+    }
 
     public static Stand stand(LivingEntity body) {
         return new Stand(body.position(), body.getYRot(), body.getXRot());
@@ -93,7 +121,8 @@ public final class Travel {
                                     .max()
                                     .orElse(0)
                             * (to - from);
-            if (run.part().flight().filter(f -> at >= f.launch()).isPresent()) limit = 0;
+            if (run.inFlight(from, to)
+                    || run.part().flight().filter(f -> at >= f.launch()).isPresent()) limit = 0;
             double yaw = Mth.wrapDegrees(look.yaw() - before.yaw());
             accepted =
                     new Stand(
@@ -234,7 +263,7 @@ public final class Travel {
         }
         double at = run.tick(tick - 1);
         // The tick of a take-off still begins before it, but the way was looked at already.
-        boolean leaps = Stride.leaps(run, tick);
+        boolean leaps = Stride.leaps(run, tick) || run.inFlight(tick - 1, tick);
         double most =
                 run.part().turn().stream()
                         .filter(turn -> !leaps && at >= turn.first() && at < turn.end())

@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.move.Profile.Posture;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Course;
@@ -17,6 +18,7 @@ import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.hit.Sweep;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -33,6 +35,102 @@ import net.minecraft.world.phys.Vec3;
 
 /** R06. Remove the stop immediately after the step, while the cut is still active. */
 public final class TravelGameTest implements FabricGameTest, Course.Striker {
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 440)
+    public void ballisticLaunchAndRelease(GameTestHelper helper) {
+        int start = 1;
+        for (String lane : List.of("level", "ledge", "hit", "stop")) {
+            for (int delay : List.of(0, 2, 4)) {
+                helper.runAfterDelay(start, () -> ballisticLane(helper, lane, delay));
+            }
+            start += lane.equals("hit") ? 148 : 88;
+        }
+        helper.runAfterDelay(start, helper::succeed);
+    }
+
+    private static void ballisticLane(GameTestHelper helper, String lane, int delay) {
+        int x = 1 + delay;
+        int drop = lane.equals("ledge") ? 7 : 0;
+        boolean stop = lane.equals("stop");
+        boolean hit = lane.equals("hit");
+        var postures = EnumSet.noneOf(Posture.class);
+        for (int z = -2; z <= 19; z++) {
+            helper.setBlock(x, 23 - (z < 1 ? 0 : drop), z, Blocks.STONE);
+        }
+        var line =
+                new Line(
+                        helper,
+                        new Vec3(x + .5, 24, -1.5),
+                        delay,
+                        false,
+                        (peer, tick) -> {
+                            if (tick == (hit ? 65 : 5)) peer.press();
+                            var posture = Walk.recovering(peer.player);
+                            if (posture != null) postures.add(posture);
+                            if ((hit || stop) && peer.ends.isEmpty()) {
+                                var run = Engine.of(peer.player).orElse(null);
+                                if (run != null
+                                        && run.tick(peer.player.server.getTickCount())
+                                                == (stop ? 9 : 14)) {
+                                    if (stop) Engine.stop(peer.player);
+                                    else peer.player.hurt(peer.player.damageSources().generic(), 5);
+                                }
+                            }
+                        });
+        line.move = ResourceLocation.parse("slop_combat_test:ballistic");
+        var from = line.player.position();
+        String label = lane + " " + delay * 50 + " ms ";
+        helper.runAfterDelay(
+                lane.equals("hit") ? 142 : 82,
+                () -> {
+                    try {
+                        if (stop || hit)
+                            helper.assertTrue(
+                                    postures.equals(
+                                            EnumSet.of(
+                                                    Posture.AIRBORNE,
+                                                    Posture.PRONE,
+                                                    Posture.KNEELING)),
+                                    label + postures);
+                        helper.assertTrue(
+                                line.ends.equals(
+                                        List.of(hit ? End.FELL : stop ? End.STOPPED : End.DONE)),
+                                label + line.ends);
+                        double distance = .375 * (16 + Math.sqrt(2 * (5 + drop) / .0390625));
+                        for (var samples : List.of(line.real, line.way)) {
+                            Vec3 peak =
+                                    samples.stream()
+                                            .max(java.util.Comparator.comparingDouble(v -> v.y))
+                                            .orElseThrow();
+                            helper.assertTrue(
+                                    peak.distanceTo(from.add(0, 5, 6)) < 1e-4,
+                                    label + "peak " + peak.subtract(from));
+                            Vec3 land =
+                                    samples.stream()
+                                            .filter(v ->
+                                                    v.z > from.z + 6 && v.y <= from.y - drop + 1e-5)
+                                            .findFirst()
+                                            .orElseThrow();
+                            helper.assertTrue(
+                                    land.distanceTo(from.add(0, -drop, distance)) < 1e-4,
+                                    label + "land " + land.subtract(from));
+                            double slide = samples.getLast().z - land.z;
+                            helper.assertTrue(
+                                    hit || stop ? slide > 1 && slide < 2 : Math.abs(slide) < 1e-4,
+                                    label + "slide " + slide);
+                        }
+                        helper.assertTrue(
+                                line.player.position().distanceTo(line.twin.position()) < 1e-4,
+                                label + "disagreement");
+                        helper.assertTrue(
+                                Walk.recovering(line.player) == null, label + "did not get up");
+                    } finally {
+                        line.close();
+                        for (int z = -2; z <= 19; z++)
+                            helper.setBlock(x, 23 - (z < 1 ? 0 : drop), z, Blocks.AIR);
+                    }
+                });
+    }
+
     @Override
     public boolean able(Run run) {
         return true;
@@ -378,8 +476,13 @@ public final class TravelGameTest implements FabricGameTest, Course.Striker {
                                         "light hit released vault");
                             } else {
                                 helper.assertTrue(
-                                        line.player.getZ() < start.z + 7,
-                                        "lane " + x + " kept moving");
+                                        x == 7
+                                                ? line.player.getZ() < start.z + 7
+                                                : line.player.getZ() > start.z + 7,
+                                        "lane "
+                                                + x
+                                                + " wrong release speed "
+                                                + (line.player.getZ() - start.z));
                                 helper.assertTrue(
                                         line.player.getY() < start.y + 5,
                                         "lane " + x + " stuck at apex");

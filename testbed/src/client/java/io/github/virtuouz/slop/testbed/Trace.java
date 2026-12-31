@@ -355,6 +355,15 @@ public final class Trace {
             firstFrame = false;
         }
         line.addProperty("pictures", pictures);
+        if (Film.clipTicks) {
+            var seen = ClientRuns.of(game.player.getId());
+            if (seen != null) {
+                var run = seen.run();
+                double nowAtFrame = ClientRuns.now() - 1 + partial;
+                line.addProperty("node", run.node());
+                line.addProperty("clipTick", round(run.part().from() + run.tick(nowAtFrame)));
+            }
+        }
         line.add("at", array(game.player.getPosition(partial)));
         line.addProperty("look", round(game.player.getViewYRot(partial)));
         if (body.size() > 0) {

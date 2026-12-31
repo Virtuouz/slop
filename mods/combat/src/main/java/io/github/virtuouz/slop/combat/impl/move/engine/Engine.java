@@ -23,6 +23,7 @@ import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Pass;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
+import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import io.github.virtuouz.slop.combat.impl.move.travel.WorldRoom;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -35,6 +36,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -80,6 +82,11 @@ public final class Engine {
         @Override
         public boolean attacking() {
             return fighter instanceof PlayerMoves.Body player && player.cutting();
+        }
+
+        @Override
+        public Run forecast(Run next) {
+            return Travel.forecast(next, fighter.body());
         }
 
         @Override
@@ -195,9 +202,11 @@ public final class Engine {
         LivingEntity body = fighter.body();
         if (body.level().isClientSide()
                 || ACTIVE.containsKey(body.getUUID())
+                || body instanceof ServerPlayer player && Walk.recovering(player) != null
                 || !able(fighter, run)) {
             return false;
         }
+        run = Travel.forecast(run, body);
         Active active = new Active(fighter, run);
         ACTIVE.put(body.getUUID(), active);
         Footing footing = new Footing(now(body), active.stand, active.stand, body.onGround());

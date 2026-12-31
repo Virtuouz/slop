@@ -182,9 +182,12 @@ public record Run(
                     Timing.of(plan.node(node), plan.graph().clock(), ask.speed(), before)
                             .behind(behind);
         }
-        return new Run(
-                action, plan, ask, node, way, steered, start, before, behind, timing, null, false,
-                1, hurt);
+        Run run =
+                new Run(
+                        action, plan, ask, node, way, steered, start, before, behind, timing, null,
+                        false, 1, hurt);
+        var arc = run.ballistic();
+        return arc == null ? run : run.flying(arc.descent(0));
     }
 
     /** Of two keys at once the one to the side counts, as with today's attacks. */
@@ -471,6 +474,38 @@ public record Run(
                 && part().flight().map(flight -> time(flight.launch()) >= ready).orElse(true);
     }
 
+    public @Nullable Ballistic ballistic() {
+        return step() == part().step() ? part().stride().ballistic().orElse(null) : null;
+    }
+
+    public Run flying(double duration) {
+        return new Run(
+                action,
+                plan,
+                ask,
+                node,
+                way,
+                steered,
+                start,
+                before,
+                behind,
+                part().stride().ballistic().orElseThrow().clock(timing, duration),
+                lock,
+                held,
+                far,
+                hurt,
+                passed);
+    }
+
+    public boolean inFlight(double from, double to) {
+        var arc = ballistic();
+        return arc != null && to > time(arc.launch().tick()) && from < time(arc.landing());
+    }
+
+    public boolean airStep() {
+        return lifts() || ballistic() != null;
+    }
+
     public boolean lifts() {
         return !part().stride().lift().isEmpty() && step() == part().step();
     }
@@ -502,10 +537,12 @@ public record Run(
 
     private Vec3 drawn(double time) {
         List<Graph.Place> step = step();
-        if (step.isEmpty()) {
-            return Vec3.ZERO;
+        Vec3 at = step.isEmpty() ? Vec3.ZERO : place(step, tick(time));
+        var arc = ballistic();
+        if (arc != null) {
+            double elapsed = Math.min(time, time(arc.landing())) - time(arc.launch().tick());
+            if (elapsed > 0) at = at.add(arc.position(elapsed));
         }
-        Vec3 at = place(step, tick(time));
         if (lifts()) {
             Graph.Step stride = part().stride();
             at =

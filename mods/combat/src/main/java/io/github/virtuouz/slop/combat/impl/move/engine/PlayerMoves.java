@@ -695,12 +695,14 @@ public final class PlayerMoves {
 
     /** The usual early allowance cannot shorten a canceled move. */
     static boolean recovering(ServerPlayer player) {
+        if (Walk.recovering(player) != null) return true;
         State state = PLAYERS.get(player.getUUID());
         return state != null && now(player) + EPSILON < state.guardUntil;
     }
 
     /** When a roll asked for now may begin, or empty if the move doesn't allow it. */
     public static OptionalDouble mayRoll(ServerPlayer player) {
+        if (Walk.recovering(player) != null) return OptionalDouble.empty();
         double now = now(player);
         return Engine.of(player)
                 .map(run -> Rules.roll(run, now))

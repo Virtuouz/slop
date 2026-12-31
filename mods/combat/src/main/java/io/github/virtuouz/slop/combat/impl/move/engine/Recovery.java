@@ -21,6 +21,8 @@ public final class Recovery {
     }
 
     static Optional<Posture> current(ServerPlayer player) {
+        Posture recovery = Walk.recovering(player);
+        if (recovery != null) return Optional.of(recovery);
         if (Walk.fallingOut(player)) return Optional.of(Posture.AIRBORNE);
         var run = Engine.of(player).orElse(null);
         if (run == null || !Rules.trial(run)) return Optional.empty();

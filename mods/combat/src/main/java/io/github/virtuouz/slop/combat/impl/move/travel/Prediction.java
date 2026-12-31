@@ -370,8 +370,12 @@ public final class Prediction {
     }
 
     private void begin(Run next, int input) {
+        begin(next, input, true);
+    }
+
+    private void begin(Run next, int input, boolean forecast) {
         called = null;
-        run = next;
+        run = forecast ? Travel.forecast(next, body) : next;
         if (run.charge() != null) chargeAction = run.action();
         speed =
                 Travel.speed(
@@ -491,10 +495,12 @@ public final class Prediction {
         fix = Vec3.ZERO;
     }
 
+    private Tumble tumble;
     private final Stride.Hang hang = new Stride.Hang();
 
     /** Whether the step has the body in the tick to come, and not the keys. */
     public boolean carries() {
+        if (tumble != null) return true;
         return run != null
                 && run.start() != pushed
                 && Steps.may(body)
@@ -507,6 +513,10 @@ public final class Prediction {
      * @return false if the step doesn't have it now, and it moves as always
      */
     public boolean travel() {
+        if (tumble != null) {
+            if (!tumble.advance(body)) tumble = null;
+            return true;
+        }
         stepped = Vec3.ZERO;
         Run move = run == null ? over : run;
         if (move != null && Rules.trial(move) && move.dodge() == null && Rolling.is(body)) {
@@ -949,7 +959,7 @@ public final class Prediction {
             // A late confirmation still describes our original step. Rewinding it both
             // repeats travel and shuts an input window that has already opened.
             // A takeoff snapshot can arrive before travel. Skipping a sample here loses its lift.
-            if (!run.lifts()) start = Math.min(start, now - message.age());
+            if (!run.airStep()) start = Math.min(start, now - message.age());
             // A new server visit can confirm the return we already took. Keep
             // its collision history instead of replaying the full drawn step.
             boolean correction = changed && (repeat || current.confirmed || Rules.trial(run));
@@ -1168,7 +1178,7 @@ public final class Prediction {
                         && pressedDown >= Rules.open(told) - buffer - 1.0E-6
                         && pressedAt <= told.end();
         if (ability != null && abilityInput <= state.header().graphAck()) ability = null;
-        begin(told, message.answered());
+        begin(told, message.answered(), false);
         if (replay) pressed = waiting;
         borrowed = false;
         left = null;
@@ -1187,7 +1197,7 @@ public final class Prediction {
     private void place(Stand at, double then, boolean anew) {
         // We have no matching history for a server sample ahead of this lift.
         // Comparing it to the previous tick would add the next stride twice.
-        if (run != null && run.lifts() && then > now && !anew) return;
+        if (run != null && run.airStep() && then > now && !anew) return;
         Was was = null;
         for (Was one : past) {
             if (one.tick <= then + 1.0E-6) {
@@ -1228,6 +1238,11 @@ public final class Prediction {
                 end(End.REFUSED);
             }
             return;
+        }
+        if (message.release().isPresent() && (run == null || message.action() == run.action())) {
+            tumble = new Tumble(message.release().get(), body);
+            fix = Vec3.ZERO;
+            stride = null;
         }
         // Its end of its own accord comes here too, at its time.
         if (run != null && message.action() == run.action() && message.end() != End.DONE) {

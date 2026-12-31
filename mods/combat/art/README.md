@@ -731,6 +731,9 @@ The preservation pack keeps the draft calibration.
 
 ## Watch a chain offline
 
+For timed contact sheets, a leg close-up and an orthographic floor, see
+[the six-view commands](films.md) for the kit and BossShots.
+
 Use an existing checkout prepared with `:mods:combat:prepareSketch` after the
 last Java changes. The command uses Python, headless Java and ffmpeg. It
 never runs Gradle, starts a game or stages packs. As with bake, use trusted

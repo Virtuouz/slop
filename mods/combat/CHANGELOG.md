@@ -1,12 +1,20 @@
 # Unreleased
 
+- Launch a vault with velocity, gravity and optional midair pushes. The
+  hammer trial follows the arc down to the landing. Interrupt a carried
+  leap and the fighter keeps moving, slides and gets up. Update both sides
+  to `engine_28` for the release velocity.
+
+- Compare a recorded take with a reference shot offline using paired films,
+  frame sheets and per-shot scores.
+- Film trial clips and links in six views at full and quarter speed, with
+  clip ticks, a grid, a target and a block ruler.
 - Hold attack to gather momentum while walking and turning in the optional
   hammer trial. Let go for one of three blows. Charge nodes can loop as
   long as the key stays down. The player sees the spin and release locally.
 - Land attack leaps safely. Losing two hearts in midair knocks you out of
   the move. Pack authors can give plunges and vaults up to four times
   their normal damage and a stronger landing cue based on the fall.
-  Update both sides to `engine_27` for the synced leap settings and charged releases.
 - After a perfect weapon block, hold the deflection before cutting back.
   The automatic counter takes seven ticks and hits from tick 3 to 4.
   Shield shoves still take five ticks.

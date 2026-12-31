@@ -1,0 +1,14 @@
+{
+  "ways": [{"to": "vault"}],
+  "nodes": {
+    "vault": {
+      "ticks": 47,
+      "clip": "slop_combat_test:flight",
+      "ballistic": {
+        "launch": [4, 0, 0.625, 0.375],
+        "gravity": 0.0390625,
+        "apex": 14, "fall": 20, "landing": 39
+      }
+    }
+  }
+}
