@@ -426,6 +426,27 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Cave duellist
+
+Use `testbed/film/cave.shots` on a disposable BossShots world. The three reserved
+film names select short fits on the weapons clock, two saved pictures per frame.
+Keep the 9:16 window. These are separate probes, with no interpolation across cuts.
+
+| Film | Frames at 30 fps | What to inspect |
+|---|---|---|
+| cave1451 | 1451–1468 | Unobstructed short steps and lifted guard |
+| cave1500 | 1500–1523 | Gold across the face, left cuff clear of the lead's dotted sheath, then buckle |
+| cave1605 | 1605–1634 | Lift at 1609, heels and head down at 1625, hold |
+
+For another take call `CaveActor.draw(context, mark, yaw, pose)` in AFTER_ENTITIES.
+The mark is on the floor. Yaw is a world Y rotation in radians from +Z. Use
+`CavePose.sample(frame)` inside these windows or construct a pose from another
+solved biped clip. The origin moves right and back in local blocks, pitch in
+model radians about the hips and lift in blocks above the mark. The tunic follows
+the waist bend. The blade follows the right palm at (−1,9,0) and the cuff the
+left forearm at (1,6,0) in model pixels. Only the fitting preview draws the lead
+as simple shapes. Replace it with the lead actor in the duel.
+
 ## Directed fighters
 
 Run `testbed/film/fighters.shots` with BossShots in the disposable flat world.

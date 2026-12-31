@@ -86,6 +86,12 @@ public final class Film {
 
     private Film() {}
 
+    static void cave(WorldRenderContext context) {
+        if ("cave1451".equals(name) || "cave1500".equals(name) || "cave1605".equals(name)) {
+            CaveActor.preview(context, Integer.parseInt(name.substring(4)) + frame / 2.0);
+        }
+    }
+
     static float terraceFrame() {
         return "terrace".equals(name) ? frame / 2F : -1;
     }
