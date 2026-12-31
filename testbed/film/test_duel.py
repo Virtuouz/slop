@@ -9,6 +9,18 @@ from duel_report import report, summary
 
 
 class DuelTest(unittest.TestCase):
+    def test_clock_chain_uses_the_staged_mace_and_single_tick_taps(self):
+        import duel
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp, patch.object(duel, "OUT", Path(tmp)):
+            duel.prepare(1, "clock_hammer")
+            self.assertIn("minecraft:mace", (duel.OUT/"1.commands").read_text())
+            self.assertEqual((duel.OUT/"1.Red").read_text().splitlines(),
+                             [f"{t} press key.attack 0" for t in (0, 8, 22)])
+            duel.prepare(2, "sword")
+            self.assertEqual((duel.OUT/"2.Red").read_text().splitlines(),
+                             [f"{t} press key.attack 1" for t in (0, 10, 23)])
+
     def test_matrix(self):
         rows = list(cases("duel 50,150,300 10 0,5 sword,ultra,roll,guard"))
         self.assertEqual(len(set(rows)), 24)

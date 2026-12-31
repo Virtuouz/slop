@@ -3,6 +3,7 @@ import asyncio
 import contextlib
 import json
 import random
+import shutil
 import socket
 import sys
 import tempfile
@@ -71,11 +72,13 @@ def cases(script):
 
 
 def prepare(n, name):
+    clock = name.startswith("clock_")
+    name = name.removeprefix("clock_")
     sword = STAND["moves"]["sword_rare"]["main"]
     dagger = STAND["moves"]["dagger"]["main"]
     weapon, _, attacks = CASES["ultra" if name == "ultra" else "sword"]
     defence = {"guard": "5 press key.use 16", "roll": "5 press key.slop_combat.roll 1",
-               "ultra": "", "sword": ""}[name]
+               "ultra": "", "sword": "", "hammer": ""}[name]
     blue = dagger if name == "roll" else sword
     commands = ["gamerule doMobSpawning false", "gamerule doDaylightCycle false", "time set noon",
                 "fill -10 -61 -10 10 -61 10 stone_bricks", "tp Red 0.5 -60 0.5 0 6",
@@ -83,14 +86,25 @@ def prepare(n, name):
                 "item replace entity Red weapon.mainhand with " + STAND["moves"][weapon]["main"],
                 "item replace entity Blue weapon.mainhand with " + blue,
                 "item replace entity Blue weapon.offhand with " + (dagger if name == "roll" else "air")]
+    if clock:
+        # Clear the striking path. Blue looks across it from the side.
+        commands.append("tp Blue 4.5 -60 1.5 90 6")
+    if name == "hammer":
+        commands.append("item replace entity Red weapon.mainhand with minecraft:mace")
+        attacks = [0, 8, 22]
     (OUT / f"{n}.commands").write_text("\n".join(commands))
-    presses = attacks if name == "sword" else attacks[:1]
-    (OUT / f"{n}.Red").write_text("\n".join(f"{t-attacks[0]} press key.attack 1" for t in presses))
+    presses = attacks if name in ("sword", "hammer") else attacks[:1]
+    (OUT / f"{n}.Red").write_text("\n".join(
+        f"{t-attacks[0]} press key.attack {0 if clock else 1}" for t in presses))
     (OUT / f"{n}.Blue").write_text(defence)
 
 
 async def run(script, java, args):
     rows = list(cases(script))
+    clock = all(name.startswith("clock_") for _, _, _, name in rows)
+    if not clock and any(name.startswith("clock_") for _, _, _, name in rows):
+        raise ValueError("Film clock cases separately")
+    hammer = any(name == "clock_hammer" for _, _, _, name in rows)
     OUT.mkdir(parents=True, exist_ok=True)
     if (OUT / "request").exists():
         raise FileExistsError("Archive film/duel before running again")
@@ -100,6 +114,10 @@ async def run(script, java, args):
             work = Path(temp) / side
             work.mkdir()
             server = side == "server"
+            if hammer:
+                packs = "datapacks" if server else "resourcepacks"
+                target = work / "world" if server else work
+                shutil.copytree(Path(packs)/"sketch", target/packs/"sketch")
             if server:
                 (work / "eula.txt").write_text("eula=true\n")
                 (work / "server.properties").write_text(
@@ -111,15 +129,18 @@ async def run(script, java, args):
                 (work / "options.txt").write_text(
                     "version:3955\nonboardAccessibility:false\nskipMultiplayerWarning:true\n"
                     "renderDistance:3\nguiScale:1\nenableVsync:false\nmaxFps:30\n"
-                    "pauseOnLostFocus:false\ngraphicsMode:0\ntutorialStep:none\n")
+                    "pauseOnLostFocus:false\ngraphicsMode:0\ntutorialStep:none\n"
+                    + ('resourcePacks:["vanilla","file/sketch"]\n' if hammer else ""))
                 options = args.copy()
-                for option, value in [("--username", side), ("--width", "480"), ("--height", "270")]:
+                for option, value in [("--username", side), ("--width", "640" if clock else "480"),
+                                      ("--height", "360" if clock else "270")]:
                     options[options.index(option)+1] = value
                 options.extend(["--quickPlayMultiplayer", f"{HOST}:{port}"])
             kind = "Server" if server else "Client"
             log = stack.enter_context((OUT / f"{side}.log").open("w"))
             processes.append(await asyncio.create_subprocess_exec(
                 *java, "-Xmx1350m", "-XX:ActiveProcessorCount=3",
+                f"-Dslop.duel.clock={str(clock).lower()}",
                 f"-Dslop.duel.side={side}", f"-Dslop.duel.dir={OUT}",
                 "-Dfabric.dli.env="+kind.lower(),
                 "-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.Knot"+kind,
@@ -148,6 +169,8 @@ async def run(script, java, args):
                     lambda r, w, pair=pair: bridge(port, pair, r, w), HOST, 0)
                 stack.callback(proxy.close)
                 await launch(side, proxy.sockets[0].getsockname()[1])
+                if clock:
+                    await wait(side+".ready")
             for side in SIDES:
                 await wait(side+".ready")
             for n, (delay, jitter, loss, name) in enumerate(rows, 1):

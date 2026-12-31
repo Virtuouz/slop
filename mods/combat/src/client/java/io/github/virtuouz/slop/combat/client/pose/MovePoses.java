@@ -377,7 +377,7 @@ public final class MovePoses {
                         .slerp(Axis.YP.rotationDegrees((float) (180 - toward)), how);
         // Model space looks down -Z. Conjugate the feet-space turn by a half turn.
         if (now.kind() == Playing.Kind.RUNS && now.run().dodge() != null && !paper) {
-            var root = now.run().rotation(time);
+            var root = now.run().rotation(now.sample(time));
             var local =
                     new Quaternionf(
                             (float) -root.x, (float) root.y, (float) -root.z, (float) root.w);
@@ -810,8 +810,8 @@ public final class MovePoses {
                 Vec3 from = player.getPosition(partial - behind).add(offset(player));
                 shown =
                         shown.hands(
-                                there(seen, run, Graph.Side.MAIN, shown.main(), from, time),
-                                there(seen, run, Graph.Side.OFF, shown.other(), from, time));
+                                there(seen, now, Graph.Side.MAIN, shown.main(), from, time),
+                                there(seen, now, Graph.Side.OFF, shown.other(), from, time));
             }
         }
         return clip == null ? shown.carrying(side, armed) : shown;
@@ -828,20 +828,20 @@ public final class MovePoses {
 
     /** Where the path has a hand in the world, as the model of this body counts. */
     private static Stance.Hand there(
-            Seen seen, Run run, Graph.Side side, Stance.Hand hand, Vec3 from, double time) {
+            Seen seen, Playing.Now now, Graph.Side side, Stance.Hand hand, Vec3 from, double time) {
+        Run run = now.run();
+        double sample = now.sample(time);
         String track = side.track();
-        Vec3 grip = seen.at(run, track, Vec3.ZERO, time);
-        Vec3 along = seen.at(run, track, new Vec3(0, 0, 1), time);
+        Vec3 grip = seen.at(run, track, Vec3.ZERO, time, sample);
+        Vec3 along = seen.at(run, track, new Vec3(0, 0, 1), time, sample);
         double roll =
-                side == Graph.Side.MAIN
-                        ? Drawing.roll(run.track("main_roll"), run.part().from() + run.tick(time))
-                        : 0;
-        Vec3 edge = seen.at(run, track, new Vec3(-Math.sin(roll), Math.cos(roll), 0), time);
+                side == Graph.Side.MAIN ? Drawing.roll(run.track("main_roll"), now.tick()) : 0;
+        Vec3 edge = seen.at(run, track, new Vec3(-Math.sin(roll), Math.cos(roll), 0), time, sample);
         if (grip == null || along == null || edge == null) {
             return hand;
         }
         if (side == Graph.Side.MAIN) {
-            float shift = Drawing.slide(run.track("main_grip"), run.part().from() + run.tick(time));
+            float shift = Drawing.slide(run.track("main_grip"), now.tick());
             if (shift != 0) {
                 Vec3 offset = along.subtract(grip).scale(shift);
                 grip = grip.add(offset);
@@ -913,15 +913,15 @@ public final class MovePoses {
         return loose(state, time(state, partial), main ? Graph.Side.MAIN : Graph.Side.OFF) != null;
     }
 
-    /** The run in which a hand's weapon is loose, or null. */
+    /** The sample in which a hand's weapon is loose, or null. */
     @Nullable
-    private static Run loose(State state, double time, Graph.Side side) {
+    private static Playing.Now loose(State state, double time, Graph.Side side) {
         Playing.Now now = state.playing.at(time);
         if (now == null || now.kind() != Playing.Kind.RUNS || now.run().held()) {
             return null;
         }
         Run run = now.run();
-        double tick = run.tick(time);
+        double tick = now.tick() - run.part().from();
         return run.part()
                         .thrown()
                         .filter(thrown ->
@@ -929,7 +929,7 @@ public final class MovePoses {
                                         && tick >= thrown.leave()
                                         && tick < thrown.back())
                         .isPresent()
-                ? run
+                ? now
                 : null;
     }
 
@@ -946,12 +946,11 @@ public final class MovePoses {
             }
             for (Graph.Side side : Graph.Side.values()) {
                 double time = time(one.getValue(), partial);
-                Run run = loose(one.getValue(), time, side);
+                Playing.Now now = loose(one.getValue(), time, side);
                 ItemStack stack =
                         side == Graph.Side.MAIN ? p.getMainHandItem() : p.getOffhandItem();
-                if (run != null && !stack.isEmpty()) {
-                    String track = run.part().thrown().orElseThrow().track();
-                    loose(context, p, stack, side, seen, track, time);
+                if (now != null && !stack.isEmpty()) {
+                    loose(context, p, stack, side, seen, now, time);
                 }
             }
         }
@@ -963,11 +962,13 @@ public final class MovePoses {
             ItemStack stack,
             Graph.Side side,
             Seen seen,
-            String track,
+            Playing.Now now,
             double time) {
-        Vec3 grip = seen.at(track, Vec3.ZERO, time);
-        Vec3 along = seen.at(track, new Vec3(0, 0, 1), time);
-        Vec3 edge = seen.at(track, new Vec3(0, 1, 0), time);
+        String track = now.run().part().thrown().orElseThrow().track();
+        double sample = now.sample(time);
+        Vec3 grip = seen.at(now.run(), track, Vec3.ZERO, time, sample);
+        Vec3 along = seen.at(now.run(), track, new Vec3(0, 0, 1), time, sample);
+        Vec3 edge = seen.at(now.run(), track, new Vec3(0, 1, 0), time, sample);
         if (grip == null || along == null || edge == null) {
             return;
         }

@@ -167,9 +167,22 @@ public final class Drawing {
             Matrix4f back) {
         if (socket == null) return hand;
         var at = socket.offset().at(now.tick());
-        Vec3 grip = seen.at(now.run(), socket.track(), vector(at.place()), time);
-        Vec3 blade = seen.at(now.run(), socket.track(), vector(at.point(new Vec3(0, 0, 1))), time);
-        Vec3 flat = seen.at(now.run(), socket.track(), vector(at.point(new Vec3(0, 1, 0))), time);
+        double sample = now.sample(time);
+        Vec3 grip = seen.at(now.run(), socket.track(), vector(at.place()), time, sample);
+        Vec3 blade =
+                seen.at(
+                        now.run(),
+                        socket.track(),
+                        vector(at.point(new Vec3(0, 0, 1))),
+                        time,
+                        sample);
+        Vec3 flat =
+                seen.at(
+                        now.run(),
+                        socket.track(),
+                        vector(at.point(new Vec3(0, 1, 0))),
+                        time,
+                        sample);
         if (grip == null || blade == null || flat == null) return hand;
         return hand.holding(
                 back.transformPosition(grip.subtract(origin).toVector3f()),

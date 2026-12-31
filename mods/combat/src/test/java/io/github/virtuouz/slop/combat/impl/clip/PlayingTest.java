@@ -14,11 +14,16 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Track;
+import io.github.virtuouz.slop.combat.impl.pose.Inertia;
+import io.github.virtuouz.slop.combat.impl.pose.Stance;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class PlayingTest {
@@ -79,6 +84,136 @@ class PlayingTest {
             now = playing.at(tick - 1 + i / 8.0);
         }
         return now;
+    }
+
+    @Test
+    void snapshotsRebaseTheDisplayedSampleWithoutRestartingTheBlend() {
+        Run one = run("one", 100);
+        tick(108, one);
+        Run two = run("two", 108);
+        assertEquals(9, tick(109, two).tick());
+        // Same visit, now reported a tick older. New snapshots keep arriving.
+        double previous = 9;
+        for (int i = 1; i <= 24; i++) {
+            double time = 109 + i / 8.0;
+            if (i % 8 == 1) playing.tick((long) Math.ceil(time), run("two", 107), false);
+            var now = playing.at(time);
+            assertEquals(0, now.change());
+            assertTrue(now.tick() > previous && now.tick() - previous < .2);
+            assertEquals(now.tick(), 8 + now.run().tick(now.sample(time)), 1e-8);
+            previous = now.tick();
+        }
+        assertEquals(13, previous, 1e-8);
+    }
+
+    @Test
+    void fractionalCatchKeepsItsEntryAndOnlySpreadsMissedTime() {
+        Run first = run("one", 100);
+        tick(105, first);
+        var next = first.linked(plan, first.ask(), "far", 105.25, 1.5, false);
+        playing.tick(106, next, false);
+        assertEquals(first, playing.at(105.125).run());
+        assertEquals(1.5, playing.at(105.25).tick(), 1e-8);
+        assertEquals(2.25, playing.at(106).tick(), 1e-8);
+        // A different start for that same catch arrives during the pickup.
+        var revised = first.linked(plan, first.ask(), "far", 104.25, 1.5, false);
+        playing.tick(107, revised, false);
+        var middle = playing.at(107);
+        assertEquals(1, middle.change());
+        assertTrue(middle.tick() > 3.25 && middle.tick() < 4.25);
+        assertEquals(6.25, playing.at(109).tick(), 1e-8);
+    }
+
+    @Test
+    void lateLinkStartsAtTheCatchEvenIfTheServerHasMovedOn() {
+        Run first = run("one", 100);
+        tick(106, first);
+        var late = first.linked(plan, first.ask(), "far", 105.25, 1.5, false);
+        playing.tick(107, late, false);
+        assertEquals(1.5, playing.at(106.00001).tick(), .001);
+        assertEquals(5.25, playing.at(109).tick(), 1e-8);
+    }
+
+    @Test
+    void fourTicksBackFromPredictedLiftDoesNotReplayTheFinisher() {
+        Run early = run("far", 100);
+        tick(106, early);
+        Run confirmed = run("far", 104);
+        double previous = 6;
+        for (int i = 1; i <= 48; i++) {
+            double time = 106 + i / 8.0;
+            if (i % 8 == 1) playing.tick((long) Math.ceil(time), confirmed, false);
+            var shown = playing.at(time);
+            assertTrue(shown.tick() >= previous);
+            assertEquals(0, shown.change());
+            previous = shown.tick();
+        }
+        assertEquals(8, previous, 1e-8);
+    }
+
+    @Test
+    void aCorrectionInEitherDirectionKeepsInertialMotionForward() {
+        var history = new Inertia<Stance>(Stance::mended);
+        Run first = run("one", 100);
+        Run next = run("far", 106);
+        Stance prior = null;
+        for (int i = 0; i <= 80; i++) {
+            double time = 105 + i / 8.0;
+            if (i % 8 == 0) {
+                Run current = i < 8 ? first : i < 16 ? next : run("far", i < 24 ? 105 : 106.5);
+                playing.tick((long) time + 1, current, false);
+            }
+            var now = playing.at(time);
+            double joint = now.tick() + (now.run() == first ? 0 : 6);
+            var turn = new Quaternionf().rotationY((float) joint / 10);
+            var direction = turn.transform(new Vector3f(0, 0, 1));
+            var arm = new Stance.Hand(direction, direction, turn, turn);
+            var leg = new Stance.Foot(direction, direction);
+            var drawing = new Stance(direction, turn, turn, turn, arm, arm, leg, leg, turn, 1);
+            var shown = history.at(now.change(), time, playing.blendEnd(), drawing, Stance::mended);
+            if (prior != null) {
+                var before = channels(prior);
+                var after = channels(shown);
+                for (int j = 0; j < before.size(); j++) {
+                    assertTrue(
+                            (time <= 114.5
+                                    ? after.get(j).x > before.get(j).x
+                                    : after.get(j).x == before.get(j).x),
+                            "Reversal at " + time + " on " + j);
+                }
+            }
+            if (time == 111) assertEquals(Math.sin(1.05), shown.hips().x, 1e-6);
+            prior = shown;
+        }
+        assertEquals(Math.sin(1.4), prior.hips().x, 1e-6);
+    }
+
+    private static List<Vector3f> channels(Stance pose) {
+        var values =
+                new ArrayList<>(
+                        List.of(
+                                pose.hips(),
+                                pose.main().fist(),
+                                pose.other().fist(),
+                                pose.mainFoot().sole(),
+                                pose.otherFoot().sole(),
+                                pose.main().elbow(),
+                                pose.other().elbow(),
+                                pose.mainFoot().knee(),
+                                pose.otherFoot().knee()));
+        for (var q :
+                List.of(
+                        pose.pelvis(),
+                        pose.chest(),
+                        pose.waistTurn(),
+                        pose.head(),
+                        pose.main().weapon(),
+                        pose.other().weapon(),
+                        pose.main().wrist(),
+                        pose.other().wrist())) {
+            values.add(q.transform(new Vector3f(0, 0, 1)));
+        }
+        return values;
     }
 
     @Test

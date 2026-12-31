@@ -42,6 +42,14 @@ public final class Playing {
      * @param mended how much of the difference at that time is made up for, 0 to 1
      */
     public record Now(Kind kind, Run run, double tick, double weight, int change, double mended) {
+        /** Sample the weapon with the joints, but keep the stand on world time. */
+        public double sample(double time) {
+            double phase = tick - run.part().from();
+            return kind == Kind.RUNS && Math.abs(run.tick(time) - phase) > 1e-9
+                    ? run.time(phase)
+                    : time;
+        }
+
         /** A new cut can take the blade from the last catch until it needs the exact socket. */
         public boolean locksHands(double time) {
             // A correction between passes may blend again until the next pass takes over.
@@ -74,7 +82,15 @@ public final class Playing {
         this.blendLimit = blendLimit;
     }
 
-    private final Deque<Run> runs = new ArrayDeque<>();
+    // Pay a clock correction in game time so authored changes of pace still happen in order.
+    private record Playback(Run run, double from, double offset, double duration) {
+        double sample(double time) {
+            if (offset == 0 || time >= from + duration) return time;
+            return time + offset * (1 - smooth(Math.max(0, (time - from) / duration)));
+        }
+    }
+
+    private final Deque<Playback> runs = new ArrayDeque<>();
     private boolean running;
     // When the last run was broken off, or infinite.
     private double broken = Double.POSITIVE_INFINITY;
@@ -99,10 +115,11 @@ public final class Playing {
      */
     public void tick(long tick, @Nullable Run run, boolean busy) {
         if (run != null) {
-            if (runs.isEmpty() || runs.getLast() != run) {
+            if (runs.isEmpty() || runs.getLast().run != run) {
                 // What was to begin later never did. The same one again was only corrected.
-                runs.removeIf(old -> old.start() >= run.start() || same(old, run));
-                runs.add(run);
+                Playback next = follow(run, tick - 1);
+                runs.removeIf(old -> old.run.start() >= run.start() || same(old.run, run));
+                runs.add(next);
             }
             running = true;
             broken = Double.POSITIVE_INFINITY;
@@ -110,7 +127,7 @@ public final class Playing {
             running = false;
             // Whoever does nothing any more before the node's end was stopped. Clocks may be a
             // tick or two apart.
-            if (!runs.isEmpty() && runs.getLast().end() > tick + 1.5) {
+            if (!runs.isEmpty() && runs.getLast().run.end() > tick + 1.5) {
                 broken = tick;
             }
         }
@@ -122,19 +139,50 @@ public final class Playing {
         }
         if (run == null
                 && !runs.isEmpty()
-                && tick > Math.min(broken + OUT, over(runs.getLast())) + 2) {
+                && tick > Math.min(broken + OUT, over(runs.getLast().run)) + 2) {
             runs.clear();
         }
+    }
+
+    private Playback follow(Run run, double boundary) {
+        Playback old = runs.peekLast();
+        double offset = 0;
+        if (old != null
+                && same(old.run, run)
+                && old.run.before() == run.before()
+                && old.run.part().clip().equals(run.part().clip())) {
+            Run prior = old.run;
+            // A lock or a duplicate snapshot must not restart the easing.
+            if (prior.start() == run.start()
+                    && prior.timing().equals(run.timing())
+                    && prior.part().from() == run.part().from()) {
+                return new Playback(run, old.from, old.offset, old.duration);
+            }
+            double phase = prior.part().from() + prior.tick(old.sample(boundary));
+            offset = run.time(phase - run.part().from()) - boundary;
+        } else if (old != null || holds != null) {
+            // A fractional exit inside this frame is already exact. Only recover missed time.
+            offset = Math.min(0, run.start() - boundary);
+        }
+        if (offset == 0) return new Playback(run, boundary, 0, 0);
+        double remaining = into(run, Math.max(0, boundary - run.start()));
+        if (old != null && same(old.run, run) && blendEnd() > boundary) {
+            remaining = Math.min(remaining, blendEnd() - boundary);
+        }
+        // Smoothstep has peak slope 1.5. Leave room to slow down without ever rewinding.
+        return new Playback(run, boundary, offset, Math.max(remaining, 2 * Math.abs(offset)));
     }
 
     private Run second() {
         var each = runs.iterator();
         each.next();
-        return each.next();
+        return each.next().run;
     }
 
     private static boolean same(Run a, Run b) {
-        return a.action() == b.action() && a.node().equals(b.node());
+        return a.action() == b.action()
+                && a.node().equals(b.node())
+                && a.plan().id().equals(b.plan().id());
     }
 
     /** The move that letting go of the attack key would begin, or null once it isn't down. */
@@ -192,12 +240,13 @@ public final class Playing {
 
     @Nullable
     private Now find(double time) {
-        Run run = null;
-        for (Run one : runs) {
-            if (one.start() <= time) {
-                run = one;
+        Playback playing = null;
+        for (Playback one : runs) {
+            if (one.run.start() <= time || one.offset > 0 && one.from <= time) {
+                playing = one;
             }
         }
+        Run run = playing == null ? null : playing.run;
         // Whoever holds on in the middle of a node still finishes it first.
         if (holds != null && (run == null || run.start() < heldFrom && time > run.end())) {
             return holding(time);
@@ -209,7 +258,7 @@ public final class Playing {
             holds = null;
         }
         Graph.Node part = run.part();
-        double cut = Math.min(broken, time);
+        double cut = playing.sample(Math.min(broken, time));
         double end = run.end();
         Kind kind = cut <= end && broken > time ? Kind.RUNS : Kind.RESTS;
         double tick = part.from() + run.tick(Math.min(cut, end));
@@ -225,7 +274,7 @@ public final class Playing {
                 tick = rest.first() + Math.min(1, done) * (rest.end() - rest.first());
                 out = Math.min(out, (1 - done) / 0.6);
             } else {
-                out = Math.min(out, 1 - (time - end) / OUT);
+                out = Math.min(out, 1 - (cut - end) / OUT);
             }
         }
         if (out <= 0) {

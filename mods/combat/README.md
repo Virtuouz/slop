@@ -1873,7 +1873,9 @@ The attack key starts the shared wind-up. The feet and the next input window
 run locally. Even a numbered acceptance can leave the choice open until dispatch.
 Both players therefore see the blade follow the server's first active snapshot
 for each visit. This can add about a round trip on the attacking screen. A refused
-press shows no cut. Late snapshots can advance a visit without rewinding it.
+press shows no cut. The client spreads a clock correction across the pickup.
+A link received late begins at its chosen catch. Joining a fight already in
+progress still shows the current pose.
 A matching step keeps its original start, even if the confirmation comes after
 the step ended. Spacing uses the target's latest reported horizontal position
 during knockback. Physical stops still check the body where it appears.
@@ -1899,6 +1901,19 @@ still use collision checks. The server alone charges costs and decides hits.
   Use a second client under latency to check the rendered grip, foot placement and camera.
 
 The server answers snapshot requests at most once per tick.
+
+`Playing` applies the correction after `MoveReceiver` selects a confirmed
+visit or the matching predicted lift. It keeps the previous clip position
+on the revised speed curve and eases the remaining time difference away.
+An on-time part-tick exit keeps its fraction. Both views, hand paths and
+grip sockets sample the corrected pose. World positions, hit decisions,
+input windows and trail history keep their own clocks.
+
+The easing takes at least twice the absolute time difference in game ticks.
+This keeps its rate positive even when a predicted lift ends several ticks
+ahead. A large correction can therefore outlast the pose blend and leave
+the picture temporarily off the server's contact time. Compare both clients
+in the [clock rehearsal](../../testbed/film/README.md#quarter-speed-clock-comparison).
 
 ## For other mods
 

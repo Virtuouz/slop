@@ -211,9 +211,15 @@ public final class Seen implements MoveView.Shown {
     /** A packet can change the latest run between frames. Keep the hand on the clip being drawn. */
     @Nullable
     public Vec3 at(@Nullable Run run, String track, Vec3 fixed, double time) {
+        return at(run, track, fixed, time, time);
+    }
+
+    /** Clock corrections move the grip along its path without moving the feet in time. */
+    @Nullable
+    public Vec3 at(@Nullable Run run, String track, Vec3 fixed, double time, double sample) {
         Stand stand = stand(time);
         return run == null || stand == null || run.track(track) == null
                 ? null
-                : run.world(track, fixed, stand, time);
+                : run.world(track, fixed, stand, sample);
     }
 }
