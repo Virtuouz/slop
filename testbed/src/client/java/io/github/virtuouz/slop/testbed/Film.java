@@ -75,6 +75,10 @@ public final class Film {
 
     private Film() {}
 
+    static int clothFrame() {
+        return "cloth_study".equals(name) ? frame : -1;
+    }
+
     /** The stand can try both arm widths on the local player. */
     @Nullable
     public static PlayerSkin skin() {

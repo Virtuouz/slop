@@ -426,6 +426,10 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Loose costume parts
+
+[Loose costume parts](cloth.md) follow the head and chest in a scripted spin and dash.
+
 ## Frozen poses
 
 Run `testbed/film/echo.shots` in the disposable world. The camera cuts after two departures.

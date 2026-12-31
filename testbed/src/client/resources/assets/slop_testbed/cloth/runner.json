@@ -1,0 +1,3 @@
+[
+  {"joint": "chest", "x": 0, "y": 0, "z": 3, "plane": 2.85, "links": 9, "length": 16, "width": 10, "taper": 0, "flare": 0, "sweep": 0.22, "stiffness": 0.038, "drag": 0.13, "face": "181730", "trim": "b93454"}
+]

@@ -1,0 +1,8 @@
+[
+  {"joint": "chest", "x": -4.8, "y": 0.1, "z": 3.55, "plane": 3.4, "links": 6, "length": 12, "width": 3, "taper": 0.65, "flare": -0.58, "sweep": 0.43, "stiffness": 0.075, "drag": 0.14, "face": "19172f", "trim": "544778"},
+  {"joint": "chest", "x": -3, "y": 1, "z": 4, "plane": 3.7, "links": 9, "length": 19, "width": 3, "taper": 0.45, "flare": -0.35, "sweep": 0.48, "stiffness": 0.041, "drag": 0.12, "face": "100e27", "trim": "37325a"},
+  {"joint": "head", "x": -2, "y": -4, "z": 4.9, "plane": 4.75, "links": 7, "length": 13, "width": 2.8, "taper": 0.7, "flare": -0.22, "sweep": 0.44, "stiffness": 0.052, "drag": 0.13, "face": "19142a", "trim": "382d50"},
+  {"joint": "chest", "x": 4.8, "y": 0.1, "z": 3.55, "plane": 3.4, "links": 6, "length": 12, "width": 3, "taper": 0.65, "flare": 0.58, "sweep": 0.43, "stiffness": 0.075, "drag": 0.14, "face": "19172f", "trim": "544778"},
+  {"joint": "chest", "x": 3, "y": 1, "z": 4, "plane": 3.7, "links": 9, "length": 19, "width": 3, "taper": 0.45, "flare": 0.35, "sweep": 0.48, "stiffness": 0.041, "drag": 0.12, "face": "100e27", "trim": "37325a"},
+  {"joint": "head", "x": 2, "y": -4, "z": 4.9, "plane": 4.75, "links": 7, "length": 13, "width": 2.8, "taper": 0.7, "flare": 0.22, "sweep": 0.44, "stiffness": 0.052, "drag": 0.13, "face": "19142a", "trim": "382d50"}
+]

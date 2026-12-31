@@ -1,0 +1,18 @@
+2 gamerule sendCommandFeedback false;
+3 gamerule doMobSpawning false;
+4 gamerule doDaylightCycle false;
+5 time set noon;
+6 gui 1 1280 720;
+9 tp @a 0 -60 -7 0 0;
+15 fill -12 -61 -12 12 -61 12 polished_deepslate;
+17 fill -12 -60 6 12 -53 6 light_gray_concrete;
+18 fill -12 -60 5 12 -60 5 purpur_block;
+19 fill -12 -57 5 12 -57 5 purpur_pillar;
+20 fill -6 -60 4 -6 -53 4 polished_blackstone_bricks;
+21 fill 0 -60 4 0 -53 4 polished_blackstone_bricks;
+22 fill 6 -60 4 6 -53 4 polished_blackstone_bricks;
+31 hud off;
+32 view 0.65 -57.9 -2.25 0.4 -58.95 0.8;
+34 tick rate 3;
+40 film cloth_study 50;
+92 tick rate 20

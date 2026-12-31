@@ -204,6 +204,8 @@ public final class BossShots implements ClientModInitializer {
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
+        if (script.contains("film cloth_study "))
+            WorldRenderEvents.AFTER_ENTITIES.register(ClothStudy::draw);
         ClientTickEvents.END_WORLD_TICK.register(level -> Stage.tick());
         WorldRenderEvents.START.register(context -> Stage.beforeRender());
         FigureStand.register();
