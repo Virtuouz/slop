@@ -180,7 +180,8 @@ final class FigureStand {
     }
 
     static void paintFigure(WorldRenderContext context, FigureClip drawing, float tick) {
-        if (stand != null) stand.draw(context, drawing, tick, null, null);
+        if (stand == null) stand = new FigureStand(Minecraft.getInstance());
+        stand.draw(context, drawing, tick, null, null);
     }
 
     private void draw(

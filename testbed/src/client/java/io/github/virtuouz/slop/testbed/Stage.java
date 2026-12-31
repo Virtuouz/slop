@@ -128,6 +128,10 @@ public final class Stage {
     static void figures(WorldRenderContext context) {
         if (active == null) return;
         for (var clip : active.figures) FigureStand.paintFigure(context, clip, (float) active.time);
+        if (active.started && active.scene.figures() != null)
+            for (var drawing : active.scene.figures())
+                if (active.time >= drawing.from())
+                    FigureStand.paintFigure(context, drawing.clip(), (float) active.time);
         if (active.vault != null) active.vault.draw(context, (float) (594 + active.time * 1.5));
     }
 

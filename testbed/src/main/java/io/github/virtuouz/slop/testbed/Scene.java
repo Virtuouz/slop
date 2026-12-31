@@ -24,7 +24,26 @@ record Scene(
         List<Key> camera,
         List<Slow> slow,
         List<Shake> shake,
-        List<CourtLight> lights) {
+        List<CourtLight> lights,
+        List<Drawing> figures) {
+    record Drawing(String name, double from, FigureClip clip, Map<String, String> props) {
+        Drawing {
+            if (props != null && !props.isEmpty()) {
+                var mounts = new java.util.LinkedHashMap<String, String>();
+                if (clip.props() != null) mounts.putAll(clip.props());
+                mounts.putAll(props);
+                clip =
+                        new FigureClip(
+                                clip.origin(),
+                                clip.tracks(),
+                                clip.parents(),
+                                clip.boxes(),
+                                clip.colors(),
+                                mounts);
+            }
+        }
+    }
+
     record Actor(
             String name,
             String type,

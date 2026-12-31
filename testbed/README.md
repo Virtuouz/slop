@@ -63,6 +63,33 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Counter orbit
+
+Play [s15.shots](film/s15.shots) with BossShots on a disposable flat world.
+It builds the arena at 0 80 0 and records 59 frames at 30 fps in
+`film/orbit`. Regenerate [the scene](src/main/resources/stage/s15.json)
+from the repository root with `python3 -B testbed/film/s15.py`.
+
+The scene uses optional `figures` beside ordinary stage actors. Each is a
+named FigureClip with a map from joint to prop, sampled on the camera
+clock starting at `from` (default zero, absolute time). The stand flips Y
+and Z, scales by 0.9375/16 and adds the clip origin. Blade sockets turn
+prop Y onto blade Z. Use `stage s15 handles` to include 1338 and 1398.
+For any picture f use tick (f − 1338) × 2/3. The next picture after the
+last saved one starts Pair and Rock. The scene carries their entry only.
+
+| Picture | Pose and anchors for effects |
+| --- | --- |
+| 1338–1339 | Fold into Rush. Keep the incoming cloud and needles on S chest until 1344. Copy P at launch. |
+| 1342, 1344, 1347 | Blue pulses between P blade_r and S chest. Check S shoulders at 1342 and 1345. Let threads die by 1352. |
+| 1354–1364 | Rise sweeps down. Follow P edge_r, fading to rim after 1358. S tilts back at 1357. |
+| 1365–1380 | Float loads Mill. S hook, near and far jaw pivots continue independently. |
+| 1381–1398 | Slip leaves a pale stand-in at P hips. Keep it through the join, breaking up during Pair. Answer carries the ivory bow on S hook from 1384 through 1395. |
+
+Keep the ambient clock running throughout. P light is a separate hip
+attachment. Leave arrows at the echo and continue the spirals. Replace
+the opaque echo for effects playback. The two live figures are posed
+player models, with no entities, collision, attacks or item changes.
 ## Second flurry rehearsal
 
 Run [s08.shots](src/main/resources/stage/s08.shots) through BossShots in a
