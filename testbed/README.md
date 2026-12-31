@@ -22,6 +22,36 @@ and trailing light. The hunter carries a decorative pair with great or
 reed. Use `film_prop:"empty"` for a costume without a visible main weapon.
 Omit costume to keep the existing skin. Enable cape visibility for runner.
 
+## Long guard
+
+Run the [S14 drawing](film/s14.py) from the project root. It uses the S03
+costumes and figure queue. Use a disposable world for the arena.
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/s14.py > build/film/s14.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/s14.shots"
+python3 -B -m unittest discover -s testbed/film -p test_s14.py
+```
+
+Read `testbed/run/shots/film/s14guard` at 30 fps. Picture 00000 is the incoming
+Slip and Plant recovery at 1264. Pictures 00001–00074 cover S035 and S036.
+00075 starts Rush at 1339. Both sweeps should miss across open paving.
+The [rear camera](src/main/resources/stage/s14.json) waits until 1311,
+then settles at 1317. Both actors face along Z, runner positive, knight
+negative. Sample all tracks at (frame − 1264) × 2/3 ticks. The hips track
+includes travel. The runner's cyan and second mounts stay on right and left
+respectively, warm on hips. The knight's hook stays on the right fist.
+
+| Frames | Effect handoff for the clean performance |
+| --- | --- |
+| 1264–1270 | Continue S13's fixed echo from 1244 and let the old dust clear. |
+| 1267–1269, 1291–1294 | Brush from cyan, blue on chest for three frames each. No rings or hit. |
+| 1309–1317 | No new echo. Leave the arrows behind on the retreat. |
+| 1329–1335 | Flare at the second grip, curl left. |
+| 1330 onward | Pool under knight hips, needles from 1334 through 1343. Pass both to S15. |
+| Throughout | Continue ambient arrows and warm tip glow on the shared clock. |
+
 ## Drawing sockets
 
 All distances are player pixels (16 per model block before player scale).
@@ -63,6 +93,123 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Two dodges
+
+[Stage the two evasions](film/s21.md) to check the scoop, return and
+frozen departure poses on the arena.
+
+## Broken paving rehearsal
+
+Run [s13.shots](src/main/resources/stage/s13.shots) through BossShots in a
+disposable flat world. It builds the arena, then captures two 960×720 takes
+at 30 fps. A take name ending in `-clean` omits the effect stand-ins. The
+players are posed wide meshes with Combat limb solves, independent of the
+server and the move graphs. No player input is needed.
+
+Stage index zero is frame 1177. Use indices 6 through 87 inclusive for
+S032–S034. Keep 0–5 and 88–93 for the joins. For a pickup use scene ticks
+`(frame - 1177) * 2 / 3`. The [camera](src/main/resources/stage/s13.json)
+and both players share this clock. The actor list is empty because the
+stand draws the two meshes directly.
+
+For S12 and S14, sample `BrokenPaving.sample(knight, frame)` on both sides
+of each join. Adjacent position differences times 30 give blocks per second.
+Heights are relative to Y 80. Runner yaw is east from north, knight yaw
+east from south. At 1183 the runner checks at (−3.5, 0, 9.8) facing 18°
+and the knight dives at (−.85, 1.48, 1.5) facing −19°. At 1265 the runner
+loads at (−.27, 0, 7.15) facing 16° and the knight begins turning at
+(0, .08, 4) facing −8°. In BrokenPavingTake the two arc mounts use the solved
+fists and the edge rotations from trail and side. The knight's right fist
+carries the shaft with a slide on plant. The other hand is free.
+
+For X07 use the SLIPS departure poses at 1183, 1214 and 1243. Their fixed
+echoes span 1184–1213, 1216–1242 and 1244–1270. The brush crosses the plane
+Z 8.3 at 1193–1202. Stone rises around (0, 80, 5) from 1218. The last chips
+clear by 1258. For X24 carry the prior mint and disc tails through 1186
+and follow the jaw mounts on the knight. The local effects are placeholders.
+
+One-sided root velocities in world blocks per second, XYZ order. The
+first outgoing runner segment is hidden during the rightward escape.
+
+| Frame | Player | In | Out |
+| --- | --- | --- | --- |
+| 1183 | runner | 2.5, 0, 0 | 19.875, 0, −.75 |
+| 1183 | knight | .75, −1.6, 2.5 | 1.86, −4.92, 8.4 |
+| 1265 | runner | .75, 0, −2.7 | .3, 0, −.3 |
+| 1265 | knight | 0, .343, 0 | 0, 2.04, 0 |
+## Remote cuts
+
+Run the S19 rehearsal from the root with S03's figure stand available.
+Use a disposable development world. The script builds the arena at (4,80,3).
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/s19.py > build/film/remote.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/remote.shots"
+python3 -B testbed/film/test_s19.py
+```
+
+The [camera](src/main/resources/stage/s19.json) and both player figures
+share 116 pictures at 30 Hz under `testbed/run/shots/film/remote`. Drop
+the first and last for assembly. Add 1576 to the picture index. The
+runner clears the shot at 1577, inverts at 1618 and plants facing the
+lens by 1624. The knight folds on release at 1667. Neither actor takes
+damage.
+
+For the effects pass use `CAGES` in [s19.py](film/s19.py) as independent
+world marks with Y above 80. Leave the arrows at departure until 1617,
+then follow the runner's hips. Retain the floor cross to 1630. Smear the
+floor at 1621–24. Centre the radial burst at 47% across and 45% down
+from 1667–77, with fragments from 1670. Follow the cyan tip at 1677,
+fade hip wisps by 1684 and clear the knight's head smoke on the cut.
+## Interrupted climb
+
+Use the S03 figure queue for two players in the arena. Generate the shot
+from the project root and run it in a disposable world. The set replaces
+blocks around (10,80,0).
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/test_s17.py
+python3 -B testbed/film/s17.py > build/film/climb.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/climb.shots"
+ffmpeg -framerate 30 -i testbed/run/shots/film/climb/%05d.png \
+  -vf "$(python3 -B testbed/film/s17.py --matte)" -pix_fmt yuv420p build/film/climb.mp4
+```
+
+The [drawing](film/s17.py) and [camera](src/main/resources/stage/s17.json)
+cover 60 frames at 30 fps. Frames 0 and 59 are join poses. Check the low
+wrap and split knees on the ascent, the blade turning through frames
+29–30 as the bars enter, and the snap down at 43. Omit the entire
+`-vf` argument for clean playback or when adding screen effects.
+This is a pose rehearsal without hit logic, echoes, trails or particles.
+## Counter orbit
+
+Play [s15.shots](film/s15.shots) with BossShots on a disposable flat world.
+It builds the arena at 0 80 0 and records 59 frames at 30 fps in
+`film/orbit`. Regenerate [the scene](src/main/resources/stage/s15.json)
+from the repository root with `python3 -B testbed/film/s15.py`.
+
+The scene uses optional `figures` beside ordinary stage actors. Each is a
+named FigureClip with a map from joint to prop, sampled on the camera
+clock starting at `from` (default zero, absolute time). The stand flips Y
+and Z, scales by 0.9375/16 and adds the clip origin. Blade sockets turn
+prop Y onto blade Z. Use `stage s15 handles` to include 1338 and 1398.
+For any picture f use tick (f − 1338) × 2/3. The next picture after the
+last saved one starts Pair and Rock. The scene carries their entry only.
+
+| Picture | Pose and anchors for effects |
+| --- | --- |
+| 1338–1339 | Fold into Rush. Keep the incoming cloud and needles on S chest until 1344. Copy P at launch. |
+| 1342, 1344, 1347 | Blue pulses between P blade_r and S chest. Check S shoulders at 1342 and 1345. Let threads die by 1352. |
+| 1354–1364 | Rise sweeps down. Follow P edge_r, fading to rim after 1358. S tilts back at 1357. |
+| 1365–1380 | Float loads Mill. S hook, near and far jaw pivots continue independently. |
+| 1381–1398 | Slip leaves a pale stand-in at P hips. Keep it through the join, breaking up during Pair. Answer carries the ivory bow on S hook from 1384 through 1395. |
+
+Keep the ambient clock running throughout. P light is a separate hip
+attachment. Leave arrows at the echo and continue the spirals. Replace
+the opaque echo for effects playback. The two live figures are posed
+player models, with no entities, collision, attacks or item changes.
 ## Second flurry rehearsal
 
 Run [s08.shots](src/main/resources/stage/s08.shots) through BossShots in a

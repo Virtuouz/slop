@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Stage two dodges with independently fading poses on the player drawing rig.
+- Stage the broken paving rehearsal with three fixed echoes and temporary
+  stones. See the [shot directions](README.md#broken-paving-rehearsal).
+- Stage the remote cuts with a hidden runner, an inverted return and a
+  front-facing landing. See [Remote cuts](README.md#remote-cuts).
+- Stage the [long guard](README.md#long-guard) with two distant sweeps,
+  a hovering opponent and a late camera retreat.
+- Stage the interrupted climb and the turning counter with two player figures in S17.
 - Stage two distant hits and the gathering jaws on two player figures in S09.
 - Stage the [vanishing leap](README.md#vanishing-leap) with two player figures.
 - Rehearse the first beam escape on two synchronized player drawings with
@@ -30,6 +38,8 @@
 
 - Add command-only player costumes, glowing weapons, crossed swords
   and hip or hand scabbards for filming. See the [socket table](README.md#drawing-sockets).
+- Stage the [counter orbit](README.md#counter-orbit) with two posed players,
+  a stationary echo and a camera that swings past the centre plate.
 - Stage the second flurry on two player figures, with a continuous recoil,
   a camera whip and a separate cue sheet for the effects pass.
 - Stage the crossing reply on two player meshes with a tracked camera,

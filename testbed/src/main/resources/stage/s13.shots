@@ -1,0 +1,10 @@
+1 hud off;
+2 gamemode spectator @a;
+3 gamerule doMobSpawning false;
+4 distance 8;
+5 tp @a 0 80 -13;
+18 filmset arena 1 80 2;
+75 view -4 82 14 0 81 4;
+100 settle;
+110 stage s13 paving;
+130 stage s13 paving-clean;

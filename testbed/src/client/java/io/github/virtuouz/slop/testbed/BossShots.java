@@ -223,6 +223,7 @@ public final class BossShots implements ClientModInitializer {
         CrossingReply.register();
         WheelStand.register();
         PavingStand.register();
+        WorldRenderEvents.AFTER_ENTITIES.register(BrokenPavingTake::draw);
         ScreenCues.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
