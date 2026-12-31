@@ -1168,6 +1168,8 @@ blocks. The rehearsal adds no sword binding.
 
 ## Trying the large hammer drawing
 
+[Film a clip or chain from six angles](art/films.md) in the kit or the game.
+
 The [offline path study](art/trial/paths/README.md) compares drawing
 a hammer head through two blows with setting individual poses. It leaves
 the playable drawings alone.

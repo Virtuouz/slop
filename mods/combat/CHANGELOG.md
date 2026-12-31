@@ -1,5 +1,7 @@
 # Unreleased
 
+- Film trial clips and links in six views at full and quarter speed, with
+  clip ticks, a grid, a target and a block ruler.
 - Hold attack to gather momentum while walking and turning in the optional
   hammer trial. Let go for one of three blows. Charge nodes can loop as
   long as the key stays down. The player sees the spin and release locally.

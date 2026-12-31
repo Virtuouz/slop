@@ -11,6 +11,7 @@
     "FilmCameraMixin",
     "FilmDrawnMixin",
     "FilmFogMixin",
+    "FilmProjectionMixin",
     "FilmSkinMixin",
     "FilmSkyMixin",
     "FilmSoundMixin",

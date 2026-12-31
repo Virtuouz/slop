@@ -1,5 +1,10 @@
 # Filming the game
 
+[Combat review films](../../mods/combat/art/films.md) use `ortho <height in blocks>`
+for parallel projection in external views. Use `ortho 0` to restore perspective.
+An optional final `clip` in `film <name> <ticks> clip` records the local move node
+and clip tick on frames with an active run.
+
 Use `ability 2` in a BossShots script to press the second ability slot through the
 combat client with no direction held. The server checks the weapon and cooldown.
 

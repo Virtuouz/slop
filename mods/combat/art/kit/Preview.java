@@ -41,8 +41,9 @@ import org.joml.Vector3f;
 
 /** A flat-floor rehearsal from the packed joints and the server path. */
 public final class Preview {
-    private static final int W = 360;
-    private static final int H = 272;
+    private static final boolean REVIEW = System.getenv("SKETCH_REVIEW") != null;
+    private static final int W = REVIEW ? 426 : 360;
+    private static final int H = REVIEW ? 360 : 272;
     private static final boolean CONTACTS = System.getenv("SKETCH_CONTACTS") != null;
     private static final int INK = 0x101723;
     private static final int MAIN = 0xd66848;
@@ -232,7 +233,7 @@ public final class Preview {
     }
 
     // Rasterise triangles with depth, so a bent arm can wrap around the chest.
-    private static final class Camera {
+    static final class Camera {
         private final int view;
         private final Vector3f offset;
         // A sheet may ask for another look: SKETCH_REAR turns the rear camera (radians round
@@ -252,17 +253,17 @@ public final class Preview {
         private final int left;
         private final boolean chain;
 
-        Camera(BufferedImage image, int view, Vector3f offset, boolean chain) {
+        Camera(BufferedImage image, int view, Vector3f offset, boolean chain, int panel) {
             this.chain = chain;
             this.view = view;
             this.offset = offset;
             pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
             stride = image.getWidth();
-            left = W * (view == 4 ? 2 : view);
+            left = REVIEW ? W * (panel % 3) + stride * H * (panel / 3) : W * panel;
             Arrays.fill(depth, Float.NEGATIVE_INFINITY);
         }
 
-        private Vector3f project(Vector3f point) {
+        Vector3f project(Vector3f point) {
             if (view == 2) {
                 float zoom = 180 / Math.max(.08f, -point.z);
                 return new Vector3f(W / 2f + zoom * point.x, H / 2f - zoom * point.y, zoom);
@@ -273,6 +274,7 @@ public final class Preview {
                 return new Vector3f(
                         W / 2f - scale * p.z, 151 + StudySword.DROP + scale * p.y, -p.x);
             }
+            if (REVIEW) return ReviewStage.project(p, view, W);
             p.rotateY(view == 4 ? (float) Math.PI : view == 0 ? (float) Math.PI / 2 : REAR)
                     .rotateX(view == 0 ? -.088f : StudySword.TILT);
             float distance = (view == 0 ? 3.4f : StudySword.FAR) / (float) Support.PIXEL;
@@ -303,7 +305,7 @@ public final class Preview {
                 }
         }
 
-        private void face(Vector3f a, Vector3f b, Vector3f c, Vector3f d, int color) {
+        void face(Vector3f a, Vector3f b, Vector3f c, Vector3f d, int color) {
             var n = new Vector3f(b).sub(a).cross(new Vector3f(d).sub(a)).normalize();
             float light = .65f + .35f * n.dot(new Vector3f(.48f, -.8f, .36f));
             int rgb =
@@ -679,8 +681,10 @@ public final class Preview {
             Stance.Solved solved,
             ArrayDeque<Vector3f> trail,
             Vector3f root) {
-        int views = sheet ? 4 : 3;
-        var image = new BufferedImage(W * views, H, BufferedImage.TYPE_INT_RGB);
+        int views = REVIEW ? 6 : sheet ? 4 : 3;
+        var image =
+                new BufferedImage(
+                        W * (REVIEW ? 3 : views), REVIEW ? H * 2 : H, BufferedImage.TYPE_INT_RGB);
         var offset =
                 trail != null || System.getenv("SKETCH_FOLLOW") != null
                         ? new Vector3f()
@@ -692,13 +696,21 @@ public final class Preview {
         var base = image.createGraphics();
         int side = mirror ? -1 : 1;
         for (int view = 0; view < views; view++) {
-            var g = (Graphics2D) base.create(W * view, 0, W, H);
+            var g =
+                    (Graphics2D)
+                            base.create(
+                                    W * (REVIEW ? view % 3 : view),
+                                    REVIEW ? H * (view / 3) : 0,
+                                    W,
+                                    H);
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(new Color(view == 3 ? 0xe4e8ea : 0x192433));
+            g.setColor(new Color(!REVIEW && view == 3 ? 0xe4e8ea : 0x192433));
             g.fillRect(1, 1, W - 2, H - 2);
             boolean front = view == 2 && trail != null;
-            var c = new Camera(image, front ? 4 : view, offset, trail != null);
-            if (view == 2 && !front) {
+            int angle = REVIEW ? ReviewStage.ANGLES[view] : front ? 4 : view;
+            var c = new Camera(image, angle, offset, trail != null, view);
+            if (REVIEW) ReviewStage.draw(c, angle, root);
+            if (angle == 2) {
                 stroke(g, 0x779098, 1, W / 2 - 5, H / 2, W / 2 + 5, H / 2);
                 stroke(g, 0x779098, 1, W / 2, H / 2 - 5, W / 2, H / 2 + 5);
                 var hands = Drawing.own(clip, t, mirror);
@@ -747,8 +759,8 @@ public final class Preview {
             } else {
                 // This line marks the ground even while the root is airborne.
                 int floor = Math.round(c.project(new Vector3f(0, 24 - root.y, 0)).y);
-                stroke(g, view == 3 ? 0xb9c0c6 : 0x516277, 1, 0, floor, W, floor);
-                if (trail != null) {
+                if (!REVIEW) stroke(g, view == 3 ? 0xb9c0c6 : 0x516277, 1, 0, floor, W, floor);
+                if (trail != null && !REVIEW) {
                     // Marks a block apart make travel readable under a following camera.
                     float block = (float) (1 / Support.PIXEL);
                     float step = (view == 0 ? root.z : root.x) % block;
@@ -782,7 +794,7 @@ public final class Preview {
                                 (int) dot.y);
                         last = dot;
                     }
-                } else if (view != 3)
+                } else if (!REVIEW && view != 3)
                     for (int i = 1; i <= 8 && t >= i * .125; i++) {
                         double past = t - i * .125;
                         var dot =
@@ -850,6 +862,11 @@ public final class Preview {
                 if (pin != null && pin.startsWith("pin_head_"))
                     dot(g, c.project(head(implement(stance, t))));
             }
+            if (REVIEW) {
+                ReviewStage.caption(g, view, name, t, root, W, H);
+                g.dispose();
+                continue;
+            }
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
             int label = color == LIVE || second == LIVE ? LIVE : STEEL;
             g.setColor(new Color(view == 3 ? INK : label));
@@ -881,7 +898,7 @@ public final class Preview {
     }
 
     private static ByteBuffer buffer() {
-        return ByteBuffer.allocate(W * 3 * H * 4).order(ByteOrder.LITTLE_ENDIAN);
+        return ByteBuffer.allocate(W * 3 * H * 4 * (REVIEW ? 2 : 1)).order(ByteOrder.LITTLE_ENDIAN);
     }
 
     private static Process encoder(Path film, int rate) throws IOException {
@@ -895,7 +912,7 @@ public final class Preview {
                         "-pixel_format",
                         "bgr0",
                         "-video_size",
-                        3 * W + "x" + H,
+                        3 * W + "x" + (REVIEW ? H * 2 : H),
                         "-framerate",
                         Integer.toString(rate),
                         "-i",
@@ -944,6 +961,26 @@ public final class Preview {
                                 Math.min(clock.real(first) - .5, clock.real(limit)) - start,
                                 1,
                                 Playing.INTO);
+                if (REVIEW && i == 4) {
+                    var approach = new ReviewStage.Approach(p.node);
+                    for (int frame = 0; frame < approach.frames(); frame++) {
+                        var pose = approach.step(p.pose(entry), frame);
+                        var image =
+                                p.frame(
+                                        entry,
+                                        approach.name(),
+                                        false,
+                                        pose,
+                                        pose.solve(1, false, false),
+                                        trail,
+                                        origin);
+                        bytes.asIntBuffer()
+                                .put(((DataBufferInt) image.getRaster().getDataBuffer()).getData());
+                        stream.write(bytes.array());
+                        origin.z -= approach.advance();
+                        last = pose;
+                    }
+                }
                 var from = last;
                 var to = p.pose(clock.file(start + next));
                 double since = next;
