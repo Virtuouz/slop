@@ -146,15 +146,38 @@ public record Run(
             double before,
             double behind,
             boolean hurt) {
+        return at(
+                action, plan, ask, node, way, steered, start, before, behind, hurt, Momentum.REST);
+    }
+
+    private static Run at(
+            int action,
+            Plan plan,
+            Ask ask,
+            String node,
+            int way,
+            StepWay steered,
+            double start,
+            double before,
+            double behind,
+            boolean hurt,
+            Momentum incoming) {
         // The paid roll is one swing. Its strike follows the whole tumble, even when a
         // server lengthens rolls. Ordinary weapon timing would stretch just the recovery.
-        Timing timing =
-                response(plan, node, Profile.Response.ROLL) || dodge(plan, node) != null
-                        ? new Timing(
-                                List.of(0.0, plan.node(node).ticks()),
-                                List.of(0.0, Math.rint(20 / ask.speed())))
-                        : Timing.of(plan.node(node), plan.graph().clock(), ask.speed(), before)
-                                .behind(behind);
+        Timing timing;
+        var pace = Momentum.settings(plan, node).orElse(null);
+        if (response(plan, node, Profile.Response.ROLL) || dodge(plan, node) != null) {
+            timing =
+                    new Timing(
+                            List.of(0.0, plan.node(node).ticks()),
+                            List.of(0.0, Math.rint(20 / ask.speed())));
+        } else if (pace != null && !pace.curve().isEmpty()) {
+            timing = pace.clock(incoming, ask.mirrored()).behind(behind);
+        } else {
+            timing =
+                    Timing.of(plan.node(node), plan.graph().clock(), ask.speed(), before)
+                            .behind(behind);
+        }
         return new Run(
                 action, plan, ask, node, way, steered, start, before, behind, timing, null, false,
                 1, hurt);
@@ -207,11 +230,12 @@ public record Run(
                 at,
                 clip,
                 auto ? before + at - start : 0,
-                auto && hurt);
+                auto && hurt,
+                Momentum.at(this, at));
     }
 
     public static Run opening(int action, Plan plan, Ask ask, String to, double at, double clip) {
-        return catchAt(action, plan, ask, to, at, clip, 0, false);
+        return catchAt(action, plan, ask, to, at, clip, 0, false, Momentum.REST);
     }
 
     private static Run catchAt(
@@ -222,9 +246,22 @@ public record Run(
             double at,
             double clip,
             double elapsed,
-            boolean hurt) {
+            boolean hurt,
+            Momentum incoming) {
         Graph.Node part = next.node(to);
-        Run result = at(action, next, wish, to, -1, steer(part, wish.held()), at, elapsed, 0, hurt);
+        Run result =
+                at(
+                        action,
+                        next,
+                        wish,
+                        to,
+                        -1,
+                        steer(part, wish.held()),
+                        at,
+                        elapsed,
+                        0,
+                        hurt,
+                        incoming);
         double offset = clip - part.from();
         if (offset == 0) return result;
         Timing clock = result.timing();
@@ -263,7 +300,18 @@ public record Run(
         double left = next.from() - part().from() - tick(at);
         double behind = next.clip().equals(part().clip()) ? Math.max(0, left) : 0;
         double took = before + at - start;
-        return at(action, plan, ask, to, -1, StepWay.NONE, at, took, behind, hurt);
+        return at(
+                action,
+                plan,
+                ask,
+                to,
+                -1,
+                StepWay.NONE,
+                at,
+                took,
+                behind,
+                hurt,
+                Momentum.at(this, at));
     }
 
     public Run locked(Stand at) {

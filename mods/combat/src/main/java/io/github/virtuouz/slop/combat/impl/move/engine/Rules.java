@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Momentum;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
@@ -484,7 +485,7 @@ public final class Rules {
                     movement.current(order),
                     facts,
                     run.plan().profile().rules().orElseThrow());
-            return facts;
+            return withMomentum(run, at, facts);
         }
     }
 
@@ -525,7 +526,9 @@ public final class Rules {
                                 new TraceEvent.Choice(
                                         Live.name(input),
                                         ask.held().code(),
-                                        Live.names(facts),
+                                        Momentum.settings(plan, next.node()).isPresent()
+                                                ? Momentum.REST.context(Live.names(facts))
+                                                : Live.names(facts),
                                         target.graph().toString(),
                                         target.node(),
                                         target.entry()));
@@ -537,6 +540,25 @@ public final class Rules {
 
     /** A matching refusal is final too. Never fall through to a graph link. */
     public static Optional<Profile.Target> choose(
+            Run run, Order order, double at, Set<Condition> facts) {
+        return match(run, order, at, withMomentum(run, at, facts));
+    }
+
+    private static Set<Condition> withMomentum(Run run, double at, Set<Condition> facts) {
+        if (!Double.isFinite(at)) return facts;
+        var settings = node(run).momentum().orElse(null);
+        if (settings != null) {
+            double speed = settings.speed(Momentum.at(run, at), run.ask().mirrored());
+            var sampled = EnumSet.noneOf(Condition.class);
+            sampled.addAll(facts);
+            sampled.remove(Condition.MOMENTUM);
+            if (speed > 0 && speed >= settings.minimum()) sampled.add(Condition.MOMENTUM);
+            facts = sampled;
+        }
+        return facts;
+    }
+
+    private static Optional<Profile.Target> match(
             Run run, Order order, double at, Set<Condition> facts) {
         if (!Double.isFinite(at)) return Optional.empty();
         boolean early = order.due(run) > at;
@@ -558,7 +580,7 @@ public final class Rules {
         if (order.on == Request.AUTO
                 && (facts.entered == facts.movement.touchdowns || facts.movement.landed != 4))
             conditions.remove(Condition.LANDED);
-        var target = choose(run, order, at, conditions).orElse(null);
+        var target = match(run, order, at, conditions).orElse(null);
         if (target == null) return Optional.empty();
         var data = player.registryAccess();
         var bundle = MoveData.bundle(data, run.plan().id()).result().orElseThrow();
@@ -590,7 +612,9 @@ public final class Rules {
                             new TraceEvent.Choice(
                                     Live.name(order.on()),
                                     order.keys.code(),
-                                    Live.names(conditions),
+                                    node(run).momentum().isPresent()
+                                            ? Momentum.at(run, at).context(Live.names(conditions))
+                                            : Live.names(conditions),
                                     target.graph().toString(),
                                     target.node(),
                                     target.entry()));

@@ -117,7 +117,7 @@ def stock_roll(folder, source, graph, profile, rules):
 
 
 def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=None,
-                  entries=None, marks=None, balance=False):
+                  entries=None, marks=None, balance=False, momentum=None):
     entries = dict(entries or {})
     marks = dict(marks or {})
     if landing not in ("landed", "supported"):
@@ -155,7 +155,7 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
             clip = name(*origin)
             if clip not in art:
                 reach = []
-                gltf = draw(move, motion, notes=reach)
+                gltf = draw(move, motion, body_track=momentum is not None, notes=reach)
                 notes.extend(f"{key} {line}" for line in reach)
                 gltf["extras"].pop("slop_shield", None)
                 if tap and clip == standing:
@@ -207,6 +207,8 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
             mine = HEAVY if row == "heavy" else ID
             node["links"] = [dict(on=e["on"], to=e["target"]["node"]) for e in rule["exits"]
                              if e["target"]["graph"] == mine]
+            if momentum:
+                momentum(key, rule)
             (strong if row == "heavy" else graph)["nodes"][key] = node
             (rules if row == "heavy" else profile)["rules"]["nodes"][key] = rule
     if entries or marks:
@@ -269,7 +271,8 @@ def moveset(source):
         compile_table(folder, list(rows)+["heavy"]*("heavy" in spec), resolved,
                       landing=spec.get("landing", "landed"), tap=spec.get("tap", 0),
                       responses=spec.get("responses"), entries=spec.get("entries"),
-                      marks=spec.get("marks"), balance=spec.get("balance", False))
+                      marks=spec.get("marks"), balance=spec.get("balance", False),
+                      momentum=spec.get("momentum"))
     except Exception as error:
         for kind in ("assets", "data"):
             if (folder/kind).exists():

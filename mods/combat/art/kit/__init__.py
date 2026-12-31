@@ -472,7 +472,7 @@ def section(name, radius, sections=SECTIONS, track="main"):
     return dict(track=track, start=a, end=b, radius=radius)
 
 
-def draw(move, motion, off=False, entries=None, *, notes=None):
+def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None):
     """The glTF of one version. off keeps a track and a socket for the other hand, with the
     face of a shield as its surface, and entries names the gameplay entries: both for a
     drawing that the engine starts by itself, such as the reply to a perfect block."""
@@ -750,6 +750,8 @@ def draw(move, motion, off=False, entries=None, *, notes=None):
         if move.weapon and moving:
             joints["track_main_grip"] = IDENTITY, (0, 0, p.slide*PIXEL)
         joints["track_stand"] = IDENTITY, ZERO
+        if body_track:
+            joints["track_body"] = IDENTITY, joints["hips"][1]
         return joints
 
     def eye(t):

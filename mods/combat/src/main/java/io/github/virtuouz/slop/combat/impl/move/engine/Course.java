@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.move.Field;
 import io.github.virtuouz.slop.combat.impl.move.Fighter;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.Momentum;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Room;
 import io.github.virtuouz.slop.combat.impl.move.Run;
@@ -330,6 +331,12 @@ public final class Course {
     }
 
     private double boundary(double at, double until) {
+        if (Momentum.settings(run.plan(), run.node()).isPresent()) {
+            for (double corner : run.timing().real()) {
+                double time = run.start() + corner;
+                if (time > at && time < until) until = time;
+            }
+        }
         if (run.lifts()) {
             for (Graph.Height key : run.part().stride().lift())
                 until = earlier(at, until, key.tick());

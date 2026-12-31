@@ -84,6 +84,13 @@ public record Profile(int version, Optional<Companion> rules) {
                 if (node.motion.hang > 0
                         && (base.flight().isPresent() || profile.rules.orElseThrow().airLimit == 0))
                     return where + "motion.hang needs air_limit and a non-flight node";
+                if (node.momentum.isPresent()) {
+                    var curve = node.momentum.get().curve();
+                    if (!curve.isEmpty() && curve.getLast().getFirst() != base.ticks())
+                        return where + "momentum.curve must end at node duration";
+                    if (!curve.isEmpty() && node.dodge.isPresent())
+                        return where + "dodge uses the paid roll clock";
+                }
                 boolean landing =
                         node.exits.stream()
                                 .anyMatch(e ->
@@ -91,6 +98,8 @@ public record Profile(int version, Optional<Companion> rules) {
                 if (landing && base.flight().isPresent())
                     return where + "use flight.to for a flight landing";
                 for (Exit exit : node.exits) {
+                    if (exit.when.contains(Condition.MOMENTUM) && node.momentum.isEmpty())
+                        return where + "momentum condition needs momentum settings";
                     if (exit.yieldAt > base.ticks() && !(landing && exit.on == Request.AUTO))
                         return where + "exits.yield_at after end";
                 }
@@ -147,7 +156,8 @@ public record Profile(int version, Optional<Companion> rules) {
         RIGHT,
         SHIELD,
         ROLL,
-        PERFECT_DODGE;
+        PERFECT_DODGE,
+        MOMENTUM;
         static final Codec<Condition> CODEC = Codecs.named(values());
     }
 
@@ -390,7 +400,20 @@ public record Profile(int version, Optional<Companion> rules) {
             Map<String, Stroke> blows,
             Optional<String> milestone,
             Optional<Dodge> dodge,
-            Optional<Double> buffer) {
+            Optional<Double> buffer,
+            Optional<Momentum.Settings> momentum) {
+        public Node(
+                Motion motion,
+                List<Exit> exits,
+                List<Window> roll,
+                Budget budget,
+                Map<String, Stroke> blows,
+                Optional<String> milestone,
+                Optional<Dodge> dodge,
+                Optional<Double> buffer) {
+            this(motion, exits, roll, budget, blows, milestone, dodge, buffer, Optional.empty());
+        }
+
         public Node(
                 Motion motion,
                 List<Exit> exits,
@@ -442,7 +465,10 @@ public record Profile(int version, Optional<Companion> rules) {
                                                         .forGetter(Node::dodge),
                                                 Codecs.field("buffer", 0, 40)
                                                         .optionalFieldOf("buffer")
-                                                        .forGetter(Node::buffer))
+                                                        .forGetter(Node::buffer),
+                                                Momentum.Settings.CODEC
+                                                        .optionalFieldOf("momentum")
+                                                        .forGetter(Node::momentum))
                                         .apply(b, Node::new),
                         v -> null);
     }

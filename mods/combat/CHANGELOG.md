@@ -1,5 +1,9 @@
 # Unreleased
 
+- Let version 2 moves choose an entry and vary playback by weapon or body
+  momentum. Try the optional hammer table for a full lift, a carried drop
+  and a fresh wind-up after a pause.
+
 - Let sketch moves finish on the floor or in the air. Show pose, timing and
   clearance notes beside pictures while keeping packed file checks.
 - Let client packs add head, free arm, torso and weapon follow-through to

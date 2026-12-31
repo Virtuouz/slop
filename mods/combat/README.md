@@ -1153,6 +1153,35 @@ the drawing.
 The study has two carry angles to compare. Remove both packs and restart the
 world to restore the usual mace. The shipped hammer keeps its two swings.
 
+### Momentum at a link
+
+Stage [the momentum table](art/trial/hammer/momentum.py) instead of the slice.
+With a mace, tap from standing. Tap again as the head passes your knee to carry
+the rise into a drop. Wait for recovery and tap again for the full lift.
+Use `film_slice.py --study momentum` for the shoulder and side views.
+
+On a version 2 profile node try
+`"momentum": {"decay":5, "direction":[0,0,-1], "minimum":0.12, "full":0.38, "curve":[[0,0,0],[3,13,6],[10,24,12]]}`
+for a ten-tick drawing. In a kit table, define `momentum(name, rule)` to edit each
+node before validation and export the hips as the `body` track.
+
+- Give the earlier exit `"when":["momentum"]` and an entry matching the swing.
+  Keep an unconditional fallback. The source tests positive speed at least
+  `minimum` (default 0) in blocks per game tick along `direction` (left, up,
+  forward, mirrored with the fighter). Omit direction for any heading.
+  Set `body` to true to use body velocity. The destination chooses its own projection.
+- Server and prediction sample the last half game tick since entry, or less
+  for a shorter visit. Server choice and yield context show `momentum.weapon`
+  (first striking edge midpoint, main grip without a blow) and `momentum.body`
+  (hips if supplied). Both include drawn step travel. These local velocities
+  exclude collision corrections, walking and camera turns. After the drawing
+  ends they fade linearly over `decay` game ticks. A fresh start supplies zero.
+- Curve rows give node tick and elapsed game ticks at rest and at `full` speed
+  (default 1). Increase all columns from zero through the node end. Incoming
+  speed blends the time columns up to full. Entry skips the elapsed prefix.
+  The curve replaces the graph clock for movement, contacts and playback.
+  Omit it for ordinary timing. Paid rolls retain their own clock.
+
 ## Move profiles for pack authors
 
 The [version 2 contract](../../docs/combat-engine.md#move-profiles) is for development.
