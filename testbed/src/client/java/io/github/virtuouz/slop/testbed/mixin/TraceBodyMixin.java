@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.testbed.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.testbed.Carry;
+import io.github.virtuouz.slop.testbed.ReactionStage;
 import io.github.virtuouz.slop.testbed.Trace;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -64,6 +65,22 @@ abstract class TraceBodyMixin {
             MultiBufferSource buffers,
             int light,
             CallbackInfo info) {
+        ReactionStage.draw(entity, model, poseStack, partialTick);
         Trace.body(entity, model, poseStack);
+    }
+
+    @Inject(
+            method =
+                    "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At("RETURN"))
+    private void slop_testbed$restoreReaction(
+            LivingEntity entity,
+            float yaw,
+            float partialTick,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int light,
+            CallbackInfo info) {
+        ReactionStage.restore(entity);
     }
 }

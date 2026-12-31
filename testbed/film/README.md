@@ -426,6 +426,60 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Contact and expiry effects
+
+Run `testbed/film/contact.shots` in the disposable BossShots world. It records a
+clean pair, the same pair on stand-ins, cool and warm clouds with turning drops
+after the stand-ins leave, and one distant flare. The repeated left cue in the
+script tests a hold. It should fire only once.
+
+```
+55 contact z sweep cut 3 .43 -58.45 5.6 -30 .88 41;
+57 film contact_clean 18;
+76 contact clear
+```
+
+After the script tick and `contact`, give victim ID, occurrence ID, preset,
+start frame **relative to film start at 30 fps**, world X Y Z in blocks,
+clockwise degrees on screen, positive scale and integer seed. Negative starts
+bring tails into a new take. The first mark for each victim, occurrence and
+preset wins until `contact clear`. Each film replays the list from frame zero.
+Set the anchor just in front of the surface at impact. Depth still hides
+occluded particles. No entity lookup or live attack is involved.
+
+* `cut` draws a split gold cut, radial pins and falling chips. Use `pin` or
+  `chip` alone for isolated details. `flare` gives two frames with no chips.
+* `puff` and `warm` start at the feet. The cool cloud leaves one late mote.
+* `loot` turns above the floor until the take ends. Its angle is starting yaw.
+  The drop is geometry only and cannot be collected.
+
+## Trial ribbons
+
+Run `testbed/film/ribbons.shots` in the disposable shots world. Prefix the script
+with `0 revision <commit>;` for remote recording. It turns the ordinary trail off
+in the shots client and films three views of the iron sword. Only BossShots
+installs the following commands.
+
+* `ribbon fan 324aff 1.72 3.65 2.98` selects a material, RGB, width in blocks,
+  life in ticks and reach multiplier for the local player's blows. Use 1 for
+  the calibrated edge. The larger values extend the short prop along its own
+  axis. Switch styles between blows. `ribbon off` clears ribbons and slashes.
+* `slash 0.5 -57.4 2.2 0 0 -32 10 -0.4 0.33 7.4 fff1dc` strikes once at
+  world XYZ with yaw, pitch and roll in degrees. The last five arguments give
+  chord length, signed bow at the centre, thickness (all blocks), life in ticks
+  and RGB. The local plane is XY. Multiple strokes can overlap.
+
+Materials in `assets/slop_testbed/ribbons` list bands in paint order.
+`SOLID` and `GRAIN` cover, `LIGHT` adds light. Color is hex or `cue`.
+Outer and inner are widths inward from the tip. Alpha and innerAlpha give the
+gradient. Duration is a share of life. Opacity follows remaining life raised
+to fade. Hollow pulls the band toward the tip by that fraction at expiry.
+
+For a free weapon or a held pose, give `TrialRibbon` a function returning
+`TrailSweep.Edge` at fractional scene ticks, including the recent past.
+Draw it and `TrialRibbon.Slash` with the same local tick in `FxDraw.time`.
+The stand uses the current move's hit path and stops sampling on node changes.
+
 ## Blast studies
 
 `testbed/film/blast.shots` records four isolated 4:3 takes at 960×720. On a film host without
@@ -580,3 +634,43 @@ Angles are degrees, composed yaw, pitch, roll (YXZ). Length includes the three p
 between grip and guard. The hip sheath begins just beyond that guard. The hands approach
 for nine ticks, own the prop from `take` through `returnAt`, then release over nine ticks.
 Allow at least 26 ticks between the two marks for the full stroke and return.
+
+## Terrace trial
+
+Run `terrace.shots` in a fresh disposable BossShots world. On an exported tree,
+prepend `1 revision <source revision>;` to the script. The name `film terrace`
+selects a directed camera and Combat stance trial. Keep frames 00000 through
+01011 at 60 fps. The last two round the capture up to a whole tick. One drawing
+frame in `Terrace` spans two exposures. The stage waits for every exposure, so
+weather can advance faster than the actors on a slow machine.
+
+Watch the high guard through the crossing and jump, the backward drops, and
+the broad exit below the lip. The model boxes follow solved player limbs.
+The other figures and impacts follow marks in the drawing. This trial checks
+posing and staging only. The local player's trace does not describe the proxy.
+Keep review films private.
+
+## Victim reactions
+
+Run `testbed/film/react.shots` through BossShots for a player double and a zombie
+on level ground. They face +Z. The hits are scripted, with no damage or server changes.
+Use `other` first, then `reaction pair <zombieX> <zombieZ>` to pair the last double
+with a client zombie. Both receive `reaction <impact> <side> <back> <lift> [fatal]`.
+Side and back form a direction in +X and −Z. Lift adds vertical speed in blocks per tick.
+Use `reaction reset` between takes to return both to their marks.
+
+In `src/main/resources/reactions.json`, each row gives tick, distance and hip drop
+in blocks, chest pitch, roll and yaw, head nod, right then left arm (pitch, spread,
+elbow), right then left leg (absolute thigh pitch, knee). Angles are degrees.
+Negative side swaps limbs and reverses roll and yaw. An airborne hit adds to the
+current velocity. Downed victims ignore ordinary hits until they rise. Fatal falls
+stay down until reset.
+
+| Take | Drawing reference at 30 fps |
+| --- | --- |
+| Flinch | Scythe 791–803 and weapons 608–614 |
+| Stagger | Weapons 619–638, 655–669 and scythe 2616–2629 |
+| Slide and gather | Scythe 803–829 |
+| Fall and get-up | Weapons 1077–1092 for the fall. The rise is a trial extension. |
+| Launch and juggle | Scythe 2569–2590 for the launch. The second hit tests redirection. |
+| Terminal | Weapons 943–956, 1084–1092 and scythe 2577–2590 |

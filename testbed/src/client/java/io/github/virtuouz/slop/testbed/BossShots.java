@@ -173,6 +173,8 @@ public final class BossShots implements ClientModInitializer {
         if (script.startsWith("@")) {
             script = read(script.substring(1));
         }
+        if (script.contains("film terrace "))
+            WorldRenderEvents.AFTER_ENTITIES.register(Terrace::draw);
         for (String step : script.split(";")) {
             if (step.isBlank()) continue;
             String[] parts = step.strip().split(" ", 2);
@@ -198,12 +200,14 @@ public final class BossShots implements ClientModInitializer {
                     ResourcePackActivationType.ALWAYS_ENABLED);
         }
         Trace.register(script);
+        WorldRenderEvents.LAST.register(Film::contacts);
         WorldRenderEvents.AFTER_ENTITIES.register(SetDetails::draw);
         ResourceManagerHelper.registerBuiltinResourcePack(
                 ResourceLocation.fromNamespaceAndPath("slop_testbed", "rolls"),
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
+        RibbonShots.register();
         WorldRenderEvents.LAST.register(Arrival::render);
         Flight.register();
         if (script.contains("film cloth_study "))
@@ -263,6 +267,7 @@ public final class BossShots implements ClientModInitializer {
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
         }
+        ReactionStage.tick(tick);
         // Vanilla sends daylight once a second. Keep a time lapse smooth between those packets.
         if (dayTicks > 0 && tick - daySince <= dayTicks) {
             long day = dayStart + (long) (dayEnd - dayStart) * (tick - daySince) / dayTicks;
@@ -336,6 +341,7 @@ public final class BossShots implements ClientModInitializer {
                 || Echo.run(game, line)
                 || FireShots.run(line)
                 || Trial.run(game, line)
+                || RibbonShots.run(game, line)
                 || Flight.run(server, friends, line)
                 || FigureStand.run(game, line)
                 || Keys.run(game, line)
@@ -404,6 +410,8 @@ public final class BossShots implements ClientModInitializer {
             game.options.broadcastOptions();
         } else if (line.startsWith("boxes ")) {
             game.getEntityRenderDispatcher().setRenderHitBoxes(line.endsWith("on"));
+        } else if (line.startsWith("reaction ")) {
+            ReactionStage.command(game, others.getLast(), line, tick);
         } else if (line.startsWith("other ")) {
             String[] parts = line.split(" ");
             addPlayer(

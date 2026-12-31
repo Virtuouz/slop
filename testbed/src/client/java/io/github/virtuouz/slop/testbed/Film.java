@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -42,6 +43,14 @@ public final class Film {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("film");
     private static final int PER_TICK = 3;
+    private static final ContactCues CONTACTS = new ContactCues();
+
+    static void contacts(WorldRenderContext context) {
+        if (name != null)
+            CONTACTS.sample(
+                    frame * 1.5 / PER_TICK, (cue, age) -> ContactPaint.draw(context, cue, age));
+    }
+
     // The camera stays with the boss if the player is farther off than twice this.
     private static final double NEAR = 3;
     private static final int OWN_FOV = 70;
@@ -75,6 +84,10 @@ public final class Film {
     @Nullable private static PlayerSkin skin;
 
     private Film() {}
+
+    static float terraceFrame() {
+        return "terrace".equals(name) ? frame / 2F : -1;
+    }
 
     static int clothFrame() {
         return "cloth_study".equals(name) ? frame : -1;
@@ -162,7 +175,9 @@ public final class Film {
             return true;
         }
         String[] parts = line.split(" ");
-        if (line.startsWith("stage ")) {
+        if (line.startsWith("contact ")) {
+            CONTACTS.read(parts);
+        } else if (line.startsWith("stage ")) {
             Stage.start(game, line);
         } else if (line.startsWith("skin ")) {
             PlayerSkin.Model arms =
@@ -296,6 +311,7 @@ public final class Film {
         if (arrivalFrame() >= 0) return Arrival.view(arrivalFrame());
         View flight = Flight.view();
         if (flight != null) return flight;
+        if (terraceFrame() >= 0) return Terrace.camera(terraceFrame());
         Minecraft game = Minecraft.getInstance();
         if (follow && view != null && game.player != null) {
             Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
@@ -323,8 +339,8 @@ public final class Film {
         }
         double now = ticks + game.getTimer().getGameTimeDeltaPartialTick(false);
         int before = frame;
-        // Sample every half-frame of the authored arrival, even on a slow renderer.
-        if (arrival) now = Math.min(now, frame / (double) PER_TICK);
+        // Sample every authored exposure, even on a slow renderer.
+        if (arrival || terraceFrame() >= 0) now = Math.min(now, frame / (double) PER_TICK);
         // If the last one took too long, this picture stands in for those missed.
         for (int i = 0; frame < frames && now >= frame / (double) PER_TICK; i++) {
             late += i > 0 ? 1 : 0;
