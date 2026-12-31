@@ -426,6 +426,35 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Prop fittings
+
+Use [fittings.shots](fittings.shots) with BossShots in a disposable shots world.
+On an exported tree prepend a step like `1 revision <commit>;` to supply the hash used
+by the film stand. Start empty handed in third person. The command
+`fitprops shield marks` sets a check pose on the local player. Pink crosses
+mark the right grip, lime the left. Drop `marks` for a clean view and use
+`fitprops off` to return control to the player.
+
+| Fitting | Right | Left | Worn |
+| --- | --- | --- | --- |
+| shield | cyan short blade | oblong shield | rust case on back |
+| split | amber short blade | cyan short blade | same case |
+| wheel | high arc | low arc | warm end at left hip |
+| flank | dark blade | rim shield | |
+| twins | dark blade | shorter dark blade | |
+| reach | long black sword | | |
+| archer | marker arrow | bow | |
+| duellist | gold sword | | left forearm bracer |
+
+For a posed player call `SocketFitting.wear` before requesting the body buffer
+or after drawing the body. Keep both hands empty and disable other wardrobe
+passes on that actor. For weapons frames 975 through 1384, `SocketKit.lead`
+changes the entire assignment at 1115. This is an edit. For tracked hands
+use `SocketModels.draw` once per part at the chosen parent transform. Its
+origin is the grip, -Y points to the tip, -Z out of a shield. For a ground
+marker place the white tail 3 pixels along +Y from the grip and the head 14 pixels
+along -Y. The case origin is its centre and the warm rod starts at the hip.
+
 ## Contact and expiry effects
 
 Run `testbed/film/contact.shots` in the disposable BossShots world. It records a

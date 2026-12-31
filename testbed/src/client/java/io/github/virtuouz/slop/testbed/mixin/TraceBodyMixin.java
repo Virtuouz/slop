@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.testbed.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.virtuouz.slop.testbed.Carry;
 import io.github.virtuouz.slop.testbed.ReactionStage;
+import io.github.virtuouz.slop.testbed.SocketFitting;
 import io.github.virtuouz.slop.testbed.Trace;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -47,6 +48,26 @@ abstract class TraceBodyMixin {
             int light,
             CallbackInfo info) {
         slop_testbed$gear.render(entity, model, poseStack, buffers, light, partialTick);
+    }
+
+    @Inject(
+            method =
+                    "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/renderer/MultiBufferSource;getBuffer(Lnet/minecraft/client/renderer/RenderType;)Lcom/mojang/blaze3d/vertex/VertexConsumer;"))
+    private void slop_testbed$fitting(
+            LivingEntity entity,
+            float yaw,
+            float partialTick,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int light,
+            CallbackInfo info) {
+        // Switching textures later would close the buffer reserved for the body.
+        SocketFitting.fit(entity, model, poseStack, buffers, light);
     }
 
     @Inject(
