@@ -510,7 +510,8 @@ buffered commands, voluntary motion, deferred contacts, legacy reports and hand-
 the old attack hold until release. Advance generation. Retain commitments and outside impulse. Lock ordinary
 offense to the old recovery deadline. G2 grants one automatic reply for the first perfect per raise, after the protected
 group (weapon or shield, ages 0–5 or 0–7 inclusive, rearm 10 after lowering). Spend 15 mob stagger
-once. Trial danger [1,2), end 5. No recursion, passive cover or new perfect on held return.
+once. The stock counter cuts at [3,4) and ends at 7. The shield shoves at [1,2) and ends at 5.
+No recursion, passive cover or new perfect on held return.
 K1 uses roll for a roll attack and perfect_dodge for one dash only on intercepted hostile offense.
 
 **Motion and art.** `Motion(support, carry, trim, air_turn, brake, sneak_scale?, keep_sprint?, hang?)`

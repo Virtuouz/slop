@@ -1,5 +1,8 @@
 # Unreleased
 
+- After a perfect weapon block, hold the deflection before cutting back.
+  The automatic counter takes seven ticks and hits from tick 3 to 4.
+  Shield shoves still take five ticks.
 - Let client packs pin a weapon at impact while the body carries through.
   Keep the second fist on a shared grip through spring-assisted links.
 - Let version 2 attacks choose an opener by block clearance and recoil when

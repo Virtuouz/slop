@@ -694,10 +694,11 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 - A weapon answers with a short cut for 75% weapon damage. A shield steps
   forward and shoves enemies caught by its face. The shove briefly interrupts
   ordinary mobs and deals no damage. Look for sparks above their heads. Neither reply earns another reply.
-- Both replies take five ticks. Contact starts one tick in and lasts one tick.
+- The counter cut takes seven ticks and hits from tick 3 to 4. The shield
+  shove takes five ticks and hits from tick 1 to 2.
   A wall, distance or a sidestep can spoil the reply. You lose cover until
   it ends. Keep holding to resume ordinary guard, or release and raise again
-  to interrupt. The [guard trial](art/README.md#guard-clips) replaces the stock placeholders.
+  to interrupt. The [guard trial](art/README.md#guard-clips) adds drawn guards and a shield shove.
 - Named bosses in `#c:bosses` allow perfect blocks only for damage types
   in `#slop_combat:perfect_blockable` (empty by default). Ordinary blocking
   still applies. A shove can't move an immovable boss.
@@ -1509,8 +1510,10 @@ pose and follows the step drawn for its node.
 
 Set `binding.responses.weapon` and `binding.responses.shield` on a version 2
 light graph. Each target names a graph, node and entry in the same validated
-bundle. Use the start of a five-tick node without a speed clock, exits,
-milestone, throw or flight. Give it one blow at `[1, 2]` and zero stagger.
+bundle. Use the start of a node without a speed clock, exits, milestone, throw
+or flight. Give it zero stagger and one blow. The stock counter uses seven
+ticks with the blow at `[3, 4]`. The stock shove uses five ticks with the blow
+at `[1, 2]`. Packs can use either timing for either response.
 Use the main `edge` for a weapon or the actual shield hand's `face` for a shove.
 The shove spends the push budget as knockback strength per body. Set
 `interrupts` to open ordinary enemies for the configured interval.
@@ -1520,8 +1523,6 @@ A moveset can also name a separate version 2 reply graph in `moves.guard`.
 This takes priority with an empty off hand or an off-hand shield. It lets the
 trial use the stock sword's light and heavy attacks. Put each reply's own
 `clip` on its graph node, with matching motion support and manifest entry.
-For the longer trial the only other timing accepted is seven ticks with
-the blow at `[3, 4]`.
 
 By default weapons without a version 2 style use `slop_combat:guard_reply`, as do
 offhand shields. A main-hand shield uses `slop_combat:shield_reply`.

@@ -1,5 +1,5 @@
 {
-  "revision": "guard_reply-1",
+  "revision": "guard_reply-2",
   "rig": "slop_combat:player",
   "stance": "slop_combat:sword",
   "stance_sha256": "c2a9e5e03d287286e193d37b4c2b05517387635d11d49623f508a90d757c5370",
@@ -8,6 +8,16 @@
       "clip": "slop_combat:guard_reply",
       "sha256": "10233a8fca604b71777d58db3cd91d22208d49c650a31f956b48eec7fb30585a",
       "ticks": 5,
+      "sockets": {
+        "main": "slop_combat:straight_sword",
+        "off": "slop_combat:shield"
+      },
+      "bridges": []
+    },
+    "slop_combat:counter_reply": {
+      "clip": "slop_combat:counter_reply",
+      "sha256": "31bd67a2c728091405c31fe3888c894d5c658aaf9eda054425a505cf2911545f",
+      "ticks": 7,
       "sockets": {
         "main": "slop_combat:straight_sword",
         "off": "slop_combat:shield"

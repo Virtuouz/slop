@@ -94,11 +94,12 @@ class ProfileTest {
                         assertEquals(
                                 target.node().equals("shove") ? "face" : "edge",
                                 node.blows().get(blow.id()).surface());
+                        boolean counter = target.node().equals("counter");
                         for (double speed : new double[] {.8, 1.6}) {
                             var timing = Timing.of(part, read.graph().clock(), speed, 0);
-                            assertEquals(1, timing.real(blow.at().first()));
-                            assertEquals(2, timing.real(blow.at().end()));
-                            assertEquals(5, timing.real(part.ticks()));
+                            assertEquals(counter ? 3 : 1, timing.real(blow.at().first()));
+                            assertEquals(counter ? 4 : 2, timing.real(blow.at().end()));
+                            assertEquals(counter ? 7 : 5, timing.real(part.ticks()));
                         }
                     }
                 } else assertEquals(Profile.LEGACY, read.profile(), name);

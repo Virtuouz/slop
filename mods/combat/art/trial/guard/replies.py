@@ -1,12 +1,7 @@
-"""Bake the two replies as the engine's guard reply bundle wants them:
+"""Bake the stock counter and the trial shove into build/guard for comparison.
 
-python3 -B mods/combat/art/trial/guard/replies.py
-
-Writes build/guard/source/slop_combat/guard_reply.gltf (the counter cut) and guard_shove.gltf
-(the shield shove), and compiles both into build/guard as a check. Each has a track and a
-socket for either hand and both entries at tick zero, as one bundle binds a straight sword
-and a shield. Copy the two drawings to mods/combat/art/clips/slop_combat/ on a branch that
-has the guard replies, point the shove node at guard_shove, and run compileClips there."""
+Copy source/slop_combat/counter_reply.gltf to art/clips/slop_combat and run
+compileClips to update the stock drawing. Keep the shield placeholders separate."""
 from pathlib import Path
 import runpy
 import shutil
@@ -18,7 +13,7 @@ from bake import write  # noqa: E402
 from kit import ROOT, draw  # noqa: E402
 from kit.export import java, prepare  # noqa: E402
 
-REPLIES = {"guard_reply": "sword_counter.py", "guard_shove": "shield_shove.py"}
+REPLIES = {"counter_reply": "sword_counter.py", "guard_shove": "shield_shove.py"}
 
 
 def main():
