@@ -392,7 +392,20 @@ public record Profile(int version, Optional<Companion> rules) {
     }
 
     public record Stroke(
-            Graph.Side hand, String surface, String solid, Optional<String> group, Budget share) {
+            Graph.Side hand,
+            String surface,
+            String solid,
+            Optional<String> group,
+            Budget share,
+            List<Volume> volumes) {
+        public Stroke(
+                Graph.Side hand,
+                String surface,
+                String solid,
+                Optional<String> group,
+                Budget share) {
+            this(hand, surface, solid, group, share, List.of());
+        }
 
         public static final Codec<Stroke> CODEC =
                 Codecs.record(
@@ -412,7 +425,11 @@ public record Profile(int version, Optional<Companion> rules) {
                                                         .forGetter(Stroke::group),
                                                 DataCodecs.named("share", Budget.SHARE)
                                                         .fieldOf("share")
-                                                        .forGetter(Stroke::share))
+                                                        .forGetter(Stroke::share),
+                                                Volume.CODEC
+                                                        .listOf()
+                                                        .optionalFieldOf("volumes", List.of())
+                                                        .forGetter(Stroke::volumes))
                                         .apply(b, Stroke::new),
                         v -> null);
     }

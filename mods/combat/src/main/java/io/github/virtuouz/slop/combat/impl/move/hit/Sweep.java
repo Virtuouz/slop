@@ -96,7 +96,19 @@ public final class Sweep {
             double time, Vec3 place, Direction normal, BlockPos block, double speed) {}
 
     public record Result(
-            List<Contact> contacts, double stop, AABB bounds, @Nullable BlockTouch ground) {}
+            List<Contact> contacts,
+            double stop,
+            AABB bounds,
+            @Nullable BlockTouch ground,
+            @Nullable BoxSweep.Wave wave) {
+        Result(List<Contact> contacts, double stop, AABB bounds, @Nullable BlockTouch ground) {
+            this(contacts, stop, bounds, ground, null);
+        }
+
+        public boolean splashes() {
+            return wave != null;
+        }
+    }
 
     public static Result trace(
             int attacker,
@@ -121,6 +133,13 @@ public final class Sweep {
             Field field,
             IntPredicate counts,
             boolean ground) {
+        var rules = run.plan().profile().rules();
+        if (rules.isPresent()) {
+            var stroke = rules.get().nodes().get(run.node()).blows().get(blow.id());
+            if (!stroke.volumes().isEmpty() && from < until)
+                return new BoxSweep(attacker, run, blow, footing, field, counts)
+                        .trace(stroke.volumes(), from, until, ground);
+        }
         double stop = until;
         List<Piece> pieces = pieces(run, blow, footing, from, until, null, reach(run, blow));
         if (pieces.isEmpty()) {
@@ -287,7 +306,7 @@ public final class Sweep {
      * @param speed more than any point of the edge does, in blocks a tick
      * @param box where the edge can touch something in this time
      */
-    private record Piece(double from, double until, double speed, AABB box) {}
+    record Piece(double from, double until, double speed, AABB box) {}
 
     /** A null section uses the graph edge directly, including for stock attacks. */
     private static List<Vec3> sample(
@@ -297,7 +316,7 @@ public final class Sweep {
         return section.stream().map(p -> run.world(blow.track(), p, stand, time)).toList();
     }
 
-    private static List<Piece> pieces(
+    static List<Piece> pieces(
             Run run,
             Graph.Blow blow,
             Footing footing,
@@ -384,7 +403,7 @@ public final class Sweep {
                     return new Touch(
                             at, place, near.segment, near.fraction, piece.from, piece.until);
                 }
-                at = fastest > 0 ? at + left / fastest : piece.until;
+                at = fastest > 0 ? Math.max(Math.nextUp(at), at + left / fastest) : piece.until;
             }
         }
         return null;
@@ -406,8 +425,9 @@ public final class Sweep {
             speed += rate / ticks * (a.place().distance(b.place()) + Track.angle(a, b) * radius);
             around = Math.max(a.place().length(), b.place().length()) + radius;
         }
-        if (run.dodge() != null) {
+        if (run.dodge() != null || run.plan().profile().rules().isPresent())
             around = Math.max(around, track.keys().get(i).place().length() + radius);
+        if (run.dodge() != null) {
             speed +=
                     run.dodge().speed((middle - run.part().from()) / run.part().ticks())
                             * (around + .9);
@@ -476,7 +496,7 @@ public final class Sweep {
         return (at - Math.clamp(at, min, max)) * (b - a);
     }
 
-    private static Vec3 nearest(AABB box, Vec3 to) {
+    static Vec3 nearest(AABB box, Vec3 to) {
         return new Vec3(
                 Math.clamp(to.x, box.minX, box.maxX),
                 Math.clamp(to.y, box.minY, box.maxY),

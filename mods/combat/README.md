@@ -1355,6 +1355,37 @@ for the full bounds and defaults.
   the same combo number. Keep each name once in `binding.milestones` and each
   blow ID unique in the graph.
 
+### Weapon boxes and ground slams
+
+In a version 2 profile, add `volumes` to a blow under `rules.nodes.<node>.blows`.
+These three example boxes describe two equal faces and a weaker haft.
+
+```json
+"volumes": [
+  {"min":[-0.28,0.65,1.125], "max":[0.28,0.875,1.875],
+   "slam":{"radius":2,"height":0.5,"power":0.5}},
+  {"min":[-0.28,-0.875,1.125], "max":[0.28,-0.65,1.875],
+   "slam":{"radius":2,"height":0.5,"power":0.5}},
+  {"min":[-0.047,-0.047,-0.625], "max":[0.047,0.047,1.125], "power":0.35}
+]
+```
+
+- Give opposite corners in grip space in blocks at base length. +Z runs to the tip.
+  The server scales and turns the boxes with the track and sweeps them against
+  both bodies and blocks. Include every solid piece, even the butt. Keep the usual
+  edge, surface and solid for the drawing and pack checks. Omitting the list
+  or leaving it empty keeps the standard capsule sweep.
+- The first box to touch wins. List order breaks ties. `power` (0 to 1, default 1)
+  multiplies this blow's damage and stagger shares. Other credits stay unchanged.
+- An optional `slam` on a descending box triggers at the first solid stop on a top
+  face. It covers a cylinder above the impact in world blocks, with its own power
+  relative to the blow. Both the eyes and the impact need a clear path. Direct
+  hits and the area share one attempt per enemy. No ground means no area.
+- To try the full hammer after staging a disposable clip, run
+  `python3 -B mods/combat/art/trial/sweep.py <study.json> <staged-profile.json>`
+  before loading the pack. This writes the study model's boxes to each hammer
+  blow in that profile and adds a ground area to the blow named `slam`.
+
 ### Walls and contact order in a version 2 trial
 
 During a blow the server sweeps `solid` against block collision shapes. A brush

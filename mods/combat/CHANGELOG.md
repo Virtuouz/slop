@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let version 2 blows sweep the weapon’s boxes with separate damage for each
+  face and the haft. A downward strike can also hit nearby enemies at ground contact.
 - Let trial moves take hits at the drawn pelvis, chest and head. Try the
   dagger dash or fire over the prone fighter in the mace recovery pack.
   Movement collision and stock moves stay the same.

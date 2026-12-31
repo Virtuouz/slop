@@ -150,6 +150,12 @@ public record Calibration(double min, double base, double max, Map<String, List<
                         if (!plan.edge(blow).equals(edge)
                                 || !c.sections.containsKey(stroke.solid()))
                             return DataResult.error(() -> field + " section mismatch");
+                        // Length measures the tip along +Z. A broad face can extend sideways.
+                        for (Volume box : stroke.volumes()) {
+                            if (box.max().z > c.base)
+                                return DataResult.error(
+                                        () -> field + " box beyond calibrated length");
+                        }
                         // Sweep accepts another 1/64 block. Check even the shortest model.
                         if (edge.stream()
                                 .anyMatch(p ->

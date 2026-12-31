@@ -75,7 +75,11 @@ public final class CreatureMoves implements MoveDriver.Engine {
         public boolean strike(Run run, Graph.Blow blow, Contact contact, Entity victim) {
             return doer.strike(
                     new MoveDriver.Strike(
-                            victim, blow.id(), blow.damage(), blow.stagger(), contact.place()));
+                            victim,
+                            blow.id(),
+                            blow.damage() * contact.power(),
+                            blow.stagger() * contact.power(),
+                            contact.place()));
         }
 
         @Override

@@ -211,7 +211,12 @@ public final class PlayerStrikes {
         if (ledger == null || !ledger.attempt(Sync.visit(player, run), run, blow, owner.getId()))
             return;
         var node = run.plan().profile().rules().orElseThrow().nodes().get(run.node());
-        var paid = ledger.take(owner.getId(), node.budget(), node.blows().get(blow.id()).share());
+        var paid =
+                ledger.take(
+                        owner.getId(),
+                        node.budget(),
+                        node.blows().get(blow.id()).share(),
+                        contact.power());
         Vec3 away = living.position().subtract(player.position());
         if (away.horizontalDistanceSqr() < 1e-5 || paid.push() <= 0) return;
         var trace =
@@ -277,7 +282,12 @@ public final class PlayerStrikes {
         Budget credit = null;
         if (trial) {
             var node = run.plan().profile().rules().orElseThrow().nodes().get(run.node());
-            credit = ledger.take(owner.getId(), node.budget(), node.blows().get(blow.id()).share());
+            credit =
+                    ledger.take(
+                            owner.getId(),
+                            node.budget(),
+                            node.blows().get(blow.id()).share(),
+                            contact.power());
         }
         double damage =
                 (trial ? credit.damage() : blow.damage())
