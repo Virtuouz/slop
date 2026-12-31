@@ -18,17 +18,18 @@ class MarksTest(unittest.TestCase):
         result = propose(samples)
         self.assertEqual(result["graph"]["blows"], [{"at": [.25, 1]}, {"at": [1.5, 2]}])
         self.assertEqual(result["contacts"], [.625, 1.625])
-        self.assertEqual(result["graph"]["impact"], 3)
+        self.assertEqual(result["speed_tier"], 3)
+        self.assertNotIn("impact", result["graph"])
         self.assertEqual(result["profile"]["exits"][0]["yield_at"], 2)
         slower = propose([sample(), sample(.2)])
-        self.assertEqual(slower["graph"]["impact"], 1)
+        self.assertEqual(slower["speed_tier"], 1)
 
     def test_rear_high_wide_slow_and_retracting(self):
         for pair in ([sample(z=-1), sample(z=-2)], [sample(y=4), sample(y=3)],
                      [sample(3), sample(4)], [sample(), sample(.01)], [sample(), sample(z=.3)]):
             result = propose(pair)
             self.assertEqual(result["contacts"], [])
-            self.assertEqual(result["graph"]["impact"], 0)
+            self.assertEqual(result["speed_tier"], 0)
         self.assertTrue(propose([sample(y=4), sample(y=3)], height=5)["contacts"])
 
     def test_chain_uses_next_pose_after_danger(self):
@@ -74,3 +75,37 @@ class MarksTest(unittest.TestCase):
         keys = [[0, 0, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 1, 0, 0]]
         _, q = pose(keys, .25)
         self.assertAlmostEqual(apply(q, (0, 0, 1))[0], .5**.5)
+
+    def test_pickup_does_not_outvote_a_later_cut(self):
+        samples = [sample(x) for x in (-1, 0, 1, 1, .8)]
+        for entry in (0, .25, .5):
+            draft = propose(samples, entry=entry)
+            self.assertEqual(draft["pickup"][0]["at"], [0, .5])
+            self.assertEqual(draft["contacts"], [.875])
+            self.assertEqual(draft["speed_tier"], 1)
+        self.assertEqual(propose(samples)["contacts"], [.125])
+
+    def test_lower_face_reaches_before_the_centre(self):
+        from dataclasses import replace
+        high = [replace(sample(x, 2.75), vertical=.6) for x in (0, .25)]
+        self.assertEqual(propose(high)["contacts"], [.125])
+        self.assertEqual(propose(high, bottom=3.5, height=5)["contacts"], [])
+        self.assertEqual(propose(high, height=2)["contacts"], [])
+
+    def test_author_windows_follow_the_selected_hand(self):
+        from types import SimpleNamespace
+        from kit import Move
+        from marks import danger
+        move = Move((), (3, 4.25), {}, kind=SimpleNamespace(pair=True),
+                    blows=(("hook", "off", 3, 4.25, 1),))
+        self.assertEqual(danger(move, "main", False), [])
+        self.assertEqual(danger(move, "off", False), [(3, 4.25)])
+        self.assertEqual(danger(move, "main", True), [(3, 4.25)])
+
+    def test_multiple_windows_keep_the_gap_and_hand(self):
+        from kit import Move
+        from kit.spans import Span
+        from marks import danger
+        move = Move((), ((1, 2), Span("hook", 3, 4, hand="off"), (5, 6)), {})
+        self.assertEqual(danger(move, "main", False), [(1, 2), (5, 6)])
+        self.assertEqual(danger(move, "off", False), [(3, 4)])

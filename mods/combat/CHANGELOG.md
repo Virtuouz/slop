@@ -1,5 +1,7 @@
 # Unreleased
 
+- Compare sketch marks and motion charts with filmed client paths and server hits.
+  Account for link entries and strike height. Leave impact to the author.
 - Let version 2 blows sweep the weapon’s boxes with separate damage for each
   face and the haft. A downward strike can also hit nearby enemies at ground contact.
 - Let trial moves take hits at the drawn pelvis, chest and head. Try the

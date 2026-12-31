@@ -49,3 +49,11 @@ class MotionTest(unittest.TestCase):
         self.assertEqual(c.stop, c.move.keys[-1].tick)
         with self.assertRaises(ValueError):
             list(visits(source, ["one still@1.1"]))
+
+    def test_default_entries_follow_the_route(self):
+        source = ART/"trial/hammer/slice.py"
+        chain = ["one still", "two still", "three still"]
+        self.assertEqual([v.start for v in visits(source, chain)], [0, 3, 1.5])
+        self.assertEqual(list(visits(source, ["one sprint", "two still"]))[1].start, 0)
+        self.assertEqual(list(visits(source, ["one still", "two still@0"]))[1].start, 0)
+        self.assertEqual(next(visits(ART/"trial/sword/slice.py", ["one still"])).start, 2)

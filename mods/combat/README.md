@@ -1050,7 +1050,9 @@ Clips without a waist track use the original bend.
 ## Trying a sword drawing
 
 The [marks command](art/marks.md) measures a finished clip or chain and drafts
-danger, contacts, exits, travel and impact for review alongside the author's timings.
+danger, contacts, exits and travel alongside the author's timings. Speed
+stays separate from impact. [Compare with a film](art/truth.md) to see
+the rendered weapon path, server contacts and health changes.
 
 The [glTF exchange study](art/exchange.md) lets you pose the fighter and sword in an external editor and replay the cut offline.
 
