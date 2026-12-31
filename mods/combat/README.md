@@ -1051,6 +1051,9 @@ Clips without a waist track use the original bend.
 
 ## Trying a sword drawing
 
+[Match a chain to a private film](art/roto.md) with a floor grid, keyed camera,
+frame-by-frame overlays, silhouette overlap and estimated room tracks.
+
 The [marks command](art/marks.md) measures a finished clip or chain and drafts
 danger, contacts, exits and travel alongside the author's timings. Speed
 stays separate from impact. [Compare with a film](art/truth.md) to see
