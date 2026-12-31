@@ -1,5 +1,7 @@
 # Unreleased
 
+- Expose optional waist and wrist joints in sword sketch exchange and measure
+  grip and tip differences through deep bends. Add a headless Blender trial.
 - Document the animation needs of axes, maces, polearms, bows, staffs and
   mixed pairs. Existing moves and timings stay unchanged.
 - Plant a toe, heel, shared grip or hammer head in a version 2 drawing.
