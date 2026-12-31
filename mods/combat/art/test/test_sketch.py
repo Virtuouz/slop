@@ -88,16 +88,26 @@ class SketchTest(unittest.TestCase):
 
     def test_early_errors(self):
         for message, move in [
-                ("catch", replace(self.move, keys=self.move.keys[:-1]+(key(14, "coil"),))),
-                ("catch", replace(self.move, live=(4,14))),
-                ("quarter", replace(self.move, keys=cut(4.1, 6, 14))),
+                ("live interval", replace(self.move, live=(4, 15))),
+                ("quarter", replace(self.move, keys=cut(4, 6, 14.1))),
+                ("Graph.Node", replace(self.move, keys=cut(4, 6, 401))),
                 ("increasing", replace(self.move, keys=cut(6, 6, 14)))]:
             with self.assertRaisesRegex(ValueError, message):
                 move.poses(Motion())
-        with self.assertRaisesRegex(ValueError, "grip impossible at tick 6"):
-            self.move.poses(Motion(edits={6: dict(arm=(2, 4, 8, 172))}))
         with self.assertRaisesRegex(ValueError, "overlap"):
             contacts(Motion(plants=(("left_toe", 0, 5), ("left_heel", 4, 8))), 14, 4, 8)
+
+    def test_review_instead_of_rejecting_a_non_loop(self):
+        from kit.observations import observations
+        move = replace(self.move, keys=cut(4.1, 6, 14)[:-1]+(key(14, "coil"),), live=(0, 14))
+        motion = Motion(edits={6: dict(arm=(2, 4, 8, 172))})
+        art = draw(move, motion)["extras"]["slop_support"]
+        self.assertTrue(all(s["mode"] == "release" for s in art["spans"]))
+        notes = list(observations(Path(__file__).parent, move, motion))
+        self.assertIn("elbow fold 172 degrees at tick 6", notes)
+        self.assertIn("different exit pose at tick 14", notes)
+        self.assertIn("between packed samples at tick 4.1", notes)
+        self.assertIn("live through the last tick 14", notes)
 
     def test_repeat_meets_both_views(self):
         import base64
@@ -120,19 +130,51 @@ class SketchTest(unittest.TestCase):
                     for a, b in zip(first, last):
                         self.assertAlmostEqual(a, b, places=5)
 
+    def test_pair_rehearsal_keeps_the_clock(self):
+        from kit.twin import DAGGER
+        move = replace(self.move, kind=DAGGER, keys=cut(4, 6, 180))
+        graph, profile = fragments(move, {"root": []})
+        node = graph["nodes"]["cut"]
+        self.assertEqual(node["ticks"], 180)
+        self.assertEqual(node["blows"][0]["damage"], 10)
+        self.assertEqual(profile["rules"]["nodes"]["cut"]["budget"]["damage"], 10)
+
+    def test_preview_reports_torso_contact(self):
+        import tempfile
+        from kit.export import CLASSPATH, export, java
+        from kit.observations import observations
+        if not CLASSPATH.exists():
+            self.skipTest("requires prepareSketch")
+        keys = tuple(key(i*5, "guard", arm=(0, 55, 0, 45), blade=(yaw, 0), twist=0, lean=0)
+                     for i, yaw in enumerate((-90, -160, -225, -280)))
+        move, motion = Move(keys, (2, 12), {}), Motion(tuck=1)
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            export(folder, move, motion)
+            java("Preview", folder, "false", "", "1")
+            self.assertTrue(any("blade near torso at tick" in note
+                                for note in observations(folder, move, motion)))
+
     def test_studies_with_compiler(self):
         import runpy
         import tempfile
-        from kit.export import ASSETS, CLASSPATH, DATA, export
+        from kit.export import ASSETS, CLASSPATH, DATA, export, java
 
         if not CLASSPATH.exists():
             self.skipTest("run :mods:combat:prepareSketch to exercise the packed files")
-        for name in ("dash", "hop", "sweep"):
+        for name in ("dash", "hop", "sweep", "long_fall"):
             move = runpy.run_path(str(Path(__file__).with_name(name+".py")))["move"]
             for context, motion in move.versions.items():
                 with self.subTest(name=name, context=context), tempfile.TemporaryDirectory() as d:
                     folder = Path(d)
                     export(folder, move, motion)
+                    if name == "long_fall":
+                        import json
+                        java("Preview", folder, "false", "", "1")
+                        art = json.loads((folder/DATA/"support/cut.json").read_text())["art"]
+                        self.assertEqual(art["root"][-1][:4], [72, 0, 0, 12])
+                        self.assertEqual(art["root"][144][2], 1.4)
+                        self.assertTrue(all(s["mode"] == "release" for s in art["spans"]))
                     self.assertEqual((folder/ASSETS/"support/cut.json").read_bytes(),
                                      (folder/DATA/"support/cut.json").read_bytes())
                     self.assertTrue((folder/ASSETS/"clip/cut.clip").read_bytes().startswith(b"SLCP"))

@@ -1047,7 +1047,8 @@ The [animation ledger](../../docs/combat-animation-ledger.md) traces the timing,
 travel and pose choices in the trials and lists what to redraw first.
 
 The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the packed
-move and films first- and third-person views offline. Try the three studies in `art/test` with
+move and films first- and third-person views offline. See the [illustrated review](art/gates.md)
+for a long airborne example and a guide to the checks. Try the studies in `art/test` with
 `art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
 
 Try the optional [wrist studies](art/README.md#turn-a-wrist) for a sword cut

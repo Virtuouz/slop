@@ -57,7 +57,8 @@ class TableTest(unittest.TestCase):
         lines, _, errors = table(SOURCE, self.steps)
         self.assertEqual(len(lines), 2*len(COLUMNS))
         self.assertIn("two back", errors)
-        self.assertIn("two left", errors)
+        self.assertNotIn("two left", errors)
+        self.assertTrue(any("two left  fallback  two still (stationary)" in line for line in lines))
         self.assertIn("two forward", errors)
         self.assertTrue(any("cycle" in line for line in lines))
 
@@ -66,8 +67,14 @@ class TableTest(unittest.TestCase):
             self.assertAlmostEqual(abs(rotation(kind, 7, 6, 8)[3]), 1)
             axis = (0, 0, 1) if kind == "spin" else (0, 1, 0)
             self.assertLess(sum(a*b for a,b in zip(axis, apply(rotation(kind, 3.5, 6, 8), axis))), -.99)
-        with self.assertRaisesRegex(ValueError, "late"):
-            rotation("spin", 1, 1, 6)
+        early = rotation("spin", 1, 1, 6)
+        self.assertAlmostEqual(sum(v*v for v in early), 1)
+
+    def test_long_carry(self):
+        lines, cells, errors = table(SOURCE, self.steps, dash=12)
+        self.assertFalse(errors)
+        self.assertEqual(cells["one", "forward"][2].step, (0, 12))
+        self.assertTrue(any("outside old" in line for line in lines))
 
     @unittest.skipUnless(CLASSPATH.exists(), "requires prepareSketch")
     def test_daggers(self):
@@ -102,7 +109,7 @@ class TableTest(unittest.TestCase):
                         self.assertAlmostEqual(sum(b["share"][channel] for b in strokes.values()), 1)
                     if key != "tuck":
                         self.assertAlmostEqual(sum(b["damage"] for b in node["blows"]),
-                                               node["ticks"]/12.5)
+                                               min(10, node["ticks"]/12.5))
                     for blow in node["blows"]:
                         stroke = strokes[blow["id"]]
                         self.assertEqual(blow["track"], stroke["hand"])
@@ -145,8 +152,8 @@ class TableTest(unittest.TestCase):
             self.assertEqual(float(visits[1][2]), 9)
             with self.assertRaisesRegex(ValueError, "no exit"):
                 list(route(Path(d), ["s1_still", "s3_still"]))
-            with self.assertRaisesRegex(ValueError, "before the first standing cut"):
-                compile_table(Path(d), [*steps, "heavy"], cells, tap=5.5)
+            with self.assertRaisesRegex(ValueError, "cannot skip the first standing cut"):
+                compile_table(Path(d), [*steps, "heavy"], cells, tap=5.75)
             self.assertEqual(rules["openers"][-1]["target"]["entry"], "tap")
             art = json.loads((data/"support/s1_still.json").read_text())["art"]
             self.assertEqual(art["entries"], {"catch": 0, "tap": 2})

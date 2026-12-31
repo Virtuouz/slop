@@ -395,8 +395,6 @@ def _parts():
 
 def hammer(shift=0):
     """Move the main grip toward the butt by shift texels, keeping the model full size."""
-    if not 0 <= shift <= 6:
-        raise ValueError("leave room for the other fist: grip shift must be 0 to 6 texels")
     offset = shift/32
     calibration = json.loads(MODEL.read_text())
     for field in ("min", "base", "max"):
@@ -404,6 +402,11 @@ def hammer(shift=0):
     for section in calibration["sections"].values():
         for point in section:
             point[2] += offset
+    base = calibration["base"]
+    if not .01 <= calibration["min"] <= base <= calibration["max"] <= 32 or any(
+            sqrt(sum(x*x for x in p)) > base
+            for section in calibration["sections"].values() for p in section):
+        raise ValueError("Calibration requires lengths in .01 to 32 and sections within base")
     scale = 60/(60+shift)
     parts = tuple(((a+shift/60)*scale, (b+shift/60)*scale, w*scale, d*scale, paint, y*scale)
                   for a, b, w, d, paint, y in _parts())

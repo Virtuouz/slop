@@ -93,7 +93,7 @@ def main():
         _, hips, head, _ = at(rows, move.leave)
         offset = lambda r: dist([h-c for h, c in zip(head, hips)], [h-c for h, c in zip(r[2], r[1])])
         early = [r for r in next_rows if r[0] <= after.live[0]-2]
-        best = min(early, key=offset)
+        best = min(early, key=offset, default=next_rows[0])
         print(f"{a} (leave {move.leave:g}) -> {b}: head {offset(next_rows[0]):.0f} px from "
               f"where the next begins at tick 0; nearest before its danger is tick {best[0]:g} "
               f"({offset(best):.0f} px, live {after.live[0]:g})")

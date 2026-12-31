@@ -5,7 +5,10 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from study_notes import Notes
 from bake import X, Y, apply, curve, leg, rot
+
+notes = Notes()
 
 OUT = Path(__file__).resolve().parents[4]/"build/review"
 # Model pixels, forward and up. Land the left boot and bring the right after it.
@@ -63,7 +66,7 @@ def arm(shoulder, fist, axis, side):
             lo = fold
         else:
             hi = fold
-    assert abs(hypot(1, y, z)-reach) < .001, (side, reach)
+    notes.check(abs(hypot(1, y, z)-reach) < .001, "arm reach", side, reach)
     pole = (side, .6, .5)
     out = unit(add(pole, forward, -dot(pole, forward)))
     around = cross(forward, out)
@@ -87,8 +90,8 @@ def arm(shoulder, fist, axis, side):
         _, a, b = bend(y, 4, fold)
         return add(add(shoulder, down, a), inward, b)
 
-    assert dist(add(point(9), cross(inward, down), side), fist) < .001
-    assert error <= 28
+    notes.check(dist(add(point(9), cross(inward, down), side), fist) < .001, "fist off target", side, fist)
+    notes.check(error <= 28, "wrist tilt", side, error)
     # The shoulder pivot is two pixels down the sleeve. The box extends to y=10.
     def ring(y):
         angle = fold*max(0, min(1, (y-2)/4))
@@ -127,12 +130,12 @@ def pose(key):
         fist = grip if side < 0 else add(grip, axis, -gap)
         arms.append(arm(shoulder, fist, axis, side))
         elbow = add(arms[-1][0][1], neck, -1)
-        assert side*apply(Y(-turn), elbow)[0] > 0
+        notes.check(side*apply(Y(-turn), elbow)[0] > 0, "elbow across body", t, side)
         root = add(hips, apply(Y(yaw), (side*1.9, 0, 0)))
         thigh, knee = leg((0, h, -z), yaw, (side*3, height, -foot), side)
         k = 2*asin(knee[0])
         ring = box_limb(root, thigh, 6, k)
-        assert abs(max(p[1] for p in ring(12))+height) < .001
+        notes.check(abs(max(p[1] for p in ring(12))+height) < .001, "foot height", t, side)
         legs.append(ring)
     torso = box_limb(neck, chest, 8, -radians(lean), 4, yaw-turn)
     return hips, neck, arms, legs, grip, axis, torso
@@ -177,6 +180,7 @@ class Sheet:
         size = c_int()
         data = c_void_p(gd.gdImagePngPtr(final, byref(size)))
         (OUT/name).write_bytes(string_at(data, size.value))
+        notes.save(OUT/name)
         gd.gdFree(data)
         gd.gdImageDestroy(final)
         gd.gdImageDestroy(self.im)
@@ -315,9 +319,9 @@ def draw(s, key, poses, index, x, floor, scale):
         sleeve(s, screen, arms[i][1], i)
 
     tip = add(grip, axis, 36)
-    assert tip[1] < 0
+    notes.check(tip[1] < 0, "tip below floor", key[0])
     pommel = add(grip, axis, -7.7)
-    assert apply(rot(X(-key[5]), Y(-key[4])), add(pommel, neck, -1))[2] < -2.5
+    notes.check(apply(rot(X(-key[5]), Y(-key[4])), add(pommel, neck, -1))[2] < -2.5, "pommel near neck", key[0])
     base, end = screen(grip), screen(tip)
     dx,dy = unit(add(end, base, -1))
 

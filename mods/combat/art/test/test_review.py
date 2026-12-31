@@ -13,6 +13,17 @@ from review import effect_line, measure
 
 
 class ReviewTest(unittest.TestCase):
+    def test_study_keeps_first_example_per_guide(self):
+        from study_notes import Notes
+        notes = Notes()
+        notes.check(True, "clear")
+        notes.check(False, "aim covered", 3)
+        notes.check(False, "aim covered", 4)
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"eye.png"
+            notes.save(path)
+            self.assertEqual(path.with_suffix(".txt").read_text(), "eye.png  aim covered  3\n")
+
     def test_effect_beat(self):
         cue = dict(tick=3.5, until=6, file="pack:ring", at="blade", point=.25, on="hit")
         self.assertEqual(effect_line(cue), "FX  3.5 to 6  pack:ring  at blade 0.25  on hit  strength 1")
@@ -95,11 +106,20 @@ class ReviewTest(unittest.TestCase):
             (data/"path").mkdir(parents=True)
             (data/"support").mkdir()
             root = [[i/4, 0, 0, 0] for i in range(49)]
-            support = dict(art=dict(root=root), pelvis=[[0, 0, .5], [12, 0, .5]])
+            edge = dict(track="main", start=[0, 0, .3], end=[0, 0, .8], radius=.1)
+            support = dict(art=dict(root=root, strike=dict(edge=edge)),
+                           pelvis=[[0, 0, .5], [12, 0, .5]])
             (data/"support/cut.json").write_text(json.dumps(support))
             rows = [[t, 0, y, 0, 0, 0, 0, 1] for t, y in [(0, 1), (8, -.1), (12, 1)]]
             (data/"path/cut.json").write_text(json.dumps(dict(tracks=dict(main=rows))))
             numbers, notes = measure(Path(d), move, Motion(tuck=4))
             self.assertIn("total 12, leave 12", numbers)
+            self.assertIn("off hand out", numbers)
+            from dataclasses import replace
+            gesture = replace(move, off=((0, 12, "gesture"),))
+            summary, reasons = measure(Path(d), gesture, Motion(tuck=4))
+            self.assertNotIn("off hand out", summary)
+            self.assertIn("off hand excused 0 to 12: gesture", reasons)
+            self.assertIn("edge nearest the player in plan view 0.20 blocks at tick 4", notes)
             self.assertIn("FLAG hips rise or sink 3 px", notes)
             self.assertIn("FLAG tip below flat floor by 0.10 blocks at tick 8", notes)

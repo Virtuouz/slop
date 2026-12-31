@@ -25,12 +25,13 @@ class HammerTest(unittest.TestCase):
         self.assertEqual(art["cues"], [cue])
         path = {t: (y, z) for t, x, y, z, *_ in art["root"]}
         self.assertEqual(path[0], (0, 0))
-        self.assertGreater(path[8][1]-path[4][1], 3)
-        self.assertAlmostEqual(path[10][0], 21.5/16)
-        self.assertEqual(path[15.5], (0, 5))
+        for t, y, z in move.versions["sprinting"].travel:
+            if t*4 % 1 == 0:
+                self.assertAlmostEqual(path[t][0], y)
+                self.assertAlmostEqual(path[t][1], z)
 
     def test_grip_keeps_dimensions(self):
-        for shift in (0, 6):
+        for shift in (0, 6, 7):
             h = hammer(shift)
             butt = h.calibration["sections"]["haft"][0][2]
             self.assertEqual(h.length-butt, 2.5)
@@ -38,7 +39,7 @@ class HammerTest(unittest.TestCase):
             self.assertAlmostEqual(max((part[2]+2*part[5])*h.length for part in h.parts), 1.75)
             self.assertEqual(h.calibration["sections"]["head"][0][2], h.length-.375)
         with self.assertRaises(ValueError):
-            hammer(7)
+            hammer(-60)
 
     @unittest.skipUnless(CLASSPATH.exists(), "requires prepareSketch")
     def test_bounce_from_both_carries(self):

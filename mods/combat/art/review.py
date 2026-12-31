@@ -6,7 +6,7 @@ python3 -B mods/combat/art/review.py mods/combat/art/trial/sword/slice.py build/
 import argparse
 import json
 import os
-from math import acos, atan2, degrees, sqrt
+from math import acos, atan2, ceil, degrees, floor, sqrt
 from pathlib import Path
 import runpy
 import shutil
@@ -14,9 +14,10 @@ import subprocess
 import sys
 
 from bake import apply
-from kit import CALIBRATION, ROOT, strain
+from kit import CALIBRATION, EASE, ROOT, strain
 from kit.export import DATA, export, java, prepare
 from kit.table import table
+from kit.observations import illustrate, observations
 
 W, H = 360, 272
 
@@ -28,7 +29,7 @@ def beats(move):
     ticks = [k.tick for k in move.keys]
     a, b = move.live
     follow = next(t for t in ticks if t > b) if ticks[-2] > b else b
-    return [max(t for t in ticks if t < a), a, (a+b)/2, follow, (follow+ticks[-1])/2]
+    return [max((t for t in ticks if t < a), default=0), a, (a+b)/2, follow, (follow+ticks[-1])/2]
 
 
 def effect_line(cue):
@@ -44,10 +45,12 @@ def effect_line(cue):
 
 def measure(folder, move, motion):
     """The bars of the plan that can be counted without the game."""
+    extra = list(observations(folder, move, motion))
     if not (move.kind and move.kind.pair):
-        return measure_hand(folder, move, motion)
+        numbers, notes = measure_hand(folder, move, motion)
+        return numbers, extra+notes
     # A pair: each blade against its own blows, as the hand that holds it in this cell.
-    lines, notes = [], []
+    lines, notes = [], extra
     for hand in ("main", "off"):
         track = ("off" if hand == "main" else "main") if motion.reverse else hand
         spans = [row[2:4] for row in move.blows if row[1] == hand]
@@ -69,7 +72,8 @@ def measure_hand(folder, move, motion, track="main", span=None, second=False, fi
     root = support["art"]["root"]
     # The packed pelvis, in pixels: what the legs really allowed.
     height = [row[2]*16/.9375 for row in support["pelvis"]]
-    length = move.kind.base if move.kind else CALIBRATION["base"]
+    length = (sum(move.weapon.head[:2])/2 if move.weapon else
+              move.kind.base if move.kind else CALIBRATION["base"])
     # The compiler leaves out rows that say nothing new. Read the path at every quarter tick.
     rows, path = path, []
     for place in root:
@@ -91,11 +95,11 @@ def measure_hand(folder, move, motion, track="main", span=None, second=False, fi
     speed = [sqrt(sum((q-p)**2 for p, q in zip(a, b)))*4 for a, b in zip(tips, tips[1:])]
     a, b = span or move.live
     end = move.keys[-1].tick
-    live = range(round(a*4), round(b*4))
+    live = range(floor(a*4), ceil(b*4))
     fast = max(speed[i] for i in live)
-    slow = min(speed[:round(b*4)])
+    slow = min(speed[:ceil(b*4)])
     poses = move.poses(motion)
-    turn = 360 if motion.turn else 0
+    turn = 360 if motion.turn and motion.turn not in ("level", "dive") else 0
     twist = [p.twist for p in poses]
     lean = [p.lean for p in poses]
     chest = max(max(twist)-min(twist), max(lean)-min(lean))+turn
@@ -113,8 +117,13 @@ def measure_hand(folder, move, motion, track="main", span=None, second=False, fi
             lead = max(lead, (degrees(atan2(flat, edge)), i/4))
     # Stillness is of the pose: the feet may carry it meanwhile.
     calm = [sqrt(sum((q-p)**2 for p, q in zip(a, b)))*4 for a, b in zip(held, held[1:])]
-    still = max((j-i for i in range(len(calm)) for j in range(i, len(calm)+1)
-                 if j <= round(b*4)+16 and all(s < .12*fast for s in calm[i:j])), default=0)/4
+    run, longest = 0, (0, 0)
+    for i, speed_here in enumerate(calm[:round(b*4)+16]):
+        run = run+1 if speed_here <= .12*fast else 0
+        longest = max(longest, (run, i+1-run))
+    still = longest[0]/4
+    if still:
+        notes.append(f"near stillness for {still:g} ticks from tick {longest[1]/4:g}")
     travel = root[-1][1:4]
     if second:
         from kit.twin import strain2
@@ -122,46 +131,64 @@ def measure_hand(folder, move, motion, track="main", span=None, second=False, fi
     low, tick = min((tip[1], row[0]) for tip, row in zip(tips, root))
     # The own view: a fist over the aim, or steel lying on it for long, hides the target.
     from kit import aim, blend
-    covered, lain = [], 0
+    covered, lain = [], []
     for (k, p), (l, q) in zip(zip(move.keys, poses), zip(move.keys[1:], poses[1:])):
-        steps = round((l.tick-k.tick)*4)
-        for i in range(steps):
-            x, y, z, yaw, pitch = (blend(p.eye2, q.eye2, i/steps) if second
-                                   else blend(p.eye, q.eye, i/steps))
-            now = k.tick+i/4
+        for i in range(ceil(k.tick*4), ceil(l.tick*4)):
+            now = i/4
+            u = EASE[l.ease]((now-k.tick)/(l.tick-k.tick))
+            x, y, z, yaw, pitch = (blend(p.eye2, q.eye2, u) if second
+                                   else blend(p.eye, q.eye, u))
             if z > .1 and sqrt(x*x+y*y)/z < .3:
                 covered.append(now)
             along = aim(yaw, pitch)
             near = min(sqrt((x+j*.1*along[0])**2+(y+j*.1*along[1])**2)/max(.1, z+j*.1*along[2])
                        for j in range(2, 9))
-            lain += near < .06 and not a <= now <= b
+            if near < .06 and not a <= now <= b:
+                lain.append(now)
     from kit import off_hand_faults, off_hand_peak
     faults = []
     sleeve = ""
-    if not (move.kind and move.kind.pair):
+    if not move.weapon and not (move.kind and move.kind.pair):
         faults = off_hand_faults(move, motion)
-        wide, bent = off_hand_peak(move, motion)
-        sleeve = f", off hand out {wide:.1f} px and bent {bent:.0f} at most"
+        peak = off_hand_peak(move, motion)
+        if peak is not None:
+            wide, bent = peak
+            sleeve = f", off hand out {wide:.1f} px and bent {bent:.0f} at most"
     for start, until, reason in move.off:
         notes.append(f"off hand excused {start:g} to {until:g}: {reason}")
     reach = max(tips[i][2] for i in live)
+    # Horizontal distance to the live section from the moving player, before target size.
+    for name, section in support["art"].get("strike", {}).items():
+        if section["track"] != track:
+            continue
+
+        def gap(row):
+            p, q = (apply(row[4:], section[key]) for key in ("start", "end"))
+            x, z = row[1]+p[0], row[3]+p[2]
+            dx, dz = q[0]-p[0], q[2]-p[2]
+            u = min(1, max(0, -(x*dx+z*dz)/max(1e-12, dx*dx+dz*dz)))
+            return max(0, sqrt((x+u*dx)**2+(z+u*dz)**2)-section["radius"])
+
+        nearest, when = min((gap(path[i]), i/4) for i in live)
+        notes.append(f"{name} nearest the player in plan view {nearest:.2f} blocks at tick {when:g}")
     bar = move.kind.kink if move.kind else 40
     bars = [
         ("off hand: "+"; ".join(f"tick {t:g} {words}" for t, words in faults[:3])
          + (f" and {len(faults)-3} more" if len(faults) > 3 else ""), not faults),
         (f"own view: fist over the aim at tick {covered[0] if covered else 0:g}", not covered),
-        (f"own view: steel lies on the aim for {lain/4:g} ticks outside danger", lain <= 4),
+        (f"own view: steel lies on the aim for {len(lain)/4:g} ticks outside danger"
+         f" from tick {lain[0] if lain else 0:g}", len(lain) <= 4),
         (f"tip below flat floor by {-low:.2f} blocks at tick {tick:g}", low >= 0),
         ("load at least twice the live span", a >= 2*((first[1] if first else b)-a)),
         ("tip fastest at least three times slowest", fast >= 3*max(slow, 1e-6)),
-        ("a beat of near stillness, two ticks", still >= 2),
+        (f"near stillness below two-tick study at tick {longest[1]/4:g}", still >= 2),
         ("chest turns or folds 60 degrees", chest >= 60),
         ("hips rise or sink 3 px", max(height)-min(height) >= 3),
-        (f"no kink in the live path (under {bar:g} degrees a quarter tick beyond its turn)",
+        (f"live path turns {kink[0]:.0f} degrees in a quarter tick at tick {kink[1]:g}",
          kink[0] < bar+(90/min((a+b)/2, 8) if motion.turn else 0)),
-        ("edge leads (within 30 degrees)", lead[0] < 30),
-        (f"blade square to the forearm (off by {grip[0]:.0f} degrees at key {grip[1]:g})",
-         grip[0] < 8),
+        (f"edge off {lead[0]:.0f} degrees at tick {lead[1]:g}", move.weapon or lead[0] < 30),
+        (f"blade square to the forearm (off by {grip[0]:.0f} degrees at tick {grip[1]:g})",
+         move.weapon or grip[0] < 8),
     ]
     for name, ok in bars:
         if not ok:
@@ -232,13 +259,14 @@ def main():
             java("Preview", folder, "false", "_".join(origin).upper(),
                  str(move.kind.base if move.kind else CALIBRATION["base"]), *map(str, times))
             numbers, notes = measure(folder, move, motion)
+            illustrate(folder, notes, move)
         except ValueError as error:
             report.append(f"{name}  ({kinds[name]})\n  FAILED {error}")
             drawn[name] = None
             continue
         drawn[name] = folder/"sheet.png", times
         effects[name] = [line for line in notes if line.startswith("FX  ")]
-        report.append("\n  ".join([f"{name}  ({kinds[name]})", numbers, *notes]))
+        report.append("\n  ".join([f"{name}  ({kinds[name]})  {folder.relative_to(ROOT)}/review.html", numbers, *notes]))
     s = args.scale
     w, h = round(W*s), round(H*s)
     rows = []

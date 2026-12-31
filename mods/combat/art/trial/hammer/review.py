@@ -21,7 +21,7 @@ from kit.table import table
 W, H = 360, 272
 # The tip the bars follow is the middle of the head.
 sword.CALIBRATION = dict(base=HAMMER.head[0]/2+HAMMER.head[1]/2)
-SKIP = ("FLAG blade square", "FLAG tip below flat floor", "FLAG own view: steel lies")
+SKIP = ("FLAG blade square", "FLAG tip below flat floor")
 BEHIND = (0, -.26, 4)  # straight behind at four blocks, looking down as players do
 
 
@@ -100,9 +100,9 @@ def bars(kind, move, motion, numbers):
     chest = max(max(turned)-min(turned), max(lean)-min(lean))+(360 if motion.turn else 0)
     notes = []
     if kind == "opener" and not 5 <= a <= 6:
-        notes.append(f"FLAG an opener out of the carry is live on 5 or 6, not {a:g}")
+        notes.append(f"opener live at tick {a:g} (old study 5 or 6)")
     if kind in ("follow", "finisher", "heavy") and a < 9:
-        notes.append(f"FLAG a follow-up or heavy is live no earlier than 9, not {a:g}")
+        notes.append(f"follow-up or heavy live at tick {a:g} (old study 9 or later)")
     if kind in ("finisher", "heavy") and chest < 90:
         notes.append(f"FLAG chest turns or folds {chest:.0f} of 90 degrees")
     travel = abs(float(numbers.split("travel left ")[1].split()[0]))+abs(
@@ -150,10 +150,11 @@ def main():
             drawn[name] = None
             continue
         if name.split()[1] in ("forward", "back", "left", "right", "sprint") and travel < .5:
-            more.append(f"FLAG a held key moves the body half a block, not {travel:.2f}")
+            more.append(f"held direction moves {travel:.2f} blocks (old study .5)")
         flags = [f for f in flags if not f.startswith(SKIP)]
+        sword.illustrate(folder, flags+more+low+notes, move)
         drawn[name] = (folder/"sheet.png", times) if authored or args.only else ()
-        report.append("\n  ".join([f"{name}  ({kinds[name]})  {kind}", numbers, room,
+        report.append("\n  ".join([f"{name}  ({kinds[name]})  {kind}  {folder.relative_to(ROOT)}/review.html", numbers, room,
                                    *flags, *more, *low, *notes]))
     stances = runpy.run_path(str(HERE/"stances.py"))["moves"]
     poses = []

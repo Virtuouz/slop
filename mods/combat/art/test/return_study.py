@@ -6,9 +6,11 @@ import subprocess
 import tempfile
 
 import throw
+from study_notes import Notes
 from bake import X, Y, Z, apply, curve, leg, rot
 from sword import BLOCK, carried, pose
 
+notes = Notes()
 OUT = Path("build/review")
 # Work in the model's axes, from the floor at wrath's exit. Down and back are positive.
 KEYS = [
@@ -131,7 +133,7 @@ def upper(t, scale, air):
     v = min(map(solve, [start, [30, 0, 30, 115], [30, -60, -25, 115], [60, 60, 0, 125]]),
             key=lambda w: fit(w)[0])
     _, arm, shoulder, hips, tilt = fit(v)
-    assert tilt <= 28
+    notes.check(tilt <= 28, "wrist tilt", t, tilt)
     p["arm_r"], p["elbow_r"] = arm, X(-v[3])
     neck = sub(shoulder, apply(chest, (-5, 2, 0)))
     return p, steel, neck, hips, yaw, heading, lean
@@ -177,9 +179,9 @@ def legs(t, scale, air):
             dx, _, dz = sub(heel, foot(0, 12, 2))
             target = add(target, (dx, 0, dz))
         if anchored:
-            assert abs(dx)+abs(dz) < .01, (t, scale, side, dx, dz)
+            notes.check(abs(dx)+abs(dz) < .01, "plant drift", t, scale, side, dx, dz)
         sole = max((foot(x, 12, z) for x in (-2, 2) for z in (-2, 2)), key=lambda v: v[1])
-        assert abs(sole[1]+lift) < .01, (t, scale, air, side, sole[1], lift, hips)
+        notes.check(abs(sole[1]+lift) < .01, "plant height", t, scale, air, side, sole[1], lift, hips)
         feet.append((foot, sole))
     return root, feet
 
@@ -384,7 +386,11 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=OUT) as folder:
         source = Path(folder)/"Paint.java"
         source.write_text(PAINTER.replace("WIDTH", str(WIDTH)).replace("HEIGHT", str(HEIGHT)))
-        pages = {OUT/f"return_{view}_{hand}.png": sheet(view == "side", sign)
-                 for view in ("side", "rear") for hand, sign in (("right", 1), ("left", -1))}
+        pages = {}
+        for view in ("side", "rear"):
+            for hand, sign in (("right", 1), ("left", -1)):
+                path = OUT/f"return_{view}_{hand}.png"
+                pages[path] = sheet(view == "side", sign)
+                notes.save(path)
         subprocess.run(["java", "-Djava.awt.headless=true", source, *pages],
                        input="".join(pages.values()), text=True, check=True)

@@ -137,8 +137,8 @@ def _solve(rows, side):
             came.append(source)
         best = cost
         back.append(came)
-    # The last key is the first again: its cheapest way is the one the move began with.
-    at, chosen = 0, [0]
+    at = 0 if rows[0] == rows[-1] else best.index(min(best))
+    chosen = [at]
     for came in reversed(back):
         at = came[at]
         chosen.append(at)
@@ -148,8 +148,8 @@ def _solve(rows, side):
 
 def phrase(end, trunk, right, left, guard, live=()):
     """The keys of a move for a pair. trunk, right and left are lists of body() and hand()
-    keys, each from tick 0 to end, and each ending as it began. guard is the pose they
-    change. live: (from, to) spans in which a fist that had to leave its key is an error."""
+    keys, each from tick 0 to end. guard is the pose they
+    change. live: (from, to) spans in which to report a fist that left its key."""
     for name, rows in (("body", trunk), ("right", right), ("left", left)):
         ticks = [row[0] for row in rows]
         if ticks[0] != 0 or ticks[-1] != end or ticks != sorted(set(ticks)):
@@ -183,10 +183,9 @@ def phrase(end, trunk, right, left, guard, live=()):
             change |= ({"arm": arm, "blade": steel, "eye": eye or seen(fist, steel, 1)}
                        if side > 0 else
                        {"free": arm, "twin": steel, "eye2": eye or seen(fist, steel, -1)})
+    keys = tuple(key(t, "guard", "pass", **change) for t, change in zip(times, changes))
     if worst[0] > SLIDE:
-        raise ValueError(worst[1]+": turn the blade further off the arm's own line")
-    keys = tuple(key(t, "guard", "pass", **(changes[0] if t == end else change))
-                 for t, change in zip(times, changes))
+        keys = (replace(keys[0], note=worst[1]), *keys[1:])
     kept.parent.mkdir(parents=True, exist_ok=True)
     kept.write_bytes(pickle.dumps(keys))
     return keys

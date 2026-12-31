@@ -53,7 +53,8 @@ def fragments(move, art, motion=None):
     budget = dict.fromkeys(channels, 1)
     if kind and kind.pair:
         # Pay for the whole drawing once, however many times the blades cross.
-        budget["damage"] = end/swing
+        # Profile.Budget reads factors up to ten. Keep the whole preview clock.
+        budget["damage"] = min(10, end/swing)
     blows, strokes = [], {}
     for name, hand, start, stop, weight in rows:
         if motion and motion.reverse and kind and kind.pair:
@@ -88,7 +89,7 @@ def fragments(move, art, motion=None):
     movement = dict(support=ID, carry=0, trim=0, air_turn=0, brake=0)
     # Leaving early keeps the rest of the clip as the window for a late press.
     leave = end if move.leave is None else move.leave
-    link = dict(on="light", open=move.live[1], yield_at=leave, late=min(40, ceil(end-leave)),
+    link = dict(on="light", open=min(move.live[1], leave), yield_at=leave, late=min(40, ceil(end-leave)),
                 target=dict(graph=ID, node="cut", entry="catch"))
     rule = dict(motion=movement, exits=[link], roll=[], budget=budget, blows=strokes)
     if move.buffer is not None:
@@ -100,7 +101,9 @@ def fragments(move, art, motion=None):
 
 
 def export(folder, move, motion):
-    gltf = draw(move, motion)
+    notes = []
+    gltf = draw(move, motion, notes=notes)
+    (folder/"reach.txt").write_text("\n".join(notes))
     graph, profile = fragments(move, gltf["extras"]["slop_support"], motion)
     # What only the rehearsal's picture needs goes beside the drawing, not into it.
     shield = gltf["extras"].pop("slop_shield", None)
@@ -177,7 +180,7 @@ def bundle(folder, graph, profile, strong=None, rules=None, *,
     if rules is not None:
         rules["rules"]["binding"]["stance"] = binding["stance"]
     bakes = {}
-    # Every drawing starts in the ready stance, so a late press may pick it up from rest.
+    # Declare bridges for late presses and offset entries.
     both = [profile]+[rules]*bool(rules)
     late = any(e["late"] for p in both for rule in p["rules"]["nodes"].values()
                for e in rule["exits"])

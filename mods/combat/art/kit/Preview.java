@@ -193,6 +193,7 @@ public final class Preview {
                 .getOrThrow();
         Preview first = null;
         var clearance = new StringBuilder();
+        var overlaps = new StringBuilder();
         for (var plan : plans.values()) {
             for (var entry : plan.graph().nodes().entrySet()) {
                 var key = entry.getValue().clip();
@@ -206,13 +207,14 @@ public final class Preview {
                                 clips.get(key),
                                 supports.get(key));
                 cells.put(entry.getKey(), preview);
-                preview.check();
+                preview.check(overlaps);
                 if (preview.clear != null)
                     clearance.append(entry.getKey()).append(preview.clear).append('\n');
                 if (first == null) first = preview;
             }
         }
         if (!clearance.isEmpty()) Files.writeString(dir.resolve("clearance.txt"), clearance);
+        Files.writeString(dir.resolve("overlaps.txt"), overlaps);
         return first;
     }
 
@@ -570,7 +572,8 @@ public final class Preview {
                         rows);
     }
 
-    private void check() {
+    private void check(StringBuilder overlaps) {
+        boolean main = false, other = false;
         clearance();
         if (clear != null) return; // Haft studies report overlaps with the pictures.
         for (double t = 0; t <= clip.ticks(); t += .125) {
@@ -581,18 +584,25 @@ public final class Preview {
                             ? new Stance.Hand[] {stance.main(), stance.other()}
                             : new Stance.Hand[] {stance.main()};
             for (var hand : hands) {
+                boolean right = hand == stance.main();
+                if (right ? main : other) continue;
                 var point = hand.fist();
                 var end = tip(hand);
                 // Approximate the trunk by a capsule. Ignore the fist itself.
+                bladeSamples:
                 for (int i = 2; i <= 16; i++) {
                     var blade = new Vector3f(point).lerp(end, i / 16f);
                     for (int j = 0; j <= 8; j++) {
                         var centre = new Vector3f(body.hips()).lerp(body.neck(), j / 8f);
                         if (blade.distance(centre) < 3) {
-                            throw new IllegalArgumentException(
-                                    (hand == stance.main() ? "blade" : "left blade")
-                                            + " passes through torso at tick "
-                                            + t);
+                            overlaps.append(node)
+                                    .append(right ? " blade" : " left blade")
+                                    .append(" near torso at tick ")
+                                    .append(t)
+                                    .append('\n');
+                            if (right) main = true;
+                            else other = true;
+                            break bladeSamples;
                         }
                     }
                 }

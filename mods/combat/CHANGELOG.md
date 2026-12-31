@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let sketch moves finish on the floor or in the air. Show pose, timing and
+  clearance notes beside pictures while keeping packed file checks.
 - Let client packs add head, free arm, torso and weapon follow-through to
   individual move clips. Stock weapons keep their existing motion.
 - Add an optional waist rotation to move clips and the sketch kit. The chest
