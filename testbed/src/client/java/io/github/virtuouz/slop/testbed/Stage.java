@@ -19,6 +19,7 @@ public final class Stage {
     private final Scene scene;
     private final String sceneName;
     @Nullable private final OrbitTake orbit;
+    @Nullable private final VaultTake vault;
     private final double from;
     private final double until;
     private final File folder;
@@ -42,6 +43,7 @@ public final class Stage {
         sceneName = args[1];
         scene = Scene.load(sceneName);
         orbit = sceneName.equals("s02") ? new OrbitTake() : null;
+        vault = sceneName.equals("s07") ? new VaultTake() : null;
         String name = args.length > 2 ? args[2] : args[1];
         if (!name.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException(name);
         from = args.length > 3 ? Double.parseDouble(args[3]) : 0;
@@ -122,6 +124,7 @@ public final class Stage {
     static void figures(WorldRenderContext context) {
         if (active == null) return;
         for (var clip : active.figures) FigureStand.paintFigure(context, clip, (float) active.time);
+        if (active.vault != null) active.vault.draw(context, (float) (594 + active.time * 1.5));
     }
 
     static Film.View camera() {

@@ -63,6 +63,12 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Vault film
+
+Run [s07.shots](src/main/resources/stage/s07.shots) through BossShots
+in a disposable flat world. The [drawing notes](src/main/resources/stage/s07.md)
+give the two player poses, camera clock, loose scythe and jaw tracks,
+and the entry and exit marks for adjoining takes.
 ## S01 arrival and release
 
 Run [s01.shots](film/s01.shots) with BossShots in a disposable world.
