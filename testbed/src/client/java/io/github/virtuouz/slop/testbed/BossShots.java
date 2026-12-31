@@ -267,6 +267,7 @@ public final class BossShots implements ClientModInitializer {
         if (step != null) {
             step.lines().forEach(line -> run(game, server, line));
         }
+        ReactionStage.tick(tick);
         // Vanilla sends daylight once a second. Keep a time lapse smooth between those packets.
         if (dayTicks > 0 && tick - daySince <= dayTicks) {
             long day = dayStart + (long) (dayEnd - dayStart) * (tick - daySince) / dayTicks;
@@ -409,6 +410,8 @@ public final class BossShots implements ClientModInitializer {
             game.options.broadcastOptions();
         } else if (line.startsWith("boxes ")) {
             game.getEntityRenderDispatcher().setRenderHitBoxes(line.endsWith("on"));
+        } else if (line.startsWith("reaction ")) {
+            ReactionStage.command(game, others.getLast(), line, tick);
         } else if (line.startsWith("other ")) {
             String[] parts = line.split(" ");
             addPlayer(

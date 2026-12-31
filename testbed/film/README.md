@@ -649,3 +649,28 @@ the broad exit below the lip. The model boxes follow solved player limbs.
 The other figures and impacts follow marks in the drawing. This trial checks
 posing and staging only. The local player's trace does not describe the proxy.
 Keep review films private.
+
+## Victim reactions
+
+Run `testbed/film/react.shots` through BossShots for a player double and a zombie
+on level ground. They face +Z. The hits are scripted, with no damage or server changes.
+Use `other` first, then `reaction pair <zombieX> <zombieZ>` to pair the last double
+with a client zombie. Both receive `reaction <impact> <side> <back> <lift> [fatal]`.
+Side and back form a direction in +X and −Z. Lift adds vertical speed in blocks per tick.
+Use `reaction reset` between takes to return both to their marks.
+
+In `src/main/resources/reactions.json`, each row gives tick, distance and hip drop
+in blocks, chest pitch, roll and yaw, head nod, right then left arm (pitch, spread,
+elbow), right then left leg (absolute thigh pitch, knee). Angles are degrees.
+Negative side swaps limbs and reverses roll and yaw. An airborne hit adds to the
+current velocity. Downed victims ignore ordinary hits until they rise. Fatal falls
+stay down until reset.
+
+| Take | Drawing reference at 30 fps |
+| --- | --- |
+| Flinch | Scythe 791–803 and weapons 608–614 |
+| Stagger | Weapons 619–638, 655–669 and scythe 2616–2629 |
+| Slide and gather | Scythe 803–829 |
+| Fall and get-up | Weapons 1077–1092 for the fall. The rise is a trial extension. |
+| Launch and juggle | Scythe 2569–2590 for the launch. The second hit tests redirection. |
+| Terminal | Weapons 943–956, 1084–1092 and scythe 2577–2590 |
