@@ -1000,6 +1000,8 @@ vanilla:
 
 ## Trying a sword drawing
 
+The [glTF exchange study](art/exchange.md) lets you pose the fighter and sword in an external editor and replay the cut offline.
+
 The [animation ledger](../../docs/combat-animation-ledger.md) traces the timing,
 travel and pose choices in the trials and lists what to redraw first.
 

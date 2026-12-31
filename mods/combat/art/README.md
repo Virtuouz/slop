@@ -353,6 +353,8 @@ trial exporter supplies one straight sword and a separate eye drawing.
 
 ## With any other program
 
+[Edit a sword cut as a glTF scene](exchange.md) to work with a visible fighter, then return the take to the kit preview.
+
 Bake it down to this:
 
 - glTF 2.0, one buffer inside the file, linear keys, at most 4 MiB. Time begins at 0, 20 ticks are a second.
