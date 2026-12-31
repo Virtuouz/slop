@@ -1,5 +1,10 @@
 # Unreleased
 
+- Rehearse the ultra greatsword with optional version 2 packs. Compare the original
+  side finishes with earlier cuts, try the aerial, landing, crouch and jump attacks,
+  and measure both hands through the turn. The trial now cuts from the heel
+  and includes four-distance rehearsal scripts. The shipped weapon stays on its existing moveset.
+
 - Open the sword arm through contact in the sketch. Compare loose and firm
   off-hand poses during the sprint, rising draw and third standing cut.
 

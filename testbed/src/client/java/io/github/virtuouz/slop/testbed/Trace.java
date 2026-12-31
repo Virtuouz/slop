@@ -28,6 +28,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -75,10 +76,17 @@ public final class Trace {
                 line.addProperty("age", ClientRuns.now() - seen.run().start());
             }
         } else {
-            // A legacy swing sets a new recovery deadline on the tick the server accepts it.
-            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                double free = Swings.freeAt(serverPlayer);
-                if (free > serverStart) line.addProperty("swingFreeAt", round(free - serverStart));
+            if (player instanceof ServerPlayer serverPlayer) {
+                // Keep full precision for comparing travel. A legacy swing advances its clock
+                // even on a miss, when there is no damage event to mark it.
+                var position = new JsonArray();
+                position.add(player.getX());
+                position.add(player.getY());
+                position.add(player.getZ());
+                line.add("exact", position);
+                double free = Swings.freeAt(serverPlayer) - serverStart;
+                if (free >= 0) line.addProperty("freeAt", free);
+                if (free > 0) line.addProperty("swingFreeAt", round(free));
             }
             Engine.of(player)
                     .ifPresent(run -> {

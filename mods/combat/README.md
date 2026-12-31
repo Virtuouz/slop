@@ -1028,6 +1028,15 @@ Omit the field for the original `[0, 4, 9]`. A held item keeps its own pose.
 Authored locomotion cycles control the sleeve directly.
 Remove both packs and restart the world to return to the stock iron sword.
 
+## Trying the ultra greatsword
+
+The [ultra rehearsal](art/README.md#rehearsing-the-ultra) uses the long-handled
+iron coulter at 0.8 attack speed. Both packs are for the film stand only.
+Tap in the air to open with a falling cut, tap on landing for a rising cut,
+or start crouched to sweep low. Jump into light two, three or four to flip.
+A held attack uses the thrust. The table can switch between the original side
+finishes and an earlier blade beat. The comparison is still under review.
+
 ## Trying the dual dagger drawings
 
 Stage the [dagger rehearsal](art/README.md#a-weapon-in-each-hand) and enable both

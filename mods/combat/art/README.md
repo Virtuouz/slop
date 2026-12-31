@@ -467,6 +467,67 @@ folds at middle tick 4 whenever the shield is equipped. It exercises no guard in
 - The review counts two more bars for the own view: no fist over the aim, and no steel lying
   on the aim for more than a tick outside danger.
 
+## Weapons with a drawn animation file (two hands, a long blade, the drag)
+
+`kit/drawn.py` bakes moves of a weapon whose stock moves are an animation file. `Legacy.java`
+plays that file through the game's own solver, key presses and steps included, so a wrapped
+stroke is the stock stroke; new strokes are more tracks in the same file's words. The weapon is
+a track of its own (`track_main`) with two sockets on it, `main` and `off`. `Weapon` holds the
+blade's outline and thickness: `floor_gap` and `ground` keep it out of the floor, the `drag`
+channel lays it on it, and `Slab.java` rehearses the packed table with both fists on the sockets
+and draws side, rear and black pictures with the real outline. The ultra greatsword's table is
+`trial/ultra/moves.py` (`--stage` leaves it in the film stand), its sheet `trial/ultra/sheet.py`,
+its film scripts `trial/ultra/film.py`.
+
+### Rehearsing the ultra
+
+After `:mods:combat:prepareSketch`, run from the repository root with Slop Weapons
+sources present. The film generator reads the local U1 control archive (set `ULTRA_CONTROL` to its directory). The stand
+uses a flat world with seed 1. Save the film folder between runs, since a remote
+run can replace it.
+
+```sh
+ultra=mods/combat/art/trial/ultra
+python3 -B "$ultra/moves.py" --probe
+python3 -B "$ultra/film.py" build/film
+python3 -B "$ultra/moves.py" --preserve --stage
+# Run stock.shots and trial.shots as separate BossShots sessions.
+python3 -B "$ultra/moves.py" --stage
+# Run new.shots in a third session.
+```
+
+Keep the scripts separate. BossShots enables every requested data pack when
+creating the world, even if its line occurs after a recording. `pack sketch off`
+only removes the resource pack. The stock script uses neither pack. The comparison pack selects the original two
+side finishes. The default trial brings their blade beat forward four ticks.
+Both packs reuse the ultra's moveset ID so that the resting pose stays the same.
+Check the recording's route for `light=sketch:cut` and `heavy=Optional[sketch:heavy]`.
+The light chain dispatches on whole ticks at stock speed. Stroke four takes 38
+ticks to hand over and stroke five takes 32, keeping their combined 70 ticks.
+The travel curves include the flat stand's friction after a push from rest.
+Incoming walking speed and collision with a target can still change the result.
+Both use a separate graph for the thrust. A failed main grip stops the bake.
+The probe reports each packed arm's largest error in model pixels and its clip
+tick, sampling every eighth tick before the optional off-hand socket is removed.
+
+Run `check.py STOCK_TAKE TRIAL_TAKE OUTPUT.json` with two directories containing
+the stand's recordings. Each travel row holds the tick and both server positions.
+A legacy start is inferred from the first end-of-tick sample with a changed swing
+deadline. The graph reports its own start. Each tip row holds both render times
+and the distance in blocks between tips at the same output frame number, relative
+to the feet or in eye space. Missing tips give null. Repeated pictures count
+as displayed. Compare the recorded routes and selected nodes before judging a take.
+
+### Ultra spacing runs
+
+Stage the default trial, then run `python3 -B mods/combat/art/trial/ultra/ranges.py build/film/r3`.
+Run stock.shots, trial.shots and owner.shots separately and save each output before
+the next session. The two spacing runs reset the stationary husk during recovery
+to measure from the next stroke, as in `reach.py`. Directional inputs can still
+move the player before dispatch. The owner takes leave the husk where it spawned.
+The default trial follows the edge down to the heel in the weapon outline.
+The preservation pack keeps the draft calibration.
+
 ## Watch a chain offline
 
 Use an existing checkout prepared with `:mods:combat:prepareSketch` after the
