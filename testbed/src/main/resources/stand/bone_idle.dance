@@ -1,0 +1,4 @@
+# tick forward yaw hips lean twist roll   R(yaw lift spread fold wrist)   L(same)   R(out forward up) L(same) flight
+0 0 -12 10.5 13 -16 2   30 4 18 24 49   -44 12 20 35 55   3 -2 0   3 3 0   0
+12 0 -10 10.8 9 -13 1   27 7 17 27 49   -41 16 18 34 52   3 -2 0   3 3 0   0
+24 0 -12 10.5 13 -16 2   30 4 18 24 49   -44 12 20 35 55   3 -2 0   3 3 0   0

@@ -426,6 +426,30 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Directed fighters
+
+Run `testbed/film/fighters.shots` with BossShots in the disposable flat world.
+Each `fighter <id> <skeleton|zombie> <dance> <x> <y> <z> <yaw> <seek> <dual|bare> [trails]`
+adds or replaces one client double. Give the starting feet in blocks, Minecraft yaw in
+degrees and the starting clip tick as an integer. The last pose holds until the next
+cue for that id or `fighter <id> remove`. There is no AI, damage or collision.
+Place the next cue at the previous end position. For yaw zero, walking and cutting end
+one block along +Z, the turn 1.1 blocks forward and the hit 0.375 blocks back.
+
+Use `bone_idle`, `bone_walk`, `bone_cut`, `bone_hit`, `bone_turn` for the skeleton
+and `rot_idle`, `rot_walk`, `rot_cut`, `rot_hit`, `rot_club` for the zombie.
+The club uses bare hands. The optional streak follows each fast sword tip.
+The two rigs share Combat tracks. Only the thin arm grips on its centre line.
+
+Draw in `testbed/src/main/resources/stand/*.dance`. Start at tick zero.
+The first seven numbers are tick, forward blocks, continuous body yaw, hip height in
+pixels, forward lean, chest twist and roll. Each arm (right then left) gives yaw
+from the pelvis, lift, outward spread, elbow fold and wrist pitch. Angles are degrees.
+Each foot (right then left) gives distance outward, forward from the pelvis and
+height above ground in pixels. Flight runs from 0 to 1 for a 14-pixel arc.
+The baker solves the knees and packs a Combat clip at quarter ticks. Playback uses
+the same sampled joints for the bent vanilla parts, sword grips and streaks.
+
 ## Prop fittings
 
 Use [fittings.shots](fittings.shots) with BossShots in a disposable shots world.
