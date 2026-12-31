@@ -1059,6 +1059,9 @@ blocks. The rehearsal adds no sword binding.
 
 ## Trying the large hammer drawing
 
+[Chart a clip or chain](art/README.md#chart-motion) offline to compare head
+and hip speeds, roll, lift, travel and changes at each link.
+
 [Preview a sequence offline](art/README.md#watch-a-chain-offline) before
 trying it in the client. The study treats both ends of the hammer head as
 striking faces. Its optional `main_half_turn` marker in support art tells

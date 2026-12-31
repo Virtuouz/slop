@@ -1,5 +1,6 @@
 # Unreleased
 
+- Chart packed weapon and hip motion across sketch links with `art/motion.py`.
 - Draft editable move marks from a finished clip or chain with the offline
   [marks command](art/marks.md). Stock attacks keep their timings.
 - Export a sword sketch as an animated glTF fighter and preview an edited take in the combat kit.

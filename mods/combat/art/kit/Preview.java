@@ -65,7 +65,7 @@ public final class Preview {
     private double[][] shield = new double[0][];
     private boolean quiet;
 
-    private static <T> T read(Path dir, String file, Codec<T> codec) throws IOException {
+    static <T> T read(Path dir, String file, Codec<T> codec) throws IOException {
         var path = dir.resolve("data/sketch/slop_combat/" + file + ".json");
         return codec.parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(path)))
                 .getOrThrow();

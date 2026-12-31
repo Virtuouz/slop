@@ -215,6 +215,48 @@ steps = {"one": dict(
   connectivity. The ordered profile exits select the attack. These are
   light-only sketch packs with trial damage and timing. Test one at a time.
 
+## Chart motion
+
+Use the same JDK and `prepareSketch` as above. From the repository root, run
+one command per chain. Each writes a 1280 × 720 PNG and a CSV beside it.
+
+```sh
+art=mods/combat/art
+python3 -B "$art/motion.py" "$art/trial/hammer/scoop.py" build/review/scoop.png --chain still
+python3 -B "$art/motion.py" "$art/trial/hammer/slice.py" build/review/vault.png
+python3 -B "$art/motion.py" "$art/trial/hammer/slice.py" build/review/matching.png \
+    --chain "one still" "two still@3" "three still@1.5"
+python3 -B "$art/motion.py" "$art/trial/sword/slice.py" build/review/sword.png
+```
+
+Choose versions of a single Move or cells of a table, including repeats.
+Omit `--chain` for the first version, the table's own chain or, failing that,
+the standing light rows. Each link runs from zero to `leave` if set. The last
+clip finishes its recovery. Append `@start:stop` in clip ticks (multiples of 0.125) to override
+either end, e.g. `"two still@3:12"`. Use `--hand off` for the other blade of a pair.
+
+Read across in clip ticks. These are packed tracks on a level floor, with
+fixed aim, no hit stop and no blend. Each CSV row ends an eighth-tick interval.
+
+- Gold follows the centre of the hammer head or the calibrated blade tip.
+  Blue follows the pelvis. Both speeds include root movement. Acceleration
+  is signed change of head speed per tick, assuming rest only before the chain.
+- Roll is the signed twist of each relative rotation about the moving shaft
+  (+Z). Net roll adds these increments within clips. A half-turn still counts
+  on a two-faced head. Compare the roll gap at a join with the roll rate
+  inside each clip before deciding what to redraw.
+- Green measures root height above the initial floor and cumulative horizontal
+  path length. The lower strips count time above that floor and time with both
+  feet released separately. Free feet alone say nothing about actual clearance.
+- Pink marks each cut. Align the new root to the old one. Compare the last
+  velocity before and first after, keeping the position gap separate.
+  A stationary side has no direction. For more than four joins the bottom
+  rows plot speed jumps and direction changes against time. The CSV keeps
+  all values on the first interval after each join.
+
+These are observations for review. The chart sets no pass marks and cannot
+tell which part of a gap the in-game transition will show.
+
 ## Draw a cut the body can hold
 
 [trial/sword](trial/sword) is the sword's first slice, drawn with the parts below.
