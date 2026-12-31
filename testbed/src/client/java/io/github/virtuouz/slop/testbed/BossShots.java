@@ -200,6 +200,7 @@ public final class BossShots implements ClientModInitializer {
                     ResourcePackActivationType.ALWAYS_ENABLED);
         }
         Trace.register(script);
+        WorldRenderEvents.LAST.register(Film::contacts);
         WorldRenderEvents.AFTER_ENTITIES.register(SetDetails::draw);
         ResourceManagerHelper.registerBuiltinResourcePack(
                 ResourceLocation.fromNamespaceAndPath("slop_testbed", "rolls"),

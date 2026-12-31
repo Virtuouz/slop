@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -42,6 +43,14 @@ public final class Film {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("film");
     private static final int PER_TICK = 3;
+    private static final ContactCues CONTACTS = new ContactCues();
+
+    static void contacts(WorldRenderContext context) {
+        if (name != null)
+            CONTACTS.sample(
+                    frame * 1.5 / PER_TICK, (cue, age) -> ContactPaint.draw(context, cue, age));
+    }
+
     // The camera stays with the boss if the player is farther off than twice this.
     private static final double NEAR = 3;
     private static final int OWN_FOV = 70;
@@ -166,7 +175,9 @@ public final class Film {
             return true;
         }
         String[] parts = line.split(" ");
-        if (line.startsWith("stage ")) {
+        if (line.startsWith("contact ")) {
+            CONTACTS.read(parts);
+        } else if (line.startsWith("stage ")) {
             Stage.start(game, line);
         } else if (line.startsWith("skin ")) {
             PlayerSkin.Model arms =

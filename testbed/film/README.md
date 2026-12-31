@@ -426,6 +426,33 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Contact and expiry effects
+
+Run `testbed/film/contact.shots` in the disposable BossShots world. It records a
+clean pair, the same pair on stand-ins, cool and warm clouds with turning drops
+after the stand-ins leave, and one distant flare. The repeated left cue in the
+script tests a hold. It should fire only once.
+
+```
+55 contact z sweep cut 3 .43 -58.45 5.6 -30 .88 41;
+57 film contact_clean 18;
+76 contact clear
+```
+
+After the script tick and `contact`, give victim ID, occurrence ID, preset,
+start frame **relative to film start at 30 fps**, world X Y Z in blocks,
+clockwise degrees on screen, positive scale and integer seed. Negative starts
+bring tails into a new take. The first mark for each victim, occurrence and
+preset wins until `contact clear`. Each film replays the list from frame zero.
+Set the anchor just in front of the surface at impact. Depth still hides
+occluded particles. No entity lookup or live attack is involved.
+
+* `cut` draws a split gold cut, radial pins and falling chips. Use `pin` or
+  `chip` alone for isolated details. `flare` gives two frames with no chips.
+* `puff` and `warm` start at the feet. The cool cloud leaves one late mote.
+* `loot` turns above the floor until the take ends. Its angle is starting yaw.
+  The drop is geometry only and cannot be collected.
+
 ## Trial ribbons
 
 Run `testbed/film/ribbons.shots` in the disposable shots world. Prefix the script
