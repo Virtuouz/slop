@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.clip;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -20,6 +21,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Inertia;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
+import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -34,6 +36,7 @@ import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -42,6 +45,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 /** A flat-floor rehearsal from the packed joints and the server path. */
@@ -1280,6 +1284,45 @@ public final class Preview {
         Files.writeString(Path.of(args[0], "chain.tsv"), samples);
     }
 
+    // The sword exchange needs the actual solved limbs, before projection.
+    private Map<String, double[]> probes(double tick, Stance stance, Stance.Solved solved) {
+        var points = new HashMap<String, double[]>();
+        var root = support.art().root().at(tick).place();
+        for (var hand : Graph.Side.values()) {
+            var fist = SupportBake.fist(clip, hand, tick).add(root);
+            points.put(hand == Graph.Side.MAIN ? "packed_right" : "packed_left", xyz(fist));
+        }
+        support.feet()
+                .forEach((name, foot) ->
+                        points.put("packed_" + name, xyz(foot.at(tick).place().add(root))));
+        var hand = implement(stance, tick).main();
+        var guard =
+                hand.weapon()
+                        .transform(new Vector3f(0, .215f, .2f))
+                        .mul(length / (float) Support.PIXEL)
+                        .add(hand.fist());
+        points.put("grip", world(hand.fist(), root));
+        points.put("guard", world(guard, root));
+        points.put("tip", world(tip(hand), root));
+        points.put("right", world(Skeleton.fist(solved.main(), -1), root));
+        points.put("left", world(Skeleton.fist(solved.other(), 1), root));
+        points.put("hips", world(solved.hips(), root));
+        for (int z : new int[] {-2, 2}) {
+            String part = z < 0 ? "_toe" : "_heel";
+            points.put("right" + part, world(solved.mainLeg().point(new Vector3f(0, 12, z)), root));
+            points.put("left" + part, world(solved.otherLeg().point(new Vector3f(0, 12, z)), root));
+        }
+        return points;
+    }
+
+    private static double[] xyz(Vector3d p) {
+        return new double[] {p.x, p.y, p.z};
+    }
+
+    private static double[] world(Vector3f p, Vector3d root) {
+        return xyz(new Vector3d(p.x, 24 - p.y, -p.z).mul(Support.PIXEL).add(root));
+    }
+
     public static void main(String[] args) throws IOException, InterruptedException {
         var cells = new HashMap<String, Preview>();
         var preview =
@@ -1319,12 +1362,15 @@ public final class Preview {
         var sheet = new BufferedImage(W * 4, H * times.length, BufferedImage.TYPE_INT_RGB);
         var g = sheet.createGraphics();
         var encoder = encoder(dir.resolve("quarter.mp4"), 20);
+        boolean probe = System.getenv("SKETCH_SWORD_PROBES") != null;
+        var samples = new ArrayList<Map<String, double[]>>();
         var bytes = buffer();
         try (var stream = encoder.getOutputStream()) {
             for (int i = 0; i <= preview.clip.ticks() * 4; i++) {
                 double tick = i * .25;
                 var stance = preview.pose(tick);
                 var solved = preview.solve(stance, tick);
+                if (probe) samples.add(preview.probes(tick, stance, solved));
                 var frame = preview.frame(tick, args[2], false, stance, solved);
                 bytes.asIntBuffer()
                         .put(((DataBufferInt) frame.getRaster().getDataBuffer()).getData());
@@ -1343,6 +1389,7 @@ public final class Preview {
             encoder.waitFor();
         }
         if (encoder.exitValue() != 0) throw new IOException("ffmpeg failed");
+        if (probe) Files.writeString(dir.resolve("preview.json"), new Gson().toJson(samples));
         ImageIO.write(sheet, "png", dir.resolve("sheet.png").toFile());
     }
 }
