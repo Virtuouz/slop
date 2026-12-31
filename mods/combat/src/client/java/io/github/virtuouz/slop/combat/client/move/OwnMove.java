@@ -194,8 +194,22 @@ public final class OwnMove {
     }
 
     public static void dodge(LocalPlayer body, Evade evade, int ticks, int number) {
-        of(body).dodge(evade, ticks, number);
+        var prediction = of(body);
+        prediction.dodge(evade, ticks, number);
+        // Show a non-striking dodge with its first local step. Cuts still wait for confirmation.
+        Run run = prediction.run();
+        if (run != null && drawnDodge(run)) ClientRuns.set(body.getId(), run, prediction.stand());
         started();
+    }
+
+    static boolean drawnDodge(Run run) {
+        return run.dodge() != null && run.dodge().drawn() && run.part().blows().isEmpty();
+    }
+
+    private static void dropDodge() {
+        var seen = ClientRuns.of(player.getId());
+        if (seen != null && seen.run() == own.run() && drawnDodge(seen.run()))
+            ClientRuns.end(player.getId());
     }
 
     public static void exit(Evade evade, int ticks) {
@@ -212,6 +226,7 @@ public final class OwnMove {
 
     public static void stockRoll() {
         if (own != null && own.run() != null && own.run().dodge() != null) {
+            dropDodge();
             own.stop();
             started();
         }
@@ -222,6 +237,7 @@ public final class OwnMove {
         dodging = false;
         rolled = NEVER;
         if (own != null) {
+            dropDodge();
             own.rollRefused();
             started();
         }

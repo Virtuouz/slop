@@ -129,6 +129,10 @@ public final class Course {
         return at;
     }
 
+    boolean rollDue(double at) {
+        return rollAt <= at;
+    }
+
     public void stop(End why) {
         if (end == null) {
             end = why;
@@ -267,7 +271,7 @@ public final class Course {
             if (end != null) {
                 break;
             }
-            if (rollAt <= at) {
+            if (rollDue(at)) {
                 stop(End.ROLLED);
             } else if (decision <= at) {
                 if (++transitions > 8) {

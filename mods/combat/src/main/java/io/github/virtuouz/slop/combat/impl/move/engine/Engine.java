@@ -54,11 +54,14 @@ public final class Engine {
     /** A creature's move that just ran its course, while its own mod hears of that. */
     @Nullable private static Active ending;
 
+    private static long completed = -1;
+
     private Engine() {}
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server -> tick(server.getTickCount()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            completed = -1;
             ACTIVE.clear();
             Late.clear();
             GuardReply.clear();
@@ -265,6 +268,16 @@ public final class Engine {
         return active == null ? OptionalDouble.of(now(body)) : active.course.roll(now(body));
     }
 
+    /**
+     * Between ticks the cut has already swept up to the paid roll. Release it before the next step.
+     */
+    public static void finishRoll(ServerPlayer player) {
+        Active active = ACTIVE.get(player.getUUID());
+        if (active != null && completed == now(player) && active.course.rollDue(completed)) {
+            stop(player, End.ROLLED);
+        }
+    }
+
     public static void stop(LivingEntity body) {
         stop(body, End.STOPPED);
     }
@@ -321,6 +334,7 @@ public final class Engine {
         if (trials != null || Late.waiting())
             after(trials == null ? new ArrayList<>() : trials, now);
         GuardReply.flush();
+        completed = now;
     }
 
     private static void tick(Active active, Run before, long tick) {

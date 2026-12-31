@@ -381,6 +381,8 @@ final class Line {
                 woven, false, number, 0, () -> Wish.of(twin, move, Steering.NONE, false, false));
     }
 
+    private final RunClock observer = new RunClock();
+    Run observed;
     private boolean snapshots;
 
     void snapshots() {
@@ -576,8 +578,15 @@ final class Line {
     private void hears(Object message) {
         Vec3 before = own.difference();
         switch (message) {
-            case SnapshotMessage state when snapshots && state.entity() == player.getId() ->
-                    own.told(state);
+            case SnapshotMessage state when snapshots && state.entity() == player.getId() -> {
+                if (observer.accept(state)) {
+                    observed =
+                            observer.display(
+                                            id -> MoveData.plan(player.registryAccess(), id), clock)
+                                    .orElse(null);
+                }
+                own.told(state);
+            }
             case CommandReply reply when snapshots -> own.told(reply);
             case RunMessage run when run.entity() == player.getId() -> {
                 if (snapshots) own.place(run);

@@ -106,3 +106,14 @@ tasks.named('processResources') {
         into 'assets'
     }
 }
+
+// Exercise the same cancel windows with the film drawings when the roll pack is built.
+if (project.hasProperty('shots')) tasks.named('processGametestResources') {
+    from(tasks.named('rollTrial')) {
+        include '**/graph/trial_evade.json', '**/profile/trial_evade.json', '**/manifest/trial_evade.json'
+        include '**/roll/evade_*'
+    }
+    filesMatching('**/moveset/cancel.json') {
+        filter { line -> line.replace('slop_combat_test:wheel', 'slop_combat:trial_evade') }
+    }
+}

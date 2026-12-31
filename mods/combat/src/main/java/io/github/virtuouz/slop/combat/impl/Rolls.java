@@ -424,6 +424,7 @@ public final class Rolls {
         }
         CombatSignals.ROLL.invoker().onRoll(player, player.position(), direction);
         RollMotion.route(player, Rolls::trim);
+        if (evade != null && evade.has(evade.selected())) Engine.finishRoll(player);
         stroke(player);
         return true;
     }
