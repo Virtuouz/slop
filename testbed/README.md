@@ -93,6 +93,31 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Remote cuts
+
+Run the S19 rehearsal from the root with S03's figure stand available.
+Use a disposable development world. The script builds the arena at (4,80,3).
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/s19.py > build/film/remote.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/remote.shots"
+python3 -B testbed/film/test_s19.py
+```
+
+The [camera](src/main/resources/stage/s19.json) and both player figures
+share 116 pictures at 30 Hz under `testbed/run/shots/film/remote`. Drop
+the first and last for assembly. Add 1576 to the picture index. The
+runner clears the shot at 1577, inverts at 1618 and plants facing the
+lens by 1624. The knight folds on release at 1667. Neither actor takes
+damage.
+
+For the effects pass use `CAGES` in [s19.py](film/s19.py) as independent
+world marks with Y above 80. Leave the arrows at departure until 1617,
+then follow the runner's hips. Retain the floor cross to 1630. Smear the
+floor at 1621–24. Centre the radial burst at 47% across and 45% down
+from 1667–77, with fragments from 1670. Follow the cyan tip at 1677,
+fade hip wisps by 1684 and clear the knight's head smoke on the cut.
 ## Interrupted climb
 
 Use the S03 figure queue for two players in the arena. Generate the shot

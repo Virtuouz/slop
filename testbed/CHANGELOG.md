@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stage the remote cuts with a hidden runner, an inverted return and a
+  front-facing landing. See [Remote cuts](README.md#remote-cuts).
 - Stage the [long guard](README.md#long-guard) with two distant sweeps,
   a hovering opponent and a late camera retreat.
 - Stage the interrupted climb and the turning counter with two player figures in S17.
