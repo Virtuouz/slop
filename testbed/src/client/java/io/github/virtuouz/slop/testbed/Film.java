@@ -70,6 +70,7 @@ public final class Film {
     private static int frame;
     private static int frames;
     private static int late;
+    private static boolean arrival;
 
     @Nullable private static PlayerSkin skin;
 
@@ -204,6 +205,7 @@ public final class Film {
             watch = parts[1].equals("on");
         } else if (line.startsWith("film ")) {
             name = parts[1];
+            arrival = parts.length > 3 && parts[3].equals("arrival");
             clipTicks = parts.length > 3 && parts[3].equals("clip");
             ticks = 0;
             frame = 0;
@@ -276,6 +278,10 @@ public final class Film {
         return new File(System.getProperty("slop.shots.folder"), "film/" + of);
     }
 
+    static double arrivalFrame() {
+        return arrival && name != null ? frame / 2.0 : -1;
+    }
+
     static float elapsed(float partial) {
         return ticks + partial;
     }
@@ -287,6 +293,7 @@ public final class Film {
     @Nullable
     public static View view() {
         if (Stage.busy()) return Stage.camera();
+        if (arrivalFrame() >= 0) return Arrival.view(arrivalFrame());
         View flight = Flight.view();
         if (flight != null) return flight;
         Minecraft game = Minecraft.getInstance();
@@ -316,6 +323,8 @@ public final class Film {
         }
         double now = ticks + game.getTimer().getGameTimeDeltaPartialTick(false);
         int before = frame;
+        // Sample every half-frame of the authored arrival, even on a slow renderer.
+        if (arrival) now = Math.min(now, frame / (double) PER_TICK);
         // If the last one took too long, this picture stands in for those missed.
         for (int i = 0; frame < frames && now >= frame / (double) PER_TICK; i++) {
             late += i > 0 ? 1 : 0;

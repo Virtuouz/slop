@@ -18,6 +18,7 @@ public final class Stage {
     private final double from;
     private final double until;
     private final File folder;
+    @Nullable private final StageAudit audit;
     private final List<StageActor> actors = new ArrayList<>();
     private final CameraType previous;
     private final boolean hud;
@@ -42,6 +43,7 @@ public final class Stage {
             throw new IllegalArgumentException("Bad range");
         folder = Film.folder(name);
         folder.mkdirs();
+        audit = args.length > 5 && args[5].equals("audit") ? new StageAudit(folder) : null;
         previous = game.options.getCameraType();
         hud = game.options.hideGui;
         game.options.hideGui = true;
@@ -63,6 +65,21 @@ public final class Stage {
     static void start(Minecraft game, String line) {
         if (active != null) throw new IllegalStateException("Overlapping takes");
         active = new Stage(game, line.split(" +"));
+    }
+
+    @Nullable
+    static StageAudit audit() {
+        return active == null ? null : active.audit;
+    }
+
+    static boolean directed(net.minecraft.world.entity.player.Player player) {
+        if (active == null) return false;
+        for (var actor : active.actors) {
+            if (actor.body() != player) continue;
+            if (active.audit != null) active.audit.excluded(player);
+            return true;
+        }
+        return false;
     }
 
     public static boolean busy() {
@@ -140,6 +157,13 @@ public final class Stage {
     static void drawn(Minecraft game) {
         Stage take = active;
         if (take == null || take.tick == 0) return;
+        if (take.audit != null)
+            for (var actor : take.actors)
+                actor.record(
+                        take.audit,
+                        take.frame,
+                        take.time,
+                        take.time >= take.from ? take.saved : -1);
         if (take.time >= take.from) {
             File file = new File(take.folder, String.format(Locale.ROOT, "%05d.png", take.saved++));
             Film.save(game, file, take.scene.letterbox());

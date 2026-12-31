@@ -99,6 +99,7 @@ final class Trial {
         Run run = seen == null ? null : seen.run();
         down = run == null && game.options.keyAttack.isDown() ? down + 1 : 0;
         for (Player other : others) {
+            if (Stage.directed(other)) continue;
             if (down > HoldMessage.AFTER) {
                 MovePoses.hold(other, Steering.NONE);
             } else {

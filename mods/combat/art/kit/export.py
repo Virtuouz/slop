@@ -71,8 +71,10 @@ def fragments(move, art, motion=None):
         launch = motion.ballistic["launch"][0]
         approach = [row for row in step if row[0] <= launch]
         node["step"] = approach if any(row[1] or row[3] for row in approach) else []
-    if motion and (motion.travel or motion.lift):
+    if motion and (motion.travel or motion.lift or motion.route):
         lift = motion.lift or tuple((t, y) for t, y, _ in motion.travel)
+        if motion.route:
+            lift = [(t, y) for t, _, y, _ in step]
         up = [i for i, (_, y) in enumerate(lift) if y]
         if up:
             node["lift"] = lift[max(0, up[0]-1):up[-1]+2]

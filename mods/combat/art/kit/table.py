@@ -81,7 +81,7 @@ def table(source, steps, dash=.8, heavy=None):
                 lines.append(f"{label}  carried  {dash:g} blocks{extra}")
             elif op == "fallback":
                 motion = resolved[cell][2]
-                still = cell[1] in DIRECTIONS and not (any(motion.step) or motion.travel or motion.orbit)
+                still = cell[1] in DIRECTIONS and not (any(motion.step) or motion.travel or motion.route or motion.orbit)
                 extra = " (stationary)" if still else ""
                 lines.append(f"{label}  fallback  {' '.join(args)}{extra}")
             else:

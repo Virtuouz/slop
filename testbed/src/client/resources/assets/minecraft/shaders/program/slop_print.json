@@ -1,0 +1,20 @@
+{
+  "vertex":"slop_screen",
+  "fragment":"slop_print",
+  "attributes":["Position"],
+  "samplers":[{"name":"DiffuseSampler"},{"name":"Scene"}],
+  "uniforms":[
+    {"name": "OutSize", "type": "float", "count": 2, "values": [0, 0]},
+    {"name": "InSize", "type": "float", "count": 2, "values": [0, 0]},
+    {"name": "Grade", "type": "float", "count": 1, "values": [0]},
+    {"name": "Glow", "type": "float", "count": 1, "values": [0]},
+    {"name": "Shade", "type": "float", "count": 1, "values": [0]},
+    {"name": "Top", "type": "float", "count": 1, "values": [0]},
+    {"name": "Bottom", "type": "float", "count": 1, "values": [0]},
+    {"name": "Ice", "type": "float", "count": 1, "values": [0]},
+    {"name": "Threads", "type": "float", "count": 1, "values": [0]},
+    {"name": "Flash", "type": "float", "count": 1, "values": [0]},
+    {"name": "Ink", "type": "float", "count": 1, "values": [0]},
+    {"name": "Frame", "type": "float", "count": 1, "values": [0]}
+  ]
+}

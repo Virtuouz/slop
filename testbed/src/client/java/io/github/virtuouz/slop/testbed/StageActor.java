@@ -37,6 +37,17 @@ final class StageActor {
     private final List<Stroke> strokes = new ArrayList<>();
     private final long origin;
     private int next;
+    private final List<Integer> starts = new ArrayList<>();
+
+    LivingEntity body() {
+        return body;
+    }
+
+    void record(StageAudit audit, int frame, double time, int saved) {
+        Run requested = next == 0 ? null : strokes.get(next - 1).run;
+        if (requested != null && requested.end() < origin + Math.floor(time)) requested = null;
+        audit.record(body, script, frame, time, saved, mark(time), requested, starts);
+    }
 
     private record Stroke(Run run, boolean planted, float yaw) {}
 
@@ -129,7 +140,7 @@ final class StageActor {
         return (float) angle;
     }
 
-    private void place(int tick) {
+    private Vec3 mark(double tick) {
         Vec3 feet = Scene.point(script.at());
         for (var a : script.actions()) {
             if (a.t() > tick) break;
@@ -148,7 +159,11 @@ final class StageActor {
                                     .subtract(run.stepped(run.start()))
                                     .yRot((float) -Math.toRadians(stroke.yaw)));
         }
-        body.setPos(feet);
+        return feet;
+    }
+
+    private void place(int tick) {
+        body.setPos(mark(tick));
         body.setDeltaMovement(Vec3.ZERO);
         body.setOnGround(true);
         body.setYRot(yaw(tick));
@@ -174,6 +189,7 @@ final class StageActor {
         body.walkAnimation.update((float) Math.min(1, distance * 4), 0.5f);
         while (next < strokes.size() && strokes.get(next).run.start() <= origin + tick) {
             Run run = strokes.get(next++).run;
+            if (Stage.audit() != null) starts.add(next);
             ClientRuns.set(body.getId(), run, Travel.stand(body));
             if (body instanceof RemotePlayer player) {
                 var actor = new TraceEvent.Actor(body.getUUID(), 1);

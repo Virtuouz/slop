@@ -31,7 +31,7 @@ class PlayingTest {
     private static final String GRAPH =
             """
             {
-              "ways": [{"from": "sprint", "to": "triple"}, {"from": "leap", "to": "fly"}, {"to": "one"}],
+              "ways": [{"from": "sprint", "to": "triple"}, {"from": "leap", "to": "fly"}, {"from": "air", "to": "strafe"}, {"to": "one"}],
               "edges": {"blade": [[0, 0, 0.2], [0, 0, 1]]},
               "nodes": {
                 "one": {"ticks": 8, "clip": "test:whole", "rest": [30, 40],
@@ -44,6 +44,9 @@ class PlayingTest {
                   {"id":"slam","at":[9,10],"contact":10,"track":"main","edge":"blade","radius":0.1,"damage":0.5}]},
                 "two": {"ticks": 8, "clip": "test:whole", "from": 8},
                 "far": {"ticks": 8, "clip": "test:other"},
+                "strafe": {"ticks": 8, "clip": "test:other",
+                  "step": [[0,0,0,0],[4,1,0,0.5],[8,-1,0,1]],
+                  "lift": [[2,0],[4,0.5],[6,0]]},
                 "fly": {"ticks": 12, "clip": "test:whole", "step": [[2, 0, 0, 0], [6, 0, 1, 1], [10, 0, 0, 2]],
                   "flight": {"launch": 2, "land": [6, 12], "to": "land"}},
                 "land": {"ticks": 8, "clip": "test:whole", "from": 12}
@@ -84,6 +87,40 @@ class PlayingTest {
             now = playing.at(tick - 1 + i / 8.0);
         }
         return now;
+    }
+
+    @Test
+    void lateralRouteReversesInFlightWithoutChangingTheWeapon() {
+        var run = run("strafe", 100);
+        assertEquals(1, run.stepped(104).x);
+        assertEquals(.5, run.stepped(105).x);
+        assertEquals(0, run.stepped(106).x);
+        assertEquals(.25, run.stepped(105).y);
+        assertEquals(.625, run.stepped(105).z);
+        assertEquals(0, run.stepped(107).y);
+        assertEquals(run.pose("main", 100), run.pose("main", 105));
+    }
+
+    @Test
+    void pickupContinuesVelocityAcrossAnEarlyLink() {
+        for (int rate : List.of(3, 4, 8)) {
+            var pickup = new Preview.Pickup(run -> 2);
+            pickup.playing.tick(101, run("far", 100), false);
+            for (int i = -2; i <= 2 * rate; i++) {
+                if (i == 0) pickup.playing.tick(107, run("one", 106), false);
+                double time = 106 + (double) i / rate;
+                var now = pickup.playing.at(time);
+                float x = i < 0 ? (float) (time - 106) : 5;
+                var q = new Quaternionf();
+                var axis = new Vector3f(0, 0, 1);
+                var hand = new Stance.Hand(new Vector3f(x, 0, 0), axis, q);
+                var leg = new Stance.Foot(new Vector3f(), axis);
+                var drawing = new Stance(new Vector3f(), q, q, q, hand, hand, leg, leg);
+                var pose = pickup.pose(now, time, drawing, false, false);
+                if (i == 0) assertEquals(0, pose.other().fist().x, 1e-5);
+                if (i == 2 * rate) assertEquals(5, pose.main().fist().x, 1e-5);
+            }
+        }
     }
 
     @Test

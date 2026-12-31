@@ -1,0 +1,27 @@
+{
+  "seed":1028, "fps":30, "end":16, "aspect":"9:16",
+  "actors":[
+    {"name": "P", "type": "player", "at": [0, -60, 1.2], "yaw": 120,
+      "gear":{"mainhand": "iron_sword[custom_data={film_prop:\"gold\",costume:\"hunter\"}]", "offhand": "iron_sword[custom_data={film_prop:\"sea\"}]"},
+      "actions":[
+        {"op": "move", "t": 0, "move": "slop_combat:sword", "node": "middle", "planted": true, "speed": 1},
+        {"t": 0, "op": "walk", "duration": 16, "by": [0, 0, -1]},
+        {"op": "move", "t": 6, "move": "slop_combat:sword", "node": "wrath", "planted": true, "speed": 1},
+        {"t": 6, "op": "turn", "duration": 10, "degrees": 175}
+      ]},
+    {"name": "L", "type": "skeleton", "at": [-1.45, -60, 0], "yaw": -60,
+      "gear":{"mainhand": "iron_sword", "offhand": "shield"},
+      "actions":[
+        {"t": 8, "op": "stagger", "by": [-0.3335, 0, -0.2], "duration": 6}
+      ]},
+    {"name": "R", "type": "skeleton", "at": [1.45, -60, 0], "yaw": 60,
+      "gear":{"mainhand": "iron_sword", "offhand": "air"},
+      "actions":[
+        {"t": 6, "op": "stagger", "by": [0.3335, 0, -0.2], "duration": 6}
+      ]}
+  ],
+  "camera":[
+    {"t": 0, "eye": [0, -57.25, 5.6], "at": [0, -58.4, 0], "fov": 62},
+    {"t": 16, "eye": [0, -57.6, 5], "at": [0, -58.8, 0], "fov": 64}
+  ]
+}

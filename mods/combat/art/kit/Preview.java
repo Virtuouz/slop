@@ -4,14 +4,19 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
+import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Support;
 import io.github.virtuouz.slop.combat.impl.move.Timing;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
+import io.github.virtuouz.slop.combat.impl.pose.Inertia;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
@@ -61,6 +66,8 @@ public final class Preview {
     private final Plan plan;
     private final Support support;
     private final Timing clock;
+    private static final double SPEED =
+            Double.parseDouble(System.getenv().getOrDefault("SKETCH_SPEED", "1.6"));
 
     private final float length;
     private final String node;
@@ -90,7 +97,7 @@ public final class Preview {
         this.node = node;
         this.clip = clip;
         this.support = support;
-        var base = Timing.of(plan.node(node), plan.graph().clock(), 1.6, 0);
+        var base = Timing.of(plan.node(node), plan.graph().clock(), SPEED, 0);
         clock =
                 plan.node(node)
                         .stride()
@@ -655,37 +662,80 @@ public final class Preview {
     private final Drawing.Plant right = new Drawing.Plant();
     private final Drawing.Plant left = new Drawing.Plant();
 
+    private Stance shifted(Stance stance, double t) {
+        var shift = Drawing.place(support, clip, t, mirror);
+        return stance.on(new Vector3f(stance.hips()).add(shift), stance.pelvis(), stance.head())
+                .feet(
+                        stance.mainFoot().moved(shift.x, shift.y, shift.z),
+                        stance.otherFoot().moved(shift.x, shift.y, shift.z));
+    }
+
     private Stance.Solved solve(Stance stance, double t) {
+        return solve(shifted(stance, t), t, travel(t), right, left, null, null, 0);
+    }
+
+    private Stance.Solved solve(
+            Stance stance,
+            double t,
+            Vector3f offset,
+            Drawing.Plant right,
+            Drawing.Plant left,
+            Pickup pickup,
+            Playing.Now now,
+            double time) {
         float scale = (float) (1 / Support.PIXEL);
         var back = new Matrix4f().translation(0, 24, 0).scale(scale, -scale, -scale);
-        var offset = travel(t);
         var feet = new Vec3(offset.x / scale, -offset.y / scale, -offset.z / scale);
         var stand = new Stand(feet, 0, 0);
-        var shift = Drawing.place(support, clip, t, mirror);
         stance =
-                stance.on(new Vector3f(stance.hips()).add(shift), stance.pelvis(), stance.head())
-                        .feet(
-                                right.place(
-                                        support,
-                                        "right",
-                                        t,
-                                        mirror,
-                                        stand,
-                                        feet,
-                                        back,
-                                        p -> true,
-                                        stance.mainFoot().moved(shift.x, shift.y, shift.z)),
-                                left.place(
-                                        support,
-                                        "left",
-                                        t,
-                                        mirror,
-                                        stand,
-                                        feet,
-                                        back,
-                                        p -> true,
-                                        stance.otherFoot().moved(shift.x, shift.y, shift.z)));
-        var solved = stance.solve(mirror ? -1 : 1, false, false, right.edge(), left.edge());
+                stance.feet(
+                        right.place(
+                                support,
+                                "right",
+                                t,
+                                mirror,
+                                stand,
+                                feet,
+                                back,
+                                p -> true,
+                                stance.mainFoot()),
+                        left.place(
+                                support,
+                                "left",
+                                t,
+                                mirror,
+                                stand,
+                                feet,
+                                back,
+                                p -> true,
+                                stance.otherFoot()));
+        var solved =
+                stance.solve(
+                        mirror ? -1 : 1,
+                        false,
+                        plan.track(node, Graph.Side.OFF.track()) != null,
+                        right.edge(),
+                        left.edge());
+        if (pickup != null) {
+            if (now.weight() == 1) pickup.body.shown(time, stance);
+            solved = pickup.solve(now, time, solved);
+            if (pair && pickup.approach == 0 && now.weight() < .25) {
+                float built = (float) (4 * now.weight());
+                int side = mirror ? -1 : 1;
+                solved =
+                        new Stance.Solved(
+                                new Vector3f(solved.neck()).mul(built),
+                                new Quaternionf().slerp(solved.chest(), built),
+                                solved.waist(),
+                                solved.head(),
+                                idleArm(side).mix(solved.main(), built),
+                                idleArm(-side).mix(solved.other(), built),
+                                idleLeg(side).mix(solved.mainLeg(), built),
+                                idleLeg(-side).mix(solved.otherLeg(), built),
+                                solved.hips(),
+                                solved.followed());
+            }
+        }
         right.solved(solved.mainLeg());
         left.solved(solved.otherLeg());
         return solved;
@@ -908,8 +958,8 @@ public final class Preview {
             c.shield(solved.other().point(new Vector3f(side, 9, 0)), plate[0], plate[1], 1);
     }
 
-    private void overlay(Roto roto, Stance pose, double tick, Vector3f root) throws IOException {
-        var solved = solve(pose, tick);
+    private void overlay(Roto roto, Stance pose, Stance.Solved solved, double tick, Vector3f root)
+            throws IOException {
         var image = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
         var camera = new Camera(image, 2, new Vector3f(), true, 0);
         camera.roto = roto;
@@ -968,6 +1018,188 @@ public final class Preview {
                 .start();
     }
 
+    /** A continuous pair of histories, including the constrained result of each frame. */
+    static final class Pickup {
+        final Inertia<Stance> body = new Inertia<>(Stance::mended);
+        final Inertia<Stance.Solved> joints = new Inertia<>(Stance.Solved::shifted);
+        final Drawing.Plant right = new Drawing.Plant();
+        final Drawing.Plant left = new Drawing.Plant();
+        final Playing playing;
+        int approach;
+
+        Pickup(java.util.function.ToDoubleFunction<Run> limit) {
+            playing = new Playing(limit);
+        }
+
+        Stance pose(Playing.Now now, double time, Stance drawing, boolean planted, boolean haft) {
+            Inertia.Shift<Stance> blend = planted ? Stance::caught : Stance::mended;
+            if (haft) blend = (at, from, to, amount) -> at.catchHaft(from, to, amount, planted);
+            return body.at(approach + now.change(), time, playing.blendEnd(), drawing, blend);
+        }
+
+        Stance.Solved solve(Playing.Now now, double time, Stance.Solved solved) {
+            var continued =
+                    joints.at(
+                            approach + now.change(),
+                            time,
+                            playing.blendEnd(),
+                            solved,
+                            Stance.Solved::shifted);
+            if (!now.locksHands(time)) return continued;
+            joints.shown(time, solved);
+            return solved;
+        }
+    }
+
+    private Run visit(int action, double time, double start) {
+        var ask = new Ask(plan.id(), SPEED, 1, 1, mirror, java.util.Set.of(), Steering.NONE);
+        var timing = new Timing(clock.file(), clock.real().stream().map(t -> t - start).toList());
+        return new Run(
+                action,
+                plan,
+                ask,
+                node,
+                -1,
+                StepWay.NONE,
+                time,
+                0,
+                0,
+                timing,
+                null,
+                false,
+                1,
+                false);
+    }
+
+    private static void landmark(StringBuilder row, Vector3f p) {
+        row.append('\t').append(p.x).append('\t').append(24 - p.y).append('\t').append(-p.z);
+    }
+
+    private static StringBuilder header() {
+        return new StringBuilder(
+                "visit\ttick\tneck_x\tneck_y\tneck_z\tmain_x\tmain_y\tmain_z\toff_x\toff_y\toff_z\n");
+    }
+
+    private static Pickup pickup(Map<String, Preview> cells) {
+        return new Pickup(run -> {
+            var art = cells.get(run.node()).support.art();
+            var limit = art.cosmetic().get("blend_end");
+            if (limit != null) return run.time(limit - run.part().from()) - run.start();
+            return run.plan().profile().rules().orElseThrow().binding().stance().rows().isEmpty()
+                    ? Double.POSITIVE_INFINITY
+                    : Playing.INTO;
+        });
+    }
+
+    private static void record(
+            StringBuilder samples, int visit, double tick, Stance.Solved solved, boolean mirror) {
+        samples.append(visit).append('\t').append(tick);
+        landmark(samples, solved.neck());
+        int side = mirror ? -1 : 1;
+        landmark(samples, solved.main().point(new Vector3f(-side, 9, 0)));
+        landmark(samples, solved.other().point(new Vector3f(side, 9, 0)));
+        samples.append('\n');
+    }
+
+    // Approximate the relaxed two-item stance at rest. Idle sway belongs to the client.
+    private static Limb idleArm(int side) {
+        var turn = new Quaternionf().rotationZYX(.05f * side, 0, -(float) Math.PI / 10);
+        return new Limb(new Vector3f(-5 * side, 2, 0), turn, Bend.NONE);
+    }
+
+    private static Limb idleLeg(int side) {
+        return new Limb(new Vector3f(-1.9f * side, 12, 0), new Quaternionf(), Bend.NONE);
+    }
+
+    private static Stance idle(int side) {
+        var q = new Quaternionf();
+        return new Stance(
+                new Vector3f(0, 12, 0),
+                q,
+                q,
+                q,
+                Stance.hand(idleArm(side), -side, q),
+                Stance.hand(idleArm(-side), side, q),
+                Stance.foot(idleLeg(side)),
+                Stance.foot(idleLeg(-side)));
+    }
+
+    private Stance pickupPose(Pickup pickup, Playing.Now now, double time) {
+        double tick = now.tick();
+        var shown =
+                pickup.pose(
+                        now,
+                        time,
+                        shifted(pose(tick), tick),
+                        !support.art().freeFeet(tick),
+                        Drawing.halfTurn(support));
+        return pair && now.weight() < 1 && pickup.approach == 0
+                ? idle(mirror ? -1 : 1).mix(shown, (float) now.weight())
+                : shown;
+    }
+
+    /** Replay the render cadence of a buffered take. Never read the measured joints. */
+    private static void replay(Map<String, Preview> cells, Path trace, Path output)
+            throws IOException, InterruptedException {
+        var encoder = encoder(output.resolveSibling("replay.mp4"), 60);
+        var bytes = buffer();
+        var trail = new ArrayDeque<Vector3f>();
+        var pickup = pickup(cells);
+        var samples = header();
+        var origin = new Vector3f();
+        int visit = -1;
+        double previous = -1;
+        Preview last = null;
+        try (var stream = encoder.getOutputStream()) {
+            for (String line : Files.readAllLines(trace)) {
+                var frame = JsonParser.parseString(line).getAsJsonObject();
+                if (!frame.has("clipTick")) continue;
+                double time = frame.get("t").getAsDouble();
+                double tick = frame.get("clipTick").getAsDouble();
+                var p = cells.get(frame.get("node").getAsString());
+                if (p == null) throw new IOException("trace node missing from table");
+                if (tick == 0 && last == null) continue;
+                if (p != last || tick < previous - 1) {
+                    if (last != null) origin.add(last.travel(previous));
+                    double start = time - p.clock.real(tick);
+                    if (Math.abs(start - Math.rint(start)) < .0001) start = Math.rint(start);
+                    var run = p.visit(++visit, start, 0);
+                    pickup.playing.tick((long) Math.floor(time) + 1, run, false);
+                    last = p;
+                }
+                previous = tick;
+                var now = pickup.playing.at(time);
+                double t = now.tick();
+                var pose = p.pickupPose(pickup, now, time);
+                var solved =
+                        p.solve(
+                                pose,
+                                t,
+                                p.travel(t).add(origin),
+                                pickup.right,
+                                pickup.left,
+                                pickup,
+                                now,
+                                time);
+                record(samples, visit, tick, solved, p.mirror);
+                var root = p.travel(t).add(origin);
+                int count = frame.get("pictures").getAsInt();
+                if (count > 0) {
+                    var image = p.frame(t, p.node, false, pose, solved, trail, root);
+                    bytes.asIntBuffer()
+                            .put(((DataBufferInt) image.getRaster().getDataBuffer()).getData());
+                    for (int j = 0; j < count; j++) stream.write(bytes.array());
+                }
+                trail.addFirst(p.head(pose).add(root));
+                if (trail.size() > 8) trail.removeLast();
+            }
+        } finally {
+            encoder.waitFor();
+        }
+        if (encoder.exitValue() != 0) throw new IOException("ffmpeg failed");
+        Files.writeString(output, samples);
+    }
+
     /** A buffered route on clear ground. Keep the last displayed pose and world-space trail. */
     private static void chain(Map<String, Preview> cells, String[] args)
             throws IOException, InterruptedException {
@@ -976,7 +1208,9 @@ public final class Preview {
         var bytes = buffer();
         var trail = new ArrayDeque<Vector3f>();
         var origin = new Vector3f();
-        Stance last = null;
+        var samples = header();
+        var pickup = pickup(cells);
+        double elapsed = 0;
         double next = 0;
         try (var stream = encoder == null ? null : encoder.getOutputStream()) {
             for (int i = 4; i < args.length; i += 3) {
@@ -986,23 +1220,10 @@ public final class Preview {
                 double end = Double.parseDouble(args[i + 2]);
                 double start = clock.real(entry);
                 double duration = clock.real(end) - start;
-                double limit =
-                        p.support
-                                .art()
-                                .cosmetic()
-                                .getOrDefault("blend_end", Double.POSITIVE_INFINITY);
-                double first =
-                        p.plan.node(p.node).blows().stream()
-                                .filter(b -> b.at().end() > entry)
-                                .mapToDouble(b -> b.at().first())
-                                .min()
-                                .orElse(end);
-                double window =
-                        Math.clamp(
-                                Math.min(clock.real(first) - .5, clock.real(limit)) - start,
-                                1,
-                                Playing.INTO);
+                var run = p.visit(i, elapsed, start);
+                pickup.playing.tick((long) Math.floor(elapsed) + 1, run, false);
                 if (roto == null && REVIEW && i == 4) {
+                    pickup.approach = 1;
                     var approach = new ReviewStage.Approach(p.node);
                     for (int frame = 0; frame < approach.frames(); frame++) {
                         var pose = approach.step(p.pose(entry), frame);
@@ -1019,51 +1240,36 @@ public final class Preview {
                                 .put(((DataBufferInt) image.getRaster().getDataBuffer()).getData());
                         stream.write(bytes.array());
                         origin.z -= approach.advance();
-                        last = pose;
+                        double time = (frame - approach.frames()) * .25;
+                        pickup.body.at(0, time, 0, pose, Stance::mended);
+                        pickup.joints.at(
+                                0, time, 0, pose.solve(1, false, false), Stance.Solved::shifted);
                     }
                 }
-                var from = last;
-                var to = p.pose(clock.file(start + next));
-                double since = next;
                 origin.sub(p.travel(entry));
                 for (; next < duration; next += .25) {
-                    double tick = clock.file(start + next);
-                    var pose = p.pose(tick);
-                    if (from != null && next - since < window) {
-                        boolean planted = !p.support.art().freeFeet(tick);
-                        double u = (next - since) / window;
-                        float left = (float) (1 - u * u * (3 - 2 * u));
-                        pose =
-                                Drawing.halfTurn(p.support)
-                                        ? pose.catchHaft(from, to, left, planted)
-                                        : planted
-                                                ? pose.caught(from, to, left)
-                                                : pose.mended(from, to, left);
-                    }
+                    double time = elapsed + next;
+                    var now = pickup.playing.at(time);
+                    double tick = now.tick();
+                    var pose = p.pickupPose(pickup, now, time);
                     var root = p.travel(tick).add(origin);
+                    var solved =
+                            p.solve(pose, tick, root, pickup.right, pickup.left, pickup, now, time);
                     if (roto != null) {
-                        if (roto.sample()) p.overlay(roto, pose, tick, root);
-                        else p.solve(pose, tick);
+                        if (roto.sample()) p.overlay(roto, pose, solved, tick, root);
                         if (roto.done()) return;
-                    } else {
-                        var image =
-                                p.frame(
-                                        tick,
-                                        p.node,
-                                        false,
-                                        pose,
-                                        p.solve(pose, tick),
-                                        trail,
-                                        root);
-                        bytes.asIntBuffer()
-                                .put(((DataBufferInt) image.getRaster().getDataBuffer()).getData());
-                        stream.write(bytes.array());
-                        trail.addFirst(p.head(pose).add(root));
-                        if (trail.size() > 8) trail.removeLast();
+                        continue;
                     }
-                    last = pose;
+                    record(samples, (i - 4) / 3, tick, solved, p.mirror);
+                    var image = p.frame(tick, p.node, false, pose, solved, trail, root);
+                    bytes.asIntBuffer()
+                            .put(((DataBufferInt) image.getRaster().getDataBuffer()).getData());
+                    stream.write(bytes.array());
+                    trail.addFirst(p.head(pose).add(root));
+                    if (trail.size() > 8) trail.removeLast();
                 }
                 origin.add(p.travel(end));
+                elapsed += duration;
                 next -= duration;
             }
         } finally {
@@ -1071,6 +1277,7 @@ public final class Preview {
         }
         if (roto != null) throw new IOException("reference extends past the chain");
         if (encoder.exitValue() != 0) throw new IOException("ffmpeg failed");
+        Files.writeString(Path.of(args[0], "chain.tsv"), samples);
     }
 
     public static void main(String[] args) throws IOException, InterruptedException {
@@ -1081,6 +1288,10 @@ public final class Preview {
                         Boolean.parseBoolean(args[1]),
                         StudySword.length(Float.parseFloat(args[3])),
                         cells);
+        if (args[2].equals("--replay")) {
+            replay(cells, Path.of(args[4]), Path.of(args[0], "replay.tsv"));
+            return;
+        }
         if (args[2].equals("--chain") || args[2].equals("--roto")) {
             chain(cells, args);
             return;

@@ -62,3 +62,98 @@ The fist holds the case eight pixels from its mouth. Clear the off-hand
 stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
+
+## Check a stage pickup
+
+Run the following from the repository root on a fresh stand. Use an empty
+film output directory or move previous probe folders aside. The checker
+rejects stale numbered images.
+
+```sh
+python3 "$HELPER" film testbed/src/main/resources/stage/seek.shots
+python3 testbed/film/seek.py
+python3 -B -m unittest discover -s testbed/film -p test_seek.py
+```
+
+The three short probes enable trial mirroring while a pair of players
+changes moves in the air, four actors share a lateral camera move and
+a dual wielder crosses two skeletons. Their costumes and prop sockets
+are real. The moves, cloth mounts, sets and mob reactions are stand-ins.
+Each pair runs 24 frames at 30 fps. The second take starts saving at
+tick 8 (frame 12) after replaying the same scene from zero.
+
+Append `audit` to a full stage command such as
+`stage seek_s1809 s1809-late 8 16 audit`. This replaces `audit.jsonl`
+in the take folder. Each actor has one row per render. A saved index
+of −1 means warm-up. The mirror flag records whether the trial loop
+skipped that actor. The requested and shown entries identify the latest
+dispatched action and the current Combat run. The ownership flag checks
+object identity too. A tick dispatches through its ending mark, even
+when the frame interpolates an earlier time. Starts count move and hold
+visits. Ages are elapsed scene ticks for each reached action in script
+order. They do not count individual particles or sound playback.
+
+Projected positions use fractions of image width and height from the
+top left. Left and right sample drawn props on the corresponding hands.
+The hook uses its long tooth and the butt uses the opposite pole end.
+Panel mount tracks the lower back on the posed torso. It cannot detect
+cloth lag. Head is the top of the upright bounding box. The checker
+divides screen distances by that actor's projected bounding height.
+Mark to feet compares the requested fractional route with interpolated
+feet, which can differ around a corner even with identical playback.
+
+The checker prints one JSON object per probe. It compares actor state
+through warm-up and all saved PNG bytes on the overlap. A missing
+image, actor, required socket, exclusion or visit, a changed run or
+a different pickup fails the check. Duplicate images within each
+take are reported separately since a hold can be intentional.
+
+## Editing stage takes
+
+Use [Edit](film/Edit.java) offline after the camera, combat and world effects
+have rendered. Work in a private directory under `build/`. Each line of the
+edit list has seven tab-separated fields. Image paths are relative to the
+list. Use `-` for absent layers and start comment lines with `#`.
+
+| Field | Meaning |
+| --- | --- |
+| frame | First output index, then consecutive integers |
+| A | Opaque take PNG, with its source index in the filename |
+| B | Optional second take, including motion through the overlap |
+| b1000 | Incoming share from 0 to 1000, zero without B |
+| matte | RGBA cover, e.g. black with a transparent aperture |
+| glow | Selected foreground RGBA pass allowed across the matte |
+| type | Screen graphics RGBA pass, above all other layers |
+
+Keep every input the same size. The editor blends display RGB, then paints
+the last three layers in order using straight alpha. Reuse one type path to
+keep it level through rolls and cuts. To hold rain and particles too, repeat
+the same row with only the output index changed. Jump to the intended source
+on release. Use the already rendered glow with transparency outside the
+selected effect. An opaque black background will cover the action.
+
+From the repository root with a JDK and Python 3, generate the example lists
+once. Supply the named local takes and original plates before exporting.
+The two moving handles start together at frame 859. The rain take starts at
+640. The court and its isolated rim start at 2546. Each directory starts at
+`00000.png`. The lists use only the samples needed.
+
+```sh
+mkdir -p build/edit
+python3 testbed/film/edit_cues.py build/edit
+java testbed/film/Edit.java build/edit/blend.tsv build/dissolve
+"$FFMPEG" -framerate 30 -start_number 859 -i build/dissolve/%05d.png \
+  -c:v libx264 -pix_fmt yuv420p -crf 14 build/dissolve.mp4
+```
+
+Export to a fresh directory each time. Compare two exports with `diff -qr`.
+The index repeats the edit decisions. Each source repeat column shows
+`reuse` for the first path used again or names the first matching path for
+a possible capture stall. The last column names the first matching output
+frame. Matches use RGB CRC32 as a diagnostic. Check exact holds on PNGs
+before lossy encoding.
+
+```sh
+javac -d build testbed/film/Edit.java testbed/film/EditTest.java
+java -ea -cp build EditTest
+```
