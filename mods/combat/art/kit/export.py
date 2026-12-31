@@ -71,6 +71,10 @@ def fragments(move, art, motion=None):
         up = [i for i, (_, y) in enumerate(lift) if y]
         if up:
             node["lift"] = lift[max(0, up[0]-1):up[-1]+2]
+            if motion.ease_lift:
+                node["ease_lift"] = True
+            if motion.cross_edges:
+                node["cross_edges"] = True
             for key in step:
                 key[2] = 0
     if motion and motion.inherit_speed:
@@ -89,7 +93,7 @@ def fragments(move, art, motion=None):
     movement = dict(support=ID, carry=0, trim=0, air_turn=0, brake=0)
     # Leaving early keeps the rest of the clip as the window for a late press.
     leave = end if move.leave is None else move.leave
-    link = dict(on="light", open=min(move.live[1], leave), yield_at=leave, late=min(40, ceil(end-leave)),
+    link = dict(on="light", open=min(move.live[1], leave), yield_at=leave, late=ceil(end-leave),
                 target=dict(graph=ID, node="cut", entry="catch"))
     rule = dict(motion=movement, exits=[link], roll=[], budget=budget, blows=strokes)
     if move.buffer is not None:

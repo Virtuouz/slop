@@ -222,7 +222,7 @@ public final class Walk {
                     at.x - from.x, at.y - from.y, at.z - from.z, player.onGround());
         }
         boolean ends = !carries(tick + 1);
-        if (ends && now.lifts() && player.onGround()) {
+        if (ends && now.lifts()) {
             // Silence after touchdown must not settle back to a midair sample either.
             claim = at;
             fresh = false;

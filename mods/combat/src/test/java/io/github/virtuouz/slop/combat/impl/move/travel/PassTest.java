@@ -339,12 +339,12 @@ class PassTest {
                                         ""))
                         .contains(
                                 "face: [first, end, degrees] must lie within a node with a pass"));
-        assertTrue(refused(MOVE.replace("[3, 20, 20]", "[3, 20, 60]")).contains("face:"));
+        assertTrue(refused(MOVE.replace("[3, 20, 20]", "[3, 20, -60]")).contains("face:"));
         assertTrue(refused(MOVE.replace("[3, 20, 20]", "[3, 28, 20]")).contains("face:"));
         assertTrue(
                 refused(MOVE.replace("\"wide\": 1.6", "\"wide\": 1.6, \"side\": \"up\""))
                         .contains("left or right"));
-        assertTrue(refused(MOVE.replace("\"reach\": 3.5", "\"reach\": 30")).contains("reach"));
+        assertTrue(refused(MOVE.replace("\"reach\": 3.5", "\"reach\": -30")).contains("reach"));
     }
 
     @Test

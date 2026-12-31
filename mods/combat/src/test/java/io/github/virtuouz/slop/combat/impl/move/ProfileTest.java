@@ -228,9 +228,9 @@ class ProfileTest {
         refused("\"required\":[\"slop_combat:sword_heavy\"]", "\"required\":[]", "required");
         refused("\"support\":\"trial:shoulder\",", "", "support");
         refused("\"carry\":0.4", "\"carry\":-1", "carry");
-        refused("\"air_turn\":12", "\"air_turn\":181", "air_turn");
+        refused("\"air_turn\":12", "\"air_turn\":-1", "air_turn");
         refused("\"open\":5", "\"open\":19", "open");
-        refused("\"late\":10", "\"late\":41", "late");
+        refused("\"late\":10", "\"late\":-1", "late");
         refused("\"close\":1.2", "\"close\":0", "close");
         refused("\"supported\"", "\"unknown\"", "when");
         refused("\"surface\":\"edge\",", "", "surface");
@@ -258,7 +258,7 @@ class ProfileTest {
     }
 
     @Test
-    void bigGraphsRequireTheCompanion() throws IOException {
+    void bigGraphsWithOrWithoutACompanion() throws IOException {
         var graph =
                 Trace.json("/data/slop_combat/slop_combat/graph/sword_heavy.json")
                         .getAsJsonObject();
@@ -286,14 +286,15 @@ class ProfileTest {
         }
         var files = new JsonObject();
         files.add("graph", graph);
-        assertTrue(Graph.CODEC.parse(JsonOps.INSTANCE, graph).error().isPresent());
-        assertTrue(
+        assertEquals(65, Graph.CODEC.parse(JsonOps.INSTANCE, graph).getOrThrow().nodes().size());
+        assertEquals(
+                65,
                 Profile.Source.CODEC
                         .parse(JsonOps.INSTANCE, files)
-                        .error()
-                        .orElseThrow()
-                        .message()
-                        .contains("64"));
+                        .getOrThrow()
+                        .graph()
+                        .nodes()
+                        .size());
         files.add("profile", profile);
         var source = Profile.Source.CODEC.parse(JsonOps.INSTANCE, files).getOrThrow();
         assertEquals(65, source.graph().nodes().size());

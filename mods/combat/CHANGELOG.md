@@ -1,5 +1,8 @@
 # Unreleased
 
+- Ease attack lift keys, hold height and optionally cross edges. Allow longer
+  clips, larger steps and faster turns. Try the separate flight sketch on a mace.
+
 - Carry body and weapon motion across linked clips in both views. Let the
   incoming clip’s `blend_end` marker extend or shorten the transition.
 

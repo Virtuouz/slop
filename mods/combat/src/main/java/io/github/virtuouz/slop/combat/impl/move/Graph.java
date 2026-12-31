@@ -52,8 +52,10 @@ public record Graph(
     /** Those of a player. */
     public static final double SHOULDERS = 1.23;
 
-    static final int LONGEST = 400;
-    private static final double FARTHEST = 32;
+    static final int LONGEST = Track.LONGEST;
+    // Opposite edges of the world, including a diagonal.
+    public static final double FARTHEST =
+            2.0 * net.minecraft.world.level.Level.MAX_LEVEL_SIZE * Math.sqrt(2);
 
     /** What somebody wants while a move runs or before it. */
     public enum Input {
@@ -101,10 +103,10 @@ public record Graph(
                 Codecs.record(
                         clock ->
                                 clock.group(
-                                                Codecs.field("swing", 1, 100)
+                                                Codecs.field("swing", 1, LONGEST)
                                                         .optionalFieldOf("swing")
                                                         .forGetter(Clock::swing),
-                                                Codecs.field("least", 0.1, 10)
+                                                Codecs.field("least", 0.1, LONGEST)
                                                         .optionalFieldOf("least")
                                                         .forGetter(Clock::least))
                                         .apply(clock, Clock::new),
@@ -132,8 +134,24 @@ public record Graph(
                         way -> null);
     }
 
+    public interface Timed {
+        double tick();
+    }
+
+    /** Dense tracks can span minutes. Find the first later key without replaying the path. */
+    public static int after(List<? extends Timed> keys, double tick) {
+        int low = 0;
+        int high = keys.size();
+        while (low < high) {
+            int mid = (low + high) >>> 1;
+            if (keys.get(mid).tick() <= tick) low = mid + 1;
+            else high = mid;
+        }
+        return low;
+    }
+
     /** Where a step has taken the body by a tick, from where it began: x left, y up, z forward. */
-    public record Place(double tick, Vec3 at) {
+    public record Place(double tick, Vec3 at) implements Timed {
         private static final Codec<Place> CODEC =
                 Codecs.numbers("[tick, x, y, z]", 4)
                         .xmap(
@@ -147,7 +165,7 @@ public record Graph(
                 DataCodecs.named("step", KEYS).optionalFieldOf("step", List.of());
     }
 
-    public record Height(double tick, double blocks) {
+    public record Height(double tick, double blocks) implements Timed {
         static final Codec<Height> CODEC =
                 Codecs.numbers("[tick, height]", 2)
                         .xmap(
@@ -155,35 +173,50 @@ public record Graph(
                                 key -> List.of(key.tick, key.blocks));
     }
 
-    /** A node's own step. A selected replacement path replaces all three fields. */
-    public record Step(List<Place> path, List<Height> lift, boolean inheritSpeed) {
+    /** A node's own step. A selected replacement path replaces these options too. */
+    public record Step(
+            List<Place> path,
+            List<Height> lift,
+            boolean inheritSpeed,
+            boolean easeLift,
+            boolean crossEdges) {
+        public Step(List<Place> path, List<Height> lift, boolean inheritSpeed) {
+            this(path, lift, inheritSpeed, false, false);
+        }
+
         static final MapCodec<Step> CODEC =
                 RecordCodecBuilder.mapCodec(b ->
                         b.group(
                                         Place.STEP.forGetter(Step::path),
                                         Height.CODEC
-                                                .listOf(3, 1601)
+                                                .listOf(3, Integer.MAX_VALUE)
                                                 .optionalFieldOf("lift", List.of())
                                                 .forGetter(Step::lift),
                                         Codec.BOOL
                                                 .optionalFieldOf("inherit_speed", false)
-                                                .forGetter(Step::inheritSpeed))
+                                                .forGetter(Step::inheritSpeed),
+                                        Codec.BOOL
+                                                .optionalFieldOf("ease_lift", false)
+                                                .forGetter(Step::easeLift),
+                                        Codec.BOOL
+                                                .optionalFieldOf("cross_edges", false)
+                                                .forGetter(Step::crossEdges))
                                 .apply(b, Step::new));
 
         public double height(double tick) {
             if (lift.isEmpty() || tick <= lift.getFirst().tick) return 0;
-            Height last = lift.getFirst();
-            for (Height key : lift) {
-                if (tick <= key.tick) {
-                    double part = (tick - last.tick) / (key.tick - last.tick);
-                    return last.blocks + part * (key.blocks - last.blocks);
-                }
-                last = key;
-            }
-            return 0;
+            int next = after(lift, tick);
+            if (next == lift.size()) return 0;
+            Height last = lift.get(next - 1);
+            Height key = lift.get(next);
+            double part = (tick - last.tick) / (key.tick - last.tick);
+            if (easeLift) part = part * part * (3 - 2 * part);
+            return last.blocks + part * (key.blocks - last.blocks);
         }
 
         private String problem(double ticks) {
+            if (lift.isEmpty() && (easeLift || crossEdges))
+                return "ease_lift and cross_edges need lift";
             String wrong = stepProblem(path, ticks);
             if (wrong != null || lift.isEmpty() && !inheritSpeed) return wrong;
             if (path.isEmpty()) return "lift and inherit_speed need a step";
@@ -268,13 +301,13 @@ public record Graph(
                 Codecs.record(
                         pass ->
                                 pass.group(
-                                                Codecs.field("reach", 0.5, 8)
+                                                Codecs.field("reach", 0.5, FARTHEST)
                                                         .fieldOf("reach")
                                                         .forGetter(Pass::reach),
-                                                Codecs.field("behind", 0.5, 4)
+                                                Codecs.field("behind", 0.5, FARTHEST)
                                                         .fieldOf("behind")
                                                         .forGetter(Pass::behind),
-                                                Codecs.field("wide", 0.1, 8)
+                                                Codecs.field("wide", 0.1, FARTHEST)
                                                         .fieldOf("wide")
                                                         .forGetter(Pass::wide),
                                                 Codec.STRING
@@ -609,7 +642,7 @@ public record Graph(
                                                 DataCodecs.named("turn", Turn.CODEC.listOf())
                                                         .optionalFieldOf("turn", List.of())
                                                         .forGetter(Node::turn),
-                                                Codecs.field("tilt", 0, 60)
+                                                Codecs.field("tilt", 0, Double.MAX_VALUE)
                                                         .optionalFieldOf("tilt", 45.0)
                                                         .forGetter(Node::tilt),
                                                 Codecs.field("roll_until", 0, LONGEST)
@@ -634,7 +667,7 @@ public record Graph(
                                                 DataCodecs.named("blows", Blow.CODEC.listOf())
                                                         .optionalFieldOf("blows", List.of())
                                                         .forGetter(Node::blows),
-                                                Codecs.field("distance", 0, 8)
+                                                Codecs.field("distance", 0, FARTHEST)
                                                         .optionalFieldOf("distance")
                                                         .forGetter(Node::distance),
                                                 Passing.CODEC.forGetter(Node::passing),
@@ -645,9 +678,6 @@ public record Graph(
                         Node::problem);
 
         private String problem() {
-            if (blows.size() > 16) {
-                return "blows: more than 16";
-            }
             for (Blow blow : blows) {
                 if (!blow.at.fits(ticks)) {
                     return "blows: " + blow.id + " must lie within the node's " + ticks + " ticks";
@@ -660,10 +690,8 @@ public record Graph(
                 }
             }
             for (Turn part : turn) {
-                if (!new Span(part.first, part.end).fits(ticks)
-                        || part.degrees < 0
-                        || part.degrees > 90) {
-                    return "turn: [first, end, degrees] must lie within the node, with 0 to 90"
+                if (!new Span(part.first, part.end).fits(ticks) || part.degrees < 0) {
+                    return "turn: [first, end, degrees] must lie within the node, with nonnegative"
                             + " degrees";
                 }
             }
@@ -693,10 +721,8 @@ public record Graph(
             if (face.isPresent()
                     && (pass.isEmpty()
                             || !new Span(face.get().first, face.get().end).fits(ticks)
-                            || face.get().degrees <= 0
-                            || face.get().degrees > 45)) {
-                return "face: [first, end, degrees] must lie within a node with a pass, with up"
-                        + " to 45 degrees";
+                            || face.get().degrees <= 0)) {
+                return "face: [first, end, degrees] must lie within a node with a pass, with positive degrees";
             }
             if (rollUntil.isPresent() && rollUntil.get() > ticks) {
                 return "roll_until: is after the node's end";
@@ -714,7 +740,6 @@ public record Graph(
         }
     }
 
-    static final int PROFILE_LIMIT = 256;
     // Registry files arrive before we know whether a companion opted in.
     static final Codec<Graph> STAGED =
             Codecs.record(
@@ -742,37 +767,29 @@ public record Graph(
                                             Codecs.field("shoulders", 0, FARTHEST)
                                                     .optionalFieldOf("shoulders", SHOULDERS)
                                                     .forGetter(Graph::shoulders),
-                                            Codec.intRange(0, 40)
+                                            Codec.intRange(0, LONGEST)
                                                     .optionalFieldOf("keep", KEEP)
                                                     .forGetter(Graph::keep),
-                                            Codecs.field("buffer", 0, 40)
+                                            Codecs.field("buffer", 0, LONGEST)
                                                     .optionalFieldOf("buffer")
                                                     .forGetter(Graph::buffer))
                                     .apply(graph, Graph::new),
                     Graph::problem);
 
-    public static final Codec<Graph> CODEC =
-            STAGED.validate(graph ->
-                    graph.legacyProblem() == null
-                            ? DataResult.success(graph)
-                            : DataResult.error(graph::legacyProblem));
-
-    String legacyProblem() {
-        return nodes.size() > 64 ? "nodes: must be 1 to 64 without a version 2 profile" : null;
-    }
+    public static final Codec<Graph> CODEC = STAGED;
 
     /** What is wrong between the parts, or null. */
     private String problem() {
-        if (ways.isEmpty() || ways.size() > 16) {
-            return "ways: must be 1 to 16";
+        if (ways.isEmpty() || ways.size() > 128) {
+            return "ways: must be 1 to 128";
         }
-        if (nodes.isEmpty() || nodes.size() > PROFILE_LIMIT) {
-            return "nodes: must be 1 to 256";
+        if (nodes.isEmpty()) {
+            return "nodes: cannot be empty";
         }
         for (var edge : edges.entrySet()) {
             List<Vec3> points = edge.getValue();
-            if (points.size() < 2 || points.size() > 9) {
-                return "edges: " + edge.getKey() + " must have 2 to 9 points";
+            if (points.size() < 2) {
+                return "edges: " + edge.getKey() + " must have at least 2 points";
             }
             if (points.stream().anyMatch(p -> !(p.length() <= FARTHEST))) {
                 return "edges: " + edge.getKey() + " is longer than " + FARTHEST + " blocks";

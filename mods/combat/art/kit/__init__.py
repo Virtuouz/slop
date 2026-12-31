@@ -268,6 +268,9 @@ class Motion:
     lift: tuple = ()  # tick and height in blocks, preserving horizontal travel
     inherit_speed: bool = False
     orbit: tuple = ()  # blocks to the point ahead and degrees around it to the left, for step
+    ease_lift: bool = False
+    cross_edges: bool = False
+    relative: bool = False  # poses drawn relative to the moving feet
 
 
 CONTEXTS = {
@@ -354,8 +357,8 @@ class Move:
     buffer: float = None
 
     def __post_init__(self):
-        if self.buffer is not None and not 0 <= self.buffer <= 40:
-            raise ValueError("buffer must be between 0 and 40 game ticks")
+        if self.buffer is not None and not 0 <= self.buffer <= 2**22:
+            raise ValueError("buffer must be within the clip clock")
         if self.impact is not None and (type(self.impact) is not int or not 0 <= self.impact <= 3):
             raise ValueError("impact must be an integer from 0 to 3")
 
@@ -363,12 +366,10 @@ class Move:
         ticks = [k.tick for k in self.keys]
         if len(ticks) < 2 or ticks[0] != 0 or ticks != sorted(set(ticks)):
             raise ValueError("give at least two increasing keys starting at zero")
-        if len(self.cues) > 64:
-            raise ValueError("at most 64 effect cues per clip")
         for cue in self.cues:
             check_fx(cue, ticks[-1])
-        if not 1 <= ticks[-1] <= 400:
-            raise ValueError("Graph.Node reads 1 to 400 ticks")
+        if not 1 <= ticks[-1] <= 2**22:
+            raise ValueError("Graph.Node reads 1 to 2**22 ticks")
         if not all(map(isfinite, ticks)) or not float(ticks[-1]*4).is_integer():
             raise ValueError("support must end on a quarter tick")
         if not 0 <= self.live[0] < self.live[1] <= ticks[-1]:
@@ -579,19 +580,22 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
             return (-x if motion.reverse else x, 0, z), IDENTITY
         return (motion.step[0]*u, 0, motion.step[1]*u), IDENTITY
 
+    def rise(u):
+        return u*u*(3-2*u) if motion.ease_lift else u
+
     def travel(t):
         if motion.lift:
             (x, _, z), q = root(t)
             for (a, low), (b, high) in zip(motion.lift, motion.lift[1:]):
                 if a <= t <= b:
-                    return (x, low+(high-low)*(t-a)/(b-a), z), q
+                    return (x, low+(high-low)*rise((t-a)/(b-a)), z), q
             return root(t)
         if not motion.travel:
             return root(t)
         for (a, h, z), (b, up, forward) in zip(motion.travel, motion.travel[1:]):
             if a <= t <= b:
                 u = (t-a)/(b-a)
-                return (root(t)[0][0] if turn else 0, h+(up-h)*u, z+(forward-z)*u), IDENTITY
+                return (root(t)[0][0] if turn else 0, h+(up-h)*rise(u), z+(forward-z)*u), IDENTITY
         raise ValueError("travel must cover the clip")
 
     def facing(t):
@@ -743,7 +747,7 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
                 joints[name] = rot(q, joints[name])
             if move.weapon:
                 joints["hips"] = joints["hips"][0], move.weapon.around(p, yaw, q, joints["hips"][1])
-        if motion.lift or (motion.travel and not turn):
+        if not motion.relative and (motion.lift or (motion.travel and not turn)):
             # Keep the solved world pose. The player now carries part of the hips' path.
             pelvis, pos = joints["hips"]
             joints["hips"] = pelvis, tuple(x+a-b for x, a, b in zip(pos, root(t)[0], travel(t)[0]))

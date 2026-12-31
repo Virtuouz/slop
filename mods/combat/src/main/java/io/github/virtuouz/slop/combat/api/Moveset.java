@@ -8,6 +8,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.impl.DamagePerTime;
 import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
+import io.github.virtuouz.slop.combat.impl.move.Track;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
@@ -119,7 +120,7 @@ public record Moveset(
                                                     DataCodecs.impact(2)
                                                             .optionalFieldOf("impact")
                                                             .forGetter(Moveset::impact),
-                                                    number("buffer", 0, 40)
+                                                    number("buffer", 0, Track.LONGEST)
                                                             .optionalFieldOf("buffer", BUFFER)
                                                             .forGetter(Moveset::buffer))
                                             .apply(i, Moveset::new)))

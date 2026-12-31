@@ -112,11 +112,6 @@ public final class MoveData {
                                                 + profile.error());
                             return required(data, GRAPHS, id)
                                     .flatMap(graph ->
-                                            profile.value().orElseThrow().rules().isEmpty()
-                                                            && graph.legacyProblem() != null
-                                                    ? DataResult.<Graph>error(graph::legacyProblem)
-                                                    : DataResult.success(graph))
-                                    .flatMap(graph ->
                                             Plan.of(id, graph, clip -> path(data, clip))
                                                     .mapError(message ->
                                                             file(ResourceKey.create(GRAPHS, id))
@@ -223,8 +218,6 @@ public final class MoveData {
             return Optional.of(skipped(key, loaded.error()));
         }
         Graph graph = loaded.value().get();
-        if (!declared(registries, key.location()) && graph.legacyProblem() != null)
-            return Optional.of(skipped(key, graph.legacyProblem()));
         return Plan.of(key.location(), graph, path -> path(registries, path))
                 .error()
                 .map(error -> skipped(key, error.message()))

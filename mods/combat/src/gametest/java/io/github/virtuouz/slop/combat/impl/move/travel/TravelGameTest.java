@@ -143,6 +143,136 @@ public final class TravelGameTest implements FabricGameTest, Course.Striker {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 320)
+    public void vaultAcrossTerrainOnDelayedLines(GameTestHelper helper) {
+        int start = 1;
+        for (String terrain : List.of("flat", "roof", "onto", "off")) {
+            for (int delay : List.of(0, 2, 4)) {
+                helper.runAfterDelay(start, () -> vaultLane(helper, terrain, delay));
+            }
+            start += 75;
+        }
+        helper.runAfterDelay(start, helper::succeed);
+    }
+
+    private static void vaultLane(GameTestHelper helper, String terrain, int delay) {
+        int x = 1 + delay;
+        // Above the empty structure so the longer runway clears neighbouring tests.
+        int y = 16;
+        for (int z = -2; z <= 10; z++) {
+            helper.setBlock(x, y - 1, z, Blocks.STONE);
+            if (terrain.equals("roof")) helper.setBlock(x, y + 3, z, Blocks.STONE);
+            if (terrain.equals("onto") && z >= 6 || terrain.equals("off") && z < 4) {
+                helper.setBlock(x, y, z, Blocks.STONE);
+                helper.setBlock(x, y + 1, z, Blocks.STONE);
+            }
+        }
+        double floor = terrain.equals("off") ? y + 2 : y;
+        var line =
+                new Line(
+                        helper,
+                        new Vec3(x + .5, floor, -1.5),
+                        delay,
+                        false,
+                        (peer, tick) -> {
+                            if (tick == 5) peer.press();
+                        });
+        line.move = ResourceLocation.parse("slop_combat_test:flight");
+        var from = line.player.position();
+        String label = terrain + " " + delay * 50 + " ms ";
+        helper.runAfterDelay(
+                68,
+                () -> {
+                    try {
+                        var end = from.add(0, (terrain.equals("onto") ? y + 2 : y) - floor, 12);
+                        for (var samples : List.of(line.way, line.real)) {
+                            double peak =
+                                    samples.stream()
+                                            .mapToDouble(v -> v.y - from.y)
+                                            .max()
+                                            .orElseThrow();
+                            helper.assertTrue(
+                                    Math.abs(peak - (terrain.equals("roof") ? 1.2 : 5)) < 1e-4,
+                                    label + "peak " + peak);
+                            if (!terrain.equals("roof")) {
+                                long held =
+                                        samples.stream()
+                                                .filter(v -> Math.abs(v.y - from.y - 5) < 1e-5)
+                                                .count();
+                                helper.assertTrue(held == 16, label + "apex samples " + held);
+                            }
+                            helper.assertTrue(
+                                    samples.getLast().distanceTo(end) < 1e-4,
+                                    label + "missed by " + samples.getLast().subtract(end));
+                        }
+                        helper.assertTrue(
+                                line.player.onGround() && line.twin.onGround(), label + "in air");
+                        helper.assertTrue(line.teleports == 0, label + "teleported");
+                    } finally {
+                        line.close();
+                        for (int z = -2; z <= 10; z++) {
+                            for (int h : List.of(-1, 0, 1, 3))
+                                helper.setBlock(x, y + h, z, Blocks.AIR);
+                        }
+                    }
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    public void airborneDamageAndKnockbackReleaseTheVault(GameTestHelper helper) {
+        for (int x : List.of(2, 5)) {
+            for (int z = 0; z < 8; z++) helper.setBlock(x, 1, z, Blocks.STONE);
+            // Wait out the new player's spawn protection.
+            var line =
+                    new Line(
+                            helper,
+                            new Vec3(x + .5, 2, .5),
+                            0,
+                            false,
+                            (peer, tick) -> {
+                                if (tick == 65) peer.press();
+                            });
+            line.move = ResourceLocation.parse("slop_combat_test:flight");
+            var start = line.player.position();
+            // Push early in the hang. An uninterrupted step passes 7 blocks during it.
+            helper.runAfterDelay(
+                    82,
+                    () -> {
+                        var body = line.player;
+                        helper.assertTrue(
+                                Math.abs(body.getY() - start.y - 5) < 1e-4, "not at apex");
+                        helper.assertTrue(body.getZ() < start.z + 6, "missed early hang");
+                        if (x == 2) {
+                            helper.assertTrue(
+                                    body.hurt(body.damageSources().generic(), 2), "hit ignored");
+                        } else {
+                            body.setDeltaMovement(0, .2, -.2);
+                            body.hurtMarked = true;
+                        }
+                    });
+            helper.runAfterDelay(
+                    93,
+                    () -> {
+                        try {
+                            helper.assertTrue(
+                                    line.player.getZ() < start.z + 7,
+                                    "lane "
+                                            + x
+                                            + " kept moving along curve: "
+                                            + line.player.position().subtract(start));
+                            helper.assertTrue(
+                                    Engine.of(line.player).isPresent(), "hit stopped attack clock");
+                            helper.assertTrue(
+                                    line.player.getY() < start.y + 5,
+                                    "lane " + x + " stuck at apex");
+                        } finally {
+                            line.close();
+                        }
+                    });
+        }
+        helper.runAfterDelay(95, helper::succeed);
+    }
+
     private int landings;
 
     @Override

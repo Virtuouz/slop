@@ -483,15 +483,13 @@ public record Run(
     }
 
     private static Vec3 place(List<Graph.Place> step, double tick) {
-        Graph.Place last = step.getFirst();
-        for (Graph.Place next : step) {
-            if (next.tick() > tick) {
-                double part = (tick - last.tick()) / (next.tick() - last.tick());
-                return last.at().lerp(next.at(), Math.clamp(part, 0.0, 1.0));
-            }
-            last = next;
-        }
-        return step.getLast().at();
+        int i = Graph.after(step, tick);
+        if (i == 0) return step.getFirst().at();
+        if (i == step.size()) return step.getLast().at();
+        Graph.Place last = step.get(i - 1);
+        Graph.Place next = step.get(i);
+        double part = (tick - last.tick()) / (next.tick() - last.tick());
+        return last.at().lerp(next.at(), part);
     }
 
     /** The path that a track follows in this run, or null if there is none. */

@@ -25,6 +25,8 @@ roll directly in the blade frame.
 
 Commit the results too. A test fails if they don't fit the drawing.
 
+For an eased vault and the limits of the packed format see [flight](../../../docs/combat-flight.md).
+
 Use [marks.py](marks.md) to draft editable move timings and steps from a finished
 drawing. The guide compares both trial chains and the sprint vault with their hand-set marks.
 
@@ -194,7 +196,7 @@ Put `mine:ring` at `assets/mine/slop_core/effect/ring.json`. The kit checks file
 existence in the repository's main resources and in unpacked pack folders listed
 in `SLOP_FX_PACKS` (use the system path separator). Enable the pack in the game too.
 A missing or broken file there logs once and skips the effect. The compiler keeps
-up to 64 cues under `art.cues` in the support file. Ship its matching asset copy
+the cues under `art.cues` in the support file. Ship its matching asset copy
 as for the pose. `review.py` lists the packed cues beside the beats and in the report.
 
 - Times are clip ticks. Without `until`, a cue plays once at that world point.
@@ -246,7 +248,8 @@ steps = {"one": dict(
   Add a space and the version name to pick another. An authored file can
   serve several cells. Choose a different file for a different strike.
 * `carry` gives Still a directional step, leg lift and lean. It works for
-  forward, back, left, right and sprint. The dash runs in the last six ticks of load or less. Set `dash` in blocks. The strike
+  forward, back, left, right and sprint. The dash covers the chosen distance
+  in the last six ticks of load or less. Set `dash` in blocks. The strike
   keeps its clock and facing. Adapt plants if a foot lifts or slides.
 * `mirror one left` reflects the cut and sideways step while keeping the
   grip in the main hand. It generates a distinct clip. The client's own
@@ -255,8 +258,7 @@ steps = {"one": dict(
   The destination gets its own node so the next tap advances from the
   current row. The report labels a stationary directional fallback.
 * Check `report.txt` for each authored, carried, fallback or missing cell.
-  A missing reference or a cycle fails the command. The engine accepts
-  up to 256 nodes in a version 2 graph.
+  A missing reference or a cycle fails the command.
 * `data/sketch/slop_combat` contains the graph, profile, manifest, paths,
   supports and iron sword trial. `assets` holds the matching clips, supports
   and study model. Openers sample row one. Every light return samples the

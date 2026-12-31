@@ -109,7 +109,7 @@ class ChoicesTest {
 
     @Test
     void errorsSayWhatIsWrong() {
-        error(",\"step\":{\"distance\":9}", "distance: must be");
+        error(",\"step\":{\"distance\":-9}", "distance: must be");
         error(",\"step\":{\"distance\":1,\"from\":1}", "\"to\" must be after \"from\"");
         error(",\"step\":{\"distance\":1,\"way\":\"up\"}", "forward, back, left or right");
         error(",\"step\":{\"distance\":1,\"hight\":1}", "hight");

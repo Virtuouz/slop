@@ -61,40 +61,40 @@ public record Dodge(
             Codecs.record(
                     b ->
                             b.group(
-                                            Codec.intRange(2, 40)
+                                            Codec.intRange(2, Graph.LONGEST)
                                                     .fieldOf("ticks")
                                                     .forGetter(Dodge::ticks),
-                                            Codec.intRange(0, 40)
+                                            Codec.intRange(0, Graph.LONGEST)
                                                     .optionalFieldOf("protect_from", 0)
                                                     .forGetter(Dodge::protectFrom),
-                                            Codec.intRange(0, 40)
+                                            Codec.intRange(0, Graph.LONGEST)
                                                     .fieldOf("protect_through")
                                                     .forGetter(Dodge::protectThrough),
                                             Codecs.field("cost", 0, 10000)
                                                     .fieldOf("cost")
                                                     .forGetter(Dodge::cost),
-                                            Codec.intRange(0, 200)
+                                            Codec.intRange(0, Graph.LONGEST)
                                                     .fieldOf("recovery")
                                                     .forGetter(Dodge::recovery),
                                             Codec.BOOL
                                                     .optionalFieldOf("mirror", false)
                                                     .forGetter(Dodge::mirror),
                                             Key.CODEC
-                                                    .listOf(0, 64)
+                                                    .listOf()
                                                     .optionalFieldOf("turn", List.of())
                                                     .forGetter(Dodge::turn),
-                                            Codec.intRange(-1, 200)
+                                            Codec.intRange(-1, Graph.LONGEST)
                                                     .optionalFieldOf("cooldown", -1)
                                                     .forGetter(Dodge::cooldown),
                                             Codec.BOOL
                                                     .optionalFieldOf("drawn", false)
                                                     .forGetter(Dodge::drawn),
                                             Codecs.numbers("[from,to]", 2)
-                                                    .listOf(0, 64)
+                                                    .listOf()
                                                     .optionalFieldOf("air", List.of())
                                                     .forGetter(Dodge::air),
                                             Codecs.NAME
-                                                    .listOf(0, 64)
+                                                    .listOf()
                                                     .optionalFieldOf("optional", List.of())
                                                     .forGetter(Dodge::optional))
                                     .apply(b, Dodge::new),
@@ -112,15 +112,8 @@ public record Dodge(
         if (drawn && !turn.isEmpty()) return "drawn clip already includes the turn";
         double prev = -1;
         for (var key : turn) {
-            if (key.at < 0
-                    || key.at <= prev
-                    || (key.at > 0 && key.at - Math.max(0, prev) < 1e-4)
-                    || key.at > 1
-                    || Math.max(
-                                    Math.abs(key.yaw),
-                                    Math.max(Math.abs(key.pitch), Math.abs(key.roll)))
-                            > 1440)
-                return "turn needs fractions in [0,1] at least 0.0001 apart and at most four turns";
+            if (key.at < 0 || key.at <= prev || key.at > 1)
+                return "turn needs increasing fractions in [0,1]";
             prev = key.at;
         }
         return null;

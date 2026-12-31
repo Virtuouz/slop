@@ -46,9 +46,9 @@ class StepMotionTest {
     }
 
     @Test
-    void itNeverGoesFasterThanABodyCan() {
+    void aFastStepStillCoversItsDistance() {
         assertEquals(
-                3, whole(new StepMotion(AHEAD, 6, 6, Vec3.ZERO, Vec3.ZERO), Vec3.ZERO).z, 1.0E-9);
+                6, whole(new StepMotion(AHEAD, 6, 6, Vec3.ZERO, Vec3.ZERO), Vec3.ZERO).z, 1.0E-9);
     }
 
     /** From a run into the step and out into a run again, without a jerk or a stop. */
@@ -73,9 +73,9 @@ class StepMotionTest {
         assertEquals(new StepMotion.Window(0, 7), window(1, 0, 1, 7, 24));
         // Half of the way back, too.
         assertEquals(new StepMotion.Window(4, 12), window(1, 0.5, 1.5, 7, 24));
-        // Too far for the time: it takes longer, but not longer than the swing.
-        assertEquals(new StepMotion.Window(0, 6), window(3, 0, 1, 2, 12));
-        assertEquals(new StepMotion.Window(0, 5), window(3, 0, 1, 2, 5));
+        // A longer stride still follows the authored window.
+        assertEquals(new StepMotion.Window(0, 2), window(3, 0, 1, 2, 12));
+        assertEquals(new StepMotion.Window(0, 2), window(3, 0, 1, 2, 5));
         assertEquals(1, window(3, 2, 2, 2, 5).ticks());
     }
 
@@ -101,7 +101,7 @@ class StepMotionTest {
 
     @Test
     void aHopIsAsHighAsItSays() {
-        for (double height : new double[] {0.1, 0.4, 1}) {
+        for (double height : new double[] {0.1, 0.4, 1, 5, 48}) {
             double at = 0;
             for (double up = StepMotion.lift(height); up > 0; up = (up - 0.08) * 0.98) {
                 at += up;

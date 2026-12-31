@@ -880,8 +880,8 @@ An attack:
 |---|---|
 | `shape` | Where it hits, see below |
 | `hit_at` | When it hits, as a part of the duration (0 to 1) |
-| `hit_ticks` | The hit comes no later than this many ticks into the swing, however slow the weapon (0 to 200). Optional, without a limit if left out |
-| `duration` | 0.1 to 10. 1 is one swing at the weapon's attack speed: `20 / attack speed` ticks |
+| `hit_ticks` | The hit comes no later than this many ticks into the swing, however slow the weapon. Optional, without a limit if left out |
+| `duration` | At least 0.1. 1 is one swing at the weapon's attack speed: `20 / attack speed` ticks |
 | `damage` | Factor on the weapon's damage (0 to 10) |
 | `stagger` | Points for a stagger bar (0 to 1000, 0 if left out) |
 | `pose` | How it looks, where the shape shouldn't decide. Every field may be left out, see below |
@@ -930,9 +930,9 @@ begins can direct it:
 
 | In `step` | Meaning | If left out |
 |---|---|---|
-| `distance` | How far, in blocks (0 to 6) | required |
+| `distance` | How far, in blocks | required |
 | `from`, `to` | When it begins and is over: `0` is the swing's beginning, `1` its hit and `2` its end | `0`, `1` |
-| `jump` | How high it leaves the ground, in blocks (0 to 1) | `0` |
+| `jump` | How high it leaves the ground, in blocks | `0` |
 | `way` | `forward`, `back`, `left` or `right`, as the player looks when the swing begins | the choice's way, or `forward` |
 | `dash` | `true` for a push of the whole body in which nobody walks, see below | `false` |
 
@@ -944,7 +944,7 @@ If there are none, those held at the click do, which may come a moment before.
 - **It is one movement with the swing.** A step takes over the speed the body has, pushes off quickly,
   and runs out into walking. Walking and running count toward the distance, so nobody gets further
   by an effect of speed. Whatever slows the player shortens the step as much, water and lava to 60%.
-- It goes at most half a block a tick on average. A longer one takes longer, up to the swing's end.
+- The step uses the chosen interval rounded to whole ticks. Very fast client movement can trigger the game’s movement check.
 - **A dash shows no walking.** While it lasts and the weight is caught after it, the legs do only what
   is drawn for them, the body keeps facing where the player looks, and the view doesn't rock. This
   holds for every weapon, drawn or not, and for all who watch. What makes it look like a push is
@@ -1332,7 +1332,7 @@ for the full bounds and defaults.
   airborne actions. `motion.hang` requires a positive limit and damage.
 - `motion.sneak_scale` defaults to full travel. `slide` reads a sneak press
   within four ticks of sprint. `motion.keep_sprint` preserves sprint on hit.
-- Up to 256 nodes fit in a v2 graph. Give variants the same `milestone` for
+- Give variants the same `milestone` for
   the same combo number. Keep each name once in `binding.milestones` and each
   blow ID unique in the graph.
 
@@ -1448,7 +1448,7 @@ list pays the full combo once. An empty list grants no full combos.
 
 ### Choosing a return
 
-Set `buffer` on a moveset in game ticks (0–40, default 6). A pair inherits the main
+Set `buffer` on a moveset in game ticks (nonnegative, default 6). A pair inherits the main
 hand setting. Set it on a graph to override the weapon for that move.
 A profile node’s own `buffer` wins over both. Zero disables early queuing. The newest down in the buffer wins. Once the window opens the
 attack is reserved. A change of direction can still steer its return. Release settles light. A heavy requires an explicit
@@ -1542,7 +1542,7 @@ and landing. A flight or a step with `lift` supplies its own launch while it
 carries the player. The exit reads the change in height at the feet. The stock
 tumble still takes the movement keys and suppresses jump.
 
-A graph node can give its own `step` two optional fields alongside it.
+A graph node can give its own `step` optional fields alongside it.
 
 ```json
 {
@@ -1554,14 +1554,17 @@ A graph node can give its own `step` two optional fields alongside it.
 
 - `lift` gives pairs of node tick and height above takeoff in blocks. Use
   increasing ticks inside the step, zero at either end and positive heights
-  up to 32 between them. Leave step Y at zero. Straight lines join the keys.
+  between them. Leave step Y at zero. Straight lines join the keys by default.
+  Set `ease_lift` to ease into and out of each height. Repeat a height to hang.
+  Set `cross_edges` to clear gaps during lift. Below takeoff, gravity takes over.
+  Normal fall damage applies. See the [stress vault and limits](../../docs/combat-flight.md).
   The player, collision box and weapon rise together. There is no protection
   from hits. A low ceiling or the edge of the floor can cut the rise short.
   Touchdown on a block reports a landing in the same node. Linking out early
   gives the next move control immediately.
 - `inherit_speed` needs a forward step from tick zero. Out of a sprint, the
   first game tick can borrow forward distance from the rest of the step to
-  match incoming speed up to 0.4 blocks per tick. The endpoint stays put.
+  match incoming speed as far as the step allows. The endpoint stays put.
 - A step selected by steering or a way in replaces the node's own step and
   its options. Use neither option with a pass or flight. Old steps keep
   their own Y values.

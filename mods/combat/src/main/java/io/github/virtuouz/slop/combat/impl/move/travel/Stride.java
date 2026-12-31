@@ -197,7 +197,7 @@ public final class Stride {
             }
             // Past somebody it keeps no distance: the way was laid out around them.
             move = run.passes() ? move : keep(run, move);
-            if (!drawn) {
+            if (!drawn && !(lifting && run.part().stride().crossEdges())) {
                 Vec3 safe = Steps.stayUp(body, move, lowest());
                 if (lifting && safe.subtract(move).horizontalDistance() > EPSILON) {
                     cap = Math.max(0, body.getY() - floor);

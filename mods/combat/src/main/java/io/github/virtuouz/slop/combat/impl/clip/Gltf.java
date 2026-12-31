@@ -22,8 +22,6 @@ import java.util.Map;
  */
 final class Gltf {
     private static final String PREFIX = "data:application/octet-stream;base64,";
-    private static final int MOST_BYTES = 4 * 1024 * 1024;
-    private static final int MOST_KEYS = 65536;
     private static final float TICKS = 20;
 
     /**
@@ -59,7 +57,6 @@ final class Gltf {
      * @throws IllegalArgumentException with the reason if the file can't be used
      */
     static List<Animation> read(byte[] bytes) {
-        require(bytes.length <= MOST_BYTES, "more than 4 MiB");
         try {
             JsonObject file =
                     JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8))
@@ -175,7 +172,6 @@ final class Gltf {
         int length = view.get("byteLength").getAsInt();
         require(
                 count > 1
-                        && count <= MOST_KEYS
                         && offset >= 0
                         && offset + 4L * size * count <= length
                         && offset(view) >= 0

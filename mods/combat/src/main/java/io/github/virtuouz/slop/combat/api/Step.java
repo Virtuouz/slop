@@ -7,6 +7,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
 import java.util.Optional;
 
 /**
@@ -28,7 +29,7 @@ public record Step(
             DataCodecs.strict(
                             RecordCodecBuilder.<Step>mapCodec(i ->
                                     i.group(
-                                                    number("distance", 0, 6)
+                                                    number("distance", 0, Graph.FARTHEST)
                                                             .fieldOf("distance")
                                                             .forGetter(Step::distance),
                                                     number("from", 0, 2)
@@ -37,7 +38,7 @@ public record Step(
                                                     number("to", 0, 2)
                                                             .optionalFieldOf("to", 1.0)
                                                             .forGetter(Step::to),
-                                                    number("jump", 0, 1)
+                                                    number("jump", 0, Graph.FARTHEST)
                                                             .optionalFieldOf("jump", 0.0)
                                                             .forGetter(Step::jump),
                                                     named("way", StepWay.CODEC)

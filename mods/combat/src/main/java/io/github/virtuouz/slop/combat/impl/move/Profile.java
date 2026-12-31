@@ -18,7 +18,7 @@ public record Profile(int version, Optional<Companion> rules) {
                             ? DataResult.error(() -> "empty resource path")
                             : DataResult.success(id));
     private static final Codec<Double> TIME = Codecs.field("tick", 0, Graph.LONGEST);
-    private static final Codec<Double> DISTANCE = Codecs.field("blocks", 0, 32);
+    private static final Codec<Double> DISTANCE = Codecs.field("blocks", 0, Graph.FARTHEST);
     private static final Codec<Double> FACTOR = Codecs.field("factor", 0, 10);
 
     private static final Codec<Integer> VERSION =
@@ -73,7 +73,7 @@ public record Profile(int version, Optional<Companion> rules) {
         }
 
         public String problem() {
-            if (profile.rules.isEmpty()) return graph.legacyProblem();
+            if (profile.rules.isEmpty()) return null;
             var nodes = profile.rules.get().nodes;
             if (!nodes.keySet().equals(graph.nodes().keySet()))
                 return "rules.nodes must match graph nodes";
@@ -242,7 +242,9 @@ public record Profile(int version, Optional<Companion> rules) {
                                                         .fieldOf("yield_at")
                                                         .forGetter(Exit::yieldAt),
                                                 DataCodecs.named(
-                                                                "late", Codecs.field("late", 0, 40))
+                                                                "late",
+                                                                Codecs.field(
+                                                                        "late", 0, Graph.LONGEST))
                                                         .fieldOf("late")
                                                         .forGetter(Exit::late),
                                                 DataCodecs.named("when", Condition.CODEC.listOf())
@@ -322,7 +324,10 @@ public record Profile(int version, Optional<Companion> rules) {
                                                         .forGetter(Motion::trim),
                                                 DataCodecs.named(
                                                                 "air_turn",
-                                                                Codecs.field("air_turn", 0, 180))
+                                                                Codecs.field(
+                                                                        "air_turn",
+                                                                        0,
+                                                                        Double.MAX_VALUE))
                                                         .fieldOf("air_turn")
                                                         .forGetter(Motion::airTurn),
                                                 DataCodecs.named("brake", TIME)
@@ -334,7 +339,9 @@ public record Profile(int version, Optional<Companion> rules) {
                                                 Codec.BOOL
                                                         .optionalFieldOf("keep_sprint", false)
                                                         .forGetter(Motion::keepSprint),
-                                                DataCodecs.named("hang", Codec.intRange(0, 4))
+                                                DataCodecs.named(
+                                                                "hang",
+                                                                Codec.intRange(0, Graph.LONGEST))
                                                         .optionalFieldOf("hang", 0)
                                                         .forGetter(Motion::hang))
                                         .apply(b, Motion::new),
@@ -521,10 +528,10 @@ public record Profile(int version, Optional<Companion> rules) {
                                                 DataCodecs.named("motion", Motion.CODEC)
                                                         .fieldOf("motion")
                                                         .forGetter(Node::motion),
-                                                DataCodecs.named("exits", Exit.CODEC.listOf(0, 64))
+                                                DataCodecs.named("exits", Exit.CODEC.listOf())
                                                         .fieldOf("exits")
                                                         .forGetter(Node::exits),
-                                                DataCodecs.named("roll", Window.CODEC.listOf(0, 64))
+                                                DataCodecs.named("roll", Window.CODEC.listOf())
                                                         .fieldOf("roll")
                                                         .forGetter(Node::roll),
                                                 DataCodecs.named("budget", Budget.CODEC)
@@ -542,7 +549,7 @@ public record Profile(int version, Optional<Companion> rules) {
                                                 Dodge.CODEC
                                                         .optionalFieldOf("dodge")
                                                         .forGetter(Node::dodge),
-                                                Codecs.field("buffer", 0, 40)
+                                                Codecs.field("buffer", 0, Graph.LONGEST)
                                                         .optionalFieldOf("buffer")
                                                         .forGetter(Node::buffer),
                                                 Momentum.Settings.CODEC
@@ -621,7 +628,9 @@ public record Profile(int version, Optional<Companion> rules) {
                                                 DataCodecs.named("manifest", ID)
                                                         .fieldOf("manifest")
                                                         .forGetter(Binding::manifest),
-                                                DataCodecs.named("required", ID.listOf(1, 64))
+                                                DataCodecs.named(
+                                                                "required",
+                                                                ID.listOf(1, Integer.MAX_VALUE))
                                                         .fieldOf("required")
                                                         .forGetter(Binding::required),
                                                 DataCodecs.named(
@@ -631,9 +640,7 @@ public record Profile(int version, Optional<Companion> rules) {
                                                                         Target.CODEC))
                                                         .fieldOf("responses")
                                                         .forGetter(Binding::responses),
-                                                DataCodecs.named(
-                                                                "milestones",
-                                                                Codecs.NAME.listOf(0, 64))
+                                                DataCodecs.named("milestones", Codecs.NAME.listOf())
                                                         .fieldOf("milestones")
                                                         .forGetter(Binding::milestones))
                                         .apply(b, Binding::new),
@@ -667,21 +674,21 @@ public record Profile(int version, Optional<Companion> rules) {
                                                                         Codecs.NAME, Node.CODEC))
                                                         .fieldOf("nodes")
                                                         .forGetter(Companion::nodes),
-                                                DataCodecs.named(
-                                                                "openers",
-                                                                Opener.CODEC.listOf(0, 64))
+                                                DataCodecs.named("openers", Opener.CODEC.listOf())
                                                         .optionalFieldOf("openers", List.of())
                                                         .forGetter(Companion::openers),
-                                                Codecs.field("plunge_height", 0.1, 400)
+                                                Codecs.field("plunge_height", 0.1, Graph.FARTHEST)
                                                         .optionalFieldOf("plunge_height", 3.0)
                                                         .forGetter(Companion::plungeHeight),
-                                                DataCodecs.named("air_limit", Codec.intRange(0, 8))
+                                                DataCodecs.named(
+                                                                "air_limit",
+                                                                Codec.intRange(
+                                                                        0, Integer.MAX_VALUE))
                                                         .optionalFieldOf("air_limit", 0)
                                                         .forGetter(Companion::airLimit))
                                         .apply(b, Companion::new),
                         v -> {
-                            if (v.nodes.isEmpty() || v.nodes.size() > Graph.PROFILE_LIMIT)
-                                return "nodes: expected 1 to 256";
+                            if (v.nodes.isEmpty()) return "nodes: cannot be empty";
                             for (int i = 0; i < v.openers.size(); i++) {
                                 var when = v.openers.get(i).when;
                                 for (int j = 0; j < i; j++)

@@ -27,9 +27,9 @@ public final class Steps {
     private static final double HAIR = 1.0E-3;
 
     /**
-     * Longer than this, along x or z, no step is and no word about one. The game itself refuses a
-     * message that moves a player by more than 10 blocks, or 17 in flight. Without a limit, a place
-     * far away had the server look at the ground every 0.05 blocks of the way back.
+     * Bound the work of checking a position reported by a client. The game itself refuses a message
+     * that moves a player by more than 10 blocks, or 17 in flight. Without a limit, a place far
+     * away had the server look at the ground every 0.05 blocks of the way back.
      */
     public static final double REACH = 16;
 
@@ -60,12 +60,12 @@ public final class Steps {
     }
 
     /**
-     * Cuts a movement short where the ground ends. One beyond {@link #REACH} isn't taken at all.
+     * Cuts an authored movement short where the ground ends.
      *
      * @param lowest ground below this height counts as none
      */
     public static Vec3 stayUp(Entity entity, Vec3 move, double lowest) {
-        return stayUp(
+        return supported(
                 move,
                 new Ground() {
                     @Override
@@ -86,6 +86,10 @@ public final class Steps {
             // Looked at before the ground is: the way back from there is as long as the move.
             return new Vec3(0, move.y, 0);
         }
+        return supported(move, ground);
+    }
+
+    private static Vec3 supported(Vec3 move, Ground ground) {
         // Who is over the edge already isn't held in the air.
         if (ground.at(move.x, move.z) || !ground.here()) {
             return move;

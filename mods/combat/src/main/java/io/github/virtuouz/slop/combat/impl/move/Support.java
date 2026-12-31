@@ -16,14 +16,12 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
     private static final Set<String> POINTS =
             Set.of("left_heel", "left_toe", "right_heel", "right_toe");
 
-    // Dense tracks may outlast the 512 keys of a reduced blade path.
     private static final Codec<Track> SAMPLES = samples(false);
     private static final Codec<Track> JOINTS = samples(true);
 
     private static Codec<Track> samples(boolean joints) {
-        int extra = joints ? 2 * Track.MOST_KEYS : 0;
         return Track.Key.CODEC
-                .listOf(2, (int) Track.LONGEST * 4 + 1 + extra)
+                .listOf(2, joints ? Integer.MAX_VALUE : Track.LONGEST * 4 + 1)
                 .xmap(Track::new, Track::keys)
                 .validate(track -> {
                     List<Track.Key> keys = track.keys();
@@ -50,9 +48,7 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
                         if (key.tick() > Track.LONGEST
                                 || !Double.isFinite(key.place().length())
                                 || !(Math.abs(norm - 1) < .0001)
-                                || (i > 0
-                                        && Track.angle(keys.get(i - 1), key)
-                                                > Math.toRadians(170))) {
+                                || (i > 0 && Track.angle(keys.get(i - 1), key) >= Math.PI)) {
                             return DataResult.error(
                                     () -> "invalid quarter-tick transform at " + key.tick());
                         }
@@ -119,7 +115,7 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
                                                 Codecs.numbers("xyz", 3)
                                                         .fieldOf("end")
                                                         .forGetter(Section::end),
-                                                Codecs.field("radius", 0, 32)
+                                                Codecs.field("radius", 0, Graph.FARTHEST)
                                                         .fieldOf("radius")
                                                         .forGetter(Section::radius))
                                         .apply(b, Section::new),
@@ -279,7 +275,7 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
                                             SECTIONS.fieldOf("strike").forGetter(Art::strike),
                                             SECTIONS.fieldOf("solid").forGetter(Art::solid),
                                             Cue.CODEC
-                                                    .listOf(0, 64)
+                                                    .listOf()
                                                     .optionalFieldOf("cues", List.of())
                                                     .forGetter(Art::cues))
                                     .apply(b, Art::new),

@@ -7,6 +7,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
+import io.github.virtuouz.slop.combat.impl.move.Track;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -40,10 +41,10 @@ public record Choices(StepWay usual, Map<StepWay, Choice> ways) {
                                                         number("hit_at", 0, 1)
                                                                 .optionalFieldOf("hit_at")
                                                                 .forGetter(Choice::hitAt),
-                                                        number("hit_ticks", 0, 200)
+                                                        number("hit_ticks", 0, Track.LONGEST)
                                                                 .optionalFieldOf("hit_ticks")
                                                                 .forGetter(Choice::hitTicks),
-                                                        number("duration", 0.1, 10)
+                                                        number("duration", 0.1, Track.LONGEST)
                                                                 .optionalFieldOf("duration")
                                                                 .forGetter(Choice::duration),
                                                         number("damage", 0, 10)
