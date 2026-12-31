@@ -17,3 +17,5 @@
 
 - Add command-only player costumes, glowing weapons, crossed swords
   and hip or hand scabbards for filming. See the [socket table](README.md#drawing-sockets).
+- Add an optional world fracture pass to BossShots for waves, moving
+  panes, a one-frame colour hold and channel separation before the HUD.

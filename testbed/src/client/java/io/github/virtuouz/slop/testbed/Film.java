@@ -79,6 +79,7 @@ public final class Film {
     private static int frame;
     private static int frames;
     private static int late;
+    private static int fractureStart;
     private static boolean arrival;
 
     @Nullable private static PlayerSkin skin;
@@ -224,6 +225,10 @@ public final class Film {
             name = parts[1];
             arrival = parts.length > 3 && parts[3].equals("arrival");
             clipTicks = parts.length > 3 && parts[3].equals("clip");
+            fractureStart =
+                    parts.length == 5 && parts[3].equals("fracture")
+                            ? Integer.parseInt(parts[4])
+                            : -1;
             ticks = 0;
             frame = 0;
             late = 0;
@@ -295,6 +300,12 @@ public final class Film {
         return new File(System.getProperty("slop.shots.folder"), "film/" + of);
     }
 
+    public static void beforeOverlays() {
+        if (name != null && fractureStart >= 0) {
+            FracturePass.draw(fractureStart + frame / 2);
+        }
+    }
+
     static double pavingTime() {
         return name == null ? 0 : frame / (double) PER_TICK;
     }
@@ -354,6 +365,7 @@ public final class Film {
         }
         Trace.frame(game, now, frame - before);
         if (frame >= frames) {
+            if (fractureStart >= 0) FracturePass.close();
             LOGGER.info("filmed {}: {} pictures, {} of them doubled", name, frames, late);
             name = null;
             Trace.stop();

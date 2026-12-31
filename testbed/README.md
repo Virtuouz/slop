@@ -63,6 +63,30 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## World fracture
+
+Run [fracture.shots](film/fracture.shots) with BossShots in a disposable
+world. It builds a pillar grid and records a clean view, the scythe
+reference colour cues, then a clean view again. The shot includes rapid
+high-contrast flashes. For a clean take omit both trailing arguments.
+
+```
+61 film f6 78 fracture 2748
+```
+
+The last number is the first absolute frame at 30 fps. Each pair of
+60 fps captures shares one exposure. Keep even captures for 30 fps and
+check the film log for missed pictures. The world bends at 2749, splits
+at 2756 and goes flat blue only at 2758. A second burst at 2841 separates
+the channels from 2843 through 2847. The last wedge clears by 2863.
+
+A scene clock can call `FracturePass.draw(frame)` on the render thread
+with the main framebuffer bound after world effects and before overlays.
+Call `FracturePass.close()` at the end of the take. Every pane samples
+the current draw. No earlier exposure contributes at a cut or resize.
+Keep overlays off for the solid exposure. This pass supplies no actors,
+slash lines or floor effects.
+
 ## Light the court
 
 Run [court.shots](src/main/resources/stage/court.shots) through BossShots in a
