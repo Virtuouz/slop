@@ -275,6 +275,8 @@ class Motion:
     cross_edges: bool = False
     relative: bool = False  # poses drawn relative to the moving feet
     anchors: tuple[Anchor, ...] = ()
+    fall_bonus: dict | None = None
+    knockout: float = 4
 
 
 CONTEXTS = {

@@ -1705,7 +1705,11 @@ A graph node can give its own `step` optional fields alongside it.
   one positive height. Leave step Y at zero. Straight lines join the keys by default.
   Set `ease_lift` to ease into and out of each height. Repeat a height to hang.
   Set `cross_edges` to clear gaps even on arcs that start and end at zero.
-  Normal fall damage applies. See the [stress vault and limits](../../docs/combat-flight.md).
+  An attack leap protects its landing. Losing two hearts in the air ends
+  the move and ordinary fall damage counts from release. Add `"fall_bonus": {}`
+  beside `step` to scale damage and impact with the actual descent, from 1×
+  at three blocks to 4× at 24. In the kit use `Motion(fall_bonus={}, knockout=4)`.
+  See [curve settings and the ledge trial](../../docs/combat-flight.md#landing-a-blow).
   The player, collision box and weapon rise together. There is no protection
   from hits. A low ceiling or the edge of the floor can cut the rise short.
   Touchdown on a block reports a landing in the same node. Linking out early
@@ -1895,7 +1899,7 @@ on both sides of the pass. Its collision box stays upright.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_25`.
+Update the server and all players together. Configuration requires `slop_combat:engine_26`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).

@@ -173,13 +173,47 @@ public record Graph(
                                 key -> List.of(key.tick, key.blocks));
     }
 
+    /** Linear bonus between two real fall heights, independent of the drawing. */
+    public record Fall(double from, double full, double cap) {
+        static final Codec<Fall> CODEC =
+                Codecs.record(
+                        b ->
+                                b.group(
+                                                Codecs.field("from", 0, Double.MAX_VALUE)
+                                                        .optionalFieldOf("from", 3.0)
+                                                        .forGetter(Fall::from),
+                                                Codecs.field("full", 0, Double.MAX_VALUE)
+                                                        .optionalFieldOf("full", 24.0)
+                                                        .forGetter(Fall::full),
+                                                Codecs.field("cap", 1, 4)
+                                                        .optionalFieldOf("cap", 4.0)
+                                                        .forGetter(Fall::cap))
+                                        .apply(b, Fall::new),
+                        fall -> fall.full > fall.from ? null : "full must exceed from");
+
+        public double multiplier(double blocks) {
+            return 1 + (cap - 1) * Math.clamp((blocks - from) / (full - from), 0, 1);
+        }
+    }
+
     /** A node's own step. A selected replacement path replaces these options too. */
     public record Step(
             List<Place> path,
             List<Height> lift,
             boolean inheritSpeed,
             boolean easeLift,
-            boolean crossEdges) {
+            boolean crossEdges,
+            Optional<Fall> fallBonus,
+            double knockout) {
+        public Step(
+                List<Place> path,
+                List<Height> lift,
+                boolean inheritSpeed,
+                boolean easeLift,
+                boolean crossEdges) {
+            this(path, lift, inheritSpeed, easeLift, crossEdges, Optional.empty(), 4);
+        }
+
         public Step(List<Place> path, List<Height> lift, boolean inheritSpeed) {
             this(path, lift, inheritSpeed, false, false);
         }
@@ -200,7 +234,13 @@ public record Graph(
                                                 .forGetter(Step::easeLift),
                                         Codec.BOOL
                                                 .optionalFieldOf("cross_edges", false)
-                                                .forGetter(Step::crossEdges))
+                                                .forGetter(Step::crossEdges),
+                                        Fall.CODEC
+                                                .optionalFieldOf("fall_bonus")
+                                                .forGetter(Step::fallBonus),
+                                        Codecs.field("knockout", Double.MIN_VALUE, Double.MAX_VALUE)
+                                                .optionalFieldOf("knockout", 4.0)
+                                                .forGetter(Step::knockout))
                                 .apply(b, Step::new));
 
         public double height(double tick) {

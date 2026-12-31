@@ -75,6 +75,10 @@ def fragments(move, art, motion=None):
                 node["cross_edges"] = True
             for key in step:
                 key[2] = 0
+    if motion and motion.fall_bonus is not None:
+        node["fall_bonus"] = motion.fall_bonus
+    if motion and motion.knockout != 4:
+        node["knockout"] = motion.knockout
     if motion and motion.inherit_speed:
         node["inherit_speed"] = True
     if move.impact is not None:

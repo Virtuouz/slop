@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
 import io.github.virtuouz.slop.combat.impl.Steps;
+import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -107,6 +109,77 @@ public final class Walk {
         Sync.trace(player, run, -1, true, "hang", player.server.getTickCount());
     }
 
+    // Keep the actual drop through the landing blow, even after vanilla resets fallDistance.
+    private double peak;
+    private double drop;
+    @Nullable private Descent descent;
+    private double lost;
+    private boolean protectedFall;
+    private boolean knockedOut;
+
+    // A sweep can meet the target before the feet finish this slice.
+    private record Descent(double start, double end, double blocks) {
+        double remaining(double time) {
+            return time >= start && time < end ? blocks * ((end - time) / (end - start)) : 0;
+        }
+    }
+
+    private void launch() {
+        if (protectedFall) return;
+        drop = player.fallDistance;
+        peak = player.getY() + drop;
+        descent = null;
+        protectedFall = true;
+    }
+
+    private void releaseFall() {
+        if (protectedFall) player.resetFallDistance();
+        protectedFall = false;
+    }
+
+    public static void fall(ServerPlayer player, boolean ground) {
+        Walk walk = WALKS.get(player.getUUID());
+        if (walk == null || walk.player != player) return;
+        if (!walk.knockedOut && !walk.protectedFall) return;
+        // Ground bits in arriving packets may be ahead of the server's feet.
+        boolean landed = ground && Rules.Movement.floor(player);
+        if (landed) walk.knockedOut = false;
+        if (!walk.protectedFall) return;
+        walk.peak = Math.max(walk.peak, player.getY());
+        walk.drop = walk.peak - player.getY();
+        if (ground) player.resetFallDistance();
+        if (landed) walk.protectedFall = false;
+    }
+
+    public static double multiplier(LivingEntity body, Run run, double time) {
+        var bonus = run.part().stride().fallBonus();
+        if (bonus.isEmpty()) return 1;
+        Walk walk = WALKS.get(body.getUUID());
+        if (walk == null
+                || walk.player != body
+                || walk.run == null
+                || walk.run.action() != run.action()) return 1;
+        double remaining = walk.descent == null ? 0 : walk.descent.remaining(time);
+        return bonus.get().multiplier(walk.drop - remaining);
+    }
+
+    public static boolean knockedOut(ServerPlayer player, float damage) {
+        Walk walk = WALKS.get(player.getUUID());
+        if (walk == null
+                || walk.player != player
+                || walk.run == null
+                || Rules.Movement.floor(player)
+                || walk.run.dodge() != null) return false;
+        walk.lost += damage;
+        walk.knockedOut = walk.lost >= walk.run.part().stride().knockout();
+        return walk.knockedOut;
+    }
+
+    public static boolean fallingOut(ServerPlayer player) {
+        Walk walk = WALKS.get(player.getUUID());
+        return walk != null && walk.player == player && walk.knockedOut && !player.onGround();
+    }
+
     private long jumpAt = Long.MIN_VALUE;
 
     /** Only the swing that took the offer can spend it. */
@@ -142,6 +215,24 @@ public final class Walk {
         if (run == null || run.start() != now.start()) {
             speed = Travel.speed(now, player.isSprinting(), player.getKnownMovement());
         }
+        if (run == null || run.action() != now.action()) {
+            lost = 0;
+            drop = 0;
+            knockedOut = false;
+            releaseFall();
+        }
+        if (run == null || run.start() != now.start()) {
+            boolean aerial =
+                    now.part().stride().fallBonus().isPresent()
+                            || now.way() >= 0
+                                    && now.plan().graph().ways().get(now.way()).from().orElse(null)
+                                            == Graph.From.AIR
+                            || Rules.trial(now)
+                                    && now.dodge() == null
+                                    && !now.part().blows().isEmpty();
+            if (aerial && !Rules.Movement.floor(player)) launch();
+            else if (!now.lifts() && now.part().flight().isEmpty()) releaseFall();
+        }
         if (now.start() != trimStart) trimStart = Double.NaN;
         run = now;
         last = now;
@@ -150,6 +241,7 @@ public final class Walk {
     void rests() {
         jumpAt = Long.MIN_VALUE;
         trimStart = Double.NaN;
+        releaseFall();
         run = null;
         ranAt = done;
     }
@@ -163,7 +255,8 @@ public final class Walk {
         runs(now);
         yaw = before.yaw();
         if (!split || start == tick - 1 || start == now.start()) Past.look(player, tick);
-        if (player.hurtMarked || player.hurtTime >= JUST_HURT || awaits()) {
+        boolean hitInAir = player.hurtTime > 0 && !Rules.Movement.floor(player);
+        if (awaits() || !hitInAir && (player.hurtMarked || player.hurtTime >= JUST_HURT)) {
             pushed = now.start();
         }
         boolean first = !split || carriedAt != tick;
@@ -209,16 +302,27 @@ public final class Walk {
             way.add(player.position());
         }
         Vec3 from = player.position();
+        if (leaps || Stride.lifting(now, start, end)) launch();
         Vec3 requested = stride.go(now, before, tick, wanted, leaps, first && !hanging, start, end);
         carriedAt = tick;
         Vec3 at = player.position();
+        if (protectedFall && at.y < from.y) descent = new Descent(start, end, from.y - at.y);
+        // A hit sends server velocity. Do not bank gravity during a drawn hang.
+        if (protectedFall
+                && !player.onGround()
+                && at.y == from.y
+                && Stride.lifting(now, start, end)) {
+            var velocity = player.getDeltaMovement();
+            player.setDeltaMovement(velocity.x, 0, velocity.z);
+        }
         way.add(at);
         if (!split || end == tick) measure(now, tick);
         if (way.size() > KEPT) {
             way.removeFirst();
         }
         moved();
-        if (!leaps) {
+        if (leaps) fall(player, player.onGround());
+        else {
             player.doCheckFallDamage(
                     at.x - from.x, at.y - from.y, at.z - from.z, player.onGround());
         }

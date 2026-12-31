@@ -26,7 +26,7 @@ def local(key):
 
 
 motion = Motion((0, 12), over=(0, 39), lift=((4, 0), (14, 5), (29, 5), (39, 0)),
-                relative=True, ease_lift=True, cross_edges=True,
+                relative=True, fall_bonus={}, ease_lift=True, cross_edges=True,
                 plants=(("right_toe", 39, 40.5), ("left_toe", 39, 40.5)))
 move = replace(vault["move"], keys=tuple(map(local, vault["keys"])), live=(36, 39.25),
                leave=40.5, markers=dict(apex=14, drop=29, land=39), versions=dict(test=motion))

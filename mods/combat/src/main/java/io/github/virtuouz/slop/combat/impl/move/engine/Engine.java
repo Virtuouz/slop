@@ -255,10 +255,14 @@ public final class Engine {
     }
 
     public static void stop(LivingEntity body) {
+        stop(body, End.STOPPED);
+    }
+
+    static void stop(LivingEntity body, End reason) {
         Late.drop(body);
         Active active = ACTIVE.get(body.getUUID());
         if (active != null) {
-            active.course.stop(End.STOPPED);
+            active.course.stop(reason);
             finish(active);
         }
     }

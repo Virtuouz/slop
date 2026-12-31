@@ -1,5 +1,9 @@
 # Unreleased
 
+- Land attack leaps safely. Losing two hearts in midair knocks you out of
+  the move. Pack authors can give plunges and vaults up to four times
+  their normal damage and a stronger landing cue based on the fall.
+  Update both sides to `engine_26` for the synced leap settings.
 - After a perfect weapon block, hold the deflection before cutting back.
   The automatic counter takes seven ticks and hits from tick 3 to 4.
   Shield shoves still take five ticks.

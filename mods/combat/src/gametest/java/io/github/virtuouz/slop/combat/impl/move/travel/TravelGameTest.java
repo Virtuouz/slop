@@ -5,6 +5,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
+import io.github.virtuouz.slop.combat.impl.move.End;
 import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
@@ -13,6 +14,7 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Course;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.hit.Sweep;
 import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import java.util.List;
@@ -281,8 +283,48 @@ public final class TravelGameTest implements FabricGameTest, Course.Striker {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
-    public void airborneDamageAndKnockbackReleaseTheVault(GameTestHelper helper) {
-        for (int x : List.of(2, 5)) {
+    public void vaultLandsWithoutFallDamage(GameTestHelper helper) {
+        for (int z = 0; z <= 13; z++) helper.setBlock(3, 15, z, Blocks.STONE);
+        var line =
+                new Line(
+                        helper,
+                        new Vec3(3.5, 16, .5),
+                        0,
+                        false,
+                        (peer, tick) -> {
+                            if (tick == 65) peer.press();
+                        });
+        line.move = ResourceLocation.parse("slop_combat_test:flight");
+        var start = line.player.position();
+        float health = line.player.getHealth();
+        helper.runAfterDelay(
+                109,
+                () -> {
+                    try {
+                        helper.assertTrue(
+                                line.player.onGround()
+                                        && line.player.position().distanceTo(start.add(0, 0, 12))
+                                                < 1e-4,
+                                "missed landing");
+                        helper.assertTrue(
+                                line.player.getHealth() == health,
+                                "health "
+                                        + health
+                                        + " -> "
+                                        + line.player.getHealth()
+                                        + " source "
+                                        + line.player.getLastDamageSource());
+                    } finally {
+                        line.close();
+                        for (int z = 0; z <= 13; z++) helper.setBlock(3, 15, z, Blocks.AIR);
+                    }
+                    helper.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
+    public void airborneDamageCountsUntilTwoHearts(GameTestHelper helper) {
+        for (int x : List.of(1, 3, 5, 7)) {
             for (int z = 0; z < 8; z++) helper.setBlock(x, 1, z, Blocks.STONE);
             // Wait out the new player's spawn protection.
             var line =
@@ -304,9 +346,18 @@ public final class TravelGameTest implements FabricGameTest, Course.Striker {
                         helper.assertTrue(
                                 Math.abs(body.getY() - start.y - 5) < 1e-4, "not at apex");
                         helper.assertTrue(body.getZ() < start.z + 6, "missed early hang");
-                        if (x == 2) {
+                        if (x != 7) {
                             helper.assertTrue(
-                                    body.hurt(body.damageSources().generic(), 2), "hit ignored");
+                                    body.hurt(body.damageSources().generic(), x == 5 ? 5 : 3),
+                                    "hit ignored");
+                            if (x == 1) {
+                                helper.assertTrue(
+                                        Engine.of(body).isPresent(), "first hit canceled");
+                                body.invulnerableTime = 0;
+                                helper.assertTrue(
+                                        body.hurt(body.damageSources().generic(), 1),
+                                        "second hit ignored");
+                            }
                         } else {
                             body.setDeltaMovement(0, .2, -.2);
                             body.hurtMarked = true;
@@ -316,23 +367,128 @@ public final class TravelGameTest implements FabricGameTest, Course.Striker {
                     93,
                     () -> {
                         try {
-                            helper.assertTrue(
-                                    line.player.getZ() < start.z + 7,
-                                    "lane "
-                                            + x
-                                            + " kept moving along curve: "
-                                            + line.player.position().subtract(start));
-                            helper.assertTrue(
-                                    Engine.of(line.player).isPresent(), "hit stopped attack clock");
-                            helper.assertTrue(
-                                    line.player.getY() < start.y + 5,
-                                    "lane " + x + " stuck at apex");
+                            if (x == 3) {
+                                helper.assertTrue(
+                                        Engine.of(line.player).isPresent(),
+                                        "light hit ended vault");
+                                helper.assertTrue(
+                                        line.player.getZ() > start.z + 7
+                                                && Math.abs(line.player.getY() - start.y - 5)
+                                                        < 1e-4,
+                                        "light hit released vault");
+                            } else {
+                                helper.assertTrue(
+                                        line.player.getZ() < start.z + 7,
+                                        "lane " + x + " kept moving");
+                                helper.assertTrue(
+                                        line.player.getY() < start.y + 5,
+                                        "lane " + x + " stuck at apex");
+                                if (x == 7)
+                                    helper.assertTrue(
+                                            Engine.of(line.player).isPresent(),
+                                            "push stopped clock");
+                                else
+                                    helper.assertTrue(
+                                            line.ends.equals(List.of(End.FELL)),
+                                            "expected knock-out " + line.ends);
+                            }
                         } finally {
                             line.close();
                         }
                     });
         }
         helper.runAfterDelay(95, helper::succeed);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void plungeScalesOnlyTheBlowAndProtectsItsLanding(GameTestHelper helper) {
+        helper.setBlock(3, 15, 2, Blocks.STONE);
+        Line line = new Line(helper, new Vec3(3.5, 16, 2.5), 0, false, (peer, tick) -> {});
+        line.pause();
+        helper.runAfterDelay(
+                65,
+                () -> {
+                    try {
+                        ServerPlayer player = line.player;
+                        Vec3 floor = player.position();
+                        var sword =
+                                MoveData.plan(
+                                                player.registryAccess(),
+                                                ResourceLocation.parse("slop_combat:sword"))
+                                        .orElseThrow();
+                        for (int height : List.of(3, 10, 30)) {
+                            var json =
+                                    JsonParser.parseString(
+                                            """
+                                            {"ways":[{"to":"drop"}],"edges":{"blade":[[0,0,0.2],[0,0,0.9]]},
+                                            "nodes":{"drop":{"ticks":12,"clip":"slop_combat:sword","fall_bonus":{},
+                                            "step":[[0,0,0,0],[12,0,0,0]],"lift":[[0,%d],[6,0]],
+                                            "blows":[{"id":"slam","at":[6,8],"track":"main","edge":"blade","radius":0.05,"damage":1,"stagger":0}]}}}
+                                            """
+                                                    .formatted(height));
+                            Graph graph = Graph.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+                            var id = ResourceLocation.parse("test:plunge");
+                            Plan plan =
+                                    Plan.of(id, graph, clip -> sword.paths().get("middle"))
+                                            .getOrThrow();
+                            var ask = new Ask(id, 1.6, 1, 1, false, Set.of(), Steering.NONE);
+                            Run run = Run.begin(height, plan, ask, 0, leap -> true).orElseThrow();
+                            player.setPos(floor.add(0, height, 0));
+                            player.setOnGround(false);
+                            float before = player.getHealth();
+                            Walk walk = Walk.of(player);
+                            for (int tick = 1; tick <= 6; tick++)
+                                walk.go(run, Travel.stand(player), tick);
+                            helper.assertTrue(
+                                    player.onGround() && Math.abs(player.getY() - floor.y) < 1e-5,
+                                    "missed ground "
+                                            + height
+                                            + " by "
+                                            + player.position().subtract(floor));
+                            helper.assertTrue(
+                                    player.getHealth() == before, "hurt by plunge " + height);
+                            if (height == 10) {
+                                helper.assertTrue(
+                                        Math.abs(Walk.multiplier(player, run, 5.4) - (1 + 6.0 / 7))
+                                                < 1e-5,
+                                        "counted the rest of the descent");
+                            }
+                            var victim = helper.spawn(EntityType.COW, 3, 16, 4);
+                            float health = victim.getHealth();
+                            Contact contact =
+                                    new Contact(
+                                            player.getId(),
+                                            height,
+                                            "slam",
+                                            Graph.Side.MAIN,
+                                            6,
+                                            victim.getId(),
+                                            victim.position());
+                            helper.assertTrue(
+                                    PlayerStrikes.strike(
+                                            player,
+                                            run,
+                                            run.part().blows().getFirst(),
+                                            contact,
+                                            victim),
+                                    "no contact");
+                            double expected = height == 3 ? 1 : height == 10 ? 2 : 4;
+                            helper.assertTrue(
+                                    Math.abs(health - victim.getHealth() - expected) < 1e-4,
+                                    "damage at " + height + ": " + (health - victim.getHealth()));
+                            victim.discard();
+                            walk.rests();
+                        }
+                        player.fallDistance = 8;
+                        float health = player.getHealth();
+                        player.doCheckFallDamage(0, -1, 0, true);
+                        helper.assertTrue(player.getHealth() < health, "ordinary fall protected");
+                    } finally {
+                        line.close();
+                        helper.setBlock(3, 15, 2, Blocks.AIR);
+                    }
+                    helper.succeed();
+                });
     }
 
     private int landings;

@@ -3,9 +3,11 @@ package io.github.virtuouz.slop.combat.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.virtuouz.slop.combat.impl.Swings;
+import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.hit.Strike;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,6 +26,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(Player.class)
 abstract class PlayerMixin {
+    // Count only health lost after armor, effects and absorption.
+    @WrapOperation(
+            method = "actuallyHurt",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
+    private void slop_combat$healthLost(Player body, float health, Operation<Void> set) {
+        float before = body.getHealth();
+        set.call(body, health);
+        if (body instanceof ServerPlayer player) Recovery.hurt(player, before - player.getHealth());
+    }
+
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void slop_combat$onlyOnceASwing(Entity target, CallbackInfo info) {
         Swings.Blow blow = Swings.blow((Entity) (Object) this);

@@ -74,8 +74,8 @@ GROUND = (("right_toe", 0, 2.5), ("left_toe", 0, 2.5), ("right_toe", 17, 18),
           ("left_toe", 17, 18), ("left_toe", 20.5, 22.5), ("right_toe", 21.5, 22.5))
 move = Move(keys, live=(9.75, 11.25), leave=17, weapon=HAMMER, style=STYLE,
             markers=dict(plant=11, lift=22), versions={
-    "still": Motion((0, FAR), over=(FROM, TO), plants=GROUND, lift=LIFT),
+    "still": Motion((0, FAR), over=(FROM, TO), plants=GROUND, lift=LIFT, fall_bonus={}),
     # After the drop: its first key is the drop's crash, so the bounce comes out of it.
-    "bounce": Motion((0, FAR), over=(FROM, TO), plants=GROUND, lift=LIFT,
+    "bounce": Motion((0, FAR), over=(FROM, TO), plants=GROUND, lift=LIFT, fall_bonus={},
                      edits={1.5: hold(0, **crash(6.8, rise=2.5, lean=44, head=(0, 6))).changes}),
 })

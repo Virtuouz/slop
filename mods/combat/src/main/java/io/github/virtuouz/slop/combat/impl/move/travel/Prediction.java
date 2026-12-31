@@ -445,7 +445,7 @@ public final class Prediction {
 
     /** The server moved the body some other way, such as by a knockback: that counts. */
     public void pushed() {
-        if (run != null) {
+        if (run != null && (body.onGround() || body.hurtTime == 0)) {
             pushed = run.start();
         }
         fix = Vec3.ZERO;

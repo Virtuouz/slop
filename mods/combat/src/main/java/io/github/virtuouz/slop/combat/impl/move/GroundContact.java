@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.move;
 
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.impl.move.hit.Sweep;
+import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,7 +36,7 @@ public record GroundContact(
                 hit.normal(),
                 body.level().getBlockState(hit.block()),
                 hit.speed(),
-                impact);
+                (int) Math.round(impact * Walk.multiplier(body, run, hit.time())));
     }
 
     public static int impact(LivingEntity body, Run run, Graph.Side side, boolean landingHit) {

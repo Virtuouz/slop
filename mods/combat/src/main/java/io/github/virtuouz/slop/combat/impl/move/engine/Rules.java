@@ -329,7 +329,7 @@ public final class Rules {
             sneaking = player.isShiftKeyDown();
         }
 
-        private static boolean floor(Player player) {
+        public static boolean floor(Player player) {
             return !player.level()
                     .noBlockCollision(player, player.getBoundingBox().move(0, -1e-4, 0));
         }

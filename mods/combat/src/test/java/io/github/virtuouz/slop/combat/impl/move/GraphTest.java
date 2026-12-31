@@ -41,6 +41,35 @@ class GraphTest {
     }
 
     @Test
+    void fallCurveAndKnockoutTravelWithTheMove() {
+        var json =
+                JsonParser.parseString(
+                                """
+                                {"ways":[{"to":"drop"}],"nodes":{"drop":{"ticks":40,"clip":"test:drop",
+                                 "fall_bonus":{"from":2,"full":10,"cap":3},"knockout":5,"blows":[]}}}
+                                """)
+                        .getAsJsonObject();
+        Graph graph = Graph.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(graph, roundTrip(NbtOps.INSTANCE, Graph.CODEC, graph));
+        var step = graph.nodes().get("drop").stride();
+        assertEquals(5, step.knockout());
+        var curve = step.fallBonus().orElseThrow();
+        assertEquals(1, curve.multiplier(1));
+        assertEquals(2, curve.multiplier(6));
+        assertEquals(3, curve.multiplier(30));
+        var node = json.getAsJsonObject("nodes").getAsJsonObject("drop");
+        node.addProperty("knockout", 0);
+        assertTrue(Graph.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent());
+        node.remove("knockout");
+        var bonus = node.getAsJsonObject("fall_bonus");
+        bonus.addProperty("cap", 4.1);
+        assertTrue(Graph.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent());
+        bonus.remove("cap");
+        bonus.addProperty("full", 2);
+        assertTrue(Graph.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent());
+    }
+
+    @Test
     void eachPassKeepsItsOwnMarkAndCues() {
         var json =
                 JsonParser.parseString(
