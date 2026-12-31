@@ -63,6 +63,39 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Vertical wheel rehearsal
+
+Run [s05.shots](src/main/resources/stage/s05.shots) with BossShots in a
+disposable flat world. It builds a temporary court and records a 4:3 take
+at 30 fps. The stage includes f419 and f495–496 as handles. Use pictures
+00001 through 00075 for S013 and S014. The first camera tick is f419.
+Use `Scene.load("s05").view((f - 419) * 2.0 / 3)` for the eye and target.
+
+For joins and effects sample `new VerticalWheel(f).sample()` at fractional
+picture numbers. Positions are in model pixels from (0, −60, 0). Multiply
+by (1, −1, −1) and 0.9375/16 before adding that origin. Apply the same
+basis after each joint rotation. The chest pivot is the neck. The middle
+of the two thigh pivots gives the root. Difference the roots at f ± 0.75
+for travel per tick. Use the head's local −Z for gaze. The cyan, twin,
+warm and hook mounts take PropModels directly, with +Y toward the tip.
+Keep both arc blades distinct from the light on the hip rod.
+
+* f420 starts in Wait opposite a hovering low guard. Both roots are
+  stationary. The two jaws and weapon lights continue across the join.
+* Take the standing echo from f443 for f444–474. Keep it at departure.
+  The loose pole leaves at f442 and returns at f475. Follow its +Y end
+  through the wheel. Anchor the ivory rim separately through f465.
+* At f495 the runner has started to coil for the next rush. The knight
+  is floating again. Carry the final small crown wake and ambient lights
+  through the join. The wake, echo, scratches and atmosphere are cues for
+  separate effects passes. This take draws the players and props only.
+
+The wheel turns about local Z. Use the same enlargement as WheelStand
+for a trail point. Multiply its offset from the hub by
+`1 + 0.27 * clamp(min(f - 441, 476 - f) / 3, 0, 1)`. Do this before
+rotating the offset. Do not scale the hub position. Sample the blade
+between pictures for the fast turns. The jaws follow the two independent
+phases in WheelStand and stay behind the cast.
 ## First flurry
 
 [Film S04](film/s04.md) for two player drawings on the stage clock.
