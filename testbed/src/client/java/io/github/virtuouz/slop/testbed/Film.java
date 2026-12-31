@@ -279,6 +279,8 @@ public final class Film {
     @Nullable
     public static View view() {
         if (Stage.busy()) return Stage.camera();
+        View flight = Flight.view();
+        if (flight != null) return flight;
         Minecraft game = Minecraft.getInstance();
         if (follow && view != null && game.player != null) {
             Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
