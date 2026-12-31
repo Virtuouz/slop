@@ -1037,6 +1037,10 @@ vanilla:
 
 ## Bending the spine in move clips
 
+The [testbed figure](art/trial/figure/README.md) films a wide player with
+independent shoulders, boots and attached props. Its trial keys run in
+BossShots only.
+
 The [optional waist track](art/README.md#bend-the-middle-of-a-move) lets the
 chest and waist lean, bend and twist separately. In third person, on your own
 player and on others, the skin, jacket and armor boxes that follow the body
@@ -1046,6 +1050,9 @@ tracks or derives both arms from the body and weapon path. The camera stays put.
 Clips without a waist track use the original bend.
 
 ## Trying a sword drawing
+
+[Match a chain to a private film](art/roto.md) with a floor grid, keyed camera,
+frame-by-frame overlays, silhouette overlap and estimated room tracks.
 
 The [marks command](art/marks.md) measures a finished clip or chain and drafts
 danger, contacts, exits and travel alongside the author's timings. Speed

@@ -42,8 +42,8 @@ import org.joml.Vector3f;
 /** A flat-floor rehearsal from the packed joints and the server path. */
 public final class Preview {
     private static final boolean REVIEW = System.getenv("SKETCH_REVIEW") != null;
-    private static final int W = REVIEW ? 426 : 360;
-    private static final int H = REVIEW ? 360 : 272;
+    private static final int W = Integer.getInteger("sketch.width", REVIEW ? 426 : 360);
+    private static final int H = Integer.getInteger("sketch.height", REVIEW ? 360 : 272);
     private static final boolean CONTACTS = System.getenv("SKETCH_CONTACTS") != null;
     private static final int INK = 0x101723;
     private static final int MAIN = 0xd66848;
@@ -243,6 +243,7 @@ public final class Preview {
     // Rasterise triangles with depth, so a bent arm can wrap around the chest.
     static final class Camera {
         private final int view;
+        private Roto roto;
         private final Vector3f offset;
         // A sheet may ask for another look: SKETCH_REAR turns the rear camera (radians round
         // the fighter, 0 is straight behind), SKETCH_ZOOM enlarges, SKETCH_FOLLOW keeps the
@@ -273,7 +274,7 @@ public final class Preview {
 
         Vector3f project(Vector3f point) {
             if (view == 2) {
-                float zoom = 180 / Math.max(.08f, -point.z);
+                float zoom = (roto == null ? 180 : roto.focal) / Math.max(.08f, -point.z);
                 return new Vector3f(W / 2f + zoom * point.x, H / 2f - zoom * point.y, zoom);
             }
             var p = new Vector3f(point).add(offset).sub(0, 9, 0);
@@ -322,6 +323,12 @@ public final class Preview {
                             : (int) ((color >> 16) * light) << 16
                                     | (int) (((color >> 8) & 255) * light) << 8
                                     | (int) ((color & 255) * light);
+            if (roto != null) {
+                a = roto.eye(a);
+                b = roto.eye(b);
+                c = roto.eye(c);
+                d = roto.eye(d);
+            }
             // The own arm starts behind the eye. Clip before dividing by depth.
             if (view == 2 && Math.max(Math.max(a.z, b.z), Math.max(c.z, d.z)) > -.08f) {
                 var clipped = new Vector3f[6];
@@ -842,32 +849,7 @@ public final class Preview {
                         g.fillOval((int) dot.x - 1, (int) dot.y - 1, 3, 3);
                     }
                 }
-                c.box(new Limb(solved.neck(), solved.head(), Bend.NONE), 0, 4, 4, -8, 0, 0xe2eaf5);
-                c.box(
-                        new Limb(solved.neck(), solved.chest(), solved.waist()),
-                        0,
-                        4,
-                        2,
-                        0,
-                        12,
-                        0x98aaca);
-                c.box(solved.main(), -side, 2, 2, -2, 10, MAIN);
-                c.box(solved.other(), side, 2, 2, -2, 10, FREE);
-                c.box(solved.mainLeg(), 0, 2, 2, 0, 12, 0xbd594a);
-                c.box(solved.otherLeg(), 0, 2, 2, 0, 12, 0x5085af);
-                c.sword(
-                        implement(stance, t).main().fist(),
-                        stance.main().weapon(),
-                        length / (float) Support.PIXEL,
-                        color);
-                if (pair)
-                    c.sword(
-                            stance.other().fist(),
-                            stance.other().weapon(),
-                            length / (float) Support.PIXEL,
-                            second);
-                if (plate != null)
-                    c.shield(solved.other().point(new Vector3f(side, 9, 0)), plate[0], plate[1], 1);
+                figure(c, stance, solved, t, color, second);
             }
             if (CONTACTS && view < 2) {
                 if (right.edge() != 0)
@@ -899,6 +881,48 @@ public final class Preview {
         }
         base.dispose();
         return image;
+    }
+
+    private void figure(
+            Camera c, Stance stance, Stance.Solved solved, double t, int color, int second) {
+        int side = mirror ? -1 : 1;
+        var plate = carried(t);
+        c.box(new Limb(solved.neck(), solved.head(), Bend.NONE), 0, 4, 4, -8, 0, 0xe2eaf5);
+        c.box(new Limb(solved.neck(), solved.chest(), solved.waist()), 0, 4, 2, 0, 12, 0x98aaca);
+        c.box(solved.main(), -side, 2, 2, -2, 10, MAIN);
+        c.box(solved.other(), side, 2, 2, -2, 10, FREE);
+        c.box(solved.mainLeg(), 0, 2, 2, 0, 12, 0xbd594a);
+        c.box(solved.otherLeg(), 0, 2, 2, 0, 12, 0x5085af);
+        c.sword(
+                implement(stance, t).main().fist(),
+                stance.main().weapon(),
+                length / (float) Support.PIXEL,
+                color);
+        if (pair)
+            c.sword(
+                    stance.other().fist(),
+                    stance.other().weapon(),
+                    length / (float) Support.PIXEL,
+                    second);
+        if (plate != null)
+            c.shield(solved.other().point(new Vector3f(side, 9, 0)), plate[0], plate[1], 1);
+    }
+
+    private void overlay(Roto roto, Stance pose, double tick, Vector3f root) throws IOException {
+        var solved = solve(pose, tick);
+        var image = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
+        var camera = new Camera(image, 2, new Vector3f(), true, 0);
+        camera.roto = roto;
+        roto.begin(root);
+        figure(camera, pose, solved, tick, STEEL, STEEL);
+        roto.mark("head", solved.head().transform(new Vector3f(0, -4, 0)).add(solved.neck()));
+        roto.mark("grip", pose.main().fist());
+        roto.mark("other", pose.other().fist());
+        roto.mark("tip", tip(implement(pose, tick)));
+        if (pair) roto.mark("other_tip", tip(pose.other()));
+        roto.mark("main_foot", solved.mainLeg().point(new Vector3f(0, 12, 0)));
+        roto.mark("other_foot", solved.otherLeg().point(new Vector3f(0, 12, 0)));
+        roto.finish(image, camera.depth, tick, node);
     }
 
     private static void dot(Graphics2D g, Vector3f point) {
@@ -947,13 +971,14 @@ public final class Preview {
     /** A buffered route on clear ground. Keep the last displayed pose and world-space trail. */
     private static void chain(Map<String, Preview> cells, String[] args)
             throws IOException, InterruptedException {
-        var encoder = encoder(Path.of(args[0], "chain.mp4"), 80);
+        var roto = args[2].equals("--roto") ? new Roto(Path.of(args[0]), W, H) : null;
+        var encoder = roto == null ? encoder(Path.of(args[0], "chain.mp4"), 80) : null;
         var bytes = buffer();
         var trail = new ArrayDeque<Vector3f>();
         var origin = new Vector3f();
         Stance last = null;
         double next = 0;
-        try (var stream = encoder.getOutputStream()) {
+        try (var stream = encoder == null ? null : encoder.getOutputStream()) {
             for (int i = 4; i < args.length; i += 3) {
                 var p = cells.get(args[i]);
                 var clock = p.clock;
@@ -977,7 +1002,7 @@ public final class Preview {
                                 Math.min(clock.real(first) - .5, clock.real(limit)) - start,
                                 1,
                                 Playing.INTO);
-                if (REVIEW && i == 4) {
+                if (roto == null && REVIEW && i == 4) {
                     var approach = new ReviewStage.Approach(p.node);
                     for (int frame = 0; frame < approach.frames(); frame++) {
                         var pose = approach.step(p.pose(entry), frame);
@@ -1016,21 +1041,35 @@ public final class Preview {
                                                 : pose.mended(from, to, left);
                     }
                     var root = p.travel(tick).add(origin);
-                    var image =
-                            p.frame(tick, p.node, false, pose, p.solve(pose, tick), trail, root);
-                    bytes.asIntBuffer()
-                            .put(((DataBufferInt) image.getRaster().getDataBuffer()).getData());
-                    stream.write(bytes.array());
-                    trail.addFirst(p.head(pose).add(root));
-                    if (trail.size() > 8) trail.removeLast();
+                    if (roto != null) {
+                        if (roto.sample()) p.overlay(roto, pose, tick, root);
+                        else p.solve(pose, tick);
+                        if (roto.done()) return;
+                    } else {
+                        var image =
+                                p.frame(
+                                        tick,
+                                        p.node,
+                                        false,
+                                        pose,
+                                        p.solve(pose, tick),
+                                        trail,
+                                        root);
+                        bytes.asIntBuffer()
+                                .put(((DataBufferInt) image.getRaster().getDataBuffer()).getData());
+                        stream.write(bytes.array());
+                        trail.addFirst(p.head(pose).add(root));
+                        if (trail.size() > 8) trail.removeLast();
+                    }
                     last = pose;
                 }
                 origin.add(p.travel(end));
                 next -= duration;
             }
         } finally {
-            encoder.waitFor();
+            if (encoder != null) encoder.waitFor();
         }
+        if (roto != null) throw new IOException("reference extends past the chain");
         if (encoder.exitValue() != 0) throw new IOException("ffmpeg failed");
     }
 
@@ -1042,7 +1081,7 @@ public final class Preview {
                         Boolean.parseBoolean(args[1]),
                         StudySword.length(Float.parseFloat(args[3])),
                         cells);
-        if (args[2].equals("--chain")) {
+        if (args[2].equals("--chain") || args[2].equals("--roto")) {
             chain(cells, args);
             return;
         }

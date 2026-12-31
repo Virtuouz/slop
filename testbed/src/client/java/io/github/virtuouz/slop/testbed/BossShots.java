@@ -165,6 +165,7 @@ public final class BossShots implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Echo.register();
         String script = System.getProperty("slop.shots", "");
         if (script.isBlank()) {
             return;
@@ -197,11 +198,15 @@ public final class BossShots implements ClientModInitializer {
                     ResourcePackActivationType.ALWAYS_ENABLED);
         }
         Trace.register(script);
+        WorldRenderEvents.AFTER_ENTITIES.register(SetDetails::draw);
         ResourceManagerHelper.registerBuiltinResourcePack(
                 ResourceLocation.fromNamespaceAndPath("slop_testbed", "rolls"),
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
+        ClientTickEvents.END_WORLD_TICK.register(level -> Stage.tick());
+        WorldRenderEvents.START.register(context -> Stage.beforeRender());
+        FigureStand.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
             frame();
@@ -232,6 +237,7 @@ public final class BossShots implements ClientModInitializer {
         }
         BiomeShots.tick(game, server);
         // The script waits for the pictures of a biome.
+        if (Stage.busy()) return;
         if (!BiomeShots.busy() && !Guide.busy()) {
             tick++;
         }
@@ -319,8 +325,11 @@ public final class BossShots implements ClientModInitializer {
             return; // read before the world is made
         }
         if (Film.run(game, line)
+                || FilmSet.run(game, server, line)
+                || Echo.run(game, line)
                 || FireShots.run(line)
                 || Trial.run(game, line)
+                || FigureStand.run(game, line)
                 || Keys.run(game, line)
                 || Hand.run(game, line)
                 || Guide.run(line)

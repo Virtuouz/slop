@@ -1,0 +1,13 @@
+{
+  "life": {"hold": 2.7, "end": 0},
+  "layers": [{
+    "kind": "slop_testbed:echo",
+    "color": "#317be7",
+    "rim": "#4b93ff",
+    "width": 2,
+    "copies": 5,
+    "stretch": 1.55,
+    "length": {"by": "age", "points": [[0, 0.6], [2.7, 2.3]]},
+    "opacity": {"by": "age", "points": [[0, 0.88], [1.4, 0.74], [2.7, 0]]}
+  }]
+}

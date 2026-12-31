@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.testbed.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import io.github.virtuouz.slop.testbed.Film;
+import io.github.virtuouz.slop.testbed.Stage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix4f;
@@ -11,6 +12,17 @@ import org.spongepowered.asm.mixin.injection.At;
 /** Leave culling in perspective. Its camera cube must fit as the frustum backs away. */
 @Mixin(GameRenderer.class)
 abstract class FilmProjectionMixin {
+    @ModifyExpressionValue(
+            method = "renderLevel",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/renderer/GameRenderer;getFov(Lnet/minecraft/client/Camera;FZ)D"))
+    private double stageFov(double value) {
+        return Stage.busy() ? Stage.fov() : value;
+    }
+
     @ModifyExpressionValue(
             method = "renderLevel",
             at =

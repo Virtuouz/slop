@@ -1,0 +1,117 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Chain • frame study</title>
+<style>
+body {background:#101723;color:#dae4ec;font:15px system-ui;margin:20px}
+main {width:fit-content;margin:auto}
+label,select,output {margin-right:14px}
+input {vertical-align:middle;accent-color:#65eee5}
+canvas {display:block;background:#192433;cursor:crosshair;margin:12px 0}
+#time {width:55%}
+#read {white-space:pre;font:14px monospace}
+</style>
+<main>
+<select id="mode"><option>Onion</option><option>Wipe</option><option>Beside</option><option>Outline</option></select>
+<label>Mix / wipe <input id="mix" type="range" value="50"></label>
+<label><input type="checkbox" id="floor">Floor</label>
+<label><input type="checkbox" id="mask">Mask</label>
+<label><input type="checkbox" id="pins" checked>Points</label>
+<canvas id="screen"></canvas>
+<button id="back">←</button><input id="time" type="range" value="0"><button id="next">→</button>
+<output id="pixel">Click to read pixels</output>
+<p id="read"></p>
+<span style="color:#65eee5">Overlap 0–100%</span> · <span id="scale" style="color:#ffc45f"></span>
+<canvas id="plot" height="90"></canvas>
+</main>
+<script>
+const [w,h,frames] = /*DATA*/
+const el = id => document.getElementById(id)
+const screenView = el('screen'), time = el('time'), plot = el('plot')
+time.max = frames.length-1
+plot.width = w
+const peak = frames.reduce((max,r)=>Math.max(max,r.mean || 0),1)
+el('scale').textContent = 'Mean error 0–'+peak.toFixed(1)+' px'
+function chart(i) {
+  const c = plot.getContext('2d')
+  c.clearRect(0,0,w,90)
+  const x = j => (w-1)*j/Math.max(1,frames.length-1)
+  for (const [name,limit,color] of [['iou',1,'#65eee5'],['mean',peak,'#ffc45f']]) {
+    c.strokeStyle = c.fillStyle = color
+    c.beginPath()
+    frames.forEach((r,j)=>{
+      if (r[name] == null) return
+      const y = 86-82*r[name]/limit
+      if (frames[j-1]?.[name] == null) c.moveTo(x(j),y)
+      else c.lineTo(x(j),y)
+      c.fillRect(x(j)-1,y-1,3,3)
+    })
+    c.stroke()
+  }
+  c.fillStyle = '#ffffff99'
+  c.fillRect(x(i),0,1,90)
+}
+let request = 0
+async function draw() {
+  const serial = ++request, i = Number(time.value), r = frames[i]
+  const [ref,kit,edge,mask] = await Promise.all(['ref','kit','edge','mask'].map(async name=>{
+    const image = new Image()
+    image.src = name+i+'.png'
+    await image.decode()
+    return image
+  }))
+  if (serial !== request) return
+  const mode = el('mode').value, mix = el('mix').value/100
+  const offset = mode === 'Beside' ? w : 0
+  screenView.width = w+offset
+  screenView.height = h
+  const c = screenView.getContext('2d')
+  c.drawImage(ref,0,0)
+  if (el('mask').checked) c.drawImage(mask,0,0)
+  c.save()
+  if (mode === 'Wipe') {
+    c.beginPath()
+    c.rect(w*mix,0,w,h)
+    c.clip()
+    c.clearRect(0,0,w,h)
+  }
+  if (el('floor').checked) {
+    c.strokeStyle = '#90fedb88'
+    c.beginPath()
+    for (const [x,y,u,v] of r.grid) { c.moveTo(x+offset,y); c.lineTo(u+offset,v) }
+    c.stroke()
+  }
+  c.globalAlpha = mode === 'Onion' ? mix : 1
+  if (mode !== 'Outline') c.drawImage(kit,offset,0)
+  c.globalAlpha = 1
+  if (mode !== 'Onion' || mix > 0) c.drawImage(edge,offset,0)
+  c.restore()
+  if (el('pins').checked) for (const [name,[x,y]] of Object.entries(r.points)) {
+    c.fillStyle = c.strokeStyle = '#ffc45f'
+    c.fillRect(x-2,y-2,5,5)
+    c.fillText(name,x+5,y)
+    if (r.marks[name]) {
+      const [u,v] = r.marks[name]
+      if (!offset) { c.beginPath(); c.moveTo(x,y); c.lineTo(u,v); c.stroke() }
+      c.fillStyle = '#65eee5'
+      c.fillRect(offset+u-2,v-2,5,5)
+    }
+  }
+  el('read').textContent = 'F'+r.frame+'   '+r.node+'   '+r.tick.toFixed(2)+' t   IoU '+
+    (r.iou == null ? '—' : (100*r.iou).toFixed(1)+'%')+'   mean '+(r.mean?.toFixed(1) ?? '—')+
+    ' px\n'+Object.entries(r.errors).map(([name,e])=>name+' '+e.toFixed(1)).join('   ')
+  chart(i)
+}
+function step(d) { time.value = Number(time.value)+d; draw() }
+el('back').onclick = ()=>step(-1)
+el('next').onclick = ()=>step(1)
+document.onkeydown = e=>{
+  if (['ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault()
+    step(e.key==='ArrowLeft' ? -1 : 1)
+  }
+}
+document.oninput = draw
+screenView.onclick = e=>el('pixel').textContent = '['+(e.offsetX%w)+', '+e.offsetY+']'
+plot.onclick = e=>{ time.value = Math.round(e.offsetX*(frames.length-1)/(w-1)); draw() }
+draw()
+</script>

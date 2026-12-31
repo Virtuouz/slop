@@ -93,6 +93,9 @@ turns the player's look to where an arrow meets the mob that `walk` moves.
 
 ## The stand for combat moves
 
+Use the [figure command](../../mods/combat/art/trial/figure/README.md)
+for third-person joint studies without a gameplay move.
+
 ```sh
 testbed/film/combat.py sword            # eight takes, films, picture sheet and table
 testbed/film/combat.py sword --quick    # two takes: from the side and in the own view
@@ -422,3 +425,34 @@ archived folders. Set `FFMPEG` to the film stand's ffmpeg. Each 720p film
 pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
+
+## Frozen poses
+
+Run `testbed/film/echo.shots` in the disposable world. The camera cuts after two departures.
+Check the feet against the floor joints as the player moves away. The third take leaves a short
+blue wake. Compare the `bare` and `twenty` measurements in the log. The grid makes twenty separate
+captures before measurement. The effects timer includes submission and any driver stalls.
+It does not time GPU completion or count vertices in the retained buffers.
+
+Use `echo slop_testbed:evade` or `echo slop_testbed:rush` before moving the player. For another
+actor call `Echo.play(actor, partialTick, direction, effectId)` on the client render thread outside
+the entity draw. The cue samples the renderer once, including textured entity layers, and plays
+a Core effect at the interpolated feet. The direction is a world vector along travel. A zero
+vector leaves the pose unstretched. The script uses the player's look direction.
+
+In a `slop_testbed:echo` layer, `color` and `rim` take colour curves. `width` is the inner edge
+in pixels at 720p, `opacity` multiplies the effect strength and `additive` selects light blending.
+`copies` counts the departure too (1–16). `length` is the distance in blocks to the last copy.
+`stretch` scales along travel about the waist. Width, opacity, length and stretch
+can follow Core curves such as `age` in ticks. Use a finite life. A resource reload drops
+active snapshots. Renderers using other vertex formats need separate support.
+
+## Scene playback
+
+The [stage command](../src/main/resources/stage/README.md) records a seeded cast of Combat players and mobs with a moving camera, cuts and slow motion.
+
+## Empty combat sets
+
+[Film sets](sets.md) describes the court, plain and cave, their measurements
+and how to place them before a take. Run [sets.shots](sets.shots) in a fresh
+disposable world for three views of each.

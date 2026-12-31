@@ -1,10 +1,14 @@
 # Unreleased
 
+- Pose a player with movable shoulders, boots and linked cloth on the
+  developer film stand. Stock clips stay unchanged.
 - Launch a vault with velocity, gravity and optional midair pushes. The
   hammer trial follows the arc down to the landing. Interrupt a carried
   leap and the fighter keeps moving, slides and gets up. Update both sides
   to `engine_28` for the release velocity.
 
+- Compare a packed chain with a local film in the offline kit. Fit the
+  camera to floor marks and export grip and tip tracks with pixel errors.
 - Compare a recorded take with a reference shot offline using paired films,
   frame sheets and per-shot scores.
 - Film trial clips and links in six views at full and quarter speed, with

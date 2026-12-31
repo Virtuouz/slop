@@ -153,7 +153,9 @@ public final class Film {
     /** Whether the step was one of this class's. */
     static boolean run(Minecraft game, String line) {
         String[] parts = line.split(" ");
-        if (line.startsWith("skin ")) {
+        if (line.startsWith("stage ")) {
+            Stage.start(game, line);
+        } else if (line.startsWith("skin ")) {
             PlayerSkin.Model arms =
                     parts[1].equals("slim") ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE;
             var texture =
@@ -262,16 +264,17 @@ public final class Film {
                 Double.parseDouble(parts[from + 2]));
     }
 
-    private static File folder(String of) {
+    static File folder(String of) {
         return new File(System.getProperty("slop.shots.folder"), "film/" + of);
     }
 
     static boolean busy() {
-        return name != null || UNSAVED.get() > 0;
+        return Stage.busy() || name != null || UNSAVED.get() > 0;
     }
 
     @Nullable
     public static View view() {
+        if (Stage.busy()) return Stage.camera();
         Minecraft game = Minecraft.getInstance();
         if (follow && view != null && game.player != null) {
             Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
@@ -292,6 +295,7 @@ public final class Film {
 
     /** A frame of the game has been drawn. */
     public static void drawn() {
+        Stage.drawn(Minecraft.getInstance());
         Minecraft game = Minecraft.getInstance();
         if (name == null || game.player == null) {
             return;
@@ -301,7 +305,7 @@ public final class Film {
         // If the last one took too long, this picture stands in for those missed.
         for (int i = 0; frame < frames && now >= frame / (double) PER_TICK; i++) {
             late += i > 0 ? 1 : 0;
-            save(game, new File(folder(name), String.format("%05d.png", frame++)));
+            save(game, new File(folder(name), String.format("%05d.png", frame++)), false);
         }
         Trace.frame(game, now, frame - before);
         if (frame >= frames) {
@@ -311,12 +315,22 @@ public final class Film {
         }
     }
 
-    private static void save(Minecraft game, File file) {
+    static void save(Minecraft game, File file, boolean bars) {
         var image = Screenshot.takeScreenshot(game.getMainRenderTarget());
         UNSAVED.incrementAndGet();
         Util.ioPool()
                 .execute(() -> {
                     try (image) {
+                        if (bars) {
+                            int height = image.getHeight() / 10;
+                            image.fillRect(0, 0, image.getWidth(), height, 0xff000000);
+                            image.fillRect(
+                                    0,
+                                    image.getHeight() - height,
+                                    image.getWidth(),
+                                    height,
+                                    0xff000000);
+                        }
                         image.writeToFile(file);
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
