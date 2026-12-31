@@ -143,6 +143,68 @@ public final class TravelGameTest implements FabricGameTest, Course.Striker {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void liftLandsOnTheWorldAndKeepsPlaying(GameTestHelper helper) {
+        helper.setBlock(3, 1, 2, Blocks.STONE);
+        var sword =
+                MoveData.plan(
+                                helper.getLevel().registryAccess(),
+                                ResourceLocation.parse("slop_combat:sword"))
+                        .orElseThrow();
+        for (boolean drop : List.of(true, false)) {
+            String keys = drop ? "[[0,1.25],[2,0.5]]" : "[[0,0],[1,1],[2.5,0],[4,2],[6,0]]";
+            var json =
+                    JsonParser.parseString(
+                            """
+                            {"ways":[{"to":"wheel"}],"nodes":{"wheel":{"ticks":12,"clip":"slop_combat:sword",
+                            "step":[[0,0,0,0],[12,0,0,0]],"lift":%s,"blows":[]}}}
+                            """
+                                    .formatted(keys));
+            var graph = Graph.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+            var id = ResourceLocation.parse("test:wheel");
+            Plan plan = Plan.of(id, graph, clip -> sword.paths().get("middle")).getOrThrow();
+            var ask = new Ask(id, 1.6, 1, 1, false, Set.of(), Steering.NONE);
+            Run run = Run.begin(1, plan, ask, 0, leap -> true).orElseThrow();
+            Line line = new Line(helper, new Vec3(3.5, 2, 2.5), 0, false, (peer, tick) -> {});
+            try {
+                ServerPlayer player = line.player;
+                Sync.pin(player, "wheel", "", 0, List.of());
+                double floor = player.getY();
+                if (drop) {
+                    player.setPos(player.position().add(0, 4.25, 0));
+                    player.setOnGround(false);
+                }
+                landings = 0;
+                Course course = new Course(player.getId(), run);
+                for (int tick = 1; tick <= 10; tick++) {
+                    Stand before = Travel.stand(player);
+                    Footing initial = new Footing(tick, before, before, player.onGround());
+                    course.tick(
+                            initial,
+                            new WorldField(line.hero),
+                            this,
+                            (current, stand, from, to) ->
+                                    Travel.move(player, current, stand, initial.tick(), from, to));
+                    double up = player.getY() - floor;
+                    if (tick == 1)
+                        helper.assertTrue(
+                                Math.abs(up - (drop ? 3.875 : 1)) < 1e-5, "wrong takeoff " + up);
+                    if (!drop && tick == 4)
+                        helper.assertTrue(Math.abs(up - 2) < 1e-5, "second arc " + up);
+                    if (tick == 10)
+                        helper.assertTrue(
+                                Math.abs(up) < 1e-5 && player.onGround(), "missed floor " + up);
+                }
+                helper.assertTrue(
+                        course.end() == null && course.run() == run, "landing ended wheel");
+                helper.assertTrue(landings == (drop ? 1 : 2), "landings " + landings);
+            } finally {
+                line.close();
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 320)
     public void vaultAcrossTerrainOnDelayedLines(GameTestHelper helper) {
         int start = 1;

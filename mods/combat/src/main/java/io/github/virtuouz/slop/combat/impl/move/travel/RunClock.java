@@ -46,7 +46,7 @@ public final class RunClock {
         return restore(active, plans, origin + active.start());
     }
 
-    private record Hit(Visit visit, String blow, @Nullable Integer victim) {}
+    private record Hit(Visit visit, String blow, @Nullable Integer victim, double landingTime) {}
 
     private final LinkedHashSet<Hit> hits = new LinkedHashSet<>();
 
@@ -107,18 +107,20 @@ public final class RunClock {
     /** Delayed creature contacts can belong to a preceding visit in the same life. */
     public boolean first(ContactMessage message) {
         var contact = message.contact();
-        return first(message.visit().orElseThrow(), contact.blow(), contact.victim());
+        return first(message.visit().orElseThrow(), contact.blow(), contact.victim(), 0);
     }
 
     public boolean first(GroundMessage message) {
-        return first(message.visit(), message.contact().blow(), null);
+        // All landings have an empty blow. Two in the same visit can be distinct.
+        var hit = message.contact();
+        return first(message.visit(), hit.blow(), null, hit.blow().isEmpty() ? hit.time() : 0);
     }
 
-    private boolean first(Visit visit, String blow, @Nullable Integer victim) {
+    private boolean first(Visit visit, String blow, @Nullable Integer victim, double landingTime) {
         if (latest == null
                 || !latest.header().visit().actor().equals(visit.actor())
                 || visit.generation() != latest.header().visit().generation()) return false;
-        if (!hits.add(new Hit(visit, blow, victim))) return false;
+        if (!hits.add(new Hit(visit, blow, victim, landingTime))) return false;
         if (hits.size() > 1024) hits.removeFirst();
         return true;
     }

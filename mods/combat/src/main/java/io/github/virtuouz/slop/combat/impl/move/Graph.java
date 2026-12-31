@@ -189,7 +189,7 @@ public record Graph(
                         b.group(
                                         Place.STEP.forGetter(Step::path),
                                         Height.CODEC
-                                                .listOf(3, Integer.MAX_VALUE)
+                                                .listOf(2, Integer.MAX_VALUE)
                                                 .optionalFieldOf("lift", List.of())
                                                 .forGetter(Step::lift),
                                         Codec.BOOL
@@ -204,9 +204,10 @@ public record Graph(
                                 .apply(b, Step::new));
 
         public double height(double tick) {
-            if (lift.isEmpty() || tick <= lift.getFirst().tick) return 0;
+            if (lift.isEmpty()) return 0;
+            if (tick <= lift.getFirst().tick) return lift.getFirst().blocks;
             int next = after(lift, tick);
-            if (next == lift.size()) return 0;
+            if (next == lift.size()) return lift.getLast().blocks;
             Height last = lift.get(next - 1);
             Height key = lift.get(next);
             double part = (tick - last.tick) / (key.tick - last.tick);
@@ -225,15 +226,15 @@ public record Graph(
             if (lift.isEmpty()) return null;
             if (path.stream().anyMatch(p -> p.at.y != 0)) return "lift replaces step Y";
             double last = -1;
+            if (lift.getFirst().blocks > 0 && lift.getFirst().tick != 0)
+                return "an airborne start needs a height at tick zero";
+            if (lift.stream().noneMatch(key -> key.blocks > 0)) return "lift needs a height";
             for (Height key : lift) {
                 if (key.tick < path.getFirst().tick
                         || key.tick > path.getLast().tick
                         || key.tick <= last) return "lift ticks must rise within the step";
-                boolean edge = key == lift.getFirst() || key == lift.getLast();
-                if (edge ? key.blocks != 0 : key.blocks <= 0 || key.blocks > FARTHEST)
-                    return "lift must rise from zero and land at zero within "
-                            + FARTHEST
-                            + " blocks";
+                if (!(key.blocks >= 0 && key.blocks <= FARTHEST))
+                    return "lift must stay between zero and " + FARTHEST + " blocks";
                 last = key.tick;
             }
             return null;

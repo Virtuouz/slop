@@ -492,13 +492,33 @@ public final class Prediction {
         Stand before = new Stand(from, stand.yaw(), stand.pitch());
         double start = Travel.since(run, tick);
         boolean hanging = hang.holds(run, tick);
+        boolean first = !hanging;
+        if (run.lifts()) {
+            // A landing and the next takeoff can fall inside one prediction tick.
+            for (Graph.Height key : run.part().stride().lift()) {
+                double at = run.time(key.tick());
+                if (at >= tick) break;
+                if (at <= start) continue;
+                stride.go(
+                        run,
+                        before,
+                        tick,
+                        Travel.gone(run, start, at, before.yaw(), speed),
+                        false,
+                        first,
+                        start,
+                        at);
+                first = false;
+                start = at;
+            }
+        }
         stride.go(
                 run,
                 before,
                 tick,
                 Travel.gone(run, start, tick, before.yaw(), speed),
                 !hanging && Stride.leaps(run, tick),
-                !hanging,
+                first,
                 start,
                 tick);
         carriedAt = tick;

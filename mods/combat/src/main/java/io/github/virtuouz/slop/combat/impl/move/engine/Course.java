@@ -76,7 +76,7 @@ public final class Course {
     private boolean freed;
     private boolean looked;
     private boolean passed;
-    private boolean landedStep;
+    private boolean airborneStep;
     private final Set<Graph.Span> grounded = new HashSet<>();
     private final Set<String> struck = new HashSet<>();
     private final Set<Integer> victims = new HashSet<>();
@@ -237,13 +237,15 @@ public final class Course {
                 }
                 for (Footing segment : motion == null ? List.of(footing) : footing.segments()) {
                     double stop = motion == null ? until : segment.end();
-                    if (!landedStep
-                            && run.lifts()
-                            && segment.ground()
-                            && segment.to().feet().y < segment.from().feet().y
-                            && stop > run.time(run.part().stride().lift().getFirst().tick())
-                            && at < run.time(run.part().stride().lift().getLast().tick())) {
-                        landedStep = landing(field, striker, segment);
+                    if (run.lifts()) {
+                        if (run.arc(at, stop) >= 0
+                                && (!segment.ground()
+                                        || segment.to().feet().y < segment.from().feet().y)) {
+                            airborneStep = true;
+                        }
+                        if (airborneStep && segment.ground() && landing(field, striker, segment)) {
+                            airborneStep = false;
+                        }
                     }
                     release(segment, field, stop);
                     beats(striker, at, stop);
@@ -276,7 +278,7 @@ public final class Course {
                 switch (Rules.landing(run, footing)) {
                     case LANDED -> {
                         landing(field, striker, footing);
-                        landedStep = false;
+                        airborneStep = false;
                         grounded.clear();
                         if (Rules.trial(run)) newVisit(true);
                         if (Live.on() && actor instanceof Fighter fighter)
@@ -402,7 +404,7 @@ public final class Course {
     }
 
     private void enter(Striker striker, Run next) {
-        landedStep = false;
+        airborneStep = false;
         pressed = null;
         if (Rules.trial(run)) newVisit(next.action() == run.action());
         run = next;

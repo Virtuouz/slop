@@ -1566,11 +1566,11 @@ A graph node can give its own `step` optional fields alongside it.
 }
 ```
 
-- `lift` gives pairs of node tick and height above takeoff in blocks. Use
-  increasing ticks inside the step, zero at either end and positive heights
-  between them. Leave step Y at zero. Straight lines join the keys by default.
+- `lift` gives pairs of node tick and drawn height in blocks. Use two or
+  more increasing ticks inside the step and nonnegative heights with at least
+  one positive height. Leave step Y at zero. Straight lines join the keys by default.
   Set `ease_lift` to ease into and out of each height. Repeat a height to hang.
-  Set `cross_edges` to clear gaps during lift. Below takeoff, gravity takes over.
+  Set `cross_edges` to clear gaps even on arcs that start and end at zero.
   Normal fall damage applies. See the [stress vault and limits](../../docs/combat-flight.md).
   The player, collision box and weapon rise together. There is no protection
   from hits. A low ceiling or the edge of the floor can cut the rise short.
@@ -1587,6 +1587,31 @@ A graph node can give its own `step` optional fields alongside it.
   lifted height out of the drawing once. Try the trial hammer on a mace.
   Sprint and tap to vault, crouch and tap for the launcher, or tap three
   times from standing for the finisher.
+
+For a step lasting at least 13 ticks from tick zero, try two arcs with `"lift": [[0,0],[2,0.75],[4,0],[5,0],[9,1.85],[13,0]]`.
+A zero separates arcs. Two zeroes leave time on the ground. Each takeoff
+uses the feet reached by the previous move and gets its own ceiling check.
+A block can end the descent early. Touchdown reports a landing without
+changing the node, its clock or its remaining blows.
+
+For an aerial opener, start at tick zero with a positive height. For example,
+`"lift": [[0,1.25],[2,1.05],[4,0.45]]` starts at the fighter's real height,
+moves down 0.8 blocks over four node ticks, then releases into gravity with
+the downward speed of the last leg. An arc open at either end can cross a
+ledge. A positive last height ends the drawn lift, even if the step and swing
+continue. Leave time in the step for the fall. A stationary step works too.
+The actual floor decides where the fighter lands. If the move ends first,
+ordinary movement takes over.
+
+The kit measures the support path from its first position. Draw the full
+heights when using `travel` or `lift`. Set `relative=True` with `lift`
+when the poses are already relative to the moving feet. To rehearse both
+paths, prepare the sketch classpath and run
+`python3 -B mods/combat/art/sketch.py set mods/combat/art/trial/arcs/arcs.py --stage`.
+Enable both sketch packs in a disposable world. With a mace, tap on level
+ground or jump and tap at the top beside a three-block drop. The
+[BossShots take](art/trial/arcs/arcs.shots) shows both from the side.
+On a stand without Git, prepend `0 revision <commit>;` with the checkout's ID.
 
 `motion.trim` limits the total horizontal distance in blocks of a post-roll step.
 Core checks the target and the offer. If the lesser of the limit and the distance to

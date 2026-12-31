@@ -600,6 +600,8 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
             for (a, low), (b, high) in zip(motion.lift, motion.lift[1:]):
                 if a <= t <= b:
                     return (x, low+(high-low)*rise((t-a)/(b-a)), z), q
+            if t > motion.lift[-1][0]:
+                return (x, motion.lift[-1][1], z), q
             return root(t)
         if not motion.travel:
             return root(t)
@@ -834,7 +836,13 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
         markers = markers | {"balance_arm": 0}
     if move.weapon and move.weapon.half_turn:
         markers = markers | {"main_half_turn": 0}
-    art = support(travel, spans=spans, **parts, entries=entries or {"catch": 0},
+    def displacement(t):
+        (x, y, z), q = travel(t)
+        return (x, y-start_height, z), q
+
+    # Support starts at the origin even when the pose starts in the air.
+    start_height = travel(0)[0][1]
+    art = support(displacement, spans=spans, **parts, entries=entries or {"catch": 0},
                   cosmetic=markers)
     drawing = bake(end, pose, own, support=art, extra=samples)
     if move.cues:

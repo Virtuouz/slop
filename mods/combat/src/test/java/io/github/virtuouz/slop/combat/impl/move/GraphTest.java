@@ -118,13 +118,26 @@ class GraphTest {
         assertEquals(.75, step.height(5.5));
         assertEquals(0, step.height(7));
         var node = json.getAsJsonObject().getAsJsonObject("nodes").getAsJsonObject("up");
+        for (String valid :
+                List.of(
+                        "[[1,0],[3,1],[4,1]]",
+                        "[[0,2],[4,1]]",
+                        "[[0,1],[2,0],[3,0],[4,1],[5,0],[6,2],[8,0]]")) {
+            node.add("lift", JsonParser.parseString(valid));
+            var arcs = Graph.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+            assertEquals(arcs, roundTrip(NbtOps.INSTANCE, Graph.CODEC, arcs));
+            var path = arcs.nodes().get("up").stride();
+            assertEquals(path.lift().getFirst().blocks(), path.height(0));
+            assertEquals(path.lift().getLast().blocks(), path.height(8));
+        }
         for (String bad :
                 List.of(
                         "[[1,1],[3,1],[4,0]]",
                         "[[1,0],[3,-1],[4,0]]",
                         "[[1,0],[3,1],[3,0]]",
                         "[[1,0],[3,1],[9,0]]",
-                        "[[1,0],[3,1],[4,1]]")) {
+                        "[[1,0],[3,0],[4,0]]",
+                        "[[0,-1],[3,1],[4,1]]")) {
             node.add("lift", JsonParser.parseString(bad));
             assertTrue(Graph.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent(), bad);
         }

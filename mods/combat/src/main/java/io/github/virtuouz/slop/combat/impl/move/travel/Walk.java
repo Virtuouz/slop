@@ -178,6 +178,7 @@ public final class Walk {
                         && !leaps
                         && !hanging
                         && !Stride.lifting(now, start, end)
+                        && !Stride.falling(now, start)
                         && wanted.lengthSqr() == 0)) {
             return Vec3.ZERO;
         }

@@ -1,5 +1,9 @@
 # Unreleased
 
+- Begin a drawn attack in midair, land and leap again in the same swing,
+  or let gravity finish the descent. The optional mace trial shows a
+  three-block drop and two arcs with separate landing cues.
+
 - Draw several blows in one clip. Give each pass a contact mark, a share
   of the damage, a sound and an effect. The preview highlights each pass
   and the film stand records all of them from one press.
