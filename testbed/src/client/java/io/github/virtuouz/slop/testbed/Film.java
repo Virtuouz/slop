@@ -156,6 +156,10 @@ public final class Film {
 
     /** Whether the step was one of this class's. */
     static boolean run(Minecraft game, String line) {
+        if (line.startsWith("carry ")) {
+            Carry.select(line.substring(6));
+            return true;
+        }
         String[] parts = line.split(" ");
         if (line.startsWith("stage ")) {
             Stage.start(game, line);
@@ -270,6 +274,10 @@ public final class Film {
 
     static File folder(String of) {
         return new File(System.getProperty("slop.shots.folder"), "film/" + of);
+    }
+
+    static float elapsed(float partial) {
+        return ticks + partial;
     }
 
     static boolean busy() {
