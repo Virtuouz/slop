@@ -93,6 +93,27 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## High dive
+
+With the S03 figure queue and costumes available, run from the project root.
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/s20.py > build/film/s20.shots
+python3 -B testbed/film/test_s20.py
+```
+
+Play the script with BossShots in a disposable flat world. It builds the
+arena around (0, 80, 0) and records the two player drawings under
+`film/dive`. The 30 fps take includes one picture at each end for joining.
+Use indices 1 through 203 for S20. The jaws enter at index 76, the belt
+passes low at 144 and the hook returns at 161. There is no hit.
+
+Camera keys in `src/main/resources/stage/s20.json` use ticks. The drawing
+uses absolute frames starting at 1690. Clear prop histories at the cut.
+Ignore jaw sockets before 1766 and the hook before 1851, when they are
+parked under the floor. Start the blue wheel on the right grip at 1854
+and end it at 1865. The effects pass supplies the wheel and star streaks.
 ## Second beam
 
 Run the [S23 script](src/main/resources/stage/s23.shots) in a disposable
