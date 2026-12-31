@@ -450,3 +450,9 @@ active snapshots. Renderers using other vertex formats need separate support.
 ## Scene playback
 
 The [stage command](../src/main/resources/stage/README.md) records a seeded cast of Combat players and mobs with a moving camera, cuts and slow motion.
+
+## Empty combat sets
+
+[Film sets](sets.md) describes the court, plain and cave, their measurements
+and how to place them before a take. Run [sets.shots](sets.shots) in a fresh
+disposable world for three views of each.

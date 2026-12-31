@@ -198,6 +198,7 @@ public final class BossShots implements ClientModInitializer {
                     ResourcePackActivationType.ALWAYS_ENABLED);
         }
         Trace.register(script);
+        WorldRenderEvents.AFTER_ENTITIES.register(SetDetails::draw);
         ResourceManagerHelper.registerBuiltinResourcePack(
                 ResourceLocation.fromNamespaceAndPath("slop_testbed", "rolls"),
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
@@ -324,6 +325,7 @@ public final class BossShots implements ClientModInitializer {
             return; // read before the world is made
         }
         if (Film.run(game, line)
+                || FilmSet.run(game, server, line)
                 || Echo.run(game, line)
                 || FireShots.run(line)
                 || Trial.run(game, line)
