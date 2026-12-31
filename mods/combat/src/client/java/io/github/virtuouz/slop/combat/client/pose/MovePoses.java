@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.client.effect.Picture;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.Drawing;
+import io.github.virtuouz.slop.combat.impl.clip.HaftPlant;
 import io.github.virtuouz.slop.combat.impl.clip.Halt;
 import io.github.virtuouz.slop.combat.impl.clip.Playing;
 import io.github.virtuouz.slop.combat.impl.clip.Ready;
@@ -90,6 +91,9 @@ public final class MovePoses {
         float bodyYaw;
 
         // The clip's own stance as it was drawn last, and what a jump of it makes up for.
+        final HaftPlant haft = new HaftPlant();
+        double plantStart = Double.NaN;
+        int plantAction;
         final Drawing.Plant right = new Drawing.Plant();
         final Drawing.Plant left = new Drawing.Plant();
         final Inertia<Stance> body = new Inertia<>(Stance::mended);
@@ -577,6 +581,14 @@ public final class MovePoses {
                                             .iterator()
                                             .hasNext();
             boolean mirror = run.ask().mirrored();
+            if (running
+                    && support.art().cosmetic().containsKey("world_feet")
+                    && (state.plantStart != run.start() || state.plantAction != run.action())) {
+                state.left.clear();
+                state.right.clear();
+                state.plantStart = run.start();
+                state.plantAction = run.action();
+            }
             if (!running) {
                 all =
                         all.feet(
@@ -609,11 +621,22 @@ public final class MovePoses {
             mainEdge = state.right.edge();
             otherEdge = state.left.edge();
             Seen seen = ClientRuns.of(player.getId());
+            Vec3 correction =
+                    running && seen != null
+                            ? state.haft.correction(support.art(), seen, now, time)
+                            : null;
+            if (correction == null) {
+                state.haft.clear();
+            } else {
+                locked = true;
+                origin = origin.subtract(correction);
+            }
             if (locked && seen != null) {
                 shared = support.art().sockets().containsKey(Graph.Side.OFF);
                 all = sockets(all, seen, now, time, support, origin, back);
             }
         } else if (!paper) {
+            state.haft.clear();
             state.right.clear();
             state.left.clear();
         }

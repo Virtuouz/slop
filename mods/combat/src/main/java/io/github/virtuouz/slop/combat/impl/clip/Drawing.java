@@ -123,7 +123,9 @@ public final class Drawing {
                 if (loaded != span || span.mode() == Support.Mode.SLIDE) {
                     anchor = new Vec3(at.x, accepted.feet().y, at.z);
                 }
-                if (anchor.distanceToSqr(accepted.feet()) > 4 || !floor.test(anchor)) break;
+                boolean drawn = support.art().cosmetic().containsKey("world_feet");
+                if ((!drawn && anchor.distanceToSqr(accepted.feet()) > 4) || !floor.test(anchor))
+                    break;
                 loaded = span;
                 Vector3f target = back.transformPosition(anchor.subtract(origin).toVector3f());
                 correction

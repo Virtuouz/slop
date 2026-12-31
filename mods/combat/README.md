@@ -1214,6 +1214,12 @@ Peer agreement is still in development. Keep trial packs off live servers.
 
 ### Planted feet in a version 2 trial
 
+[Hold a point in the room](art/trial/anchors/README.md) through a turn,
+a step or a pole vault. The kit can anchor a toe, heel, either fist on
+a shared haft or the hammer head. The client holds both sockets together
+until release. If another grip takes over at that tick, the bake and client
+both use the new grip immediately. Preview reports low swings outside the danger spans.
+
 Use the same P1 file at `data/<pack>/slop_combat/support/<id>.json` and
 `assets/<pack>/slop_combat/support/<id>.json`. The server syncs the gameplay
 index. Only the client needs the dense drawing. A missing or invalid client

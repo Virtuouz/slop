@@ -1,5 +1,10 @@
 # Unreleased
 
+- Plant a toe, heel, shared grip or hammer head in a version 2 drawing.
+  A new plant can take over on the exact release key.
+  Try the turning sweep and pole study. The preview measures head clearance
+  outside blows. Stock weapons keep their drawings and paths.
+
 - Begin a drawn attack in midair, land and leap again in the same swing,
   or let gravity finish the descent. The optional mace trial shows a
   three-block drop and two arcs with separate landing cues.

@@ -41,6 +41,7 @@ import org.joml.Vector3f;
 public final class Preview {
     private static final int W = 360;
     private static final int H = 272;
+    private static final boolean CONTACTS = System.getenv("SKETCH_CONTACTS") != null;
     private static final int INK = 0x101723;
     private static final int MAIN = 0xd66848;
     // SLOP_FREE_ARM=ff5cc8 picks out the arm without a weapon, for a review of that arm.
@@ -192,6 +193,7 @@ public final class Preview {
                 .getOrThrow();
         Preview first = null;
         var clearance = new StringBuilder();
+        var floor = new StringBuilder("node\ttick\tclearance_px_outside_danger\n");
         var overlaps = new StringBuilder();
         for (var plan : plans.values()) {
             for (var entry : plan.graph().nodes().entrySet()) {
@@ -207,12 +209,16 @@ public final class Preview {
                                 supports.get(key));
                 cells.put(entry.getKey(), preview);
                 preview.check(overlaps);
+                floor.append(preview.contacts);
                 if (preview.clear != null)
                     clearance.append(entry.getKey()).append(preview.clear).append('\n');
                 if (first == null) first = preview;
             }
         }
-        if (!clearance.isEmpty()) Files.writeString(dir.resolve("clearance.txt"), clearance);
+        if (!clearance.isEmpty()) {
+            Files.writeString(dir.resolve("clearance.txt"), clearance);
+            Files.writeString(dir.resolve("floor.tsv"), floor);
+        }
         Files.writeString(dir.resolve("overlaps.txt"), overlaps);
         return first;
     }
@@ -260,6 +266,11 @@ public final class Preview {
                 return new Vector3f(W / 2f + zoom * point.x, H / 2f - zoom * point.y, zoom);
             }
             var p = new Vector3f(point).add(offset).sub(0, 9, 0);
+            if (CONTACTS && view == 0) {
+                float scale = ZOOM * 4.3f;
+                return new Vector3f(
+                        W / 2f - scale * p.z, 151 + StudySword.DROP + scale * p.y, -p.x);
+            }
             p.rotateY(view == 4 ? (float) Math.PI : view == 0 ? (float) Math.PI / 2 : REAR)
                     .rotateX(view == 0 ? -.088f : StudySword.TILT);
             float distance = (view == 0 ? 3.4f : StudySword.FAR) / (float) Support.PIXEL;
@@ -512,6 +523,8 @@ public final class Preview {
         return least;
     }
 
+    private final StringBuilder contacts = new StringBuilder();
+
     private void clearance() {
         var study = StudySword.STUDY;
         if (study == null || study.head() == null) return;
@@ -548,6 +561,9 @@ public final class Preview {
                                                 (i & 4) == 0 ? -h[2] : h[2]))
                                 .add(stance.main().fist());
                 low = Math.min(low, 24 - corner.y - travel(t).y);
+            }
+            if (quiet || !live("main", t - plan.node(node).from())) {
+                contacts.append(node).append('\t').append(t).append('\t').append(low).append('\n');
             }
             if (low < floor) {
                 floor = low;
@@ -800,6 +816,15 @@ public final class Preview {
                 if (plate != null)
                     c.shield(solved.other().point(new Vector3f(side, 9, 0)), plate[0], plate[1], 1);
             }
+            if (CONTACTS && view < 2) {
+                if (right.edge() != 0)
+                    dot(g, c.project(solved.mainLeg().point(new Vector3f(0, 12, right.edge()))));
+                if (left.edge() != 0)
+                    dot(g, c.project(solved.otherLeg().point(new Vector3f(0, 12, left.edge()))));
+                String pin = HaftPlant.active(support.art().cosmetic(), t);
+                if (pin != null && pin.startsWith("pin_head_"))
+                    dot(g, c.project(head(implement(stance, t))));
+            }
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
             int label = color == LIVE || second == LIVE ? LIVE : STEEL;
             g.setColor(new Color(view == 3 ? INK : label));
@@ -816,6 +841,11 @@ public final class Preview {
         }
         base.dispose();
         return image;
+    }
+
+    private static void dot(Graphics2D g, Vector3f point) {
+        g.setColor(new Color(LIVE));
+        g.fillOval(Math.round(point.x) - 3, Math.round(point.y) - 3, 6, 6);
     }
 
     private Vector3f head(Stance stance) {
