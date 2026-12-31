@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 public final class Stage {
     @Nullable private static Stage active;
     private final Scene scene;
+    @Nullable private final OrbitTake orbit;
     private final double from;
     private final double until;
     private final File folder;
@@ -38,6 +39,7 @@ public final class Stage {
 
     private Stage(Minecraft game, String[] args) {
         scene = Scene.load(args[1]);
+        orbit = args[1].equals("s02") ? new OrbitTake() : null;
         String name = args.length > 2 ? args[2] : args[1];
         if (!name.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException(name);
         from = args.length > 3 ? Double.parseDouble(args[3]) : 0;
@@ -68,6 +70,10 @@ public final class Stage {
     static void start(Minecraft game, String line) {
         if (active != null) throw new IllegalStateException("Overlapping takes");
         active = new Stage(game, line.split(" +"));
+    }
+
+    static void drawOrbit(WorldRenderContext context) {
+        if (active != null && active.orbit != null) active.orbit.draw(context, active.frame + 96);
     }
 
     @Nullable

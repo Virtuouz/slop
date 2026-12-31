@@ -54,6 +54,7 @@ final class FigureStand {
     }
 
     static void register() {
+        WorldRenderEvents.AFTER_ENTITIES.register(Stage::drawOrbit);
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             Stage.figures(context);
             if (stand != null && stand.clip != null) {

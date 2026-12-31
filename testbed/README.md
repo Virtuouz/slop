@@ -63,6 +63,12 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## First orbit
+
+Run [s02.shots](src/main/resources/stage/s02.shots) through BossShots in a
+disposable world with the arena set. The [drawing notes](src/main/resources/stage/s02.md)
+give the two player tracks, released hook, frozen poses and join frames.
+
 ## Pass behind
 
 Generate the S03 rehearsal from the project root and feed the result to
