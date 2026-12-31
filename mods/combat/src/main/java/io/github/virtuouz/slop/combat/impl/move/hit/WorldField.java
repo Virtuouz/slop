@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.move.Footing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Target;
+import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.travel.Past;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockCollisions;
@@ -129,24 +131,37 @@ public record WorldField(Fighter fighter) implements Sweep.Collision {
         LivingEntity body = fighter.body();
         List<Target> found = new ArrayList<>();
         boolean creature = !(body instanceof Player);
+        AABB search = box.inflate(4);
         // Somebody fast may have been in the box and be out of it by now.
         body.level()
                 .getEntities(
                         body,
-                        box.inflate(4),
+                        search,
                         entity -> {
                             if (creature && entity instanceof ServerPlayer) {
                                 return false;
                             }
-                            Target target = Past.target(body, entity);
-                            // Where somebody is costs less to ask than who.
-                            if (target.from().minmax(target.to()).intersects(box)
-                                    && fighter.aims(entity)) {
-                                found.add(target);
-                            }
+                            add(found, entity, box, Past.parts(body, entity));
                             return false;
                         });
+        // A turned head can reach into the sweep from outside the ordinary search.
+        if (!creature) {
+            for (Player player : body.level().players()) {
+                if (player == body
+                        || search.intersects(player.getBoundingBox())
+                        || Engine.of(player).isEmpty()) continue;
+                var parts = Past.parts(body, player);
+                if (parts.size() > 1) add(found, player, box, parts);
+            }
+        }
         return found;
+    }
+
+    private void add(List<Target> found, Entity entity, AABB box, List<Target> parts) {
+        for (Target target : parts) {
+            if (target.from().minmax(target.to()).intersects(box) && fighter.aims(entity))
+                found.add(target);
+        }
     }
 
     @Override

@@ -12,6 +12,7 @@
       "io.github.virtuouz.slop.combat.test.TestMetals"
     ],
     "fabric-gametest": [
+      "io.github.virtuouz.slop.combat.impl.move.travel.HurtGameTest",
       "io.github.virtuouz.slop.combat.impl.move.engine.WeaponGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.FarGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.InboxGameTest",

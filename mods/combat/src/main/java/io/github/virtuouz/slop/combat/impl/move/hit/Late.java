@@ -28,9 +28,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The blows of creatures against players, each judged by that player's line. They see a blade late,
- * and the server hears late how they got away. So it waits that long, and then looks whether the
- * blade meets them where they are now. Nothing they did meanwhile is taken back. Only on the
- * server's thread.
+ * and the server hears late how they got away. So it waits that long, then checks the blade against
+ * the recorded pose for that stroke or the usual present box for moves without a pose. Nothing they
+ * did meanwhile is taken back. Only on the server's thread.
  */
 public final class Late {
     /** Players further away than this don't wait for anything. */
@@ -276,7 +276,7 @@ public final class Late {
         var due = saved.players.stream().filter(player -> Past.delay(player) <= age).toList();
         if (due.isEmpty()) return;
         saved.players.removeAll(due);
-        var scene = new Those(saved.world, fighter, due);
+        var scene = new Those(saved.world, fighter, due, way.footing().tick());
         var result =
                 Sweep.trace(
                         body.getId(),
@@ -378,7 +378,7 @@ public final class Late {
                         way.footing(),
                         way.from(),
                         way.until(),
-                        new Those(new WorldField(fighter), fighter, due),
+                        new Those(new WorldField(fighter), fighter, due, way.footing().tick()),
                         id -> !waiting.met.blows.contains(way.blow().id() + "/" + id))
                 .stream()
                 .map(contact -> new Hit(waiting, contact))
@@ -396,8 +396,8 @@ public final class Late {
         }
     }
 
-    /** Only these players, where they are now. */
-    private record Those(WorldField world, Fighter fighter, List<ServerPlayer> players)
+    /** Only these players, with any recorded pose from the stroke. */
+    private record Those(WorldField world, Fighter fighter, List<ServerPlayer> players, long tick)
             implements Sweep.Collision {
         @Override
         public List<Vec3> solid(Run run, Graph.Blow blow) {
@@ -413,7 +413,7 @@ public final class Late {
         public List<Target> near(AABB box) {
             return players.stream()
                     .filter(fighter::aims)
-                    .map(player -> Past.target(fighter.body(), player))
+                    .flatMap(player -> Past.parts(fighter.body(), player, tick).stream())
                     .filter(target -> target.from().minmax(target.to()).intersects(box))
                     .toList();
         }

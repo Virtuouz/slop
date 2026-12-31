@@ -191,7 +191,7 @@ public final class Sweep {
             List<Piece> pieces,
             AABB all,
             double stop) {
-        List<Contact> found = new ArrayList<>();
+        var found = new java.util.LinkedHashMap<Integer, Contact>();
         for (Target target : field.near(all)) {
             if (!counts.test(target.id())) {
                 continue;
@@ -206,7 +206,8 @@ public final class Sweep {
             Vec3 eyes = footing.at(touch.time).feet().add(0, field.eyes(), 0);
             // A thrown weapon looks for blocks on its own way.
             if (thrown || field.clear(eyes, on)) {
-                found.add(
+                found.merge(
+                        target.id(),
                         new Contact(
                                 attacker,
                                 run.action(),
@@ -217,10 +218,11 @@ public final class Sweep {
                                 on,
                                 run.plan().profile().rules().isPresent()
                                         ? touch.place.subtract(on).normalize()
-                                        : Vec3.ZERO));
+                                        : Vec3.ZERO),
+                        (a, b) -> a.time() <= b.time() ? a : b);
             }
         }
-        return found;
+        return new ArrayList<>(found.values());
     }
 
     private static AABB bounds(List<Piece> pieces) {

@@ -1,5 +1,8 @@
 # Unreleased
 
+- Let trial moves take hits at the drawn pelvis, chest and head. Try the
+  dagger dash or fire over the prone fighter in the mace recovery pack.
+  Movement collision and stock moves stay the same.
 - With the combat camera on, big moves like the trial hammer vault raise
   the rear view or widen first person. Set a move’s camera to `off` to opt out.
 - Expose optional waist and wrist joints in sword sketch exchange and measure

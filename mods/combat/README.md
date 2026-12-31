@@ -421,9 +421,11 @@ all move as in vanilla.
 ### Drawn animations
 
 [Whole-body turns](art/README.md#turn-around-a-joint) let pack authors pitch,
-roll and yaw a move about the hips, feet or a hand. Only the drawn pose and
-weapon path rotate. Collision and hurt boxes stay upright at the player's
-accepted position. The camera follows the usual look.
+roll and yaw a move about the hips, feet or a hand. The drawn pose and
+weapon path rotate. Collision stays
+upright at the player's accepted position. A version 2 move can also
+[turn its target with the body](#taking-hits-in-a-drawn-pose).
+The camera follows the usual look.
 
 A resource pack can draw how a kind of weapon moves, instead of the worked-out poses: with the whole
 body, bending elbows, knees and waist, a stance, and feet that stay where they are set down. The own
@@ -1554,7 +1556,8 @@ the track leaves targeting and exit facts alone.
 | `prone` | 35% | `struck_prone` |
 | `airborne` | Full at the moving feet | `struck_airborne` |
 
-These trial heights scale the current player box from the feet. They affect
+Without a drawn target these heights scale the player box from the feet.
+They affect
 Combat swings and move sweeps against players. The footprint, terrain collision,
 vanilla projectiles and eyes stay unchanged. Use a lift or flight for travel.
 The `airborne` posture alone never launches the player.
@@ -1564,6 +1567,32 @@ from another living entity records the condition for the rest of that node,
 even if the player changes posture. In this study only a hit during the first
 low wait adds a second wait. Both waits accept input. Other hits let the
 movement continue. The existing `hurt` condition describes outgoing hits.
+
+### Taking hits in a drawn pose
+
+Set `hurt=True` on a sketch `Move` to follow the pelvis, upper chest and head.
+The recovery pack above and the trial dagger dash use it. Fire an arrow
+horizontally 1.55 blocks above the floor during the low wait, then aim low
+at the head. Try a cut across the space the dash leaves above the hips.
+The movement box and eyes stay where the game puts them.
+
+The compiler reads `extras.slop_hurt` alongside `slop_support`. It writes
+`hurt_pelvis`, `hurt_chest` and `hurt_head` from the packed joints into the
+blade path. All three tracks on a version 2 player move replace the posture
+height for hits. The posture still selects exits. Each target is a half-block
+cube. Arms, legs and client-only pose corrections are outside this model.
+
+Combat moves sweep each part between server ticks and count the earliest
+visible contact once. A delayed creature sweep can read the parts from the
+stroke's tick for up to four ticks. Player attacks still use current targets.
+Legacy swings test the parts without the usual extra reach for latency.
+
+Vanilla projectiles using the shared projectile sweep keep their usual
+margin, block checks and target search. A body part outside the upright
+candidate search can still be missed. Ordinary mobs check their whole
+attack box against each part. A mob at floor level can still reach a prone
+player. There is no sword arc in that check. Attacks using their own
+collision code, direct damage and player crosshair picking keep their rules.
 
 ### Jumping and rolling through a cut
 
@@ -1770,12 +1799,8 @@ clear terrain. Otherwise the ordinary step runs. The launch fixes the route.
 Use `face` for a turn that tracks the target during recovery. An early link
 can leave before that turn.
 
-Blade sweeps follow the drawing. Incoming Combat sweeps still test the upright
-entity box. `WorldField` gets `Target` from `Past.target`, with only the previous
-and current axis-aligned boxes. Tilting a hurt shape separately would need
-server pose samples, a search area covering their motion, swept tests against
-the moving shapes and history for delayed hits. Vanilla attacks and projectiles
-would need their own integration. The collision box stays upright.
+The dagger trial enables [drawn targets](#taking-hits-in-a-drawn-pose)
+on both sides of the pass. Its collision box stays upright.
 
 ## Move networking
 

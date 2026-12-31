@@ -451,6 +451,9 @@ public final class Sync {
                     server.getPlayerList().getPlayers().forEach(Sync::status);
                     late();
                     Walk.tick(server.getTickCount());
+                    server.getPlayerList()
+                            .getPlayers()
+                            .forEach(player -> Past.remember(player, server.getTickCount()));
                     Past.tick(server.getTickCount());
                 });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {

@@ -733,14 +733,26 @@ public final class Swings {
                 || !swing.level.getWorldBorder().isWithinBounds(target.blockPosition())) {
             return false;
         }
-        AABB box = Recovery.target(target);
+        var parts = Recovery.parts(target);
+        return parts.stream()
+                .anyMatch(box -> canHit(player, swing, shape, target, box, parts.size() == 1));
+    }
+
+    private static boolean canHit(
+            ServerPlayer player,
+            Swing swing,
+            HitShape shape,
+            Entity target,
+            AABB box,
+            boolean legacy) {
         double moved =
                 Math.min(
                         MOST_MOVED,
                         target.position()
                                         .distanceTo(new Vec3(target.xOld, target.yOld, target.zOld))
                                 * pingTicks(player));
-        AABB lenient = box.inflate(LENIENCE + moved);
+        // Expanding the small moving parts by a whole step fills the empty space again.
+        AABB lenient = legacy ? box.inflate(LENIENCE + moved) : box;
         if (!shape.hits(swing.eyes, swing.yRot, swing.xRot, lenient)
                 || !Targets.visible(player, swing.eyes, box)) {
             return false;

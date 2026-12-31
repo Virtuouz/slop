@@ -3,24 +3,29 @@ package io.github.virtuouz.slop.combat.impl.move.travel;
 import io.github.virtuouz.slop.combat.impl.move.Target;
 import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.core.api.combat.Immovable;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Where somebody was when the attacker saw them. A player with a slow line strikes where a creature
- * stood up to four ticks ago. Other players and bosses are always where they are now, and so is
- * whoever was behind a wall then.
+ * stood up to four ticks ago. PvP uses the current tick. A delayed creature stroke can read the
+ * moving parts from its original tick.
  */
 public final class Past {
     /** Further than this in a tick is no walking but a jump through space. */
@@ -59,6 +64,47 @@ public final class Past {
     }
 
     private static final Map<UUID, Map<Integer, Trail>> TRAILS = new HashMap<>();
+
+    private record Pose(long tick, Level level, Vec3 feet, List<AABB> parts) {}
+
+    private static final Map<ServerPlayer, Pose[]> POSES = new WeakHashMap<>();
+
+    static void remember(ServerPlayer player, long tick) {
+        var parts = Recovery.drawn(player);
+        if (parts.isEmpty() && !POSES.containsKey(player)) return;
+        var history = POSES.computeIfAbsent(player, key -> new Pose[KEPT]);
+        history[Math.floorMod(tick, KEPT)] =
+                parts.isEmpty() ? null : new Pose(tick, player.level(), player.position(), parts);
+        if (parts.isEmpty() && Arrays.stream(history).allMatch(Objects::isNull))
+            POSES.remove(player);
+    }
+
+    private static Pose pose(ServerPlayer player, long tick) {
+        var history = POSES.get(player);
+        if (history == null) return null;
+        Pose pose = history[Math.floorMod(tick, KEPT)];
+        return pose != null && pose.tick == tick && pose.level == player.level() ? pose : null;
+    }
+
+    public static List<Target> parts(Entity attacker, Entity victim) {
+        return victim instanceof ServerPlayer player
+                ? parts(attacker, player, player.server.getTickCount())
+                : List.of(target(attacker, victim));
+    }
+
+    /** A delayed creature stroke uses the pose on its own tick. PvP still uses the current tick. */
+    public static List<Target> parts(Entity attacker, ServerPlayer player, long tick) {
+        Pose saved = pose(player, tick);
+        var now = saved == null ? Recovery.drawn(player) : saved.parts;
+        if (now.isEmpty()) return List.of(target(attacker, player));
+        var feet = saved == null ? player.position() : saved.feet;
+        Pose before = pose(player, (saved == null ? player.server.getTickCount() : tick) - 1);
+        var from = before != null && before.feet.closerThan(feet, WARP) ? before.parts : now;
+        List<Target> result = new ArrayList<>();
+        for (int i = 0; i < now.size(); i++)
+            result.add(new Target(player.getId(), from.get(i), now.get(i)));
+        return result;
+    }
 
     private Past() {}
 
@@ -164,10 +210,12 @@ public final class Past {
     }
 
     static void forget(ServerPlayer player) {
+        POSES.remove(player);
         TRAILS.remove(player.getUUID());
     }
 
     static void clear() {
+        POSES.clear();
         TRAILS.clear();
     }
 }

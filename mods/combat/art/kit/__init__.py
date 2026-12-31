@@ -359,6 +359,7 @@ class Move:
     blows: tuple = ()
     beats: tuple = ()  # the five ticks a review shows instead of the ones it would pick
     buffer: float = None
+    hurt: bool = False  # bake the moving torso and head into the server path
 
     def __post_init__(self):
         if self.buffer is not None and not 0 <= self.buffer <= 2**22:
@@ -866,6 +867,8 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
     art = support(displacement, spans=spans, **parts, entries=entries or {"catch": 0},
                   cosmetic=markers)
     drawing = bake(end, pose, own, support=art, extra=samples)
+    if move.hurt:
+        drawing["extras"]["slop_hurt"] = True
     if move.cues:
         drawing["extras"]["slop_support"]["cues"] = sorted(move.cues, key=lambda c: c["tick"])
     if carried:

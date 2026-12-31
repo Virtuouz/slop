@@ -24,6 +24,9 @@ class RecoveryTest(unittest.TestCase):
             graph = json.loads((data/"graph/cut.json").read_text())["nodes"]
             nodes = json.loads((data/"profile/cut.json").read_text())["rules"]["nodes"]
             self.assertEqual(nodes["slam"]["body"][-1]["state"], "prone")
+            wait = json.loads((data/"path/wait.json").read_text())["tracks"]
+            for part in ("hurt_pelvis", "hurt_chest", "hurt_head"):
+                self.assertLess(max(row[2] for row in wait[part]) + .25 + .3, 1.55)
             for name in ("wait", "stunned", "rise"):
                 self.assertEqual(graph[name]["blows"], [])
                 self.assertEqual(nodes[name]["blows"], {})
