@@ -29,6 +29,12 @@ public final class CombatCamera {
     private static final KeyMapping NEXT = key("next", GLFW.GLFW_KEY_M);
     @Nullable private static CombatCamera lock;
 
+    private static MoveCamera move = MoveCamera.NONE;
+
+    public static MoveCamera move() {
+        return move;
+    }
+
     private final LocalPlayer player;
     private final Entity target;
     private final boolean part;
@@ -72,7 +78,9 @@ public final class CombatCamera {
     }
 
     public static boolean shoulder(Minecraft game) {
-        return active(game) && game.options.getCameraType() == CameraType.THIRD_PERSON_BACK;
+        return active(game)
+                && (move.detached()
+                        || game.options.getCameraType() == CameraType.THIRD_PERSON_BACK);
     }
 
     private static void tick(Minecraft game) {
@@ -235,6 +243,7 @@ public final class CombatCamera {
      * Before vanilla picks along the look. A mouse turn takes precedence even at high frame rates.
      */
     public static void frame(Minecraft game, float partial) {
+        move = active(game) ? MoveCamera.frame(game, partial) : MoveCamera.NONE;
         if (lock == null) {
             return;
         }

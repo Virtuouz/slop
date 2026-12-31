@@ -261,6 +261,29 @@ you may only see part of it. The sight stays on your aim as the camera moves.
 
 Only your look turns. How far a blow can turn and what it hits stay up to the server.
 
+### Trying a camera for one move
+
+With the [large hammer rehearsal](#trying-the-large-hammer-drawing) installed,
+put these fields in `config/slop_combat_client.json` and sprint into a tap.
+
+```json
+{
+  "combat_camera": true,
+  "move_cameras": {"sketch:cut#s1_sprint": "shoulder"}
+}
+```
+
+Each key joins the graph ID and node name with `#`. The map starts empty.
+All three choices raise the rear view and pull back in anticipation of the
+step's height and travel. Aim still belongs to the player. Walls can shorten
+the camera's path and the front view stays unchanged.
+
+- `rear` leaves first person alone. Use F5 to watch from behind.
+- `shoulder` cuts from first person to the rear view for this node. When
+  it ends or is interrupted, you see your selected F5 view again.
+- `wide` stays in first person and eases both the hand and the world out
+  to 105 degrees if narrower. A swing behind your eyes still leaves the frame.
+
 ## Drawing a bow
 
 With Slop Weapons, hold use to draw a bow. The arms follow the grip and

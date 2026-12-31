@@ -1,5 +1,7 @@
 # Unreleased
 
+- Choose a camera per move in the optional combat camera settings. Try a
+  raised rear view, a temporary shoulder view or a wider first-person view.
 - Let a drawn weapon slide through both fists and the off hand release and
   return. Show the closest haft and head clearances in the sketch sheet.
   The grip study uses optional packs and leaves shipped moves alone.
