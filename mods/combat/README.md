@@ -1061,7 +1061,9 @@ the rendered weapon path, server contacts and health changes.
 
 The [glTF exchange study](art/exchange.md) lets you pose the fighter and sword in an external editor and replay the cut offline.
 
-The [headless Blender study](art/exchange.md#headless-blender-study) adds a waist and wrist and compares the grip and tip with the packed path.
+The [headless Blender study](art/exchange.md#headless-blender-study) compares a waist and wrist edit
+with the packed kit preview. Run `art/rehearse_cut.py` to film both views side by side and
+measure blade roll, both hands and the feet.
 
 The [animation ledger](../../docs/combat-animation-ledger.md) traces the timing,
 travel and pose choices in the trials and lists what to redraw first.
@@ -1178,7 +1180,14 @@ blocks. The rehearsal adds no sword binding.
 
 ## Trying the large hammer drawing
 
+[Pose the large hammer in Blender](art/hammer_rig.md) with sliding grips,
+shin-driven boots and a drum pivot. Rebind older Actions and compare the
+lift and low sweep directly with the packed preview. This offline study
+needs no game pack.
+
 [Film a clip or chain from six angles](art/films.md) in the kit or the game.
+The offline chain accepts both named entry marks and numeric pickup ticks,
+including the standing hammer finisher at tick 1.5.
 
 The [offline path study](art/trial/paths/README.md) compares drawing
 a hammer head through two blows with setting individual poses. It leaves
@@ -1186,6 +1195,9 @@ the playable drawings alone.
 
 [Chart a clip or chain](art/README.md#chart-motion) offline to compare head
 and hip speeds, roll, lift, travel and changes at each link.
+
+[Bake an evaluated Blender hammer Action](art/hammer-bake.md) into a disposable
+trial and compare the packed fists, feet, travel and drum with the source.
 
 [Preview a sequence offline](art/README.md#watch-a-chain-offline) before
 trying it in the client. The study treats both ends of the hammer head as

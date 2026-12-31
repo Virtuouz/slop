@@ -1,7 +1,22 @@
 # Unreleased
 
+- Let the offline chain and six-view recorder follow links with numeric
+  entry ticks, including fractional pickups in the hammer trial.
+- Match the offline Blender hammer rig to the playable shoulder and boot
+  pivots. Rehearse a lift with a sliding main grip and a low sweep, and
+  measure how older Actions move when rebound.
+
+- Add an offline Blender hammer rig with editable poses, a rear camera
+  demonstration and contact checks for the hands, boots and drum.
+- Fix the offline Blender sword study so the waist and wrist controls
+  move the fighter. Compare the render with the packed preview and
+  measure blade roll, hands and feet at every quarter tick.
+
 - Give trial pairs separate leg timing and a sideways airborne route. The
   offline chain now carries body and joint velocity across links.
+
+- Bake a two-handed hammer Action from Blender into the offline sketch
+  preview and locate the largest pose, grip and drum differences by frame.
 
 - Rehearse a backward spring, diagonal step, low skid and shoulder roll
   with the diamond sword in the optional BossShots rolls pack.

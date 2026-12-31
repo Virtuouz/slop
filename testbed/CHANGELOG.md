@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The film stand's sparks are Core's `slop_core:sparks` now. `slop_testbed:spray` is gone:
+  name the new kind in your own effect files. Needs Core 0.100.0.
 - Retire the staged rehearsals and their special camera and drawing hooks.
   Keep the [film tools](README.md#film-tools) and a small lighting sample.
 - Keep a boot on a floor mark through a turn in BossShots. See

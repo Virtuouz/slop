@@ -6,8 +6,8 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bake import X, Y, mul
-from deviation import sword
+from bake import X, Y, Z, mul
+from deviation import landmarks, roll, sword
 from kit import Motion, Move, cut, draw, key
 from kit.interchange import buffer, flatten, same_side, sample, save, scene, tracks
 
@@ -87,6 +87,19 @@ class ExchangeTest(unittest.TestCase):
         grip, tip = next(sword(rig, None, [4]))
         self.assertLess(dist(hand, grip), 1e-6)
         self.assertGreater(dist(point, tip), .05)
+
+    def test_roll_moves_only_the_crossguard_probe(self):
+        rig = scene(self.source)
+        before = next(landmarks(rig, None, [4]))
+        data = buffer(rig)
+        _, values, offsets = channels(rig)["blade_r", "rotation"]
+        pack_into("<4f", data, offsets[16], *mul(values[16], Z(90)))
+        save(rig, data)
+        after = next(landmarks(rig, None, [4]))
+        for key in ("left", "right", "grip", "tip"):
+            self.assertLess(dist(before[key], after[key]), 1e-6)
+        self.assertGreater(dist(before["guard"], after["guard"]), .25)
+        self.assertAlmostEqual(roll(before, after), 90, places=4)
 
     def test_short_arc_even_with_reversed_sign(self):
         q = sample(([0, 1], [Y(0), Y(-240)], []), .25, True)

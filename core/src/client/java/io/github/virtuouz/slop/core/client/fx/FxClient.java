@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.core.impl.fx.MarkPlan;
 import io.github.virtuouz.slop.core.impl.fx.Playing;
 import io.github.virtuouz.slop.core.impl.fx.RingPlan;
 import io.github.virtuouz.slop.core.impl.fx.RoundPlan;
+import io.github.virtuouz.slop.core.impl.fx.SparksPlan;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -157,6 +158,7 @@ public final class FxClient {
         FxLayers.register(RingPlan.class, RingLayer::new);
         FxLayers.register(FirePlan.class, FireLayer::new);
         FxLayers.register(FlamePlan.class, FlameSheetLayer::new);
+        FxLayers.register(SparksPlan.class, SparksLayer::new);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new FxFiles());
         ClientPlayNetworking.registerGlobalReceiver(
                 FxMessage.TYPE, (message, context) -> receive(message, context.client().level));

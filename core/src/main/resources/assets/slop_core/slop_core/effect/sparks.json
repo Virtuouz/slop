@@ -1,0 +1,12 @@
+{
+  "life": {"hold": 22, "end": 0},
+  "range": 48,
+  "layers": [
+    {
+      "kind": "slop_core:sparks", "until": 1,
+      "count": 48, "emit": 1, "lifetime": 14,
+      "speed": 0.34, "drag": 0.2, "gravity": 0.03, "size": 0.12,
+      "alpha": {"by": "age", "points": [[0, 1], [14, 1], [22, 0]]}
+    }
+  ]
+}
