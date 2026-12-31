@@ -42,7 +42,10 @@ def film(folder, nodes, mirror=False):
     steps = [arg for visit in route(folder, nodes) for arg in visit]
     if not steps:
         raise ValueError("supply --route or define chain in the table")
-    java("Preview", folder, str(mirror), "--chain", str(CALIBRATION["base"]), *steps)
+    binding = json.loads((folder/DATA/"profile/cut.json").read_text())["rules"]["binding"]
+    calibration = folder/DATA/"calibration"/(binding["main"].split(":")[-1]+".json")
+    scale = json.loads(calibration.read_text()) if calibration.exists() else CALIBRATION
+    java("Preview", folder, str(mirror), "--chain", str(scale["base"]), *steps)
     subprocess.run([os.getenv("FFMPEG", "ffmpeg"), "-loglevel", "error", "-y",
                     "-i", folder/"chain.mp4", "-vf", "setpts=4*PTS", "-r", "20",
                     "-threads", "2", folder/"slow.mp4"], check=True)

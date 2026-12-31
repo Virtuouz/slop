@@ -1,5 +1,5 @@
-"""A weapon in each hand. Three tracks on one clock, the body and the two arms, each with
-its own keys and eases. They are read at every quarter tick into the keys of one Move.
+"""A weapon in each hand. Time each arm, the trunk and optionally the legs separately.
+Keep every key and fill in the quarter ticks before solving one Move.
 
 Everything is given as the right-handed master sees it: headings to the right for either
 hand. A fist is hand=(right, down, fold) from its own shoulder, a blade (heading, elevation).
@@ -146,16 +146,22 @@ def _solve(rows, side):
     return [(way[i][3], way[i][2]) for way, i in zip(ways, chosen)]
 
 
-def phrase(end, trunk, right, left, guard, live=()):
+def phrase(end, trunk, right, left, guard, live=(), *, legs=()):
     """The keys of a move for a pair. trunk, right and left are lists of body() and hand()
-    keys, each from tick 0 to end. guard is the pose they
-    change. live: (from, to) spans in which to report a fist that left its key."""
-    for name, rows in (("body", trunk), ("right", right), ("left", left)):
+    keys, each from tick 0 to end. legs takes body() keys with feet and optional
+    height and shift. Each key changes the guard pose. live: (from, to) spans in which to report a fist that left its key."""
+    tracks = [("body", trunk), ("right", right), ("left", left)]
+    if legs:
+        tracks.append(("legs", legs))
+        if any("feet" in row[2] for row in trunk) or any(
+                set(row[2]) - {"height", "feet", "shift"} for row in legs):
+            raise ValueError("legs own feet and may drive height and shift")
+    for name, rows in tracks:
         ticks = [row[0] for row in rows]
-        if ticks[0] != 0 or ticks[-1] != end or ticks != sorted(set(ticks)):
+        if not ticks or ticks[0] != 0 or ticks[-1] != end or ticks != sorted(set(ticks)):
             raise ValueError(f"{name} keys run from 0 to {end} in order")
     # The arms take a few seconds to solve. Keep what the same keys gave last time.
-    mark = sha256((repr((end, trunk, right, left, guard, live))
+    mark = sha256((repr((end, trunk, right, left, guard, live, legs))
                    + Path(__file__).read_text()).encode()).hexdigest()[:24]
     kept = ROOT/"build/sketch/twin"/(mark+".pickle")
     if kept.exists():
@@ -163,11 +169,20 @@ def phrase(end, trunk, right, left, guard, live=()):
     parts = {name: getattr(guard, name) for name in
              ("height", "twist", "lean", "bank", "shift", "head", "feet", "face")}
     trunk = [(t, ease, parts | changes) for t, ease, changes in trunk]
-    times = [i/4 for i in range(round(end*4)+1)]
+    times = sorted({i/4 for i in range(round(end*4)+1)}
+                   | {row[0] for _, rows in tracks for row in rows})
+    if legs:
+        names = {"feet"} | {name for _, _, changes in legs for name in changes}
+        defaults = {name: parts[name] for name in names}
+        legs = [(t, ease, defaults | changes) for t, ease, changes in legs]
     changes = []
     for t in times:
         before, after, u = _track(trunk, t)
         changes.append({name: blend(before[2][name], after[2][name], u) for name in parts})
+        if legs:
+            before, after, u = _track(legs, t)
+            changes[-1].update({name: blend(before[2][name], after[2][name], u)
+                                for name in defaults})
     worst = (0, "")
     for rows, side in ((right, 1), (left, -1)):
         wanted = [_arm(rows, t, side) for t in times]

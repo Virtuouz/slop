@@ -278,6 +278,7 @@ class Motion:
     fall_bonus: dict | None = None
     knockout: float = 4
     ballistic: dict | None = None  # launch, gravity, impulses and clip phases
+    route: tuple = ()  # tick, left, up, forward, incoming ease in the action frame
 
 
 CONTEXTS = {
@@ -466,7 +467,7 @@ def contacts(motion, end, start, stop):
     if motion.reverse:
         swap = {"l": "right", "r": "left"}
         plants = tuple((swap[p[0][0]]+p[0][p[0].index("_"):], *p[1:]) for p in plants)
-    if not plants and not (motion.anchors or motion.tuck or motion.turn or motion.travel):
+    if not plants and not (motion.anchors or motion.tuck or motion.turn or motion.travel or motion.route):
         plants = (("left_toe", stop, end),) if stop < end else ()
         if start:
             plants = (("right_toe", 0, start),) + plants
@@ -517,6 +518,8 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
     spans = contacts(motion, end, launch, land)
     turn = motion.turn if isinstance(motion.turn, Turn) else None
     samples = turn.samples(end) if turn else set()
+    if poses[0].twin:
+        samples.update(k.tick for k in move.keys if k.tick*4 % 1)
     if pins:
         samples.update(t for p in motion.anchors for t in (p.start, p.end))
     if motion.turn and not turn:
@@ -592,8 +595,32 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
                        view_frame=mirror(p.view_frame) if p.view_frame else (),
                        hold=tuple(-v if i == 1 else v for i, v in enumerate(p.hold)))
 
+    if motion.route:
+        if (any(motion.step) or motion.orbit or motion.travel or motion.lift or motion.over
+                or motion.ballistic is not None or motion.inherit_speed or motion.ease_lift):
+            raise ValueError("route replaces other travel")
+        last = -1
+        for tick, x, y, z, ease in motion.route:
+            if (not all(map(isfinite, (tick, x, y, z))) or not last < tick <= end
+                    or tick*4 % 1 or ease not in EASE or y < 0):
+                raise ValueError("route needs ordered quarter ticks, valid ease and height")
+            last = tick
+        if tuple(motion.route[0][:4]) != (0, 0, 0, 0) or last != end:
+            raise ValueError("route must start at the origin and cover the clip")
+
     def root(t):
         # Graph compares the starting Vec3 exactly, including the sign of zero.
+        if motion.route:
+            if t == 0:
+                return ZERO, IDENTITY
+            for a, b in zip(motion.route, motion.route[1:]):
+                if t <= b[0]:
+                    u = EASE[b[4]]((t-a[0])/(b[0]-a[0]))
+                    x, y, z = blend(tuple(a[1:4]), tuple(b[1:4]), u)
+                    if y < 0:
+                        raise ValueError("route eased below the floor")
+                    return (-x if motion.reverse else x, y, z), IDENTITY
+            raise ValueError("outside route")
         if t <= launch:
             return ZERO, IDENTITY
         u = min(1, (t-launch)/(land-launch))
@@ -671,7 +698,7 @@ def draw(move, motion, off=False, entries=None, body_track=False, *, notes=None)
             if span["point"].startswith(name) and span["mode"] in ("plant", "pivot"):
                 anchors.append((span["from"], span["to"]))
         anchors.append((end, end))
-        if motion.turn or (pins and (pins.feet[name] or not motion.plants)):
+        if (motion.route and not motion.plants) or motion.turn or (pins and (pins.feet[name] or not motion.plants)):
             # In a turn the feet are the body's own. They go where it goes, at once.
             anchors = []
 

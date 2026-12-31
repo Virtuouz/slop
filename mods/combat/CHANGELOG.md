@@ -1,5 +1,8 @@
 # Unreleased
 
+- Give trial pairs separate leg timing and a sideways airborne route. The
+  offline chain now carries body and joint velocity across links.
+
 - Rehearse a backward spring, diagonal step, low skid and shoulder roll
   with the diamond sword in the optional BossShots rolls pack.
 

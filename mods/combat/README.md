@@ -1156,6 +1156,9 @@ finishes and an earlier blade beat. The comparison is still under review.
 
 ## Trying the dual dagger drawings
 
+The [crossing step](art/trial/tracks/README.md) times the legs, trunk and each blade
+separately while a trial pair changes direction in midair.
+
 Stage the [dagger rehearsal](art/README.md#a-weapon-in-each-hand) and enable both
 `sketch` packs in a fresh test world. Equip two daggers. Tap three times at rest
 for the hook, cross and paired finish. Tap as you step sideways for a slip,
