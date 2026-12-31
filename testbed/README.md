@@ -63,6 +63,38 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Rehearse the short plunge
+
+Generate the two figure tracks from the repository root with
+`python3 -B testbed/film/s11.py > build/film/s11.shots` after creating
+`build/film`. Play the generated script through BossShots in an empty
+development world. It builds over the arena site at −256, 80, 0.
+Encode `film/plunge/%05d.png` at 30 fps. The camera file alone gives
+an empty take. Each `stagefigure <costume> <figure JSON>` queues one
+wide figure for the next stage take, on its presentation clock. The
+cast clears at the end. This path uses the Combat rig without entities,
+gameplay or move triggers. It textures the upper body and keeps the
+split legs and boots painted.
+
+The [drawing](film/s11.py) uses absolute frames. Stage tick zero is
+1009. Sample at (frame − 1009) × 2/3. Keep 1010 through 1073. The
+outside keys continue this drawing for fitting. For both handles use
+the hips track for position, pelvis and velocity, the hand pivots for
+the grips and the [camera](src/main/resources/stage/s11.json) for
+the eye and lens. The prop mounts rotate local Y onto blade Z.
+
+| Frame | Phase and effect anchor |
+| --- | --- |
+| 1009–1010 | Load into short rush. Carry the cloud to camera right. Copy the runner and start the loop at arc_r. |
+| 1016–1017 | Spring from arc_r. The knight compresses around the pole. Put gold across the lower chest. |
+| 1024–1025 | Pass the veil in front of the lens. |
+| 1030–1040 | Open wheel. Follow arc_r over the head. Let the gold die away. |
+| 1041–1058 | Fold and suspend. No lattice or new light. Keep the wand separate from both edges. |
+| 1059–1064 | Direct drop. Start the left wheel at 1060 and the floor star below the runner at 1061. Clear by 1065. |
+| 1065–1073 | Low settle. Only residual embers and continuous ambience survive until the cut. |
+
+These are cues for the effects pass. The clean take carries the props'
+own lights throughout.
 ## Double suspension
 
 Run [s06.shots](src/main/resources/stage/s06.shots) in a disposable flat

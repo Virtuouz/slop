@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rehearse the short plunge with two costumed player figures, mounted props
+  and a camera on the same stage clock.
 - Stage a two-player rush, suspended wheel and plunge in the S06 film stand.
 - Stage a vertical scythe throw, sidestep and catch on two player models.
   See the [vertical wheel rehearsal](README.md#vertical-wheel-rehearsal).

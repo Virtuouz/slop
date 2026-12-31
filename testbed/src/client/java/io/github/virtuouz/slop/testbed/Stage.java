@@ -206,6 +206,7 @@ public final class Stage {
         }
         if (take.scene.time(++take.frame) >= take.until) {
             take.actors.forEach(StageActor::remove);
+            FigureStand.clearCast();
             PlayerPosesClock.setTicks(take.poseClock + take.tick);
             ClientRunsClock.setTicks(take.moveClock + take.tick);
             take.rate(take.originalRate);

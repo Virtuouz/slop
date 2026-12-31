@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -29,6 +30,10 @@ import org.jetbrains.annotations.Nullable;
 final class FigureStand {
     private static final List<FigureClip> queued = new ArrayList<>();
     @Nullable private static FigureStand stand;
+
+    private record Role(String skin, FigureClip clip) {}
+
+    private final List<Role> cast = new ArrayList<>();
     @Nullable private FigureClip clip;
     private final List<StageDrawing> drawings = new ArrayList<>();
     private int start;
@@ -71,15 +76,49 @@ final class FigureStand {
                         Minecraft.getInstance().player.tickCount
                                 - stand.start
                                 + context.tickCounter().getGameTimeDeltaPartialTick(true);
-                stand.draw(context, stand.clip, tick, null);
+                stand.draw(context, stand.clip, tick, null, null);
             }
-            if (Stage.busy())
+            if (Stage.busy()) {
+                for (Role role : stand.cast)
+                    stand.draw(context, role.clip(), Stage.sceneTick(), null, role.skin());
                 for (var drawing : stand.drawings)
-                    stand.draw(context, drawing.clip(), Stage.sceneTick(), drawing);
+                    stand.draw(context, drawing.clip(), Stage.sceneTick(), drawing, null);
+            }
         });
     }
 
+    static void clearCast() {
+        if (stand != null) stand.cast.clear();
+    }
+
     static boolean run(Minecraft game, String line) {
+        if (line.startsWith("stagefigure ")) {
+            if (stand == null) stand = new FigureStand(game);
+            String[] args = line.split(" ", 3);
+            var figure = FigureClip.read(args[2]);
+            // Older costumed takes use the mount name to select the prop.
+            if (figure.props() == null) {
+                var props = new LinkedHashMap<String, String>();
+                for (String joint : figure.parents().keySet()) {
+                    switch (joint) {
+                        case "arc_r", "arc_l" -> props.put(joint, "arc");
+                        case "jaw_r", "jaw_l" -> props.put(joint, "jaws");
+                        case "scythe", "mask", "mail", "wand" -> props.put(joint, joint);
+                        default -> {}
+                    }
+                }
+                figure =
+                        new FigureClip(
+                                figure.origin(),
+                                figure.tracks(),
+                                figure.parents(),
+                                figure.boxes(),
+                                figure.colors(),
+                                props);
+            }
+            stand.cast.add(new Role(args[1], figure));
+            return true;
+        }
         if (!line.startsWith("figure ")) return false;
         if (stand == null) stand = new FigureStand(game);
         if (line.startsWith("figure stage ")) {
@@ -111,14 +150,15 @@ final class FigureStand {
     }
 
     static void paintFigure(WorldRenderContext context, FigureClip drawing, float tick) {
-        if (stand != null) stand.draw(context, drawing, tick, null);
+        if (stand != null) stand.draw(context, drawing, tick, null, null);
     }
 
     private void draw(
             WorldRenderContext context,
             FigureClip drawing,
             float tick,
-            @Nullable StageDrawing staged) {
+            @Nullable StageDrawing staged,
+            @Nullable String costume) {
         var parts = drawing.pose(tick);
         var eye = context.camera().getPosition();
         var p = drawing.origin();
@@ -126,7 +166,6 @@ final class FigureStand {
         stack.pushPose();
         stack.translate(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z);
         stack.scale(.9375f, -.9375f, -.9375f);
-        var out = context.consumers().getBuffer(RenderType.entitySolid(white));
         for (var entry : drawing.colors().entrySet()) {
             String name = entry.getKey();
             String part =
@@ -144,8 +183,15 @@ final class FigureStand {
             var skin = model.getChild(part);
             skin.setPos(0, 0, 0);
             Bending.set(skin, joint.bend());
-            paint(stack, out, skin, entry.getValue());
+            boolean textured = costume != null && !name.startsWith("leg_") && !part.equals("boot");
+            var surface =
+                    textured
+                            ? context.consumers()
+                                    .getBuffer(RenderType.entitySolid(PropMesh.texture(costume)))
+                            : context.consumers().getBuffer(RenderType.entitySolid(white));
+            paint(stack, surface, skin, entry.getValue());
         }
+        var out = context.consumers().getBuffer(RenderType.entitySolid(white));
         for (var box : drawing.boxes()) {
             pivot(stack, parts.get(box.joint()));
             var c = box.center();
