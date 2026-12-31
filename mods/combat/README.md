@@ -1189,6 +1189,43 @@ the drawing.
 The study has two carry angles to compare. Remove both packs and restart the
 world to restore the usual mace. The shipped hammer keeps its two swings.
 
+### Holding a hammer charge
+
+Stage [charge.py](art/trial/hammer/charge.py) instead of the slice. With the
+mace, hold attack past the heavy threshold. Walk and aim while circling.
+Release during the first lap for the scoop, the second for the launcher,
+or later for the rising orbit. Roll away to cancel. Each lap in this
+stand-in lasts one second at normal game speed. Use
+`film_slice.py --study charge --rate 10` to record the three releases.
+
+A version 2 heavy node can have a `charge` like this one.
+
+```json
+{"walk":0.72,"levels":[
+  {"after":0,"node":"scoop","velocity":[0,0,0]},
+  {"after":20,"node":"lift","velocity":[0.3,0,0]},
+  {"after":40,"node":"orbit","velocity":[0.6,0,0]}
+]}
+```
+
+- Use a closed drawing without blows or ordinary exits. The graph's
+  `ticks` give one lap in game ticks. Use `turn` and profile `roll` windows
+  across that lap. `walk` is the fraction of walking speed from 0 to 1.
+- `levels` start at zero. Increase `after` in elapsed game ticks since
+  charge began, including previous laps. The last reached level lasts
+  until release. `node` names a release in the same graph at its start.
+  Keep these nodes reachable through graph links. One heavy payment and
+  one action budget cover all laps and the release.
+- `velocity` is the weapon momentum stored by the spin in blocks per tick
+  [left, up, forward] in the right-handed drawing. The release node's
+  `momentum.curve` uses that velocity. The trial values are estimates.
+- Charge weapons use the existing slot byte on HOLD and the subsequent
+  RELEASE. Values 1 through 127 encode (value − 1) / 127 of a tick.
+  The server counts whole ticks and chooses the level. A screen cancels
+  with RELEASE −1. Guard, equipment loss and an accepted roll also stop
+  the wind-up. Only this charge and its release show locally before the
+  server confirms the cut.
+
 ### Momentum at a link
 
 Stage [the momentum table](art/trial/hammer/momentum.py) instead of the slice.
@@ -1899,7 +1936,7 @@ on both sides of the pass. Its collision box stays upright.
 Guard cancels a hit hang, a landing window or a slide immediately. Guarding in
 the air keeps the action and hang spent until the player lands.
 
-Update the server and all players together. Configuration requires `slop_combat:engine_26`.
+Update the server and all players together. Configuration requires `slop_combat:engine_27`.
 Use matching jars and packs to roll back.
 
 The following notes extend [Move profiles](../../docs/combat-engine.md#move-profiles).
@@ -1930,7 +1967,7 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
 
 The attack key starts the shared wind-up. The feet and the next input window
 run locally. Even a numbered acceptance can leave the choice open until dispatch.
-Both players therefore see the blade follow the server's first active snapshot
+Except for the [charge trial](#holding-a-hammer-charge), both players see the blade follow the server's first active snapshot
 for each visit. This can add about a round trip on the attacking screen. A refused
 press shows no cut. The client spreads a clock correction across the pickup.
 A link received late begins at its chosen catch. Joining a fight already in

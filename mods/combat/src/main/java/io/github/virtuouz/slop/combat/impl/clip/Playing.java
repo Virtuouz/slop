@@ -118,7 +118,7 @@ public final class Playing {
             if (runs.isEmpty() || runs.getLast().run != run) {
                 // What was to begin later never did. The same one again was only corrected.
                 Playback next = follow(run, tick - 1);
-                runs.removeIf(old -> old.run.start() >= run.start() || same(old.run, run));
+                runs.removeIf(old -> old.run.start() >= run.start() || old.run.sameVisit(run));
                 runs.add(next);
             }
             running = true;
@@ -308,7 +308,9 @@ public final class Playing {
                             && Math.abs(tick - last.tick)
                                     <= SAME + 2 * Math.max(0, time - lastTime) * pace(run, time);
             // A corrected visit can stay in the same clip while its free joints jump back.
-            if (!goesOn || run.plan().profile().version() == 2 && tick < last.tick) {
+            boolean lap =
+                    run.charge() != null && same(last.run, run) && run.before() > last.run.before();
+            if (!lap && (!goesOn || run.plan().profile().version() == 2 && tick < last.tick)) {
                 change++;
                 since = time;
                 // A late first frame must not push a link past the socket lock.

@@ -16,6 +16,8 @@ public record Momentum(Vec3 weapon, Vec3 body) {
 
     /** Measure the arriving tangent, including the actual playback rate and entry cut. */
     public static Momentum at(Run run, double time) {
+        var charge = run.charge();
+        if (charge != null) return charge.stored(run, time);
         var settings = settings(run.plan(), run.node()).orElse(null);
         if (settings == null || time <= run.start()) return REST;
         double end = Math.min(time, run.start() + run.timing().length());
@@ -69,7 +71,7 @@ public record Momentum(Vec3 weapon, Vec3 body) {
             double minimum,
             double full,
             List<List<Double>> curve) {
-        private static final Codec<Vec3> VECTOR =
+        static final Codec<Vec3> VECTOR =
                 Codecs.numbers("[left, up, forward]", 3)
                         .xmap(
                                 v -> new Vec3(v.get(0), v.get(1), v.get(2)),

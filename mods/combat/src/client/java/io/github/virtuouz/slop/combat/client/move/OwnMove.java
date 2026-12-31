@@ -65,7 +65,7 @@ public final class OwnMove {
      *
      * @return false if the server doesn't know such messages
      */
-    public static boolean send(InputMessage.Kind kind, Steering held) {
+    public static boolean send(InputMessage.Kind kind, Steering held, int phase) {
         LocalPlayer now = Minecraft.getInstance().player;
         if (now == null || !ClientPlayNetworking.canSend(InputMessage.TYPE)) {
             return false;
@@ -75,7 +75,17 @@ public final class OwnMove {
         // The server has to know which item is held before it hears of the press.
         ((MultiPlayerGameModeAccessor) Minecraft.getInstance().gameMode)
                 .slop_combat$sendCarriedItem();
-        send(now, new InputMessage(sent, kind, held.code()));
+        InputMessage message = new InputMessage(sent, kind, held.code(), phase);
+        send(now, message);
+        if (kind == InputMessage.Kind.RELEASE && phase != 0) {
+            if (phase < 0) {
+                prediction.cancelCharge(sent);
+                ClientRuns.end(now.getId());
+            } else prediction.release(sent, message.fraction());
+            started();
+            return true;
+        }
+        if (kind == InputMessage.Kind.HOLD) prediction.phase(message.fraction());
         lastKeys = held;
         double free = Math.max(rolled, locked);
         if (kind == InputMessage.Kind.PRESS) prediction.down();
@@ -374,6 +384,11 @@ public final class OwnMove {
 
     private static void started() {
         Run run = own.run();
+        if (own.showCharge()) {
+            var shown = ClientRuns.of(player.getId());
+            if (shown == null || shown.run() != run)
+                ClientRuns.set(player.getId(), run, own.stand());
+        }
         if (dodging && run != null && run.dodge() == null) {
             ClientRolls.linked();
             rolled = run.start();

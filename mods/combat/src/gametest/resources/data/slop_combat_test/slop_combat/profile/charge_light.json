@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "slop_combat_test:exits",
+      "rig": "slop_combat_test:exits",
+      "main": "slop_combat_test:exits",
+      "manifest": "slop_combat_test:exits",
+      "required": ["slop_combat_test:charge_light", "slop_combat_test:charge"],
+      "responses": {},
+      "milestones": []
+    },
+    "nodes": {
+      "shoulder": {
+        "motion": {"support": "slop_combat_test:exits", "carry": 0, "trim": 0, "air_turn": 0, "brake": 0},
+        "exits": [],
+        "roll": [],
+        "budget": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1},
+        "blows": {
+          "shoulder": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "blade",
+            "share": {"damage": 1, "stagger": 1, "push": 1, "exhaustion": 1, "proc": 1, "resource": 1, "wear": 1}
+          }
+        }
+      }
+    }
+  }
+}

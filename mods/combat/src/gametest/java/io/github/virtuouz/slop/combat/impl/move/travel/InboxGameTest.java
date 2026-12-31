@@ -48,7 +48,7 @@ public final class InboxGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
     public void onlyTheCurrentEngineCanJoin(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        int current = 26;
+        int current = 27;
         for (int version = 16; version <= current; version++) {
             Connection connection = new Connection(PacketFlow.SERVERBOUND);
             EmbeddedChannel channel = new EmbeddedChannel(connection);

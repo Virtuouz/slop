@@ -96,6 +96,8 @@ public final class PlayerMoves {
         // The key is down, and it isn't settled yet whether it is a tap.
         @Nullable Press press;
         boolean hold;
+        double phase;
+        double release = Double.POSITIVE_INFINITY;
         boolean cutting;
         // Settled, and waiting for its turn.
         @Nullable Wanted wanted;
@@ -142,6 +144,7 @@ public final class PlayerMoves {
 
         void forgetKeys() {
             answer(Result.CANCELED);
+            release = Double.POSITIVE_INFINITY;
             press = null;
             hold = false;
             wanted = null;
@@ -260,9 +263,11 @@ public final class PlayerMoves {
             }
             case PRESS -> press(player, state, Steering.of(message.held()));
             case RELEASE ->
-                    state.press == null || state.hold && state.profiled
-                            ? Inbox.refuse(player, "no_press")
-                            : settle(player, state, Graph.Input.LIGHT);
+                    message.slot() != 0
+                            ? release(player, state, message)
+                            : state.press == null || state.hold && state.profiled
+                                    ? Inbox.refuse(player, "no_press")
+                                    : settle(player, state, Graph.Input.LIGHT);
             case HOLD -> {
                 if (state.press == null || state.hold) {
                     yield Inbox.refuse(player, "no_press");
@@ -270,10 +275,32 @@ public final class PlayerMoves {
                 if (state.profiled && state.pending == null && source(player, state) != null)
                     state.pending = Inbox.retain(player);
                 state.hold = true;
+                state.phase = message.fraction();
                 yield !due(player, state) || settle(player, state, Graph.Input.HEAVY);
             }
             case ABILITY -> Weaving.press(player, state, message);
         };
+    }
+
+    private static boolean release(ServerPlayer player, State state, InputMessage message) {
+        Run active = Engine.of(player).orElse(null);
+        boolean charging = active != null && active.charge() != null;
+        // Packets can bunch up before the server's hold threshold or a buffered exit.
+        boolean pending =
+                state.hold
+                        || state.counted != null && state.counted.input == Graph.Input.HEAVY
+                        || state.wanted != null && state.wanted.input == Graph.Input.HEAVY;
+        if ((!charging && (!pending || !Weapon.charges(player))) || Double.isFinite(state.release))
+            return Inbox.refuse(player, "no_press");
+        if (message.slot() == -1) {
+            state.forgetKeys();
+            state.counted = null;
+            if (charging) Engine.stop(player);
+            return true;
+        }
+        if (message.slot() < 1) return false;
+        state.release = now(player) + message.fraction();
+        return true;
     }
 
     private static void checkPending(ServerPlayer player, State state) {
@@ -332,6 +359,7 @@ public final class PlayerMoves {
                     state.counted != null || state.wanted != null || state.ability != null
                             ? "ignored"
                             : "outside_window");
+        state.release = Double.POSITIVE_INFINITY;
         player.resetLastActionTime();
         double deadline = Double.POSITIVE_INFINITY;
         if (from != null) {
@@ -529,7 +557,8 @@ public final class PlayerMoves {
                                                 state.action + 1,
                                                 ask,
                                                 wanted.input,
-                                                state.movement))
+                                                state.movement,
+                                                state.phase))
                                 .isPresent();
         if (begun) {
             state.rollUsed = rolled;
@@ -843,6 +872,8 @@ public final class PlayerMoves {
                                             && evade.has(Profile.Response.PERFECT_DODGE))
                     || borrowed
                     || state.rolling) return Double.POSITIVE_INFINITY;
+            if (run.charge() != null)
+                return Math.min(run.end(), Math.max(run.start(), state.release));
             double at =
                     autoTried
                             ? Double.POSITIVE_INFINITY
@@ -862,6 +893,18 @@ public final class PlayerMoves {
                 return null;
             }
             ((LivingEntityAccessor) player).slop_combat$updateEquipment();
+            if (run.charge() != null) {
+                Run next = run.charge().advance(run, at, state.release <= at);
+                if (next.charge() == null)
+                    Swings.slow(
+                            player, weapon.moveset() == null ? 1 : weapon.moveset().moveSpeed());
+                var bundle =
+                        MoveData.bundle(player.registryAccess(), run.plan().id())
+                                .result()
+                                .orElseThrow();
+                Sync.pin(player, bundle.manifest().revision(), "", next.part().from(), List.of());
+                return next;
+            }
             if (state.ability != null && state.ability.order().due(run) <= at) {
                 Run ability = Weaving.pick(this, run, at);
                 if (ability != null) return ability;
@@ -905,7 +948,9 @@ public final class PlayerMoves {
             if (beat == Beat.NODE && Rules.trial(run)) {
                 autoTried = false;
                 if (state.doing.containsKey(run.action())) {
+                    double release = state.release;
                     state.forgetKeys();
+                    if (run.charge() != null) state.release = release;
                     state.counted = null;
                 }
                 state.movement.enter(player, run);
@@ -980,7 +1025,11 @@ public final class PlayerMoves {
                 double cost = CombatConfig.get().heavyCost();
                 Staminas.spend(player, Math.min(cost, Staminas.get(player)));
             }
-            Swings.slow(player, weapon.moveset() == null ? 1 : weapon.moveset().moveSpeed());
+            Swings.slow(
+                    player,
+                    run.charge() != null
+                            ? run.charge().walk()
+                            : weapon.moveset() == null ? 1 : weapon.moveset().moveSpeed());
             // Neither payment spends the armor trim reserved for the next click.
             if (evade == null) CombatSignals.SWING.invoker().onSwing(player, heavy);
         }

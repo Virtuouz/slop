@@ -536,6 +536,7 @@ public final class Rules {
             var bundle = MoveData.bundle(player.registryAccess(), plan.id()).result().orElseThrow();
             Run next =
                     Run.opening(action, plan, ask, target.node(), at, marker(bundle, plan, target));
+            if (next.charge() != null && input != Graph.Input.HEAVY) return Optional.empty();
             if (!next.entersInTime() || next.part().flight().isPresent() && !room.test(next))
                 return Optional.empty();
             if (Live.on() && player instanceof ServerPlayer server)
@@ -637,6 +638,7 @@ public final class Rules {
             return Optional.empty();
         double clip = marker(bundle, plan, target);
         Run next = run.linked(plan, wish, target.node(), at, clip, order.on == Request.AUTO);
+        if (next.charge() != null && order.on != Request.HEAVY) return Optional.empty();
         if (!next.entersInTime()
                 || next.part().flight().isPresent()
                         && !Leap.room(next, Travel.stand(player), new WorldRoom(player)))

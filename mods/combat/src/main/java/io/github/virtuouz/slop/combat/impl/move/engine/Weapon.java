@@ -42,6 +42,15 @@ public record Weapon(
 
     private static final Map<RegistryAccess, Set<String>> REPORTED = new WeakHashMap<>();
 
+    public static boolean charges(Player player) {
+        return of(player)
+                .flatMap(w -> w.moves.heavy())
+                .flatMap(id -> MoveData.plan(player.registryAccess(), id))
+                .flatMap(plan -> plan.profile().rules())
+                .map(r -> r.nodes().values().stream().anyMatch(n -> n.charge().isPresent()))
+                .orElse(false);
+    }
+
     public static Optional<Weapon> of(Player player) {
         RegistryAccess data = player.level().registryAccess();
         var pair = DualWielding.of(player);

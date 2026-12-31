@@ -12,10 +12,12 @@ import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
+import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.SnapshotMessage;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -379,6 +381,17 @@ final class Line {
                 woven, false, number, 0, () -> Wish.of(twin, move, Steering.NONE, false, false));
     }
 
+    private boolean snapshots;
+
+    void snapshots() {
+        snapshots = true;
+        player.connection.handleCustomPayload(
+                new ServerboundCustomPayloadPacket(
+                        new RegistrationPayload(
+                                RegistrationPayload.REGISTER,
+                                List.of(SnapshotMessage.TYPE.id(), CommandReply.TYPE.id()))));
+    }
+
     void send(Object message) {
         up.add(new Sent(server() + (delay + 1) / 2, message));
     }
@@ -563,7 +576,13 @@ final class Line {
     private void hears(Object message) {
         Vec3 before = own.difference();
         switch (message) {
-            case RunMessage run when run.entity() == player.getId() -> own.told(run);
+            case SnapshotMessage state when snapshots && state.entity() == player.getId() ->
+                    own.told(state);
+            case CommandReply reply when snapshots -> own.told(reply);
+            case RunMessage run when run.entity() == player.getId() -> {
+                if (snapshots) own.place(run);
+                else own.told(run);
+            }
             case EndMessage end when end.entity() == player.getId() -> own.told(end);
             case ContactMessage met -> own.met(met.contact(), met.hurt());
             case ClientboundSetEntityMotionPacket motion -> {

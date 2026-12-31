@@ -108,11 +108,43 @@ public final class Prediction {
     private int pressedInput;
     private double pressedAt;
     private double down = Double.NaN;
+    private double phase;
+    private double release = Double.POSITIVE_INFINITY;
+    private int releaseInput;
+    private int chargeAction = -1;
+
+    private int canceledInput;
+
+    public void cancelCharge(int input) {
+        canceledInput = input;
+        stop();
+    }
+
+    public boolean beforeCancel(SnapshotMessage state) {
+        return state.active().isPresent() && state.header().graphAck() < canceledInput;
+    }
+
+    public void phase(double fraction) {
+        phase = fraction;
+    }
+
+    public void release(int input, double fraction) {
+        if (run != null && run.charge() != null || pressed == Graph.Input.HEAVY) {
+            release = now + fraction;
+            releaseInput = input;
+        }
+    }
+
+    public boolean showCharge() {
+        return run != null && run.action() == chargeAction;
+    }
+
     private double pressedDown;
     private double buffer;
 
     /** A new down replaces the waiting tap even if it becomes a hold. */
     public void down() {
+        release = Double.POSITIVE_INFINITY;
         down = now + 1;
         if (run != null && down < Rules.open(run)) pressed = null;
     }
@@ -176,7 +208,7 @@ public final class Prediction {
 
     /** The blade waits for the server even though the feet and input windows run ahead. */
     public boolean waiting() {
-        return current != null && !current.confirmed;
+        return current != null && !current.confirmed && !showCharge();
     }
 
     public void steer(Steering keys) {
@@ -329,12 +361,18 @@ public final class Prediction {
                                                                 start,
                                                                 here,
                                                                 new WorldRoom(body, crowd)))))
-                .ifPresent(next -> begin(next, input));
+                .ifPresent(next ->
+                        begin(
+                                next.charge() == null
+                                        ? next
+                                        : Rules.resume(next, next.action(), phase),
+                                input));
     }
 
     private void begin(Run next, int input) {
         called = null;
         run = next;
+        if (run.charge() != null) chargeAction = run.action();
         speed =
                 Travel.speed(
                         next,
@@ -429,6 +467,8 @@ public final class Prediction {
     }
 
     private void end(End why) {
+        chargeAction = -1;
+        release = Double.POSITIVE_INFINITY;
         if (why != End.DONE) down = Double.NaN;
         boolean keep = why == End.ROLLED && run != null && Rules.trial(run) && !borrowed;
         if (keep) facts.record(Profile.Condition.ROLL);
@@ -654,6 +694,11 @@ public final class Prediction {
                     case FLYING -> {}
                 }
                 return;
+            } else if (run.charge() != null) {
+                double at = Math.min(run.end(), Math.max(run.start(), release));
+                if (at > now) return;
+                boolean up = release <= at;
+                begin(run.charge().advance(run, at, up), up ? releaseInput : current.input);
             } else if (Rules.trial(run) && !borrowed && profileFollow()) {
                 continue;
             } else if (run.end() <= now) {
@@ -851,6 +896,7 @@ public final class Prediction {
 
     /** The full state is independent of the order of the v1 run and end announcements. */
     public void told(SnapshotMessage state) {
+        if (beforeCancel(state)) return;
         if (lastState != null
                 && lastState.header().visit().equals(state.header().visit())
                 && (state.tick() < lastState.tick()
@@ -871,6 +917,13 @@ public final class Prediction {
         }
         var active = state.active().get();
         RunMessage message = active.run();
+        // An older lap or an unacknowledged key-up must not restart the wind-up.
+        if (showCharge()
+                && current.action == message.action()
+                && (current.input > state.header().graphAck()
+                        || run.charge() != null
+                                && run.node().equals(message.node())
+                                && message.before() < run.before())) return;
         boolean repeat =
                 previous != null
                         && previous.active().isPresent()

@@ -1,0 +1,28 @@
+{
+  "ways": [{"to": "spin"}],
+  "edges": {"edge": [[0, 0, 0.2], [0, 0, 0.8]]},
+  "nodes": {
+    "low": {
+      "ticks": 8,
+      "clip": "slop_combat_test:exits",
+      "blows": [{"id": "low", "at": [3, 4], "track": "main", "edge": "edge", "radius": 0.05, "damage": 1, "stagger": 1}]
+    },
+    "middle": {
+      "ticks": 8,
+      "clip": "slop_combat_test:exits",
+      "blows": [{"id": "middle", "at": [3, 4], "track": "main", "edge": "edge", "radius": 0.05, "damage": 1, "stagger": 1}]
+    },
+    "high": {
+      "ticks": 8,
+      "clip": "slop_combat_test:exits",
+      "blows": [{"id": "high", "at": [3, 4], "track": "main", "edge": "edge", "radius": 0.05, "damage": 1, "stagger": 1}]
+    },
+    "spin": {
+      "ticks": 8,
+      "clip": "slop_combat_test:exits",
+      "blows": [],
+      "turn": [[0, 8, 45]],
+      "links": [{"on": "heavy", "to": "low"}, {"on": "heavy", "to": "middle"}, {"on": "heavy", "to": "high"}]
+    }
+  }
+}

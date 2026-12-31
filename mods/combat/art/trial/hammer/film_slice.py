@@ -119,7 +119,8 @@ def shots(stock=False, carry=False, grip=False, both=False, rate=5, study=None):
             "gamerule sendCommandFeedback false", "gamerule doMobLoot false",
             "gamerule doDaylightCycle false", "gamerule doMobSpawning false",
             "gamerule doWeatherCycle false", "time set 5000", "weather clear", "steady",
-            'config slop_mob_affixes {"enabled":false}', "gui 1 854 480", "gamemode survival @a",
+            'config slop_mob_affixes {"enabled":false}',
+            "gui 1 1280 720" if study == "charge" else "gui 1 854 480", "gamemode survival @a",
             "effect give @a resistance infinite 9 true", "tp @a 0.0 -60 0.0 0 0",
             'config slop_combat_client {"trail":0,"stop":0,"sparks":0,"shake":0,"reactions":0}'], 2):
         add(tick, line)
@@ -137,7 +138,11 @@ def shots(stock=False, carry=False, grip=False, both=False, rate=5, study=None):
     if grip:
         takes = {key: TRIAL[key] for key in ("still", "ground", "orbit", "air")}
     views = ("behind", "shoulder", "side", "own")
-    if study == "momentum":
+    if study == "charge":
+        takes = {f"level{i}": (held+45, None, [(6, held)], [(10, "forward", held-5)])
+                 for i, held in enumerate((14, 34, 61), 1)}
+        views = ("shoulder", "side")
+    elif study == "momentum":
         takes = {"momentum": (157, None, [(6, 0), (25, 0), (68, 0), (112, 0)], [])}
         views = ("shoulder", "side")
     elif study:
@@ -166,6 +171,9 @@ def shots(stock=False, carry=False, grip=False, both=False, rate=5, study=None):
             if study:
                 rear = f"follow {eye} 3.45 -4.1 0 1.95 0.45"
                 side = f"follow {5.6 if name in ('left', 'orbit') else -5.6} 1.9 0.45 0 2.05 0.45"
+            if study == "charge":
+                rear = "follow -3.5 3.4 -5.1 0 1.32 0.15"
+                side = "follow -5.6 1.9 0.45 0 1.65 0.45"
             if study == "momentum":
                 rear = "follow 3.6 3.25 -4.85 0 1.55 0.1"
             if study and (name.startswith("vault") or name == "full"):
@@ -194,7 +202,7 @@ def shots(stock=False, carry=False, grip=False, both=False, rate=5, study=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--study", choices=("solo", "vault", "flow", "buffered", "momentum"))
+    mode.add_argument("--study", choices=("solo", "vault", "flow", "buffered", "momentum", "charge"))
     mode.add_argument("--stock", action="store_true")
     mode.add_argument("--carry", action="store_true")
     mode.add_argument("--grip", action="store_true")

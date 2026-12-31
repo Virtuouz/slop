@@ -394,9 +394,13 @@ final class ClientSwings {
                 key.coming()
                         ? weapon(client, player).filter(w -> w.moves().isPresent())
                         : Optional.empty();
-        if (fights.isEmpty() || client.screen != null) {
+        if (moves.charging()) {
+            moves.release(client.options.keyAttack.isDown(), client.screen != null, steering);
+            key.forget();
+        } else if (fights.isEmpty() || client.screen != null) {
             moves.leave();
-        } else if (!moves.tick(key, steering, fights.get().heavy(), stamina.enough(player))) {
+        } else if (!moves.tick(
+                player, key, steering, fights.get().heavy(), stamina.enough(player))) {
             stamina.refused(client);
         }
         AttackKey.Kind wanted = key.wanted();

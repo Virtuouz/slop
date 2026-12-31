@@ -48,12 +48,8 @@ public final class Seen implements MoveView.Shown {
     /** What the server says now: the next node, or the same one again, corrected or locked. */
     public void follow(Run run) {
         // What was to begin later never did.
-        runs.removeIf(old -> old.start() >= run.start() || same(old, run));
+        runs.removeIf(old -> old.start() >= run.start() || old.sameVisit(run));
         runs.add(run);
-    }
-
-    private static boolean same(Run a, Run b) {
-        return a.action() == b.action() && a.node().equals(b.node());
     }
 
     /**
