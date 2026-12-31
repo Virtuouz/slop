@@ -185,6 +185,11 @@ public final class Stage {
         for (StageActor actor : take.actors) actor.tick(take.tick);
     }
 
+    static void drawDistantHits(WorldRenderContext context) {
+        double time = timeFor("s09");
+        if (time >= 0) DistantPlayers.draw(context, DistantHits.FIRST + (float) (time * 1.5));
+    }
+
     static void lights(Vec3 eye) {
         Stage take = active;
         if (take != null && take.scene.lights() != null)

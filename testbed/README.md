@@ -63,6 +63,13 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Distant hits
+
+Run [s09.shots](src/main/resources/stage/s09.shots) in a disposable
+BossShots world with the court available. Watch the backward check,
+sideways flight and gather before the jaws meet. See the
+[frame and socket notes](src/main/resources/stage/s09.md) for a bare
+floor, handles and effect anchors.
 ## Crossing reply
 
 Run [s16.shots](src/main/resources/stage/s16.shots) in a disposable world
