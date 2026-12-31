@@ -26,6 +26,8 @@
 
 - Add command-only player costumes, glowing weapons, crossed swords
   and hip or hand scabbards for filming. See the [socket table](README.md#drawing-sockets).
+- Film the scythe skim, planted hook and release in clean and dressed
+  passes with a reverse-angle guide. See [S01](README.md#s01-arrival-and-release).
 - Stage two sidesteps, a plunge and a returning pole on two player rigs
   in the [first orbit](src/main/resources/stage/s02.md) film rehearsal.
 - Add an optional world fracture pass to BossShots for waves, moving

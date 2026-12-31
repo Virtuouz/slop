@@ -63,6 +63,49 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## S01 arrival and release
+
+Run [s01.shots](film/s01.shots) with BossShots in a disposable world.
+It uses the [arrival stand](film/README.md#scythe-arrival). The second
+pass adds `clean` after `arrival` to turn off sparks, slash, dust and
+halos. Both passes include the jaws and broken pad. In each take, keep
+pictures 0–193 at 60 fps for the edit. Picture 194 is the first frame of
+S02, a layout guide for the reverse angle. Use even pictures at 30 fps.
+
+### Joining the shots
+
+`Arrival` samples picture numbers at 30 Hz. The root is the eye mark.
+Coordinates below are relative to (0,100,0) in blocks. Velocities are
+one-picture differences in blocks per game tick, forward at entry and
+backward elsewhere. Restart motion on the cut. Lens numbers give eye,
+orbit about +Y from the south and elevation above horizontal. FOV is 60°.
+
+| Picture | Action | Root | Velocity | Chest yaw | Lens |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Dive | −5.26,2.84,−1.65 | .94,−.05,.26 | 55 | −9.83,.52,2.20 / −49,24 |
+| 30 | Plant | −.24,2.78,.54 | 0,−.40,−.18 | 383 | −.09,.40,5.40 / −1,28 |
+| 80 | Mill | .05,1.84,.11 | .02,0,0 | 385 | 0,.95,3.71 / 0,15 |
+| 96 | Release | −.04,2.24,.32 | .005,.029,.026 | 748 | 0,.72,3.78 / 0,22 |
+| 97 | Orbit handle | −.63,2.80,−.25 | held | 694 | 0,2.72,8.70 / 0,−13 |
+
+Yaw is the unwrapped BODY channel before camera orbit. HAFT gives the
+right fist target from the eyes in the orbit frame. Use the solved fist
+for the mount. Rotate Z by the hook angle, Y by negative tilt and X by
+roll plus 142° phased in from 12 to 20. During the plant the hook socket stays
+at (−.74,.11,.13) from 33 through 77. The grip slides with the shoulder.
+Slide .66 blocks along X from 87 to 91.
+FREE drives the empty left hand in model pixels.
+At 97 detach to (−2.68,−.10,2.1) from the eyes, rotate by
+(174,−11,252) in ZYX order inside the scale (1.78,1.22,1.22). The
+runner waits with neck (−.58,1.54,3.82), facing north with a 9° turn.
+Both blade mounts follow the corresponding fist with 61° local X rotation.
+The warm end follows the hip separately until the loadout pass.
+
+X01 can follow the two JAWS triples from the eyes with their independent
+bob. Start the blue loops and mint chips live, pass the near jaw at 9,
+draw the high slash from 12 through 20 and burst at the pad on 30.
+Keep loose dust through 78. X24 can use the lens turn and the drop at
+31–33 for exposure. Clear tails at 97.
 ## Rehearse the short plunge
 
 Generate the two figure tracks from the repository root with

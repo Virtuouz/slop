@@ -81,6 +81,7 @@ public final class Film {
     private static int late;
     private static int fractureStart;
     private static boolean arrival;
+    static boolean cleanArrival;
 
     @Nullable private static PlayerSkin skin;
 
@@ -234,6 +235,7 @@ public final class Film {
         } else if (line.startsWith("film ")) {
             name = parts[1];
             arrival = parts.length > 3 && parts[3].equals("arrival");
+            cleanArrival = arrival && parts.length > 4 && parts[4].equals("clean");
             clipTicks = parts.length > 3 && parts[3].equals("clip");
             fractureStart =
                     parts.length == 5 && parts[3].equals("fracture")
