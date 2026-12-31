@@ -1874,6 +1874,9 @@ listen with `ClientRuns.onGround`.
 
 ### Developer trace
 
+[Compare a recorded take with a reference shot](art/compare.md) offline.
+Review motion, silhouette, camera and light alongside the two clocks.
+
 Core 0.98.0 or later can record live input and refusal reasons, node transitions,
 milestones, wall stops, contacts and their cues, damage, guards and rolls. Recording
 is off by default. Open `new CombatTrace(limit)` for a take, close it and use

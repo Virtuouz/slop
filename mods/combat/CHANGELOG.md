@@ -5,6 +5,8 @@
   leap and the fighter keeps moving, slides and gets up. Update both sides
   to `engine_28` for the release velocity.
 
+- Compare a recorded take with a reference shot offline using paired films,
+  frame sheets and per-shot scores.
 - Film trial clips and links in six views at full and quarter speed, with
   clip ticks, a grid, a target and a block ruler.
 - Hold attack to gather momentum while walking and turning in the optional
