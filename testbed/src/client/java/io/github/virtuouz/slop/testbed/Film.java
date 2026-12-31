@@ -76,6 +76,10 @@ public final class Film {
 
     private Film() {}
 
+    static float terraceFrame() {
+        return "terrace".equals(name) ? frame / 2F : -1;
+    }
+
     static int clothFrame() {
         return "cloth_study".equals(name) ? frame : -1;
     }
@@ -296,6 +300,7 @@ public final class Film {
         if (arrivalFrame() >= 0) return Arrival.view(arrivalFrame());
         View flight = Flight.view();
         if (flight != null) return flight;
+        if (terraceFrame() >= 0) return Terrace.camera(terraceFrame());
         Minecraft game = Minecraft.getInstance();
         if (follow && view != null && game.player != null) {
             Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
@@ -323,8 +328,8 @@ public final class Film {
         }
         double now = ticks + game.getTimer().getGameTimeDeltaPartialTick(false);
         int before = frame;
-        // Sample every half-frame of the authored arrival, even on a slow renderer.
-        if (arrival) now = Math.min(now, frame / (double) PER_TICK);
+        // Sample every authored exposure, even on a slow renderer.
+        if (arrival || terraceFrame() >= 0) now = Math.min(now, frame / (double) PER_TICK);
         // If the last one took too long, this picture stands in for those missed.
         for (int i = 0; frame < frames && now >= frame / (double) PER_TICK; i++) {
             late += i > 0 ? 1 : 0;

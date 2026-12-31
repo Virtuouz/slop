@@ -607,3 +607,18 @@ Angles are degrees, composed yaw, pitch, roll (YXZ). Length includes the three p
 between grip and guard. The hip sheath begins just beyond that guard. The hands approach
 for nine ticks, own the prop from `take` through `returnAt`, then release over nine ticks.
 Allow at least 26 ticks between the two marks for the full stroke and return.
+
+## Terrace trial
+
+Run `terrace.shots` in a fresh disposable BossShots world. On an exported tree,
+prepend `1 revision <source revision>;` to the script. The name `film terrace`
+selects a directed camera and Combat stance trial. Keep frames 00000 through
+01011 at 60 fps. The last two round the capture up to a whole tick. One drawing
+frame in `Terrace` spans two exposures. The stage waits for every exposure, so
+weather can advance faster than the actors on a slow machine.
+
+Watch the high guard through the crossing and jump, the backward drops, and
+the broad exit below the lip. The model boxes follow solved player limbs.
+The other figures and impacts follow marks in the drawing. This trial checks
+posing and staging only. The local player's trace does not describe the proxy.
+Keep review films private.

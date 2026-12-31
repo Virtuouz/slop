@@ -173,6 +173,8 @@ public final class BossShots implements ClientModInitializer {
         if (script.startsWith("@")) {
             script = read(script.substring(1));
         }
+        if (script.contains("film terrace "))
+            WorldRenderEvents.AFTER_ENTITIES.register(Terrace::draw);
         for (String step : script.split(";")) {
             if (step.isBlank()) continue;
             String[] parts = step.strip().split(" ", 2);
