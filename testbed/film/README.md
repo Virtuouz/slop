@@ -426,6 +426,33 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Trial ribbons
+
+Run `testbed/film/ribbons.shots` in the disposable shots world. Prefix the script
+with `0 revision <commit>;` for remote recording. It turns the ordinary trail off
+in the shots client and films three views of the iron sword. Only BossShots
+installs the following commands.
+
+* `ribbon fan 324aff 1.72 3.65 2.98` selects a material, RGB, width in blocks,
+  life in ticks and reach multiplier for the local player's blows. Use 1 for
+  the calibrated edge. The larger values extend the short prop along its own
+  axis. Switch styles between blows. `ribbon off` clears ribbons and slashes.
+* `slash 0.5 -57.4 2.2 0 0 -32 10 -0.4 0.33 7.4 fff1dc` strikes once at
+  world XYZ with yaw, pitch and roll in degrees. The last five arguments give
+  chord length, signed bow at the centre, thickness (all blocks), life in ticks
+  and RGB. The local plane is XY. Multiple strokes can overlap.
+
+Materials in `assets/slop_testbed/ribbons` list bands in paint order.
+`SOLID` and `GRAIN` cover, `LIGHT` adds light. Color is hex or `cue`.
+Outer and inner are widths inward from the tip. Alpha and innerAlpha give the
+gradient. Duration is a share of life. Opacity follows remaining life raised
+to fade. Hollow pulls the band toward the tip by that fraction at expiry.
+
+For a free weapon or a held pose, give `TrialRibbon` a function returning
+`TrailSweep.Edge` at fractional scene ticks, including the recent past.
+Draw it and `TrialRibbon.Slash` with the same local tick in `FxDraw.time`.
+The stand uses the current move's hit path and stops sampling on node changes.
+
 ## Blast studies
 
 `testbed/film/blast.shots` records four isolated 4:3 takes at 960×720. On a film host without

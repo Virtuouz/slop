@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* BossShots can film layered weapon trails and independent torn slash arcs.
+  See the trial ribbons section in the film README.
 - Keep directed stage players out of trial mirroring and compare repeated
   pickups with the [stage audit](README.md#check-a-stage-pickup).
 * Added four isolated film takes for a beam with falling sparks, expanding rings and slash

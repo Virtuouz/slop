@@ -1,0 +1,9 @@
+[
+  {"paint": "SOLID", "color": "cue", "outer": 0.0, "inner": 1.0, "alpha": 0.84, "innerAlpha": 0.0, "fade": 1.6, "hollow": 0.98, "duration": 0.86},
+  {"paint": "GRAIN", "color": "829eff", "outer": 0.01, "inner": 0.84, "alpha": 0.77, "innerAlpha": 0.04, "fade": 1.0, "hollow": 0.95, "duration": 0.93},
+  {"paint": "SOLID", "color": "e9ffff", "outer": 0.0, "inner": 0.021, "alpha": 1.0, "innerAlpha": 1.0, "fade": 0.38, "hollow": 0.4, "duration": 1.0},
+  {"paint": "SOLID", "color": "e9ffff", "outer": 0.04, "inner": 0.05, "alpha": 0.94, "innerAlpha": 0.94, "fade": 0.56, "hollow": 0.73, "duration": 0.98},
+  {"paint": "SOLID", "color": "e9ffff", "outer": 0.086, "inner": 0.093, "alpha": 0.84, "innerAlpha": 0.84, "fade": 0.8, "hollow": 0.85, "duration": 0.91},
+  {"paint": "LIGHT", "color": "cue", "outer": -0.09, "inner": 0.16, "alpha": 0.23, "innerAlpha": 0.0, "fade": 1.2, "hollow": 0.6, "duration": 0.96},
+  {"paint": "LIGHT", "color": "e9ffff", "outer": -0.012, "inner": 0.06, "alpha": 0.6, "innerAlpha": 0.0, "fade": 0.7, "hollow": 0.74, "duration": 1.0}
+]

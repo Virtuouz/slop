@@ -204,6 +204,7 @@ public final class BossShots implements ClientModInitializer {
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
+        RibbonShots.register();
         WorldRenderEvents.LAST.register(Arrival::render);
         Flight.register();
         if (script.contains("film cloth_study "))
@@ -336,6 +337,7 @@ public final class BossShots implements ClientModInitializer {
                 || Echo.run(game, line)
                 || FireShots.run(line)
                 || Trial.run(game, line)
+                || RibbonShots.run(game, line)
                 || Flight.run(server, friends, line)
                 || FigureStand.run(game, line)
                 || Keys.run(game, line)
