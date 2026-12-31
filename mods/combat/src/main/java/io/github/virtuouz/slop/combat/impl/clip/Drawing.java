@@ -162,9 +162,8 @@ public final class Drawing {
         Vec3 blade = seen.at(now.run(), socket.track(), vector(at.point(new Vec3(0, 0, 1))), time);
         Vec3 flat = seen.at(now.run(), socket.track(), vector(at.point(new Vec3(0, 1, 0))), time);
         if (grip == null || blade == null || flat == null) return hand;
-        return new Stance.Hand(
+        return hand.holding(
                 back.transformPosition(grip.subtract(origin).toVector3f()),
-                hand.elbow(),
                 Stance.turned(
                         back.transformDirection(blade.subtract(grip).toVector3f()),
                         back.transformDirection(flat.subtract(grip).toVector3f())));
@@ -205,6 +204,8 @@ public final class Drawing {
         // Files have the main hand at the right.
         int side = mirrored ? -1 : 1;
         Limb main = limb(clip, "arm_r", "elbow_r", 4, tick, mirrored);
+        if (clip.body().containsKey("wrist_r"))
+            main = main.wrist(turn(clip, "wrist_r", tick, mirrored), -side);
         Limb other = balance(clip, tick, mirrored);
         main = at(main, chest.transform(new Vector3f(-5 * side, 2, 0)).add(neck));
         other = at(other, chest.transform(new Vector3f(5 * side, 2, 0)).add(neck));
@@ -267,7 +268,7 @@ public final class Drawing {
         if (side == Graph.Side.MAIN) {
             at.turn().rotateZ(roll(path.tracks().get("main_roll"), tick));
         }
-        return new Stance.Hand(place(at.place(), mirrored), hand.elbow(), weapon(at, mirrored));
+        return hand.holding(place(at.place(), mirrored), weapon(at, mirrored));
     }
 
     /**
@@ -316,7 +317,14 @@ public final class Drawing {
 
     /** A free arm follows its keyed fold, even when the trunk moves to reach the weapon. */
     public static Limb balance(Clip clip, double tick, boolean mirrored) {
-        return limb(clip, "arm_l", "elbow_l", 4, tick, mirrored);
+        return balance(clip, tick, mirrored, 1);
+    }
+
+    public static Limb balance(Clip clip, double tick, boolean mirrored, float aside) {
+        Limb arm = limb(clip, "arm_l", "elbow_l", 4, tick, mirrored);
+        return clip.body().containsKey("wrist_l")
+                ? arm.wrist(turn(clip, "wrist_l", tick, mirrored), mirrored ? -aside : aside)
+                : arm;
     }
 
     private static Limb limb(

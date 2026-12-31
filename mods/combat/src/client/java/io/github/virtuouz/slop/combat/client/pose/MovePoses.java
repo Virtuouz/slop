@@ -674,7 +674,7 @@ public final class MovePoses {
             // cock the empty elbow again. An occupied hand keeps its item pose.
             Limb arm = limb(other);
             if (player.getOffhandItem().isEmpty()) {
-                Limb free = Drawing.balance(clip, now.tick(), run.ask().mirrored());
+                Limb free = Drawing.balance(clip, now.tick(), run.ask().mirrored(), aside);
                 Limb mixed =
                         state.balance.at(
                                 now,
@@ -807,9 +807,8 @@ public final class MovePoses {
             return hand;
         }
         Matrix4f back = new Matrix4f(IN_WORLD).invert();
-        return new Stance.Hand(
+        return hand.holding(
                 back.transformPosition(grip.subtract(from).toVector3f()),
-                hand.elbow(),
                 Stance.turned(
                         back.transformDirection(along.subtract(grip).toVector3f()),
                         back.transformDirection(edge.subtract(grip).toVector3f())));

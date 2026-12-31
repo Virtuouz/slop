@@ -64,7 +64,9 @@ public final class ClipCompiler {
             if (name.startsWith(FREE)) {
                 blades.put(name.substring(FREE.length()), track(name, node.getValue()));
             } else if (!name.startsWith("blade_")) {
-                require(player && Clip.BODY.contains(name), "unexpected node " + name);
+                require(
+                        player && (Clip.BODY.contains(name) || Clip.WRISTS.contains(name)),
+                        "unexpected node " + name);
                 joints.put(name, track(name, node.getValue()));
             }
         }

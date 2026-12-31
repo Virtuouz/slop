@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -11,14 +13,41 @@ import org.joml.Vector3f;
  * @param joint how far down the joint is
  * @param twist how far the part below the joint is turned around the box's own length, in radians
  */
-public record Bend(float angle, float joint, float twist) {
+public record Bend(
+        float angle, float joint, float twist, @Nullable Quaternionf wrist, float aside) {
+    public Bend(float angle, float joint, float twist) {
+        this(angle, joint, twist, null, 0);
+    }
+
+    // The socket stays in the fist. Only the last two pixels turn rigidly with it.
+    public static final float CUFF = Skeleton.ARM - 3;
+    public static final float PALM = Skeleton.ARM - 1;
+
+    @Nullable
+    static Quaternionf mixWrist(@Nullable Quaternionf a, @Nullable Quaternionf b, float how) {
+        if (a == null && b == null) return null;
+        if (how == 0) return a;
+        if (how == 1) return b;
+        return (a == null ? new Quaternionf() : new Quaternionf(a))
+                .slerp(b == null ? new Quaternionf() : b, how);
+    }
+
+    public Quaternionf end(Quaternionf turn) {
+        turn.rotateX(angle).rotateY(twist);
+        return wrist == null ? turn : turn.mul(wrist);
+    }
+
+    private Quaternionf palm(float y) {
+        return y >= PALM ? wrist : new Quaternionf().slerp(wrist, (y - CUFF) / (PALM - CUFF));
+    }
+
     /** The bend takes this much of the box above the joint, and as much below. */
     public static final float HALF = 2;
 
     public static final Bend NONE = new Bend(0, 0, 0);
 
     public boolean straight() {
-        return Math.abs(angle) < 1.0E-3F && Math.abs(twist) < 1.0E-3F;
+        return wrist == null && Math.abs(angle) < 1.0E-3F && Math.abs(twist) < 1.0E-3F;
     }
 
     /** How much of the turn a point {@code y} down has, 0 to 1. */
@@ -28,6 +57,26 @@ public record Bend(float angle, float joint, float twist) {
 
     /** Moves a point of the straight box to where the bent one has it. */
     public Vector3f move(Vector3f p) {
+        if (wrist != null && p.y > CUFF) {
+            if (p.y < PALM) {
+                // Keep the centre line inside the sleeve as the fist folds over.
+                float part = (p.y - CUFF) / (PALM - CUFF);
+                var end =
+                        wrist.transform(new Vector3f(0, PALM - Skeleton.ARM, 0))
+                                .add(aside, Skeleton.ARM, 0);
+                var centre = new Vector3f(aside, CUFF, 0).lerp(end, part);
+                palm(p.y).transform(p.sub(aside, p.y, 0)).add(centre);
+            } else {
+                wrist.transform(p.sub(aside, Skeleton.ARM, 0)).add(aside, Skeleton.ARM, 0);
+            }
+            // Continue along the forearm even if a corner rotates above the elbow.
+            Vector3f delta = p.sub(0, CUFF, 0).rotateY(twist).rotateX(angle);
+            return delta.add(elbow(new Vector3f(0, CUFF, 0)));
+        }
+        return elbow(p);
+    }
+
+    private Vector3f elbow(Vector3f p) {
         float s = p.y - joint + HALF;
         if (s <= 0) {
             return p;
@@ -53,12 +102,13 @@ public record Bend(float angle, float joint, float twist) {
 
     /** Turns a direction as the box is turned {@code y} down. */
     public Vector3f turn(Vector3f direction, float y) {
+        if (wrist != null && y > CUFF) palm(y).transform(direction);
         float part = part(y);
         return direction.rotateY(twist * part).rotateX(angle * part);
     }
 
     public Bend times(float how) {
-        return new Bend(angle * how, joint, twist * how);
+        return new Bend(angle * how, joint, twist * how, mixWrist(null, wrist, how), aside);
     }
 
     /** Part of the way from this bend to another. */
@@ -69,6 +119,8 @@ public record Bend(float angle, float joint, float twist) {
         return new Bend(
                 angle + (to.angle - angle) * how,
                 from + (into - from) * how,
-                twist + (to.twist - twist) * how);
+                twist + (to.twist - twist) * how,
+                mixWrist(wrist, to.wrist, how),
+                wrist == null ? to.aside : aside);
     }
 }

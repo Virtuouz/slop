@@ -125,6 +125,34 @@ move = Move((
   the root. A foot nearer the lens can project below it.
 * Run `python3 -B -m unittest discover -s mods/combat/art/test` for the Python checks.
 
+## Turn a wrist
+
+Use `wrist=(bend, turn, bank)` for the main fist and `off_wrist` for the other.
+The three numbers are degrees in the forearm's local model axes. The kit composes
+Y turn × X bend × Z bank. In a straight hanging arm, positive bend tips a grip
+pointing forward down the arm. For example, the contact in [wrist_cut.py](test/wrist_cut.py)
+uses `arm=(0, 0, 0, 0), blade=(0, 0), wrist=(90, 0, 0)`. The fist turns around
+its centre. Draw the blade direction separately. It still sets the item and hit path.
+Both hands can rotate on the same shaft, as in [wrist_haft.py](test/wrist_haft.py).
+
+A single key opts that hand into wrist control for the clip. Other keys default to
+zero wrist rotation. The arm and blade keep the directions you give them instead of
+sharing the old 26° correction. Give `held` and both ends of `swing` the wrist angles
+when using those helpers so they also preserve the hand aim. Omit the channel
+everywhere to retain the old solve. The kit colours the last two pixels of a turned
+fist for inspection. The game deforms the existing skin and sleeves.
+
+Export either or both optional body nodes `wrist_r`, `wrist_l` as local rotations
+after the elbow in file axes. Each uses the usual quaternion track through the end
+of the clip. Add intermediate keys to specify long turns. The existing track reader
+rejects neighbouring rotations over 170°. The separate first-person rig is unchanged.
+
+```sh
+art=mods/combat/art
+python3 -B "$art/sketch.py" bake "$art/test/wrist_cut.py" --beats 12 14 16
+SKETCH_REAR=-2.22 SKETCH_ZOOM=2.3 python3 -B "$art/sketch.py" bake "$art/test/wrist_haft.py" --beats 4 16 25
+```
+
 ## Effect cues
 
 Import `fx` from `kit`. Add `cues` to a version 2 `Move`, alongside `markers`.

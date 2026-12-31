@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.client.pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
+import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
 import io.github.virtuouz.slop.core.client.Limbs;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Quaternionf;
@@ -34,9 +35,31 @@ public final class Bending {
         }
     }
 
+    /** The slim model offsets the pivot before turning. Its item still starts one pixel aside. */
+    public static void hand(ModelPart part, PoseStack stack) {
+        Bend bend = of(part);
+        if (bend.wrist() == null || Math.abs(bend.aside()) != .5F) {
+            follow(part, stack);
+            return;
+        }
+        float shift = bend.aside() / 16;
+        var undo = ThirdPerson.turned(part).transformInverse(new Vector3f(shift, 0, 0));
+        stack.translate(undo.x, undo.y, undo.z);
+        follow(part, stack);
+        stack.translate(-shift, 0, 0);
+    }
+
     /** Goes to the far end of a bent part, for what hangs there, such as an item in the hand. */
     public static void follow(ModelPart part, PoseStack poseStack) {
         follow(part, poseStack, Float.MAX_VALUE);
+        Bend bend = of(part);
+        if (bend.wrist() != null) {
+            float x = bend.aside() / 16;
+            float y = Skeleton.ARM / 16;
+            poseStack.translate(x, y, 0);
+            poseStack.mulPose(bend.wrist());
+            poseStack.translate(-x, -y, 0);
+        }
     }
 
     /** Goes to where the bend takes what sits at a height, down from the part's pivot. */
@@ -101,7 +124,7 @@ public final class Bending {
     }
 
     // Everything is drawn by one thread, many boxes in every frame.
-    private static final Cut[] CUTS = new Cut[PIECES + 3];
+    private static final Cut[] CUTS = new Cut[2 * PIECES + 3];
     private static final Vector3f LOWER = new Vector3f();
     private static final Vector3f UPPER = new Vector3f();
     private static final Vector3f AT = new Vector3f();
@@ -135,6 +158,13 @@ public final class Bending {
             float at = bend.joint() + Bend.HALF * (2.0F * i / PIECES - 1);
             if (at > CUTS[last].y + EPSILON && at < high - EPSILON) {
                 CUTS[++last].set(at, bend, pose);
+            }
+        }
+        if (bend.wrist() != null) {
+            for (int i = 1; i <= PIECES; i++) {
+                float at = Bend.CUFF + (Bend.PALM - Bend.CUFF) * i / PIECES;
+                if (at > CUTS[last].y + EPSILON && at < high - EPSILON)
+                    CUTS[++last].set(at, bend, pose);
             }
         }
         CUTS[++last].set(high, bend, pose);

@@ -50,6 +50,40 @@ class BendingTest {
     }
 
     @Test
+    void theGripAndSkinTurnTogetherAboutTheFist() {
+        for (float x : new float[] {-1, -.5F, .5F, 1}) {
+            var wrist = new Quaternionf().rotateY(.8F).rotateX(1.57F);
+            var bend = new Bend(-1, ELBOW, 0, wrist, x);
+            ModelPart arm = limb();
+            Bending.set(arm, bend);
+            for (var point : List.of(new Vector3f(x, 9, 0), new Vector3f(x + 1, 10, 2))) {
+                var skin = bend.move(new Vector3f(point)).div(16);
+                assertTrue(skin.equals(hand(arm).transformPosition(point.div(16)), 1e-6F));
+            }
+            assertTrue(
+                    bend.move(new Vector3f(x, 9, 0))
+                            .equals(new Bend(-1, ELBOW, 0).move(new Vector3f(x, 9, 0)), 1e-5F));
+        }
+    }
+
+    @Test
+    void aSlimGripAccountsForTheModelsShoulderShift() {
+        for (float x : new float[] {-.5F, .5F}) {
+            ModelPart arm = limb();
+            arm.xRot = -.7F;
+            arm.yRot = 1.3F;
+            Bend bend = new Bend(-.8F, 4, 0, new Quaternionf().rotationX(1), x);
+            Bending.set(arm, bend);
+            PoseStack stack = new PoseStack();
+            stack.translate(-x / 16, 0, 0);
+            stack.mulPose(ThirdPerson.turned(arm));
+            Bending.hand(arm, stack);
+            var held = stack.last().pose().transformPosition(new Vector3f(2 * x, 9, 0).div(16));
+            assertTrue(ThirdPerson.fist(arm, x).div(16).equals(held, 1e-6F));
+        }
+    }
+
+    @Test
     void aPlayersHandIsWhereItWas() {
         for (float angle : new float[] {-2.4F, -1, -0.2F, 0.4F, 1.9F}) {
             for (float twist : new float[] {-0.7F, 0, 0.5F}) {

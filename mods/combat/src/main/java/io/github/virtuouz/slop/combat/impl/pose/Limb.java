@@ -32,6 +32,18 @@ public record Limb(Vector3f at, Quaternionf turn, Bend bend) {
             boolean forward,
             Vector3f pole,
             float aside) {
+        return reach(root, target, length, joint, forward, pole, aside, false);
+    }
+
+    static Limb reach(
+            Vector3f root,
+            Vector3f target,
+            float length,
+            float joint,
+            boolean forward,
+            Vector3f pole,
+            float aside,
+            boolean fullExtension) {
         float sign = forward ? -1 : 1;
         Vector3f goal = new Vector3f(target);
         Quaternionf turn = new Quaternionf();
@@ -39,7 +51,9 @@ public record Limb(Vector3f at, Quaternionf turn, Bend bend) {
         // The box hangs beside its pivot, by a little that depends on how it is turned.
         for (int i = 0; i < 5; i++) {
             Vector3f to = new Vector3f(goal).sub(root);
-            bend = new Bend(sign * fold(to.length(), length, joint), joint, 0);
+            float far = to.length();
+            float angle = fullExtension && far >= length - SETTLED ? 0 : fold(far, length, joint);
+            bend = new Bend(sign * angle, joint, 0);
             Vector3f end = bend.move(new Vector3f(0, length, 0));
             Matrix3f local = frame(end, new Vector3f(0, 0, -sign));
             Matrix3f world = frame(to, pole);
@@ -87,9 +101,14 @@ public record Limb(Vector3f at, Quaternionf turn, Bend bend) {
         return turn.transform(bend.move(p)).add(at);
     }
 
+    public Limb wrist(Quaternionf rotation, float aside) {
+        return new Limb(
+                at, turn, new Bend(bend.angle(), bend.joint(), bend.twist(), rotation, aside));
+    }
+
     /** How the limb's end is turned. */
     public Quaternionf end() {
-        return new Quaternionf(turn).rotateX(bend.angle()).rotateY(bend.twist());
+        return bend.end(new Quaternionf(turn));
     }
 
     /** How far it must bend for its end to be {@code reach} away. */

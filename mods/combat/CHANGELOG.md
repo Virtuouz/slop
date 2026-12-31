@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let a clip bend and turn either wrist in third person. Try the sword and
+  two-handed haft studies in the sketch kit.
 - Draw a hammer head path and speed curve in the offline combat kit.
   Compare the solved body and head speed with twelve poses on film.
 - Rehearse whole-body turns around a grip, the hips or the feet in both views.

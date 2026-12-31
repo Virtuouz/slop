@@ -338,9 +338,14 @@ public final class Preview {
                 int color) {
             var bend = part.bend();
             Vector3f[] previous = null;
-            for (int i = -1; i <= 6; i++) {
-                float y = i < 0 ? low : i == 6 ? high : bend.joint() + Bend.HALF * (2f * i / 5 - 1);
-                if (i >= 0 && i < 6 && (bend.straight() || y <= low || y >= high)) continue;
+            int last = bend.wrist() == null ? 6 : 11;
+            for (int i = -1; i <= last; i++) {
+                float y;
+                if (i < 0) y = low;
+                else if (i == last) y = high;
+                else if (i > 5) y = Bend.CUFF + (Bend.PALM - Bend.CUFF) * (i - 5) / 5;
+                else y = bend.joint() + Bend.HALF * (2f * i / 5 - 1);
+                if (i >= 0 && i < last && (bend.straight() || y <= low || y >= high)) continue;
                 var ring = new Vector3f[4];
                 for (int k = 0; k < 4; k++)
                     ring[k] =
@@ -350,8 +355,8 @@ public final class Preview {
                                             y,
                                             k < 2 ? -halfDepth : halfDepth));
                 if (previous == null) face(ring[0], ring[1], ring[2], ring[3], color);
-                else join(previous, ring, color);
-                if (i == 6) face(ring[3], ring[2], ring[1], ring[0], color);
+                else join(previous, ring, bend.wrist() != null && y > Bend.PALM ? 0xffdbab : color);
+                if (i == last) face(ring[3], ring[2], ring[1], ring[0], color);
                 previous = ring;
             }
         }

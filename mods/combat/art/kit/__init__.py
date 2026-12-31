@@ -48,6 +48,9 @@ class Pose:
     eye2: tuple = ()
     frame: tuple = ()  # solved local weapon rotation
     view_frame: tuple = ()
+    # Local to each forearm, in degrees. Omission throughout keeps the old grip solver.
+    wrist: tuple = ()
+    off_wrist: tuple = ()
 
 
 # The arm without a weapon is unarmed, relaxed and working for balance. It hangs a little off
@@ -393,10 +396,10 @@ class Move:
             p = replace(self.style[k.pose], **(k.changes | between.get(k.tick, {})
                                                | motion.edits.get(k.tick, {})))
             for part, size in (("arm", 4), ("free", 4), ("blade", 2), ("eye", 5), ("shift", 2),
-                               ("head", 2), ("feet", 6), ("shield", 3), ("eye_off", 3),
+                               ("head", 2), ("feet", 6), ("shield", 3), ("eye_off", 3), ("wrist", 3), ("off_wrist", 3),
                                *((("grip", 3), ("hold", 2)) if p.grip else ())):
                 values = getattr(p, part)
-                if part in ("shield", "eye_off") and not values:
+                if part in ("shield", "eye_off", "wrist", "off_wrist") and not values:
                     continue
                 if part == "feet":
                     values = sum(values, ()) if len(values) == 2 else ()
@@ -463,6 +466,9 @@ def draw(move, motion, off=False, entries=None):
     face of a shield as its surface, and entries names the gameplay entries: both for a
     drawing that the engine starts by itself, such as the reply to a perfect block."""
     poses = move.poses(motion)
+    for field in ("wrist", "off_wrist"):
+        if any(getattr(p, field) for p in poses):
+            poses = [p if getattr(p, field) else replace(p, **{field: ZERO}) for p in poses]
     balanced = not (off or move.weapon or poses[0].twin) and poses[0].free in BALANCED
     end = move.keys[-1].tick
     start, stop = move.live
@@ -513,6 +519,11 @@ def draw(move, motion, off=False, entries=None):
             x, y, z, yaw, pitch = eye
             return -x, y, z, -yaw, pitch
 
+        def mirror_wrist(q):
+            return (q[0], -q[1], -q[2]) if q else ()
+
+        r, l = (p.off_wrist, p.wrist) if p.twin else (p.wrist, p.off_wrist)
+        p = replace(p, wrist=mirror_wrist(r), off_wrist=mirror_wrist(l))
         (a, b, c), (d, e, f) = p.feet
         if p.twin:
             # A pair changes hands with the side: what the left did the right does now.
@@ -578,7 +589,7 @@ def draw(move, motion, off=False, entries=None):
 
     def held(t):
         p = at(t)
-        return arm(t, [(t, *p.arm, *p.blade, 0)], facing(t))
+        return arm(t, [(t, *p.arm, *p.blade, 0)], facing(t), wrist=p.wrist)
 
     roll = (lambda t: 0) if move.weapon else edges([], held, end)
     # The edge solver does not know that the last grip meets the first.
@@ -587,7 +598,7 @@ def draw(move, motion, off=False, entries=None):
 
     def held2(t):
         p = at(t)
-        return arm(t, [(t, *p.free, *p.twin, 0)], facing(t))
+        return arm(t, [(t, *p.free, *p.twin, 0)], facing(t), wrist=p.off_wrist)
 
     if twin:
         roll2 = edges([], held2, end)
@@ -671,7 +682,7 @@ def draw(move, motion, off=False, entries=None):
             main, other, slid[t] = move.weapon.hands(p, yaw, shift, t)
         elif p.shield:
             # The shield is held like a weapon: the same grip correction as the sword arm.
-            other = arm(t, [(t, *p.free, *p.shield)], yaw)
+            other = arm(t, [(t, *p.free, *p.shield)], yaw, wrist=p.off_wrist)
             plate = rot(turn.at(t, motion.reverse)[0], other[2]) if turn else other[2]
             carried[t] = (*apply(plate, (0, 0, 1)), *apply(plate, (0, 1, 0)))
         elif OFF_STYLE in HANGING:
@@ -685,6 +696,10 @@ def draw(move, motion, off=False, entries=None):
                       rot(Y(yaw+p.twist), X(p.lean), Z(p.bank)),
                       rot(Y(yaw+.14*p.twist+p.head[0]), X(.22*p.lean+p.head[1])), main,
                       other, feet)
+        for name, angles in (("wrist_r", p.wrist), ("wrist_l", p.off_wrist)):
+            if angles:
+                bend, twist, bank = angles
+                joints[name] = rot(Y(twist), X(bend), Z(bank))
         if not (twin or off):
             del joints["blade_l"]
         if turn:
@@ -926,6 +941,8 @@ def arc(start, via, end, parts=4, past=0):
 def strain(pose):
     """Degrees by which the fist would have to open: the blade further than 26 from square
     to the forearm. The solver turns arm and blade to make up for it, off the drawing."""
+    if pose.wrist:
+        return 0
     heading, dip, plane, fold = pose.arm
     upper = rot(Y(heading), X(dip-90), Y(plane), X(.58*fold))
     forearm = apply(mul(upper, X(-fold)), (0, 1, 0))
@@ -1010,7 +1027,12 @@ def swing(start, end, a, b, via, parts=4, past=0, brake=1.5, mid=None, pose="gua
                 else:
                     value += bend*(mid[name]-half)
             changes[name] = value
-        arm = (grip if i == 0 else _follow)(*square(changes.pop("hand"), point), point, plane)
+        hand = changes.pop("hand")
+        if changes.get("wrist"):
+            plane = blend(a.get("plane", -20), b.get("plane", -20), u)
+            arm = hand[0], hand[1], plane, hand[2]
+        else:
+            arm = (grip if i == 0 else _follow)(*square(hand, point), point, plane)
         plane = arm[2]
         keys.append(key(tick, pose, "wind" if i == 0 else "over" if i > parts else "pass",
                         arm=arm, blade=point, **changes))
@@ -1036,7 +1058,9 @@ def trail(hand, toward, lean=0):
 def held(tick, ease="settle", pose="guard", plane=-20, **changes):
     """One key with the fist given as hand=(right, down, fold), like the ends of a swing."""
     changes.pop("plane", None)
-    arm = grip(*square(changes.pop("hand"), changes["blade"]), changes["blade"], plane)
+    hand = changes.pop("hand")
+    arm = ((hand[0], hand[1], plane, hand[2]) if changes.get("wrist") else
+           grip(*square(hand, changes["blade"]), changes["blade"], plane))
     return key(tick, pose, ease, arm=arm, **changes)
 
 

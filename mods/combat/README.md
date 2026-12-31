@@ -1017,6 +1017,10 @@ The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the
 move and films first- and third-person views offline. Try the three studies in `art/test` with
 `art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
 
+Try the optional [wrist studies](art/README.md#turn-a-wrist) for a sword cut
+in line with the arm and two hands turning on a haft. These third-person tracks
+leave the existing weapon paths and clips alone.
+
 For the [first sword slice](art/README.md#draw-a-cut-the-body-can-hold), enable
 both `sketch` packs in a test world. Tap once on the rise of a sprint jump, again
 within four ticks of landing, again while sneaking and once more on the way up
