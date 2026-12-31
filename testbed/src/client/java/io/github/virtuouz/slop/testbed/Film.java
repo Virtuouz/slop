@@ -80,22 +80,10 @@ public final class Film {
     private static int frames;
     private static int late;
     private static int fractureStart;
-    private static boolean arrival;
-    static boolean cleanArrival;
 
     @Nullable private static PlayerSkin skin;
 
     private Film() {}
-
-    static void cave(WorldRenderContext context) {
-        if ("cave1451".equals(name) || "cave1500".equals(name) || "cave1605".equals(name)) {
-            CaveActor.preview(context, Integer.parseInt(name.substring(4)) + frame / 2.0);
-        }
-    }
-
-    static float terraceFrame() {
-        return "terrace".equals(name) ? frame / 2F : -1;
-    }
 
     static int clothFrame() {
         return "cloth_study".equals(name) ? frame : -1;
@@ -234,8 +222,6 @@ public final class Film {
             watch = parts[1].equals("on");
         } else if (line.startsWith("film ")) {
             name = parts[1];
-            arrival = parts.length > 3 && parts[3].equals("arrival");
-            cleanArrival = arrival && parts.length > 4 && parts[4].equals("clean");
             clipTicks = parts.length > 3 && parts[3].equals("clip");
             fractureStart =
                     parts.length == 5 && parts[3].equals("fracture")
@@ -326,10 +312,6 @@ public final class Film {
         return name == null ? 0 : frame / (double) PER_TICK;
     }
 
-    static double arrivalFrame() {
-        return arrival && name != null ? frame / 2.0 : -1;
-    }
-
     static float elapsed(float partial) {
         return ticks + partial;
     }
@@ -341,10 +323,8 @@ public final class Film {
     @Nullable
     public static View view() {
         if (Stage.busy()) return Stage.camera();
-        if (arrivalFrame() >= 0) return Arrival.view(arrivalFrame());
         View flight = Flight.view();
         if (flight != null) return flight;
-        if (terraceFrame() >= 0) return Terrace.camera(terraceFrame());
         if (BarrageTake.active()) return BarrageTake.view(frame);
         Minecraft game = Minecraft.getInstance();
         if (follow && view != null && game.player != null) {
@@ -373,8 +353,6 @@ public final class Film {
         }
         double now = ticks + game.getTimer().getGameTimeDeltaPartialTick(false);
         int before = frame;
-        // Sample every authored exposure, even on a slow renderer.
-        if (arrival || terraceFrame() >= 0) now = Math.min(now, frame / (double) PER_TICK);
         // If the last one took too long, this picture stands in for those missed.
         for (int i = 0; frame < frames && now >= frame / (double) PER_TICK; i++) {
             late += i > 0 ? 1 : 0;

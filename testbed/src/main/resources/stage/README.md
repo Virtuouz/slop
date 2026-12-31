@@ -79,3 +79,24 @@ interval eases at both ends. Set `linear` on the departing key for constant
 speed or `cut` on the arriving key to hold the previous shot until that key.
 Optional `shake` rows displace the eye in world X and Y with a decaying
 `amount` in blocks from `t` for `duration` ticks. Change `seed` to vary the phase.
+
+## Figure drawings
+
+Use the [joint rig format](../../../../../mods/combat/art/trial/figure/README.md)
+for a drawing without a live actor. All tracks use absolute scene ticks,
+including during warm-up. A clip's optional `props` maps joint names to
+`arc`, `wand`, `scythe`, `mask`, `mail`, `jaws` or `spark`. Length runs along
+prop Y. Turn a blade mount a quarter turn around X to follow blade Z.
+For a frozen pose, add a `remnants` array to the clip. Each entry names
+the `sample` tick and the `start`, `pale`, `fade` and `end` ticks of the tint.
+
+* In a scene, each entry in `figures` has a `name`, a `clip`, optional
+  `from` (default zero) and optional `props` overrides.
+* Before a take, `figure stage <clip JSON>` queues a drawing for that take.
+  Use `stagefigure <costume> <clip JSON>` for a textured upper body.
+* `figure stage <array JSON>` replaces the timed cast. Each entry supplies
+  `clip`, optional `props`, inclusive `from` and exclusive `until`.
+* For blade guides, use `figure stage <object JSON>` with `clip`, a
+  `props` map using uppercase prop names (excluding spark) and a `guides`
+  array. Each guide supplies `joint`, `start`, `peak`, `end`, `length` and RGB `color`.
+  Enable with `figure guides`. Clear timed and guided drawings with `figure off`.

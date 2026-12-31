@@ -44,7 +44,7 @@ final class FigureStand {
     private int start;
     private boolean guides;
     private final ModelPart model;
-    final ResourceLocation white;
+    private final ResourceLocation white;
 
     private FigureStand(Minecraft game) {
         spark.glow(0xbaffa85d, 0, 0, 0, 10);
@@ -69,24 +69,7 @@ final class FigureStand {
     }
 
     static void register() {
-        WorldRenderEvents.AFTER_ENTITIES.register(Stage::drawOrbit);
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
-            int frame = Stage.frameFor("s06");
-            if (frame >= 0) {
-                if (stand == null) stand = new FigureStand(Minecraft.getInstance());
-                SuspensionStand.draw(context, frame + 495);
-            }
-            if (Stage.frameFor("s08") >= 0) {
-                if (stand == null) stand = new FigureStand(Minecraft.getInstance());
-                FlurryStand.draw(context, stand, (float) (681 + Stage.timeFor("s08") * 1.5));
-            }
-            int escape = Stage.frameFor("s22");
-            if (escape >= 0) {
-                if (stand == null) stand = new FigureStand(Minecraft.getInstance());
-                BeamEscapeStand.draw(context, stand, escape + 2014);
-            }
-            int recovery = Stage.frameFor("s23");
-            if (recovery >= 0) BeamRecoveryStand.draw(context, recovery + 2085);
             Stage.figures(context);
             if (stand == null) return;
             if (stand.clip != null) {
@@ -264,10 +247,6 @@ final class FigureStand {
         }
         if (staged != null) staged.draw(context, parts, tick, white, guides);
         stack.popPose();
-    }
-
-    void body(WorldRenderContext context, Map<String, Limb> parts, Map<String, Integer> colors) {
-        body(context, parts, colors, null);
     }
 
     private void body(

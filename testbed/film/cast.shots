@@ -1,0 +1,11 @@
+1 hud off;
+2 gamemode spectator @a;
+3 gamerule doMobSpawning false;
+4 distance 8;
+5 tp @a 0 83 10;
+15 filmset plain 0 80 0;
+60 fill -6 79 -4 6 79 4 grass_block;
+61 fill -6 80 -4 6 84 4 air;
+62 view 0 82 5 0 81 0;
+75 settle;
+80 stage cast_study;

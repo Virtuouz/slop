@@ -1,9 +1,0 @@
-1 hud off;
-2 gamemode spectator @a;
-3 gamerule doMobSpawning false;
-4 distance 8;
-5 tp @a 0 80 14;
-18 filmset arena -2 80 23;
-70 view 2 83 9 2 81 0;
-95 settle;
-105 stage s09 distant;

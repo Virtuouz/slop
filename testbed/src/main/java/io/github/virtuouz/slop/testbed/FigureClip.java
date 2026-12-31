@@ -13,6 +13,7 @@ import org.joml.Vector3f;
 
 /** A film-only player drawing in Combat model coordinates, measured from the floor. */
 record FigureClip(
+        List<FootPlant> plants,
         float[] origin,
         Map<String, List<float[]>> tracks,
         Map<String, String> parents,
@@ -33,18 +34,8 @@ record FigureClip(
         }
     }
 
-    FigureClip(
-            float[] origin,
-            Map<String, List<float[]>> tracks,
-            Map<String, String> parents,
-            List<Box> boxes,
-            Map<String, Integer> colors,
-            Map<String, String> props) {
-        this(origin, tracks, parents, boxes, colors, props, List.of());
-    }
-
     FigureClip withProps(Map<String, String> mounts) {
-        return new FigureClip(origin, tracks, parents, boxes, colors, mounts, remnants);
+        return new FigureClip(plants, origin, tracks, parents, boxes, colors, mounts, remnants);
     }
 
     record Box(String joint, float[] center, float[] size, int color) {}
@@ -64,6 +55,7 @@ record FigureClip(
                 last = key[0];
             }
         }
+        FootPlant.check(clip.plants);
         return clip;
     }
 
@@ -95,6 +87,30 @@ record FigureClip(
     private static Limb attach(Limb parent, Limb child) {
         return new Limb(
                 parent.point(new Vector3f(child.at())), parent.end().mul(child.turn()), Bend.NONE);
+    }
+
+    FootPlant.Space space() {
+        return new FootPlant.Space(origin, FootPlant.PIXEL);
+    }
+
+    FootPlant.Step raw(String foot, float tick) {
+        int side = foot.equals("r") ? -1 : 1;
+        var thigh = sample("hips", tick).point(new Vector3f(1.9f * side, 0, 0));
+        var leg =
+                new Limb(
+                        thigh,
+                        sample("leg_" + foot, tick).turn(),
+                        new Bend(angle("knee_" + foot, tick), 6, 0));
+        return new FootPlant.Step(
+                leg,
+                new Limb(
+                        leg.point(new Vector3f(0, 9, 0)),
+                        leg.end().mul(sample("ankle_" + foot, tick).turn()),
+                        Bend.NONE));
+    }
+
+    FootPlant.Step step(String foot, float tick) {
+        return FootPlant.apply(plants, foot, tick, raw(foot, tick), space(), this::raw);
     }
 
     Map<String, Limb> pose(float tick) {
@@ -140,19 +156,9 @@ record FigureClip(
                             blade.turn().transform(blade.at()).add(hand.at()),
                             blade.turn(),
                             Bend.NONE));
-            var thigh = hips.point(new Vector3f(1.9f * side, 0, 0));
-            var leg =
-                    new Limb(
-                            thigh,
-                            sample("leg" + s, tick).turn(),
-                            new Bend(angle("knee" + s, tick), 6, 0));
-            parts.put("leg" + s, leg);
-            parts.put(
-                    "foot" + s,
-                    new Limb(
-                            leg.point(new Vector3f(0, 9, 0)),
-                            leg.end().mul(sample("ankle" + s, tick).turn()),
-                            Bend.NONE));
+            var step = step(side < 0 ? "r" : "l", tick);
+            parts.put("leg" + s, step.leg());
+            parts.put("foot" + s, step.boot());
         }
         // Mount loose parts from the chest pivot, before the spine starts to curve.
         parents.forEach((name, parent) -> {

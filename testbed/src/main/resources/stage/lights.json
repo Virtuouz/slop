@@ -1,0 +1,17 @@
+{
+  "seed":1027, "fps":30, "aspect":"16:9", "end":68,
+  "actors":[],
+  "camera":[
+    {"t":0,"eye":[0,-55,6],"at":[0,-59,0],"fov":56},
+    {"t":56,"eye":[6,-58,0],"at":[0,-59,0],"fov":56,"cut":true}
+  ],
+  "lights":[
+    {"kind":"field","t":-4,"duration":28,"at":[0,-60,0],"radius":5,"spokes":9,"period":14},
+    {"kind":"chord","t":0,"duration":5,"at":[-4,-60,1],"to":[4,-57,-2],"width":0.055},
+    {"kind":"chord","t":2,"duration":5,"at":[4,-60,1],"to":[-4,-57,-2],"width":0.055},
+    {"kind":"cage","t":26.667,"duration":10,"at":[0,-58.86,-2.6],"radius":1.65,"seed":49},
+    {"kind":"cage","t":32.92,"duration":9,"at":[1.1,-60.54,2.18],"radius":1.65,"seed":17},
+    {"kind":"cage","t":54.667,"duration":10,"at":[0,-58.86,-2.6],"radius":1.65,"seed":49},
+    {"kind":"cage","t":60.92,"duration":9,"at":[1.1,-60.54,2.18],"radius":1.65,"seed":17}
+  ]
+}
