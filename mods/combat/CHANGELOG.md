@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let client packs pin a weapon at impact while the body carries through.
+  Keep the second fist on a shared grip through spring-assisted links.
 - Let version 2 attacks choose an opener by block clearance and recoil when
   the weapon strikes a solid surface. Try the optional mace rehearsal under
   a roof, beside a wall and on uneven or submerged ground.

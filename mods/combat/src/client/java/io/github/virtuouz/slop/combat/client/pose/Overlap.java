@@ -22,7 +22,11 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Small springs on the drawing's clock. No frame history to lose when a player comes into view. */
-record Overlap(float head, float arm, float torso, float weapon) {
+record Overlap(float head, float arm, float torso, float weapon, @Nullable WeaponPin pin) {
+    Overlap(float head, float arm, float torso, float weapon) {
+        this(head, arm, torso, weapon, null);
+    }
+
     private static final String FOLDER = "slop_combat/overlap";
 
     static Map<ResourceLocation, Overlap> read(ResourceManager resources) {
@@ -35,8 +39,9 @@ record Overlap(float head, float arm, float torso, float weapon) {
                                 key.withPath(path ->
                                         path.substring(FOLDER.length() + 1, path.length() - 5));
                         Overlap settings = parse(JsonParser.parseReader(reader).getAsJsonObject());
-                        if (settings.head + settings.torso + settings.arm + settings.weapon > 0)
-                            result.put(id, settings);
+                        if (settings.pin != null
+                                || settings.head + settings.torso + settings.arm + settings.weapon
+                                        > 0) result.put(id, settings);
                     } catch (IOException | RuntimeException error) {
                         SlopCombat.LOGGER.warn(
                                 "Ignoring overlap {} from {}: {}",
@@ -49,13 +54,14 @@ record Overlap(float head, float arm, float torso, float weapon) {
     }
 
     static Overlap parse(JsonObject json) {
-        if (!Set.of("head", "arm", "torso", "weapon").containsAll(json.keySet()))
-            throw new IllegalArgumentException("expected head, arm, torso or weapon");
+        if (!Set.of("head", "arm", "torso", "weapon", "pin").containsAll(json.keySet()))
+            throw new IllegalArgumentException("expected head, arm, torso, weapon or pin");
         return new Overlap(
                 value(json, "head"),
                 value(json, "arm"),
                 value(json, "torso"),
-                value(json, "weapon"));
+                value(json, "weapon"),
+                json.has("pin") ? WeaponPin.parse(json.getAsJsonObject("pin")) : null);
     }
 
     private static float value(JsonObject json, String name) {

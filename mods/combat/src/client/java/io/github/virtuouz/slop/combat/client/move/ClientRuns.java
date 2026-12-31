@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.net.ContactMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.GroundMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.RunMessage;
@@ -193,6 +194,12 @@ public final class ClientRuns {
     }
 
     private static final List<Consumer<GroundMessage>> GROUND = new ArrayList<>();
+
+    @Nullable
+    public static Visit visit(LivingEntity body) {
+        var latest = MoveReceiver.latest(body);
+        return latest == null ? null : latest.header().visit();
+    }
 
     public static void onGround(Consumer<GroundMessage> listener) {
         GROUND.add(listener);

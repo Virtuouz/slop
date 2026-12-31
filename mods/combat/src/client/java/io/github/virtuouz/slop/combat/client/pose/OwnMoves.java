@@ -194,6 +194,34 @@ final class OwnMoves {
             shown = derived ? corrected : corrected.gripped();
             mending.shown(time, shown);
         }
+        if (drawn != null && !plate && now.kind() == Playing.Kind.RUNS) {
+            Overlap overlap = Overlap.of(run);
+            if (overlap != null
+                    && overlap.pin() != null
+                    && (main || Overlap.Grip.of(run, body) == Overlap.Grip.SHARED)) {
+                WeaponPin pin = overlap.pin();
+                var hit = MovePoses.contact(player, state, run, pin, time);
+                if (hit != null && pin.amount(hit, time) > 0) {
+                    double tick = hit.run().part().from() + hit.run().tick(hit.time());
+                    OwnHold[] hands =
+                            derived
+                                    ? derive(player, hit.run(), clip, tick)
+                                    : Drawing.own(clip, tick, run.ask().mirrored());
+                    OwnHold held = hands[main ? 0 : 1];
+                    float shift =
+                            Drawing.slide(run.track("main_grip"), now.tick())
+                                    - Drawing.slide(run.track("main_grip"), tick);
+                    held =
+                            new OwnHold(
+                                    new Vector3f(held.fist()).fma(shift, held.blade()),
+                                    held.forearm(),
+                                    held.weapon());
+                    float weight = pin.amount(hit, time);
+                    shown = derived ? shown.shifted(held, shown, weight) : shown.mix(held, weight);
+                    mending.shown(time, shown);
+                }
+            }
+        }
         float how = (float) now.weight();
         if (ready != null) {
             shown = ready.mix(symmetric ? shown.nearHaft(ready) : shown, how);

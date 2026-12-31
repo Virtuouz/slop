@@ -13,12 +13,14 @@ import io.github.virtuouz.slop.combat.impl.clip.Halt;
 import io.github.virtuouz.slop.combat.impl.clip.Playing;
 import io.github.virtuouz.slop.combat.impl.clip.Ready;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
+import io.github.virtuouz.slop.combat.impl.move.GroundContact;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Support;
+import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
 import io.github.virtuouz.slop.combat.impl.move.travel.Stride;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
@@ -84,6 +86,7 @@ public final class MovePoses {
         Stand before;
         Stand now;
         final Halt halt = new Halt();
+        @Nullable WeaponPin.Contact contact;
         // How much the legs walk by themselves.
         float walkBefore;
         float walk;
@@ -313,8 +316,33 @@ public final class MovePoses {
         if (state != null && seen != null) {
             float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             double now = ClientRuns.now() - 1 + partial;
+            Overlap overlap = Overlap.of(seen.run());
+            if (overlap != null && overlap.pin() != null) return;
             state.halt.bite(Math.max(now, seen.run().start() + at + INSIDE), amount);
         }
+    }
+
+    static void pin(Player player, Run run, double time, int impact, @Nullable Visit visit) {
+        State state = state(player);
+        Overlap overlap = Overlap.of(run);
+        if (state == null || overlap == null || overlap.pin() == null || overlap.pin().at() >= 0)
+            return;
+        if (visit != null && !visit.equals(ClientRuns.visit(player))) return;
+        if (state.contact != null
+                && state.contact.matches(run, visit)
+                && time < state.contact.time() + overlap.pin().ticks() * state.contact.impact())
+            return;
+        if (impact < 0) impact = GroundContact.impact(player, run, Graph.Side.MAIN, false);
+        state.contact = new WeaponPin.Contact(run, time, impact, null, visit);
+    }
+
+    @Nullable
+    static WeaponPin.Contact contact(
+            Player player, State state, Run run, WeaponPin pin, double time) {
+        Seen seen = ClientRuns.of(player.getId());
+        if (seen == null) return null;
+        state.contact = pin.current(player, seen, run, time, state.contact);
+        return state.contact;
     }
 
     static Stand stand(State state, float partial) {
@@ -561,6 +589,13 @@ public final class MovePoses {
                                     intoPass(at, from.nearHaft(to), to, leftOver)
                             : MovePoses::intoPass;
         }
+        Overlap overlap = clip != null && now.kind() != Playing.Kind.HELD ? Overlap.of(run) : null;
+        // Feed the incoming spring through the same join as the outgoing, constrained pose.
+        boolean joining = running && !locked && now.change() != 0 && now.weight() == 1;
+        if (joining && overlap != null)
+            drawing =
+                    overlap.body(
+                            run, clip, now.tick(), 1, drawing, player.getOffhandItem().isEmpty());
         Stance shown = state.body.at(now.change(), time, state.playing.blendEnd(), drawing, blend);
         float how = (float) now.weight();
         float legs = rides ? 0 : how;
@@ -640,9 +675,33 @@ public final class MovePoses {
             state.right.clear();
             state.left.clear();
         }
-        Overlap overlap = clip != null && now.kind() != Playing.Kind.HELD ? Overlap.of(run) : null;
-        if (overlap != null)
+        if (!joining && overlap != null)
             all = overlap.body(run, clip, now.tick(), how, all, player.getOffhandItem().isEmpty());
+        if (running && overlap != null && support != null) {
+            WeaponPin pin = overlap.pin();
+            if (pin != null && run.track("main") != null) {
+                var hit = contact(player, state, run, pin, time);
+                if (hit != null && hit.stand() != null && pin.amount(hit, time) > 0) {
+                    float shift = Drawing.slide(run.track("main_grip"), now.tick());
+                    all =
+                            all.hands(
+                                    hit.anchor(
+                                            all.main(),
+                                            player.getPosition(partial).add(offset(player)),
+                                            new Matrix4f(IN_WORLD).invert(),
+                                            shift,
+                                            pin.amount(hit, time)),
+                                    all.other());
+                    locked = true;
+                }
+            }
+            var off = support.art().sockets().get(Graph.Side.OFF);
+            if (off != null && off.track().equals("main") && how == 1) {
+                all = WeaponPin.grip(all, support, now.tick(), run.ask().mirrored());
+                shared = true;
+                locked = true;
+            }
+        }
         if (exact && running) {
             how = 1;
             all = drawing;

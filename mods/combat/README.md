@@ -1105,16 +1105,37 @@ A second grip on the main track moves with it. A separate off-hand weapon stays
 on its own track. First person uses the hand channels on its own drawing.
 
 The springs sample the previous eight ticks of the clip, so pausing, seeking or arriving
-late needs no render history. They start fresh on a different clip. Holds, dodges and
-throws skip this layer. It can move the visible head past a contact or into the floor.
-Check the swing against the unchanged strike path before choosing strengths.
+late needs no render history. At a link the blend carries the previous visible motion
+into the new clip's springs. A shared grip uses the socket spread and release on
+the blended shaft. Holds, dodges and throws skip this layer.
+
+To keep the main weapon at contact while the body follows through, add a pin.
+
+```json
+{"weapon": 1, "torso": 1, "pin": {"at": 11, "ticks": 0.8, "release": 2}}
+```
+
+`at` is an optional nonnegative clip tick. With it, the weapon catches on the drawn
+path even on a miss. Omit it to catch on a confirmed main-hand ground strike or
+damaging hit. The hold lasts `ticks × impact × stop` game ticks. The node's
+`impact` overrides the moveset's. The client's `stop` slider still turns it off.
+Use positive numbers for `ticks` and `release`. Over the release interval in game
+ticks, the weapon eases into the moving spring. A link takes over from the pose
+on screen. Neither the sweep nor the input windows wait.
+
+Third person holds the path at its world position, even as the fighter steps.
+The point stays where the blow landed if the target moves. First person holds
+the corresponding hand drawing relative to the eyes. Check both views for
+clearance and reach. A pin cannot put a missed drawing on the floor.
 
 To compare, stage either [trial slice](art/README.md) and run
 `python3 -B mods/combat/art/trial/overlap.py hammer` (or `sword`) from the repository
 root. It writes a separate resource pack and prints a BossShots script. In a disposable
 world with both sketch packs, tap twice at rest with the mace or iron sword. Toggle
 the extra overlap resource pack and repeat. The study uses full weapon strength on
-the hammer and 0.32 on the sword.
+the hammer and 0.32 on the sword. Add `--pin` after staging a fresh slice to
+keep the springs on in both takes and toggle just the pin on the second hammer
+blow or first sword cut.
 
 ## Trying the ultra greatsword
 
