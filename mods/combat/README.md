@@ -1075,6 +1075,34 @@ Omit the field for the original `[0, 4, 9]`. A held item keeps its own pose.
 Authored locomotion cycles control the sleeve directly.
 Remove both packs and restart the world to return to the stock iron sword.
 
+### Secondary motion for a move
+
+A client resource pack can add follow-through to a version 2 move. Match the clip ID,
+so `sketch:s1_still` reads `assets/sketch/slop_combat/overlap/s1_still.json`.
+Moves that reuse a clip share its settings. No shipped clip opts in.
+
+```json
+{"head": 1, "arm": 1, "torso": 1, "weapon": 0.32}
+```
+
+Each strength goes from 0 (also the default) to 1. The head trails its own turn and the
+chest. The torso keeps turning briefly after a stop. The empty arm follows its fist's
+path with a delay. The weapon swings about the main fist without adding shaft roll.
+A second grip on the main track moves with it. A separate off-hand weapon stays
+on its own track. First person uses the hand channels on its own drawing.
+
+The springs sample the previous eight ticks of the clip, so pausing, seeking or arriving
+late needs no render history. They start fresh on a different clip. Holds, dodges and
+throws skip this layer. It can move the visible head past a contact or into the floor.
+Check the swing against the unchanged strike path before choosing strengths.
+
+To compare, stage either [trial slice](art/README.md) and run
+`python3 -B mods/combat/art/trial/overlap.py hammer` (or `sword`) from the repository
+root. It writes a separate resource pack and prints a BossShots script. In a disposable
+world with both sketch packs, tap twice at rest with the mace or iron sword. Toggle
+the extra overlap resource pack and repeat. The study uses full weapon strength on
+the hammer and 0.32 on the sword.
+
 ## Trying the ultra greatsword
 
 The [ultra rehearsal](art/README.md#rehearsing-the-ultra) uses the long-handled

@@ -650,6 +650,9 @@ public final class MovePoses {
             state.right.clear();
             state.left.clear();
         }
+        Overlap overlap = clip != null && now.kind() != Playing.Kind.HELD ? Overlap.of(run) : null;
+        if (overlap != null)
+            all = overlap.body(run, clip, now.tick(), how, all, player.getOffhandItem().isEmpty());
         if (exact && running) {
             how = 1;
             all = drawing;
@@ -676,7 +679,14 @@ public final class MovePoses {
             // cock the empty elbow again. An occupied hand keeps its item pose.
             Limb arm = limb(other);
             if (player.getOffhandItem().isEmpty()) {
-                Limb free = Drawing.balance(clip, now.tick(), run.ask().mirrored(), aside);
+                boolean mirrored = run.ask().mirrored();
+                Limb free = Drawing.balance(clip, now.tick(), mirrored, aside);
+                if (overlap != null)
+                    free =
+                            overlap.balance(
+                                    now.tick(),
+                                    free,
+                                    t -> Drawing.balance(clip, t, mirrored, aside));
                 Limb mixed =
                         state.balance.at(
                                 now,

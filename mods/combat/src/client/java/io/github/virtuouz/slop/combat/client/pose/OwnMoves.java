@@ -156,6 +156,12 @@ final class OwnMoves {
             return false;
         }
         OwnHold shown = drawn != null ? drawn[main ? 0 : 1] : usual(run, now.tick(), main, side);
+        if (drawn != null && now.kind() != Playing.Kind.HELD) {
+            Overlap overlap = Overlap.of(run);
+            if (overlap != null && (main || !plate)) {
+                shown = overlap.own(run, body, clip, now.tick(), drawn, main);
+            }
+        }
         if (eye == null && now.kind() == Playing.Kind.RUNS) {
             float off =
                     (float)
@@ -356,6 +362,11 @@ final class OwnMoves {
         double tick = run.part().from() + run.tick(time);
         OwnHold[] drawn = clip == null ? null : Drawing.own(clip, tick, run.ask().mirrored());
         OwnHold at = drawn != null ? drawn[main ? 0 : 1] : usual(run, tick, main, side);
+        Overlap overlap = Overlap.of(run);
+        Clip body = overlap == null ? null : Clips.get(run.part().clip());
+        if (drawn != null && overlap != null && body != null) {
+            at = overlap.own(run, body, clip, tick, drawn, main);
+        }
         return new Matrix4f()
                 .translation(main ? origin(run, tick, at.fist(), at, 1) : at.fist())
                 .rotate(item.turn(at.blade(), at.flat()))

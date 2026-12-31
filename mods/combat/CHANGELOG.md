@@ -1,5 +1,7 @@
 # Unreleased
 
+- Let client packs add head, free arm, torso and weapon follow-through to
+  individual move clips. Stock weapons keep their existing motion.
 - Add an optional waist rotation to move clips and the sketch kit. The chest
   can arch or twist independently while the fists keep the baked grip.
 - Choose a camera per move in the optional combat camera settings. Try a
