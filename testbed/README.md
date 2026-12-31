@@ -93,6 +93,11 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Two dodges
+
+[Stage the two evasions](film/s21.md) to check the scoop, return and
+frozen departure poses on the arena.
+
 ## Broken paving rehearsal
 
 Run [s13.shots](src/main/resources/stage/s13.shots) through BossShots in a

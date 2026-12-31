@@ -122,14 +122,7 @@ final class FigureStand {
                         default -> {}
                     }
                 }
-                figure =
-                        new FigureClip(
-                                figure.origin(),
-                                figure.tracks(),
-                                figure.parents(),
-                                figure.boxes(),
-                                figure.colors(),
-                                props);
+                figure = figure.withProps(props);
             }
             stand.cast.add(new Role(args[1], figure));
             return true;
@@ -207,6 +200,29 @@ final class FigureStand {
         stack.pushPose();
         stack.translate(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z);
         stack.scale(.9375f, -.9375f, -.9375f);
+        if (drawing.remnants() != null) {
+            for (var mark : drawing.remnants()) {
+                int tint = mark.tint(tick);
+                if (tint == 0) continue;
+                var frozen = drawing.pose(mark.sample());
+                var ghost =
+                        context.consumers().getBuffer(RenderType.entityTranslucentEmissive(white));
+                for (String name : drawing.colors().keySet()) {
+                    var joint = frozen.get(name);
+                    pivot(stack, joint);
+                    var skin = model.getChild(partName(name));
+                    skin.setPos(0, 0, 0);
+                    Bending.set(skin, joint.bend());
+                    skin.render(
+                            stack,
+                            ghost,
+                            LightTexture.FULL_BRIGHT,
+                            OverlayTexture.NO_OVERLAY,
+                            tint);
+                    stack.popPose();
+                }
+            }
+        }
         body(context, parts, drawing.colors(), costume);
         for (var box : drawing.boxes()) {
             pivot(stack, parts.get(box.joint()));
@@ -255,18 +271,9 @@ final class FigureStand {
         var stack = context.matrixStack();
         for (var entry : colors.entrySet()) {
             String name = entry.getKey();
-            String part =
-                    switch (name) {
-                        case "chest" -> "body";
-                        case "arm_r" -> "right_arm";
-                        case "arm_l" -> "left_arm";
-                        case "leg_r" -> "right_leg";
-                        case "leg_l" -> "left_leg";
-                        case "foot_r", "foot_l" -> "boot";
-                        default -> name;
-                    };
             var joint = parts.get(name);
             pivot(stack, joint);
+            String part = partName(name);
             var skin = model.getChild(part);
             skin.setPos(0, 0, 0);
             Bending.set(skin, joint.bend());
@@ -285,6 +292,18 @@ final class FigureStand {
         var v = joint.at();
         stack.translate(v.x / 16, v.y / 16, v.z / 16);
         stack.mulPose(joint.turn());
+    }
+
+    private static String partName(String name) {
+        return switch (name) {
+            case "chest" -> "body";
+            case "arm_r" -> "right_arm";
+            case "arm_l" -> "left_arm";
+            case "leg_r" -> "right_leg";
+            case "leg_l" -> "left_leg";
+            case "foot_r", "foot_l" -> "boot";
+            default -> name;
+        };
     }
 
     private static void paint(PoseStack stack, VertexConsumer out, ModelPart part, int color) {

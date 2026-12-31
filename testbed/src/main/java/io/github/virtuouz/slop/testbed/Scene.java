@@ -32,14 +32,7 @@ record Scene(
                 var mounts = new java.util.LinkedHashMap<String, String>();
                 if (clip.props() != null) mounts.putAll(clip.props());
                 mounts.putAll(props);
-                clip =
-                        new FigureClip(
-                                clip.origin(),
-                                clip.tracks(),
-                                clip.parents(),
-                                clip.boxes(),
-                                clip.colors(),
-                                mounts);
+                clip = clip.withProps(mounts);
             }
         }
     }

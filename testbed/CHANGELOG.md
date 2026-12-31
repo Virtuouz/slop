@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage two dodges with independently fading poses on the player drawing rig.
 - Stage the broken paving rehearsal with three fixed echoes and temporary
   stones. See the [shot directions](README.md#broken-paving-rehearsal).
 - Stage the remote cuts with a hidden runner, an inverted return and a

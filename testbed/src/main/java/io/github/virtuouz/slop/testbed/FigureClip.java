@@ -18,7 +18,35 @@ record FigureClip(
         Map<String, String> parents,
         List<Box> boxes,
         Map<String, Integer> colors,
-        Map<String, String> props) {
+        Map<String, String> props,
+        List<Remnant> remnants) {
+    // Freeze at departure even when a pickup starts halfway through the fade.
+    record Remnant(float sample, float start, float pale, float fade, float end) {
+        int tint(float tick) {
+            if (tick < start || tick >= end) return 0;
+            float u = Math.clamp((tick - start) / (pale - start), 0f, 1f);
+            float tail = Math.min(1, (end - tick) / (end - fade));
+            return (Math.round((245 - 99 * u) * tail) << 24)
+                    | (Math.round(13 + 223 * u) << 16)
+                    | (Math.round(4 + 208 * u) << 8)
+                    | Math.round(25 + 230 * u);
+        }
+    }
+
+    FigureClip(
+            float[] origin,
+            Map<String, List<float[]>> tracks,
+            Map<String, String> parents,
+            List<Box> boxes,
+            Map<String, Integer> colors,
+            Map<String, String> props) {
+        this(origin, tracks, parents, boxes, colors, props, List.of());
+    }
+
+    FigureClip withProps(Map<String, String> mounts) {
+        return new FigureClip(origin, tracks, parents, boxes, colors, mounts, remnants);
+    }
+
     record Box(String joint, float[] center, float[] size, int color) {}
 
     static FigureClip read(String json) {
