@@ -24,3 +24,13 @@ heavy = {c: "fallback one "+c for c in one} | dict(
     forward="fallback heavy left", back="fallback heavy left", roll="fallback heavy left",
     landed="fallback heavy left", crouch="fallback heavy left")
 chain = ["one sprint", "two still", "three still", "one rising"]
+
+# Match the high scoop to the drop and the rebound to the finisher.
+# A vault or wheel leaves low, so its drop keeps the full pickup.
+marks = {"two still": {"high": 3}}
+directions = ("still", "forward", "back", "left", "right")
+entries = {("s1_"+c, "s2_still"): "high" for c in directions}
+entries.update({("s1_"+c, "s2_"+c): 3 for c in directions if c != "still"})
+entries.update({("s2_"+c, "s3_still"): 1.5 for c in (*directions, "landed")})
+# Coming off the finisher, skip the two ticks of hips winding under a quiet head.
+entries["s3_still", "s1_still"] = 2

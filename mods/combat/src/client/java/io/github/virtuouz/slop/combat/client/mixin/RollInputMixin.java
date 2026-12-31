@@ -30,7 +30,11 @@ abstract class RollInputMixin extends Input {
             jumping = false;
         } else if (jumping && player != null && OwnMove.carries(player)) {
             var run = OwnMove.predicted(player);
-            jumping = run != null && Rules.trial(run) && run.part().flight().isEmpty();
+            jumping =
+                    run != null
+                            && Rules.trial(run)
+                            && run.part().flight().isEmpty()
+                            && !run.lifts();
         }
     }
 }

@@ -68,12 +68,14 @@ keys = phrase(
          off=-5.4, faces="across", head=(-8, 4), feet=feet((4.5, 0, -1), (-3, 0, 6.5))),
     home(22.5, over=True),
 )
+LIFT = ((2.5, 0), (6, 11/16), (8.75, 1), (10, 1), (11, 14.5/16),
+        (12.5, 17.5/16), (14, 15/16), (15.5, 5/16), (17, 0))
 GROUND = (("right_toe", 0, 2.5), ("left_toe", 0, 2.5), ("right_toe", 17, 18),
           ("left_toe", 17, 18), ("left_toe", 20.5, 22.5), ("right_toe", 21.5, 22.5))
 move = Move(keys, live=(9.75, 11.25), leave=17, weapon=HAMMER, style=STYLE,
             markers=dict(plant=11, lift=22), versions={
-    "still": Motion((0, FAR), over=(FROM, TO), plants=GROUND),
+    "still": Motion((0, FAR), over=(FROM, TO), plants=GROUND, lift=LIFT),
     # After the drop: its first key is the drop's crash, so the bounce comes out of it.
-    "bounce": Motion((0, FAR), over=(FROM, TO), plants=GROUND,
+    "bounce": Motion((0, FAR), over=(FROM, TO), plants=GROUND, lift=LIFT,
                      edits={1.5: hold(0, **crash(6.8, rise=2.5, lean=44, head=(0, 6))).changes}),
 })

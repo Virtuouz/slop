@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
@@ -11,6 +12,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.impl.data.Loaded;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
@@ -35,6 +37,67 @@ class GraphTest {
                 assertEquals(path, roundTrip(NbtOps.INSTANCE, BladePath.CODEC, path));
             }
             assertEquals(Optional.empty(), graph.unbalanced());
+        }
+    }
+
+    @Test
+    void bothFeetMustBeReleasedAtTheCurrentClipTick() {
+        var root =
+                new Track(
+                        List.of(
+                                new Track.Key(0, 0, 0, 0, 0, 0, 0, 1),
+                                new Track.Key(8, 0, 0, 0, 0, 0, 0, 1)));
+        var art =
+                new Support.Art(
+                        2,
+                        root,
+                        List.of(
+                                new Support.Span("left_toe", Support.Mode.PLANT, 0, 2),
+                                new Support.Span("left_toe", Support.Mode.RELEASE, 2, 8),
+                                new Support.Span("right_toe", Support.Mode.RELEASE, 0, 6),
+                                new Support.Span("right_toe", Support.Mode.PIVOT, 6, 8)),
+                        Map.of(),
+                        Map.of(),
+                        Map.of(),
+                        Map.of(),
+                        Map.of(),
+                        List.of());
+        assertFalse(art.freeFeet(1.99));
+        assertTrue(art.freeFeet(2));
+        assertTrue(art.freeFeet(5.99));
+        assertFalse(art.freeFeet(6));
+        assertFalse(art.freeFeet(8));
+    }
+
+    @Test
+    void liftAndSprintSurviveTheRegistry() {
+        var json =
+                JsonParser.parseString(
+                        """
+                        {"ways":[{"to":"up"}],"nodes":{"up":{"ticks":8,"clip":"test:up",
+                        "step":[[0,0,0,0],[8,0,0,5]],"inherit_speed":true,
+                        "lift":[[1,0],[2.5,1.5],[5,1.5],[6,0]],"blows":[]}}}
+                        """);
+        Graph graph = Graph.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(graph, roundTrip(NbtOps.INSTANCE, Graph.CODEC, graph));
+        assertEquals(graph, roundTrip(JsonOps.INSTANCE, Graph.CODEC, graph));
+        var step = graph.nodes().get("up").stride();
+        assertTrue(step.inheritSpeed());
+        assertEquals(0, step.height(0));
+        assertEquals(.75, step.height(1.75));
+        assertEquals(1.5, step.height(4));
+        assertEquals(.75, step.height(5.5));
+        assertEquals(0, step.height(7));
+        var node = json.getAsJsonObject().getAsJsonObject("nodes").getAsJsonObject("up");
+        for (String bad :
+                List.of(
+                        "[[1,1],[3,1],[4,0]]",
+                        "[[1,0],[3,-1],[4,0]]",
+                        "[[1,0],[3,1],[3,0]]",
+                        "[[1,0],[3,1],[9,0]]",
+                        "[[1,0],[3,1],[4,1]]")) {
+            node.add("lift", JsonParser.parseString(bad));
+            assertTrue(Graph.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent(), bad);
         }
     }
 

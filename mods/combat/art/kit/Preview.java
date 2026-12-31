@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Support;
+import io.github.virtuouz.slop.combat.impl.move.Timing;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
@@ -25,8 +26,10 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Map;
 import javax.imageio.ImageIO;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -101,6 +104,7 @@ public final class Preview {
                 throw new java.io.UncheckedIOException(e);
             }
         }
+        pair = shield.length == 0 && plan.track(node, "off") != null;
     }
 
     /** The shield's handle and the way its plate faces at a tick, in model axes. */
@@ -126,7 +130,18 @@ public final class Preview {
         return out;
     }
 
-    private static Preview validate(Path dir, boolean mirror, float length) throws IOException {
+    // With a weapon in each hand, each is gold only through its own blows.
+    private final boolean pair;
+
+    private boolean live(String track, double t) {
+        for (var blow : plan.node(node).blows())
+            if (blow.track().equals(track) && t >= blow.at().first() && t < blow.at().end())
+                return true;
+        return false;
+    }
+
+    private static Preview validate(
+            Path dir, boolean mirror, float length, Map<String, Preview> cells) throws IOException {
         var root = ResourceLocation.parse("sketch:cut");
         var paths = new HashMap<ResourceLocation, BladePath>();
         var indexes = new HashMap<ResourceLocation, Plan.SupportIndex>();
@@ -190,6 +205,7 @@ public final class Preview {
                                 entry.getKey(),
                                 clips.get(key),
                                 supports.get(key));
+                cells.put(entry.getKey(), preview);
                 preview.check();
                 if (preview.clear != null)
                     clearance.append(entry.getKey()).append(preview.clear).append('\n');
@@ -210,17 +226,30 @@ public final class Preview {
     private static final class Camera {
         private final int view;
         private final Vector3f offset;
+        // A sheet may ask for another look: SKETCH_REAR turns the rear camera (radians round
+        // the fighter, 0 is straight behind), SKETCH_ZOOM enlarges, SKETCH_FOLLOW keeps the
+        // fighter in the middle of a move that travels far.
+        private static final float REAR = number("SKETCH_REAR", StudySword.TURN);
+        private static final float ZOOM = number("SKETCH_ZOOM", StudySword.ZOOM);
+
+        private static float number(String name, float otherwise) {
+            var value = System.getenv(name);
+            return value == null ? otherwise : Float.parseFloat(value);
+        }
+
         private final int[] pixels;
         private final float[] depth = new float[W * H];
         private final int stride;
         private final int left;
+        private final boolean chain;
 
-        Camera(BufferedImage image, int view, Vector3f offset) {
+        Camera(BufferedImage image, int view, Vector3f offset, boolean chain) {
+            this.chain = chain;
             this.view = view;
             this.offset = offset;
             pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
             stride = image.getWidth();
-            left = W * view;
+            left = W * (view == 4 ? 2 : view);
             Arrays.fill(depth, Float.NEGATIVE_INFINITY);
         }
 
@@ -230,10 +259,12 @@ public final class Preview {
                 return new Vector3f(W / 2f + zoom * point.x, H / 2f - zoom * point.y, zoom);
             }
             var p = new Vector3f(point).add(offset).sub(0, 9, 0);
-            p.rotateY(view == 0 ? (float) Math.PI / 2 : StudySword.TURN)
+            p.rotateY(view == 4 ? (float) Math.PI : view == 0 ? (float) Math.PI / 2 : REAR)
                     .rotateX(view == 0 ? -.088f : StudySword.TILT);
             float distance = (view == 0 ? 3.4f : StudySword.FAR) / (float) Support.PIXEL;
-            float zoom = StudySword.ZOOM * (view == 0 ? 4.3f : 4.95f) * distance / (distance - p.z);
+            if (chain) distance = Math.max(distance, 108);
+            float zoom = ZOOM * (view == 0 ? 4.3f : 4.95f) * distance / (distance - p.z);
+            if (chain) zoom *= .81f;
             return new Vector3f(W / 2f - zoom * p.x, 151 + StudySword.DROP + zoom * p.y, zoom);
         }
 
@@ -415,8 +446,11 @@ public final class Preview {
     }
 
     private Vector3f tip(Stance stance) {
-        return new Vector3f(stance.main().fist())
-                .fma((float) (length / Support.PIXEL), stance.main().blade());
+        return tip(stance.main());
+    }
+
+    private Vector3f tip(Stance.Hand hand) {
+        return new Vector3f(hand.fist()).fma((float) (length / Support.PIXEL), hand.blade());
     }
 
     /** For a study implement with a head: the least room on every eighth tick, and when. */
@@ -530,16 +564,24 @@ public final class Preview {
         for (double t = 0; t <= clip.ticks(); t += .125) {
             var stance = pose(t);
             var body = stance.solve(mirror ? -1 : 1, false, false);
-            var point = stance.main().fist();
-            var end = tip(stance);
-            // Approximate the trunk by a capsule. Ignore the fist itself.
-            for (int i = 2; i <= 16; i++) {
-                var blade = new Vector3f(point).lerp(end, i / 16f);
-                for (int j = 0; j <= 8; j++) {
-                    var centre = new Vector3f(body.hips()).lerp(body.neck(), j / 8f);
-                    if (blade.distance(centre) < 3) {
-                        throw new IllegalArgumentException(
-                                "blade passes through torso at tick " + t);
+            var hands =
+                    pair
+                            ? new Stance.Hand[] {stance.main(), stance.other()}
+                            : new Stance.Hand[] {stance.main()};
+            for (var hand : hands) {
+                var point = hand.fist();
+                var end = tip(hand);
+                // Approximate the trunk by a capsule. Ignore the fist itself.
+                for (int i = 2; i <= 16; i++) {
+                    var blade = new Vector3f(point).lerp(end, i / 16f);
+                    for (int j = 0; j <= 8; j++) {
+                        var centre = new Vector3f(body.hips()).lerp(body.neck(), j / 8f);
+                        if (blade.distance(centre) < 3) {
+                            throw new IllegalArgumentException(
+                                    (hand == stance.main() ? "blade" : "left blade")
+                                            + " passes through torso at tick "
+                                            + t);
+                        }
                     }
                 }
             }
@@ -587,10 +629,26 @@ public final class Preview {
 
     private BufferedImage frame(
             double t, String name, boolean sheet, Stance stance, Stance.Solved solved) {
+        return frame(t, name, sheet, stance, solved, null, new Vector3f());
+    }
+
+    private BufferedImage frame(
+            double t,
+            String name,
+            boolean sheet,
+            Stance stance,
+            Stance.Solved solved,
+            ArrayDeque<Vector3f> trail,
+            Vector3f root) {
         int views = sheet ? 4 : 3;
         var image = new BufferedImage(W * views, H, BufferedImage.TYPE_INT_RGB);
-        var offset = travel(t).sub(travel(clip.ticks()).mul(.5f));
-        int color = !quiet && t >= live.first() && t < live.end() ? LIVE : STEEL;
+        var offset =
+                trail != null || System.getenv("SKETCH_FOLLOW") != null
+                        ? new Vector3f()
+                        : travel(t).sub(travel(clip.ticks()).mul(.5f));
+        boolean main = pair ? live("main", t) : t >= live.first() && t < live.end();
+        int color = !quiet && main ? LIVE : STEEL;
+        int second = !quiet && live("off", t) ? LIVE : STEEL;
         var plate = carried(t);
         var base = image.createGraphics();
         int side = mirror ? -1 : 1;
@@ -599,8 +657,9 @@ public final class Preview {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(new Color(view == 3 ? 0xe4e8ea : 0x192433));
             g.fillRect(1, 1, W - 2, H - 2);
-            var c = new Camera(image, view, offset);
-            if (view == 2) {
+            boolean front = view == 2 && trail != null;
+            var c = new Camera(image, front ? 4 : view, offset, trail != null);
+            if (view == 2 && !front) {
                 stroke(g, 0x779098, 1, W / 2 - 5, H / 2, W / 2 + 5, H / 2);
                 stroke(g, 0x779098, 1, W / 2, H / 2 - 5, W / 2, H / 2 + 5);
                 var hands = Drawing.own(clip, t, mirror);
@@ -612,6 +671,8 @@ public final class Preview {
                     }
                 }
                 c.sword(hands[0].fist(), hands[0].weapon(), length * .8f / .9375f, color);
+                if (pair)
+                    c.sword(hands[1].fist(), hands[1].weapon(), length * .8f / .9375f, second);
                 // Model axes are left, down, back. The own view is right, up, back.
                 if (plate != null)
                     c.shield(
@@ -620,15 +681,70 @@ public final class Preview {
                             new Vector3f(-plate[1].x, -plate[1].y, plate[1].z),
                             .05f);
             } else {
-                int floor = Math.round(c.project(new Vector3f(0, 24, 0)).y);
+                int floor = Math.round(c.project(new Vector3f(0, 24 - root.y, 0)).y);
                 stroke(g, view == 3 ? 0xb9c0c6 : 0x516277, 1, 0, floor, W, floor);
-                if (view != 3)
+                if (trail != null) {
+                    // Marks a block apart make travel readable under a following camera.
+                    float block = (float) (1 / Support.PIXEL);
+                    float step = (view == 0 ? root.z : root.x) % block;
+                    for (int mark = -6; mark <= 6; mark++) {
+                        float at = mark * block - step;
+                        var foot =
+                                c.project(
+                                        new Vector3f(
+                                                view == 0 ? 0 : at,
+                                                24 - root.y,
+                                                view == 0 ? at : 0));
+                        stroke(
+                                g,
+                                0x516277,
+                                2,
+                                (int) foot.x,
+                                (int) foot.y,
+                                (int) foot.x,
+                                (int) foot.y + 5);
+                    }
+                    var last = c.project(head(stance));
+                    for (var point : trail) {
+                        var dot = c.project(new Vector3f(point).sub(root));
+                        stroke(
+                                g,
+                                0x63cfc3,
+                                2,
+                                (int) last.x,
+                                (int) last.y,
+                                (int) dot.x,
+                                (int) dot.y);
+                        last = dot;
+                    }
+                } else if (view != 3)
                     for (int i = 1; i <= 8 && t >= i * .125; i++) {
                         double past = t - i * .125;
                         var dot = c.project(tip(pose(past)).add(travel(past)).sub(travel(t)));
                         g.setColor(new Color(0x70989b));
                         g.fillOval((int) dot.x, (int) dot.y, 4, 4);
+                        if (pair) {
+                            dot =
+                                    c.project(
+                                            tip(pose(past).other())
+                                                    .add(travel(past))
+                                                    .sub(travel(t)));
+                            g.setColor(new Color(0x9b8a70));
+                            g.fillOval((int) dot.x, (int) dot.y, 4, 4);
+                        }
                     }
+                if (view != 3 && System.getenv("SLOP_FREE_ARM") != null) {
+                    // The way of the empty fist through the whole move: bright behind, dim ahead.
+                    for (double s = 0; s <= clip.ticks(); s += .25) {
+                        var dot =
+                                c.project(
+                                        new Vector3f(pose(s).other().fist())
+                                                .add(travel(s))
+                                                .sub(travel(t)));
+                        g.setColor(new Color(s <= t ? FREE : 0x8a4a78));
+                        g.fillOval((int) dot.x - 1, (int) dot.y - 1, 3, 3);
+                    }
+                }
                 c.box(new Limb(solved.neck(), solved.head(), Bend.NONE), 0, 4, 4, -8, 0, 0xe2eaf5);
                 c.box(
                         new Limb(solved.neck(), solved.chest(), solved.waist()),
@@ -647,16 +763,23 @@ public final class Preview {
                         stance.main().weapon(),
                         length / (float) Support.PIXEL,
                         color);
+                if (pair)
+                    c.sword(
+                            stance.other().fist(),
+                            stance.other().weapon(),
+                            length / (float) Support.PIXEL,
+                            second);
                 if (plate != null)
                     c.shield(solved.other().point(new Vector3f(side, 9, 0)), plate[0], plate[1], 1);
             }
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
-            g.setColor(new Color(view == 3 ? INK : color));
+            int label = color == LIVE || second == LIVE ? LIVE : STEEL;
+            g.setColor(new Color(view == 3 ? INK : label));
             g.drawString(
                     switch (view) {
                         case 0 -> name + "  /  SIDE  /  " + t + " t";
                         case 1 -> "REAR  /  " + (mirror ? "LEFT" : "RIGHT");
-                        case 2 -> "EYE  /  " + t + " t";
+                        case 2 -> (front ? "FRONT  /  " : "EYE  /  ") + t + " t";
                         default -> "SILHOUETTE   /   " + t + " t";
                     },
                     12,
@@ -667,12 +790,121 @@ public final class Preview {
         return image;
     }
 
+    private Vector3f head(Stance stance) {
+        if (StudySword.STUDY == null) return tip(stance);
+        var head = StudySword.STUDY.head();
+        return new Vector3f(stance.main().fist())
+                .fma((head[0] + head[1]) * .5f, stance.main().blade());
+    }
+
+    private static ByteBuffer buffer() {
+        return ByteBuffer.allocate(W * 3 * H * 4).order(ByteOrder.LITTLE_ENDIAN);
+    }
+
+    private static Process encoder(Path film, int rate) throws IOException {
+        return new ProcessBuilder(
+                        System.getenv().getOrDefault("FFMPEG", "ffmpeg"),
+                        "-loglevel",
+                        "error",
+                        "-y",
+                        "-f",
+                        "rawvideo",
+                        "-pixel_format",
+                        "bgr0",
+                        "-video_size",
+                        3 * W + "x" + H,
+                        "-framerate",
+                        Integer.toString(rate),
+                        "-i",
+                        "-",
+                        "-threads",
+                        "2",
+                        "-preset",
+                        "veryfast",
+                        "-pix_fmt",
+                        "yuv420p",
+                        film.toString())
+                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .start();
+    }
+
+    /** A buffered route on clear ground. Keep the last displayed pose and world-space trail. */
+    private static void chain(Map<String, Preview> cells, String[] args)
+            throws IOException, InterruptedException {
+        var encoder = encoder(Path.of(args[0], "chain.mp4"), 80);
+        var bytes = buffer();
+        var trail = new ArrayDeque<Vector3f>();
+        var origin = new Vector3f();
+        Stance last = null;
+        double next = 0;
+        try (var stream = encoder.getOutputStream()) {
+            for (int i = 4; i < args.length; i += 3) {
+                var p = cells.get(args[i]);
+                var clock = Timing.of(p.plan.node(p.node), p.plan.graph().clock(), 1.6, 0);
+                double entry = Double.parseDouble(args[i + 1]);
+                double end = Double.parseDouble(args[i + 2]);
+                double start = clock.real(entry);
+                double duration = clock.real(end) - start;
+                double limit =
+                        p.support
+                                .art()
+                                .cosmetic()
+                                .getOrDefault("blend_end", Double.POSITIVE_INFINITY);
+                double window =
+                        Math.clamp(
+                                Math.min(clock.real(p.live.first()) - .5, clock.real(limit))
+                                        - start,
+                                1,
+                                Playing.INTO);
+                var from = last;
+                var to = p.pose(clock.file(start + next));
+                double since = next;
+                origin.sub(p.travel(entry));
+                for (; next < duration; next += .25) {
+                    double tick = clock.file(start + next);
+                    var pose = p.pose(tick);
+                    if (from != null && next - since < window) {
+                        boolean planted = !p.support.art().freeFeet(tick);
+                        double u = (next - since) / window;
+                        float left = (float) (1 - u * u * (3 - 2 * u));
+                        pose =
+                                Drawing.halfTurn(p.support)
+                                        ? pose.catchHaft(from, to, left, planted)
+                                        : planted
+                                                ? pose.caught(from, to, left)
+                                                : pose.mended(from, to, left);
+                    }
+                    var root = p.travel(tick).add(origin);
+                    var image =
+                            p.frame(tick, p.node, false, pose, p.solve(pose, tick), trail, root);
+                    bytes.asIntBuffer()
+                            .put(((DataBufferInt) image.getRaster().getDataBuffer()).getData());
+                    stream.write(bytes.array());
+                    trail.addFirst(p.head(pose).add(root));
+                    if (trail.size() > 8) trail.removeLast();
+                    last = pose;
+                }
+                origin.add(p.travel(end));
+                next -= duration;
+            }
+        } finally {
+            encoder.waitFor();
+        }
+        if (encoder.exitValue() != 0) throw new IOException("ffmpeg failed");
+    }
+
     public static void main(String[] args) throws IOException, InterruptedException {
+        var cells = new HashMap<String, Preview>();
         var preview =
                 validate(
                         Path.of(args[0]),
                         Boolean.parseBoolean(args[1]),
-                        StudySword.length(Float.parseFloat(args[3])));
+                        StudySword.length(Float.parseFloat(args[3])),
+                        cells);
+        if (args[2].equals("--chain")) {
+            chain(cells, args);
+            return;
+        }
         var dir = preview.dir;
         StudySword.write(dir.resolve("assets"), preview.length);
         if (args[2].isEmpty()) return;
@@ -688,32 +920,8 @@ public final class Preview {
         }
         var sheet = new BufferedImage(W * 4, H * times.length, BufferedImage.TYPE_INT_RGB);
         var g = sheet.createGraphics();
-        var encoder =
-                new ProcessBuilder(
-                                System.getenv().getOrDefault("FFMPEG", "ffmpeg"),
-                                "-loglevel",
-                                "error",
-                                "-y",
-                                "-f",
-                                "rawvideo",
-                                "-pixel_format",
-                                "bgr0",
-                                "-video_size",
-                                3 * W + "x" + H,
-                                "-framerate",
-                                "20",
-                                "-i",
-                                "-",
-                                "-threads",
-                                "2",
-                                "-preset",
-                                "veryfast",
-                                "-pix_fmt",
-                                "yuv420p",
-                                dir.resolve("quarter.mp4").toString())
-                        .redirectError(ProcessBuilder.Redirect.INHERIT)
-                        .start();
-        var bytes = ByteBuffer.allocate(W * 3 * H * 4).order(ByteOrder.LITTLE_ENDIAN);
+        var encoder = encoder(dir.resolve("quarter.mp4"), 20);
+        var bytes = buffer();
         try (var stream = encoder.getOutputStream()) {
             for (int i = 0; i <= preview.clip.ticks() * 4; i++) {
                 double tick = i * .25;

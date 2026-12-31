@@ -91,6 +91,7 @@ public final class MovePoses {
         // The clip's own stance as it was drawn last, and what a jump of it makes up for.
         final Drawing.Plant right = new Drawing.Plant();
         final Drawing.Plant left = new Drawing.Plant();
+        final Mending<Limb> balance = new Mending<>();
         final Mending<Stance> body = new Mending<>();
         final OwnMoves.State own = new OwnMoves.State();
         // The same for the way it faces.
@@ -255,15 +256,9 @@ public final class MovePoses {
         if (run.dodge() != null && run.dodge().drawn()) return true;
         if (run.plan().profile().version() != 2) return false;
         Clip clip = Clips.get(run.part().clip());
-        return clip != null && freeFeet(ThirdPerson.support(run, clip));
-    }
-
-    private static boolean freeFeet(@Nullable Support support) {
-        if (support == null) return false;
-        for (var span : support.art().spans()) {
-            if (span.mode() != Support.Mode.RELEASE) return false;
-        }
-        return true;
+        Support support = clip == null ? null : ThirdPerson.support(run, clip);
+        return support != null
+                && support.art().freeFeet(run.part().from() + run.tick(ClientRuns.now()));
     }
 
     /**
@@ -561,13 +556,23 @@ public final class MovePoses {
                                     drawing.otherFoot().moved(shift.x, shift.y, shift.z));
         }
         // Keep the turn of a free spin. Mixing toward a moving blade can reverse at 180 degrees.
-        Mending.By<Stance> blend =
-                support != null && running && !freeFeet(support) ? Stance::caught : Stance::mended;
-        if (run.part().pass().isPresent()) blend = MovePoses::intoPass;
+        boolean planted = support != null && running && !support.art().freeFeet(now.tick());
+        Mending.By<Stance> blend = planted ? Stance::caught : Stance::mended;
+        boolean symmetric = Drawing.halfTurn(support);
+        if (symmetric) {
+            blend = (at, from, to, leftOver) -> at.catchHaft(from, to, leftOver, planted);
+        }
+        if (run.part().pass().isPresent()) {
+            blend =
+                    symmetric
+                            ? (at, from, to, leftOver) ->
+                                    intoPass(at, from.nearHaft(to), to, leftOver)
+                            : MovePoses::intoPass;
+        }
         Stance shown = state.body.at(now, time, drawing, blend);
         float how = (float) now.weight();
         float legs = rides ? 0 : how;
-        Stance all = base.mix(shown, how, legs);
+        Stance all = base.mix(symmetric && how < 1 ? shown.nearHaft(base) : shown, how, legs);
         int mainEdge = 0, otherEdge = 0;
         boolean locked = running && support != null && now.locksHands(time);
         boolean shared = false;
@@ -660,7 +665,28 @@ public final class MovePoses {
         into(model.head, new Limb(solved.neck(), solved.head(), Bend.NONE), built);
         into(model.body, new Limb(solved.neck(), solved.chest(), solved.waist()), built);
         into(main, solved.main(), locked ? 1 : built);
-        into(other, solved.other(), shared ? 1 : built);
+        if (clip != null
+                && support != null
+                && !armed
+                && !shared
+                && support.art().cosmetic().containsKey("balance_arm")) {
+            // The shoulder follows the solved trunk. Reaching back to the drawn fist would
+            // cock the empty elbow again. An occupied hand keeps its item pose.
+            Limb arm = limb(other);
+            if (player.getOffhandItem().isEmpty()) {
+                Limb free = Drawing.balance(clip, now.tick(), run.ask().mirrored());
+                Limb mixed =
+                        state.balance.at(
+                                now,
+                                time,
+                                free,
+                                (current, from, to, left) -> current.mix(from, left));
+                arm = arm.mix(mixed, how);
+            }
+            into(other, new Limb(solved.other().at(), arm.turn(), arm.bend()), built);
+        } else {
+            into(other, solved.other(), shared ? 1 : built);
+        }
         if (!rides || solved.hips().distance(all.hips()) > 0.01F) {
             // A leg that was straight would snap at the knee as soon as the hips sink a little.
             into(mainLeg, solved.mainLeg(), running && mainEdge != 0 ? 1 : how);

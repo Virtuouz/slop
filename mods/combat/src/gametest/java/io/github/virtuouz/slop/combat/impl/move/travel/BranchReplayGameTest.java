@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move.travel;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
@@ -136,6 +138,51 @@ public final class BranchReplayGameTest implements FabricGameTest {
                 "",
                 List.of(),
                 Optional.of(active));
+    }
+
+    static Plan vault(GameTestHelper helper) {
+        var graph =
+                Graph.CODEC
+                        .parse(
+                                JsonOps.INSTANCE,
+                                JsonParser.parseString(
+                                        """
+                                        {"ways":[{"to":"up"}],"edges":{"blade":[[0,0,0],[0,0,1]]},
+                                         "nodes":{"up":{"ticks":8,"clip":"slop_combat:sword",
+                                          "step":[[0,0,0,0],[1,0,0,0.05],[4,0,0,2],[6,0,0,3]],
+                                          "lift":[[1,0],[2,0.34375],[3,1.34375],[4,1.34375],[6,0]],
+                                          "inherit_speed":true,
+                                          "blows":[{"id":"cut","track":"main","edge":"blade","at":[3,5],
+                                            "radius":0.05,"damage":1,"stagger":1}]}}}
+                                        """))
+                        .getOrThrow();
+        return Plan.of(
+                        ResourceLocation.parse("test:vault"),
+                        graph,
+                        clip -> stock(helper, "sword").paths().get("wrath"))
+                .getOrThrow();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void takeoffSnapshotBeforeTravelDoesNotSkipLift(GameTestHelper helper) {
+        Player body = player(helper);
+        double floor = body.getY();
+        Prediction own = predict(body, vault(helper));
+        Run run = own.run();
+        var header = header(body, 1, 1, INPUT);
+        Stand at = Travel.stand(body);
+        own.told(snapshot(body, header, run, at, 0));
+        for (int tick = 1; tick <= 6; tick++) {
+            if (tick == 2)
+                own.told(snapshot(body, header, run, at.at(at.feet().add(run.stepped(2))), 2));
+            helper.assertTrue(own.travel(), "lost step " + tick);
+            own.tick(tick);
+            helper.assertTrue(
+                    Math.abs(body.getY() - floor - run.stepped(tick).y) < .00001,
+                    "height at " + tick + " was " + (body.getY() - floor));
+        }
+        helper.assertTrue(body.onGround(), "missed landing");
+        helper.succeed();
     }
 
     private static CommandReply reply(MoveHeader header, int number, CommandReply.Result result) {
@@ -298,7 +345,8 @@ public final class BranchReplayGameTest implements FabricGameTest {
     public void correctionKeepsOnlyALegalReturn(GameTestHelper helper) {
         Player body = player(helper);
         Plan plan = sword(helper);
-        for (double speed : new double[] {1.6, 0.8}) {
+        // Tick seven now fits the half-speed buffer. A slower cut still drops it.
+        for (double speed : new double[] {1.6, 0.8, 0.6}) {
             Prediction own = predict(body, plan);
             own.tick(7);
             own.press(Graph.Input.LIGHT, Steering.NONE, 12, 0, Optional::empty);
@@ -309,7 +357,7 @@ public final class BranchReplayGameTest implements FabricGameTest {
             own.told(correction);
             own.told(correction);
             own.tick((long) Math.ceil(accepted.end()));
-            if (speed == 1.6) {
+            if (speed >= 0.8) {
                 helper.assertTrue(
                         own.run() != null
                                 && own.run().action() == 2

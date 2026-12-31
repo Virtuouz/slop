@@ -118,6 +118,14 @@ final class MoveReceiver {
             if (!OwnMove.is(id)) return;
             Prediction own = OwnMove.prediction();
             own.told(state);
+            // Keep the confirmed drawing on the same lift sample as the local feet.
+            Run predicted = own.run();
+            if (run != null
+                    && run.lifts()
+                    && predicted != null
+                    && predicted.action() == run.action()
+                    && predicted.node().equals(run.node())
+                    && predicted.plan().id().equals(run.plan().id())) run = predicted;
             if (run != null && reply(run)) {
                 OwnMove.answeredBlock();
                 PlayerPoses.guard(client.player, PlayerPoses.Guarding.DOWN, false);

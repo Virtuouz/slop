@@ -167,7 +167,10 @@ public final class Dual {
                         style.comboReset(),
                         1,
                         style.fullCombo(),
-                        style.moves());
+                        style.moves(),
+                        Optional.empty(),
+                        Optional.empty(),
+                        mainSet.buffer());
         List<Hand> hands = style.light().stream().map(DualStyle.Strike::hand).toList();
         return new Result(
                 Optional.of(

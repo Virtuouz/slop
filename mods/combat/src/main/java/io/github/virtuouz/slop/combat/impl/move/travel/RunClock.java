@@ -146,7 +146,7 @@ public final class RunClock {
                                         n.turn(),
                                         n.tilt(),
                                         n.rollUntil(),
-                                        n.step(),
+                                        n.stride(),
                                         n.steer(),
                                         n.links(),
                                         n.flight(),
@@ -164,7 +164,8 @@ public final class RunClock {
                                                 graph.edges(),
                                                 Map.copyOf(nodes),
                                                 graph.shoulders(),
-                                                graph.keep()),
+                                                graph.keep(),
+                                                graph.buffer()),
                                         plan.paths());
                     }
                     return new Run(

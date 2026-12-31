@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Evade;
+import io.github.virtuouz.slop.combat.impl.move.engine.Presses;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply;
 import io.github.virtuouz.slop.combat.impl.move.net.EndMessage;
@@ -106,6 +107,16 @@ public final class Prediction {
     @Nullable private Graph.Input pressed;
     private int pressedInput;
     private double pressedAt;
+    private double down = Double.NaN;
+    private double pressedDown;
+    private double buffer;
+
+    /** A new down replaces the waiting tap even if it becomes a hold. */
+    public void down() {
+        down = now + 1;
+        if (run != null && down < Rules.open(run)) pressed = null;
+    }
+
     private double freeAt;
     private Steering held = Steering.NONE;
     private Supplier<Optional<Ask>> anew = Optional::empty;
@@ -140,6 +151,7 @@ public final class Prediction {
     private Vec3 fix = Vec3.ZERO;
     // How many ticks a message takes to the server and the answer back.
     private double delay;
+    private double speed;
 
     public Prediction(
             Player body, Crowd crowd, Function<ResourceLocation, Optional<Plan>> plans, long now) {
@@ -195,9 +207,14 @@ public final class Prediction {
             return;
         }
         movement.steer(keys);
+        double at = Double.isNaN(down) ? now : down;
+        down = Double.NaN;
         boolean waits = run == null && now < free - 1.0E-6;
         if (run != null || waits) {
-            if (pressed == null && (waits || now >= Rules.open(run) - 1.0E-6)) {
+            double window = waits ? 0 : Presses.buffer(body, run);
+            if (pressed == null && (waits || at >= Rules.open(run) - window - 1.0E-6)) {
+                pressedDown = at;
+                buffer = window;
                 pressed = kind;
                 pressedInput = input;
                 pressedAt = now;
@@ -318,6 +335,11 @@ public final class Prediction {
     private void begin(Run next, int input) {
         called = null;
         run = next;
+        speed =
+                Travel.speed(
+                        next,
+                        body.isSprinting(),
+                        body.position().subtract(body.xo, body.yo, body.zo));
         if (Rules.trial(next)) movement.enter(body, next);
         if (Rules.trial(next)) Sync.trace(body, next, input, false, "", next.start());
         facts = Rules.trial(next) ? new Rules.Facts(movement) : null;
@@ -407,6 +429,7 @@ public final class Prediction {
     }
 
     private void end(End why) {
+        if (why != End.DONE) down = Double.NaN;
         boolean keep = why == End.ROLLED && run != null && Rules.trial(run) && !borrowed;
         if (keep) facts.record(Profile.Condition.ROLL);
         if (why == End.DONE && current != null && !Rules.trial(run)) current.finished = true;
@@ -467,9 +490,17 @@ public final class Prediction {
         }
         Vec3 from = body.position();
         Stand before = new Stand(from, stand.yaw(), stand.pitch());
-        if (hang.holds(run, tick))
-            stride.go(run, before, tick, Travel.wanted(run, before, tick), false, false);
-        else stride.go(run, before, tick);
+        double start = Travel.since(run, tick);
+        boolean hanging = hang.holds(run, tick);
+        stride.go(
+                run,
+                before,
+                tick,
+                Travel.gone(run, start, tick, before.yaw(), speed),
+                !hanging && Stride.leaps(run, tick),
+                !hanging,
+                start,
+                tick);
         carriedAt = tick;
         stepped = body.position().subtract(from);
         // It ends without sliding on. The keys take over from a stand.
@@ -639,7 +670,8 @@ public final class Prediction {
     private boolean profileFollow() {
         if (ability != null && profileAbility(ability, run, now)) return true;
         if (pressed != null) {
-            var order = Rules.Order.attack(pressed, held, pressedAt, pressedAt);
+            var order =
+                    Rules.Order.attack(pressed, held, pressedDown, pressedAt).buffered(run, buffer);
             double due = order.due(run);
             if (due <= now) {
                 pressed = null;
@@ -706,7 +738,11 @@ public final class Prediction {
         }
         Graph.Input kind = pressed;
         Steering keys = held;
-        Run next = was || kind == null ? null : Rules.link(run, kind, keys, pressedAt).orElse(null);
+        Run next =
+                was || kind == null
+                        ? null
+                        : Rules.link(run, kind, keys, Math.max(pressedAt, Rules.open(run)))
+                                .orElse(null);
         int input = pressedInput;
         if (next != null) {
             begin(next, input);
@@ -839,7 +875,8 @@ public final class Prediction {
             if (repeat) start += active.start() - previous.active().get().start();
             // A late confirmation still describes our original step. Rewinding it both
             // repeats travel and shuts an input window that has already opened.
-            start = Math.min(start, now - message.age());
+            // A takeoff snapshot can arrive before travel. Skipping a sample here loses its lift.
+            if (!run.lifts()) start = Math.min(start, now - message.age());
             // A new server visit can confirm the return we already took. Keep
             // its collision history instead of replaying the full drawn step.
             boolean correction = changed && (repeat || current.confirmed || Rules.trial(run));
@@ -970,8 +1007,8 @@ public final class Prediction {
                                     .filter(f -> run.time(f.launch()) < then)
                                     .isPresent();
             if (pressed != null
-                    && (pressedAt < Rules.open(run) - 1.0E-6 || pressedAt > Rules.expires(run)))
-                pressed = null;
+                    && (pressedDown < Rules.open(run) - buffer - 1.0E-6
+                            || pressedAt > Rules.expires(run))) pressed = null;
         }
         if (positioned) {
             if (state != null || branch || route) {
@@ -1054,7 +1091,7 @@ public final class Prediction {
         boolean replay =
                 waiting != null
                         && pressedInput > state.header().graphAck()
-                        && pressedAt >= Rules.open(told) - 1.0E-6
+                        && pressedDown >= Rules.open(told) - buffer - 1.0E-6
                         && pressedAt <= told.end();
         if (ability != null && abilityInput <= state.header().graphAck()) ability = null;
         begin(told, message.answered());
@@ -1074,6 +1111,9 @@ public final class Prediction {
      * @param anew whether the step since then went wrong, and not only where it began
      */
     private void place(Stand at, double then, boolean anew) {
+        // We have no matching history for a server sample ahead of this lift.
+        // Comparing it to the previous tick would add the next stride twice.
+        if (run != null && run.lifts() && then > now && !anew) return;
         Was was = null;
         for (Was one : past) {
             if (one.tick <= then + 1.0E-6) {
@@ -1086,7 +1126,7 @@ public final class Prediction {
         }
         Vec3 off = at.feet().subtract(was.feet).subtract(mended.subtract(was.mended));
         if (anew) {
-            Vec3 way = Travel.gone(run, Math.max(then, run.start()), now, at.yaw());
+            Vec3 way = Travel.gone(run, Math.max(then, run.start()), now, at.yaw(), speed);
             Vec3 should = at.feet().add(way).add(walked.subtract(was.walked));
             off = should.subtract(body.position());
         }

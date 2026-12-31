@@ -148,7 +148,7 @@ TRAVEL = ((0, 0, 0), (.5, 0, 0), (4, 0, 9/16),
 
 move = Move(keys, live=(14.5, 15.75), leave=16.5, weapon=HAMMER, style=STYLE,
             markers=dict(plant=3.5, lift=8.5, slam=15.5, out=19), versions={
-    "sprinting": Motion((0, FAR), over=(FROM, TO), travel=TRAVEL, plants=(
+    "sprinting": Motion((0, FAR), over=(FROM, TO), travel=TRAVEL, inherit_speed=True, plants=(
         ("left_toe", 0, .5), ("right_toe", 0, .5), ("right_toe", 15.5, 17),
         ("left_toe", 15.5, 17), ("left_toe", 19.5, 23.5), ("right_toe", 22.5, 23.5))),
 })

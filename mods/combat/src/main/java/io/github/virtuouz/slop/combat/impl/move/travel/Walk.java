@@ -99,6 +99,7 @@ public final class Walk {
     private double trimStart = Double.NaN;
     private double scale;
     private double entryRise;
+    private double speed;
     private final Stride.Hang hang = new Stride.Hang();
 
     public static void hang(ServerPlayer player, Run run) {
@@ -138,6 +139,9 @@ public final class Walk {
         if (Rules.trial(now) && (run == null || run.start() != now.start())) {
             entryRise = player.getKnownMovement().y;
         }
+        if (run == null || run.start() != now.start()) {
+            speed = Travel.speed(now, player.isSprinting(), player.getKnownMovement());
+        }
         if (now.start() != trimStart) trimStart = Double.NaN;
         run = now;
         last = now;
@@ -167,15 +171,21 @@ public final class Walk {
                 split
                         ? now.part().flight().filter(f -> now.time(f.launch()) < end).isPresent()
                         : Stride.leaps(now, tick);
-        Vec3 wanted = Travel.gone(now, start, end, before.yaw());
+        Vec3 wanted = Travel.gone(now, start, end, before.yaw(), speed);
         boolean hanging = hang.holds(now, tick);
-        if (!carries(tick) || (split && !leaps && !hanging && wanted.lengthSqr() == 0)) {
+        if (!carries(tick)
+                || (split
+                        && !leaps
+                        && !hanging
+                        && !Stride.lifting(now, start, end)
+                        && wanted.lengthSqr() == 0)) {
             return Vec3.ZERO;
         }
         if (split && now.start() == trimStart) wanted = wanted.multiply(scale, 1, scale);
         boolean takeoff =
                 first
                         && jumpAt == tick
+                        && !now.lifts()
                         && !leaps
                         && !player.level()
                                 .noCollision(player, player.getBoundingBox().move(0, -1e-4, 0));
@@ -198,7 +208,7 @@ public final class Walk {
             way.add(player.position());
         }
         Vec3 from = player.position();
-        Vec3 requested = stride.go(now, before, tick, wanted, leaps, first && !hanging);
+        Vec3 requested = stride.go(now, before, tick, wanted, leaps, first && !hanging, start, end);
         carriedAt = tick;
         Vec3 at = player.position();
         way.add(at);
@@ -212,6 +222,11 @@ public final class Walk {
                     at.x - from.x, at.y - from.y, at.z - from.z, player.onGround());
         }
         boolean ends = !carries(tick + 1);
+        if (ends && now.lifts() && player.onGround()) {
+            // Silence after touchdown must not settle back to a midair sample either.
+            claim = at;
+            fresh = false;
+        }
         if (hanging && end == tick || split && now.start() == trimStart && end == tick) {
             // The owner knows the drawn step, but only the server sees the offer.
             correct(tick, true);
@@ -240,7 +255,8 @@ public final class Walk {
     }
 
     private boolean fits(Run now, long tick, long then) {
-        Vec3 more = Travel.gone(now, tick, then, yaw);
+        Vec3 more = Travel.gone(now, tick, then, yaw, speed);
+        if (now.lifts()) return near(player.position().add(more), claim);
         return near(player.position().add(more).multiply(1, 0, 1), claim.multiply(1, 0, 1));
     }
 
@@ -308,12 +324,16 @@ public final class Walk {
         if (began == done) {
             first++;
         }
+        // A position sent during lift can leave the queue after touchdown. It was
+        // an observation of our step, never permission to move back up to that point.
+        boolean lifted = run != null && run.lifts() && carries(done + 1);
         waiting.add(
                 new Waiting(
                         done + lead,
                         () -> {
                             if (player.connection != null) {
-                                player.connection.handleMovePlayer(packet);
+                                player.connection.handleMovePlayer(
+                                        lifted && !carries(done + 1) ? rotation(packet) : packet);
                             }
                         }));
         return true;
@@ -370,17 +390,21 @@ public final class Walk {
         }
     }
 
+    private ServerboundMovePlayerPacket rotation(ServerboundMovePlayerPacket packet) {
+        return new ServerboundMovePlayerPacket.Rot(
+                packet.getYRot(player.getYRot()),
+                packet.getXRot(player.getXRot()),
+                player.onGround());
+    }
+
     private ServerboundMovePlayerPacket hears(Vec3 at, ServerboundMovePlayerPacket packet) {
         if (carries(done + 1)) {
             claim = at;
             fresh = true;
             if (Rules.trial(run) && run.part().flight().isEmpty()) {
                 // Like vanilla, infer takeoff from the ground edge. Never use the claimed height.
-                if (!packet.isOnGround() && at.y > player.getY()) jumpAt = done + 1;
-                return new ServerboundMovePlayerPacket.Rot(
-                        packet.getYRot(player.getYRot()),
-                        packet.getXRot(player.getXRot()),
-                        player.onGround());
+                if (!run.lifts() && !packet.isOnGround() && at.y > player.getY()) jumpAt = done + 1;
+                return rotation(packet);
             }
             return still(packet);
         }

@@ -47,6 +47,7 @@ public final class Playing {
             if (change == 0) return weight >= 1;
             if (mended >= 1 || run.part().thrown().isPresent()) return true;
             for (var blow : run.part().blows()) {
+                if (blow.at().end() <= run.tick(run.start())) continue;
                 if (time + READY >= run.time(blow.at().first())) return true;
             }
             return run.part().blows().isEmpty();
@@ -276,6 +277,7 @@ public final class Playing {
     private double into(Run run) {
         double first =
                 run.part().blows().stream()
+                        .filter(b -> b.at().end() > run.tick(run.start()))
                         .mapToDouble(blow -> run.time(blow.at().first()) - run.start())
                         .min()
                         .orElse(INTO + READY);

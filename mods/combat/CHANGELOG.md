@@ -1,5 +1,29 @@
 # Unreleased
 
+- Open the sword arm through contact in the sketch. Compare loose and firm
+  off-hand poses during the sprint, rising draw and third standing cut.
+
+- Let the sketch sword’s empty arm sway at rest and swing with each step.
+  Set all three amplitudes in the stance with `empty_swing`.
+
+- Give the sketch sword its own empty-hand stance. Keep the free elbow's
+  drawn bend through cuts and returns, and leave an occupied hand free to
+  hold its item. Fix the reported duration of moves with arm exceptions.
+- Interpolate haft rotations through vertical and respect interchangeable
+  hammer faces on export and pickup. Add offline chain films with three
+  angles, slow playback and head trails. Shipped weapons are unchanged.
+- Let attack steps lift the player and carry sprint speed into the first tick.
+  Report landings and keep the drawn legs during released spans. Try the
+  vault, launcher and finisher in the hammer rehearsal.
+- Queue the newest tap or hold up to six ticks before an attack window opens.
+  Set `buffer` on the moveset, graph or profile node. Keep the fractional exit time and let
+  a profile link enter at a tick or named mark. Try matched links on the sketch mace.
+- Document the limits behind the trial attacks, guards and rolls. No moves changed.
+
+- Rehearse movement attacks with two daggers in the optional sketch packs.
+  Give the blades separate paths and split each move’s hit credit among its
+  cuts. Spin once with both arms out after a perfect dodge.
+
 - Let animators cue Core effect files at a hand, weapon, feet, blade contact or flight landing. Stock moves keep their existing effects. Requires Core 0.99.0.
 - Rehearse the sprint vault with a rising player step, the jumping wheel
   and early links on the sketch mace. Include step height in the preview

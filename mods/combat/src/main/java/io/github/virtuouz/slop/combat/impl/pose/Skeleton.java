@@ -251,18 +251,31 @@ public record Skeleton(
                 held);
     }
 
-    /** The free sleeve pivots at the solved shoulder. */
+    /** Match the clip's free sleeve without reaching for an imaginary second grip. */
+    public Limb balance(double[] pose, int side, Gait.Step step, double age) {
+        int motion = Channel.EMPTY_SWING.at();
+        double stride = pose[motion + 1] + (pose[motion + 2] - pose[motion + 1]) * step.sprint();
+        double breath = pose[motion] * Math.sin(age * Math.PI / 32) * (1 - step.air());
+        double swing = step.swing() * step.moving() * stride + (1 - step.moving()) * breath;
+        return balance(pose, side, swing);
+    }
+
     public Limb balance(double[] pose, int side) {
+        return balance(pose, side, 0);
+    }
+
+    private Limb balance(double[] pose, int side, double swing) {
         int at = Channel.EMPTY_ARM.at();
         float fold = (float) Math.toRadians(pose[at + 3]);
         if (fold <= 0) return other;
-        var sleeve =
+        Quaternionf sleeve =
                 new Quaternionf()
                         .rotationY(
                                 side * (float) Math.toRadians(pose[at] + pose[Channel.SPIN.at()]))
                         .rotateX((float) Math.toRadians(pose[at + 1] - 90))
                         .rotateY(side * (float) Math.toRadians(pose[at + 2]))
-                        .rotateX(.58F * fold);
+                        .rotateX(.58F * fold)
+                        .rotateLocalX((float) Math.toRadians(swing));
         var target = new Limb(other.at(), sleeve, new Bend(-fold, ELBOW, 0));
         return other.mix(target, Math.min(1, (float) pose[at + 3] / 10));
     }

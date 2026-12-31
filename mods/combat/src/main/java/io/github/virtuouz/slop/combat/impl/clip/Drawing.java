@@ -142,6 +142,11 @@ public final class Drawing {
                 .sub(place(clip.body().get("hips").at(tick).place(), mirrored));
     }
 
+    /** The study declares two interchangeable faces in its visual support data. */
+    public static boolean halfTurn(@Nullable Support support) {
+        return support != null && support.art().cosmetic().containsKey("main_half_turn");
+    }
+
     /** A correction may ease the elbow, never the socket on the implement. */
     public static Stance.Hand place(
             Seen seen,
@@ -200,7 +205,7 @@ public final class Drawing {
         // Files have the main hand at the right.
         int side = mirrored ? -1 : 1;
         Limb main = limb(clip, "arm_r", "elbow_r", 4, tick, mirrored);
-        Limb other = limb(clip, "arm_l", "elbow_l", 4, tick, mirrored);
+        Limb other = balance(clip, tick, mirrored);
         main = at(main, chest.transform(new Vector3f(-5 * side, 2, 0)).add(neck));
         other = at(other, chest.transform(new Vector3f(5 * side, 2, 0)).add(neck));
         Limb mainLeg = limb(clip, "leg_r", "knee_r", 6, tick, mirrored);
@@ -307,6 +312,11 @@ public final class Drawing {
             turn.set(turn.x, -turn.y, -turn.z, turn.w);
         }
         return turn;
+    }
+
+    /** A free arm follows its keyed fold, even when the trunk moves to reach the weapon. */
+    public static Limb balance(Clip clip, double tick, boolean mirrored) {
+        return limb(clip, "arm_l", "elbow_l", 4, tick, mirrored);
     }
 
     private static Limb limb(

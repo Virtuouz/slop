@@ -305,8 +305,8 @@ public final class SwordGameTest implements FabricGameTest {
     public void hammeringTheKeyPlaysThePhraseInItsRhythm(GameTestHelper helper) {
         Fight fight = new Fight(helper, diamond());
         helper.assertTrue(fight.tap(), "The first press was refused");
-        // In the middle of a cut a click does nothing, and isn't kept.
-        fight.after(2, () -> helper.assertFalse(fight.tap(), "A click in the cut counted"));
+        // Repeated downs replace the buffer without speeding up the phrase.
+        fight.after(2, () -> helper.assertTrue(fight.tap(), "Lost buffered tap"));
         fight.after(
                 3,
                 () -> {
@@ -337,6 +337,13 @@ public final class SwordGameTest implements FabricGameTest {
                             "Light stagger " + STAGGERED.get(fight.player.getUUID()));
                     helper.assertTrue(Stamina.get(fight.player) == 100, "A light cut cost");
                 });
+        // Check wear after the fourth cut ends at 48, before the fifth lands.
+        fight.after(
+                50,
+                () -> {
+                    int worn = fight.player.getMainHandItem().getDamageValue();
+                    helper.assertTrue(worn == 3, "Worn " + worn + " after four cuts");
+                });
         // A whole swing's worth wears by one, and a cut worth more than a swing counts as one:
         // 0.75 + 0.95 + 1 is 2.7 a phrase, where three swings wore by 3.
         fight.after(
@@ -355,7 +362,17 @@ public final class SwordGameTest implements FabricGameTest {
                                     .hasModifier(Swings.SLOW),
                             "Still slowed");
                     int worn = fight.player.getMainHandItem().getDamageValue();
-                    helper.assertTrue(worn == 3, "Worn " + worn + " after four cuts");
+                    // Taps at 41–43 now queue one more middle cut.
+                    helper.assertTrue(
+                            fight.nodes.equals(
+                                    List.of(
+                                            "wrath 0",
+                                            "middle 8",
+                                            "high 21",
+                                            "wrath 40",
+                                            "middle 48")),
+                            "Nodes: " + fight.nodes);
+                    helper.assertTrue(worn == 4, "Worn " + worn + " after five cuts");
                     fight.end();
                 });
     }

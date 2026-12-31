@@ -182,6 +182,13 @@ Three words, never mixed up, in reports and to the owner:
 - Fire, smoke and embers on an item move, or the item does without them.
 - No sexual content.
 
+**Animation**
+
+Read the [animation directive](docs/animation/creative-constitution.md) before drawing,
+reviewing or changing animation tools. It applies to every family. Film the continuous
+performance before setting gameplay marks. Name the source of each limit and challenge
+tool limits. For Combat see the [hammer audit](docs/animation/hammer-audit.md).
+
 **Code**
 - Players and pack makers can change it: data files and settings before code.
 - A feature mod depends on the core, never directly on another feature mod, and works without the

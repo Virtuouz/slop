@@ -281,12 +281,17 @@ public final class ThirdPerson {
         model.head.z += (all.neck().z - model.head.z) * how;
         place(model.body, new Limb(all.neck(), all.chest(), all.waist()), how);
         place(side > 0 ? model.rightArm : model.leftArm, all.hand(), how);
-        place(
-                side > 0 ? model.leftArm : model.rightArm,
+        Limb free =
                 other.isEmpty() && body.holding() == Holding.ONE
-                        ? all.balance(pose, side)
-                        : all.other(),
-                how);
+                        ? body.contextual()
+                                ? all.balance(pose, side)
+                                : all.balance(
+                                        pose,
+                                        side,
+                                        body.step(),
+                                        (double) player.tickCount + partialTick)
+                        : all.other();
+        place(side > 0 ? model.leftArm : model.rightArm, free, how);
         place(side > 0 ? model.leftLeg : model.rightLeg, all.front(), how * legs);
         place(side > 0 ? model.rightLeg : model.leftLeg, all.rear(), how * legs);
         MOVED.add(model);

@@ -133,6 +133,31 @@ public final class Travel {
         return level(run.stepped(to).subtract(run.stepped(from)), yaw);
     }
 
+    static double speed(Run run, boolean sprinting, Vec3 last) {
+        if (!run.inheritsSpeed() || !sprinting && !run.ask().from().contains(Graph.From.SPRINT))
+            return 0;
+        return Math.min(.4, last.horizontalDistance());
+    }
+
+    /** Borrow from the rest of the forward step, keeping its end and the authored lift. */
+    static Vec3 gone(Run run, double from, double to, double yaw, double speed) {
+        Vec3 drawn = gone(run, from, to, yaw);
+        if (speed == 0 || !run.inheritsSpeed()) return drawn;
+        double first = Math.min(run.start() + 1, run.time(run.step().getLast().tick()));
+        if (first <= run.start()) return drawn;
+        double after = run.stepped(first).z;
+        double far = run.step().getLast().at().z;
+        if (after >= speed || after >= far) return drawn;
+        double extra = Math.min(speed, far) - after;
+        double delta = advance(run, to, first, far, after) - advance(run, from, first, far, after);
+        return drawn.add(level(new Vec3(0, 0, extra * delta), yaw));
+    }
+
+    private static double advance(Run run, double time, double first, double far, double after) {
+        if (time <= first) return Math.clamp((time - run.start()) / (first - run.start()), 0, 1);
+        return Math.clamp((far - run.stepped(time).z) / (far - after), 0, 1);
+    }
+
     /**
      * From when on a tick moves the body. A node that began in the middle of the last tick has
      * moved nothing yet: that tick went by the node before. This one makes up for it, or a phrase

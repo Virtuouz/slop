@@ -128,13 +128,13 @@ class WrathTapTest {
     }
 
     @Test
-    void legacySwordWithOrWithoutALoweredShieldKeepsItsGate() {
+    void legacySwordBuffersBeforeItsGate() {
         Run run = wrath(1.6, 0);
         assertEquals(6.5, Rules.open(run), EPSILON);
         assertEquals(8, run.end(), EPSILON);
         assertEquals(18, run.end() + run.plan().graph().keep(), EPSILON);
-        assertEquals(List.of(), tap(run, 4));
-        assertEquals(List.of(), tap(run, 5));
+        assertEquals(TAP, tap(run, 4));
+        assertEquals(TAP, tap(run, 5));
         assertEquals(TAP, tap(run, 6));
         assertEquals(TAP, tap(run, 7));
         assertEquals(TAP, tap(run, 18));
@@ -175,14 +175,14 @@ class WrathTapTest {
     void speedTwoKeepsTheFractionOfATick() {
         Run run = wrath(2, 0);
         assertEquals(5.2, Rules.open(run), EPSILON);
-        assertEquals(List.of(), tap(run, 4));
+        assertEquals(TAP, tap(run, 4));
         assertEquals(TAP, tap(run, 5));
         Run next = middle(run, 6, 6.4);
         assertEquals(0.75, next.tick(7), EPSILON);
 
         Run shifted = wrath(2, 0.9);
         assertEquals(6.1, Rules.open(shifted), EPSILON);
-        assertEquals(List.of(), tap(shifted, 5));
+        assertEquals(TAP, tap(shifted, 5));
         assertEquals(TAP, tap(shifted, 6));
         middle(shifted, 7, 7.3);
     }
@@ -191,7 +191,7 @@ class WrathTapTest {
     void trialSavesTheImpactTapWithoutMovingTheLink() throws IOException {
         Run run = wrath(1.6, 0);
         Profile profile = trial();
-        assertEquals(List.of(), tap(run, 2, profile));
+        assertEquals(TAP, tap(run, 2, profile));
         for (int age : new int[] {3, 4, 5, 6, 7, 18, 19}) {
             assertEquals(TAP, tap(run, age, profile), "completed " + age);
         }
@@ -199,11 +199,15 @@ class WrathTapTest {
         for (double at :
                 new double[] {3.19, 3.2, 3.21, 6.49, 6.5, 6.51, 7.99, 8, 8.01, 17.99, 18, 18.01}) {
             assertEquals(
-                    at >= 3.2 && at <= 18, Presses.accepts(profile, run, at, true), "server " + at);
+                    at >= 3.2 - 6 && at <= 18,
+                    Presses.accepts(profile, run, at, true),
+                    "server " + at);
         }
         Run slow = wrath(0.8, 0.25);
-        assertFalse(Presses.accepts(profile, slow, slow.time(3.2) - 0.01, true));
-        assertTrue(Presses.accepts(profile, slow, slow.time(3.2), true));
+        assertFalse(Presses.accepts(profile, slow, slow.time(3.2) - 6.01, true));
+        assertTrue(Presses.accepts(profile, slow, slow.time(3.2) - 6, true));
+        assertFalse(Presses.accepts(profile, slow, slow.time(3.2) - 0.01, true, 0));
+        assertTrue(Presses.accepts(profile, slow, slow.time(3.2), true, 0));
         assertTrue(Presses.accepts(profile, slow, slow.end() + 10, true));
         assertFalse(Presses.accepts(profile, slow, slow.end() + 10.01, true));
     }

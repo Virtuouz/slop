@@ -6,7 +6,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * What the presses of the attack key come to: a tap is a light attack, holding it a heavy one. A
- * press during a swing or a roll does nothing, and isn't remembered.
+ * swing may buffer a press before its ordinary opening.
  */
 public final class AttackKey {
     /**
@@ -31,6 +31,20 @@ public final class AttackKey {
 
     // In a profile window only the first down can become a hold.
     private boolean firstOnly;
+    private double replaceUntil = Double.NEGATIVE_INFINITY;
+    private boolean replaced;
+
+    public void buffer(double first, double open) {
+        openAt = first;
+        replaceUntil = open;
+    }
+
+    public boolean replaced() {
+        boolean result = replaced;
+        replaced = false;
+        return result;
+    }
+
     private boolean suppressed;
 
     public void guard(boolean down) {
@@ -73,6 +87,10 @@ public final class AttackKey {
     public boolean press(long now, int clicks, BooleanSupplier mines, boolean heavy) {
         if (suppressed) return true;
         if (clicks > 0 || press == Press.NONE) {
+            if (clicks > 0 && now >= openAt && now < replaceUntil && coming()) {
+                forget();
+                replaced = true;
+            }
             if (heldSince >= 0) {
                 // Clicked again before the last press was settled: that one was a tap, and this
                 // one already comes during its swing.
@@ -85,7 +103,7 @@ public final class AttackKey {
                 press = mines.getAsBoolean() ? Press.MINE : Press.SWING;
                 if (clicks > 0 && press == Press.SWING) {
                     unread = true;
-                    if (heavy && !(firstOnly && clicks > 1)) {
+                    if (heavy && !(firstOnly && clicks > 1 && now >= replaceUntil)) {
                         heldSince = now - 1;
                     } else {
                         wanted = Kind.LIGHT;
@@ -152,17 +170,23 @@ public final class AttackKey {
      * @param after how long before that end the hit is, which the grace never reaches
      */
     public void busy(double end, double after) {
-        openAt = end - Math.min(GRACE, after / 2);
+        busyUntil(end - Math.min(GRACE, after / 2));
+    }
+
+    /** Remember one early press. The swing timer still decides when it starts. */
+    public void swing(double end, double after, double buffer) {
+        double open = end - Math.min(GRACE, after / 2);
+        buffer(open - buffer, open);
     }
 
     /** The same for a move, which says itself from when on a press counts. */
     public void busyUntil(double open) {
-        openAt = open;
+        buffer(open, Double.NEGATIVE_INFINITY);
     }
 
     /** The movement was cut short, so that a press counts again. */
     public void open() {
-        openAt = -1.0E9;
+        busyUntil(-1.0E9);
     }
 
     /** What was pressed and hasn't started yet is off. */

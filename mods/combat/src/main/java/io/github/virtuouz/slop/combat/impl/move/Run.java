@@ -386,12 +386,25 @@ public record Run(
                 && part().flight().map(flight -> time(flight.launch()) >= ready).orElse(true);
     }
 
+    public boolean lifts() {
+        return !part().stride().lift().isEmpty() && step() == part().step();
+    }
+
+    public boolean inheritsSpeed() {
+        return part().stride().inheritSpeed() && step() == part().step();
+    }
+
+    public Graph.Node landingNode() {
+        return part().flight().map(f -> plan.node(f.to())).orElse(part());
+    }
+
     private Vec3 drawn(double time) {
         List<Graph.Place> step = step();
         if (step.isEmpty()) {
             return Vec3.ZERO;
         }
         Vec3 at = place(step, tick(time));
+        if (lifts()) at = new Vec3(at.x, part().stride().height(tick(time)), at.z);
         if (far < 1 && part().flight().isPresent()) {
             // Only the way through the air gets shorter, and not less high.
             Vec3 launch = place(step, Math.min(tick(time), part().flight().get().launch()));

@@ -178,6 +178,7 @@ public final class Seen implements MoveView.Shown {
     public List<MoveView.Blow> blows() {
         Run run = run();
         return run.part().blows().stream()
+                .filter(b -> b.at().end() > run.tick(run.start()))
                 .map(blow ->
                         new MoveView.Blow(
                                 blow.id(), run.time(blow.at().first()), run.time(blow.at().end())))

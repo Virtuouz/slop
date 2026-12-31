@@ -1,10 +1,12 @@
 package io.github.virtuouz.slop.combat.impl.move.engine;
 
+import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import net.minecraft.resources.ResourceLocation;
@@ -26,9 +28,36 @@ public final class Presses {
 
     /** Down may still settle either way. Conditions belong to the exit, not to the key. */
     static boolean accepts(Profile profile, Run run, double at, boolean heavy) {
+        return accepts(profile, run, at, heavy, override(run).orElse(Moveset.BUFFER));
+    }
+
+    static double buffer(Weapon weapon, Run run) {
+        return override(run).orElse(weapon.moveset().buffer());
+    }
+
+    static boolean early(Run run, double now, Weapon weapon) {
+        double open = Rules.open(run);
+        return now < open && now >= open - buffer(weapon, run);
+    }
+
+    private static Optional<Double> override(Run run) {
+        return run.plan()
+                .profile()
+                .rules()
+                .flatMap(r -> r.nodes().get(run.node()).buffer())
+                .or(run.plan().graph()::buffer);
+    }
+
+    public static double buffer(Player player, Run run) {
+        return override(run)
+                .orElseGet(() ->
+                        Weapon.of(player).map(w -> w.moveset().buffer()).orElse(Moveset.BUFFER));
+    }
+
+    static boolean accepts(Profile profile, Run run, double at, boolean heavy, double buffer) {
         for (Profile.Exit exit : profile.rules().orElseThrow().nodes().get(run.node()).exits()) {
             if ((exit.on() == Profile.Request.LIGHT || heavy && exit.on() == Profile.Request.HEAVY)
-                    && at >= run.time(exit.open())
+                    && at >= run.time(exit.open()) - buffer
                     && at <= run.time(exit.yieldAt()) + exit.late()) {
                 return true;
             }
@@ -51,17 +80,29 @@ public final class Presses {
     /** The callback sees the last completed tick. The key samples the next one. */
     public void before(
             AttackKey key, long ticks, double now, Run run, Profile profile, boolean heavy) {
+        before(key, ticks, now, run, profile, heavy, override(run).orElse(Moveset.BUFFER));
+    }
+
+    public void before(
+            AttackKey key,
+            long ticks,
+            double now,
+            Run run,
+            Profile profile,
+            boolean heavy,
+            double buffer) {
         if (profile.rules().isEmpty()) {
             finished(key);
-            key.busyUntil(ticks + Rules.open(run) - now);
+            double open = ticks + Rules.open(run) - now;
+            key.buffer(open - buffer, open);
             return;
         }
         key.firstOnly(true);
         listening = new Visit(run.plan().id(), run.node(), run.action(), run.start());
-        key.busyUntil(
-                !listening.equals(sent) && accepts(profile, run, now + 1, heavy)
-                        ? ticks + 1
-                        : Double.POSITIVE_INFINITY);
+        boolean early = !accepts(profile, run, now + 1, heavy, 0);
+        if ((early || !listening.equals(sent)) && accepts(profile, run, now + 1, heavy, buffer)) {
+            key.buffer(ticks + 1, early ? ticks + 2 : ticks + 1);
+        } else key.busyUntil(Double.POSITIVE_INFINITY);
     }
 
     private boolean pressed;
@@ -82,6 +123,7 @@ public final class Presses {
             boolean heavy,
             boolean paid,
             BiConsumer<InputMessage.Kind, Steering> sender) {
+        if (key.replaced()) pressed = false;
         if (!key.coming()) {
             pressed = false;
             return true;

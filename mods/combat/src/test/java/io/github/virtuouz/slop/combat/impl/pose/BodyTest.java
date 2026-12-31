@@ -69,6 +69,26 @@ class BodyTest {
     private static final Track FIRST = SET.light(Hands.MAIN, 0);
 
     @Test
+    void theBalanceArmHangsBesideEitherHip() {
+        Gait.Step still = new Gait().at(0);
+        for (int side : new int[] {1, -1}) {
+            double[] pose = SET.fight().clone();
+            Skeleton body = Skeleton.of(pose, still, side, 0, 0, false, 1, Holding.ONE, 15, 0);
+            assertSame(body.other(), body.balance(pose, side, still, 16));
+            System.arraycopy(new double[] {-112, 72, 0, 22}, 0, pose, Channel.EMPTY_ARM.at(), 4);
+            Limb arm = body.balance(pose, side, still, 16);
+            assertArrayEquals(new double[] {0, 4, 9}, numbers(pose, Channel.EMPTY_SWING), 0);
+            System.arraycopy(new double[] {3, 10, 18}, 0, pose, Channel.EMPTY_SWING.at(), 3);
+            Limb inhale = body.balance(pose, side, still, 16);
+            Limb exhale = body.balance(pose, side, still, 48);
+            assertEquals(6, Math.toDegrees(inhale.turn().difference(exhale.turn()).angle()), .001);
+            assertEquals(-22, Math.toDegrees(arm.bend().angle()), 0.001);
+            Vector3f fist = Skeleton.fist(arm, side).sub(arm.at());
+            assertTrue(side * fist.x > 0 && fist.y > 8 && fist.z > 0);
+        }
+    }
+
+    @Test
     void aWeaponIsWhereItIsDrawnAsItHits() {
         double[] hit = flow(SET, FIRST, 5, 12.5).at(5);
         assertArrayEquals(new double[] {0, 0, 1}, numbers(hit, Channel.BLADE), 1.0E-9);

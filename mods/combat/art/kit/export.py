@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from bake import write
+import kit
 from kit import MOD, RES, ROOT, SECTIONS, draw
 
 ID = "sketch:cut"
@@ -39,25 +40,59 @@ def java(tool, *args):
                          .replace("grip out of reach at", "grip impossible at tick"))
 
 
-def fragments(move, art):
+def fragments(move, art, motion=None):
+    """motion.reverse: a pair's mirrored cell, in which the blows change hands with the drawing."""
     end = move.keys[-1].tick
     step = [row[:4] for row in art["root"]]
-    blow = dict(id="cut", at=move.live, track="main", edge="blade", radius=.01, damage=1, stagger=1)
-    node = dict(ticks=end, clip=ID, step=step, blows=[blow])
+    kind = move.kind
+    radius = kind.radius if kind else .01
+    rows = move.blows or (("cut", "main", *move.live, 1),)
+    whole = sum(row[4] for row in rows)
+    channels = "damage stagger push exhaustion proc resource wear".split()
+    swing = 12.5
+    budget = dict.fromkeys(channels, 1)
+    if kind and kind.pair:
+        # Pay for the whole drawing once, however many times the blades cross.
+        budget["damage"] = end/swing
+    blows, strokes = [], {}
+    for name, hand, start, stop, weight in rows:
+        if motion and motion.reverse and kind and kind.pair:
+            hand = "off" if hand == "main" else "main"
+        part = 1 if len(rows) == 1 else weight/whole
+        blows.append(dict(id=name, at=move.live if not move.blows else (start, stop), track=hand, edge="blade", radius=radius,
+                          damage=budget["damage"]*part, stagger=part))
+        prefix = "" if hand == "main" else "off_"
+        strokes[name] = dict(hand=hand, surface=prefix+"edge", solid=prefix+"blade",
+                             share=dict.fromkeys(channels, part))
+    node = dict(ticks=end, clip=ID, step=step, blows=blows)
+    if motion and (motion.travel or motion.lift):
+        lift = motion.lift or tuple((t, y) for t, y, _ in motion.travel)
+        up = [i for i, (_, y) in enumerate(lift) if y]
+        if up:
+            node["lift"] = lift[max(0, up[0]-1):up[-1]+2]
+            for key in step:
+                key[2] = 0
+    if motion and motion.inherit_speed:
+        node["inherit_speed"] = True
     if move.impact is not None:
         node["impact"] = move.impact
-    graph = dict(clock=dict(swing=12.5), ways=[dict(to="cut")],
-                 edges=dict(blade=SECTIONS["edge"]), nodes=dict(cut=node))
+    graph = dict(clock=dict(swing=swing), ways=[dict(to="cut")],
+                 edges=dict(blade=(kind.sections if kind else SECTIONS)["edge"]),
+                 nodes=dict(cut=node))
     binding = dict(stance="slop_combat:sword", rig="sketch:player", main="slop_combat:straight_sword",
                    manifest=ID, required=[ID], responses={}, milestones=[])
-    budget = dict.fromkeys("damage stagger push exhaustion proc resource wear".split(), 1)
-    stroke = dict(hand="main", surface="edge", solid="blade", share=budget)
-    motion = dict(support=ID, carry=0, trim=0, air_turn=0, brake=0)
+    if kind:
+        binding["main"] = "sketch:"+kind.name
+        if kind.pair:
+            binding["off"] = "sketch:"+kind.name
+    movement = dict(support=ID, carry=0, trim=0, air_turn=0, brake=0)
     # Leaving early keeps the rest of the clip as the window for a late press.
     leave = end if move.leave is None else move.leave
     link = dict(on="light", open=move.live[1], yield_at=leave, late=min(40, ceil(end-leave)),
                 target=dict(graph=ID, node="cut", entry="catch"))
-    rule = dict(motion=motion, exits=[link], roll=[], budget=budget, blows=dict(cut=stroke))
+    rule = dict(motion=movement, exits=[link], roll=[], budget=budget, blows=strokes)
+    if move.buffer is not None:
+        rule["buffer"] = move.buffer
     profile = dict(version=2, rules=dict(binding=binding, nodes=dict(cut=rule)))
     if move.weapon:
         move.weapon.fragments(graph, profile)
@@ -66,7 +101,7 @@ def fragments(move, art):
 
 def export(folder, move, motion):
     gltf = draw(move, motion)
-    graph, profile = fragments(move, gltf["extras"]["slop_support"])
+    graph, profile = fragments(move, gltf["extras"]["slop_support"], motion)
     # What only the rehearsal's picture needs goes beside the drawing, not into it.
     shield = gltf["extras"].pop("slop_shield", None)
     notes = [f"shield {' '.join(f'{v:.5f}' for v in row)}" for row in shield or ()]
@@ -74,7 +109,7 @@ def export(folder, move, motion):
         notes.append("quiet")
     (folder/"picture.txt").write_text("\n".join(notes)+"\n")
     write(folder/"source/sketch/cut.gltf", gltf)
-    bundle(folder, graph, profile)
+    bundle(folder, graph, profile, kind=move.kind)
 
 
 def stage_stance(folder, binding, animation, drawing, rows):
@@ -105,21 +140,39 @@ def stage_stance(folder, binding, animation, drawing, rows):
 
 
 def bundle(folder, graph, profile, strong=None, rules=None, *,
-           animation=None, drawing=None, rows=None):
+           kind=None, animation=None, drawing=None, rows=None, balance=False):
     """One light graph. With strong and rules a heavy graph beside it, which the moveset
-    names for the held press. Both share the manifest and the bakes."""
+    names for the held press. Both share the manifest and the bakes. kind: the weapon, if
+    it is not the straight sword. Its calibration goes into the pack, and a pair can match the moveset in each hand."""
     java("ClipCompiler", folder/"source", folder)
     data, assets = folder/DATA, folder/ASSETS
     (assets/"support").mkdir()
     binding = profile["rules"]["binding"]
     study = None
-    if binding["main"].startswith("sketch:"):
+    if not kind and binding["main"].startswith("sketch:"):
         from kit.hammer import WEAPONS
         study = WEAPONS[binding["main"]]
     if animation is None:
         animation = binding["stance"]
         if study and drawing is None:
             drawing = study.animation()
+    # The armed treatment is the stock stance: the fist up, as with a second grip.
+    if balance and not kind and not study and kit.OFF_STYLE != "armed":
+        # Animations selects by moveset ID. Both graphs must bind the same exact bytes.
+        drawing = json.loads((RES/"assets/slop_combat/slop_combat/animation/sword.json").read_bytes())
+        # The sword arm is presented too: the fist further out and ahead, which lifts the
+        # upper arm off the ribs and opens the elbow. Pixels right, up and ahead.
+        drawing["ready"]["hand"] = [8.4, 13.6, 4.5]
+        drawing["fight"]["hand"] = [7.6, 16.6, 5.8]
+        for pose in ("ready", "fight", "sprint", "block", "perfect"):
+            drawing[pose]["empty_arm"] = (kit.loose_tuple(kit.off_rest())
+                                          if kit.OFF_STYLE in kit.HANGING else kit.off_rest())
+            if kit.OFF_STYLE == "firm" and pose == "sprint":
+                # A runner's arm: the upper arm a little back, the forearm carried ahead.
+                drawing[pose]["empty_arm"] = kit.OFF_RUN
+            if kit.OFF_STYLE == "balance":
+                drawing[pose]["empty_swing"] = [3, 10, 18]
+        animation = ID
     stance = stage_stance(folder, binding, animation, drawing, rows)
     if rules is not None:
         rules["rules"]["binding"]["stance"] = binding["stance"]
@@ -137,8 +190,11 @@ def bundle(folder, graph, profile, strong=None, rules=None, *,
         clip = (assets/f"clip/{name}.clip").read_bytes()
         support = (data/f"support/{name}.json").read_bytes()
         (assets/f"support/{name}.json").write_bytes(support)
-        bakes[key] = dict(clip=key, sha256=sha256(clip).hexdigest(), ticks=node["ticks"],
-                          sockets=dict(main=binding["main"]),
+        # A stroke can play only part of a longer drawing.
+        ticks = json.loads((data/f"path/{name}.json").read_text())["tracks"]["main"][-1][0]
+        bakes[key] = dict(clip=key, sha256=sha256(clip).hexdigest(), ticks=ticks,
+                          sockets={hand: binding[hand] for hand in ("main", "off")
+                                   if hand in binding},
                           bridges=[entry for entry, tick in json.loads(support)["art"]["entries"].items()
                                    if late or tick])
         digest.update(clip+support)
@@ -148,9 +204,26 @@ def bundle(folder, graph, profile, strong=None, rules=None, *,
     style["moves"] = dict(light=ID, heavy=HEAVY) if strong else dict(light=ID)
     style.pop("ability", None)
     weapon = dict(items="minecraft:iron_sword", moveset=ID, priority=1000)
-    for kind, value in (("graph", graph), ("profile", profile), ("manifest", manifest),
-                        ("moveset", style), ("weapon", weapon)):
-        path = data/kind/"cut.json"
+    files = [("graph", graph), ("profile", profile), ("manifest", manifest),
+             ("moveset", style), ("weapon", weapon)]
+    if kind:
+        sections = dict(kind.sections)
+        if kind.pair:
+            # Each hand's blows name their own sections, on their own track.
+            sections |= {"off_"+name: line for name, line in kind.sections.items()}
+            hand = dict(moveset=kind.moveset) if kind.moveset else dict(items="minecraft:iron_sword")
+            attack = dict(shape=dict(type="arc", reach=2, angle=90), hit_at=.3, duration=1,
+                          damage=1)
+            # One weapon alone keeps its stock moves. Only the pair is the trial.
+            files[3:] = [("dual", dict(main=hand, off=hand, priority=1000, moves=style["moves"],
+                                       light=[dict(hand="main", attack=attack),
+                                              dict(hand="off", attack=attack)],
+                                       heavy=attack))]
+        calibration = dict(min=kind.base, base=kind.base, max=kind.base, sections=sections)
+        (data/"calibration").mkdir()
+        (data/f"calibration/{kind.name}.json").write_text(json.dumps(calibration, indent=2)+"\n")
+    for part, value in files:
+        path = data/part/"cut.json"
         path.parent.mkdir()
         path.write_text(json.dumps(value, indent=2)+"\n")
     for kind, value in (("graph", strong), ("profile", rules)):

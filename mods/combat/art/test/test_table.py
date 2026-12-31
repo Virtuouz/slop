@@ -1,5 +1,6 @@
 """Movement routing and the six full-body studies."""
 from dataclasses import replace
+from hashlib import sha256
 import json
 from pathlib import Path
 import runpy
@@ -9,8 +10,9 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bake import apply
-from kit import (CALIBRATION, Move, corkscrew, cut, drag, draw, flip, low_sweep,
+from kit import (OFF_HAND, CALIBRATION, Move, corkscrew, cut, drag, draw, flip, low_sweep,
                  lunge, rotation, spin)
+from kit.chain import route
 from kit.export import CLASSPATH, DATA, export, java, stage_stance
 from kit.table import COLUMNS, compile_table, table
 
@@ -68,6 +70,53 @@ class TableTest(unittest.TestCase):
             rotation("spin", 1, 1, 6)
 
     @unittest.skipUnless(CLASSPATH.exists(), "requires prepareSketch")
+    def test_daggers(self):
+        source = SOURCE.parents[1]/"trial/daggers/daggers.py"
+        spec = runpy.run_path(str(source))
+        steps = spec["steps"]
+        _, cells, errors = table(source, steps, spec["dash"], spec["heavy"])
+        self.assertFalse(errors)
+        with tempfile.TemporaryDirectory() as d:
+            compile_table(Path(d), [*steps, "heavy"], cells, responses=spec["responses"])
+            data = Path(d)/DATA
+
+            def read(name):
+                return json.loads((data/(name+".json")).read_text())
+
+            pair = read("dual/cut")
+            self.assertFalse((data/"weapon").exists())
+            for side in ("main", "off"):
+                self.assertEqual(pair[side], {"moveset": "slop_combat:dagger"})
+            calibration = read("calibration/dagger")
+            self.assertEqual(calibration["base"], .55)
+            for graph in ("cut", "heavy"):
+                rules = read("profile/"+graph)["rules"]
+                binding = rules["binding"]
+                self.assertEqual(binding["main"], "sketch:dagger")
+                self.assertEqual(binding["off"], binding["main"])
+                self.assertEqual(binding["responses"]["perfect_dodge"]["node"], "heavy_roll")
+                for key, node in read("graph/"+graph)["nodes"].items():
+                    strokes = rules["nodes"][key]["blows"]
+                    self.assertEqual(set(strokes), {b["id"] for b in node["blows"]})
+                    for channel in rules["nodes"][key]["budget"]:
+                        self.assertAlmostEqual(sum(b["share"][channel] for b in strokes.values()), 1)
+                    if key != "tuck":
+                        self.assertAlmostEqual(sum(b["damage"] for b in node["blows"]),
+                                               node["ticks"]/12.5)
+                    for blow in node["blows"]:
+                        stroke = strokes[blow["id"]]
+                        self.assertEqual(blow["track"], stroke["hand"])
+                        self.assertIn(stroke["surface"], calibration["sections"])
+            self.assertEqual(rules["nodes"]["heavy_roll"]["exits"], [])
+            light = read("graph/cut")["nodes"]
+            for key, hands in (("left", ["main", "off"]), ("right", ["off", "main"])):
+                self.assertEqual([b["track"] for b in light["s1_"+key]["blows"]], hands)
+            self.assertEqual(len(light["s3_still"]["blows"]), 4)
+            self.assertEqual(binding["responses"]["roll"]["node"], "tuck")
+            self.assertEqual(light["tuck"]["ticks"], 8)
+            self.assertEqual(read("manifest/cut")["support"]["sketch:dagger_placeholder"]["ticks"], 12)
+
+    @unittest.skipUnless(CLASSPATH.exists(), "requires prepareSketch")
     def test_sword_slice(self):
         source = SOURCE.parents[1]/"trial/sword/slice.py"
         spec = runpy.run_path(str(source))
@@ -75,11 +124,27 @@ class TableTest(unittest.TestCase):
         _, cells, errors = table(source, steps, spec["dash"], spec["heavy"])
         self.assertFalse(errors)
         with tempfile.TemporaryDirectory() as d:
-            compile_table(Path(d), [*steps, "heavy"], cells, spec.get("landing", "landed"), spec["tap"])
+            compile_table(Path(d), [*steps, "heavy"], cells, spec.get("landing", "landed"),
+                          spec["tap"], balance=spec["balance"])
             data = Path(d)/DATA
             graph = json.loads((data/"graph/cut.json").read_text())["nodes"]
             rules = json.loads((data/"profile/cut.json").read_text())["rules"]
             self.assertEqual(len(graph), 33)
+            stance = (Path(d)/"assets/sketch/slop_combat/animation/cut.json").read_bytes()
+            manifest = json.loads((data/"manifest/cut.json").read_text())
+            self.assertEqual(manifest["stance_sha256"], sha256(stance).hexdigest())
+            self.assertEqual(manifest["stance"], "sketch:cut")
+            self.assertEqual(rules["binding"]["stance"], manifest["stance"])
+            for pose in ("ready", "fight", "sprint", "block", "perfect"):
+                self.assertEqual(json.loads(stance)[pose]["empty_arm"], list(OFF_HAND))
+                self.assertEqual(json.loads(stance)[pose]["empty_swing"], [3, 10, 18])
+            visits = list(route(Path(d), ["s1_still", "s2_still", "heavy_rising"]))
+            self.assertEqual(float(visits[0][1]), 2)
+            self.assertEqual(float(visits[0][2]), 10)
+            self.assertEqual(float(visits[1][1]), 0)
+            self.assertEqual(float(visits[1][2]), 9)
+            with self.assertRaisesRegex(ValueError, "no exit"):
+                list(route(Path(d), ["s1_still", "s3_still"]))
             with self.assertRaisesRegex(ValueError, "before the first standing cut"):
                 compile_table(Path(d), [*steps, "heavy"], cells, tap=5.5)
             self.assertEqual(rules["openers"][-1]["target"]["entry"], "tap")
@@ -93,6 +158,7 @@ class TableTest(unittest.TestCase):
             style = json.loads((data/"moveset/cut.json").read_text())["moves"]
             self.assertEqual(style, dict(light="sketch:cut", heavy="sketch:heavy"))
             self.assertEqual(len(strong), 11)
+            self.assertEqual(held["binding"]["stance"], manifest["stance"])
             self.assertEqual(held["binding"]["required"], ["sketch:cut", "sketch:heavy"])
             for when, clip in (("rising", "heavy_rising"), ("crouch", "heavy_crouch")):
                 target = next(c for c in held["openers"] if c["when"] == [when])["target"]

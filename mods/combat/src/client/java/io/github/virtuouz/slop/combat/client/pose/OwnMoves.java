@@ -118,6 +118,7 @@ final class OwnMoves {
                     main || guard.shield(),
                     guard.shield() && !main && shield,
                     ready,
+                    false,
                     guard.weight(),
                     null,
                     null,
@@ -164,15 +165,23 @@ final class OwnMoves {
             shown = shown.around(-ASIDE * (float) Math.tanh(off / ASIDE));
         }
         MovePoses.Mending<OwnHold> mending = main ? state.own.main : state.own.other;
-        shown = mending.at(now, time, shown, OwnHold::mended);
+        boolean symmetric = main && halfTurn(run, body);
+        shown = mending.at(now, time, shown, symmetric ? OwnHold::catchHaft : OwnHold::mended);
         float how = (float) now.weight();
         if (ready != null) {
-            shown = ready.mix(shown, how);
+            shown = ready.mix(symmetric ? shown.nearHaft(ready) : shown, how);
             how = Math.max(how, guard.weight());
         }
         return draw(
                 player, partial, lowered, stack, poseStack, buffers, light, main, arm, side, armed,
-                plate, shown, how, run, clip, time);
+                plate, shown, symmetric, how, run, clip, time);
+    }
+
+    private static boolean halfTurn(@Nullable Run run, @Nullable Clip clip) {
+        return run != null
+                && clip != null
+                && run.plan().profile().version() == 2
+                && Drawing.halfTurn(ThirdPerson.support(run, clip));
     }
 
     private static boolean draw(
@@ -189,6 +198,7 @@ final class OwnMoves {
             boolean armed,
             boolean plate,
             OwnHold shown,
+            boolean symmetric,
             float how,
             @Nullable Run run,
             @Nullable Clip clip,
@@ -228,6 +238,7 @@ final class OwnMoves {
                             side,
                             new Quaternionf().rotationX((float) Math.toRadians(-90)));
         }
+        if (symmetric && how < 1) shown = shown.nearHaft(base);
         OwnHold held = base.mix(shown, how);
         if (!player.isInvisible()) {
             poseStack.pushPose();

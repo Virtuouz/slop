@@ -59,8 +59,12 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
                                                 Codecs.named(Mode.values())
                                                         .fieldOf("mode")
                                                         .forGetter(Span::mode),
-                                                TIME.fieldOf("from").forGetter(Span::from),
-                                                TIME.fieldOf("to").forGetter(Span::to))
+                                                Codecs.field("tick", 0, Track.LONGEST)
+                                                        .fieldOf("from")
+                                                        .forGetter(Span::from),
+                                                Codecs.field("tick", 0, Track.LONGEST)
+                                                        .fieldOf("to")
+                                                        .forGetter(Span::to))
                                         .apply(b, Span::new),
                         s ->
                                 POINTS.contains(s.point) && s.from < s.to
@@ -182,6 +186,16 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
             entries = sorted(entries);
             cosmetic = sorted(cosmetic);
             cues = List.copyOf(cues);
+        }
+
+        /** At a shared boundary the incoming span owns the foot. */
+        public boolean freeFeet(double tick) {
+            for (Span span : spans) {
+                if (tick >= span.from
+                        && (tick < span.to || span.to == root.ticks())
+                        && span.mode != Mode.RELEASE) return false;
+            }
+            return true;
         }
 
         private String problem() {

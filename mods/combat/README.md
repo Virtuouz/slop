@@ -16,10 +16,12 @@ attack of the weapon's combo and, at its hit moment, hits up to 16 enemies in it
 see (see below). Holding the key for 0.3 seconds does the heavy attack instead. Holding the key
 longer doesn't repeat. It is the attack key as you have set it, and the use button is left alone.
 
-For ordinary swings and rolls an early click is forgotten. It counts again near the end,
-up to 0.2 seconds before the next swing, so clicking in the rhythm of the swings plays the whole combo
-and clicking faster gains nothing. A key pressed too early and kept down stays without effect until
-you let go: it starts no heavy attack and doesn't mine. Where the movement ends before the weapon is
+You can tap up to six ticks (0.3 seconds) before the next attack window opens.
+Until it opens the newest click replaces the previous one. A released tap is ready
+immediately. Holding counts from the original down, including time in the buffer.
+Rolling, being interrupted or changing weapons clears the waiting attack. A roll itself
+still accepts a fresh press only near its end. Pressing earlier and keeping the key
+down starts no attack. Where the movement ends before the weapon is
 ready again (a roll after the hit, another item in the hand), a click counts, draws the weapon back
 and swings as soon as it is ready.
 
@@ -99,9 +101,9 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
   aimed at.
 - **A step ends where the blade has room,** about a block from whoever stands ahead, and never pushes
   into them. Ledges, walls and crowds stop it.
-- **Clicks** count near the end of each cut. At normal speed the openings are 6.5, 9 and 15
-  ticks into the three cuts. A roll calls a cut off, except less than 2 ticks before
-  the blade lands. Out of a sprint, the air or a roll the phrase begins with its
+- **Clicks** can queue at 0.5, 3 and 9 ticks into the three cuts at normal speed.
+  The windows still open at 6.5, 9 and 15 and the cuts still last 8, 13 and 19 ticks.
+  A roll calls a cut off, except less than 2 ticks before the blade lands. Out of a sprint, the air or a roll the phrase begins with its
   first cut; a falling blow is critical as in vanilla.
 - **What a hit sets off counts by the cut's damage,** where a whole swing is 1: effects, gems and
   spells that count hits get 3.2 a phrase instead of 3. For wear a cut above a swing counts as one, so
@@ -998,6 +1000,9 @@ vanilla:
 
 ## Trying a sword drawing
 
+The [animation ledger](../../docs/combat-animation-ledger.md) traces the timing,
+travel and pose choices in the trials and lists what to redraw first.
+
 The [sketch kit](art/README.md#sketch-a-sword-cut) bakes a pose file, checks the packed
 move and films first- and third-person views offline. Try the three studies in `art/test` with
 `art/sketch.py`. The disposable iron sword trial leaves stock moves unchanged.
@@ -1013,9 +1018,38 @@ turns back on recovery. The camera stays with your aim. Hold attack for
 six ticks at default settings to flip in the air or draw upward from a
 crouch. Hold during the return of a light to try the same heavy mid-chain.
 The upward draw lifts the pose while the player stays on the ground.
+The trial sword arm opens through contact. Stage with `SLOP_OFF=loose` or
+`SLOP_OFF=firm` to compare the open elbow with the sprint, draw and third
+standing cut variations. The default remains `balance`.
+The trial’s empty arm swings against the cut. With an `empty_arm` pose,
+`empty_swing` sets the idle, walking and sprinting amplitudes in degrees.
+The balance trial uses `[3, 10, 18]`. At rest one breath takes 64 ticks.
+Omit the field for the original `[0, 4, 9]`. A held item keeps its own pose.
+Authored locomotion cycles control the sleeve directly.
 Remove both packs and restart the world to return to the stock iron sword.
 
+## Trying the dual dagger drawings
+
+Stage the [dagger rehearsal](art/README.md#a-weapon-in-each-hand) and enable both
+`sketch` packs in a fresh test world. Equip two daggers. Tap three times at rest
+for the hook, cross and paired finish. Tap as you step sideways for a slip,
+sneak for a low cut or hold for the pin and hammer. Try a sprint jump and tap on
+the way up, on landing and on the way down from another jump. Tap just after
+rolling past an enemy to stab behind you.
+
+The trial keeps the roll cut. A perfect dodge launches the pinwheel. Both blades
+sweep wide during one tilted turn. The trial steps up to 5.5 blocks, then turns
+back if it passed an enemy. The level lunge opens a sprint attack. Without the packs, two daggers
+keep the usual paired combo and the [passing dash](#two-daggers) of up to seven
+blocks. The rehearsal adds no sword binding.
+
 ## Trying the large hammer drawing
+
+[Preview a sequence offline](art/README.md#watch-a-chain-offline) before
+trying it in the client. The study treats both ends of the hammer head as
+striking faces. Its optional `main_half_turn` marker in support art tells
+the client that a half-turn around the haft is equivalent during blending.
+Keep it off asymmetric weapons. See the [audit](../../docs/animation/hammer-audit.md).
 
 The [hammer study](art/README.md#two-hands-on-a-haft) uses a mace in a disposable
 world with both sketch packs on. Carry the head behind the hip, tap for a scoop,
@@ -1070,8 +1104,9 @@ offset over at most two clip ticks. Losing the floor clears the contact.
 A new observer picks up the contact where they first see it. The current
 server sends no earlier plant positions.
 
-During an ordinary jump, a version 2 clip with both feet released throughout
-keeps its drawn legs. A linked cut can blend the hand from the previous pose
+In the air a version 2 clip keeps its drawn legs while both feet are
+released. A plant earlier or later in the clip doesn't interrupt the tuck.
+A linked cut can blend the hand from the previous pose
 during the load. It locks to the socket half a tick before the first blow
 at the latest.
 
@@ -1285,17 +1320,22 @@ list pays the full combo once. An empty list grants no full combos.
 
 ### Choosing a return
 
-The profile on the validated plan supplies the input windows on both sides. Only the first
-eligible down counts. A change of direction can still steer its return. Release settles light. A heavy requires an explicit
-hold message and enough elapsed server ticks, including the down tick. Another numbered down
-cannot replace the press. Without a heavy, down settles immediately. An abandoned opening
+Set `buffer` on a moveset in game ticks (0–40, default 6). A pair inherits the main
+hand setting. Set it on a graph to override the weapon for that move.
+A profile node’s own `buffer` wins over both. Zero disables early queuing. The newest down in the buffer wins. Once the window opens the
+attack is reserved. A change of direction can still steer its return. Release settles light. A heavy requires an explicit
+hold message and enough elapsed server ticks, including the down tick. Without a heavy, down settles immediately. An abandoned opening
 press times out after the hold threshold plus the existing three ticks of network allowance.
 
-In the test style, wrath accepts a press from 3.2 through 18 at speed 1.6. A tap at 5 returns
+In the test style, wrath opens at 3.2 and accepts a buffered press from its start through 18 at speed 1.6. A tap at 5 returns
 at 8. A hold at 5 can settle at 10. At 19 a fresh tap starts wrath. The deadline includes
 the last tick and also applies to settlement. At dispatch the first matching exit wins.
 Omitting its target refuses the request. Each entry takes the current speed and starts
-at the named marker. A live return keeps the action facing. A late one takes current aim.
+at the target’s `entry`. Use a clip marker such as `"catch"` or a node tick such
+as `1.5` (before the node end). Earlier strikes, cues and step travel are skipped.
+A strike spanning entry sweeps only its remaining interval. Throws and launches
+must still be ahead. The usual correction blends during the new clip.
+A live return keeps the action facing. A late one takes current aim.
 
 Roll windows include their start and exclude their end. A roll at 1 in the test flurry
 waits until 3. It cancels later blows and keeps the node for a fresh return within the
@@ -1315,8 +1355,38 @@ carry the victim cap across that transition. `ExitTest` pins the current reset.
 
 In version 2 an ordinary jump can start even while the step carries the player.
 The move keeps its clock, buffered input and spent blows through takeoff, a ceiling
-and landing. Only a flight node supplies its own launch. The exit reads the change in
-height at the feet. The stock tumble still takes the movement keys and suppresses jump.
+and landing. A flight or a step with `lift` supplies its own launch while it
+carries the player. The exit reads the change in height at the feet. The stock
+tumble still takes the movement keys and suppresses jump.
+
+A graph node can give its own `step` two optional fields alongside it.
+
+```json
+{
+  "step": [[0, 0, 0, 0], [1, 0, 0, 0.05], [4, 0, 0, 2], [6, 0, 0, 3]],
+  "lift": [[1, 0], [2, 0.34375], [3, 1.34375], [4, 1.34375], [6, 0]],
+  "inherit_speed": true
+}
+```
+
+- `lift` gives pairs of node tick and height above takeoff in blocks. Use
+  increasing ticks inside the step, zero at either end and positive heights
+  up to 32 between them. Leave step Y at zero. Straight lines join the keys.
+  The player, collision box and weapon rise together. There is no protection
+  from hits. A low ceiling or the edge of the floor can cut the rise short.
+  Touchdown on a block reports a landing in the same node. Linking out early
+  gives the next move control immediately.
+- `inherit_speed` needs a forward step from tick zero. Out of a sprint, the
+  first game tick can borrow forward distance from the rest of the step to
+  match incoming speed up to 0.4 blocks per tick. The endpoint stays put.
+- A step selected by steering or a way in replaces the node's own step and
+  its options. Use neither option with a pass or flight. Old steps keep
+  their own Y values.
+- In the drawing kit use `Motion(lift=..., inherit_speed=True)` or supply
+  combined height and forward keys with `travel`. The exporter takes the
+  lifted height out of the drawing once. Try the trial hammer on a mace.
+  Sprint and tap to vault, crouch and tap for the launcher, or tap three
+  times from standing for the finisher.
 
 `motion.trim` limits the total horizontal distance in blocks of a post-roll step.
 Core checks the target and the offer. If the lesser of the limit and the distance to
@@ -1373,16 +1443,13 @@ existing clip format. To rebuild the stationary exit fixture, run
 `python3 mods/combat/art/test/exits.py` and `:mods:combat:compileTestClips`.
 If the clip changes, update its SHA-256 in the test manifest.
 
-The version 2 input trial keeps the first eligible attack press. A second
-click in the same move cannot replace it or turn a tap into a hold. In the sword test a tap
-as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
-can still give a heavy instead. Stock swords keep their original click timing.
+In the sword test a tap as wrath lands queues one middle cut at tick 8. Keeping the first press down through tick 8
+can still give a heavy instead.
 
 For integration, `Presses.provide` takes a lookup for the player and running move. Supply
 the validated profile on both sides. It defaults to `Profile.LEGACY`. The key samples the
 upcoming tick and the server checks its own clock. The trial changes when a press counts.
-The existing server queue still waits for the graph link. Exit selection, late hold expiry
-and prediction of early returns belong to the next stage.
+Both sides use the same opening and fractional exit times.
 
 ### Ground contacts
 
@@ -1463,7 +1530,7 @@ The following notes extend [Move profiles](../../docs/combat-engine.md#move-prof
   the guard has already dropped by dispatch time.
 - Each terminal `CommandReply` carries a lower-case `reason`. For example, a press
   outside the link window gets `outside_window`, its unmatched release gets
-  `no_press`, and a second press behind a buffered one gets `ignored`. Missing,
+  `no_press`, and a second press after the window has taken one gets `ignored`. Missing,
   duplicate and flooded graph numbers still create no receipt.
 - Bind the validated manifest with `Sync.pin` before trial input. Supply the entry name, clip
   offset and current support anchors. The default revision is `v1`, with the graph's own offset

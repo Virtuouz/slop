@@ -8,6 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
+import io.github.virtuouz.slop.combat.impl.move.Beat;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Field;
@@ -50,6 +51,48 @@ class ExitTest {
                 new Plan(id, read("graph", Graph.CODEC), Map.of(), read("profile", Profile.CODEC));
         var ask = new Ask(id, 1.6, 1, 1, false, Set.of(), Steering.NONE);
         return Run.begin(1, plan, ask, 0, r -> true).orElseThrow();
+    }
+
+    @Test
+    void skippedStrikeNeitherSweepsNorSounds() throws IOException {
+        Run r = wrath();
+        Run next = r.linked(r.plan(), r.ask(), "middle", 8.5, 12.5, false);
+        Course course = new Course(1, next);
+        class Silent implements Course.Striker, Field {
+            @Override
+            public boolean able(Run run) {
+                return true;
+            }
+
+            @Override
+            public void beat(Run run, Beat beat, String name) {
+                throw new AssertionError(beat);
+            }
+
+            @Override
+            public boolean strike(Run run, Graph.Blow blow, Contact contact) {
+                throw new AssertionError(blow);
+            }
+
+            @Override
+            public List<Target> near(AABB box) {
+                throw new AssertionError(box);
+            }
+
+            @Override
+            public boolean clear(Vec3 from, Vec3 to) {
+                return true;
+            }
+
+            @Override
+            public double eyes() {
+                return 1.62;
+            }
+        }
+        Silent silent = new Silent();
+        Stand stand = new Stand(Vec3.ZERO, 0, 0);
+        assertTrue(course.tick(new Footing(9, stand, stand, true), silent, silent).isEmpty());
+        assertEquals(5, next.tick(9));
     }
 
     @Test
@@ -114,6 +157,55 @@ class ExitTest {
             }
         }
         assertEquals(16, crowd.hit.size());
+    }
+
+    @Test
+    void entryAndBufferBounds() throws IOException {
+        var target =
+                JsonParser.parseString(
+                                """
+                                {"graph":"test:move","node":"next","entry":-1}
+                                """)
+                        .getAsJsonObject();
+        assertTrue(Profile.Target.CODEC.parse(JsonOps.INSTANCE, target).error().isPresent());
+        target.addProperty("entry", 1.5);
+        var valid = Profile.Target.CODEC.parse(JsonOps.INSTANCE, target).getOrThrow();
+        assertEquals(
+                target, Profile.Target.CODEC.encodeStart(JsonOps.INSTANCE, valid).getOrThrow());
+        Run r = wrath();
+        var rule = r.plan().profile().rules().orElseThrow().nodes().get(r.node());
+        var data =
+                Profile.Node.CODEC
+                        .encodeStart(JsonOps.INSTANCE, rule)
+                        .getOrThrow()
+                        .getAsJsonObject();
+        data.addProperty("buffer", 41);
+        assertTrue(Profile.Node.CODEC.parse(JsonOps.INSTANCE, data).error().isPresent());
+        data.addProperty("buffer", 0);
+        assertEquals(
+                0.0,
+                Profile.Node.CODEC
+                        .parse(JsonOps.INSTANCE, data)
+                        .getOrThrow()
+                        .buffer()
+                        .orElseThrow());
+    }
+
+    @Test
+    void bufferedTapEntersAtANumberOrMark() throws IOException {
+        Run r = wrath();
+        var tap = Rules.Order.attack(Graph.Input.LIGHT, Steering.NONE, 1, 2);
+        assertEquals(Double.POSITIVE_INFINITY, tap.buffered(r, 2).due(r));
+        var queued = tap.buffered(r, 2.2);
+        assertEquals(8, queued.due(r));
+        var numeric = Rules.choose(r, queued, 8, Set.of(Condition.RIGHT)).orElseThrow();
+        assertEquals(9.5, numeric.tick(Map.of(), 8));
+        var named = Rules.choose(r, queued, 8, Set.of()).orElseThrow();
+        assertEquals(9.5, named.tick(Map.of("catch", 9.5), 8));
+        var next = r.linked(r.plan(), r.ask(), "middle", 8.5, 9.5, false);
+        assertEquals(2, next.tick(9));
+        assertEquals(10, next.time(3));
+        assertEquals(19, next.end());
     }
 
     @Test

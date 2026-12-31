@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.move;
 
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import io.github.virtuouz.slop.combat.impl.data.DataCodecs;
@@ -228,6 +229,25 @@ public record Profile(int version, Optional<Companion> rules) {
 
     public record Target(ResourceLocation graph, String node, String entry) {
 
+        // Mark names start with a letter. Keep numeric entries distinct on the wire too.
+        private static final Codec<String> ENTRY =
+                Codec.either(Codecs.NAME, Codecs.field("entry", 0, Graph.LONGEST))
+                        .xmap(
+                                e -> e.map(name -> name, tick -> "#" + tick),
+                                name ->
+                                        name.startsWith("#")
+                                                ? Either.right(Double.valueOf(name.substring(1)))
+                                                : Either.left(name));
+
+        public boolean numeric() {
+            return entry.startsWith("#");
+        }
+
+        public Double tick(Map<String, Double> marks, double from) {
+            if (numeric()) return from + Double.parseDouble(entry.substring(1));
+            return marks.get(entry);
+        }
+
         public static final Codec<Target> CODEC =
                 Codecs.record(
                         b ->
@@ -238,7 +258,7 @@ public record Profile(int version, Optional<Companion> rules) {
                                                 DataCodecs.named("node", Codecs.NAME)
                                                         .fieldOf("node")
                                                         .forGetter(Target::node),
-                                                DataCodecs.named("entry", Codecs.NAME)
+                                                DataCodecs.named("entry", ENTRY)
                                                         .fieldOf("entry")
                                                         .forGetter(Target::entry))
                                         .apply(b, Target::new),
@@ -369,7 +389,19 @@ public record Profile(int version, Optional<Companion> rules) {
             Budget budget,
             Map<String, Stroke> blows,
             Optional<String> milestone,
-            Optional<Dodge> dodge) {
+            Optional<Dodge> dodge,
+            Optional<Double> buffer) {
+        public Node(
+                Motion motion,
+                List<Exit> exits,
+                List<Window> roll,
+                Budget budget,
+                Map<String, Stroke> blows,
+                Optional<String> milestone,
+                Optional<Dodge> dodge) {
+            this(motion, exits, roll, budget, blows, milestone, dodge, Optional.empty());
+        }
+
         public Node(
                 Motion motion,
                 List<Exit> exits,
@@ -407,7 +439,10 @@ public record Profile(int version, Optional<Companion> rules) {
                                                         .forGetter(Node::milestone),
                                                 Dodge.CODEC
                                                         .optionalFieldOf("dodge")
-                                                        .forGetter(Node::dodge))
+                                                        .forGetter(Node::dodge),
+                                                Codecs.field("buffer", 0, 40)
+                                                        .optionalFieldOf("buffer")
+                                                        .forGetter(Node::buffer))
                                         .apply(b, Node::new),
                         v -> null);
     }

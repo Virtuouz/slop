@@ -1,10 +1,12 @@
 """Resolve cells before baking. A fallback borrows art, never its combo position."""
 from dataclasses import replace
+import json
 import runpy
 import shutil
 
 from bake import write
-from kit import CALIBRATION, ROOT, draw
+import kit
+from kit import CALIBRATION, MOD, RES, ROOT, draw
 from kit.export import HEAVY, ID, bundle, fragments, java
 
 COLUMNS = "roll rising falling landed crouch sprint back left right forward still".split()
@@ -87,7 +89,34 @@ def table(source, steps, dash=.8, heavy=None):
     return lines, resolved, errors
 
 
-def compile_table(folder, rows, resolved, landing="landed", tap=0):
+def stock_roll(folder, source, graph, profile, rules):
+    """Keep the shipped roll stroke when a trial replaces its pair's light graph."""
+    data = RES/"data/slop_combat/slop_combat"
+    stock = json.loads((data/f"profile/{source}.json").read_text())["rules"]
+    target = stock["binding"]["responses"]["roll"]
+    key = target["node"]
+    move = json.loads((data/f"graph/{source}.json").read_text())
+    graph["edges"].update(move["edges"])
+    node = move["nodes"][key]
+    drawing = node["clip"].split(":")[1]
+    shutil.copyfile(MOD/f"art/clips/slop_combat/{drawing}.gltf",
+                    folder/f"source/sketch/{drawing}.gltf")
+    node["clip"] = "sketch:"+drawing
+    rule = stock["nodes"][key]
+    rule["motion"]["support"] = node["clip"]
+    rule.pop("milestone", None)
+    graph["ways"].append(dict(to=key))
+    graph["nodes"][key] = node
+    profile["rules"]["nodes"][key] = rule
+    for companion in (profile, rules):
+        if companion:
+            companion["rules"]["binding"]["responses"]["roll"] = target | dict(graph=ID)
+
+
+def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=None,
+                  entries=None, marks=None, balance=False):
+    entries = dict(entries or {})
+    marks = dict(marks or {})
     if landing not in ("landed", "supported"):
         raise ValueError("landing is landed or supported")
     heavy = "heavy" in rows
@@ -128,9 +157,15 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0):
                     if any(any(row[1:4]) for row in support["root"] if row[0] <= tap):
                         raise ValueError("tap would skip part of the standing step")
                     support["entries"]["tap"] = tap
+                support = gltf["extras"]["slop_support"]
+                for mark, tick in marks.pop(" ".join(origin), {}).items():
+                    if mark in support["entries"] or not 0 <= tick < move.keys[-1].tick:
+                        raise ValueError(f"invalid mark {clip} {mark}")
+                    support["entries"][mark] = tick
                 write(folder/f"source/sketch/{clip}.gltf", gltf)
                 art[clip] = gltf["extras"]["slop_support"]
-            single, companion = fragments(move, art[clip])
+            single, companion = fragments(move, art[clip], motion)
+            weapon = move.kind
             node = single["nodes"].pop("cut")
             rule = companion["rules"]["nodes"].pop("cut")
             if graph is None:
@@ -144,14 +179,23 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0):
                 strong["ways"] = [dict(to=name("heavy", "still"))]
                 rules["rules"]["openers"] = list(targets("heavy"))
             node["clip"] = rule["motion"]["support"] = "sketch:"+clip
-            node["blows"][0]["id"] = key
-            rule["blows"] = {key: rule["blows"]["cut"]}
+            # A cell with one blow names it after itself, a pair's cell adds each blow's name.
+            names = {b["id"]: key if len(node["blows"]) == 1 else f"{key}_{b['id']}"
+                     for b in node["blows"]}
+            for blow in node["blows"]:
+                blow["id"] = names[blow["id"]]
+            rule["blows"] = {names[k]: v for k, v in rule["blows"].items()}
             air = column in ("rising", "falling")
             link = rule["exits"][0]
             rule["exits"] = [link | target for target in targets(following, air)]
             if heavy:
                 rule["exits"] += [link | dict(on="heavy") | target
                                   for target in targets("heavy", air)]
+            for exit in rule["exits"]:
+                target = exit["target"]
+                route = key, target["node"]
+                if route in entries:
+                    target["entry"] = entries.pop(route)
             # Graph checks reachability before version 2 reads the ordered exits.
             # Its links stay inside one graph. The exits may cross to the other.
             mine = HEAVY if row == "heavy" else ID
@@ -159,13 +203,44 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0):
                              if e["target"]["graph"] == mine]
             (strong if row == "heavy" else graph)["nodes"][key] = node
             (rules if row == "heavy" else profile)["rules"]["nodes"][key] = rule
+    if entries or marks:
+        raise ValueError(f"unknown routes {list(entries)} or drawings {list(marks)}")
+    # responses = {"perfect_dodge": "one sprint"}: the cell a granted reply begins.
+    for reply, cell in (responses or {}).items():
+        if reply == "roll" and cell.startswith("stock "):
+            stock_roll(folder, cell.split()[1], graph, profile, rules)
+            continue
+        cell, _, source = cell.partition(" pass ")
+        r, c = cell.split()
+        if source:
+            # Borrow the passing and facing rules, keeping the drawing's own step clock.
+            data = RES/"data/slop_combat/slop_combat"
+            stock = json.loads((data/f"profile/{source}.json").read_text())["rules"]
+            key = stock["binding"]["responses"][reply]["node"]
+            part = json.loads((data/f"graph/{source}.json").read_text())["nodes"][key]
+            move = (strong if r == "heavy" else graph)["nodes"][name(r, c)]
+            move.update({field: part[field] for field in ("pass", "face")})
+        target = dict(graph=HEAVY if r == "heavy" else ID, node=name(r, c), entry="catch")
+        # A dodge response owns a single node through recovery.
+        if reply in ("perfect_dodge", "roll"):
+            destination = rules if r == "heavy" else profile
+            node = destination["rules"]["nodes"][target["node"]]
+            node["exits"] = []
+            if reply == "perfect_dodge":
+                node["milestone"] = reply
+                for part in (profile, rules):
+                    if part:
+                        part["rules"]["binding"]["milestones"].append(reply)
+        for companion in (profile, rules):
+            if companion:
+                companion["rules"]["binding"]["responses"][reply] = target
     if heavy:
         for companion in (profile, rules):
             companion["rules"]["binding"]["required"] = [ID, HEAVY]
-        bundle(folder, graph, profile, strong, rules)
+        bundle(folder, graph, profile, strong, rules, kind=weapon, balance=balance)
     else:
-        bundle(folder, graph, profile)
-    java("Preview", folder, "false", "", str(CALIBRATION["base"]))
+        bundle(folder, graph, profile, kind=weapon, balance=balance)
+    java("Preview", folder, "false", "", str(weapon.base if weapon else CALIBRATION["base"]))
 
 
 def moveset(source):
@@ -178,12 +253,16 @@ def moveset(source):
     lines = []
     try:
         spec = runpy.run_path(str(source))
+        # Before the move files are read: they ask the kit which arm to draw.
+        kit.set_off(spec.get("off"))
         rows = spec["steps"]
         lines, resolved, errors = table(source, rows, spec.get("dash", .8), spec.get("heavy"))
         if errors:
             raise ValueError("unresolved cells "+", ".join(errors))
         compile_table(folder, list(rows)+["heavy"]*("heavy" in spec), resolved,
-                      spec.get("landing", "landed"), spec.get("tap", 0))
+                      landing=spec.get("landing", "landed"), tap=spec.get("tap", 0),
+                      responses=spec.get("responses"), entries=spec.get("entries"),
+                      marks=spec.get("marks"), balance=spec.get("balance", False))
     except Exception as error:
         for kind in ("assets", "data"):
             if (folder/kind).exists():
