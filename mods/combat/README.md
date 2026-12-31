@@ -1465,6 +1465,14 @@ A strike spanning entry sweeps only its remaining interval. Throws and launches
 must still be ahead. The usual correction blends during the new clip.
 A live return keeps the action facing. A late one takes current aim.
 
+At a clip change both views carry the last visible motion into the new drawing.
+The client estimates velocity from two rendered poses. It fades the position and
+rotation differences to zero while the new clip runs. Consecutive parts of the
+same drawing can play straight through. For a version 2 move, set the cosmetic
+marker `blend_end` to an absolute clip tick. Entering at 3 with a marker at 8
+allows five clip ticks at normal speed, subject to the hand lock before a blow.
+Without a marker the default is three game ticks. This changes no server path.
+
 Roll windows include their start and exclude their end. A roll at 1 in the test flurry
 waits until 3. It cancels later blows and keeps the node for a fresh return within the
 original deadline. A legal weave supersedes the tap, pays on entry and pauses the

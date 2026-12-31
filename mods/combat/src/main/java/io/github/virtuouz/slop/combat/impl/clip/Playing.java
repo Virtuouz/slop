@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class Playing {
     /** Getting into a move takes this many ticks, unless its first blow comes sooner. */
-    static final double INTO = 3;
+    public static final double INTO = 3;
 
     /** Getting out of one that was broken off, or that has no way to rest. */
     static final double OUT = 4;
@@ -241,7 +241,7 @@ public final class Playing {
         if (fresh) {
             // Nothing showed: all of it comes in over the first ticks.
             since = start;
-            window = kind == Kind.HELD ? RAISE : into(run);
+            window = kind == Kind.HELD ? RAISE : into(run, 0);
             weight = 0;
         } else if (last.run != run || last.kind != kind) {
             boolean goesOn =
@@ -252,10 +252,10 @@ public final class Playing {
             if (!goesOn || run.plan().profile().version() == 2 && tick < last.tick) {
                 change++;
                 since = time;
-                window = into(run);
-            }
-            if (last.weight < 1 && kind == Kind.RUNS) {
-                window = into(run);
+                // A late first frame must not push a link past the socket lock.
+                window = into(run, kind == Kind.RUNS ? time - start : 0);
+            } else if (last.weight < 1 && kind == Kind.RUNS) {
+                window = into(run, 0);
             }
         }
         weight = Math.min(1, weight + Math.max(0, time - (fresh ? start : lastTime)) / window);
@@ -268,21 +268,27 @@ public final class Playing {
         return new Now(kind, run, tick, smooth(shows), change, smooth(mended));
     }
 
+    /** Both views finish the correction together, even when sampled at different rates. */
+    public double blendEnd() {
+        return since + window;
+    }
+
     // How many of the clip's ticks go by in one of the game's.
     private static double pace(Run run, double time) {
         return Math.max(1, run.tick(time + 0.5) - run.tick(time - 0.5));
     }
 
     /** How long there is until the first blow, after which the blade has to be on its path. */
-    private double into(Run run) {
+    private double into(Run run, double elapsed) {
         double first =
                 run.part().blows().stream()
                         .filter(b -> b.at().end() > run.tick(run.start()))
                         .mapToDouble(blow -> run.time(blow.at().first()) - run.start())
                         .min()
-                        .orElse(INTO + READY);
+                        .orElse(Double.POSITIVE_INFINITY);
         double limit = blendLimit.applyAsDouble(run);
-        if (!Double.isFinite(limit)) return Math.clamp(first - READY, 1, INTO);
+        if (!Double.isFinite(limit))
+            return Math.clamp(first - READY - elapsed, elapsed > 0 ? 1e-6 : 1, INTO);
         // Scalar bindings keep the old one-tick minimum even with a marker.
         // Contextual corrections can already be in danger when they arrive.
         var rules = run.plan().profile().rules();
@@ -290,7 +296,8 @@ public final class Playing {
                 (run.dodge() == null || !run.dodge().drawn())
                         && rules.isPresent()
                         && rules.get().binding().stance().rows().isEmpty();
-        return Math.clamp(Math.min(first - READY, limit), scalar ? 1 : 1e-6, INTO);
+        return Math.max(
+                scalar && elapsed == 0 ? 1 : 1e-6, Math.min(first - READY, limit) - elapsed);
     }
 
     private static double smooth(double x) {

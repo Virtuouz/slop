@@ -599,9 +599,11 @@ folds at middle tick 4 whenever the shield is equipped. It exercises no guard in
   keep it. `ramp=0` is the old even pace.
 - A part edited at two ticks of a version is carried through the keys between them.
 - Set `markers={"blend_end": 1.25}` on a Move to finish the incoming blend
-  by that clip tick from a fresh start. This caps the usual three-tick
-  blend in both views. Allow at least one game tick. A correction starts
-  a new blend and the blade still locks before danger.
+  by that clip tick in both views. The marker can shorten or extend the
+  default three game ticks. Choose it after the linked entry. For example,
+  entering at 3 with `blend_end` at 8 gives five clip ticks to carry the
+  previous motion into the new drawing. The blade still locks half a game
+  tick before danger. A late arrival can leave less time or none.
 - A table may have `heavy = {...}` beside `steps`: the held press's cells by column. They are
   packed as a second graph, `sketch:heavy`, which the trial moveset names for the heavy. Every
   light cell can leave into it, and a heavy leaves into step one.

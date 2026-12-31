@@ -107,6 +107,19 @@ class PlayingTest {
     }
 
     @Test
+    void aLongMarkerCanUseTheWholeLoadButDoesNotMoveTheBlow() {
+        Playing longLoad = new Playing(run -> 6);
+        longLoad.tick(101, run("one", 100), false);
+        assertEquals(1, longLoad.at(103.5).weight());
+        longLoad.at(107.9);
+        longLoad.tick(109, run("far", 108), false);
+        longLoad.at(108.25);
+        assertEquals(114, longLoad.blendEnd());
+        assertTrue(longLoad.at(112).mended() < 1);
+        assertEquals(1, longLoad.at(114).mended());
+    }
+
+    @Test
     void whatIsOneClipGoesOnWithoutBlending() {
         Run one = run("one", 100);
         for (int tick = 101; tick <= 108; tick++) {

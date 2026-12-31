@@ -1,5 +1,8 @@
 # Unreleased
 
+- Carry body and weapon motion across linked clips in both views. Let the
+  incoming clip’s `blend_end` marker extend or shorten the transition.
+
 - Steer a perfect dodge beside a target and link out of the response.
   Hold left or right during the trial dagger roll and tap during the spin.
   Stock daggers keep their straight seven-block pass.
