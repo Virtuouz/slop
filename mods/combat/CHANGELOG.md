@@ -1,5 +1,7 @@
 # Unreleased
 
+- Document the animation needs of axes, maces, polearms, bows, staffs and
+  mixed pairs. Existing moves and timings stay unchanged.
 - Plant a toe, heel, shared grip or hammer head in a version 2 drawing.
   A new plant can take over on the exact release key.
   Try the turning sweep and pole study. The preview measures head clearance

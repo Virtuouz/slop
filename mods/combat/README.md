@@ -8,6 +8,8 @@ what to install when joining. Fabric API is required, and the Slop core is inclu
 The agreed design is in [combat-and-weapons.md](../../docs/combat-and-weapons.md). Attacks are being
 rebuilt as [moves](../../docs/combat-engine.md). [Swords](#swords) are the first to fight with them;
 every other weapon swings as described below.
+The [weapon animation audit](../../docs/animation/weapon-needs.md) separates
+current Combat settings from proposed axe, polearm, ranged and paired moves.
 
 ## Attacking
 
