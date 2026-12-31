@@ -214,6 +214,7 @@ public final class BossShots implements ClientModInitializer {
             WorldRenderEvents.AFTER_ENTITIES.register(ClothStudy::draw);
         ClientTickEvents.END_WORLD_TICK.register(level -> Stage.tick());
         WorldRenderEvents.START.register(context -> Stage.beforeRender());
+        WorldRenderEvents.LAST.register(context -> Stage.lights(context.camera().getPosition()));
         FigureStand.register();
         ScreenCues.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);

@@ -23,7 +23,8 @@ record Scene(
         List<Actor> actors,
         List<Key> camera,
         List<Slow> slow,
-        List<Shake> shake) {
+        List<Shake> shake,
+        List<CourtLight> lights) {
     record Actor(
             String name,
             String type,
@@ -135,6 +136,7 @@ record Scene(
                 || (fps != 30 && fps != 60)
                 || !List.of("16:9", "4:3", "9:16").contains(aspect))
             throw new IllegalArgumentException("Bad scene duration, fps or aspect");
+        if (lights != null) lights.forEach(CourtLight::validate);
         double last = -1;
         for (Key k : camera) {
             if (k.t <= last || k.fov <= 0 || k.fov >= 180 || k.target().equals(point(k.eye)))

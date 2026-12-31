@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** A take owns the client clock from the first full frame after the command. */
@@ -146,6 +147,12 @@ public final class Stage {
         if (take == null || !take.started) return;
         take.tick++;
         for (StageActor actor : take.actors) actor.tick(take.tick);
+    }
+
+    static void lights(Vec3 eye) {
+        Stage take = active;
+        if (take != null && take.scene.lights() != null)
+            CourtRenderer.draw(eye, take.scene.lights(), take.time);
     }
 
     static void beforeRender() {

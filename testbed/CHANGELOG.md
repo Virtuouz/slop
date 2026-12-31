@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stage smoky slash cages, free light chords and a pulsing court with radial
+  seams in BossShots. See [Light the court](README.md#light-the-court).
 * BossShots can film layered weapon trails and independent torn slash arcs.
   See the trial ribbons section in the film README.
 - Keep directed stage players out of trial mirroring and compare repeated

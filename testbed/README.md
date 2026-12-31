@@ -63,6 +63,30 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Light the court
+
+Run [court.shots](src/main/resources/stage/court.shots) through BossShots in a
+disposable flat world. It replaces the paving and builds a short wall. The
+first two takes show the [cages](src/main/resources/stage/cage.json) and
+[field](src/main/resources/stage/field.json) with a costumed player. The
+last two repeat the same marks without the player from other angles.
+
+Add an optional `lights` array to a [stage scene](src/main/resources/stage/README.md).
+Each entry has a `kind`, a world point `at` in blocks, start `t` and positive
+`duration` in ticks. A negative start picks up a cue in progress.
+
+* `cage` centres the smoke at `at`. Set `radius` and vary `seed` to change
+  the cuts. Lower the centre below the paving to expose just the crown.
+* `chord` joins `at` to a second world point `to`. Set `width` at the middle.
+* `field` puts a disc on a flat floor at `at`. Set `radius` to the distance
+  to the desired rim. Optional `spokes` counts rays, `yaw` turns the first
+  from +X toward +Z in degrees and `seed` varies their bright marks.
+  A positive `period` pulses the reflected light once per that many ticks.
+  The reflection is a painted wash. Raised blocks hide it.
+
+Only the stand draws these cues. They follow the stage clock and do not
+place blocks, cast light on entities or affect combat.
+
 ## Check a stage pickup
 
 Run the following from the repository root on a fresh stand. Use an empty
