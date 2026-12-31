@@ -7,6 +7,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -19,6 +20,7 @@ public final class Stage {
     private final double from;
     private final double until;
     private final File folder;
+    private final List<FigureClip> figures = FigureStand.take();
     @Nullable private final StageAudit audit;
     private final List<StageActor> actors = new ArrayList<>();
     private final CameraType previous;
@@ -93,6 +95,11 @@ public final class Stage {
 
     public static double fov() {
         return active == null ? 0 : active.view.fov();
+    }
+
+    static void figures(WorldRenderContext context) {
+        if (active == null) return;
+        for (var clip : active.figures) FigureStand.paintFigure(context, clip, (float) active.time);
     }
 
     static Film.View camera() {

@@ -63,6 +63,32 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Pass behind
+
+Generate the S03 rehearsal from the project root and feed the result to
+BossShots in a disposable world. The script builds the arena around (0,80,0).
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/s03.py > build/film/pass.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/pass.shots"
+python3 -B testbed/film/test_s03.py
+```
+
+The [camera](src/main/resources/stage/s03.json) moves around both figures
+while the runner crosses the seal. Watch the change of sides before the
+second attack. The wheel should turn above, left, below and right before
+the bodies hold. Look for 92 frames at 30 fps under `run/shots/film/pass`
+in the testbed. The first and last are joining poses. This take has no
+damage, particles or drawn trails.
+
+Use `figure stage <json>` once per player before a stage command. The next
+take consumes all queued drawings and samples them at the camera's tick.
+Use `figure off` to clear the queue and regular drawing. The optional
+`props` object maps joint names to arc, wand, scythe, mask, mail or jaws.
+Blade meshes point along local Y, so the [drawing](film/s03.py) mounts
+them a quarter turn around X from the figure's blade tracks.
+
 ## World fracture
 
 Run [fracture.shots](film/fracture.shots) with BossShots in a disposable
