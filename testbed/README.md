@@ -93,6 +93,24 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Summons rehearsal
+
+From the repository root, make `build/film` and run
+`python3 -B testbed/film/s24.py > build/film/s24.shots`.
+Play the generated BossShots script in a disposable flat world. The script
+builds over terrain around −256, 80, 0. It uses the short plunge's costumed
+player drawings and drives two thin sword carriers separately. Watch for
+the fixed double between the two entrances and the end of the dodge.
+Use `python3 -B testbed/film/s24.py --camera` after changing the camera keys
+to refresh the stage resource.
+
+The 30 fps take covers frames 2238 through 2325 of the scythe reference.
+Drop the last two arguments to the stage command for one extra sample at
+each end. The dark and pale figures mark a single ghost. Hidden figures
+move below the set between samples, so keep this timing for visibility.
+For the effects pass use the hips at 2247, the two jaw mounts, the wand
+and the blade tracks. The first sword reaches as the second leaves the
+raised centre. No contact plays in this fragment.
 ## Airborne beam escape
 
 [S22](src/main/resources/stage/s22.md) places two player figures in the
