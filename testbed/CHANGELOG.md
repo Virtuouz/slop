@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage the interrupted climb and the turning counter with two player figures in S17.
 - Stage two distant hits and the gathering jaws on two player figures in S09.
 - Stage the [vanishing leap](README.md#vanishing-leap) with two player figures.
 - Rehearse the first beam escape on two synchronized player drawings with

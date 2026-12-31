@@ -63,6 +63,27 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Interrupted climb
+
+Use the S03 figure queue for two players in the arena. Generate the shot
+from the project root and run it in a disposable world. The set replaces
+blocks around (10,80,0).
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/test_s17.py
+python3 -B testbed/film/s17.py > build/film/climb.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/climb.shots"
+ffmpeg -framerate 30 -i testbed/run/shots/film/climb/%05d.png \
+  -vf "$(python3 -B testbed/film/s17.py --matte)" -pix_fmt yuv420p build/film/climb.mp4
+```
+
+The [drawing](film/s17.py) and [camera](src/main/resources/stage/s17.json)
+cover 60 frames at 30 fps. Frames 0 and 59 are join poses. Check the low
+wrap and split knees on the ascent, the blade turning through frames
+29–30 as the bars enter, and the snap down at 43. Omit the entire
+`-vf` argument for clean playback or when adding screen effects.
+This is a pose rehearsal without hit logic, echoes, trails or particles.
 ## Counter orbit
 
 Play [s15.shots](film/s15.shots) with BossShots on a disposable flat world.
