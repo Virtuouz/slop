@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Rehearse the short plunge with two costumed player figures, mounted props
+  and a camera on the same stage clock.
+- Stage a two-player rush, suspended wheel and plunge in the S06 film stand.
+- Stage a vertical scythe throw, sidestep and catch on two player models.
+  See the [vertical wheel rehearsal](README.md#vertical-wheel-rehearsal).
+- Stage the first flurry with two player drawings, mounted props and
+  optional blade guides. See [S04](film/s04.md).
 - Play several articulated figures and attached film props on the same stage clock.
   Add the [pass behind rehearsal](README.md#pass-behind).
 - BossShots can direct individual zombie and skeleton doubles through Combat clips.
@@ -19,6 +26,8 @@
 
 - Add command-only player costumes, glowing weapons, crossed swords
   and hip or hand scabbards for filming. See the [socket table](README.md#drawing-sockets).
+- Film the scythe skim, planted hook and release in clean and dressed
+  passes with a reverse-angle guide. See [S01](README.md#s01-arrival-and-release).
 - Stage two sidesteps, a plunge and a returning pole on two player rigs
   in the [first orbit](src/main/resources/stage/s02.md) film rehearsal.
 - Add an optional world fracture pass to BossShots for waves, moving

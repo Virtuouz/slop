@@ -63,6 +63,126 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## S01 arrival and release
+
+Run [s01.shots](film/s01.shots) with BossShots in a disposable world.
+It uses the [arrival stand](film/README.md#scythe-arrival). The second
+pass adds `clean` after `arrival` to turn off sparks, slash, dust and
+halos. Both passes include the jaws and broken pad. In each take, keep
+pictures 0–193 at 60 fps for the edit. Picture 194 is the first frame of
+S02, a layout guide for the reverse angle. Use even pictures at 30 fps.
+
+### Joining the shots
+
+`Arrival` samples picture numbers at 30 Hz. The root is the eye mark.
+Coordinates below are relative to (0,100,0) in blocks. Velocities are
+one-picture differences in blocks per game tick, forward at entry and
+backward elsewhere. Restart motion on the cut. Lens numbers give eye,
+orbit about +Y from the south and elevation above horizontal. FOV is 60°.
+
+| Picture | Action | Root | Velocity | Chest yaw | Lens |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Dive | −5.26,2.84,−1.65 | .94,−.05,.26 | 55 | −9.83,.52,2.20 / −49,24 |
+| 30 | Plant | −.24,2.78,.54 | 0,−.40,−.18 | 383 | −.09,.40,5.40 / −1,28 |
+| 80 | Mill | .05,1.84,.11 | .02,0,0 | 385 | 0,.95,3.71 / 0,15 |
+| 96 | Release | −.04,2.24,.32 | .005,.029,.026 | 748 | 0,.72,3.78 / 0,22 |
+| 97 | Orbit handle | −.63,2.80,−.25 | held | 694 | 0,2.72,8.70 / 0,−13 |
+
+Yaw is the unwrapped BODY channel before camera orbit. HAFT gives the
+right fist target from the eyes in the orbit frame. Use the solved fist
+for the mount. Rotate Z by the hook angle, Y by negative tilt and X by
+roll plus 142° phased in from 12 to 20. During the plant the hook socket stays
+at (−.74,.11,.13) from 33 through 77. The grip slides with the shoulder.
+Slide .66 blocks along X from 87 to 91.
+FREE drives the empty left hand in model pixels.
+At 97 detach to (−2.68,−.10,2.1) from the eyes, rotate by
+(174,−11,252) in ZYX order inside the scale (1.78,1.22,1.22). The
+runner waits with neck (−.58,1.54,3.82), facing north with a 9° turn.
+Both blade mounts follow the corresponding fist with 61° local X rotation.
+The warm end follows the hip separately until the loadout pass.
+
+X01 can follow the two JAWS triples from the eyes with their independent
+bob. Start the blue loops and mint chips live, pass the near jaw at 9,
+draw the high slash from 12 through 20 and burst at the pad on 30.
+Keep loose dust through 78. X24 can use the lens turn and the drop at
+31–33 for exposure. Clear tails at 97.
+## Rehearse the short plunge
+
+Generate the two figure tracks from the repository root with
+`python3 -B testbed/film/s11.py > build/film/s11.shots` after creating
+`build/film`. Play the generated script through BossShots in an empty
+development world. It builds over the arena site at −256, 80, 0.
+Encode `film/plunge/%05d.png` at 30 fps. The camera file alone gives
+an empty take. Each `stagefigure <costume> <figure JSON>` queues one
+wide figure for the next stage take, on its presentation clock. The
+cast clears at the end. This path uses the Combat rig without entities,
+gameplay or move triggers. It textures the upper body and keeps the
+split legs and boots painted.
+
+The [drawing](film/s11.py) uses absolute frames. Stage tick zero is
+1009. Sample at (frame − 1009) × 2/3. Keep 1010 through 1073. The
+outside keys continue this drawing for fitting. For both handles use
+the hips track for position, pelvis and velocity, the hand pivots for
+the grips and the [camera](src/main/resources/stage/s11.json) for
+the eye and lens. The prop mounts rotate local Y onto blade Z.
+
+| Frame | Phase and effect anchor |
+| --- | --- |
+| 1009–1010 | Load into short rush. Carry the cloud to camera right. Copy the runner and start the loop at arc_r. |
+| 1016–1017 | Spring from arc_r. The knight compresses around the pole. Put gold across the lower chest. |
+| 1024–1025 | Pass the veil in front of the lens. |
+| 1030–1040 | Open wheel. Follow arc_r over the head. Let the gold die away. |
+| 1041–1058 | Fold and suspend. No lattice or new light. Keep the wand separate from both edges. |
+| 1059–1064 | Direct drop. Start the left wheel at 1060 and the floor star below the runner at 1061. Clear by 1065. |
+| 1065–1073 | Low settle. Only residual embers and continuous ambience survive until the cut. |
+
+These are cues for the effects pass. The clean take carries the props'
+own lights throughout.
+## Double suspension
+
+Run [s06.shots](src/main/resources/stage/s06.shots) in a disposable flat
+world through BossShots. It replaces the surface under the court and changes
+game rules. Two film player figures share a 99-frame camera track. See the
+[pose and effects pickups](src/main/resources/stage/s06.md) for the joins.
+
+## Vertical wheel rehearsal
+
+Run [s05.shots](src/main/resources/stage/s05.shots) with BossShots in a
+disposable flat world. It builds a temporary court and records a 4:3 take
+at 30 fps. The stage includes f419 and f495–496 as handles. Use pictures
+00001 through 00075 for S013 and S014. The first camera tick is f419.
+Use `Scene.load("s05").view((f - 419) * 2.0 / 3)` for the eye and target.
+
+For joins and effects sample `new VerticalWheel(f).sample()` at fractional
+picture numbers. Positions are in model pixels from (0, −60, 0). Multiply
+by (1, −1, −1) and 0.9375/16 before adding that origin. Apply the same
+basis after each joint rotation. The chest pivot is the neck. The middle
+of the two thigh pivots gives the root. Difference the roots at f ± 0.75
+for travel per tick. Use the head's local −Z for gaze. The cyan, twin,
+warm and hook mounts take PropModels directly, with +Y toward the tip.
+Keep both arc blades distinct from the light on the hip rod.
+
+* f420 starts in Wait opposite a hovering low guard. Both roots are
+  stationary. The two jaws and weapon lights continue across the join.
+* Take the standing echo from f443 for f444–474. Keep it at departure.
+  The loose pole leaves at f442 and returns at f475. Follow its +Y end
+  through the wheel. Anchor the ivory rim separately through f465.
+* At f495 the runner has started to coil for the next rush. The knight
+  is floating again. Carry the final small crown wake and ambient lights
+  through the join. The wake, echo, scratches and atmosphere are cues for
+  separate effects passes. This take draws the players and props only.
+
+The wheel turns about local Z. Use the same enlargement as WheelStand
+for a trail point. Multiply its offset from the hub by
+`1 + 0.27 * clamp(min(f - 441, 476 - f) / 3, 0, 1)`. Do this before
+rotating the offset. Do not scale the hub position. Sample the blade
+between pictures for the fast turns. The jaws follow the two independent
+phases in WheelStand and stay behind the cast.
+## First flurry
+
+[Film S04](film/s04.md) for two player drawings on the stage clock.
+The script records the same camera and wrist tracks with and without
+sweep guides. The second take shows the three overlapping cuts at 364.
 ## First orbit
 
 Run [s02.shots](src/main/resources/stage/s02.shots) through BossShots in a

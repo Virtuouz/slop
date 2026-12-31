@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 public final class Stage {
     @Nullable private static Stage active;
     private final Scene scene;
+    private final String sceneName;
     @Nullable private final OrbitTake orbit;
     private final double from;
     private final double until;
@@ -38,8 +39,9 @@ public final class Stage {
     private Scene.View view;
 
     private Stage(Minecraft game, String[] args) {
-        scene = Scene.load(args[1]);
-        orbit = args[1].equals("s02") ? new OrbitTake() : null;
+        sceneName = args[1];
+        scene = Scene.load(sceneName);
+        orbit = sceneName.equals("s02") ? new OrbitTake() : null;
         String name = args.length > 2 ? args[2] : args[1];
         if (!name.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException(name);
         from = args.length > 3 ? Double.parseDouble(args[3]) : 0;
@@ -95,12 +97,26 @@ public final class Stage {
         return active != null;
     }
 
+    static int frameFor(String name) {
+        return active != null && active.started && active.sceneName.equals(name)
+                ? active.frame
+                : -1;
+    }
+
+    static float sceneTick() {
+        return (float) active.time;
+    }
+
     public static float roll() {
         return active == null ? 0 : (float) Math.toRadians(active.view.roll());
     }
 
     public static double fov() {
         return active == null ? 0 : active.view.fov();
+    }
+
+    static double timeFor(String name) {
+        return active != null && active.sceneName.equals(name) ? active.time : -1;
     }
 
     static void figures(WorldRenderContext context) {
@@ -190,6 +206,7 @@ public final class Stage {
         }
         if (take.scene.time(++take.frame) >= take.until) {
             take.actors.forEach(StageActor::remove);
+            FigureStand.clearCast();
             PlayerPosesClock.setTicks(take.poseClock + take.tick);
             ClientRunsClock.setTicks(take.moveClock + take.tick);
             take.rate(take.originalRate);
