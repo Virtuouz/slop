@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -157,6 +158,18 @@ public final class PlayerMoves {
     }
 
     public static void register() {
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
+            if (victim instanceof ServerPlayer player
+                    && !blocked
+                    && taken > 0
+                    && source.getEntity() instanceof LivingEntity enemy
+                    && enemy != player) {
+                State state = PLAYERS.get(player.getUUID());
+                if (state != null && state.body != null && state.body.facts != null) {
+                    Recovery.current(player).ifPresent(p -> state.body.facts.record(p.struck));
+                }
+            }
+        });
         Presses.provide((player, run) -> run.plan().profile());
         CombatSignals.BLOCK.register(
                 (defender, source, prevented) -> blocked(source.getEntity(), false));

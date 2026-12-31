@@ -472,6 +472,8 @@ public final class Rules {
 
         public Set<Condition> sample(Player player, Run run, Order order, double at) {
             var facts = events.clone();
+            var profile = node(run);
+            if (!profile.body().isEmpty()) facts.add(profile.posture(run.tick(at)).condition);
             if (run.hurt()) facts.add(Condition.HURT);
             if (run.held() || player.horizontalCollision) facts.add(Condition.WALL);
             if (!contact

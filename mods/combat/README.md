@@ -1477,6 +1477,53 @@ prediction. A second tap at 12 leads to high at 13.5, then automatically to wrat
 at 16. An automatic continuation keeps the action and click. C3 still needs to
 carry the victim cap across that transition. `ExitTest` pins the current reset.
 
+### Recovering from a fall
+
+For an isolated trial run `:mods:combat:prepareSketch` and then
+`python3 -B mods/combat/art/trial/recover/recover.py --stage` from the root.
+Enable both sketch packs in a disposable world. Tap the mace once and wait.
+The fighter drops after the head, rests low and gets up. Tap again during the
+fall or while down to lift into a blow. A tap on one knee picks up the same
+blow at its knee marker. Roll or guard during the get-up to break away.
+[film.py](art/trial/recover/film.py) writes the two branches for BossShots.
+
+A version 2 profile node can declare a `body` track in node ticks.
+
+```json
+"body": [
+  {"at": 0, "state": "standing"},
+  {"at": 28, "state": "kneeling"},
+  {"at": 31, "state": "prone"}
+]
+```
+
+Start at zero and increase through at most the node end. The last key reached
+at dispatch supplies an exit condition, including on late entries. Pick the
+next attack with `light` or `heavy` and a resting clip with `auto`. For example,
+give the slam an automatic exit with `"when": ["prone"]` to the low wait.
+End each list with an unconditional row. Author the wait and rise as nodes
+with their own body tracks, empty blows, attack exits and roll windows. Guard
+uses its usual interruption. Ending the run releases the posture. Omitting
+the track leaves targeting and exit facts alone.
+
+| State | Combat target height | Incoming hit condition |
+|---|---|---|
+| `standing` | Full | `struck_standing` |
+| `kneeling` | 65% | `struck_kneeling` |
+| `prone` | 35% | `struck_prone` |
+| `airborne` | Full at the moving feet | `struck_airborne` |
+
+These trial heights scale the current player box from the feet. They affect
+Combat swings and move sweeps against players. The footprint, terrain collision,
+vanilla projectiles and eyes stay unchanged. Use a lift or flight for travel.
+The `airborne` posture alone never launches the player.
+
+Damage and knockback follow the usual rules in every state. Unblocked damage
+from another living entity records the condition for the rest of that node,
+even if the player changes posture. In this study only a hit during the first
+low wait adds a second wait. Both waits accept input. Other hits let the
+movement continue. The existing `hurt` condition describes outgoing hits.
+
 ### Jumping and rolling through a cut
 
 In version 2 an ordinary jump can start even while the step carries the player.

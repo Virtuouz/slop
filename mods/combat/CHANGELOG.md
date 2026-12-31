@@ -1,5 +1,9 @@
 # Unreleased
 
+- Let version 2 moves choose a low idle or follow-up from the fighter’s posture.
+  Lower Combat targets while kneeling or prone and remember incoming hits by
+  posture. Try both recoveries in the optional mace rehearsal.
+
 - Let version 2 moves choose an entry and vary playback by weapon or body
   momentum. Try the optional hammer table for a full lift, a carried drop
   and a fresh wind-up after a pause.

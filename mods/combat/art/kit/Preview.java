@@ -86,12 +86,14 @@ public final class Preview {
         this.node = node;
         this.clip = clip;
         this.support = support;
-        live = plan.node(node).blows().getFirst().at();
+        var part = plan.node(node);
+        quiet = part.blows().isEmpty();
+        live = quiet ? new Graph.Span(0, part.ticks()) : part.blows().getFirst().at();
         var picture = dir.resolve("picture.txt");
         if (Files.exists(picture)) {
             try {
                 var lines = Files.readAllLines(picture);
-                quiet = lines.contains("quiet");
+                quiet |= lines.contains("quiet");
                 shield =
                         lines.stream()
                                 .filter(s -> s.startsWith("shield "))

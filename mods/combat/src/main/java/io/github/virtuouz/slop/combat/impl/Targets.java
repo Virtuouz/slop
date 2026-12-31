@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.api.HitShape;
+import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.core.api.combat.CombatOnly;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import java.util.Comparator;
@@ -131,14 +132,12 @@ public final class Targets {
                 .getEntities(
                         attacker,
                         attacker.getBoundingBox().inflate(around),
-                        target ->
-                                sweptUp(attacker, target)
-                                        && shape.hits(
-                                                eyes,
-                                                attacker.getYRot(),
-                                                attacker.getXRot(),
-                                                target.getBoundingBox())
-                                        && visible(attacker, eyes, target.getBoundingBox()))
+                        target -> {
+                            if (!sweptUp(attacker, target)) return false;
+                            AABB box = Recovery.target(target);
+                            return shape.hits(eyes, attacker.getYRot(), attacker.getXRot(), box)
+                                    && visible(attacker, eyes, box);
+                        })
                 .stream()
                 .sorted(Comparator.comparingDouble(attacker::distanceToSqr))
                 .toList();
