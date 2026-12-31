@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage the [vanishing leap](README.md#vanishing-leap) with two player figures.
 - Rehearse the first beam escape on two synchronized player drawings with
   a fixed lane, moving camera and optional flash and cloud guides.
 - Rehearse the short plunge with two costumed player figures, mounted props

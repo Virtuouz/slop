@@ -63,6 +63,25 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Vanishing leap
+
+In a disposable world, generate the S18 rehearsal for BossShots from the
+project root. It builds an arena around (5,80,0).
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/test_s18.py
+python3 -B testbed/film/s18.py > build/film/leap.shots
+./gradlew :testbed:runBossShots -Pshots="@$PWD/build/film/leap.shots"
+```
+
+Watch the red check, low return, backstep and aerial turn in
+`testbed/run/shots/film/leap`. The 50 pictures at 30 fps include a handle
+at each end. The last should show the hovering knight alone. Use
+[the drawing](film/s18.py) for the uninterrupted paths and
+[the camera](src/main/resources/stage/s18.json) for the eye and lens.
+The figure colours change by switching sections between pictures.
+The attack effects and the pale image left behind are separate passes.
 ## First beam rehearsal
 
 In a disposable shots world, use the film helper with the script from
