@@ -1,5 +1,14 @@
 # Unreleased
 
+- Open the sword arm through contact in the sketch. Compare loose and firm
+  off-hand poses during the sprint, rising draw and third standing cut.
+
+- Let the sketch sword’s empty arm sway at rest and swing with each step.
+  Set all three amplitudes in the stance with `empty_swing`.
+
+- Give the sketch sword its own empty-hand stance. Keep the free elbow's
+  drawn bend through cuts and returns, and leave an occupied hand free to
+  hold its item. Fix the reported duration of moves with arm exceptions.
 - Interpolate haft rotations through vertical and respect interchangeable
   hammer faces on export and pickup. Add offline chain films with three
   angles, slow playback and head trails. Shipped weapons are unchanged.

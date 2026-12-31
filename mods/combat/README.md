@@ -1018,6 +1018,14 @@ turns back on recovery. The camera stays with your aim. Hold attack for
 six ticks at default settings to flip in the air or draw upward from a
 crouch. Hold during the return of a light to try the same heavy mid-chain.
 The upward draw lifts the pose while the player stays on the ground.
+The trial sword arm opens through contact. Stage with `SLOP_OFF=loose` or
+`SLOP_OFF=firm` to compare the open elbow with the sprint, draw and third
+standing cut variations. The default remains `balance`.
+The trial’s empty arm swings against the cut. With an `empty_arm` pose,
+`empty_swing` sets the idle, walking and sprinting amplitudes in degrees.
+The balance trial uses `[3, 10, 18]`. At rest one breath takes 64 ticks.
+Omit the field for the original `[0, 4, 9]`. A held item keeps its own pose.
+Authored locomotion cycles control the sleeve directly.
 Remove both packs and restart the world to return to the stock iron sword.
 
 ## Trying the dual dagger drawings

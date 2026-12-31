@@ -5,6 +5,7 @@ import runpy
 import shutil
 
 from bake import write
+import kit
 from kit import CALIBRATION, MOD, RES, ROOT, draw
 from kit.export import HEAVY, ID, bundle, fragments, java
 
@@ -113,7 +114,7 @@ def stock_roll(folder, source, graph, profile, rules):
 
 
 def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=None,
-                  entries=None, marks=None):
+                  entries=None, marks=None, balance=False):
     entries = dict(entries or {})
     marks = dict(marks or {})
     if landing not in ("landed", "supported"):
@@ -236,9 +237,9 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
     if heavy:
         for companion in (profile, rules):
             companion["rules"]["binding"]["required"] = [ID, HEAVY]
-        bundle(folder, graph, profile, strong, rules, kind=weapon)
+        bundle(folder, graph, profile, strong, rules, kind=weapon, balance=balance)
     else:
-        bundle(folder, graph, profile, kind=weapon)
+        bundle(folder, graph, profile, kind=weapon, balance=balance)
     java("Preview", folder, "false", "", str(weapon.base if weapon else CALIBRATION["base"]))
 
 
@@ -252,6 +253,8 @@ def moveset(source):
     lines = []
     try:
         spec = runpy.run_path(str(source))
+        # Before the move files are read: they ask the kit which arm to draw.
+        kit.set_off(spec.get("off"))
         rows = spec["steps"]
         lines, resolved, errors = table(source, rows, spec.get("dash", .8), spec.get("heavy"))
         if errors:
@@ -259,7 +262,7 @@ def moveset(source):
         compile_table(folder, list(rows)+["heavy"]*("heavy" in spec), resolved,
                       landing=spec.get("landing", "landed"), tap=spec.get("tap", 0),
                       responses=spec.get("responses"), entries=spec.get("entries"),
-                      marks=spec.get("marks"))
+                      marks=spec.get("marks"), balance=spec.get("balance", False))
     except Exception as error:
         for kind in ("assets", "data"):
             if (folder/kind).exists():

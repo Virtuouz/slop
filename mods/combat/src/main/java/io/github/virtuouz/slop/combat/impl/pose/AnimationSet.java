@@ -151,6 +151,7 @@ public record AnimationSet(
         put(pose, Channel.VIEW_OTHER_FLAT, -1, 0, 0);
         put(pose, Channel.AIM, 0.3);
         put(pose, Channel.WALK, 1);
+        put(pose, Channel.EMPTY_SWING, 0, 4, 9);
         Forearm.hold(pose);
         return pose;
     }

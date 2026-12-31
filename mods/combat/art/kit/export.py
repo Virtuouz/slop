@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from bake import write
+import kit
 from kit import MOD, RES, ROOT, SECTIONS, draw
 
 ID = "sketch:cut"
@@ -139,7 +140,7 @@ def stage_stance(folder, binding, animation, drawing, rows):
 
 
 def bundle(folder, graph, profile, strong=None, rules=None, *,
-           kind=None, animation=None, drawing=None, rows=None):
+           kind=None, animation=None, drawing=None, rows=None, balance=False):
     """One light graph. With strong and rules a heavy graph beside it, which the moveset
     names for the held press. Both share the manifest and the bakes. kind: the weapon, if
     it is not the straight sword. Its calibration goes into the pack, and a pair can match the moveset in each hand."""
@@ -155,6 +156,23 @@ def bundle(folder, graph, profile, strong=None, rules=None, *,
         animation = binding["stance"]
         if study and drawing is None:
             drawing = study.animation()
+    # The armed treatment is the stock stance: the fist up, as with a second grip.
+    if balance and not kind and not study and kit.OFF_STYLE != "armed":
+        # Animations selects by moveset ID. Both graphs must bind the same exact bytes.
+        drawing = json.loads((RES/"assets/slop_combat/slop_combat/animation/sword.json").read_bytes())
+        # The sword arm is presented too: the fist further out and ahead, which lifts the
+        # upper arm off the ribs and opens the elbow. Pixels right, up and ahead.
+        drawing["ready"]["hand"] = [8.4, 13.6, 4.5]
+        drawing["fight"]["hand"] = [7.6, 16.6, 5.8]
+        for pose in ("ready", "fight", "sprint", "block", "perfect"):
+            drawing[pose]["empty_arm"] = (kit.loose_tuple(kit.off_rest())
+                                          if kit.OFF_STYLE in kit.HANGING else kit.off_rest())
+            if kit.OFF_STYLE == "firm" and pose == "sprint":
+                # A runner's arm: the upper arm a little back, the forearm carried ahead.
+                drawing[pose]["empty_arm"] = kit.OFF_RUN
+            if kit.OFF_STYLE == "balance":
+                drawing[pose]["empty_swing"] = [3, 10, 18]
+        animation = ID
     stance = stage_stance(folder, binding, animation, drawing, rows)
     if rules is not None:
         rules["rules"]["binding"]["stance"] = binding["stance"]

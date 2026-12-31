@@ -91,6 +91,7 @@ public final class MovePoses {
         // The clip's own stance as it was drawn last, and what a jump of it makes up for.
         final Drawing.Plant right = new Drawing.Plant();
         final Drawing.Plant left = new Drawing.Plant();
+        final Mending<Limb> balance = new Mending<>();
         final Mending<Stance> body = new Mending<>();
         final OwnMoves.State own = new OwnMoves.State();
         // The same for the way it faces.
@@ -664,7 +665,28 @@ public final class MovePoses {
         into(model.head, new Limb(solved.neck(), solved.head(), Bend.NONE), built);
         into(model.body, new Limb(solved.neck(), solved.chest(), solved.waist()), built);
         into(main, solved.main(), locked ? 1 : built);
-        into(other, solved.other(), shared ? 1 : built);
+        if (clip != null
+                && support != null
+                && !armed
+                && !shared
+                && support.art().cosmetic().containsKey("balance_arm")) {
+            // The shoulder follows the solved trunk. Reaching back to the drawn fist would
+            // cock the empty elbow again. An occupied hand keeps its item pose.
+            Limb arm = limb(other);
+            if (player.getOffhandItem().isEmpty()) {
+                Limb free = Drawing.balance(clip, now.tick(), run.ask().mirrored());
+                Limb mixed =
+                        state.balance.at(
+                                now,
+                                time,
+                                free,
+                                (current, from, to, left) -> current.mix(from, left));
+                arm = arm.mix(mixed, how);
+            }
+            into(other, new Limb(solved.other().at(), arm.turn(), arm.bend()), built);
+        } else {
+            into(other, solved.other(), shared ? 1 : built);
+        }
         if (!rides || solved.hips().distance(all.hips()) > 0.01F) {
             // A leg that was straight would snap at the knee as soon as the hips sink a little.
             into(mainLeg, solved.mainLeg(), running && mainEdge != 0 ? 1 : how);

@@ -733,6 +733,18 @@ public final class Preview {
                             g.fillOval((int) dot.x, (int) dot.y, 4, 4);
                         }
                     }
+                if (view != 3 && System.getenv("SLOP_FREE_ARM") != null) {
+                    // The way of the empty fist through the whole move: bright behind, dim ahead.
+                    for (double s = 0; s <= clip.ticks(); s += .25) {
+                        var dot =
+                                c.project(
+                                        new Vector3f(pose(s).other().fist())
+                                                .add(travel(s))
+                                                .sub(travel(t)));
+                        g.setColor(new Color(s <= t ? FREE : 0x8a4a78));
+                        g.fillOval((int) dot.x - 1, (int) dot.y - 1, 3, 3);
+                    }
+                }
                 c.box(new Limb(solved.neck(), solved.head(), Bend.NONE), 0, 4, 4, -8, 0, 0xe2eaf5);
                 c.box(
                         new Limb(solved.neck(), solved.chest(), solved.waist()),

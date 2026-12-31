@@ -2,6 +2,13 @@
 
 Rows are the combo steps, columns what the feet are doing at the press."""
 dash = .8
+balance = True
+# The empty arm: "balance" (unarmed, relaxed, working), "tucked" (pinned to the hip),
+# "armed" (cocked and held up, with the stock stance), "loose" (armed's movement at the
+# shoulder with an open, hanging elbow) or "firm" (loose, with a runner's arm at a sprint, the
+# arm thrown back at the end of the heavy draw and kept low in the third cut). SLOP_OFF in
+# the environment wins.
+off = "balance"
 # The standing opener picks up two ticks into the load on release.
 tap = 2
 one = dict(still="one.py still", forward="one.py forward", back="back.py", left="side.py",

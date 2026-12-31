@@ -1,5 +1,6 @@
 """Movement routing and the six full-body studies."""
 from dataclasses import replace
+from hashlib import sha256
 import json
 from pathlib import Path
 import runpy
@@ -9,7 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bake import apply
-from kit import (CALIBRATION, Move, corkscrew, cut, drag, draw, flip, low_sweep,
+from kit import (OFF_HAND, CALIBRATION, Move, corkscrew, cut, drag, draw, flip, low_sweep,
                  lunge, rotation, spin)
 from kit.chain import route
 from kit.export import CLASSPATH, DATA, export, java, stage_stance
@@ -123,11 +124,20 @@ class TableTest(unittest.TestCase):
         _, cells, errors = table(source, steps, spec["dash"], spec["heavy"])
         self.assertFalse(errors)
         with tempfile.TemporaryDirectory() as d:
-            compile_table(Path(d), [*steps, "heavy"], cells, spec.get("landing", "landed"), spec["tap"])
+            compile_table(Path(d), [*steps, "heavy"], cells, spec.get("landing", "landed"),
+                          spec["tap"], balance=spec["balance"])
             data = Path(d)/DATA
             graph = json.loads((data/"graph/cut.json").read_text())["nodes"]
             rules = json.loads((data/"profile/cut.json").read_text())["rules"]
             self.assertEqual(len(graph), 33)
+            stance = (Path(d)/"assets/sketch/slop_combat/animation/cut.json").read_bytes()
+            manifest = json.loads((data/"manifest/cut.json").read_text())
+            self.assertEqual(manifest["stance_sha256"], sha256(stance).hexdigest())
+            self.assertEqual(manifest["stance"], "sketch:cut")
+            self.assertEqual(rules["binding"]["stance"], manifest["stance"])
+            for pose in ("ready", "fight", "sprint", "block", "perfect"):
+                self.assertEqual(json.loads(stance)[pose]["empty_arm"], list(OFF_HAND))
+                self.assertEqual(json.loads(stance)[pose]["empty_swing"], [3, 10, 18])
             visits = list(route(Path(d), ["s1_still", "s2_still", "heavy_rising"]))
             self.assertEqual(float(visits[0][1]), 2)
             self.assertEqual(float(visits[0][2]), 10)
@@ -148,6 +158,7 @@ class TableTest(unittest.TestCase):
             style = json.loads((data/"moveset/cut.json").read_text())["moves"]
             self.assertEqual(style, dict(light="sketch:cut", heavy="sketch:heavy"))
             self.assertEqual(len(strong), 11)
+            self.assertEqual(held["binding"]["stance"], manifest["stance"])
             self.assertEqual(held["binding"]["required"], ["sketch:cut", "sketch:heavy"])
             for when, clip in (("rising", "heavy_rising"), ("crouch", "heavy_crouch")):
                 target = next(c for c in held["openers"] if c["when"] == [when])["target"]

@@ -5,10 +5,13 @@ python3 -B mods/combat/art/review.py mods/combat/art/trial/sword/slice.py build/
 """
 import argparse
 import json
+import os
 from math import acos, atan2, degrees, sqrt
 from pathlib import Path
 import runpy
 import shutil
+import subprocess
+import sys
 
 from bake import apply
 from kit import CALIBRATION, ROOT, strain
@@ -132,10 +135,15 @@ def measure_hand(folder, move, motion, track="main", span=None, second=False, fi
             near = min(sqrt((x+j*.1*along[0])**2+(y+j*.1*along[1])**2)/max(.1, z+j*.1*along[2])
                        for j in range(2, 9))
             lain += near < .06 and not a <= now <= b
-    from kit import off_hand_faults
-    faults = [] if move.kind and move.kind.pair else off_hand_faults(move, motion)
-    for start, end, reason in move.off:
-        notes.append(f"off hand excused {start:g} to {end:g}: {reason}")
+    from kit import off_hand_faults, off_hand_peak
+    faults = []
+    sleeve = ""
+    if not (move.kind and move.kind.pair):
+        faults = off_hand_faults(move, motion)
+        wide, bent = off_hand_peak(move, motion)
+        sleeve = f", off hand out {wide:.1f} px and bent {bent:.0f} at most"
+    for start, until, reason in move.off:
+        notes.append(f"off hand excused {start:g} to {until:g}: {reason}")
     reach = max(tips[i][2] for i in live)
     bar = move.kind.kink if move.kind else 40
     bars = [
@@ -163,7 +171,7 @@ def measure_hand(folder, move, motion, track="main", span=None, second=False, fi
             f"{travel[2]:.2f}, tip in danger up to {reach:.2f} ahead of the start, tip {fast:.2f} blocks a tick at most, slowest before the end of danger "
             f"{slow:.2f}, stillness {still:g}, chest {chest:.0f} degrees, hips "
             f"{max(height)-min(height):.1f} px, kink {kink[0]:.0f} at {kink[1]:g}, "
-            f"edge off {lead[0]:.0f} at {lead[1]:g}"), notes
+            f"edge off {lead[0]:.0f} at {lead[1]:g}{sleeve}"), notes
 
 
 def main():
@@ -173,17 +181,39 @@ def main():
     parser.add_argument("--chain", nargs="*", default=[], help='cells in order, such as "one rising"')
     parser.add_argument("--only", nargs="*", help="cells to draw, all distinct ones otherwise")
     parser.add_argument("--scale", type=float, default=.5)
+    parser.add_argument("--off", choices=("armed", "tucked", "balance", "loose", "firm"),
+                        help="the empty arm's treatment, instead of the table's")
+    parser.add_argument("--treatments", nargs="*", default=[],
+                        help="cells to show with the empty arm armed, tucked and in balance, "
+                             "side by side, with the fist's way drawn over the move")
+    parser.add_argument("--styles", nargs="*", default=["armed", "tucked", "balance"],
+                        help="the treatments to set side by side")
+    parser.add_argument("--views", nargs="*", type=int, default=[1],
+                        help="0 for the side, 1 for the rear quarter")
+    parser.add_argument("--tag", default="", help="keeps this run's pictures in their own folder")
     parser.add_argument("--before", type=Path,
                         help="a kept copy of build/review/<table> from before a change: adds a "
                              "row of each authored move's load and follow-through, then and now")
     args = parser.parse_args()
     prepare(None)
     spec = runpy.run_path(str(args.source))
+    import kit
+    if args.off:
+        os.environ["SLOP_OFF"] = args.off
+    style = kit.set_off(spec.get("off"))
     lines, resolved, errors = table(args.source, spec["steps"], spec.get("dash", .8), spec.get("heavy"))
     if errors:
         raise SystemExit("\n".join(lines))
     kinds = {line.split("  ")[0]: line.split("  ", 1)[1] for line in lines}
-    base = ROOT/"build/review"/args.source.stem
+    base = ROOT/"build/review"/(args.source.stem+args.tag)
+    if args.treatments:
+        # Each treatment is its own run, as the move files ask the kit which arm to draw.
+        os.environ.setdefault("SLOP_FREE_ARM", "ff5cc8")
+        for name in args.styles:
+            subprocess.run([sys.executable, "-B", __file__, str(args.source),
+                            str(ROOT/"build/review"/f"{args.source.stem}_{name}.png"),
+                            "--off", name, "--tag", "_"+name, "--only", *args.treatments],
+                           check=True, capture_output=True)
     drawn, report, same, effects = {}, [], {}, {}
     for cell, (origin, move, motion) in resolved.items():
         # A drawing that serves several cells is shown once, under the first of them.
@@ -230,6 +260,26 @@ def main():
         top += tall*((3*len(args.chain)+5)//6)+34
     failed = None in drawn.values()
     drawn = {k: v for k, v in drawn.items() if v}
+    if args.treatments:
+        cells = 2*len(args.styles)*len(args.views)
+        big, tall = width//cells, round(width/cells*210/250)
+        rows.append(f"text 8 {top-8} 16 THE EMPTY ARM, its fist's way dotted: first live and "
+                    "follow-through" + (", side then rear quarter" if len(args.views) > 1 else
+                                        ", rear quarter") + ":  " + "  |  ".join(args.styles))
+        top += 6
+        for name in args.treatments:
+            rows.append(f"text 8 {top+12} 13 {name.upper()}")
+            n = 0
+            for style in args.styles:
+                sheet = ROOT/"build/review"/f"{args.source.stem}_{style}"/same[name].replace(
+                    " ", "_")/"sheet.png"
+                for beat in (1, 3):
+                    for view in args.views:
+                        rows.append(f"paste {n*big} {top+18} {big} {tall} "
+                                    f"{W*view+55} {H*beat+30} 250 210 {sheet}")
+                        n += 1
+            top += tall+24
+        top += 30
     if args.before:
         # Run with SLOP_FREE_ARM=ff5cc8 both times and the empty arm stands out in pink.
         pairs = [(n, v) for n, v in drawn.items() if kinds[n].startswith("authored")

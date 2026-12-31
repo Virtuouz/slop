@@ -73,8 +73,10 @@ public enum Channel {
     WALK(1),
     /** How far the back of the free blade settles onto the ground. */
     DRAG(1),
-    /** Heading, dip, elbow plane and fold of a free arm. */
-    EMPTY_ARM(180, 90, 180, 150);
+    /** Free arm heading, dip, elbow plane and fold in degrees. Zero fold uses the hand target. */
+    EMPTY_ARM(180, 90, 180, 150),
+    /** Empty sleeve swing in degrees at rest, walking and sprinting. */
+    EMPTY_SWING(10, 45, 60);
 
     /** All numbers of a pose. */
     public static final int SIZE;

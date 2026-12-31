@@ -234,6 +234,23 @@ python3 -B "$sword/film_slice.py" > build/film/trial.shots
 python3 -B "$sword/film_slice.py" --stock > build/film/stock.shots
 ```
 
+For the empty-hand comparison, run the two commands below once for each
+of `armed`, `tucked` and `balance`, changing `style`. Film each before staging
+the next. The armed pass uses the original sketch with no stance override.
+The tucked pass holds the fist close. Balance adds a counter-swing and
+sets `empty_swing` on the five sword poses.
+
+```sh
+style=balance
+SLOP_OFF="$style" python3 -B "$art/sketch.py" set "$sword/slice.py" --stage
+python3 -B "$sword/film_slice.py" --arms > "build/film/$style.shots"
+```
+
+The close cameras face the empty arm. The last three presses are Forward 1,
+a second standing light and Crouch 3. Keep the second light in the script
+to reach the circle. The target in the hop chain starts 4.2 blocks away,
+measured centre to centre before the run.
+
 Give each script to [BossShots](../../../testbed/film/README.md) in a separate
 disposable world. Move the first recording out of `testbed/run/shots/film/slice`
 before starting the next. The scripts use a rear view about four blocks back,
@@ -580,15 +597,83 @@ whichever is later.
 
 ## The empty hand
 
-The arm without a weapon is a balance arm, not a second weapon arm: with nothing in it there is
-no reason to hold it up, and it should stay out of harm's way. `full()` and `rest(tick)` give it
-`OFF_HAND`, by the hip and a little behind, and the review flags any key where its elbow bends
-outside 10 to 35 degrees, where its fist is more than 6.5 pixels out from under the shoulder
-(9.5 while it counters a cut, from a tick and a half before danger to three after) or less than
-2 pixels below it. A move that needs more says so with `Move(..., off=((from, to, "reason"),))`,
-and the review prints the reason. Weight comes from the hips, chest and head, not from this arm.
-`SLOP_FREE_ARM=ff5cc8` colours the arm in the pictures, and `review.py --before <kept folder>`
-adds a row of each move's load and follow-through then and now.
+The arm without a weapon is unarmed, relaxed and working for balance. With nothing in it there
+is no reason to hold it up as if it had a grip, and no reason to pin it to the hip either: it
+hangs a little off the body, swings against the sword arm from the shoulder a beat behind the
+chest, opens on big cuts and settles back. `full()` and `rest(tick)` give it the rest pose, and
+`swing()` lets it follow one tick late and swing 12 % past its end while the blade brakes;
+`mid=peak((...))` says where it opens to at the height of the cut.
+
+The review flags a key by its phase. At rest (first and last key): elbow 25 to 45 degrees, fist
+at most 7 pixels out from under the shoulder. Between cuts: 12 to 50 degrees, 9 pixels. While it
+counters a cut (a tick and a half before danger to three after): 10 to 50 degrees, 11.5 pixels.
+Always: fist at least 2 pixels below the shoulder, and never held up in front (more than 3
+pixels ahead and less than 6 below). A move that needs more says so with
+`Move(..., off=((from, to, "reason"),))`, and the review prints the reason and the widest reach
+and deepest bend of every move.
+
+These treatments stay reachable so they can be compared by eye: `off = "balance"` in the table
+(the default and what the rule describes), `"tucked"` (pinned to the hip) and `"armed"` (cocked
+and held up, with the stock stance). A pose names all three with `free=off(armed, tucked,
+balance)`. `SLOP_OFF=tucked` in the environment wins over the table, for `sketch.py set` and
+`review.py` alike. `SLOP_FREE_ARM=ff5cc8` colours the arm and dots its fist's way through the
+move, `review.py --treatments "one still" ...` adds a row with the three side by side, and
+`review.py --before <kept folder>` a row of each move's load and follow-through then and now.
+
+A fourth, `"loose"`, keeps the movement of `armed` and changes only the arm's articulation: the
+upper arm goes exactly where `armed` has it, the elbow is nearly open (about 20 degrees hanging,
+10 as the arm swings out level, answering the shoulder a tick and a half late) and the forearm
+hangs from it as far down as that bend allows. Between moves the fist rests 3 pixels behind the
+shoulder line by the hip. The figure has no wrist, so the hand itself cannot be turned.
+
+`home(tick, finish)` is a key on the way back to the guard whose own view dips under the
+picture, so no forearm sweeps across it on the return.
+
+### Carry the free arm between cuts
+
+Set `balance = True` in a sword table. The kit writes a stance under
+`assets/sketch/slop_combat/animation/cut.json` matching the moveset ID,
+then binds both graphs and hashes those bytes in the manifest. The stock
+sword stays untouched. The ready, fight, sprint, block and perfect block
+poses use `empty_arm` with the four angles of the treatment's rest pose
+(none for `armed`, which keeps the stock stance). Heading, dip,
+elbow plane and fold are in degrees. Walking and sprinting swing the
+shoulder slightly. A nonpositive fold leaves the regular hand target in
+charge. The channel only takes effect on a free second arm with an empty
+slot. Keep `other_hand` for an item in that slot.
+
+Clips starting with the kit's free arm get the `balance_arm` cosmetic
+marker at zero. The client follows the drawn upper arm and elbow on
+the solved shoulder. This prevents the elbow from folding further when
+the trunk shifts to reach the sword. Reversing the cut keeps that arm
+on its own side. A second weapon or shared grip still uses its path.
+
+## The whole arm cuts
+
+A cut is driven from the shoulder. In the load the upper arm lifts and winds, and the elbow
+may be cocked. Through the cut the upper arm sweeps and the elbow opens, to 10 to 25 degrees
+at or just before contact. The follow-through carries the shoulder's arc on past the body.
+No pose pins the upper arm to the ribs with the forearm carrying the blade: the guard itself
+holds the upper arm 35 degrees off them.
+
+The fist holds the blade within 26 degrees of square to the forearm, and there is no wrist.
+So a straight arm cannot lie along its own blade. `trail(hand, toward, lean)` gives the blade
+line square to a stretched arm, as near to `toward` as that allows, tipped up to 24 degrees
+along the arm for reach. Let the blade trail the arm through the whole cut: a blade that
+overtakes a straight arm has to pass through the arm's line, and the grip breaks there.
+
+A stretched arm carries the edge further out, past a target that stands against the fighter.
+Keep the elbow half bent at the first live tick, so that the edge sweeps the near space on
+its way out. Count both:
+
+    python3 -B mods/combat/art/trial/sword/measure.py
+
+It lists the upper arm's lift and the elbow's bend at five beats of every cell, marks the
+cuts where the elbow does the work, and gives the edge's least distance to a husk at 0.6,
+1.5, 2.5 and 3.5 blocks.
+
+`firm` is a fifth treatment of the empty arm: `loose`, with a runner's arm at a sprint and
+the poses that name their own `firm=` arm in `off()`.
 
 ## A weapon in each hand
 
