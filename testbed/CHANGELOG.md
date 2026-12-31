@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep a boot on a floor mark through a turn in BossShots. See
+  [Plant a staged figure’s feet](README.md#plant-a-staged-figures-feet).
 - Share jointed opponents, timed attacks and falls across three weapons
   stages. See the [cast and camera checks](README.md#shared-weapons-cast).
 - Stage the renewed melee with a returning pole, two sword carriers and a

@@ -137,6 +137,13 @@ tasks.named('test') {
     systemProperty 'slop.filmCommit', 'in-memory-test'
 }
 
+// Inspect foot contacts on the same clock as a BossShots drawing.
+tasks.register('plantReport', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    workingDir rootProject.projectDir
+    mainClass = 'io.github.virtuouz.slop.testbed.PlantReport'
+}
+
 // Plays combos from their files without starting the game. testbed/film/combat.py --data calls it.
 tasks.register('moveSamples', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath

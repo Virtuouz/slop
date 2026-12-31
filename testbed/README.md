@@ -724,6 +724,60 @@ javac -d build testbed/film/Edit.java testbed/film/EditTest.java
 java -ea -cp build EditTest
 ```
 
+## Plant a staged figure's feet
+
+Use a fixed figure origin and put travel and facing in the joint tracks.
+Add a top-level `plants` array to the figure JSON. Times are scene ticks.
+For example, this pins the right boot at a floor mark through tick 7.5.
+The left boot takes its own sole centre from the raw pose at tick 8.
+
+```json
+{
+  "plants": [
+    {"foot":"r", "from":2, "to":7.5, "at":[4,80,-7], "roll":1},
+    {"foot":"l", "from":8, "to":12, "roll":0.75}
+  ]
+}
+```
+
+Order each side separately. Both ends count. Leave room on each side
+of the span for `roll` ticks (default zero) to turn over the heel on
+arrival and toe on departure. Rolls on the same side must stay apart.
+The stand levels the boot with its initial heading and uses the drawn
+thigh to aim the knee. It samples the start pose even on a late pickup.
+The foot joint and its children follow the solved leg. There is no
+collision query. Check the world floor and keep intentional skids free.
+
+To find candidates on a flat set, run the following from the repository
+root with the W08 drawing available. Use the zero-based figure index, last
+tick and floor Y. The first output array proposes runs of three or more
+samples at most 0.08 blocks from the floor and moving at most 0.13 blocks
+per tick. Review them before pasting. A sunk or floating foot needs an
+explicit `at`. For existing spans the report compares maximum 3D sole
+displacement from first contact every sixth of a tick, including both
+ends. Shorten the span, move the mark or adjust the seat if the ankle
+cannot reach. Check landing error too. A stationary miss has zero slide.
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/w08.py | python3 testbed/film/plants.py w08 > build/film/w08-fit.shots
+./gradlew :testbed:plantReport --args="build/film/w08-fit.shots 2 49 80"
+```
+
+Use the same filter with `s14.py`, `s14` and arguments
+`build/film/s14-fit.shots 0 50 80`. Run each script through BossShots
+in a disposable world. For the original drawing omit the filter.
+
+The terrace uses its own rotating boxes. On a tree with the W01
+drawing, run `git apply testbed/film/w01-plants.patch` once if
+`TerracePlants.java` is absent. The adapter converts the two legs
+to the fixed frame at 16 pixels per block and splits the last three
+pixels into a boot. To compare, keep the first stage command in
+`w01.shots` and change the second take name from `w01_clean` to
+`w01_fit`. Both takes then include the contact flashes. The adapter
+also raises the seat through the low check to leave room for both
+shins. Run `TerracePlants.main` on the testbed classpath for its
+seven span measurements.
 ## Shared weapons cast
 
 [Cast](src/main/resources/stand/cast.json) selects private mob doubles by

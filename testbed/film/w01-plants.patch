@@ -1,0 +1,113 @@
+--- a/testbed/src/client/java/io/github/virtuouz/slop/testbed/Stage.java
++++ b/testbed/src/client/java/io/github/virtuouz/slop/testbed/Stage.java
+@@ -69,2 +69,6 @@
+
++    static boolean fitted() {
++        return active != null && active.folder.getName().endsWith("_fit");
++    }
++
+     static boolean cleanTake() {
+--- a/testbed/src/client/java/io/github/virtuouz/slop/testbed/TerraceEntry.java
++++ b/testbed/src/client/java/io/github/virtuouz/slop/testbed/TerraceEntry.java
+@@ -81,2 +81,16 @@
+
++    private void planted(String foot, int color) {
++        var step = TerracePlants.step(foot, f * 2 / 3);
++        var leg = step.leg();
++        var boot = step.boot();
++        var base = new Matrix4f(matrix).translate(0, -60, 0).scale(1f / 16, -1f / 16, -1f / 16);
++        var thigh = new Matrix4f(base).translate(leg.at()).rotate(leg.turn());
++        box(thigh, 0, 2, 0, 4, 8, 4, color);
++        var shin = new Matrix4f(base).translate(boot.at()).rotate(leg.end());
++        box(shin, 0, -1.5f, 0, 4, 5, 4, color);
++        var shoe = base.translate(boot.at()).rotate(boot.turn());
++        box(shoe, 0, .5f, 0, 4, 1, 4, color);
++        box(shoe, 0, 2, -.1f, 4.05f, 2, 4.4f, 0x101627);
++    }
++
+     private void fighter() {
+@@ -87,4 +101,10 @@
+         var body = pose.solve(1, false, TerraceMotion.braced(f));
+-        limb(m, body.mainLeg(), 0, 0x202331, 0x101627);
+-        limb(m, body.otherLeg(), 0, 0x191e29, 0x101627);
++        if (Stage.fitted()) {
++            planted("r", 0x202331);
++            planted("l", 0x191e29);
++            m.translate(0, -16 * TerracePlants.lift(f), 0);
++        } else {
++            limb(m, body.mainLeg(), 0, 0x202331, 0x101627);
++            limb(m, body.otherLeg(), 0, 0x191e29, 0x101627);
++        }
+         limb(m, body.main(), -1, 0x171a28, 0xe9d4cd);
+--- /dev/null
++++ b/testbed/src/main/java/io/github/virtuouz/slop/testbed/TerracePlants.java
+@@ -0,0 +1,69 @@
++package io.github.virtuouz.slop.testbed;
++
++import io.github.virtuouz.slop.combat.impl.pose.Bend;
++import io.github.virtuouz.slop.combat.impl.pose.Limb;
++import java.util.List;
++import org.joml.Quaternionf;
++import org.joml.Vector3f;
++
++/** Bring the terrace's rotating, neck-relative drawing into fixed stage axes. */
++final class TerracePlants {
++    private TerracePlants() {}
++
++    static final FootPlant.Space SPACE = new FootPlant.Space(new float[] {0, -60, 0}, 1f / 16);
++
++    private static FootPlant mark(String side, int a, int b, float x, float y, float z) {
++        return new FootPlant(side, a * 2 / 3f, b * 2 / 3f, new float[] {x, y, z}, 1);
++    }
++
++    private static final List<FootPlant> SPANS =
++            List.of(
++                    mark("l", 0, 2, -.21f, -60, -.15f),
++                    mark("r", 4, 8, -.02f, -60, -.95f),
++                    mark("l", 11, 15, -.62f, -60, -2.21f),
++                    mark("r", 17, 19, -.40f, -60, -3.00f),
++                    mark("r", 33, 38, -.07f, -59, -5.37f),
++                    mark("l", 40, 73, -.16f, -59, -6.48f),
++                    mark("r", 43, 73, .23f, -59, -6.42f));
++
++    static FootPlant.Step raw(String side, float tick) {
++        float frame = tick * 1.5f;
++        var body = TerraceMotion.pose(frame).solve(1, false, TerraceMotion.braced(frame));
++        return world(frame, side.equals("r") ? body.mainLeg() : body.otherLeg());
++    }
++
++    private static FootPlant.Step world(float frame, Limb local) {
++        var root = TerraceMotion.root(frame);
++        var turn =
++                new Quaternionf()
++                        .rotationY((float) Math.toRadians(180 + TerraceMotion.facing(frame)));
++        var hip =
++                turn.transform(new Vector3f(local.at()))
++                        .add(
++                                (float) root.x * 16,
++                                (float) (-60 - root.y) * 16 - 24,
++                                (float) -root.z * 16);
++        var leg = new Limb(hip, turn.mul(local.turn()), local.bend());
++        // The old boxes start the rigid shin at the knee, three pixels above the boot.
++        var ankle =
++                leg.end().transform(new Vector3f(0, 3, 0)).add(leg.point(new Vector3f(0, 6, 0)));
++        return new FootPlant.Step(leg, new Limb(ankle, leg.end(), Bend.NONE));
++    }
++
++    // The grip solve drops the pelvis through both boots for one exposure.
++    static float lift(float frame) {
++        if (frame < 56 || frame > 58) return 0;
++        return Math.max(0, 1.54f + raw("r", frame * 2 / 3).leg().at().y / 16);
++    }
++
++    static FootPlant.Step step(String side, float tick) {
++        var step = raw(side, tick);
++        step.leg().at().y -= 16 * lift(tick * 1.5f);
++        return FootPlant.apply(SPANS, side, tick, step, SPACE, TerracePlants::raw);
++    }
++
++    public static void main(String[] args) {
++        FootPlant.check(SPANS);
++        PlantReport.report(SPANS, SPACE, TerracePlants::raw, TerracePlants::step);
++    }
++}
