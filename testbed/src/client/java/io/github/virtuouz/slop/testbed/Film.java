@@ -186,6 +186,8 @@ public final class Film {
                     ResourceLocation.withDefaultNamespace(
                             "textures/entity/player/" + parts[1] + "/" + parts[2] + ".png");
             skin = new PlayerSkin(texture, null, null, null, arms, true);
+        } else if (line.startsWith("fitprops ")) {
+            SocketFitting.select(parts);
         } else if (line.startsWith("ortho ")) {
             orthoHeight = Float.parseFloat(parts[1]);
         } else if (line.startsWith("mouse ")) {
@@ -291,6 +293,10 @@ public final class Film {
 
     static File folder(String of) {
         return new File(System.getProperty("slop.shots.folder"), "film/" + of);
+    }
+
+    static double pavingTime() {
+        return name == null ? 0 : frame / (double) PER_TICK;
     }
 
     static double arrivalFrame() {

@@ -426,6 +426,59 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Directed fighters
+
+Run `testbed/film/fighters.shots` with BossShots in the disposable flat world.
+Each `fighter <id> <skeleton|zombie> <dance> <x> <y> <z> <yaw> <seek> <dual|bare> [trails]`
+adds or replaces one client double. Give the starting feet in blocks, Minecraft yaw in
+degrees and the starting clip tick as an integer. The last pose holds until the next
+cue for that id or `fighter <id> remove`. There is no AI, damage or collision.
+Place the next cue at the previous end position. For yaw zero, walking and cutting end
+one block along +Z, the turn 1.1 blocks forward and the hit 0.375 blocks back.
+
+Use `bone_idle`, `bone_walk`, `bone_cut`, `bone_hit`, `bone_turn` for the skeleton
+and `rot_idle`, `rot_walk`, `rot_cut`, `rot_hit`, `rot_club` for the zombie.
+The club uses bare hands. The optional streak follows each fast sword tip.
+The two rigs share Combat tracks. Only the thin arm grips on its centre line.
+
+Draw in `testbed/src/main/resources/stand/*.dance`. Start at tick zero.
+The first seven numbers are tick, forward blocks, continuous body yaw, hip height in
+pixels, forward lean, chest twist and roll. Each arm (right then left) gives yaw
+from the pelvis, lift, outward spread, elbow fold and wrist pitch. Angles are degrees.
+Each foot (right then left) gives distance outward, forward from the pelvis and
+height above ground in pixels. Flight runs from 0 to 1 for a 14-pixel arc.
+The baker solves the knees and packs a Combat clip at quarter ticks. Playback uses
+the same sampled joints for the bent vanilla parts, sword grips and streaks.
+
+## Prop fittings
+
+Use [fittings.shots](fittings.shots) with BossShots in a disposable shots world.
+On an exported tree prepend a step like `1 revision <commit>;` to supply the hash used
+by the film stand. Start empty handed in third person. The command
+`fitprops shield marks` sets a check pose on the local player. Pink crosses
+mark the right grip, lime the left. Drop `marks` for a clean view and use
+`fitprops off` to return control to the player.
+
+| Fitting | Right | Left | Worn |
+| --- | --- | --- | --- |
+| shield | cyan short blade | oblong shield | rust case on back |
+| split | amber short blade | cyan short blade | same case |
+| wheel | high arc | low arc | warm end at left hip |
+| flank | dark blade | rim shield | |
+| twins | dark blade | shorter dark blade | |
+| reach | long black sword | | |
+| archer | marker arrow | bow | |
+| duellist | gold sword | | left forearm bracer |
+
+For a posed player call `SocketFitting.wear` before requesting the body buffer
+or after drawing the body. Keep both hands empty and disable other wardrobe
+passes on that actor. For weapons frames 975 through 1384, `SocketKit.lead`
+changes the entire assignment at 1115. This is an edit. For tracked hands
+use `SocketModels.draw` once per part at the chosen parent transform. Its
+origin is the grip, -Y points to the tip, -Z out of a shield. For a ground
+marker place the white tail 3 pixels along +Y from the grip and the head 14 pixels
+along -Y. The case origin is its centre and the warm rod starts at the hip.
+
 ## Contact and expiry effects
 
 Run `testbed/film/contact.shots` in the disposable BossShots world. It records a
@@ -674,3 +727,20 @@ stay down until reset.
 | Fall and get-up | Weapons 1077–1092 for the fall. The rise is a trial extension. |
 | Launch and juggle | Scythe 2569–2590 for the launch. The second hit tests redirection. |
 | Terminal | Weapons 943–956, 1084–1092 and scythe 2577–2590 |
+
+## Temporary paving in BossShots
+
+Run `testbed/film/paving.shots` in a fresh shots world. It builds a sample floor,
+then films a dressed impact, the stones alone and a high reverse view. Compare
+pictures 14 and 108 in each take for the high ridge and the low broken rim.
+Check the crest and rim stills if a slow recorder doubles either picture.
+Compare before, seek and off for any damage left behind.
+
+Use `paving <x> <y> <z> <seed> <age> clean|dressed` before `film`.
+Give the block coordinates of the air above the main floor. Exposed bottom
+slabs there also participate. Age is in ticks relative to impact, so -2 gives
+six lead-in pictures at 60 fps. A still uses that age directly. Each film
+starts again at the supplied age. Use `paving off` to clear the cue.
+The meshes sample the client level and have no collision. For a different
+clock call `stand.draw(context, elapsedTicks - contactTick)` on a
+`PavingStand` instance from the world render pass.

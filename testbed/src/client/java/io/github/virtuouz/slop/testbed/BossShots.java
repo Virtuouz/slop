@@ -207,6 +207,7 @@ public final class BossShots implements ClientModInitializer {
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
+        MobActors.register();
         RibbonShots.register();
         WorldRenderEvents.LAST.register(Arrival::render);
         Flight.register();
@@ -214,7 +215,9 @@ public final class BossShots implements ClientModInitializer {
             WorldRenderEvents.AFTER_ENTITIES.register(ClothStudy::draw);
         ClientTickEvents.END_WORLD_TICK.register(level -> Stage.tick());
         WorldRenderEvents.START.register(context -> Stage.beforeRender());
+        WorldRenderEvents.LAST.register(context -> Stage.lights(context.camera().getPosition()));
         FigureStand.register();
+        PavingStand.register();
         ScreenCues.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
@@ -251,6 +254,7 @@ public final class BossShots implements ClientModInitializer {
             tick++;
         }
         Film.tick();
+        MobActors.tick();
         Flight.tick(server);
         FireShots.tick(game.player);
         Keys.tick();
@@ -336,6 +340,8 @@ public final class BossShots implements ClientModInitializer {
             return; // read before the world is made
         }
         if (Film.run(game, line)
+                || PavingStand.run(line)
+                || MobActors.run(game, line)
                 || ScreenCues.run(game, line)
                 || FilmSet.run(game, server, line)
                 || Echo.run(game, line)
