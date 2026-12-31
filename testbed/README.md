@@ -22,6 +22,34 @@ and trailing light. The hunter carries a decorative pair with great or
 reed. Use `film_prop:"empty"` for a costume without a visible main weapon.
 Omit costume to keep the existing skin. Enable cape visibility for runner.
 
+## Crowded release
+
+Run `mkdir -p build/film` and
+`python3 -B testbed/film/s25.py > build/film/s25.shots` from the root.
+Play through BossShots in a disposable world. This builds the arena
+at −256, 80, 0. Encode `film/crowd/%05d.png` at 30 fps. Add
+`--guides` to the Python command for a second take in `film/split`.
+Look for the near sword pitching up before the far guard stops marching.
+Both should recoil in opposite directions as the knight releases the pole.
+
+The [drawing](film/s25.py) uses the short plunge's two player costumes.
+The guards are narrow box stand-ins on the same skeleton.
+The [camera](src/main/resources/stage/s25.json) and four figures share
+tick zero at frame 2325. Keep 2326–2371. The keys at 2325 and 2372
+are local handles for weaving in and slipping back. Sample at two thirds
+of a tick per frame. Use hips for the root and facing, the hand pivots
+for the swords and the scythe mount for the free pole.
+
+| Frame | Effects pickup |
+| --- | --- |
+| 2329, 2338 | Pulse blue at the runner's waist. Sweep left then right. The first guard checks at 2329. |
+| 2332, 2340 | Pale hoops and rising hearts over the near guard. |
+| 2349 | Light both ribs as the second guard checks. |
+| 2351, 2356 | Release left on the first stroke. Cross gold down then peach up through both targets. Use the eight and six tooth guides in `contacts`. |
+| 2362–2371 | Clear the rings, clear red at 2369 and carry the shaft across upper left. |
+
+The guides mark positions only. Keep the pole lights, hip light and
+arena atmosphere across both joins.
 ## Long guard
 
 Run the [S14 drawing](film/s14.py) from the project root. It uses the S03
