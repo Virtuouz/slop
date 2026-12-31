@@ -204,6 +204,9 @@ public final class BossShots implements ClientModInitializer {
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
+        Flight.register();
+        if (script.contains("film cloth_study "))
+            WorldRenderEvents.AFTER_ENTITIES.register(ClothStudy::draw);
         ClientTickEvents.END_WORLD_TICK.register(level -> Stage.tick());
         WorldRenderEvents.START.register(context -> Stage.beforeRender());
         FigureStand.register();
@@ -242,6 +245,7 @@ public final class BossShots implements ClientModInitializer {
             tick++;
         }
         Film.tick();
+        Flight.tick(server);
         FireShots.tick(game.player);
         Keys.tick();
         Hand.tick();
@@ -329,6 +333,7 @@ public final class BossShots implements ClientModInitializer {
                 || Echo.run(game, line)
                 || FireShots.run(line)
                 || Trial.run(game, line)
+                || Flight.run(server, friends, line)
                 || FigureStand.run(game, line)
                 || Keys.run(game, line)
                 || Hand.run(game, line)

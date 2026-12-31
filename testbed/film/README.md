@@ -426,6 +426,39 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Flying player
+
+Give BossShots `testbed/film/flight.shots` in a disposable world. It films 114 ticks at
+1280×720 into `film/flight`. Watch the first dive, the heads crossing as the player turns,
+the pause above the floor, and the low sweep through the husk after the camera pulls back.
+Look for `Hook contact` and the damage result in the game log.
+
+Use `friend Raven x y z` first. Then `flight Raven arrival x y z` starts the single
+flight track at a world mark. Start `film` on the same tick. The stand controls a real
+server player, suspends gravity and draws a posed player model in its place. Use a clear
+route. The script sets position directly and the hook can cross walls. A throw deals
+four damage before armor once per living target. The upright player box stays at
+the scripted feet through banks and dives.
+
+The file is `assets/slop_testbed/flight/arrival.json`. All tracks start each row with
+a frame at the declared fps. Give each at least two rows in increasing order. Coordinates
+are blocks relative to the mark, facing +Z at zero yaw. Use continuous degrees across turns.
+
+| Track | Remaining columns |
+| --- | --- |
+| root | X, Y, Z, yaw, bob amplitude |
+| pose | extra pitch and bank, right and left leg pitch, right arm pitch and spread, left guard pitch |
+| spin | shaft angle in XY, depth rotation around Y, tilt around X, local roll |
+| cast | independent grip X, Y, Z and blend from the right hand (0 at both ends, 1 in flight) |
+| lens | distance, height, upward angle, orbit yaw, X offset. Use an empty array to keep the stand camera |
+
+Each follower has a local offset, size, spring strength, retained velocity and nod phase
+in radians. Spring steps are half a source frame. Keep the same fps when tuning a take.
+
+## Loose costume parts
+
+[Loose costume parts](cloth.md) follow the head and chest in a scripted spin and dash.
+
 ## Frozen poses
 
 Run `testbed/film/echo.shots` in the disposable world. The camera cuts after two departures.
@@ -456,3 +489,19 @@ The [stage command](../src/main/resources/stage/README.md) records a seeded cast
 [Film sets](sets.md) describes the court, plain and cave, their measurements
 and how to place them before a take. Run [sets.shots](sets.shots) in a fresh
 disposable world for three views of each.
+
+## Wearing and drawing swords
+
+Run `testbed/film/carry.shots` with BossShots in a disposable world. For an exported tree
+prepend `1 revision <source hash>;` to the script. Each take uses the empty-handed local
+player and the film clock. Use `carry twins`, `carry great` or `carry long` on the same
+tick as `film <name> 80`, then `carry off` to remove the props. Leave the player unarmoured.
+Only the stand draws these boxes. Inventory, combat moves and damage are unchanged.
+
+Edit `src/main/resources/assets/slop_testbed/carry.json` before launching. The first grip
+belongs to the right hand, the second to the left. Offsets are pixels left, down and back
+from the neck for `chest` or from the belt centre for `hip`. The blade runs along local +Y.
+Angles are degrees, composed yaw, pitch, roll (YXZ). Length includes the three pixels
+between grip and guard. The hip sheath begins just beyond that guard. The hands approach
+for nine ticks, own the prop from `take` through `returnAt`, then release over nine ticks.
+Allow at least 26 ticks between the two marks for the full stroke and return.

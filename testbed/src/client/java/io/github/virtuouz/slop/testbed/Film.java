@@ -75,6 +75,10 @@ public final class Film {
 
     private Film() {}
 
+    static int clothFrame() {
+        return "cloth_study".equals(name) ? frame : -1;
+    }
+
     /** The stand can try both arm widths on the local player. */
     @Nullable
     public static PlayerSkin skin() {
@@ -152,6 +156,10 @@ public final class Film {
 
     /** Whether the step was one of this class's. */
     static boolean run(Minecraft game, String line) {
+        if (line.startsWith("carry ")) {
+            Carry.select(line.substring(6));
+            return true;
+        }
         String[] parts = line.split(" ");
         if (line.startsWith("stage ")) {
             Stage.start(game, line);
@@ -268,6 +276,10 @@ public final class Film {
         return new File(System.getProperty("slop.shots.folder"), "film/" + of);
     }
 
+    static float elapsed(float partial) {
+        return ticks + partial;
+    }
+
     static boolean busy() {
         return Stage.busy() || name != null || UNSAVED.get() > 0;
     }
@@ -275,6 +287,8 @@ public final class Film {
     @Nullable
     public static View view() {
         if (Stage.busy()) return Stage.camera();
+        View flight = Flight.view();
+        if (flight != null) return flight;
         Minecraft game = Minecraft.getInstance();
         if (follow && view != null && game.player != null) {
             Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));

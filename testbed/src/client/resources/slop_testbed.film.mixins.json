@@ -3,6 +3,7 @@
   "package": "io.github.virtuouz.slop.testbed.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ClothLayerMixin",
     "DuelClockMixin",
     "DuelHitsMixin",
     "DuelPacketMixin",

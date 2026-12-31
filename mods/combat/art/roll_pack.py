@@ -47,6 +47,8 @@ def draw(work):
     for folder in ("drawings", "compiled"):
         if (work / folder).exists():
             shutil.rmtree(work / folder)
+    from trial.evade import bake_evades
+    bake_evades(work / "drawings/slop_combat/roll", write)
     for kind in KINDS:
         subprocess.run([sys.executable, "-B", ART / "roll.py", "bake",
                         ART / "rolls" / (kind + ".py")], check=True)
@@ -72,6 +74,8 @@ def bind(work, kind):
     graph_id = "slop_combat:" + name
     pair = kind == "daggers"
     item = {"items": "minecraft:iron_sword" if kind == "sword" else "slop_weapons:dagger"}
+    if kind == "evade":
+        item = {"items": "minecraft:diamond_sword"}
     if pair:
         dual = read(TEST / "dual/keys.json")
         dual.update(main=item, off=item, moves={"light": graph_id})
@@ -110,7 +114,7 @@ def bind(work, kind):
                    milestones=[n["milestone"] for n in rules["nodes"].values()])
     if pair:
         binding["responses"]["perfect_dodge"] = target("reversal")
-    if kind != "sword":
+    if kind not in ("sword", "evade"):
         blade = read(BASE / "calibration/dagger_placeholder.json")
         graph["edges"]["edge"] = blade["sections"]["edge"]
         binding["main"] = "slop_combat:dagger_placeholder"
@@ -150,7 +154,12 @@ def bind(work, kind):
                               radius=.05, damage=.7 * share))
             strokes[cut] = dict(hand=hand, surface=surface, solid=solid,
                                 share=dict.fromkeys(rules["nodes"][keep[0]]["budget"], share))
-        write(data / "support" / key, dict(art=art))
+        if kind == "evade":
+            asset = pack / "assets/slop_combat/slop_combat/support" / key
+            asset.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(data / "support" / key, asset)
+        else:
+            write(data / "support" / key, dict(art=art))
         graph["nodes"][way] = dict(ticks=ticks, clip=clip, step=r["step"], blows=blows)
         dodge = dict(ticks=ticks, protect_from=r["protect"][0], protect_through=r["protect"][1],
                      cost=r["cost"], recovery=r.get("recovery", 0), cooldown=r["rest"],
@@ -172,5 +181,5 @@ def bind(work, kind):
 
 if __name__ == "__main__" and sys.argv[1] == "bind":
     shutil.copytree(Path(sys.argv[2]) / "compiled", Path(sys.argv[2]) / "pack", dirs_exist_ok=True)
-    for family in KINDS:
+    for family in (*KINDS, "evade"):
         bind(Path(sys.argv[2]), family)
