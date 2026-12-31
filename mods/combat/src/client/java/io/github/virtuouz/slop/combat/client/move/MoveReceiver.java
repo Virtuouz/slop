@@ -125,7 +125,7 @@ final class MoveReceiver {
             Run predicted = own.run();
             if (own.showCharge()) run = predicted;
             if (run != null
-                    && run.lifts()
+                    && (run.lifts() || OwnMove.drawnDodge(run))
                     && predicted != null
                     && predicted.action() == run.action()
                     && predicted.node().equals(run.node())

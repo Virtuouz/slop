@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Stage the twin summons, fixed ghost and lateral dodge on the film court.
+- Stage the seated turn, twin barrage and impact tails with [S12](README.md#sky-and-barrage-rehearsal).
+- Stage the high dive with two player drawings, a late jaw reveal and a continuous low pass.
 - Stage two dodges with independently fading poses on the player drawing rig.
 - Stage the broken paving rehearsal with three fixed echoes and temporary
   stones. See the [shot directions](README.md#broken-paving-rehearsal).
@@ -38,6 +41,10 @@
 
 - Add command-only player costumes, glowing weapons, crossed swords
   and hip or hand scabbards for filming. See the [socket table](README.md#drawing-sockets).
+- Stage the delayed launch and airborne escape in S22 with clean and
+  temporary exposure takes on the same camera path.
+- Stage the second beam recovery with two posed players and separate
+  mint and gold cues in the [S23 stand](src/main/resources/stage/s23.md).
 - Stage the [counter orbit](README.md#counter-orbit) with two posed players,
   a stationary echo and a camera that swings past the centre plate.
 - Stage the second flurry on two player figures, with a continuous recoil,

@@ -1735,6 +1735,11 @@ collision code, direct damage and player crosshair picking keep their rules.
 
 ### Jumping and rolling through a cut
 
+When a weapon roll interrupts a cut, its drawing starts on the tick the
+server takes payment. A drawn dodge without blows also starts on the
+acting player's screen with the local step. Confirmation keeps that clock.
+A roll requested before its window still waits for the opening.
+
 In version 2 an ordinary jump can start even while the step carries the player.
 The move keeps its clock, buffered input and spent blows through takeoff, a ceiling
 and landing. A flight or a step with `lift` supplies its own launch while it

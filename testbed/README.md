@@ -93,6 +93,90 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Summons rehearsal
+
+From the repository root, make `build/film` and run
+`python3 -B testbed/film/s24.py > build/film/s24.shots`.
+Play the generated BossShots script in a disposable flat world. The script
+builds over terrain around −256, 80, 0. It uses the short plunge's costumed
+player drawings and drives two thin sword carriers separately. Watch for
+the fixed double between the two entrances and the end of the dodge.
+Use `python3 -B testbed/film/s24.py --camera` after changing the camera keys
+to refresh the stage resource.
+
+The 30 fps take covers frames 2238 through 2325 of the scythe reference.
+Drop the last two arguments to the stage command for one extra sample at
+each end. The dark and pale figures mark a single ghost. Hidden figures
+move below the set between samples, so keep this timing for visibility.
+For the effects pass use the hips at 2247, the two jaw mounts, the wand
+and the blade tracks. The first sword reaches as the second leaves the
+raised centre. No contact plays in this fragment.
+## Airborne beam escape
+
+[S22](src/main/resources/stage/s22.md) places two player figures in the
+film arena. Use the linked BossShots script in a disposable world to
+record the air dodge with and without the white flash and pose copies.
+## Sky and barrage rehearsal
+
+Run [s12.shots](film/s12.shots) with BossShots in a disposable world. It
+builds over the arena at 0 80 0. The [stage](src/main/resources/stage/README.md)
+runs the same two wide player models twice. A take name ending in `-clean`
+omits the extra light, projectiles and rings. Both takes keep the prop meshes.
+The scene draws directly from the stage frame without spawning fighters.
+
+Count frame zero as 1073 at 30 fps. Keep 1 through 109 for S12. The first
+picture stands in for S11. The last four carry impacts across the S13 cut.
+The insert uses a separate sky mark 30 blocks up to clear the column tops.
+Return to Y 80 on the wide cut. Coordinates below are relative to each floor.
+Velocity is the difference to the next sample in blocks per frame.
+
+| Frame | Knight hips, velocity | Runner feet, velocity |
+| --- | --- | --- |
+| 1074 | (0,4.27,0), (0,.010,0) | off camera |
+| 1118 | (0,4.221,0), (0,.010,0) | (−.8,0,7.08), (−.006,0,0) |
+| 1177 | (−.104,4.297,0), (−.047,−.003,0) | (−4.729,0,5.407), (−.039,0,−.038) |
+| 1182 | (−.338,4.208,.068), (−.033,−.175,.185) | (−4.907,0,5.224), (.005,0,.003) |
+| 1183 | (−.370,4.034,.253), (−.022,−.257,.277) | hidden |
+
+For pickups use `s12.json` at (frame − 1073) × 2/3 ticks. In `SkyBarrage`,
+`knight` starts facing 22° toward screen right, right hand low, then leads
+the curl with the right knee. The fist carries the hook through the twist
+into the dive. `runner` starts facing north with a 10° offset. Each blade
+follows its own bent arm and uses a −14° yaw. Keep those transforms and
+the stride phase on the original frame clock when extending the shot.
+
+`SkyLanes.mouth` and `target` take −1 for screen left and +1 for right.
+`SHOTS` freezes both marks per flight. The wide starts with both lanes
+live. The right starts at 1116, left at 1118, then every fifth frame per
+lane. First floor contact is 1130. Rims break at 1172 and disappear by
+1177. The final impact stays through 1186. No hit reaction or gameplay.
+## High dive
+
+With the S03 figure queue and costumes available, run from the project root.
+
+```sh
+mkdir -p build/film
+python3 -B testbed/film/s20.py > build/film/s20.shots
+python3 -B testbed/film/test_s20.py
+```
+
+Play the script with BossShots in a disposable flat world. It builds the
+arena around (0, 80, 0) and records the two player drawings under
+`film/dive`. The 30 fps take includes one picture at each end for joining.
+Use indices 1 through 203 for S20. The jaws enter at index 76, the belt
+passes low at 144 and the hook returns at 161. There is no hit.
+
+Camera keys in `src/main/resources/stage/s20.json` use ticks. The drawing
+uses absolute frames starting at 1690. Clear prop histories at the cut.
+Ignore jaw sockets before 1766 and the hook before 1851, when they are
+parked under the floor. Start the blue wheel on the right grip at 1854
+and end it at 1865. The effects pass supplies the wheel and star streaks.
+## Second beam
+
+Run the [S23 script](src/main/resources/stage/s23.shots) in a disposable
+flat world for the held cast, return and floating guard. The second take
+omits the light guides. See the [joins](src/main/resources/stage/s23.md).
+
 ## Two dodges
 
 [Stage the two evasions](film/s21.md) to check the scoop, return and

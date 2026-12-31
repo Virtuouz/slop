@@ -8,6 +8,8 @@
 
 - Pose a player with movable shoulders, boots and linked cloth on the
   developer film stand. Stock clips stay unchanged.
+- Keep the drawn evade when a roll interrupts a cut between server ticks.
+  The spring, step, skid or roll blends from the cut as travel begins.
 - Launch a vault with velocity, gravity and optional midair pushes. The
   hammer trial follows the arc down to the landing. Interrupt a carried
   leap and the fighter keeps moving, slides and gets up. Update both sides

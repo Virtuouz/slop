@@ -6,6 +6,8 @@ import com.mojang.serialization.JsonOps;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.Rolls;
+import io.github.virtuouz.slop.combat.impl.clip.Clip;
+import io.github.virtuouz.slop.combat.impl.clip.Playing;
 import io.github.virtuouz.slop.combat.impl.dual.Grip;
 import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
@@ -19,6 +21,8 @@ import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import io.github.virtuouz.slop.combat.impl.move.engine.Wish;
+import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.combat.impl.move.net.InputMessage.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -27,6 +31,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -64,6 +69,157 @@ public final class ApproachGameTest implements FabricGameTest {
                         + (actual == null ? "none" : actual.node())
                         + " predicted "
                         + (predicted == null ? "none" : predicted.node()));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 320)
+    public void interruptSwordBetweenTicks(GameTestHelper test) {
+        for (int x = 0; x < 8; x++)
+            for (int z = 0; z < 8; z++) test.setBlock(x, 1, z, Blocks.STONE);
+        int start = 1;
+        for (boolean heavy : List.of(false, true)) {
+            for (var direction :
+                    List.of(
+                            new Vec3(0, 0, -1),
+                            new Vec3(-1, 0, 0),
+                            new Vec3(0, 0, 1),
+                            new Vec3(1, 0, 0))) {
+                test.startSequence().thenExecuteAfter(start, () -> cancel(test, direction, heavy));
+                start += 38;
+            }
+        }
+        test.runAfterDelay(start, test::succeed);
+    }
+
+    private static void cancel(GameTestHelper test, Vec3 direction, boolean heavy) {
+        // The wire runs after Engine.tick, as a packet arriving between server ticks does.
+        var line =
+                new Line(
+                        test,
+                        new Vec3(4, 2, 4),
+                        0,
+                        false,
+                        (wire, tick) -> {
+                            if (tick == 12) {
+                                wire.own.roll();
+                                var evade = Evade.select(wire.twin, direction, false);
+                                wire.own.dodge(evade, evade.dodge().ticks(), 1);
+                                Rolls.roll(
+                                        wire.player, 1, (float) direction.x, (float) direction.z);
+                            }
+                        });
+        line.mute = true;
+        line.snapshots();
+        var player = line.player;
+        for (var body : List.of(player, line.twin)) {
+            body.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DEAD_BUSH));
+            body.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1.6);
+        }
+        var choice = Evade.select(player, direction, false);
+        var expected = choice.run(player, choice.selected(), 1, 0, choice.dodge().ticks());
+        String label = (heavy ? "heavy " : "light ") + expected.node();
+        var owner = new Playing();
+        var watcher = new Playing();
+        var origin = player.position();
+        test.runAfterDelay(37, line::close);
+        test.runAfterDelay(2, () -> Inbox.read(player, new InputMessage(1, Kind.PRESS, 0)));
+        test.runAfterDelay(
+                8,
+                () -> Inbox.read(player, new InputMessage(2, heavy ? Kind.HOLD : Kind.RELEASE, 0)));
+        test.runAfterDelay(
+                12,
+                () -> {
+                    expect(test, line, "ground");
+                    var attack = Engine.of(player).orElseThrow();
+                    test.assertTrue(
+                            PlayerMoves.doing(player, attack).orElseThrow().heavy() == heavy,
+                            label + " wrong opener");
+                    show(owner, line.own.run(), line.now());
+                    show(watcher, line.observed, line.now());
+                });
+        // Check before the next engine pass, while the paid stroke is still at age zero.
+        test.runAfterDelay(
+                13,
+                () -> {
+                    var paid = Engine.of(player).orElseThrow();
+                    test.assertTrue(
+                            paid.node().equals(expected.node())
+                                    && paid.start() == line.server() - 1,
+                            label + " missing at payment");
+                });
+        test.runAfterDelay(
+                14,
+                () -> {
+                    var run = Engine.of(player).orElse(null);
+                    test.assertTrue(
+                            run != null && run.node().equals(expected.node()),
+                            label + " lost the paid stroke");
+                    test.assertTrue(run.start() == line.server() - 2, label + " restarted late");
+                    var first = origin.add(Travel.gone(expected, 0, 1, 0));
+                    test.assertTrue(
+                            player.position().distanceTo(first) < .01,
+                            label + " first step " + player.position() + " expected " + first);
+                    var target = drawing(expected);
+                    for (var pose :
+                            List.of(
+                                    show(owner, line.own.run(), line.now()),
+                                    show(watcher, line.observed, line.now()))) {
+                        test.assertTrue(
+                                pose.kind() == Playing.Kind.RUNS
+                                        && pose.run().node().equals(expected.node())
+                                        && pose.change() > 0
+                                        && pose.mended() < 1,
+                                label
+                                        + " missing pose blend at "
+                                        + pose.tick()
+                                        + " change "
+                                        + pose.change());
+                        var clip = drawing(pose.run());
+                        for (String joint : Clip.BODY) {
+                            var actual = clip.body().get(joint).at(pose.tick());
+                            var wanted =
+                                    target.body()
+                                            .get(joint)
+                                            .at(expected.part().from() + expected.tick(1));
+                            test.assertTrue(
+                                    actual.place().distance(wanted.place()) < .001
+                                            && Math.abs(actual.turn().dot(wanted.turn())) > .9999,
+                                    label + " wrong " + joint + " at " + pose.tick());
+                        }
+                    }
+                });
+        test.runAfterDelay(
+                18,
+                () -> {
+                    Inbox.read(player, new InputMessage(3, Kind.PRESS, 0));
+                    Inbox.read(player, new InputMessage(4, Kind.RELEASE, 0));
+                });
+        var rules = expected.plan().profile().rules().orElseThrow();
+        var exit = rules.nodes().get(expected.node()).exits().getFirst();
+        test.runAfterDelay(
+                14 + (int) Math.ceil(expected.time(exit.yieldAt())),
+                () -> {
+                    expect(test, line, "ground");
+                    test.assertTrue(
+                            line.observed.node().equals("ground"),
+                            label + " missed the return cut");
+                });
+    }
+
+    private static Playing.Now show(Playing playing, Run run, long now) {
+        playing.tick(now - 1, run, false);
+        return playing.at(now - 1);
+    }
+
+    private static Clip drawing(Run run) {
+        var id = run.part().clip();
+        String path =
+                "/assets/" + id.getNamespace() + "/slop_combat/clip/" + id.getPath() + ".clip";
+        try (var in = ApproachGameTest.class.getResourceAsStream(path)) {
+            if (in == null) throw new IllegalStateException(path);
+            return Clip.read(in.readAllBytes());
+        } catch (java.io.IOException error) {
+            throw new IllegalStateException(error);
+        }
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
