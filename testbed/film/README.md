@@ -426,6 +426,27 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Jaw and projectile study
+
+Give BossShots `testbed/film/barrage.shots` in a disposable flat world with the
+floor at Y = -60. Crop the middle 960 × 720 from each 1280 × 720 take.
+`gather` starts at frame 854 (six frames of lead-in). `lanes` and `barrage` start at 1118,
+first without the impact pass, then with it.
+
+Place `barrage <first frame> clean` or `barrage <first frame> dressed`
+immediately before `film` on the same tick. The stand owns the camera until
+that recording ends. It samples two pictures per 30 Hz scene frame. A late
+capture can duplicate a picture. The figures and paving are drawing aids.
+
+For scene playback pass the spring position in blocks relative to the
+floor mark to `Barrage.jaw(frame, side, spring)` for each side (-1 or 1).
+The pivot follows the position blend. Aim from there to the target, then
+rotate the lower jaw about local X by the hinge angle in degrees. Sample
+`Barrage.STREAM` by absolute frame, including shots already in flight at
+the cut. The player steps toward negative X with the camera on positive Z.
+Impacts stay at the recorded lane ends. Spill covers exposed full blocks
+on the mark plane only. No projectile entities or block updates are needed.
+
 ## Cave duellist
 
 Use `testbed/film/cave.shots` on a disposable BossShots world. The three reserved

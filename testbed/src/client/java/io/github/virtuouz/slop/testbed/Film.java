@@ -177,6 +177,10 @@ public final class Film {
 
     /** Whether the step was one of this class's. */
     static boolean run(Minecraft game, String line) {
+        if (line.startsWith("barrage ")) {
+            BarrageTake.start(line);
+            return true;
+        }
         if (line.startsWith("carry ")) {
             Carry.select(line.substring(6));
             return true;
@@ -306,6 +310,10 @@ public final class Film {
         return new File(System.getProperty("slop.shots.folder"), "film/" + of);
     }
 
+    static int captureFrame() {
+        return frame;
+    }
+
     public static void beforeOverlays() {
         if (name != null && fractureStart >= 0) {
             FracturePass.draw(fractureStart + frame / 2);
@@ -335,6 +343,7 @@ public final class Film {
         View flight = Flight.view();
         if (flight != null) return flight;
         if (terraceFrame() >= 0) return Terrace.camera(terraceFrame());
+        if (BarrageTake.active()) return BarrageTake.view(frame);
         Minecraft game = Minecraft.getInstance();
         if (follow && view != null && game.player != null) {
             Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
@@ -374,6 +383,7 @@ public final class Film {
             if (fractureStart >= 0) FracturePass.close();
             LOGGER.info("filmed {}: {} pictures, {} of them doubled", name, frames, late);
             name = null;
+            BarrageTake.stop();
             Trace.stop();
         }
     }
