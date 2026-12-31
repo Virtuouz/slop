@@ -293,6 +293,11 @@ keep the raised rear camera but skip the wider first-person view with
 - `shoulder` remains an explicit override for players who want to cut
   to the rear view while in first person.
 
+Without a separate first-person drawing, both arms follow the body drawing.
+The client shifts them and the weapon together to fit a broad head beside
+your aim. The actual hit path stays unchanged. Try the
+[vault study](art/README.md#derive-the-first-person-view).
+
 ## Drawing a bow
 
 With Slop Weapons, hold use to draw a bow. The arms follow the grip and
@@ -488,25 +493,17 @@ after.
 | `drag` | How far to lower a trailing blade to the ground, from 0 (usual) to 1 (rests on its back). Seen from outside |
 | `walk` | How much walking shows in legs and hips while the body moves, 0 to 1. At 0 they stay as drawn. 1 without it |
 
-In your own view **a fist never opens**: a weapon tilts in it by at most 28 degrees either way from
-standing square to the forearm. If `view_blade` points further, the whole arm turns with it and the
-hand stays where `view_hand` has it. With both hands on a shaft this counts for each fist.
+For a drawn first-person pose, `wrist_degrees` in `config/slop_combat_client.json`
+sets how far a weapon may tilt from square to the forearm. The default is 28 degrees.
+Use 0 for square or 90 to allow the full range. This applies to both hands.
+A move with [arms derived from its body](art/README.md#derive-the-first-person-view)
+uses the drawn elbows and grip directly.
 
-And **an elbow stays on its own side**: no further across than the breastbone, below its fist, and
-not in front of it. So a right arm comes into the picture from the lower right or from below. The
-elbow finds its place by itself. But where hand and weapon are drawn so that no arm can keep both
-rules, tests fail, and the drawing has to give. What helps: keep the hand within about 0.25 blocks of
-the middle when it is across the body, and let a weapon that is up on the far side lean back over the
-shoulder instead of standing upright or pointing forward. Cuts from the far side come in flat.
-Where an arm has to pass from behind its fist to below it, as when a hammer starts to strike, let the
-hands dip out of the picture for that moment.
-
-And **the arm stays calm**: it never swings out or spins while its weapon hardly moves. The code plans
-the way of the forearm for a whole movement, and once more when a roll, a block, a late click or
-another weapon breaks one off. There is nothing to draw for it.
-
-Tests hold every drawn weapon to these rules. Seen by others, an arm can still be nearly in line with
-its weapon in a blow.
+The legacy swing solver prefers an elbow below and behind its fist on the
+same side of the chest. It plans the forearm's path through the movement
+and plans again after an interruption. Tests check the stock drawings at
+the default setting. For an arm that crosses the chest or turns back
+toward the player, try a move with derived arms.
 
 Feet and hips go ahead of the chest, that of the hands, and those of the weapon, by themselves. What
 is hit stops the weapon for a moment in the attacker's own game.
@@ -1044,7 +1041,7 @@ chest and waist lean, bend and twist separately. In third person, on your own
 player and on others, the skin, jacket and armor boxes that follow the body
 bend together. The neck and shoulders move with the chest. Held items follow
 the fists on the baked path. First person shows hands and weapons on its own
-tracks or uses the path when those tracks are absent. The camera stays put.
+tracks or derives both arms from the body and weapon path. The camera stays put.
 Clips without a waist track use the original bend.
 
 ## Trying a sword drawing

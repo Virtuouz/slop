@@ -157,7 +157,7 @@ final class ArmWay {
         for (int k = 0; k < SIDES; k++) {
             Vector3f one = Around.turned(side, blade, 2 * Math.PI * k / SIDES);
             for (int n = 0; n < TILTS; n++) {
-                double tilt = Forearm.TILTS * (2.0 * n / (TILTS - 1) - 1);
+                double tilt = Forearm.tilts() * (2.0 * n / (TILTS - 1) - 1);
                 all[k * TILTS + n] = Forearm.along(one, blade, tilt);
             }
         }

@@ -1,5 +1,8 @@
 # Unreleased
 
+- Draw both arms from a move’s body and grip tracks when first-person keys
+  are absent. Try the wide vault in the optional mace rehearsal.
+  Set `wrist_degrees` for separate hand drawings (default 28).
 - Ease late move updates through the swing in both views. Keep the hands
   and weapon together when a linked attack changes time.
 - Compare sketch marks and motion charts with filmed client paths and server hits.

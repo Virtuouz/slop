@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.client.camera.MoveCamera;
+import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.config.Settings;
 import java.util.Map;
@@ -27,9 +28,10 @@ public record ClientSettings(
         boolean turnLook,
         int abilitySize,
         boolean showAbilities,
+        double wristDegrees,
         Map<String, MoveCamera.View> moveCameras) {
     private static final ClientSettings DEFAULT =
-            new ClientSettings(true, 1, 1, 1, .55, 1, false, true, 18, true, Map.of());
+            new ClientSettings(true, 1, 1, 1, .55, 1, false, true, 18, true, 28, Map.of());
 
     static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -75,6 +77,11 @@ public record ClientSettings(
                                                     DEFAULT.showAbilities)
                                             .forGetter(ClientSettings::showAbilities),
                                     Settings.setting(
+                                                    "wrist_degrees",
+                                                    Codec.doubleRange(0, 90),
+                                                    DEFAULT.wristDegrees)
+                                            .forGetter(ClientSettings::wristDegrees),
+                                    Settings.setting(
                                                     "move_cameras",
                                                     Codec.unboundedMap(
                                                             Codec.STRING, MoveCamera.View.CODEC),
@@ -86,6 +93,7 @@ public record ClientSettings(
 
     static void load() {
         file = ConfigFile.register(SlopCombat.MOD_ID + "_client", CODEC, DEFAULT);
+        OwnHold.wristLimit(() -> get().wristDegrees());
     }
 
     public static ClientSettings get() {

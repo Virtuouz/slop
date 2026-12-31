@@ -169,7 +169,7 @@ fist for inspection. The game deforms the existing skin and sleeves.
 Export either or both optional body nodes `wrist_r`, `wrist_l` as local rotations
 after the elbow in file axes. Each uses the usual quaternion track through the end
 of the clip. Add intermediate keys to specify long turns. The existing track reader
-rejects neighbouring rotations over 170°. The separate first-person rig is unchanged.
+rejects neighbouring rotations over 170°. See [derived arms](#derive-the-first-person-view) for moves without separate hand keys.
 
 ```sh
 art=mods/combat/art
@@ -537,7 +537,7 @@ Bake it down to this:
 - Add an optional [`waist`](#bend-the-middle-of-a-move) rotation at the blade key times to control the middle of the trunk.
 - `hips` also moves, in units of 16 of the model's pixels above the ground.
 - A blade points along -Z, with its flat side to X, and has its keys when hips, chest and arm have theirs. Where its fist is follows from the arm.
-- Optional: a second animation called `own` for the own view, with `hand_r`, `hand_l`, `elbow_r`, `elbow_l`. Hands are the closed fists in blocks from the eye, and turn with the blade along +Z. An elbow's place says where the arm comes from. It is a wish: the closed fist holds a weapon within 28° of square to the forearm, and the game turns the forearm if a drawing asks for more. Keep the wish close to that, or the arm swings about by itself.
+- Optional: a second animation called `own` for the own view, with `hand_r`, `hand_l`, `elbow_r`, `elbow_l`. Hands are the closed fists in blocks from the eye, and turn with the blade along +Z. An elbow's place says where the arm comes from. The client turns the forearm to keep a weapon within `wrist_degrees` of square (28° by default, 0–90°).
 - Outside, the game puts fists and weapons on the blade path. If one is out of the arm's reach, the shoulders and then the hips go after it. Check the reach notes and the packed socket validation.
 - A node called `track_<name>` with a place and a turn becomes a path of its own: a thrown weapon, a claw, a tail. Along +Z, in blocks from the feet. A file may have only these, for a creature.
 
@@ -590,6 +590,27 @@ two degrees of body rotation error, one pixel of height change for a loaded poin
 three pixels of drift per plant or pivot. These are drawing checks. A wall, moving
 floor or jump still needs playback checks against the accepted movement.
 
+## Derive the first-person view
+
+Set `derive_eye=True` on a kit `Move` to omit the `own` animation.
+Existing drawings still export their hand keys by default. With no companion
+or embedded hands the client samples the body elbows, free fist and weapon
+path. Shared grips use both socket offsets, including slides and releases.
+The forearms can point back and the wrist can turn through the whole stroke.
+The sleeves extend out of frame, opening to the weapon side as the haft points down.
+
+The preview and game translate both fists and the weapon together. They
+estimate a broad head centred four fifths of the way along the weapon, with
+a radius of 56% of its length. This framing choice fits the study hammer.
+Check the actual model, especially through the transition from carry.
+For a different composition supply a companion. Guard clips still need `own`.
+
+After `:mods:combat:prepareSketch`, run
+`python3 -B mods/combat/art/sketch.py set mods/combat/art/trial/eye.py --stage`.
+Enable both sketch packs in a disposable world. Use the [move camera](../README.md#trying-a-camera-for-one-move)
+example with `wide` for `sketch:cut#s1_sprint`. Sprint and tap with a mace.
+Compare with three taps of an iron sword, which keeps its own drawing.
+
 ## First-person companions for version 2
 
 The test profile in [eye_profile.py](test/eye_profile.py) uses the stock sword graph.
@@ -601,8 +622,8 @@ the files under `assets/slop_combat/slop_combat/clip/` are
 * `eye_v2/sword/middle/shield.clip` for both hands with a vanilla shield in the off hand
 
 Only the second takes over the shield. Without it the plain cut still works and an
-untracked occupied hand stays with the game. Without either the existing embedded
-`own` animation or path estimate plays, including its turn with the body. Item use
+untracked occupied hand stays with the game. Without either, the embedded `own`
+animation takes precedence over the derived view. Item use
 and scoping still take priority. A brace is a drawing and grants no block or cancel.
 
 A3 should bake the four `own` tracks described above. Draw right-handed once.

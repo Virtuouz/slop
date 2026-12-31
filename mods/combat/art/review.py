@@ -141,7 +141,11 @@ def measure_hand(folder, move, motion, track="main", span=None, second=False, fi
     from kit import aim, blend
     covered, lain = [], []
     danger = move.spans
-    for (k, p), (l, q) in zip(zip(move.keys, poses), zip(move.keys[1:], poses[1:])):
+    segments = zip(zip(move.keys, poses), zip(move.keys[1:], poses[1:]))
+    if move.derive_eye:
+        notes.append("Derived eye track. Check sight clearance in the rendered view.")
+        segments = ()
+    for (k, p), (l, q) in segments:
         for i in range(ceil(k.tick*4), ceil(l.tick*4)):
             now = i/4
             u = EASE[l.ease]((now-k.tick)/(l.tick-k.tick))
