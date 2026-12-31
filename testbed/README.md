@@ -63,6 +63,13 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Second flurry rehearsal
+
+Run [s08.shots](src/main/resources/stage/s08.shots) through BossShots in a
+disposable flat world. It replaces terrain near the origin. The 110 pictures
+in `film/s08` play at 30 fps. Both players use the figure stand and the
+stage camera. See [the join marks](src/main/resources/stage/s08.md) for the
+recoil, disc finish and effect attachments.
 ## Distant hits
 
 Run [s09.shots](src/main/resources/stage/s09.shots) in a disposable

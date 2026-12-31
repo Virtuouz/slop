@@ -9,6 +9,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -74,6 +75,10 @@ final class FigureStand {
             if (frame >= 0) {
                 if (stand == null) stand = new FigureStand(Minecraft.getInstance());
                 SuspensionStand.draw(context, frame + 495);
+            }
+            if (Stage.frameFor("s08") >= 0) {
+                if (stand == null) stand = new FigureStand(Minecraft.getInstance());
+                FlurryStand.draw(context, stand, (float) (681 + Stage.timeFor("s08") * 1.5));
             }
             Stage.figures(context);
             if (stand == null) return;
@@ -201,31 +206,7 @@ final class FigureStand {
         stack.pushPose();
         stack.translate(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z);
         stack.scale(.9375f, -.9375f, -.9375f);
-        for (var entry : drawing.colors().entrySet()) {
-            String name = entry.getKey();
-            String part =
-                    switch (name) {
-                        case "chest" -> "body";
-                        case "arm_r" -> "right_arm";
-                        case "arm_l" -> "left_arm";
-                        case "leg_r" -> "right_leg";
-                        case "leg_l" -> "left_leg";
-                        case "foot_r", "foot_l" -> "boot";
-                        default -> name;
-                    };
-            var joint = parts.get(name);
-            pivot(stack, joint);
-            var skin = model.getChild(part);
-            skin.setPos(0, 0, 0);
-            Bending.set(skin, joint.bend());
-            boolean textured = costume != null && !name.startsWith("leg_") && !part.equals("boot");
-            var surface =
-                    textured
-                            ? context.consumers()
-                                    .getBuffer(RenderType.entitySolid(PropMesh.texture(costume)))
-                            : context.consumers().getBuffer(RenderType.entitySolid(white));
-            paint(stack, surface, skin, entry.getValue());
-        }
+        body(context, parts, drawing.colors(), costume);
         for (var box : drawing.boxes()) {
             pivot(stack, parts.get(box.joint()));
             var c = box.center();
@@ -259,6 +240,43 @@ final class FigureStand {
         }
         if (staged != null) staged.draw(context, parts, tick, white, guides);
         stack.popPose();
+    }
+
+    void body(WorldRenderContext context, Map<String, Limb> parts, Map<String, Integer> colors) {
+        body(context, parts, colors, null);
+    }
+
+    private void body(
+            WorldRenderContext context,
+            Map<String, Limb> parts,
+            Map<String, Integer> colors,
+            @Nullable String costume) {
+        var stack = context.matrixStack();
+        for (var entry : colors.entrySet()) {
+            String name = entry.getKey();
+            String part =
+                    switch (name) {
+                        case "chest" -> "body";
+                        case "arm_r" -> "right_arm";
+                        case "arm_l" -> "left_arm";
+                        case "leg_r" -> "right_leg";
+                        case "leg_l" -> "left_leg";
+                        case "foot_r", "foot_l" -> "boot";
+                        default -> name;
+                    };
+            var joint = parts.get(name);
+            pivot(stack, joint);
+            var skin = model.getChild(part);
+            skin.setPos(0, 0, 0);
+            Bending.set(skin, joint.bend());
+            boolean textured = costume != null && !name.startsWith("leg_") && !part.equals("boot");
+            var surface =
+                    textured
+                            ? context.consumers()
+                                    .getBuffer(RenderType.entitySolid(PropMesh.texture(costume)))
+                            : context.consumers().getBuffer(RenderType.entitySolid(white));
+            paint(stack, surface, skin, entry.getValue());
+        }
     }
 
     static void pivot(PoseStack stack, Limb joint) {

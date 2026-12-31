@@ -30,6 +30,8 @@
 
 - Add command-only player costumes, glowing weapons, crossed swords
   and hip or hand scabbards for filming. See the [socket table](README.md#drawing-sockets).
+- Stage the second flurry on two player figures, with a continuous recoil,
+  a camera whip and a separate cue sheet for the effects pass.
 - Stage the crossing reply on two player meshes with a tracked camera,
   three-frame handles and a clean take for inspecting the poses.
 - Stage a two-player vault over a diving opponent with a free scythe,
