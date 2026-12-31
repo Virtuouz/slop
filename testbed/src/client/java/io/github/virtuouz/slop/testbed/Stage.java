@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 public final class Stage {
     @Nullable private static Stage active;
     private final Scene scene;
+    @Nullable private final SkyBarrage barrage;
     private final String sceneName;
     @Nullable private final OrbitTake orbit;
     @Nullable private final VaultTake vault;
@@ -50,6 +51,7 @@ public final class Stage {
         until = args.length > 4 ? Double.parseDouble(args[4]) : scene.end();
         if (!(from >= 0 && until > from && until <= scene.end()))
             throw new IllegalArgumentException("Bad range");
+        barrage = args[1].equals("s12") ? new SkyBarrage(!name.endsWith("-clean")) : null;
         folder = Film.folder(name);
         folder.mkdirs();
         audit = args.length > 5 && args[5].equals("audit") ? new StageAudit(folder) : null;
@@ -191,6 +193,11 @@ public final class Stage {
         if (take == null || !take.started) return;
         take.tick++;
         for (StageActor actor : take.actors) actor.tick(take.tick);
+    }
+
+    static void drawBarrage(WorldRenderContext context) {
+        if (active != null && active.barrage != null)
+            active.barrage.draw(context, active.frame + 1073);
     }
 
     static void drawDistantHits(WorldRenderContext context) {

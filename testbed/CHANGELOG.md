@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage the seated turn, twin barrage and impact tails with [S12](README.md#sky-and-barrage-rehearsal).
 - Stage the high dive with two player drawings, a late jaw reveal and a continuous low pass.
 - Stage two dodges with independently fading poses on the player drawing rig.
 - Stage the broken paving rehearsal with three fixed echoes and temporary
