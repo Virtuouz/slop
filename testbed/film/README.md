@@ -727,3 +727,20 @@ stay down until reset.
 | Fall and get-up | Weapons 1077–1092 for the fall. The rise is a trial extension. |
 | Launch and juggle | Scythe 2569–2590 for the launch. The second hit tests redirection. |
 | Terminal | Weapons 943–956, 1084–1092 and scythe 2577–2590 |
+
+## Temporary paving in BossShots
+
+Run `testbed/film/paving.shots` in a fresh shots world. It builds a sample floor,
+then films a dressed impact, the stones alone and a high reverse view. Compare
+pictures 14 and 108 in each take for the high ridge and the low broken rim.
+Check the crest and rim stills if a slow recorder doubles either picture.
+Compare before, seek and off for any damage left behind.
+
+Use `paving <x> <y> <z> <seed> <age> clean|dressed` before `film`.
+Give the block coordinates of the air above the main floor. Exposed bottom
+slabs there also participate. Age is in ticks relative to impact, so -2 gives
+six lead-in pictures at 60 fps. A still uses that age directly. Each film
+starts again at the supplied age. Use `paving off` to clear the cue.
+The meshes sample the client level and have no collision. For a different
+clock call `stand.draw(context, elapsedTicks - contactTick)` on a
+`PavingStand` instance from the world render pass.

@@ -217,6 +217,7 @@ public final class BossShots implements ClientModInitializer {
         WorldRenderEvents.START.register(context -> Stage.beforeRender());
         WorldRenderEvents.LAST.register(context -> Stage.lights(context.camera().getPosition()));
         FigureStand.register();
+        PavingStand.register();
         ScreenCues.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.END.register(context -> {
@@ -339,6 +340,7 @@ public final class BossShots implements ClientModInitializer {
             return; // read before the world is made
         }
         if (Film.run(game, line)
+                || PavingStand.run(line)
                 || MobActors.run(game, line)
                 || ScreenCues.run(game, line)
                 || FilmSet.run(game, server, line)

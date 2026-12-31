@@ -295,6 +295,10 @@ public final class Film {
         return new File(System.getProperty("slop.shots.folder"), "film/" + of);
     }
 
+    static double pavingTime() {
+        return name == null ? 0 : frame / (double) PER_TICK;
+    }
+
     static double arrivalFrame() {
         return arrival && name != null ? frame / 2.0 : -1;
     }
