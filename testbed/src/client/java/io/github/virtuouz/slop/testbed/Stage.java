@@ -121,6 +121,10 @@ public final class Stage {
         return active != null && active.sceneName.equals(name) ? active.time : -1;
     }
 
+    static String takeName() {
+        return active.folder.getName();
+    }
+
     static void figures(WorldRenderContext context) {
         if (active == null) return;
         for (var clip : active.figures) FigureStand.paintFigure(context, clip, (float) active.time);

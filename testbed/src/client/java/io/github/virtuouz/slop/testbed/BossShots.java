@@ -219,6 +219,7 @@ public final class BossShots implements ClientModInitializer {
         WorldRenderEvents.START.register(context -> Stage.beforeRender());
         WorldRenderEvents.LAST.register(context -> Stage.lights(context.camera().getPosition()));
         FigureStand.register();
+        CrossingReply.register();
         WheelStand.register();
         PavingStand.register();
         ScreenCues.register();

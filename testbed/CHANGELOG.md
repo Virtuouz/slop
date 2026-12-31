@@ -29,6 +29,8 @@
 
 - Add command-only player costumes, glowing weapons, crossed swords
   and hip or hand scabbards for filming. See the [socket table](README.md#drawing-sockets).
+- Stage the crossing reply on two player meshes with a tracked camera,
+  three-frame handles and a clean take for inspecting the poses.
 - Stage a two-player vault over a diving opponent with a free scythe,
   two passing jaws and an overhead camera in the S07 film.
 - Film the scythe skim, planted hook and release in clean and dressed

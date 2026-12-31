@@ -63,6 +63,12 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Crossing reply
+
+Run [s16.shots](src/main/resources/stage/s16.shots) in a disposable world
+to film the airborne curl, crossing and retreat with and without guide
+strokes. See [the drawing and join marks](src/main/resources/stage/s16.md)
+for the 30 fps clock, grip targets and camera.
 ## Vanishing leap
 
 In a disposable world, generate the S18 rehearsal for BossShots from the
