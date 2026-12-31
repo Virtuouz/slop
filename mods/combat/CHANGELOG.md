@@ -1,5 +1,7 @@
 # Unreleased
 
+- Draft editable move marks from a finished clip or chain with the offline
+  [marks command](art/marks.md). Stock attacks keep their timings.
 - Export a sword sketch as an animated glTF fighter and preview an edited take in the combat kit.
 - Rehearse the ultra greatsword with optional version 2 packs. Compare the original
   side finishes with earlier cuts, try the aerial, landing, crouch and jump attacks,

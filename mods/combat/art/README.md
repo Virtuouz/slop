@@ -25,6 +25,9 @@ roll directly in the blade frame.
 
 Commit the results too. A test fails if they don't fit the drawing.
 
+Use [marks.py](marks.md) to draft editable move timings and steps from a finished
+drawing. The guide compares both trial chains and the sprint vault with their hand-set marks.
+
 ## Sketch a sword cut
 
 From the repository root, use Python 3.10+, the repository JDK and the film stand's
