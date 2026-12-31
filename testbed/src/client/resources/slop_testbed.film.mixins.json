@@ -15,6 +15,7 @@
     "FilmSkinMixin",
     "FilmSkyMixin",
     "FilmSoundMixin",
+    "PropRackMixin",
     "TraceArmMixin",
     "TraceBodyMixin",
     "TraceItemMixin"

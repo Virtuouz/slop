@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.testbed.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.testbed.Props;
 import io.github.virtuouz.slop.testbed.Trace;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 abstract class TraceItemMixin {
-    @Inject(method = "renderItem", at = @At("HEAD"))
+    @Inject(method = "renderItem", at = @At("HEAD"), cancellable = true)
     private void slop_testbed$item(
             LivingEntity entity,
             ItemStack stack,
@@ -25,5 +26,6 @@ abstract class TraceItemMixin {
             int light,
             CallbackInfo info) {
         Trace.item(entity, stack, context, left, poseStack);
+        if (Props.held(entity, stack, context, left, poseStack, buffers, light)) info.cancel();
     }
 }
