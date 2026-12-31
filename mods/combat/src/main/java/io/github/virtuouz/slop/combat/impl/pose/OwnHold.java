@@ -79,6 +79,14 @@ public record OwnHold(Vector3f fist, Vector3f forearm, Quaternionf weapon) {
                 .gripped();
     }
 
+    public OwnHold nearHaft(OwnHold reference) {
+        return new OwnHold(fist, forearm, Stance.nearestFace(reference.weapon, weapon));
+    }
+
+    public OwnHold catchHaft(OwnHold from, OwnHold to, float left) {
+        return mended(from.nearHaft(to), to, left);
+    }
+
     /** Makes up for a jump, see {@link Stance#mended}. */
     public OwnHold mended(OwnHold from, OwnHold to, float left) {
         if (left <= 0) {

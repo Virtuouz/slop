@@ -1,5 +1,8 @@
 # Unreleased
 
+- Interpolate haft rotations through vertical and respect interchangeable
+  hammer faces on export and pickup. Add offline chain films with three
+  angles, slow playback and head trails. Shipped weapons are unchanged.
 - Let attack steps lift the player and carry sprint speed into the first tick.
   Report landings and keep the drawn legs during released spans. Try the
   vault, launcher and finisher in the hammer rehearsal.

@@ -12,6 +12,7 @@ import os
 
 from bake import X, Y, Z, apply, mul, rot
 from kit import IDENTITY, PIXEL, RES, ROOT, Pose, key
+from kit.haft import clearance, dot, nearest
 
 MODEL = ROOT/"mods/weapons/art/drafts/models3d/great_hammer/calibration.json"
 PX = 1/PIXEL  # model pixels to a block
@@ -142,6 +143,7 @@ class Weapon:
     pivot: float = .6  # how far from the hips to the head a turn in the air goes around
     rear: tuple = (-.72, -.2, 4.5)  # the preview's rear camera: round, down, blocks away
     notes: list = None
+    half_turn: bool = False
 
     @property
     def length(self):
@@ -163,6 +165,8 @@ class Weapon:
 
     def line(self, p, yaw):
         """The haft's own turn, as a blade's, with the head rolled as the pose says."""
+        if p.frame:
+            return mul(Y(yaw), p.frame)
         heading, elevation = p.blade
         return rot(Y(yaw+heading), X(-elevation), Z(p.hold[1]), Y(180))
 
@@ -196,7 +200,7 @@ class Weapon:
             return wish
 
         # An arm reaches this far, and folds no nearer than that.
-        most, least = sqrt(ARM*ARM+1)-.25, 5.9
+        most, least = sqrt(ARM*ARM+1)-.5, 5.9
         wanted, pulled = p.hold[0], 0
         low, high = (self.slide[0], -4.3) if wanted < 0 else (4.3, self.slide[1])
 
@@ -219,6 +223,7 @@ class Weapon:
             return worst
 
         for _ in range(8):
+            grip = clearance(grip, along, neck, hips)
             way = tuple(g-s for s, g in zip(pivots[-1], grip))
             far = sqrt(sum(a*a for a in way))
             if not least <= far <= most:
@@ -249,16 +254,11 @@ class Weapon:
         return (upper, elbow, blade), (other, fold, IDENTITY), at
 
     def same(self, a, b):
-        """A haft that has gone once round, or a body that has, is where it began."""
-        def wrapped(p):
-            (heading, elevation), (off, turn) = p.blade, p.hold
-            elevation = (elevation+180) % 360-180
-            if abs(elevation) > 90:
-                # Past straight up or down it is the haft the other way round, rolled over.
-                heading, elevation, turn = heading+180, 180-elevation, turn+180
-            return replace(p, blade=(round(heading % 360, 4), round((elevation+180) % 360-180, 4)),
-                           hold=(off, round(turn % 360, 4)), face=p.face % 360)
-        return wrapped(a) == wrapped(b)
+        """Compare the actual frames, including at either pole."""
+        first, last = self.line(a, 0), self.line(b, 0)
+        return (dot(first, nearest(first, last, self.half_turn)) > 1-1e-12
+                and replace(a, blade=b.blade, hold=(a.hold[0], b.hold[1]), face=a.face % 360)
+                == replace(b, face=b.face % 360))
 
     def around(self, p, yaw, q, place):
         """A turn in the air goes around what fighter and head have in common, nearer the
@@ -366,7 +366,7 @@ def hammer(shift=0):
     return Weapon(
         name="great_hammer", calibration=calibration, item="minecraft:mace",
         surface="head", solid="haft", radius=.2, stagger=24, parts=parts,
-        head=(1.125+offset, 1.875+offset, .875, .375), slide=(-8.2+offset*PX, 15), notes=[])
+        head=(1.125+offset, 1.875+offset, .875, .375), slide=(-8.2+offset*PX, 15), notes=[], half_turn=True)
 
 
 HAMMER = hammer(int(os.getenv("SLOP_HAMMER_GRIP", "0")))
@@ -577,29 +577,5 @@ def home(tick, ease="over", over=False, face=0):
 
 
 def phrase(*keys, calm=None):
-    """Keys in order, the head's roll carried on from key to key: the two faces are alike,
-    so half a turn about the haft is no turn. What is left over at the end is put where the
-    haft stands highest, far from floor and body, or in the stretch that begins at tick calm."""
-    keys = list(keys)
-
-    def turn(k):
-        return k.changes.get("hold", STYLE[k.pose].hold)[1]
-
-    def turned(k, by):
-        if not by:
-            return k
-        off = k.changes.get("hold", STYLE[k.pose].hold)[0]
-        return replace(k, changes=k.changes | dict(hold=(off, turn(k)+by)))
-
-    def up(k):
-        return sin(radians(k.changes.get("blade", STYLE[k.pose].blade)[1]))
-
-    for i in range(1, len(keys)-1):
-        keys[i] = turned(keys[i], 180*round((turn(keys[i-1])-turn(keys[i]))/180))
-    left = 180*round((turn(keys[-2])-turn(keys[-1]))/180)
-    if left:
-        high = max(range(len(keys)-1), key=lambda i: min(up(keys[i]), up(keys[i+1])))
-        if calm is not None:
-            high = [k.tick for k in keys].index(calm)
-        keys[high+1:-1] = [turned(k, -left) for k in keys[high+1:-1]]
-    return tuple(keys)
+    """Keep old calls with calm=. Export now chooses equivalent frames after edits."""
+    return keys

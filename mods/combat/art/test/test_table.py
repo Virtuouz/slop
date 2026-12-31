@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bake import apply
 from kit import (CALIBRATION, Move, corkscrew, cut, drag, draw, flip, low_sweep,
                  lunge, rotation, spin)
+from kit.chain import route
 from kit.export import CLASSPATH, DATA, export, java, stage_stance
 from kit.table import COLUMNS, compile_table, table
 
@@ -127,6 +128,13 @@ class TableTest(unittest.TestCase):
             graph = json.loads((data/"graph/cut.json").read_text())["nodes"]
             rules = json.loads((data/"profile/cut.json").read_text())["rules"]
             self.assertEqual(len(graph), 33)
+            visits = list(route(Path(d), ["s1_still", "s2_still", "heavy_rising"]))
+            self.assertEqual(float(visits[0][1]), 2)
+            self.assertEqual(float(visits[0][2]), 10)
+            self.assertEqual(float(visits[1][1]), 0)
+            self.assertEqual(float(visits[1][2]), 9)
+            with self.assertRaisesRegex(ValueError, "no exit"):
+                list(route(Path(d), ["s1_still", "s3_still"]))
             with self.assertRaisesRegex(ValueError, "before the first standing cut"):
                 compile_table(Path(d), [*steps, "heavy"], cells, tap=5.5)
             self.assertEqual(rules["openers"][-1]["target"]["entry"], "tap")

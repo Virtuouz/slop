@@ -182,6 +182,29 @@ public record Stance(
                 .hands(from.main.mix(main, 1 - left), from.other.mix(other, 1 - left));
     }
 
+    /**
+     * Choose once against the pickup frame. Rechoosing as the haft swings can reverse mid-blend.
+     */
+    public Stance catchHaft(Stance from, Stance to, float left, boolean planted) {
+        if (left <= 0) return this;
+        Stance pose = planted ? caught(from, to, left) : mended(from, to, left);
+        var start = nearestFace(to.main.weapon, from.main.weapon);
+        var turn = mended(main.weapon, start, to.main.weapon, left);
+        return pose.hands(new Hand(pose.main.fist, pose.main.elbow, turn), pose.other);
+    }
+
+    /** Local +Z is the haft. Absolute dot ignores the sign of a quaternion. */
+    static Quaternionf nearestFace(Quaternionf reference, Quaternionf turn) {
+        var other = new Quaternionf(turn).mul(0, 0, 1, 0);
+        return Math.abs(reference.dot(other)) > Math.abs(reference.dot(turn)) ? other : turn;
+    }
+
+    public Stance nearHaft(Stance reference) {
+        return hands(
+                new Hand(main.fist, main.elbow, nearestFace(reference.main.weapon, main.weapon)),
+                other);
+    }
+
     private static Hand mended(Hand hand, Hand from, Hand to, float left) {
         return new Hand(
                 mended(hand.fist, from.fist, to.fist, left),

@@ -7,6 +7,7 @@ import os
 import re
 
 from bake import X, Y, Z, apply, arm, bake, body, edges, forearms, look, mul, rot, sleeve, support
+from kit.haft import frames, mirror, slerp
 
 MOD = Path(__file__).resolve().parents[2]
 ROOT = MOD.parents[1]
@@ -44,6 +45,8 @@ class Pose:
     # and blade in the own view. With these, free is the arm that holds it. See kit/twin.py.
     twin: tuple = ()
     eye2: tuple = ()
+    frame: tuple = ()  # solved local weapon rotation
+    view_frame: tuple = ()
 
 
 # The arm without a weapon is a balance arm, not a second weapon arm. It hangs by the hip, a
@@ -356,13 +359,20 @@ def draw(move, motion, off=False, entries=None):
     if motion.turn:
         rotation(motion.turn, start, start, stop)
 
+    if move.weapon:
+        body_keys, eye_keys = frames(poses, move.weapon)
+
     def interpolate(t):
         for i, k in enumerate(move.keys[1:]):
             if t <= k.tick:
                 a = move.keys[i].tick
                 u = EASE[k.ease]((t-a)/(k.tick-a))
-                return Pose(**{name: blend(value, getattr(poses[i+1], name), u)
-                               for name, value in vars(poses[i]).items()})
+                p = Pose(**{name: blend(value, getattr(poses[i+1], name), u)
+                            for name, value in vars(poses[i]).items()})
+                if move.weapon:
+                    p = replace(p, frame=slerp(body_keys[i], body_keys[i+1], u),
+                                view_frame=slerp(eye_keys[i], eye_keys[i+1], u))
+                return p
         return poses[-1]
 
     def at(t):
@@ -395,6 +405,8 @@ def draw(move, motion, off=False, entries=None):
                        feet=((-d, e, f), (-a, b, c)), shift=(-p.shift[0], p.shift[1]),
                        head=(-p.head[0], p.head[1]), face=-p.face,
                        grip=tuple(-v if i == 0 else v for i, v in enumerate(p.grip)),
+                       frame=mirror(p.frame) if p.frame else (),
+                       view_frame=mirror(p.view_frame) if p.view_frame else (),
                        hold=tuple(-v if i == 1 else v for i, v in enumerate(p.hold)))
 
     def root(t):
@@ -565,8 +577,9 @@ def draw(move, motion, off=False, entries=None):
         return joints
 
     def eye(t):
-        x, y, z, yaw, pitch = at(t).eye
-        return (x, y, z), apply(look(-yaw, pitch), (0, 0, 1))
+        p = at(t)
+        x, y, z, yaw, pitch = p.eye
+        return (x, y, z), apply(mirror(p.view_frame) if p.view_frame else look(-yaw, pitch), (0, 0, 1))
 
     elbow = forearms(end, eye, ways=24)
 
@@ -586,11 +599,11 @@ def draw(move, motion, off=False, entries=None):
         if move.weapon:
             # The other fist is on the haft in the own view too.
             left = tuple(a+b*slid.get(t, 0)*PIXEL
-                         for a, b in zip((-x, y, z), apply(look(yaw, pitch), (0, 0, 1))))
+                         for a, b in zip((-x, y, z), apply(p.view_frame, (0, 0, 1))))
         elif p.eye_off:
             a, b, c = p.eye_off
             left = -a, b, c
-        turn = look(yaw, pitch, 180-p.hold[1] if move.weapon else 0)
+        turn = p.view_frame or look(yaw, pitch)
         other = turn if move.weapon else look(*p.shield) if p.shield else IDENTITY
         hands = {"hand_r": (turn, (-x, y, z)), "elbow_r": (IDENTITY, (-ex, ey, ez)),
                 "hand_l": (other, left),
@@ -623,8 +636,11 @@ def draw(move, motion, off=False, entries=None):
             face = dict(track="off", start=[-.52, -.15, 0], end=[.52, -.15, 0], radius=.1)
             strike["face"] = solid["rim"] = face
         parts = dict(sockets=sockets, strike=strike, solid=solid)
+    markers = move.markers
+    if move.weapon and move.weapon.half_turn:
+        markers = markers | {"main_half_turn": 0}
     art = support(travel, spans=spans, **parts, entries=entries or {"catch": 0},
-                  cosmetic=move.markers)
+                  cosmetic=markers)
     drawing = bake(end, pose, own, support=art)
     if move.cues:
         drawing["extras"]["slop_support"]["cues"] = sorted(move.cues, key=lambda c: c["tick"])

@@ -555,15 +555,23 @@ public final class MovePoses {
                                     drawing.otherFoot().moved(shift.x, shift.y, shift.z));
         }
         // Keep the turn of a free spin. Mixing toward a moving blade can reverse at 180 degrees.
-        Mending.By<Stance> blend =
-                support != null && running && !support.art().freeFeet(now.tick())
-                        ? Stance::caught
-                        : Stance::mended;
-        if (run.part().pass().isPresent()) blend = MovePoses::intoPass;
+        boolean planted = support != null && running && !support.art().freeFeet(now.tick());
+        Mending.By<Stance> blend = planted ? Stance::caught : Stance::mended;
+        boolean symmetric = Drawing.halfTurn(support);
+        if (symmetric) {
+            blend = (at, from, to, leftOver) -> at.catchHaft(from, to, leftOver, planted);
+        }
+        if (run.part().pass().isPresent()) {
+            blend =
+                    symmetric
+                            ? (at, from, to, leftOver) ->
+                                    intoPass(at, from.nearHaft(to), to, leftOver)
+                            : MovePoses::intoPass;
+        }
         Stance shown = state.body.at(now, time, drawing, blend);
         float how = (float) now.weight();
         float legs = rides ? 0 : how;
-        Stance all = base.mix(shown, how, legs);
+        Stance all = base.mix(symmetric && how < 1 ? shown.nearHaft(base) : shown, how, legs);
         int mainEdge = 0, otherEdge = 0;
         boolean locked = running && support != null && now.locksHands(time);
         boolean shared = false;

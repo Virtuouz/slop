@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.Profile;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Support;
+import io.github.virtuouz.slop.combat.impl.move.Timing;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
@@ -25,8 +26,10 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Map;
 import javax.imageio.ImageIO;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -137,7 +140,8 @@ public final class Preview {
         return false;
     }
 
-    private static Preview validate(Path dir, boolean mirror, float length) throws IOException {
+    private static Preview validate(
+            Path dir, boolean mirror, float length, Map<String, Preview> cells) throws IOException {
         var root = ResourceLocation.parse("sketch:cut");
         var paths = new HashMap<ResourceLocation, BladePath>();
         var indexes = new HashMap<ResourceLocation, Plan.SupportIndex>();
@@ -201,6 +205,7 @@ public final class Preview {
                                 entry.getKey(),
                                 clips.get(key),
                                 supports.get(key));
+                cells.put(entry.getKey(), preview);
                 preview.check();
                 if (preview.clear != null)
                     clearance.append(entry.getKey()).append(preview.clear).append('\n');
@@ -236,13 +241,15 @@ public final class Preview {
         private final float[] depth = new float[W * H];
         private final int stride;
         private final int left;
+        private final boolean chain;
 
-        Camera(BufferedImage image, int view, Vector3f offset) {
+        Camera(BufferedImage image, int view, Vector3f offset, boolean chain) {
+            this.chain = chain;
             this.view = view;
             this.offset = offset;
             pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
             stride = image.getWidth();
-            left = W * view;
+            left = W * (view == 4 ? 2 : view);
             Arrays.fill(depth, Float.NEGATIVE_INFINITY);
         }
 
@@ -252,10 +259,12 @@ public final class Preview {
                 return new Vector3f(W / 2f + zoom * point.x, H / 2f - zoom * point.y, zoom);
             }
             var p = new Vector3f(point).add(offset).sub(0, 9, 0);
-            p.rotateY(view == 0 ? (float) Math.PI / 2 : REAR)
+            p.rotateY(view == 4 ? (float) Math.PI : view == 0 ? (float) Math.PI / 2 : REAR)
                     .rotateX(view == 0 ? -.088f : StudySword.TILT);
             float distance = (view == 0 ? 3.4f : StudySword.FAR) / (float) Support.PIXEL;
+            if (chain) distance = Math.max(distance, 108);
             float zoom = ZOOM * (view == 0 ? 4.3f : 4.95f) * distance / (distance - p.z);
+            if (chain) zoom *= .81f;
             return new Vector3f(W / 2f - zoom * p.x, 151 + StudySword.DROP + zoom * p.y, zoom);
         }
 
@@ -620,10 +629,21 @@ public final class Preview {
 
     private BufferedImage frame(
             double t, String name, boolean sheet, Stance stance, Stance.Solved solved) {
+        return frame(t, name, sheet, stance, solved, null, new Vector3f());
+    }
+
+    private BufferedImage frame(
+            double t,
+            String name,
+            boolean sheet,
+            Stance stance,
+            Stance.Solved solved,
+            ArrayDeque<Vector3f> trail,
+            Vector3f root) {
         int views = sheet ? 4 : 3;
         var image = new BufferedImage(W * views, H, BufferedImage.TYPE_INT_RGB);
         var offset =
-                System.getenv("SKETCH_FOLLOW") != null
+                trail != null || System.getenv("SKETCH_FOLLOW") != null
                         ? new Vector3f()
                         : travel(t).sub(travel(clip.ticks()).mul(.5f));
         boolean main = pair ? live("main", t) : t >= live.first() && t < live.end();
@@ -637,8 +657,9 @@ public final class Preview {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(new Color(view == 3 ? 0xe4e8ea : 0x192433));
             g.fillRect(1, 1, W - 2, H - 2);
-            var c = new Camera(image, view, offset);
-            if (view == 2) {
+            boolean front = view == 2 && trail != null;
+            var c = new Camera(image, front ? 4 : view, offset, trail != null);
+            if (view == 2 && !front) {
                 stroke(g, 0x779098, 1, W / 2 - 5, H / 2, W / 2 + 5, H / 2);
                 stroke(g, 0x779098, 1, W / 2, H / 2 - 5, W / 2, H / 2 + 5);
                 var hands = Drawing.own(clip, t, mirror);
@@ -660,9 +681,43 @@ public final class Preview {
                             new Vector3f(-plate[1].x, -plate[1].y, plate[1].z),
                             .05f);
             } else {
-                int floor = Math.round(c.project(new Vector3f(0, 24, 0)).y);
+                int floor = Math.round(c.project(new Vector3f(0, 24 - root.y, 0)).y);
                 stroke(g, view == 3 ? 0xb9c0c6 : 0x516277, 1, 0, floor, W, floor);
-                if (view != 3)
+                if (trail != null) {
+                    // Marks a block apart make travel readable under a following camera.
+                    float block = (float) (1 / Support.PIXEL);
+                    float step = (view == 0 ? root.z : root.x) % block;
+                    for (int mark = -6; mark <= 6; mark++) {
+                        float at = mark * block - step;
+                        var foot =
+                                c.project(
+                                        new Vector3f(
+                                                view == 0 ? 0 : at,
+                                                24 - root.y,
+                                                view == 0 ? at : 0));
+                        stroke(
+                                g,
+                                0x516277,
+                                2,
+                                (int) foot.x,
+                                (int) foot.y,
+                                (int) foot.x,
+                                (int) foot.y + 5);
+                    }
+                    var last = c.project(head(stance));
+                    for (var point : trail) {
+                        var dot = c.project(new Vector3f(point).sub(root));
+                        stroke(
+                                g,
+                                0x63cfc3,
+                                2,
+                                (int) last.x,
+                                (int) last.y,
+                                (int) dot.x,
+                                (int) dot.y);
+                        last = dot;
+                    }
+                } else if (view != 3)
                     for (int i = 1; i <= 8 && t >= i * .125; i++) {
                         double past = t - i * .125;
                         var dot = c.project(tip(pose(past)).add(travel(past)).sub(travel(t)));
@@ -712,7 +767,7 @@ public final class Preview {
                     switch (view) {
                         case 0 -> name + "  /  SIDE  /  " + t + " t";
                         case 1 -> "REAR  /  " + (mirror ? "LEFT" : "RIGHT");
-                        case 2 -> "EYE  /  " + t + " t";
+                        case 2 -> (front ? "FRONT  /  " : "EYE  /  ") + t + " t";
                         default -> "SILHOUETTE   /   " + t + " t";
                     },
                     12,
@@ -723,12 +778,121 @@ public final class Preview {
         return image;
     }
 
+    private Vector3f head(Stance stance) {
+        if (StudySword.STUDY == null) return tip(stance);
+        var head = StudySword.STUDY.head();
+        return new Vector3f(stance.main().fist())
+                .fma((head[0] + head[1]) * .5f, stance.main().blade());
+    }
+
+    private static ByteBuffer buffer() {
+        return ByteBuffer.allocate(W * 3 * H * 4).order(ByteOrder.LITTLE_ENDIAN);
+    }
+
+    private static Process encoder(Path film, int rate) throws IOException {
+        return new ProcessBuilder(
+                        System.getenv().getOrDefault("FFMPEG", "ffmpeg"),
+                        "-loglevel",
+                        "error",
+                        "-y",
+                        "-f",
+                        "rawvideo",
+                        "-pixel_format",
+                        "bgr0",
+                        "-video_size",
+                        3 * W + "x" + H,
+                        "-framerate",
+                        Integer.toString(rate),
+                        "-i",
+                        "-",
+                        "-threads",
+                        "2",
+                        "-preset",
+                        "veryfast",
+                        "-pix_fmt",
+                        "yuv420p",
+                        film.toString())
+                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .start();
+    }
+
+    /** A buffered route on clear ground. Keep the last displayed pose and world-space trail. */
+    private static void chain(Map<String, Preview> cells, String[] args)
+            throws IOException, InterruptedException {
+        var encoder = encoder(Path.of(args[0], "chain.mp4"), 80);
+        var bytes = buffer();
+        var trail = new ArrayDeque<Vector3f>();
+        var origin = new Vector3f();
+        Stance last = null;
+        double next = 0;
+        try (var stream = encoder.getOutputStream()) {
+            for (int i = 4; i < args.length; i += 3) {
+                var p = cells.get(args[i]);
+                var clock = Timing.of(p.plan.node(p.node), p.plan.graph().clock(), 1.6, 0);
+                double entry = Double.parseDouble(args[i + 1]);
+                double end = Double.parseDouble(args[i + 2]);
+                double start = clock.real(entry);
+                double duration = clock.real(end) - start;
+                double limit =
+                        p.support
+                                .art()
+                                .cosmetic()
+                                .getOrDefault("blend_end", Double.POSITIVE_INFINITY);
+                double window =
+                        Math.clamp(
+                                Math.min(clock.real(p.live.first()) - .5, clock.real(limit))
+                                        - start,
+                                1,
+                                Playing.INTO);
+                var from = last;
+                var to = p.pose(clock.file(start + next));
+                double since = next;
+                origin.sub(p.travel(entry));
+                for (; next < duration; next += .25) {
+                    double tick = clock.file(start + next);
+                    var pose = p.pose(tick);
+                    if (from != null && next - since < window) {
+                        boolean planted = !p.support.art().freeFeet(tick);
+                        double u = (next - since) / window;
+                        float left = (float) (1 - u * u * (3 - 2 * u));
+                        pose =
+                                Drawing.halfTurn(p.support)
+                                        ? pose.catchHaft(from, to, left, planted)
+                                        : planted
+                                                ? pose.caught(from, to, left)
+                                                : pose.mended(from, to, left);
+                    }
+                    var root = p.travel(tick).add(origin);
+                    var image =
+                            p.frame(tick, p.node, false, pose, p.solve(pose, tick), trail, root);
+                    bytes.asIntBuffer()
+                            .put(((DataBufferInt) image.getRaster().getDataBuffer()).getData());
+                    stream.write(bytes.array());
+                    trail.addFirst(p.head(pose).add(root));
+                    if (trail.size() > 8) trail.removeLast();
+                    last = pose;
+                }
+                origin.add(p.travel(end));
+                next -= duration;
+            }
+        } finally {
+            encoder.waitFor();
+        }
+        if (encoder.exitValue() != 0) throw new IOException("ffmpeg failed");
+    }
+
     public static void main(String[] args) throws IOException, InterruptedException {
+        var cells = new HashMap<String, Preview>();
         var preview =
                 validate(
                         Path.of(args[0]),
                         Boolean.parseBoolean(args[1]),
-                        StudySword.length(Float.parseFloat(args[3])));
+                        StudySword.length(Float.parseFloat(args[3])),
+                        cells);
+        if (args[2].equals("--chain")) {
+            chain(cells, args);
+            return;
+        }
         var dir = preview.dir;
         StudySword.write(dir.resolve("assets"), preview.length);
         if (args[2].isEmpty()) return;
@@ -744,32 +908,8 @@ public final class Preview {
         }
         var sheet = new BufferedImage(W * 4, H * times.length, BufferedImage.TYPE_INT_RGB);
         var g = sheet.createGraphics();
-        var encoder =
-                new ProcessBuilder(
-                                System.getenv().getOrDefault("FFMPEG", "ffmpeg"),
-                                "-loglevel",
-                                "error",
-                                "-y",
-                                "-f",
-                                "rawvideo",
-                                "-pixel_format",
-                                "bgr0",
-                                "-video_size",
-                                3 * W + "x" + H,
-                                "-framerate",
-                                "20",
-                                "-i",
-                                "-",
-                                "-threads",
-                                "2",
-                                "-preset",
-                                "veryfast",
-                                "-pix_fmt",
-                                "yuv420p",
-                                dir.resolve("quarter.mp4").toString())
-                        .redirectError(ProcessBuilder.Redirect.INHERIT)
-                        .start();
-        var bytes = ByteBuffer.allocate(W * 3 * H * 4).order(ByteOrder.LITTLE_ENDIAN);
+        var encoder = encoder(dir.resolve("quarter.mp4"), 20);
+        var bytes = buffer();
         try (var stream = encoder.getOutputStream()) {
             for (int i = 0; i <= preview.clip.ticks() * 4; i++) {
                 double tick = i * .25;

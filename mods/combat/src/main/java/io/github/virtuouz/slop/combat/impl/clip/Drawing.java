@@ -142,6 +142,11 @@ public final class Drawing {
                 .sub(place(clip.body().get("hips").at(tick).place(), mirrored));
     }
 
+    /** The study declares two interchangeable faces in its visual support data. */
+    public static boolean halfTurn(@Nullable Support support) {
+        return support != null && support.art().cosmetic().containsKey("main_half_turn");
+    }
+
     /** A correction may ease the elbow, never the socket on the implement. */
     public static Stance.Hand place(
             Seen seen,

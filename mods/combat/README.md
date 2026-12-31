@@ -1037,6 +1037,12 @@ blocks. The rehearsal adds no sword binding.
 
 ## Trying the large hammer drawing
 
+[Preview a sequence offline](art/README.md#watch-a-chain-offline) before
+trying it in the client. The study treats both ends of the hammer head as
+striking faces. Its optional `main_half_turn` marker in support art tells
+the client that a half-turn around the haft is equivalent during blending.
+Keep it off asymmetric weapons. See the [audit](../../docs/animation/hammer-audit.md).
+
 The [hammer study](art/README.md#two-hands-on-a-haft) uses a mace in a disposable
 world with both sketch packs on. Carry the head behind the hip, tap for a scoop,
 tap again for a drop and once more for the finisher. Tap out of a sprint for

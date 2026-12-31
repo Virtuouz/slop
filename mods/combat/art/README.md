@@ -1,5 +1,15 @@
 # Drawing moves
 
+Read the [animation directive](../../../docs/animation/creative-constitution.md)
+first. Draw the full performance, watch it through the links and have someone
+else look at it without an explanation. Set gameplay marks from that motion.
+This exporter still needs provisional marks. Change them as the drawing evolves.
+All timing, height, travel, return and fast-start targets here are withdrawn as
+creative requirements, including the sword, roll, guard and hammer examples.
+The [audit](../../../docs/animation/hammer-audit.md) identifies current code
+limits. The [plan](../../../docs/combat-animation-upgrade-plan.md#withdrawn-authoring-rules-and-where-they-came-from)
+lists the old budgets and their origins.
+
 A drawing is a glTF. The compiler turns it into the two files the game reads: the clip for the picture and the blade path that server, picture and trail share. [combat-engine.md](../../../docs/combat-engine.md) says how they are used.
 
 | Folder | Compiled by | To |
@@ -55,8 +65,9 @@ move = Move((
 }, markers={"ring": 6})
 ```
 
-* Times are quarter-tick multiples on a single clock. Begin at zero. End on
-  the same pose after danger so a buffered repeat catches. The profile gives
+* Times are quarter-tick multiples on a single clock. Begin at zero.
+  Use `Move(open=True)` when the end differs from the start. The default
+  checks a repeatable loop. Neither endpoint has to be a carry. The profile gives
   light a repeat window from the end of danger to the last key, no late bridge.
   `markers` are cosmetic. The gameplay entry is `catch` at zero.
 * Set `impact=0` through `impact=3` on `Move` for the maximum ground impact.
@@ -76,7 +87,7 @@ move = Move((
   The solver aims at the middle of a plant in room space. If the packed
   foot slips, shorten the plant, reduce the step or soften the twist.
 * `key` takes a tick, a pose name, the ease **into** it and overrides. Use
-  `wind` to accelerate, `strike` for a fast start, `pass` through contact,
+  `wind` to accelerate, `strike` to decelerate, `pass` through contact,
   `over` to go beyond a target and brake, `settle` for a soft stop.
   `cut(4, 6, 14)` builds a guard, draw, cross, bury, overshoot and return.
   Change `chamber` and `follow` by name. See [the vocabulary](kit/__init__.py).
@@ -182,7 +193,7 @@ steps = {"one": dict(
   Add a space and the version name to pick another. An authored file can
   serve several cells. Choose a different file for a different strike.
 * `carry` gives Still a directional step, leg lift and lean. It works for
-  forward, back, left, right and sprint. The dash covers 0.5 to 1.5 blocks
+  forward, back, left, right and sprint. This helper covers 0.5 to 1.5 blocks
   in the last six ticks of load or less. Set `dash` in blocks. The strike
   keeps its clock and facing. Adapt plants if a foot lifts or slides.
 * `mirror one left` reflects the cut and sideways step while keeping the
@@ -307,9 +318,10 @@ low = Move(cut(6, 7, 14, "coil", "reap"), (6, 8), {"low": low_sweep(6, 7)})
 ```
 
 The helpers return Motion values. Any weapon can use them. The three turns
-rotate the pelvis, trunk, head, limbs and grip together. They tuck free
-feet, take up to eight ticks and finish at the live midpoint. Allow enough
-load to open danger in the last quarter turn. They assume air and add no
+rotate the pelvis, trunk, head, limbs and grip together. These presets tuck free
+feet, take up to eight ticks and finish at the live midpoint. Their code
+checks for danger in the last quarter turn. Change the preset when the
+performance needs a different arc. They assume air and add no
 launch or camera rotation. Change `tuck` in pixels, use `reverse=True` or
 supply `edits` by tick. [spin.py](test/spin.py) shows a different load.
 
@@ -438,6 +450,35 @@ folds at middle tick 4 whenever the shield is equipped. It exercises no guard in
 - The review counts two more bars for the own view: no fist over the aim, and no steel lying
   on the aim for more than a tick outside danger.
 
+## Watch a chain offline
+
+Use an existing checkout prepared with `:mods:combat:prepareSketch` after the
+last Java changes. The command uses Python, headless Java and ffmpeg. It
+never runs Gradle, starts a game or stages packs. As with bake, use trusted
+sources and set `FFMPEG` if needed.
+
+```sh
+art=mods/combat/art
+python3 -B "$art/sketch.py" chain "$art/trial/hammer/slice.py"
+python3 -B "$art/sketch.py" chain "$art/trial/hammer/slice.py" --route s1_still s2_still s3_still
+```
+
+Watch `build/sketch/slice/set/chain.mp4` at speed and `slow.mp4` at quarter
+speed. Each run replaces both. Side, rear three-quarter and front share the
+clip clock. The green line traces two ticks of head centre (tip on a sword)
+in world space. Floor marks are a block apart. Add `--left` for the mirror.
+The default follows the table's `chain` list of row and column names.
+For a different route give node names, counting light rows from `s1`, or
+use `heavy_left` and the other heavy columns.
+
+The rehearsal assumes the selected context, a buffered press at every yield,
+the named entry and full travel on clear ground. The last visit plays out.
+It uses packed paths, the game's timing map (speed 1.6 where scaled), easing
+and stance correction from the last displayed pose. It starts in the first
+clip. It cannot show wind-up input, missed or late taps, base stance fades,
+network corrections, terrain, actual socket locks, aim, walking layers,
+hit stop, targets or effects. Confirm in the client.
+
 ## Two hands on a haft
 
 `kit/hammer.py` teaches the kit an implement held in both fists. The large hammer is its
@@ -463,13 +504,19 @@ move = Move(keys, live=(5, 7), leave=9, weapon=HAMMER, style=STYLE,
 - `hold(tick, ease, pose="carry", **changes)` is a key of a carry stance with changes.
   `off` places the other fist, `faces` turns the striking faces: `"across"`, `"up"`,
   `"ahead"` or a direction. `feet(right, left)` takes soles where they stand.
-- `phrase(*keys)` carries the head's roll on from key to key.
+- `phrase(*keys)` preserves keys. Old `calm=` calls no longer insert a turn.
+  Export compares complete orientations after edits and interpolates the
+  shortest rotation. Give intermediate keys to describe a longer arc.
+  Set `Weapon.half_turn=True` only when either face is interchangeable
+  about local +Z. The hammer opts in. Export writes the cosmetic marker
+  `main_half_turn` at zero so the client also recognizes the symmetry
+  during pickup. A change from ahead to across still asks for a real turn.
 - Each key's fists are moved, as little as it takes, so that the haft's butt clears the
   chest and both arms reach. The head stays where the key put it. `exact=True` keeps a
-  key as written. `trial/hammer/depth.py` lists where the haft still lies in the chest.
+  key as written before the sampled arm solve. `trial/hammer/depth.py` lists where the haft still lies in the chest.
 - `onto(grip, head)` gives the fist and line that put the head at a place, for a head
   that must stay in the ground while the body moves. `home(tick, over=, face=)` is the
-  carry again after the haft went over the top or the body once round.
+  optional carry after the haft went over the top or the body once round.
 - `STYLE` holds the carry by what the feet do: `carry`, `walk`, `walk2`, `run`, `run2`,
   `crouch`, `air`. The staged stance file binds rest and run only.
 - `markers=dict(plant=, lift=)` name the ticks between which the head may be in the ground.
@@ -488,7 +535,7 @@ The staged pack gives `minecraft:mace` the hammer's reach, moves, stance and a s
 Set `SLOP_HAMMER_CARRY=A` before baking for faces across (heading 171°, elevation
 −4°, roll 84°). The second study, `B`, is the kit default (168°, +6°, 30°). The
 same angular difference applies through the stride. The two studies share the
-behind-the-hip carry. Both start the standing scoop with a live span of 5–7
+behind-the-hip carry. The #903 standing scoop used a live span of 5–7
 clip ticks. A light settles on release, so count the press separately.
 
 For the grip comparison set `SLOP_HAMMER_GRIP=6` with B. The main fist moves
@@ -664,7 +711,7 @@ rolls = {"dagger left": LEFT, "dagger forward": LEFT.face(90, (0, 1.5), (6.5, 9)
   out)` turns the whole body over the ticks `into` and back over `out`: a cartwheel to the
   left turned a quarter to the right goes forward. `reverse()` runs a roll backwards, which
   makes a forward tumble a backward one. `paced(ticks)` moves the keys to other ticks.
-* `check` prints one row a bar. A row starting with FLAG needs a look: nothing under the
+* These roll flags describe the old study. `check` prints one row a bar. A row starting with FLAG needs a look: nothing under the
   floor, each plant within 1.5 px of the floor when it takes the weight, a planted hand with
   its shoulder passing within 15 degrees of plumb over it and the elbow under 40, the same
   stance at both ends, hips within 8 px of the player's own way, at most 100 degrees a tick,
