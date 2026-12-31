@@ -63,6 +63,51 @@ stack for the automatic hip mount before stowing reed. Keep the main
 and off stacks in sync at the cut. A loose weapon rendered outside
 the hand layer needs its own attachment in the shot.
 
+## Check a stage pickup
+
+Run the following from the repository root on a fresh stand. Use an empty
+film output directory or move previous probe folders aside. The checker
+rejects stale numbered images.
+
+```sh
+python3 "$HELPER" film testbed/src/main/resources/stage/seek.shots
+python3 testbed/film/seek.py
+python3 -B -m unittest discover -s testbed/film -p test_seek.py
+```
+
+The three short probes enable trial mirroring while a pair of players
+changes moves in the air, four actors share a lateral camera move and
+a dual wielder crosses two skeletons. Their costumes and prop sockets
+are real. The moves, cloth mounts, sets and mob reactions are stand-ins.
+Each pair runs 24 frames at 30 fps. The second take starts saving at
+tick 8 (frame 12) after replaying the same scene from zero.
+
+Append `audit` to a full stage command such as
+`stage seek_s1809 s1809-late 8 16 audit`. This replaces `audit.jsonl`
+in the take folder. Each actor has one row per render. A saved index
+of −1 means warm-up. The mirror flag records whether the trial loop
+skipped that actor. The requested and shown entries identify the latest
+dispatched action and the current Combat run. The ownership flag checks
+object identity too. A tick dispatches through its ending mark, even
+when the frame interpolates an earlier time. Starts count move and hold
+visits. Ages are elapsed scene ticks for each reached action in script
+order. They do not count individual particles or sound playback.
+
+Projected positions use fractions of image width and height from the
+top left. Left and right sample drawn props on the corresponding hands.
+The hook uses its long tooth and the butt uses the opposite pole end.
+Panel mount tracks the lower back on the posed torso. It cannot detect
+cloth lag. Head is the top of the upright bounding box. The checker
+divides screen distances by that actor's projected bounding height.
+Mark to feet compares the requested fractional route with interpolated
+feet, which can differ around a corner even with identical playback.
+
+The checker prints one JSON object per probe. It compares actor state
+through warm-up and all saved PNG bytes on the overlap. A missing
+image, actor, required socket, exclusion or visit, a changed run or
+a different pickup fails the check. Duplicate images within each
+take are reported separately since a hold can be intentional.
+
 ## Editing stage takes
 
 Use [Edit](film/Edit.java) offline after the camera, combat and world effects

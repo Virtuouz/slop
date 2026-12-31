@@ -86,6 +86,7 @@ public final class Props {
         pose.translate(item.grip().x, item.grip().y, item.grip().z);
         pose.mulPose(basis.getNormalizedRotation(new Quaternionf()));
         if (mesh == PropModels.CASE) pose.translate(0, -11f / 16, 0);
+        if (Stage.audit() != null) StageAudit.tip(actor, pose, data.getString("film_prop"), left);
         mesh.draw(pose, buffers, light);
         pose.popPose();
         return true;
@@ -123,6 +124,7 @@ public final class Props {
         }
         pose.pushPose();
         model.body.translateAndRotate(pose);
+        StageAudit.socket(actor, pose, "panelMount", 0, 12, 3);
         var rack = new Rack(pose, buffers, light);
         if (skin == KNIGHT) PropModels.MAIL.draw(pose, buffers, light);
         if (skin == RUNNER) rack.mount(PropModels.WAND, -4, 10, 3, 12, 77);
