@@ -426,6 +426,24 @@ pairs wall times at quarter speed, with the older run above and Red on
 the left. Slow clients repeat frames. The views can start on different
 frames even at zero added delay.
 
+## Scythe arrival
+
+Run `testbed/film/arrival.shots` in the disposable BossShots world. The final
+`arrival` in `film arrival 65 arrival` opts into the opening performance. Keep
+the 960 by 720 window and 60 degree perspective set by `view`. Read pictures
+00000 through 00193 at 60 per second and cut before 00194. Even numbers
+correspond to the 97 poses at 30 per second. The extra picture fills out
+the last game tick.
+
+`Arrival` uses the saved picture index for both the camera and the player
+model. Slow rendering can extend the take in real time. The player in the
+trace is the observer. The performing figure uses Combat arm reach and bent
+player parts on the client. The testbed supplies temporary scenery, gear,
+flight and particles. This rehearsal measures no server movement or hits.
+
+On a film host without Git, prepend `1 revision <commit>;` to a local copy of
+the script, using the revision of the tree sent to that host.
+
 ## Screen effects
 
 See the [cue list](screen.md). Run [screen.shots](screen.shots) on the film stand for a trial sword take with
