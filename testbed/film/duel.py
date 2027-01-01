@@ -72,6 +72,17 @@ def cases(script):
 
 
 def prepare(n, name):
+    if name == "pickup":
+        commands = ["difficulty normal", "gamerule doMobSpawning false", "gamerule doMobLoot true",
+                    "time set midnight", "fill -10 -61 -10 10 -61 10 stone_bricks",
+                    "tp Red 0.5 -60 0.5 0 20", "tp Blue 0.5 -60 6.5 180 20",
+                    "execute positioned 0.5 -60 3.5 run affix spawn zombie leather swift",
+                    "data merge entity @e[type=zombie,limit=1] {NoAI:1b}",
+                    'execute as @a at @s run summon item ~ ~ ~ {PickupDelay:45s,Item:{id:"minecraft:rotten_flesh",count:1}}']
+        (OUT / f"{n}.commands").write_text("\n".join(commands))
+        for side in SIDES:
+            (OUT / f"{n}.{side}").write_text("")
+        return
     clock = name.startswith("clock_")
     name = name.removeprefix("clock_")
     sword = STAND["moves"]["sword_rare"]["main"]
@@ -101,6 +112,7 @@ def prepare(n, name):
 
 async def run(script, java, args):
     rows = list(cases(script))
+    pickup = any(name == "pickup" for _, _, _, name in rows)
     clock = all(name.startswith("clock_") for _, _, _, name in rows)
     if not clock and any(name.startswith("clock_") for _, _, _, name in rows):
         raise ValueError("Film clock cases separately")
@@ -140,6 +152,7 @@ async def run(script, java, args):
             log = stack.enter_context((OUT / f"{side}.log").open("w"))
             processes.append(await asyncio.create_subprocess_exec(
                 *java, "-Xmx1350m", "-XX:ActiveProcessorCount=3",
+                f"-Dslop.duel.pickup={str(pickup).lower()}",
                 f"-Dslop.duel.clock={str(clock).lower()}",
                 f"-Dslop.duel.side={side}", f"-Dslop.duel.dir={OUT}",
                 "-Dfabric.dli.env="+kind.lower(),
@@ -182,6 +195,11 @@ async def run(script, java, args):
                 (OUT / "request").write_text(str(n))
                 await wait(f"{n}.start")
                 await asyncio.sleep(5.4)
+                if name == "pickup":
+                    for side in SIDES:
+                        events = (OUT / f"{side}.tsv").read_text().splitlines()
+                        if not any(e.startswith(f"{n}\t") and "\tpickup\t" in e for e in events):
+                            raise AssertionError(f"{side} did not render a colliding pickup")
                 (OUT / f"{n}.json").write_text(json.dumps([delay, jitter, loss, name, stats]))
             (OUT / "stop").touch()
             await asyncio.wait_for(asyncio.gather(*(p.wait() for p in processes)), 45)
