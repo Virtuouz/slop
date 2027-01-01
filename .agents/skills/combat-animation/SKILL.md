@@ -60,6 +60,20 @@ The owner's time decides whether an idea is good. Faults in stance, steps, speed
 
 Main attack, special attack, ability attack. Never "light" or "heavy attack". Third person comes first.
 
+## Two skills from outside as groundwork
+
+For work in Blender also read `scenario-blender-expert` (reliable scripts without a window, looking at every stage)
+and `scenario-blender-animation` (key poses, spacing, arcs, balance, critique). They are copied unchanged, see
+[EXTERNAL.md](../EXTERNAL.md). **Where they differ, this skill wins:**
+
+- We use Blender **4.3.2**, they are written for 5.2. Here `action.fcurves` is right, and action slots and
+  channelbags do not exist. Take their advice, not their scripts: those are not tested on our version, and the ones
+  that set keys need slots.
+- Holding a pose and then snapping ("pillars") suits acting shots. In a fight the body keeps moving through its poses.
+- Planted feet do not slide. Frame counts there are for 24 or 30 pictures a second, ours are ticks, 20 a second.
+- Leave out faces, lip sync, their plugin, live sessions and sibling skills that are not in this repository. Install
+  nothing.
+
 ## Keeping this up to date
 
 - Each verdict of the owner goes into the matching page **on the same day**: what was wrong, the rule, the
