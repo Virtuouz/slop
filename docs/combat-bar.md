@@ -1,5 +1,8 @@
 # The bar for the player's blows
 
+> From 2026-12-27. Stance, speed and footwork have been decided anew since. Where this page differs, the
+> [combat-animation skill](../.agents/skills/combat-animation/SKILL.md) wins. The stand and its table still work.
+
 Every new combo is filmed and measured on the same stand before it is judged. This page has the bar and
 the first verdicts. How to run the stand is in [testbed/film/README.md](../testbed/film/README.md).
 
