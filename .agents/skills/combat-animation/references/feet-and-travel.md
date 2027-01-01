@@ -25,6 +25,8 @@ Trunk leans 15 to 25° from the ankles. Hips near standing height. The rear leg 
 drives up. Arms pump from the shoulder, opposite to the legs, close to the body. Never both arms held out in front or
 stretched out behind. Into an attack: the last stride is longer and lower, the hips sink over that foot for 3
 to 4 ticks, the arms load, and the leap comes out of that foot.
+The paired daggers run lower: lean 30°, hips at 88 % of standing height, the same 3.8 steps a second and strides of 1.47
+blocks. The owner chose it over an upright version (2027-01-01). Low comes from the lean, never from a squat.
 
 Sent back on 2027-01-02: a run of ten steps a second with strides of half a block, hips at 61 %, and blades
 held out in front. Smooth, and comical.
