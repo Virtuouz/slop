@@ -184,10 +184,17 @@ Three words, never mixed up, in reports and to the owner:
 
 **Animation**
 
-Read the [animation directive](docs/animation/creative-constitution.md) before drawing,
-reviewing or changing animation tools. It applies to every family. Film the continuous
-performance before setting gameplay marks. Name the source of each limit and challenge
-tool limits. For Combat see the [hammer audit](docs/animation/hammer-audit.md).
+How players, and mobs with a player's weapon, move is taught in **one place**, the skill
+[combat-animation](.agents/skills/combat-animation/SKILL.md): body mechanics, stance, footwork, speed,
+weapons, order of work and checks. Read it before drawing, changing, importing, filming or reviewing such a
+movement and before briefing it. Where another page differs, the skill wins. New verdicts go into it on the
+same day, never into a brief alone.
+Each job has its own skill beside it: `animation-director`, `animation-moves`, `animation-mobs`,
+`animation-in-game`, `animation-review` and `animation-checks`. Name the right one in every brief.
+
+The [animation directive](docs/animation/creative-constitution.md) about creative freedom applies to every
+family, [How our bosses and mobs move](docs/animation.md) to bodies of their own. Film the continuous
+performance before setting gameplay marks. Name the source of each limit and challenge tool limits.
 
 **Code**
 - Players and pack makers can change it: data files and settings before code.
