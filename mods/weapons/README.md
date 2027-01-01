@@ -604,8 +604,7 @@ the price of a re-roll and with every rarity.
 
 - A smithing upgrade keeps the roll and the base.
 - **Effects** work at half the strength of ours, because the damage isn't reduced for them.
-  Featherweight is either on or off, so it can't work at half: it works fully and rolls half as
-  often instead (its `weight` times `effect_power`). The gem works fully.
+  Featherweight still works fully on weapons that already have it. Giant's Grip works fully too.
 - **Kind,** for which effects fit: the item tag `slop_weapons:kind/sword`, `kind/dagger` or
   `kind/hammer`, else how Slop Combat swings it, else its tags, damage and speed.
 - Gems are set at the workbench. They have no handle to swap.
@@ -671,7 +670,7 @@ is in the main hand, and the tooltip names each one with its numbers.
 | Vitality | More health | +2 to +4 health |
 | Swiftness | More movement speed, at most 10% | +5% to +9% |
 | Last Breath | A kill with the weapon heals | 1.5 to 2.5 health |
-| Featherweight | A two-handed weapon is held in one hand, so it can be one of a [pair](../combat/README.md). Only two-handed weapons roll it, and only with Slop Combat | on or off; takes 15% to 20% of the budget |
+| Featherweight | A two-handed weapon is held in one hand, so it can be one of a [pair](../combat/README.md). Requires Slop Combat. No longer rolls on new weapons or at the anvil | on or off; takes 15% to 20% of the budget |
 
 - Without Slop Combat only a fully ready swing counts as a hit, so fast clicking sets off nothing.
 - Damage from an effect ignores armor and never sets off an effect, so a kill by bleeding doesn't
@@ -795,7 +794,7 @@ there asleep until replaced. The two bands on the bow grip show the stones.
 |---|---|
 | Blood Debt | Damage you take is held back for 4 s. Your hits pay it off with half of what they deal. What is left then hits at once and can kill |
 | Left-Behind Shade | Its numbered key leaves your shade where you stand. Press it again within 6 s to go back to it, at most 16 blocks away. Then it rests 12 s |
-| Giant's Grip | Its weapon is held in one hand, so a two-handed one can be one of a pair. It works from either hand, doesn't count toward the two at work, and each weapon needs its own. Only found with Slop Combat |
+| Giant's Grip | Its weapon is held in one hand, so a two-handed one can be one of a pair. It works from either hand, doesn't count toward the two at work, and each weapon needs its own. Requires Slop Combat. No longer found in new loot. You can still set loose gems you already own |
 
 - **Setting:** at the weapon workbench, choose the Gems tab, put the gem in the lowest of the three
   slots, pick a gem slot and press Set. A gem that is already there breaks; the screen says so
@@ -803,9 +802,9 @@ there asleep until replaced. The two bands on the bow grip show the stones.
 - **How many work:** at most 2 per weapon and 2 per player. The main hand counts first, then the off
   hand. The others sleep, and the tooltip says why: the same gem works only once, a broken weapon's
   gems sleep, and so do the off hand's while a two-handed weapon is in the main hand.
-- **Finding them:** the chests of ancient cities, bastion treasure rooms, strongholds' libraries and
-  end cities hold one 15% of the time. `/give @s slop_weapons:gem[slop_weapons:gem="slop_weapons:blood_debt"]`
-  gives one.
+- **Finding them:** chests in ancient cities, bastion treasure rooms, stronghold libraries and
+  end cities hold Blood Debt or Left-Behind Shade 15% of the time, with equal chances.
+  `/give @s slop_weapons:gem[slop_weapons:gem="slop_weapons:blood_debt"]` gives one.
 - **Blood Debt:** armor, resistance and absorption count before damage is held. The void and `/kill`
   aren't held. The debt stays when you swap weapons, change worlds or log out, and only your death
   ends it. Payment needs the gem at work; without Slop Combat only fully ready swings pay.

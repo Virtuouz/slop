@@ -161,9 +161,9 @@ Put a weapon with a moveset into the off hand and both fight. Nothing to switch 
 - **Who:** any two weapons with a moveset. One-handed ones pair freely. A two-handed one in either
   hand needs the player's **grip** (the attribute `slop_combat:grip`, 0 unless something raises it)
   to be at least its moveset's `grip` (1), or the item component `slop_combat:one_handed` on that
-  stack. With Slop Weapons, Featherweight or Giant's Grip also works. Check **each** weapon. Two
-  ultra greatswords can pair, even with the effect on one and the gem in the other. They use the
-  paired hammer motion unless a resource pack gives them their own.
+  stack. Check **each** weapon. With Slop Weapons, Featherweight and Giant's Grip no longer
+  roll, but both still work. Two ultra greatswords can pair with the effect on one and the gem
+  in the other. They use the paired hammer motion unless a resource pack gives them their own.
 - **Main hand only:** if either weapon lacks grip, a line above the hotbar tells you. You keep the
   main weapon's whole moveset. Changing either weapon so the pair no longer qualifies stops pending
   hits. Damage already dealt stays and the next combo starts over.

@@ -2,6 +2,6 @@
   "slots": ["weapon"],
   "behavior": { "type": "slop_weapons:one_handed" },
   "color": "#D89A3C",
-  "weight": 6,
+  "weight": 0,
   "model": 3
 }
