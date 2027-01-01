@@ -56,6 +56,19 @@ The owner's time decides whether an idea is good. Faults in stance, steps, speed
   step, or say that it doesn't fit.
 - Smoothing a finished take to get past a check.
 
+## Your job has its own page
+
+This page holds for everyone. Then read the one for your job:
+
+| You | Skill |
+|---|---|
+| brief others, decide what the owner sees | [animation-director](../animation-director/SKILL.md) |
+| draw a player's move, walk or stance | [animation-moves](../animation-moves/SKILL.md) |
+| animate a mob that fights with a player's weapon | [animation-mobs](../animation-mobs/SKILL.md) |
+| bring moves into the game | [animation-in-game](../animation-in-game/SKILL.md) |
+| judge a film you did not draw | [animation-review](../animation-review/SKILL.md) |
+| build or tune the checks | [animation-checks](../animation-checks/SKILL.md) |
+
 ## Words
 
 Main attack, special attack, ability attack. Never "light" or "heavy attack". Third person comes first.

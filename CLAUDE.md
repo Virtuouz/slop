@@ -189,6 +189,8 @@ How players, and mobs with a player's weapon, move is taught in **one place**, t
 weapons, order of work and checks. Read it before drawing, changing, importing, filming or reviewing such a
 movement and before briefing it. Where another page differs, the skill wins. New verdicts go into it on the
 same day, never into a brief alone.
+Each job has its own skill beside it: `animation-director`, `animation-moves`, `animation-mobs`,
+`animation-in-game`, `animation-review` and `animation-checks`. Name the right one in every brief.
 
 The [animation directive](docs/animation/creative-constitution.md) about creative freedom applies to every
 family, [How our bosses and mobs move](docs/animation.md) to bodies of their own. Film the continuous
