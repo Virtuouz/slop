@@ -24,6 +24,8 @@ speed comes from circles already turning or a shorter tether. Weight, length, li
 - One ordinary zombie or skeleton at the game's speed until the moves are approved. Crowds only for crowd moves.
 - Then the same set against a large stand-in that can't be moved.
 - A blow must touch what one sees of the enemy. Keep arm's length, at least .62 block between the hips.
+- **Whoever is in the path of a blow shows it**, the player in a mob's film too: out of the way in time, braced and driven
+  back, or hit and thrown. A weapon that passes through somebody who stands still is a basic fault (2027-01-02).
 - Enemies attack visibly. They don't flash or flinch when their own hit is blocked.
 
 ## Mobs with a player's weapon

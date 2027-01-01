@@ -25,7 +25,7 @@ count. If a limit is wrong, correct the check and say so, don't step round it.
 tick, blocks, Z up, each track `[x, y, z, qw, qx, qy, qz]`, with at least hips, chest, head, both shoulders, elbows,
 wrists, hips of the legs, knees, ankles, toes, and the tip of every weapon.
 
-Not measured yet, so look for it: floaty jumps, stretched limbs, spins that stall, a guard too square or too
+Not measured yet, so look for it: a weapon that passes through somebody who doesn't react, floaty jumps, stretched limbs, spins that stall, a guard too square or too
 straight, a limp off hand, a pause without a blow, speed against the weapon's approved set.
 
 ## Look
