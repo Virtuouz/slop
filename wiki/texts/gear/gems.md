@@ -18,7 +18,7 @@ Damage you take is held back for {seconds} s. Each hit of yours pays off part of
 Hold the weapon in your main hand and press the Weapon ability key shown beside Left-Behind Shade in the tooltip to leave your shade where you stand. Press it again within {seconds} s to be back there, from up to {range} blocks away. Cooldown {rest} s. Leave it in a safe place, strike, and be gone before the answer comes.
 
 ## giants_grip
-You can hold a two-handed weapon in one hand, and so one in each hand. It works from either hand and doesn't count toward the active gem limit. Each two-handed weapon needs its own. It is only found with Slop Combat.
+You can hold a two-handed weapon in one hand, and so one in each hand. It works from either hand and doesn't count toward the active gem limit. Each two-handed weapon needs its own. It requires Slop Combat. New loot no longer includes Giant's Grip. You can still set a loose one at the workbench. Replacing it breaks it.
 
 ## dead_mans_leap
 A pale green drop with two strokes that point up. Jump once more in the air. Until you stand again, every hit on you does {more_damage%} more, and the fall before the leap still counts. Found in desert pyramids, dungeons and nether fortresses.

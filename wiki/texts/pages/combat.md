@@ -85,7 +85,7 @@ This is the bar of the game's own bosses, against one player.
 {{clip combat/stagger A full stagger bar}}
 
 ### Two weapons
-Put a weapon into each hand, and the combo goes back and forth between them. Two weapons do {slop_combat.dual.damage_bonus%} of the damage of one over time, but their block stops only {slop_combat.dual.block_reduction%} of a hit. Each two-handed weapon needs enough Grip, Featherweight or [Giant's Grip](/gear/gems/#giants_grip). You can pair two ultra greatswords this way.
+Put a weapon into each hand, and the combo goes back and forth between them. Two weapons do {slop_combat.dual.damage_bonus%} of the damage of one over time, but their block stops only {slop_combat.dual.block_reduction%} of a hit. Each two-handed weapon needs enough Grip unless it has Featherweight or [Giant's Grip](/gear/gems/#giants_grip). With 1 Grip you can pair two plain ultra greatswords. New weapons no longer roll Featherweight, and new loot no longer includes Giant's Grip.
 
 The fifth tap and the heavy attack swing both weapons together. Each can hit or miss on its own. If you swap one weapon and the pair no longer works, hits still to come are lost. Your next combo uses the main hand alone.
 

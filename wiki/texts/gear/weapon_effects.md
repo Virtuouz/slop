@@ -19,7 +19,7 @@ You walk {low%} to {high%} faster on crafted netherite. Good for keeping out of 
 A kill with the weapon heals you by {low} to {high} points on crafted netherite. Good against many weak enemies, and of little use against a boss.
 
 ## featherweight
-You can hold this weapon in one hand. To pair two ultra greatswords, give each Featherweight or Giant's Grip. It uses a large share of the weapon’s power. It needs Slop Combat.
+New weapons no longer roll Featherweight. If your weapon already has it, you can still hold it in one hand. It uses a large share of the weapon’s power. It needs Slop Combat.
 
 ## gravemaker
 Every {n}th hit on the same enemy pins it to the ground for {seconds} s. A boss isn't pinned: it takes {fraction%} more damage from that hit, and its stagger bar fills by {actions.0.then.1.points}. Hitting someone else starts the count over.

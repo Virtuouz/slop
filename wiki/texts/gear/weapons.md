@@ -37,6 +37,8 @@ Rarity is not strength. It says how many effects a weapon has and how many gems 
 Rarity also changes how melee weapons and bows look. Common weapons are plain. Higher rarities have more elaborate designs, up to Legendary. These visual changes are cosmetic. Rerolling a melee weapon at an anvil can change its appearance. You see the result when you take it. Named weapons have unique designs. Vanilla weapons and weapons from other mods keep their original appearance. Each weapon page shows the available designs.
 
 ## effects
+New weapons and anvil re-rolls no longer get Featherweight. With Slop Combat, a weapon that already has it still fits in one hand.
+
 Effects are paid for with damage, at most {weapons.max_share%} of the weapon's power. A weapon with three effects hits less hard than a plain one that is as good. Melee effects work in the main hand. A shot uses the bow you fired it from. Only the first damaging hit can trigger its effects and gems, even if several arrows hit or one arrow pierces several enemies. After death, logout or reloading the arrow, it still does damage and keeps its enchantments, but the gear effects stop.
 
 ## spells
