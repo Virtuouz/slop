@@ -66,7 +66,10 @@ public final class ClientRuns {
                     OwnMove.forget();
                 }));
         MoveReceiver.register();
-        MoveView.provide(entity -> Optional.ofNullable(RUNS.get(entity.getId())));
+        MoveView.provide(entity ->
+                entity instanceof LivingEntity
+                        ? Optional.ofNullable(RUNS.get(entity.getId()))
+                        : Optional.empty());
     }
 
     /** The same turning and the same leaps as on the server. False if the body is gone. */

@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Husk;
 import org.jetbrains.annotations.Nullable;
 
 /** What the server has said about the figures in sight. */
@@ -50,7 +51,7 @@ public final class Figures {
     }
 
     static Seen of(Entity entity) {
-        return SEEN.get(entity.getId());
+        return entity instanceof Husk ? SEEN.get(entity.getId()) : null;
     }
 
     public static void reload(EntityRendererProvider.Context context) {
@@ -60,7 +61,8 @@ public final class Figures {
 
     @Nullable
     public static net.minecraft.client.renderer.entity.EntityRenderer<?> renderer(Entity entity) {
-        if (of(entity) != null && of(entity).now.look().equals("wanderer")) return wanderer;
-        return SEEN.containsKey(entity.getId()) ? renderer : null;
+        Seen seen = of(entity);
+        if (seen == null) return null;
+        return seen.now.look().equals("wanderer") ? wanderer : renderer;
     }
 }

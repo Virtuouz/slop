@@ -8,6 +8,7 @@ import java.util.function.Function;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.horse.Horse;
 import org.jetbrains.annotations.Nullable;
 
 /** Which horses are Sorrow, and what each does, as far as this player's game was told. */
@@ -71,11 +72,11 @@ public final class SeenSorrows {
 
     @Nullable
     public static Shown get(Entity entity) {
-        return ALL.get(entity.getId());
+        return entity instanceof Horse ? ALL.get(entity.getId()) : null;
     }
 
     public static boolean is(Entity entity) {
-        return ALL.containsKey(entity.getId());
+        return get(entity) != null;
     }
 
     /** Null for whatever isn't Sorrow, and without GeckoLib. */

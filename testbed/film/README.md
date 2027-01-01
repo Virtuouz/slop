@@ -356,6 +356,11 @@ a TCP stall, without corrupting the stream or simulating congestion control.
 Seeds are fixed, but read boundaries and frame and tick times vary. Each numbered
 JSON records the settings and [reads, retries] for Red up/down then Blue up/down.
 
+Run `pickup.shots` separately to check loot rendering. Both players pick up rotten
+flesh beside an affixed zombie. Each client gives its pickup particle's item copy
+the mob's ID before drawing it. Both logs must record a `pickup` with the normal
+item renderer or the run fails.
+
 Red attacks from 1.9 blocks away. The sword uses the baseline combo. Ultra uses
 its opener. Against a sword opener Blue rolls with two daggers or raises a sword
 guard five local ticks after the scheduled start. Both clients use BossShots

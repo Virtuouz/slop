@@ -19,7 +19,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,10 +69,15 @@ public final class VisibleBosses {
 
     private VisibleBosses() {}
 
+    // A client-side copy (such as a pickup particle's item) can share a server mob's ID.
+    @Nullable
+    private static <T> T forMob(Map<Integer, T> values, Entity entity) {
+        return entity instanceof Mob ? values.get(entity.getId()) : null;
+    }
+
     /** The tier of a mob that has a look, as the server told it. */
     public static Optional<Tier> tier(Entity entity) {
-        return Optional.ofNullable(LOOKS.get(entity.getId()))
-                .map(look -> LookNames.tier(look.look()));
+        return Optional.ofNullable(forMob(LOOKS, entity)).map(look -> LookNames.tier(look.look()));
     }
 
     static void put(BossPoses.Pose pose, long time) {
@@ -94,7 +100,7 @@ public final class VisibleBosses {
     /** Lets a creeper's swelling, with or without a model, fit its real fuse. */
     static void apply(@Nullable Entity entity) {
         if (entity instanceof Creeper creeper) {
-            MobLooks.Look look = LOOKS.get(entity.getId());
+            MobLooks.Look look = forMob(LOOKS, entity);
             if (look != null && look.fuse() > 0) {
                 ((CreeperAccessor) creeper).slop_mob_affixes$setFuse(look.fuse());
             }
@@ -125,27 +131,29 @@ public final class VisibleBosses {
 
     @Nullable
     public static BossPoses.Pose pose(Entity entity) {
-        return POSES.get(entity.getId());
+        return forMob(POSES, entity);
     }
 
     static boolean isPart(Entity entity) {
-        return BODIES.values().stream().anyMatch(body -> body.parts().contains(entity.getId()));
+        return entity instanceof Interaction
+                && BODIES.values().stream().anyMatch(body -> body.parts().contains(entity.getId()));
     }
 
     @Nullable
     public static BodyPose body(Entity entity) {
-        return BODIES.get(entity.getId());
+        return forMob(BODIES, entity);
     }
 
     /** Ticks since the last move began, or 0. */
     public static float passed(Entity entity, float partialTick) {
-        Long start = MOVE_STARTS.get(entity.getId());
+        Long start = forMob(MOVE_STARTS, entity);
         return start == null ? 0 : entity.level().getGameTime() - start + partialTick;
     }
 
     /** How long the last move's wind-up is, in ticks, and at least 1. */
     public static int windUpTicks(Entity entity) {
-        return Math.max(1, MOVE_TICKS.getOrDefault(entity.getId(), 1));
+        Integer ticks = forMob(MOVE_TICKS, entity);
+        return ticks == null ? 1 : Math.max(1, ticks);
     }
 
     /** How much of the move's wind-up has passed, from 0 to 1. */
@@ -154,7 +162,7 @@ public final class VisibleBosses {
     }
 
     public static List<String> marks(Entity entity) {
-        MobLooks.Look look = LOOKS.get(entity.getId());
+        MobLooks.Look look = forMob(LOOKS, entity);
         return look == null ? List.of() : look.marks();
     }
 
@@ -170,9 +178,9 @@ public final class VisibleBosses {
     /** The custom renderer, or null for the mob's own. */
     @Nullable
     public static EntityRenderer<?> renderer(Entity entity) {
-        BossPoses.Pose pose = POSES.get(entity.getId());
+        BossPoses.Pose pose = pose(entity);
         String title = pose == null ? "" : pose.title();
-        MobLooks.Look look = LOOKS.get(entity.getId());
+        MobLooks.Look look = forMob(LOOKS, entity);
         // A boss's own finished look replaces its old model whether tier looks are on or not.
         boolean newBoss =
                 look != null && !title.isEmpty() && LookNames.tier(look.look()).isMiniboss();
@@ -193,7 +201,7 @@ public final class VisibleBosses {
      */
     private static boolean tooFar(
             Entity entity, MobLooks.Look look, @Nullable BossPoses.Pose pose) {
-        float scale = entity instanceof LivingEntity living ? living.getScale() : 1;
+        float scale = entity instanceof Mob mob ? mob.getScale() : 1;
         boolean far =
                 DetailDistance.far(
                         FAR.contains(entity.getId()),
