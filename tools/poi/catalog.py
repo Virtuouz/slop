@@ -7,8 +7,10 @@ python3 tools/poi/catalog.py gaps            what there is little of
 python3 tools/poi/catalog.py check           refuses a near copy or a brief with a word nobody knows; exit code 1
 """
 
+import gzip
 import itertools
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -19,7 +21,9 @@ VOCABULARY = json.loads((Path(__file__).parent / "vocabulary.json").read_text())
 TOO_NEAR, NEAR = 0.75, 0.6
 # How much each trait counts. What a player does counts twice as much as what the place looks like.
 PLAY = {"activity": 2, "combat": 1, "occupants": 1.5, "rooms": 2.5, "site": 1, "scale": 1, "levels": 1}
-LOOKS = {"materials": 1.5, "roof": 1, "outside": 2}
+LOOKS = {"materials": 1.5, "roof": 1, "outside": 2, "drawing": 6}
+# The land itself, and what lies about everywhere.
+PLAIN = {"air", "dirt", "grass_block", "coarse_dirt", "dirt_path", "lantern", "podzol", "rooted_dirt", "chest", "barrel"}
 
 
 def load():
@@ -48,20 +52,22 @@ def traits(brief, pack):
         "levels": (max([f.get("up", {}).get("max", 0) for f in floors] or [0]), max([f.get("down", {}).get("max", 0) for f in floors] or [0])),
         "materials": {c["id"].split(":")[1] for b in blocks for role in ("wall", "base", "trim") for c in b.get(role, [])[:1]},
         "roof": tuple(sorted({c["id"] for s in styles for c in s["roof_shapes"]} | {c["id"] for b in blocks for c in b["roof"][:1]})),
+        "drawing": {b.decode() for p in pack.glob("data/*/structure/*.nbt") for b in re.findall(rb"minecraft:([a-z_]+)", gzip.decompress(p.read_bytes()))} - PLAIN if not rooms else set(),
         "outside": {t["piece"].split("/")[-1].rstrip("_0123456789") for s in styles for t in s.get("outside", {}).get("around", {}).get("things", [])},
     }
 
 
 def alike(a, b):
     if isinstance(a, set):
-        return len(a & b) / len(a | b) if a and b else None
-    if a is None or b is None or a == () or b == ():
+        # A place without rooms isn't like one with them. Only what neither has isn't counted.
+        return len(a & b) / len(a | b) if a or b else None
+    if a is None or b is None or a == b == ():
         return None
     return float(a == b)
 
 
 def similarity(a, b):
-    """From 0 to 1, and the share of each trait. What one of them doesn't have isn't counted."""
+    """From 0 to 1, and the share of each trait. What neither of them has isn't counted."""
     parts = {t: (w, alike(a[t], b[t])) for t, w in {**PLAY, **LOOKS}.items()}
     counted = {t: (w, s) for t, (w, s) in parts.items() if s is not None}
     return sum(w * s for w, s in counted.values()) / sum(w for w, _ in counted.values()), counted
@@ -85,7 +91,7 @@ def check(families):
             if said not in words:
                 wrong.append(f"A-101 {name}: {axis} is {said!r}; one of {', '.join(words)}")
         for field in ("fantasy", "decision", "silhouette", "principal_room", "trace_of_use"):
-            if len(family["brief"].get(field, "")) < 12:
+            if len(family["brief"].get(field, "")) < 12 or "TODO" in family["brief"][field]:
                 wrong.append(f"A-102 {name}: the brief has no {field}")
     for a, b in itertools.combinations(families, 2):
         score, parts = similarity(families[a], families[b])

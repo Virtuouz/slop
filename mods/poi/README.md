@@ -808,6 +808,7 @@ A family is a folder with `brief.json` (what it is meant to be), `family.py` (it
 | `K-205` | A scene of `size` 0 would build nothing and say nothing |
 | `K-206` | A scene's biomes hold rivers, where it would stand on water |
 | `K-208` | A style has gravel or sand, which falls into a cellar that the path crosses |
+| `K-209` | A thing is closer to its house than 2 blocks, where nothing is ever put |
 | `K-207` | `--check`: the pack isn't what the source gives |
 
 ### The walk
