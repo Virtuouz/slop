@@ -1,0 +1,4 @@
+- Bring the first damage flash closer to the blade crossing.
+- Let the player finish sooner when the last target falls.
+- Keep a deflected arrow aligned with its flight as it slows.
+- Review timed boss reach and sustained damage together.
