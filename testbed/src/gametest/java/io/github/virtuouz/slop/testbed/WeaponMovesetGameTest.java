@@ -15,11 +15,30 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** The weapon mod gives its weapons movesets by data only, so only both mods together show it. */
 public final class WeaponMovesetGameTest implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void combatTabOffersTheBattleAxe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        CreativeModeTabs.tryRebuildTabContents(
+                level.enabledFeatures(), false, level.registryAccess());
+        var items =
+                BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.COMBAT).getDisplayItems();
+        var axe = BuiltInRegistries.ITEM.get(ResourceLocation.parse("slop_weapons:battle_axe"));
+        helper.assertTrue(
+                items.stream().filter(stack -> stack.is(axe)).count() == 1,
+                "Expected one battle axe");
+        var hammer =
+                BuiltInRegistries.ITEM.get(ResourceLocation.parse("slop_weapons:great_hammer"));
+        helper.assertTrue(
+                items.stream().noneMatch(stack -> stack.is(hammer)), "Trial hammer in Combat");
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void trialHammerBorrowsOnlyTheSwings(GameTestHelper helper) {
         var data = helper.getLevel().registryAccess();
