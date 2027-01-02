@@ -911,10 +911,10 @@ measured it: that is not a pass.
 | Reuse | 19% of the pieces that rooms name come from the shared library. 24 of 28 families share the makers of illager rooms or yards in `tools/poi` | 50 to 75% is dropped: the pieces that make a place its own are its own. Share makers, not furniture |
 | Sites, Tollhouse | 333 of 560 spots, 19 to 28 of 40 in each of 14 biomes | Kept at 10%. Half of the spots that are dry and in the right biome is the new aim |
 | Sites, deep mine | 12 of 240 spots with the ground 3 blocks uneven at most, 106 of 240 with 10 | As above |
-| Plans | 25 families, 200 seeds each: all. The dungeons: 1,000 seeds each | 1,000 seeds before release |
+| Plans | 25 families, 200 seeds each: all. The dungeons: 1,000 seeds each, all | 1,000 seeds before release |
 | Likeness | `catalog.py check`: none of the 28 too near another | Kept |
 | Without combat | 11 of 25 | A quarter, kept |
-| Density | One scene in about 6 minutes of walking, one house in about 15 to 20, one landmark in about 30 *(calculated from the share of filled spots, not walked)* | Kept. Play test before any distance changes |
+| Density | One scene in about 6 minutes of walking, one house in 15, one landmark in 40 *(calculated, not walked: 39 of 160 spots filled for scenes, 62 for houses, 70 for landmarks, noticed from 50 blocks aside, landmarks from 150)* | Kept. Play test before any distance changes |
 | Repeats, empty land | Missing | Kept |
 
 **Format.** Python source for each family stays. Nobody missed a general format, and drawings made by a small program

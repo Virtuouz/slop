@@ -2,7 +2,7 @@
   "required": true,
   "package": "io.github.virtuouz.slop.poi.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["LocateCommandMixin", "MobGoalsAccessor", "RegistryDataLoaderMixin", "TargetingConditionsMixin"],
+  "mixins": ["LocateCommandMixin", "MobGoalsAccessor", "PatrollingMonsterMixin", "RegistryDataLoaderMixin", "TargetingConditionsMixin"],
   "injectors": {
     "defaultRequire": 1
   }

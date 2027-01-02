@@ -378,6 +378,11 @@ public final class DungeonGameTest implements FabricGameTest {
             player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
             players.add(player);
         }
+        // The test server has none of its own; 10 is what a server comes with.
+        var list = level.getServer().getPlayerList();
+        int saw = list.getViewDistance();
+        list.setViewDistance(10);
+        list.setSimulationDistance(10);
         Ticks ticks = new Ticks(level, box);
         helper.onEachTick(() -> players.forEach(DungeonGameTest::here));
         Map<String, List<Long>> cost = listen();
@@ -427,6 +432,8 @@ public final class DungeonGameTest implements FabricGameTest {
                             ticks.sum(),
                             ticks.alive());
                     ticks.over = true;
+                    list.setViewDistance(saw);
+                    list.setSimulationDistance(saw);
                     players.forEach(level.getServer().getPlayerList()::remove);
                     helper.succeed();
                 });
