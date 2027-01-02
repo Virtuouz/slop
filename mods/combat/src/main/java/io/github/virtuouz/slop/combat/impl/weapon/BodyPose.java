@@ -80,9 +80,19 @@ public final class BodyPose {
                 || mob instanceof net.minecraft.world.entity.monster.AbstractSkeleton;
     }
 
+    private static final Vec3 FLAT = new Vec3(0, -90, 0);
+
+    // The terminal pose can reach the client before its first death tick. Applying
+    // the living pivot to it would turn the corpse over and lift it by half a body.
+    public static boolean renderDeath(LivingEntity body) {
+        if (!shared(body)) return false;
+        if (body.deathTime > 0) return true;
+        var pose = body.getAttached(POSE);
+        return pose != null && FLAT.equals(pose.from) && FLAT.equals(pose.to);
+    }
+
     static void stayDown(LivingEntity body) {
-        Vec3 flat = new Vec3(0, -90, 0);
-        body.setAttached(POSE, new Transition(body.level().getGameTime(), 1, 100, flat, flat));
+        body.setAttached(POSE, new Transition(body.level().getGameTime(), 1, 100, FLAT, FLAT));
     }
 
     public static float deathProgress(LivingEntity body, float partial) {

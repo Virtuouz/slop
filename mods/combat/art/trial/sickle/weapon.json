@@ -1,0 +1,15 @@
+{
+ "item":"sickle","parts":["scythe_blade","short_grip"],"both":false,
+ "combat_tab":true,"damage":4,"speed":1.6,"swings":["right","left"],
+ "on_hit":true,"variants":["giant_main"],"prefix":9.5,"buffer":1,
+ "branches":{"air":"into-jump","crouch":"into-crouch","sprint":"into-sprint","back":"into-back","left":"into-left","right":"into-right"},
+ "hold":[6,40],
+ "graphs":{
+   "main":[["air","jump"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],["boss","giant-main"],[null,"main"]],
+   "special":[[null,"special"]],
+   "dash":[[null,"dash"]]
+ },
+ "settings":{"reach":7,"ticks":5},
+ "ability":{"sort":"woven","move":"slop_combat:sickle/dash","cooldown":0,"kill_window":100},
+ "lang":{"item.slop_weapons.sickle":"Iron Sickle","ability.slop_combat.sickle":"Blood Dash","ability.slop_combat.sickle.does":"Kill with the sickle, then aim at an enemy within seven blocks. Dash once within five seconds."}
+}
