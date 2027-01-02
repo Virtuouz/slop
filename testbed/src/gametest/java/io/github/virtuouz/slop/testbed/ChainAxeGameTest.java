@@ -53,7 +53,7 @@ public final class ChainAxeGameTest implements FabricGameTest {
                     try {
                         check.run();
                     } catch (RuntimeException | AssertionError failure) {
-                        player.server.getPlayerList().remove(player);
+                        Leaving.leave(player);
                         throw failure;
                     }
                 });
@@ -218,7 +218,7 @@ public final class ChainAxeGameTest implements FabricGameTest {
                                         + Engine.of(p).map(r -> r.node()).orElse("idle"));
                     else if (!scenario.equals("move"))
                         test.assertTrue(Cables.view(p).isEmpty(), "Automatic latch " + scenario);
-                    p.server.getPlayerList().remove(p);
+                    Leaving.leave(p);
                     test.succeed();
                 });
     }
@@ -328,7 +328,7 @@ public final class ChainAxeGameTest implements FabricGameTest {
                             Tether.of(p) == null && Cables.view(p).isEmpty(),
                             "Reattached without aim");
                     t.assertTrue(p.getDeltaMovement().x > .1, "Lost speed on release");
-                    p.server.getPlayerList().remove(p);
+                    Leaving.leave(p);
                     t.succeed();
                 });
     }
@@ -367,7 +367,7 @@ public final class ChainAxeGameTest implements FabricGameTest {
                                     && p.getZ() < origin.z + 1
                                     && Cables.view(p).isEmpty(),
                             "Pulled through wall");
-                    p.server.getPlayerList().remove(p);
+                    Leaving.leave(p);
                     t.succeed();
                 });
     }
@@ -386,8 +386,8 @@ public final class ChainAxeGameTest implements FabricGameTest {
         other.show(0, 1);
         WeaponSession.of(a).close();
         test.assertTrue(Cables.view(a).isEmpty() && Cables.view(b).size() == 1, "Shared state");
-        a.server.getPlayerList().remove(a);
-        b.server.getPlayerList().remove(b);
+        Leaving.leave(a);
+        Leaving.leave(b);
         test.succeed();
     }
 }

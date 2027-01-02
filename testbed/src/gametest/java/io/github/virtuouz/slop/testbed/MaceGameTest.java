@@ -58,8 +58,8 @@ public final class MaceGameTest implements FabricGameTest {
             var boss = t.spawnWithNoFreeWill(EntityType.WARDEN, new Vec3(5.5, 2, 6.5));
             t.assertTrue(WeaponSession.fixed(boss) && !rule.drive(b, boss), "Boss pin");
         } finally {
-            t.getLevel().getServer().getPlayerList().remove(a);
-            t.getLevel().getServer().getPlayerList().remove(b);
+            Leaving.leave(a);
+            Leaving.leave(b);
         }
         t.succeed();
     }
@@ -101,7 +101,7 @@ public final class MaceGameTest implements FabricGameTest {
                 () -> {
                     t.assertTrue(
                             !Knockdown.kneeling(z) && !rule.drive(p, z), "Nail after recovery");
-                    t.getLevel().getServer().getPlayerList().remove(p);
+                    Leaving.leave(p);
                     t.succeed();
                 });
     }
@@ -135,7 +135,7 @@ public final class MaceGameTest implements FabricGameTest {
                 x++;
             }
         } finally {
-            t.getLevel().getServer().getPlayerList().remove(p);
+            Leaving.leave(p);
         }
         t.succeed();
     }
@@ -165,7 +165,7 @@ public final class MaceGameTest implements FabricGameTest {
                     t.assertFalse(
                             WeaponSession.nailed(next) || Knockdown.kneeling(next),
                             "Early disable");
-                    t.getLevel().getServer().getPlayerList().remove(p);
+                    Leaving.leave(p);
                     t.succeed();
                 });
     }

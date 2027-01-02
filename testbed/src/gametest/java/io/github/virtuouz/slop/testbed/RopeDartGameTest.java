@@ -38,7 +38,7 @@ public class RopeDartGameTest implements FabricGameTest {
     }
 
     private static void remove(ServerPlayer p) {
-        p.getServer().getPlayerList().remove(p);
+        Leaving.leave(p);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

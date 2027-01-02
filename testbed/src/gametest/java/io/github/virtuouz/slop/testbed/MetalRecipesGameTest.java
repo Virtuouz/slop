@@ -209,7 +209,7 @@ public final class MetalRecipesGameTest implements FabricGameTest {
         player.getInventory().add(ingot.copy());
         CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), ingot);
         boolean known = player.getRecipeBook().contains(rail);
-        server.getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.assertTrue(known, "Bronze doesn't unlock the rail");
         helper.succeed();
     }

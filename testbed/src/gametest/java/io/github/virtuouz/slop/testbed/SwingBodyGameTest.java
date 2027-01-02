@@ -145,7 +145,7 @@ public final class SwingBodyGameTest implements FabricGameTest {
     }
 
     private static void end(GameTestHelper helper, ServerPlayer player) {
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 

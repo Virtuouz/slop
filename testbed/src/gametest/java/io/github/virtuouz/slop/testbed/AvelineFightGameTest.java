@@ -643,7 +643,7 @@ public final class AvelineFightGameTest implements FabricGameTest {
                     int age = (int) helper.getTick() - began;
                     if (age == 0) {
                         place.players.forEach(
-                                player -> place.level.getServer().getPlayerList().remove(player));
+                                player -> Leaving.leave(player));
                         place.players.clear();
                     }
                     place.check(age < 60 || !MoveDriver.busy(place.boss), "She fights nobody");

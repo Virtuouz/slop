@@ -79,7 +79,7 @@ public final class TitlesBossGameTest implements FabricGameTest {
                 .thenExecute(() -> {
                     write(usual);
                     boss.discard();
-                    level.getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                 })
                 .thenSucceed();
     }

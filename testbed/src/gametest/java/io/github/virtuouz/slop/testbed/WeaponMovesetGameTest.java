@@ -86,7 +86,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                     try {
                         assertion.run();
                     } catch (RuntimeException | Error failure) {
-                        helper.getLevel().getServer().getPlayerList().remove(player);
+                        Leaving.leave(player);
                         throw failure;
                     }
                 });
@@ -129,7 +129,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(
                             States.count(player, frenzy, player) == 0, "Frenzy persisted");
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -173,7 +173,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                     helper.assertTrue(
                             run.node().equals("repeat_main"),
                             "Expected repeated load, got " + run.node());
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -216,7 +216,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                             boss.position().subtract(spot).horizontalDistance() < .05,
                             "Boss displaced");
                     boss.discard();
-                    level.getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -266,7 +266,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(
                             Engine.of(player).orElseThrow().node().equals("release"), "No sweep");
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -306,7 +306,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                     helper.assertTrue(
                             Wounds.view(player).debt() == 0 && Wounds.recovering(player),
                             "Stowing cannot avoid payment");
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }

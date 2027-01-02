@@ -51,8 +51,8 @@ public final class SwordHandsGameTest implements FabricGameTest {
             a.setHealth(0);
             test.assertTrue(!WeaponActions.guarding(a), "guard survived death");
         } finally {
-            a.getServer().getPlayerList().remove(a);
-            b.getServer().getPlayerList().remove(b);
+            Leaving.leave(a);
+            Leaving.leave(b);
         }
         test.succeed();
     }

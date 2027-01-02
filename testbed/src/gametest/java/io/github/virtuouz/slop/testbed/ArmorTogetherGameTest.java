@@ -85,8 +85,8 @@ public final class ArmorTogetherGameTest implements FabricGameTest {
             helper.assertFalse(Held.is(player), "Still held");
         } finally {
             Possessions.release(player);
-            helper.getLevel().getServer().getPlayerList().remove(player);
-            helper.getLevel().getServer().getPlayerList().remove(other);
+            Leaving.leave(player);
+            Leaving.leave(other);
         }
         helper.succeed();
     }
@@ -116,7 +116,7 @@ public final class ArmorTogetherGameTest implements FabricGameTest {
             player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
             helper.assertFalse(ActiveGems.sneakSkill(player), "Kept without the gem");
         } finally {
-            helper.getLevel().getServer().getPlayerList().remove(player);
+            Leaving.leave(player);
         }
         helper.succeed();
     }
@@ -144,7 +144,7 @@ public final class ArmorTogetherGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(Cuts.tap(player), "Can't cut awake");
                     helper.assertTrue(PatientShell.plates(player) == 0, "The plates hold");
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }

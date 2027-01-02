@@ -24,7 +24,7 @@ public final class DartGameTest implements FabricGameTest {
     }
 
     private static void end(GameTestHelper h, ServerPlayer p) {
-        h.getLevel().getServer().getPlayerList().remove(p);
+        Leaving.leave(p);
         h.succeed();
     }
 
@@ -283,7 +283,7 @@ public final class DartGameTest implements FabricGameTest {
             h.assertTrue(DartHook.cast(p, other, DartHook.BACK) == null, "no player grab");
         } finally {
             p.server.setPvpAllowed(previous);
-            p.server.getPlayerList().remove(other);
+            Leaving.leave(other);
         }
         h.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(3.5, 2, 5.5));
         var state = new DartTrial();

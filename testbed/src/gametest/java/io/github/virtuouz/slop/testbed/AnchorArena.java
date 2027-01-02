@@ -161,7 +161,7 @@ final class AnchorArena {
                             100 - bot.actor.getHealth(),
                             boss,
                             bot.hits);
-                    bot.actor.getServer().getPlayerList().remove(bot.actor);
+                    Leaving.leave(bot.actor);
                     test.assertTrue(
                             mode == Mode.BLOCKS ? bot.attempts == 0 : bot.accepted > 0,
                             "Input policy failed");

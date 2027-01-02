@@ -148,7 +148,7 @@ public final class WandDamageGameTest implements FabricGameTest {
                                 lane.target.getArmorValue() == (iron ? 15 : 0),
                                 "Unexpected armor " + lane.target.getArmorValue());
                         lane.target.discard();
-                        h.getLevel().getServer().getPlayerList().remove(lane.player);
+                        Leaving.leave(lane.player);
                     }
                     h.assertTrue(lanes.stream().allMatch(lane -> lane.times.size() >= 10), result);
                     double share = prototype.dps() / sword.dps();

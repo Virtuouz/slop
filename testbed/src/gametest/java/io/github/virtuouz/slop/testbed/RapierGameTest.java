@@ -30,7 +30,7 @@ public final class RapierGameTest implements FabricGameTest {
         }
 
         void end(GameTestHelper h) {
-            p.getServer().getPlayerList().remove(p);
+            Leaving.leave(p);
             h.succeed();
         }
     }
@@ -84,7 +84,7 @@ public final class RapierGameTest implements FabricGameTest {
         h.assertTrue(a.rule.progress(a.p) == -1 && a.rule.progress(b) == 0, "Grip isolation");
         a.mob.kill();
         h.assertTrue(a.rule.progress(b) == -1, "Dead enemy");
-        b.getServer().getPlayerList().remove(b);
+        Leaving.leave(b);
         a.end(h);
     }
 

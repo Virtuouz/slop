@@ -152,7 +152,7 @@ public final class LanceArenaGameTest implements FabricGameTest {
                             bot.accepted,
                             initial[0] - bot.health(),
                             100 - bot.actor.getHealth());
-                    bot.actor.getServer().getPlayerList().remove(bot.actor);
+                    Leaving.leave(bot.actor);
                     bot.bodies.forEach(Mob::discard);
                     test.assertTrue(
                             mode == Mode.BLOCKS ? bot.attempts == 0 : bot.accepted > 0, "Policy");

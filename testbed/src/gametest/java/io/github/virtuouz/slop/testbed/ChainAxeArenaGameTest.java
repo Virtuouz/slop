@@ -191,7 +191,7 @@ public final class ChainAxeArenaGameTest implements FabricGameTest {
                             100 - bot.actor.getHealth(),
                             kills,
                             lethal);
-                    bot.actor.server.getPlayerList().remove(bot.actor);
+                    Leaving.leave(bot.actor);
                     test.assertTrue(
                             mode == Arena.Mode.BLOCKS || bot.accepted > 0, "No legal attacks");
                     test.succeed();

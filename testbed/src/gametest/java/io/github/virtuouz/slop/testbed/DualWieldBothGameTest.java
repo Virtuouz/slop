@@ -225,7 +225,7 @@ public final class DualWieldBothGameTest implements FabricGameTest {
             helper.assertTrue(
                     !Swings.hits(player, 5, List.of(combo.cow.getId())), "Accepted stale finisher");
             helper.assertTrue(combo.cow.getHealth() == before, "Changed committed damage");
-            helper.getLevel().getServer().getPlayerList().remove(player);
+            Leaving.leave(player);
             helper.succeed();
         });
     }
@@ -246,7 +246,7 @@ public final class DualWieldBothGameTest implements FabricGameTest {
                     helper.assertTrue(sword.getDamageValue() == 1, "Sword arc missed");
                     helper.assertTrue(
                             dagger.getDamageValue() == 0, "Dagger borrowed the sword arc");
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -268,7 +268,7 @@ public final class DualWieldBothGameTest implements FabricGameTest {
         player.setItemSlot(EquipmentSlot.OFFHAND, plain);
         helper.assertTrue(
                 Weapon.of(player).orElseThrow().equals(sword), "Solo graph did not return");
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 
@@ -351,7 +351,7 @@ public final class DualWieldBothGameTest implements FabricGameTest {
             }
             helper.assertTrue(best < strongest, "A weak weapon helps a strong one too much");
             all.forEach(
-                    combo -> helper.getLevel().getServer().getPlayerList().remove(combo.player));
+                    combo -> Leaving.leave(combo.player));
         });
     }
 
@@ -384,7 +384,7 @@ public final class DualWieldBothGameTest implements FabricGameTest {
                     helper.assertTrue(
                             seen.equals(List.of("[main] []", "[main, off] [bleeding]")),
                             "Saw " + seen);
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -399,7 +399,7 @@ public final class DualWieldBothGameTest implements FabricGameTest {
         helper.assertTrue(GemBehaviors.active(player).size() == 1, "Awake without a pair");
         player.getAttribute(DualWielding.grip()).setBaseValue(1);
         helper.assertTrue(GemBehaviors.active(player).size() == 2, "Asleep in a pair");
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 }

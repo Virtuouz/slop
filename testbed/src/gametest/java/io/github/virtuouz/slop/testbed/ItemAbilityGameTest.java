@@ -92,7 +92,7 @@ public final class ItemAbilityGameTest implements FabricGameTest {
         var previousShade = Shade.state(player);
         helper.assertTrue(press(player, 4, 3), "Feint refused");
         helper.assertValueEqual(Shade.state(player), previousShade, "Off hand answered");
-        player.server.getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 
@@ -112,7 +112,7 @@ public final class ItemAbilityGameTest implements FabricGameTest {
                         "spell":"slop_weapons:echo","gems":["slop_weapons:blood_debt"]
                         """));
         slots(helper, player, CUT);
-        player.server.getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 
@@ -132,7 +132,7 @@ public final class ItemAbilityGameTest implements FabricGameTest {
         helper.assertTrue(press(player, 2, 2) && player.getHealth() == 9, "V effects shared a key");
         helper.assertTrue(
                 press(player, 3, 4) && Shade.state(player).isPresent(), "Fourth key lost");
-        player.server.getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 }

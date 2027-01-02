@@ -50,7 +50,7 @@ public final class ChainSaberGameTest implements FabricGameTest {
         t.runAfterDelay(
                 17,
                 () -> {
-                    p.getServer().getPlayerList().remove(p);
+                    Leaving.leave(p);
                     t.assertTrue(
                             (front.getHealth() < front.getMaxHealth()) == stop.isEmpty(),
                             "Front hit " + stop);
@@ -96,7 +96,7 @@ public final class ChainSaberGameTest implements FabricGameTest {
                 () -> {
                     boolean separate = Engine.of(a).isEmpty() && Engine.of(b).isPresent();
                     for (var actor : java.util.List.of(a, b))
-                        actor.getServer().getPlayerList().remove(actor);
+                        Leaving.leave(actor);
                     t.assertTrue(separate, "One stop canceled both");
                     t.succeed();
                 });
@@ -145,7 +145,7 @@ public final class ChainSaberGameTest implements FabricGameTest {
                                                     arrow.getOwner() == p
                                                             && arrow.getBaseDamage() == 0
                                                             && arrow.getDeltaMovement().z > 0);
-                    p.getServer().getPlayerList().remove(p);
+                    Leaving.leave(p);
                     t.assertTrue(turned, "Front volley or rear exposure failed");
                     t.succeed();
                 });
@@ -169,7 +169,7 @@ public final class ChainSaberGameTest implements FabricGameTest {
                 42,
                 () -> {
                     var run = Engine.of(p).orElseThrow();
-                    p.getServer().getPlayerList().remove(p);
+                    Leaving.leave(p);
                     t.assertTrue(run.node().equals("release"), "No long cut");
                     t.succeed();
                 });
@@ -204,7 +204,7 @@ public final class ChainSaberGameTest implements FabricGameTest {
                                     new net.minecraft.core.BlockPos(x, y, 3),
                                     net.minecraft.world.level.block.Blocks.STONE);
                     t.assertTrue(new LivePass().sweep(p, swept).isEmpty(), "Through wall");
-                    p.getServer().getPlayerList().remove(p);
+                    Leaving.leave(p);
                     t.succeed();
                 });
     }
@@ -228,7 +228,7 @@ public final class ChainSaberGameTest implements FabricGameTest {
         t.runAfterDelay(
                 51,
                 () -> {
-                    p.getServer().getPlayerList().remove(p);
+                    Leaving.leave(p);
                     t.succeed();
                 });
     }

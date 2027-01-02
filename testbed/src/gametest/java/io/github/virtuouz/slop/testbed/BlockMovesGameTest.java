@@ -58,7 +58,7 @@ public final class BlockMovesGameTest implements FabricGameTest {
                 () -> {
                     player.hurt(helper.getLevel().damageSources().mobAttack(husk), 4);
                     expectActed(helper, player, List.of("testbed_perfect_block", "testbed_block"));
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -168,7 +168,7 @@ public final class BlockMovesGameTest implements FabricGameTest {
                 SAFE + 4 * ROUND,
                 () -> {
                     expect(helper, player, plain[0], "From behind", null);
-                    server.getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }

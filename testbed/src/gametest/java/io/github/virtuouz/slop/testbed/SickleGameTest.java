@@ -78,7 +78,7 @@ public final class SickleGameTest implements FabricGameTest {
                                             + " idle="
                                             + idle);
                             boss.discard();
-                            p.server.getPlayerList().remove(p);
+                            Leaving.leave(p);
                             t.assertTrue(hits[0] >= 2, "Boss hits " + hits[0]);
                             t.assertTrue(dealt > 0, "Sickle damage " + dealt);
                             t.assertTrue(idle, "Recovery ended");
@@ -114,7 +114,7 @@ public final class SickleGameTest implements FabricGameTest {
     }
 
     private static void finish(GameTestHelper t, ServerPlayer... players) {
-        for (var p : players) p.server.getPlayerList().remove(p);
+        for (var p : players) Leaving.leave(p);
         t.succeed();
     }
 

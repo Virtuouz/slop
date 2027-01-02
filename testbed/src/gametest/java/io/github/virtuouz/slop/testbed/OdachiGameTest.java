@@ -86,7 +86,7 @@ public final class OdachiGameTest implements FabricGameTest {
     }
 
     private static void remove(ServerPlayer p) {
-        p.server.getPlayerList().remove(p);
+        Leaving.leave(p);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

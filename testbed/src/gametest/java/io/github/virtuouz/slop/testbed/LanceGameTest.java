@@ -25,7 +25,7 @@ public final class LanceGameTest implements FabricGameTest {
     }
 
     private static void finish(GameTestHelper test, ServerPlayer... players) {
-        for (var player : players) player.getServer().getPlayerList().remove(player);
+        for (var player : players) Leaving.leave(player);
         test.succeed();
     }
 

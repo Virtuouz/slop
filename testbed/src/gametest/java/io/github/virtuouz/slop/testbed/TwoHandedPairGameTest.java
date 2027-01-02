@@ -72,7 +72,7 @@ public final class TwoHandedPairGameTest implements FabricGameTest {
     }
 
     private static void done(GameTestHelper helper, ServerPlayer player) {
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 

@@ -92,7 +92,7 @@ public final class BranchGameTest implements FabricGameTest {
                 () -> {
                     boolean started =
                             Engine.of(player).map(r -> r.plan().id().equals(HOLD)).orElse(false);
-                    player.getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     test.assertTrue(started, "Wrong charged branch");
                     test.succeed();
                 });
@@ -130,7 +130,7 @@ public final class BranchGameTest implements FabricGameTest {
                         test.assertTrue(p.getHealth() == hp, "Impact leaked");
                         test.succeed();
                     } finally {
-                        p.getServer().getPlayerList().remove(p);
+                        Leaving.leave(p);
                     }
                 });
     }

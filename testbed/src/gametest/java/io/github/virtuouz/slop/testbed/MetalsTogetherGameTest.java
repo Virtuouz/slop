@@ -190,7 +190,7 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
                 helper.assertValueEqual(found, Set.of(expected), "what is mined from " + ore);
             });
         } finally {
-            helper.getLevel().getServer().getPlayerList().remove(wearer.player());
+            Leaving.leave(wearer.player());
         }
         helper.succeed();
     }
@@ -481,7 +481,7 @@ public final class MetalsTogetherGameTest implements FabricGameTest {
                 player.closeContainer();
             }
         } finally {
-            level.getServer().getPlayerList().remove(player);
+            Leaving.leave(player);
         }
         helper.assertValueEqual(
                 joined,
