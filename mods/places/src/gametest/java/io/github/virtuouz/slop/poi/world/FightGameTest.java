@@ -127,6 +127,15 @@ public final class FightGameTest implements FabricGameTest {
                                         .anyMatch(home -> in(house, room, home));
                         if (after == 0 && !before && player.getHealth() > 999) {
                             quiet.add(names.get(room.spot()));
+                            mobs(level, house).stream()
+                                    .filter(mob ->
+                                            in(house, room, Watch.of(mob).orElseThrow().at()))
+                                    .forEach(mob -> LOGGER.info(
+                                            "No fight with {} of {}, {} from the player at {}",
+                                            mob,
+                                            Watch.of(mob).orElseThrow(),
+                                            mob.distanceTo(player),
+                                            player.position()));
                         }
                     });
         }
