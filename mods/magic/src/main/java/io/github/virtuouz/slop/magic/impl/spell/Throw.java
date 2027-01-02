@@ -32,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
  * @param blocks how far, unless something is in the way
  * @param inside what happens if a wall stops it
  */
-record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
+public record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
     static final ResourceLocation TYPE = SlopMagic.id("throw");
 
     static final MapCodec<Throw> CODEC =
@@ -68,6 +68,32 @@ record Throw(double blocks, List<SpellAction> inside) implements SpellAction {
             flung.push(LIFT);
             Spells.start(cast, flung);
         }
+    }
+
+    /**
+     * A player simulates the flight locally. Repeating pushes until their position reaches the
+     * server would add a round trip of unwanted travel.
+     */
+    public static void repel(Cast cast, double blocks) {
+        var action = new Throw(blocks, List.of());
+        if (!(cast.target().orElseThrow() instanceof ServerPlayer player)) {
+            action.run(cast);
+            return;
+        }
+        double distance = action.far(cast);
+        if (distance <= .1) return;
+        // With LIFT the player lands on step six. Sum air drag and the rolling stop.
+        double ground =
+                .91
+                        * player.level()
+                                .getBlockState(player.getBlockPosBelowThatAffectsMyMovement())
+                                .getBlock()
+                                .getFriction();
+        double steps = 1 / (1 - ground);
+        for (int i = 0; i < 5; i++) steps = 1 + .91 * steps;
+        steps = 1 + (player.onGround() ? ground : .91) * steps;
+        player.setDeltaMovement(cast.ahead().scale(distance / steps).add(0, LIFT, 0));
+        player.hurtMarked = true;
     }
 
     /** Whether it would throw the target. */

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.test;
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Stamina;
 import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Swings;
@@ -222,10 +223,10 @@ public final class BlockGameTest implements FabricGameTest {
                     f.expectStamina(100);
                     f.expectSignals("perfect 10");
                     helper.assertTrue(
-                            STAGGERED.get(f.husk()).equals(List.of(15.0))
+                            !STAGGERED.containsKey(f.husk())
                                     && !STAGGERED.containsKey(mobs.get(1))
                                     && !STAGGERED.containsKey(mobs.get(2)),
-                            "Repeated stagger");
+                            "Shield credited before contact");
                     double start = player.getZ();
                     f.after(
                             1,
@@ -242,6 +243,9 @@ public final class BlockGameTest implements FabricGameTest {
                             () -> {
                                 for (Mob mob : mobs) {
                                     helper.assertTrue(StaggerBars.interrupted(mob), "No opening");
+                                    helper.assertTrue(
+                                            STAGGERED.get(mob).equals(List.of(15.0)),
+                                            "Each shield contact pays once");
                                     helper.assertTrue(
                                             mob.getDeltaMovement().y <= 0.101, "Launched");
                                     helper.assertTrue(
@@ -501,6 +505,9 @@ public final class BlockGameTest implements FabricGameTest {
                             8,
                             () -> {
                                 fight.expect(fight.hit(), 4, "Blocked");
+                                helper.assertTrue(
+                                        Knockdown.points(fight.player()) == 0,
+                                        "Guard stagger " + Knockdown.points(fight.player()));
                                 fight.expectStamina(100 - 5 - 6);
                                 fight.expectSignals("block 6");
                                 fight.helper()
@@ -688,6 +695,9 @@ public final class BlockGameTest implements FabricGameTest {
                             () -> {
                                 Stamina.spend(fight.player(), 90);
                                 fight.expect(fight.hit(), 10, "Broken");
+                                helper.assertTrue(
+                                        Knockdown.points(fight.player()) == 30,
+                                        "Guard stagger " + Knockdown.points(fight.player()));
                                 fight.expectSignals();
                                 fight.helper().assertFalse(Blocks.isUp(fight.player()), "Still up");
                                 fight.after(

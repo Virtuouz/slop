@@ -18,6 +18,12 @@ import net.minecraft.world.phys.Vec3;
 public final class Facets {
     private final MultiBufferSource buffers;
     private VertexConsumer buffer;
+    private int opacity = 255;
+
+    public void opacity(int alpha) {
+        opacity = Math.clamp(alpha, 0, 255);
+    }
+
     private double pixelU;
     private double pixelV;
     private final PoseStack.Pose pose;
@@ -63,7 +69,7 @@ public final class Facets {
                         (float) (point.x - eye.x),
                         (float) (point.y - eye.y),
                         (float) (point.z - eye.z))
-                .setColor(0xff000000 | rgb);
+                .setColor((opacity << 24) | rgb);
         if (pixelU != 0) {
             buffer.setUv((float) (u * pixelU), (float) (v * pixelV))
                     .setOverlay(OverlayTexture.NO_OVERLAY)

@@ -337,6 +337,7 @@ public record Live(View view, UUID observer, MoveHeader header, double tick) {
                         -1,
                         false,
                         Vec3.ZERO,
+                        0,
                         "",
                         blow.cue());
         double phase = run.tick(at);

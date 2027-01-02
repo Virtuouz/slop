@@ -57,6 +57,7 @@ class SnapshotMessageTest {
                             8,
                             0,
                             2,
+                            .7,
                             1.25f,
                             1,
                             true,

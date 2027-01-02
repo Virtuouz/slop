@@ -819,7 +819,8 @@ public final class ApproachGameTest implements FabricGameTest {
                         });
         var enemy = test.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(3.5, 2, 4.35));
         float before = enemy.getHealth();
-        var trace = new CombatTrace(500);
+        var actor = wire.player.getUUID();
+        var trace = new CombatTrace(500, row -> row.id().visit().actor().uuid().equals(actor));
         test.runAfterDelay(
                 12,
                 () -> {

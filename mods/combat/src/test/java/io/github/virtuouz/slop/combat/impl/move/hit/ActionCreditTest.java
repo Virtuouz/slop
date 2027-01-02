@@ -30,6 +30,18 @@ class ActionCreditTest {
     }
 
     @Test
+    void handleSpendsHalfDamageAndImpulseWithoutReducingTheNextBlow() {
+        var action = new ActionCredit(CAP);
+        var handle = action.take(1, CAP, share(.5), .5, .5);
+        assertEquals(.5, handle.damage());
+        assertEquals(.25, handle.push());
+        var next = action.take(1, CAP, share(.75));
+        assertEquals(1.5, next.damage());
+        assertEquals(.75, next.push());
+        assertEquals(CAP, action.take(2, CAP, share(1)));
+    }
+
+    @Test
     void handPaysOncePerBlowAcrossCrowd() {
         var action = new ActionCredit(CAP);
         assertEquals(.5, action.wear(Side.MAIN, "half", .5));

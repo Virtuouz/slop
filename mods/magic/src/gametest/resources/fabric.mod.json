@@ -7,6 +7,7 @@
   "entrypoints": {
     "fabric-gametest": [
       "io.github.virtuouz.slop.magic.test.FocusGameTest",
+      "io.github.virtuouz.slop.magic.test.StaffTrialGameTest",
       "io.github.virtuouz.slop.magic.test.CastingGameTest",
       "io.github.virtuouz.slop.magic.test.MagicGemGameTest",
       "io.github.virtuouz.slop.magic.test.DamageGameTest",

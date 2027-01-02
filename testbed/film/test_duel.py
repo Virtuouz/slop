@@ -21,6 +21,10 @@ class DuelTest(unittest.TestCase):
             self.assertEqual((duel.OUT/"2.Red").read_text().splitlines(),
                              [f"{t} press key.attack 1" for t in (0, 10, 23)])
 
+    def test_motion_pairs(self):
+        self.assertEqual(list(cases("duel 150 0,30 0 motion")),
+                         [(150, 0, 0, "motion"), (150, 30, 0, "motion")])
+
     def test_matrix(self):
         rows = list(cases("duel 50,150,300 10 0,5 sword,ultra,roll,guard"))
         self.assertEqual(len(set(rows)), 24)

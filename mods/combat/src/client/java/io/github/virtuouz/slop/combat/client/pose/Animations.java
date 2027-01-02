@@ -8,6 +8,7 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.impl.move.Carry;
+import io.github.virtuouz.slop.combat.impl.move.EyeSwing;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
@@ -35,6 +36,8 @@ import org.jetbrains.annotations.Nullable;
 public final class Animations extends SimpleJsonResourceReloadListener
         implements IdentifiableResourceReloadListener {
     private static Map<ResourceLocation, AnimationSet> sets = Map.of();
+
+    @Nullable static EyeSwing.Motion swings;
 
     private Animations() {
         super(new Gson(), "slop_combat/animation");
@@ -167,5 +170,7 @@ public final class Animations extends SimpleJsonResourceReloadListener
             }
         });
         sets = Map.copyOf(read);
+        var hammer = sets.get(ResourceLocation.fromNamespaceAndPath(SlopCombat.MOD_ID, "hammer"));
+        swings = hammer == null || hammer.lights().isEmpty() ? null : new EyeSwing.Motion(hammer);
     }
 }

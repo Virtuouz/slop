@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.magic.client;
 
+import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.gear.Gear;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines;
 import io.github.virtuouz.slop.core.api.gear.tooltip.TooltipLines.Kind;
@@ -9,25 +10,34 @@ import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.impl.JoinCheck;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
+import io.github.virtuouz.slop.magic.impl.cast.Ember;
+import io.github.virtuouz.slop.magic.impl.cast.StaffTrial;
 import io.github.virtuouz.slop.magic.impl.spell.SkinEntity;
 import io.github.virtuouz.slop.magic.impl.spell.Wick;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 public final class SlopMagicClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientSettings.load();
+        if (Boolean.getBoolean("slop.staffTrial") && !CombatSignals.isActive())
+            KeyBindingHelper.registerKeyBinding(
+                    new KeyMapping(
+                            "key.slop_magic.blink", GLFW.GLFW_KEY_R, "key.categories.movement"));
         // A receiver is what tells the server that this game has the mod.
         ClientConfigurationNetworking.registerGlobalReceiver(
                 JoinCheck.TYPE, (payload, context) -> {});
@@ -52,7 +62,10 @@ public final class SlopMagicClient implements ClientModInitializer {
                 MagicItems.WAND,
                 MagicItems.SPELL_BOOK);
         ColorProviderRegistry.ITEM.register(
-                (stack, color) -> 0xff000000 | color, MagicItems.PART_WAND, MagicItems.STAFF);
+                (stack, color) ->
+                        0xff000000 | (StaffTrial.marked(stack) ? Ember.crystal(color) : color),
+                MagicItems.PART_WAND,
+                MagicItems.STAFF);
         AimPreview.register(tracer);
         SpellPainters.start();
         EntityRendererRegistry.register(Wick.TYPE, NoopRenderer::new);

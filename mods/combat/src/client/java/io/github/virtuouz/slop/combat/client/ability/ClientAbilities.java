@@ -1,6 +1,10 @@
 package io.github.virtuouz.slop.combat.client.ability;
 
 import io.github.virtuouz.slop.combat.impl.ability.AbilityMessage;
+import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
+import io.github.virtuouz.slop.combat.impl.ability.Cooldowns;
+import io.github.virtuouz.slop.combat.impl.ability.Grants;
+import net.minecraft.client.Minecraft;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -49,14 +53,33 @@ public final class ClientAbilities {
 
     /** Ticks until the ability is ready again, 0 if it is. */
     public static int left(ResourceLocation ability) {
-        Rest rest = RESTING.get(ability);
+        var player = Minecraft.getInstance().player;
+        if (player == null) return 0;
+        var data = AbilityData.ability(player.registryAccess(), ability).orElse(null);
+        if (data == null || data.charges() == 1 && data.killWindow() == 0) return waitFor(ability);
+        if (data.killWindow() > 0 && !Grants.active(player, ability)) return 1;
+        int first = Integer.MAX_VALUE;
+        for (int i = 0; i < data.charges(); i++) {
+            first = Math.min(first, waitFor(Cooldowns.key(ability, i)));
+        }
+        return first;
+    }
+
+    static int waitFor(ResourceLocation key) {
+        Rest rest = RESTING.get(key);
         return rest == null ? 0 : (int) Math.max(0, rest.ready - ticks);
     }
 
-    /** Ticks of its whole cooldown as it began, or 0 if it doesn't rest. */
     public static int whole(ResourceLocation ability) {
-        Rest rest = RESTING.get(ability);
-        return rest == null || rest.ready <= ticks ? 0 : rest.whole;
+        var player = Minecraft.getInstance().player;
+        if (player == null) return 1;
+        var data = AbilityData.ability(player.registryAccess(), ability).orElse(null);
+        if (data == null || data.charges() == 1 && data.killWindow() == 0) {
+            Rest rest = RESTING.get(ability);
+            return rest == null || rest.ready <= ticks ? 0 : rest.whole;
+        }
+        return data.killWindow() > 0 && !Grants.active(player, ability)
+                ? 1 : Math.max(1, data.cooldownTicks());
     }
 
     /** Ticks for which the abilities of this kind of weapon are still shut after another one's. */

@@ -142,6 +142,8 @@ public final class ThirdPerson {
         if (handOnly || !(entity instanceof Player player)) {
             return;
         }
+        // A recovery clip already contains the tuck. Blend it back into the unrolled model.
+        if (Falls.rolling(player)) return;
         Matrix4f before = placed(model.body);
         // An attack may turn the head around with the body.
         float yaw = model.head.yRot;
@@ -149,9 +151,15 @@ public final class ThirdPerson {
         weapon(model, player, partialTick);
         MovePoses.forget();
         // What a body gets out of fades over the move that it has begun by then.
+        var rest = MovePoses.guardPose.sample(player, partialTick);
+        if (rest == null) rest = WaitingPose.sample(player, partialTick);
         if (!Bodies.moves(player)
-                && (MovePoses.shows(player) || PlayerPoses.guardFrame(player, partialTick) != null)
-                && MovePoses.pose(model, player, blades(model, player), yaw, pitch, partialTick)) {
+                && (rest != null
+                        || MovePoses.shows(player)
+                        || MovePoses.wounded(player, partialTick)
+                        || PlayerPoses.guardFrame(player, partialTick) != null)
+                && MovePoses.pose(
+                        model, player, blades(model, player), yaw, pitch, partialTick, rest)) {
             MOVED.add(model);
             chest = placed(model.body).mul(before.invert(new Matrix4f()));
             swingOut = 0;
@@ -220,7 +228,7 @@ public final class ThirdPerson {
         }
     }
 
-    private static void layers(PlayerModel<?> model) {
+    static void layers(PlayerModel<?> model) {
         model.hat.copyFrom(model.head);
         model.jacket.copyFrom(model.body);
         model.leftSleeve.copyFrom(model.leftArm);
@@ -574,6 +582,8 @@ public final class ThirdPerson {
      * items and elytra turn with it.
      */
     public static void tumble(Player player, PoseStack poseStack, float bodyYaw, float partial) {
+        if (Falls.rolling(player) || io.github.virtuouz.slop.combat.impl.Knockdown.active(player))
+            return;
         var fall = FallPose.of(player, partial);
         if (fall != null) {
             var turn = new Quaternionf().rotationZYX(fall.bank(), 0, fall.pitch());

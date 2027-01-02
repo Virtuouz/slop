@@ -20,6 +20,7 @@ import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.combat.impl.move.travel.WorldRoom;
+import io.github.virtuouz.slop.core.api.combat.Immovable;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
@@ -29,6 +30,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -65,7 +67,9 @@ public final class Rules {
                         .mapToDouble(blow -> run.time(blow.at().end()))
                         .max()
                         .orElse(run.start());
-        return run.end() - Math.min(OPEN, (run.end() - struck) / 2);
+        var window = io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.of(run).window(run);
+        return run.end() - (window == null ? Math.min(OPEN, (run.end() - struck) / 2)
+                : Math.min(window.lead(), run.end() - struck));
     }
 
     /**
@@ -74,12 +78,25 @@ public final class Rules {
      * @param held the movement keys at the press
      */
     public static Optional<Run> link(Run run, Graph.Input input, Steering held, double pressed) {
+        return link(run, input, held, pressed, java.util.Set.of());
+    }
+
+    static Optional<Run> link(Run run, Graph.Input input, Steering held, double pressed,
+                              java.util.Set<Graph.From> directions) {
         if (trial(run)) return Optional.empty();
-        if (pressed < open(run) - EPSILON || pressed > run.end() + run.plan().graph().keep()) {
+        var window = io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.of(run).window(run);
+        double late = window == null ? run.plan().graph().keep() : window.late();
+        if (pressed < open(run) - EPSILON || pressed > run.end() + late) {
             return Optional.empty();
         }
         return run.part().links().stream()
                 .filter(link -> link.on() == input && (link.when().isEmpty() || run.hurt()))
+                .filter(link -> link.direction().map(d -> switch (d) {
+                    case LEFT -> held.across() == StepWay.LEFT;
+                    case RIGHT -> held.across() == StepWay.RIGHT;
+                    case BACK -> held.along() == StepWay.BACK;
+                    default -> directions.contains(d);
+                }).orElse(true))
                 .findFirst()
                 .map(link -> run.linked(link.to(), held, Math.max(run.end(), pressed)));
     }
@@ -179,7 +196,46 @@ public final class Rules {
             Steering keys,
             double down,
             double settled,
-            @Nullable ResourceLocation ability) {
+            @Nullable ResourceLocation ability,
+            Set<Condition> snapshot) {
+        public Order(
+                Request on,
+                Steering keys,
+                double down,
+                double settled,
+                @Nullable ResourceLocation ability) {
+            this(on, keys, down, settled, ability, Set.of());
+        }
+
+        /** Opt-in profiles decide the branch at key down, before the yield. */
+        public Order capture(Player player, Movement movement, Run run) {
+            if (!trial(run)
+                    || exits(run).stream().noneMatch(e -> e.when().contains(Condition.PRESS)))
+                return this;
+            var facts =
+                    movement.visual(
+                            player,
+                            keys,
+                            run.plan().profile().rules().orElseThrow().plungeHeight());
+            if (!player.isSprinting()) facts.remove(Condition.SPRINT);
+            facts.add(Condition.PRESS);
+            // Holding forward across a handoff continues the phrase.
+            if (run.plan().id().toString().equals("sketch:scythe")
+                    && run.ask().held().along() == StepWay.FORWARD) facts.remove(Condition.FORWARD);
+            // The wheel itself puts the player in the air. A continuation tap
+            // during that leap is still neutral, including held-forward chains.
+            if ((run.node().equals("wheel") && run.plan().id().toString().equals("sketch:scythe")
+                            || run.plan().id().toString().equals("sketch:cut")
+                                    && (run.node().equals("wheel_air")
+                                            || run.node().equals("vault")))
+                    && !facts.contains(Condition.FORWARD)
+                    && keys.across() == StepWay.NONE
+                    && keys.along() != StepWay.BACK
+                    && !facts.contains(Condition.CROUCH)
+                    && !facts.contains(Condition.SPRINT)) facts.remove(Condition.AIR);
+            return new Order(on, keys, down, settled, ability, Set.copyOf(facts));
+        }
+
         public static Order attack(Graph.Input input, Steering keys, double down, double settled) {
             return new Order(
                     input == Graph.Input.HEAVY ? Request.HEAVY : Request.LIGHT,
@@ -193,10 +249,11 @@ public final class Rules {
         public Order buffered(Run run, double buffer) {
             if (!trial(run)) return this;
             for (var exit : exits(run)) {
-                if (!offers(exit)) continue;
+                if (!offers(exit) || !snapshot.isEmpty() && !snapshot.containsAll(exit.when()))
+                    continue;
                 double open = run.time(exit.open());
                 if (down < open && down >= open - buffer)
-                    return new Order(on, keys, open, settled, ability);
+                    return new Order(on, keys, open, settled, ability, snapshot);
             }
             return this;
         }
@@ -214,9 +271,16 @@ public final class Rules {
 
         public double due(Run run) {
             for (var exit : exits(run)) {
-                if (!offers(exit)) continue;
+                if (!offers(exit) || !snapshot.isEmpty() && !snapshot.containsAll(exit.when()))
+                    continue;
                 if (on == Request.AUTO) return exitTime(run, exit.yieldAt());
                 double yieldAt = run.time(exit.yieldAt());
+                if (exit.when().contains(Condition.PRESS)
+                        && exit.target()
+                                .map(t ->
+                                        t.node().equals(run.node())
+                                                && t.graph().toString().equals("sketch:cut"))
+                                .orElse(false)) yieldAt = run.end();
                 if (down >= run.time(exit.open())
                         && Math.max(down, settled) <= yieldAt + exit.late())
                     return Math.max(yieldAt, settled);
@@ -298,6 +362,7 @@ public final class Rules {
 
         public boolean hang(Player player, Run run) {
             if (hung
+                    || run.airPhase() != null
                     || motion(run).hang() == 0
                     || supported(player)
                     || player.isInWater()
@@ -328,7 +393,7 @@ public final class Rules {
         }
 
         private Order current(Order order) {
-            return keys == null
+            return keys == null || !order.snapshot.isEmpty()
                     ? order
                     : new Order(order.on, keys, order.down, order.settled, order.ability);
         }
@@ -411,6 +476,7 @@ public final class Rules {
                 double vertical = player.getY() - feet.y;
                 if (vertical == 0) vertical = rise;
                 if (vertical == 0) vertical = player.getDeltaMovement().y;
+                if (Math.abs(vertical) <= .1) facts.add(Condition.APEX);
                 if (vertical > 0) facts.add(Condition.RISING);
                 if (vertical < 0) {
                     facts.add(Condition.FALLING);
@@ -538,13 +604,16 @@ public final class Rules {
 
         var facts = EnumSet.noneOf(Condition.class);
         movement.add(player, Order.attack(input, ask.held(), at, at), facts, rules);
+        if (!player.isSprinting()
+                && openers.stream().anyMatch(o -> o.when().contains(Condition.AIR)))
+            facts.remove(Condition.SPRINT);
         if (ask.from().contains(Graph.From.ROLL)) facts.add(Condition.ROLL);
         if (ask.from().contains(Graph.From.PERFECT_BLOCK)) facts.add(Condition.PERFECT);
         if (player.horizontalCollision) facts.add(Condition.WALL);
         for (var opener : openers) {
             if (!facts.containsAll(opener.when()) || !clear(player, ask, opener)) continue;
             if (opener.target().isEmpty()) return Optional.empty();
-            var target = opener.target().get();
+            var target = grip(player, plan, opener.target().get());
             var bundle = MoveData.bundle(player.registryAccess(), plan.id()).result().orElseThrow();
             Run next =
                     Run.opening(action, plan, ask, target.node(), at, marker(bundle, plan, target));
@@ -590,7 +659,11 @@ public final class Rules {
     /** A matching refusal is final too. Never fall through to a graph link. */
     public static Optional<Profile.Target> choose(
             Run run, Order order, double at, Set<Condition> facts) {
-        return match(run, order, at, withMomentum(run, at, facts));
+        return match(
+                run,
+                order,
+                at,
+                order.snapshot.isEmpty() ? withMomentum(run, at, facts) : order.snapshot);
     }
 
     private static Set<Condition> withMomentum(Run run, double at, Set<Condition> facts) {
@@ -626,7 +699,8 @@ public final class Rules {
 
     public static Optional<Run> link(Player player, Run run, Order order, double at, Facts facts) {
         order = facts.movement.current(order);
-        var conditions = facts.sample(player, run, order, at);
+        var conditions =
+                order.snapshot.isEmpty() ? facts.sample(player, run, order, at) : order.snapshot;
         if (order.on == Request.AUTO
                 && (facts.entered == facts.movement.touchdowns || facts.movement.landed != 4))
             conditions.remove(Condition.LANDED);
@@ -648,6 +722,7 @@ public final class Rules {
                 && !facts.movement.supported(player)
                 && !facts.movement.ready(plan.profile().rules().orElseThrow()))
             return Optional.empty();
+        if (order.on != Request.AUTO) target = grip(player, plan, target);
         double clip = marker(bundle, plan, target);
         Run next = run.linked(plan, wish, target.node(), at, clip, order.on == Request.AUTO);
         if (next.charge() != null && order.on != Request.HEAVY) return Optional.empty();
@@ -671,6 +746,81 @@ public final class Rules {
                                     target.entry()));
         pin(player, bundle, target, next);
         return Optional.of(next);
+    }
+
+    /** The server and local prediction must pick the same approach on a standalone press. */
+    public static Optional<Run> beginAbility(
+            Player player, int action, Plan plan, Ask ask, double at, Predicate<Run> room) {
+        String id = plan.id().toString();
+        if (id.equals("sketch:scythe_harvest") || id.equals("sketch:scythe_halo")) {
+            var opener =
+                    plan.profile()
+                            .rules()
+                            .orElseThrow()
+                            .openers()
+                            .getFirst()
+                            .target()
+                            .orElseThrow();
+            var selected = grip(player, plan, opener);
+            return Optional.of(Run.opening(action, plan, ask, selected.node(), at, 0));
+        }
+        return Run.begin(action, plan, ask, at, room);
+    }
+
+    private static Profile.Target grip(Player player, Plan plan, Profile.Target target) {
+        String id = plan.id().toString();
+        if (id.equals("sketch:scythe_harvest") || id.equals("sketch:scythe_halo")) {
+            Vec3 face = StepWay.FORWARD.in(player.getYRot());
+            var foe =
+                    player
+                            .level()
+                            .getEntitiesOfClass(
+                                    LivingEntity.class,
+                                    player.getBoundingBox().inflate(6, 3, 6),
+                                    e ->
+                                            e != player
+                                                    && e.isAlive()
+                                                    && !e.isSpectator()
+                                                    && !player.isAlliedTo(e)
+                                                    && e.position()
+                                                                    .subtract(player.position())
+                                                                    .dot(face)
+                                                            > player.distanceTo(e) * .25)
+                            .stream()
+                            .min(
+                                    Comparator.comparingDouble(e ->
+                                            player.distanceTo(e) * 3
+                                                    - 2
+                                                            * e.position()
+                                                                    .subtract(player.position())
+                                                                    .dot(face)));
+            if (foe.isPresent()) {
+                var mob = foe.get();
+                if (mob.getBbWidth() >= 1.25
+                        || mob.getBbHeight() >= 3
+                        || player instanceof ServerPlayer && Immovable.is(mob))
+                    return new Profile.Target(
+                            target.graph(),
+                            id.endsWith("harvest") ? "scythe_large" : "scythe_ring",
+                            "catch");
+            }
+            return target;
+        }
+        if (!id.equals("sketch:scythe") && !id.equals("sketch:scythe_special")) return target;
+        var data =
+                player.getMainHandItem()
+                        .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data == null || !data.copyTag().getBoolean("sketch:wide")) return target;
+        String name =
+                switch (target.node()) {
+                    case "wheel", "plant" -> "reap";
+                    case "falling", "apex" -> "rising";
+                    default -> target.node();
+                };
+        String wide = "wide_" + name;
+        return plan.graph().nodes().containsKey(wide)
+                ? new Profile.Target(target.graph(), wide, "catch")
+                : target;
     }
 
     private static double marker(Plan.Bundle bundle, Plan plan, Profile.Target target) {

@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
 import java.util.Optional;
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -30,8 +31,9 @@ public final class Deeds {
             Ability ability,
             ResourceLocation kind,
             boolean move) {
-        Cooldowns.spend(player, id, ability);
-        CombatSignals.ABILITY.invoker().onAbility(player, id);
+        if (!move || !deferred(ability)) spend(player, id, ability);
+        WeaponRule.held(player).ability(player, id);
+
         for (Ability.Does does : ability.does()) {
             if (does.when() == Ability.When.BEGIN) {
                 apply(player, id, does, kind, null, 0, move);
@@ -56,9 +58,19 @@ public final class Deeds {
         }
     }
 
+    private static boolean deferred(Ability ability) {
+        return ability.move().map(move -> WeaponRule.forMove(move).spendAtEnd(move)).orElse(false);
+    }
+
+    private static void spend(ServerPlayer player, ResourceLocation id, Ability ability) {
+        Cooldowns.spend(player, id, ability);
+        CombatSignals.ABILITY.invoker().onAbility(player, id);
+    }
+
     /** Its move ran its course. */
     public static void end(
             ServerPlayer player, ResourceLocation id, Ability ability, ResourceLocation kind) {
+        if (deferred(ability)) spend(player, id, ability);
         for (Ability.Does does : ability.does()) {
             if (does.when() == Ability.When.END) {
                 apply(player, id, does, kind, null, 0, false);

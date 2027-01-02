@@ -14,7 +14,6 @@ import java.util.OptionalDouble;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 /** Measurements at the two sides of one physical attempt. */
@@ -27,14 +26,16 @@ record StrikeTrace(
         float health,
         float absorption,
         double stagger,
-        Vec3 velocity) {
+        Vec3 velocity,
+        double speed) {
     static StrikeTrace begin(
             ServerPlayer player,
             Run run,
             Graph.Blow blow,
             Contact contact,
             Entity part,
-            LivingEntity owner) {
+            LivingEntity owner,
+            double speed) {
         Sync.credit(
                 player,
                 run,
@@ -70,11 +71,12 @@ record StrikeTrace(
                 owner.getHealth(),
                 owner.getAbsorptionAmount(),
                 points(owner),
-                owner.getDeltaMovement());
+                owner.getDeltaMovement(),
+                speed);
     }
 
     private static double points(LivingEntity owner) {
-        return owner instanceof Mob mob ? StaggerBars.points(mob) : 0;
+        return StaggerBars.points(owner);
     }
 
     void end(Strike strike, boolean interrupted, Graph.Blow blow) {
@@ -108,6 +110,7 @@ record StrikeTrace(
                                 points(owner),
                                 interrupted,
                                 owner.getDeltaMovement().subtract(velocity),
+                                speed,
                                 reaction,
                                 blow.cue()));
     }

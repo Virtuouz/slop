@@ -48,6 +48,7 @@ A way in that stands for the second click is a node of its own whose link leads 
 | `tilt` | How far blades follow the look up and down, 45 degrees if left out |
 | `roll_until` | Until when a roll may call it off. Left out: always. 0: never |
 | `step` | `[tick, x, y, z]`, how far from the start. Several stages and steps back are fine |
+| `air_phase` | Optional [fall and landing marks](combat-moves/landing.md) for an existing jump or ballistic throw |
 | `lift`, `ease_lift`, `cross_edges`, `inherit_speed` | Optional [height curve and step controls](combat-flight.md) |
 | `distance` | How near a player's step comes to whoever stands ahead, in blocks from the middle of the body to their edge. Left out: 0.7 of how far ahead the blade reaches in the node's blows, the shortest of them. See below |
 | `pass` | `reach`, `behind`, `wide` and maybe `side`: a player's step goes past whoever stands ahead and ends behind them. See below |

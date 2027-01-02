@@ -117,7 +117,7 @@ def stock_roll(folder, source, graph, profile, rules):
 
 
 def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=None,
-                  entries=None, marks=None, balance=False, momentum=None, charge=None):
+                  entries=None, marks=None, balance=False, momentum=None, charge=None, drawing=None):
     entries = dict(entries or {})
     marks = dict(marks or {})
     if landing not in ("landed", "supported"):
@@ -272,9 +272,9 @@ def compile_table(folder, rows, resolved, landing="landed", tap=0, responses=Non
             companion["rules"]["binding"]["required"] = [ID, HEAVY]
         if charge:
             charge(graph, profile["rules"], strong, rules["rules"])
-        bundle(folder, graph, profile, strong, rules, kind=weapon, balance=balance)
+        bundle(folder, graph, profile, strong, rules, kind=weapon, balance=balance, drawing=drawing)
     else:
-        bundle(folder, graph, profile, kind=weapon, balance=balance)
+        bundle(folder, graph, profile, kind=weapon, balance=balance, drawing=drawing)
     java("Preview", folder, "false", "", str(weapon.base if weapon else CALIBRATION["base"]))
 
 

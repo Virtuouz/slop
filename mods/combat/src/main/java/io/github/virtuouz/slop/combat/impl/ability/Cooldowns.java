@@ -62,6 +62,7 @@ public final class Cooldowns {
                         ResourceLocation.fromNamespaceAndPath(
                                 SlopCombat.MOD_ID, "ability_cooldowns"),
                         builder -> builder.persistent(Kept.CODEC).copyOnDeath());
+        Grants.register();
         // Refresh the HUD even if a lock ends early on reload.
         ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> refresh(handler.player));
@@ -92,10 +93,25 @@ public final class Cooldowns {
      * cooldown, as in a world that was put back, counts as the whole cooldown from now.
      */
     public static int left(ServerPlayer player, ResourceLocation id, Ability ability) {
-        Long ready = of(player).ready().get(id);
-        return ready == null
-                ? 0
-                : (int) Math.clamp(ready - now(player), 0L, (long) ability.cooldownTicks());
+        if (ability.killWindow() > 0 && !Grants.active(player, id)) return 1;
+        long first = Long.MAX_VALUE;
+        for (int slot = 0; slot < ability.charges(); slot++) {
+            first = Math.min(first, of(player).ready().getOrDefault(key(id, slot), 0L));
+        }
+        return (int) Math.clamp(first - now(player), 0L, (long) ability.cooldownTicks());
+    }
+
+    public static ResourceLocation key(ResourceLocation id, int slot) {
+        return slot == 0 ? id : id.withSuffix("/charge_" + slot);
+    }
+
+    public static int available(ServerPlayer player, ResourceLocation id, Ability ability) {
+        if (left(player, id, ability) != 0) return 0;
+        int count = 0;
+        for (int slot = 0; slot < ability.charges(); slot++) {
+            if (of(player).ready().getOrDefault(key(id, slot), 0L) <= now(player)) count++;
+        }
+        return count;
     }
 
     /**
@@ -118,7 +134,7 @@ public final class Cooldowns {
     }
 
     /** The ability began: its cooldown runs from now. */
-    static void spend(ServerPlayer player, ResourceLocation id, Ability ability) {
+    public static void spend(ServerPlayer player, ResourceLocation id, Ability ability) {
         Kept was = of(player);
         long now = now(player);
         Map<ResourceLocation, Long> ready = new HashMap<>();
@@ -130,8 +146,11 @@ public final class Cooldowns {
                     }
                 });
         if (ability.cooldownTicks() > 0) {
-            ready.put(id, now + ability.cooldownTicks());
+            for (int slot = 0; slot < ability.charges(); slot++) {
+                if (ready.putIfAbsent(key(id, slot), now + ability.cooldownTicks()) == null) break;
+            }
         }
+        if (ability.killWindow() > 0) Grants.clear(player);
         player.setAttached(kept, new Kept(ready, was.lockUntil(), was.spared()));
         tell(player);
     }
@@ -161,10 +180,14 @@ public final class Cooldowns {
         now.ready()
                 .forEach((id, ready) -> {
                     Ability ability = AbilityData.ability(player.registryAccess(), id).orElse(null);
+                    if (ability == null && id.getPath().matches(".+/charge_[1-7]")) {
+                        var parent = id.withPath(path -> path.substring(0, path.lastIndexOf('/')));
+                        ability = AbilityData.ability(player.registryAccess(), parent).orElse(null);
+                    }
                     if (ability != null && ready > time && resting.size() < AbilityMessage.MOST) {
                         resting.add(
                                 new AbilityMessage.Resting(
-                                        id, left(player, id, ability), ability.cooldownTicks()));
+                                        id, (int) Math.min(ready - time, ability.cooldownTicks()), ability.cooldownTicks()));
                     }
                 });
         return new AbilityMessage(resting, lock(player), now.spared());

@@ -58,6 +58,45 @@ class HaltTest {
     }
 
     @Test
+    void ordinaryHitUsesTheOriginalReleaseCurve() {
+        Halt halt = new Halt();
+        halt.bite(0, 1);
+        double expected = Halt.STANDS
+                * io.github.virtuouz.slop.combat.impl.pose.Leftover.place(
+                        (1 - Halt.STANDS) / (4 - Halt.STANDS));
+        assertEquals(expected, halt.behind(1), 1e-9);
+    }
+
+    @Test
+    void differentHoldsClearBeforeTheNextContactOrLink() {
+        Halt halt = new Halt();
+        for (double[] beat : new double[][] {{12, .2}, {32, .6}, {62, 1.2}}) {
+            double at = beat[0];
+            double duration = beat[1];
+            assertEquals(at, shown(halt, at));
+            halt.hold(at, duration);
+            assertEquals(at, shown(halt, at + duration), 1e-9);
+            assertTrue(shown(halt, at + duration + .01) > at);
+            assertEquals(at + 4, shown(halt, at + 4));
+        }
+    }
+
+    @Test
+    void releaseStartsAtRestAndRejoinsAtRunningSpeed() {
+        for (double length : new double[] {.2, .58, 2}) {
+            Halt halt = new Halt();
+            halt.hold(0, length);
+            double dt = .0001;
+            assertEquals(0, shown(halt, length + dt) / dt, .001);
+            assertEquals(1, (4 - shown(halt, 4 - dt)) / dt, .001);
+            for (double t = 0; t < 4; t += .01) {
+                assertTrue(shown(halt, t) <= t);
+                assertTrue(shown(halt, t + dt) >= shown(halt, t) - 1e-9);
+            }
+        }
+    }
+
+    @Test
     void turnedOffItDoesNothing() {
         Halt halt = new Halt();
         halt.bite(5, 0);

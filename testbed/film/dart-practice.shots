@@ -1,0 +1,17 @@
+3 gamerule sendCommandFeedback false;
+5 trial dart;
+6 gamerule doMobSpawning false;
+7 gamerule doDaylightCycle false;
+8 time set 15000;
+9 tp @a 0.5 -60 0.5 0 0;
+10 gamemode survival @a;
+11 fill -16 -61 -18 16 -61 18 smooth_stone;
+12 fill 10 -60 -14 10 -49 14 light_gray_concrete;
+13 fill 3 -61 -10 3 -61 13 sea_lantern;
+14 fill -3 -61 -10 -3 -61 13 sea_lantern;
+15 item replace entity @a weapon.mainhand with slop_testbed:rope_dart;
+16 item replace entity @a weapon.offhand with air;
+17 summon zombie 0.5 -60 6.5 {Tags:["practice"],NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f]};
+18 summon zombie -3.5 -60 4.5 {Tags:["practice"],NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[150f,0f]};
+19 summon zombie 4.5 -60 5.5 {Tags:["practice"],NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[210f,0f]};
+60 play dart;

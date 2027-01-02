@@ -49,7 +49,8 @@ def observations(folder, move, motion):
     if motion.dash:
         yield f"dash {motion.step} blocks at tick {start:g}"
     if move.weapon:
-        shift = (move.weapon.head[1]-1.875)*32
+        from kit.hammer import TIP
+        shift = (move.weapon.head[1]-TIP)*32
         if not 0 <= shift <= 6:
             yield f"grip shifted {shift:g} texels at tick 0"
         path = folder/"clearance.txt"

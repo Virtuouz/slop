@@ -226,6 +226,11 @@ public final class Behaviors {
         return entity instanceof Mob mob && VoidHeraldMoves.isSightless(mob);
     }
 
+    /** A hold that already owns this creature, independent of its own attacks. */
+    public static boolean isHeld(Mob mob) {
+        return Steering.isHeld(mob) || MoveSet.isHeld(mob) || AbilityMoves.isHeld(mob);
+    }
+
     /** It must stand still, for a move, an ability or a weak state. */
     public static boolean isImmobile(Mob mob) {
         return MoveSet.isAttacking(mob) || MoveSet.isHeld(mob) || AbilityMoves.isBusy(mob);

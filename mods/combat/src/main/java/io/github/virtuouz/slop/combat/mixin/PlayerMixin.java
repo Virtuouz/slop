@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
@@ -21,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Changes vanilla's attack only while the engine's hit runs: one of {@link Swings#blow}, or of a
+ * Stops attacks while down. Otherwise changes only engine hits from {@link Swings#blow}, or of a
  * move, {@link PlayerStrikes#now}.
  */
 @Mixin(Player.class)
@@ -33,14 +34,25 @@ abstract class PlayerMixin {
                     @At(
                             value = "INVOKE",
                             target = "Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
-    private void slop_combat$healthLost(Player body, float health, Operation<Void> set) {
+    private void slop_combat$healthLost(Player body, float health, Operation<Void> set,
+            @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) DamageSource source) {
         float before = body.getHealth();
+        if (body instanceof ServerPlayer owner) {
+            float loss = before - health;
+            float adjusted = io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.held(owner)
+                    .incoming(owner, source, loss);
+            if (adjusted != loss) health = before - adjusted;
+        }
         set.call(body, health);
         if (body instanceof ServerPlayer player) Recovery.hurt(player, before - player.getHealth());
     }
 
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void slop_combat$onlyOnceASwing(Entity target, CallbackInfo info) {
+        if (Knockdown.active((Player) (Object) this)) {
+            info.cancel();
+            return;
+        }
         Swings.Blow blow = Swings.blow((Entity) (Object) this);
         Strike strike = PlayerStrikes.now((Entity) (Object) this);
         if (blow != null && !blow.firstAttack(target)
@@ -66,7 +78,8 @@ abstract class PlayerMixin {
         Swings.Blow blow = Swings.blow((Entity) (Object) this);
         return blow == null
                 ? original.call(target, source, amount)
-                : blow.damage(target, amount, damage -> original.call(target, source, damage));
+                : blow.damage(
+                        target, source, amount, damage -> original.call(target, source, damage));
     }
 
     /** A swing wears its weapon once, however many it hits, as vanilla's sweep does. */

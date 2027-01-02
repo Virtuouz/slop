@@ -1,5 +1,10 @@
 # Unreleased
 
+With Slop Combat, [warned attacks](../combat/bosses.md) can knock a player down.
+After one follow-up, the boss changes targets or waits for them to stand.
+
+- Report ordinary ranks, minibosses and held creatures to Combat for knockdown.
+
 - Use “affixes” for mob name modifiers in commands and spawn egg messages.
 
 - Zombies with a tier now deal ordinary melee damage and apply hit effects when the swing lands.

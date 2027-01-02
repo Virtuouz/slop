@@ -1,0 +1,21 @@
+// Register before the hall narrows the generated descriptor to named cases.
+def cases = fileTree('src/gametest/java') {
+    include 'io/github/virtuouz/slop/testbed/**/*GameTest.java'
+}
+tasks.named('processGametestResources') {
+    inputs.files(cases)
+    doLast {
+        def descriptor = new File(destinationDir, 'fabric.mod.json')
+        def json = new groovy.json.JsonSlurper().parse(descriptor)
+        def entries = json.entrypoints['fabric-gametest']
+        cases.files.sort().each { source ->
+            def text = source.text
+            if (text.contains('implements FabricGameTest') && text.contains('@GameTest')) {
+                def pkg = (text =~ /package ([\w.]+);/)[0][1]
+                def name = pkg + '.' + source.name - '.java'
+                if (!entries.contains(name)) entries.add(name)
+            }
+        }
+        descriptor.text = groovy.json.JsonOutput.toJson(json)
+    }
+}

@@ -26,6 +26,7 @@ public final class SlopMagic implements ModInitializer {
     @Override
     public void onInitialize() {
         MagicConfig.register();
+        io.github.virtuouz.slop.magic.impl.cast.Ember.register();
         // Before the data that names them is read.
         BuiltIn.register();
         MagicData.register();

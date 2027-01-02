@@ -30,11 +30,34 @@ class SupportBakeTest {
     private static final Path HOLD = SOURCE.resolve("trial/hold.gltf");
 
     @Test
-    void everyExistingClipIsReproducedByteForByte() throws IOException {
+    void everyExistingClipIsReproducedByteForByte(@org.junit.jupiter.api.io.TempDir Path tmp)
+            throws IOException, InterruptedException {
         for (String set : new String[] {"main", "gametest"}) {
             var resources = MOD.resolve("src/" + set + "/resources");
             var drawings = MOD.resolve(set.equals("main") ? "art/clips" : "art/test");
-            var files = ClipCompiler.files(drawings, resources);
+            var files = new java.util.HashMap<>(ClipCompiler.files(drawings, resources));
+            if (set.equals("main")) {
+                try (var sources = Files.walk(MOD.resolve("art/trial"))) {
+                    for (var file : sources.filter(p -> p.endsWith("weapon.json")).toList()) {
+                        String kind = JsonParser.parseString(Files.readString(file))
+                                .getAsJsonObject().get("item").getAsString();
+                        Path out = tmp.resolve(kind);
+                        var compiler = new ProcessBuilder("python3",
+                                MOD.resolve("art/import_weapon.py").toString(),
+                                file.resolveSibling("game").toString(), out.toString())
+                                .inheritIO().start();
+                        assertEquals(0, compiler.waitFor(), file.toString());
+                        try (var result = Files.list(out)) {
+                            for (var entry : result.filter(p -> p.toString().endsWith(".clip")).toList()) {
+                                var path = resources.resolve("assets/slop_combat/slop_combat/clip")
+                                        .resolve(kind).resolve(entry.getFileName());
+                                assertTrue(Files.exists(path), path.toString());
+                                files.put(path, Files.readAllBytes(entry));
+                            }
+                        }
+                    }
+                }
+            }
             try (var assets = Files.walk(resources.resolve("assets"))) {
                 var clips = assets.filter(p -> p.toString().endsWith(".clip")).toList();
                 assertFalse(clips.isEmpty());
@@ -43,6 +66,29 @@ class SupportBakeTest {
                 }
             }
         }
+    }
+
+    @Test
+    void scytheHeelFollowsTheKneeThroughTheRecoil() throws IOException {
+        var plant = MOD.resolve("art/trial/scythe/main/plant.gltf");
+        var compiled = ClipCompiler.compile(Files.readAllBytes(plant));
+        var support = compiled.support().orElseThrow();
+        var clip = Clip.read(compiled.clip().orElseThrow().write());
+        SupportBake.validate(support, clip, compiled.path());
+
+        // Preserve the sharp recoil regression independently of the current choreography.
+        var body = new java.util.HashMap<>(clip.body());
+        body.put(
+                "knee_l",
+                new Track(
+                        java.util.List.of(
+                                new Track.Key(0, 0, 0, 0, 0, 0, 0, 1),
+                                new Track.Key(1.5f, 0, 0, 0, 0, 0, 0, 1),
+                                new Track.Key(1.75f, 0, 0, 0, .8f, 0, 0, .6f),
+                                new Track.Key(clip.ticks(), 0, 0, 0, .8f, 0, 0, .6f))));
+        var recoil = new Clip(body, clip.own());
+        var heel = SupportBake.step(support.art(), recoil).feet().get("left_heel");
+        assertTrue(heel.keys().stream().anyMatch(key -> key.tick() == 1.625));
     }
 
     @Test

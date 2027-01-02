@@ -2,12 +2,16 @@ package io.github.virtuouz.slop.combat.impl.move.engine;
 
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.ShieldRules;
 import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Calibration;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
+import io.github.virtuouz.slop.combat.impl.Targets;
+import io.github.virtuouz.slop.core.impl.gear.Harm;
+import net.minecraft.world.entity.LivingEntity;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
@@ -71,8 +75,28 @@ public final class Wish {
                                 length(player, plan, Graph.Side.MAIN, main - PLAIN_REACH),
                                 length(player, plan, Graph.Side.OFF, off - PLAIN_REACH),
                                 player.getMainArm() == HumanoidArm.LEFT,
-                                from(player, rolled, blocked),
-                                held));
+                                entry(player, plan, rolled, blocked),
+                                held,
+                                io.github.virtuouz.slop.core.api.combat.MoveDriver.Entry.NONE,
+                                ShieldRules.equipped(player) ? ShieldRules.tempo() : 1));
+    }
+
+    // Only graphs with crowd or boss variants need to inspect the opening space.
+    private static Set<Graph.From> entry(Player player, Plan plan, boolean rolled, boolean blocked) {
+        var result = from(player, rolled, blocked);
+        if (plan.graph().ways().stream().noneMatch(way -> way.from()
+                .filter(f -> f == Graph.From.BOSS || f == Graph.From.CROWD).isPresent()))
+            return result;
+        int count = 0;
+        for (var target : player.level().getEntitiesOfClass(
+                LivingEntity.class, player.getBoundingBox().inflate(3))) {
+            if (target == player || !target.isAlive() || !Targets.sweptUp(player, target)
+                    || player.getLookAngle().dot(target.position().subtract(player.position())) <= 0
+                    || !player.hasLineOfSight(target)) continue;
+            if (Harm.isBoss(target)) result.add(Graph.From.BOSS);
+            if (++count >= 2) result.add(Graph.From.CROWD);
+        }
+        return result;
     }
 
     private static double creative(Player player) {
@@ -104,7 +128,7 @@ public final class Wish {
         return tip <= 0 ? 1 : (tip + more) / tip;
     }
 
-    private static Set<Graph.From> from(Player player, boolean rolled, boolean blocked) {
+    static Set<Graph.From> from(Player player, boolean rolled, boolean blocked) {
         EnumSet<Graph.From> from = EnumSet.noneOf(Graph.From.class);
         if (rolled) {
             from.add(Graph.From.ROLL);
@@ -112,6 +136,7 @@ public final class Wish {
         if (blocked) {
             from.add(Graph.From.PERFECT_BLOCK);
         }
+        if (player.isShiftKeyDown()) from.add(Graph.From.CROUCH);
         if (player.isPassenger()) {
             return from;
         }

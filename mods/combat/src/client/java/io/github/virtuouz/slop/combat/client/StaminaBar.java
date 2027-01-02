@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.client;
 
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.net.StaminaMessage;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -81,15 +82,18 @@ final class StaminaBar {
 
     private void draw(GuiGraphics graphics) {
         Minecraft client = Minecraft.getInstance();
-        if (client.options.hideGui
-                || client.player == null
-                || client.player.isSpectator()
-                || latest.stamina() >= latest.max() && refused == 0) {
+        if (client.options.hideGui || client.player == null || client.player.isSpectator()) {
             return;
         }
         int shake = refused == 0 ? 0 : (refused / 2 % 2 == 0 ? 2 : -2);
         int x = (graphics.guiWidth() - WIDTH) / 2 + shake;
         int y = graphics.guiHeight() / 2 + BELOW_CENTER;
+        if (Knockdown.warned(client.player)) {
+            int center = graphics.guiWidth() / 2;
+            graphics.fill(center - 6, y + 6, center + 6, y + 9, FRAME);
+            graphics.fill(center - 5, y + 7, center + 5, y + 8, 0xffffa24a);
+        }
+        if (latest.stamina() >= latest.max() && refused == 0) return;
         int filled = Math.round(WIDTH * Math.clamp(latest.stamina() / latest.max(), 0, 1));
         boolean low = latest.stamina() < latest.heavyCost();
         graphics.fill(x - 1, y - 1, x + WIDTH + 1, y + 4, refused > 0 ? REFUSED_FRAME : FRAME);

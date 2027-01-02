@@ -73,13 +73,19 @@ public final class Playing {
     }
 
     private final ToDoubleFunction<Run> blendLimit;
+    private final java.util.function.Predicate<Run> measuredPackage;
 
     public Playing() {
         this(run -> Double.POSITIVE_INFINITY);
     }
 
     public Playing(ToDoubleFunction<Run> blendLimit) {
+        this(blendLimit, run -> false);
+    }
+
+    public Playing(ToDoubleFunction<Run> blendLimit, java.util.function.Predicate<Run> measuredPackage) {
         this.blendLimit = blendLimit;
+        this.measuredPackage = measuredPackage;
     }
 
     // Pay a clock correction in game time so authored changes of pace still happen in order.
@@ -152,6 +158,11 @@ public final class Playing {
                 && old.run.before() == run.before()
                 && old.run.part().clip().equals(run.part().clip())) {
             Run prior = old.run;
+            // The last interval already joins the held pose to the feet. Easing a
+            // clock correction across it would leave the drawing airborne.
+            var air = run.airPhase();
+            if (air != null && !air.waiting(run) && air.waiting(prior))
+                return new Playback(run, boundary, 0, 0);
             // A lock or a duplicate snapshot must not restart the easing.
             if (prior.start() == run.start()
                     && prior.timing().equals(run.timing())
@@ -168,6 +179,14 @@ public final class Playing {
         double remaining = into(run, Math.max(0, boundary - run.start()));
         if (old != null && same(old.run, run) && blendEnd() > boundary) {
             remaining = Math.min(remaining, blendEnd() - boundary);
+        }
+        // A held opener can arrive a tick late. Catch up by its authored blend end
+        // so the first step lands on time. A negative offset only speeds playback up.
+        if (holds != null
+                && old == null
+                && offset < 0
+                && Double.isFinite(blendLimit.applyAsDouble(run))) {
+            return new Playback(run, boundary, offset, remaining);
         }
         // Smoothstep has peak slope 1.5. Leave room to slow down without ever rewinding.
         return new Playback(run, boundary, offset, Math.max(remaining, 2 * Math.abs(offset)));
@@ -216,7 +235,8 @@ public final class Playing {
     }
 
     /** When nothing of a run shows any more if nothing follows. */
-    private static double over(Run run) {
+    private double over(Run run) {
+        if (measuredPackage.test(run)) return run.end() + OUT;
         return run.end() + run.part().rest().map(rest -> length(run, rest)).orElse(OUT);
     }
 
@@ -272,7 +292,10 @@ public final class Playing {
                 double length = length(run, rest);
                 double done = (cut - end) / length;
                 tick = rest.first() + Math.min(1, done) * (rest.end() - rest.first());
-                out = Math.min(out, (1 - done) / 0.6);
+                // Short rests can run out before the three-tick joint and item joins.
+                // Leave authored time alone. Pay the return on the presentation clock.
+                out = Math.min(out, measuredPackage.test(run)
+                        ? 1 - (time - end) / OUT : (1 - done) / 0.6);
             } else {
                 out = Math.min(out, 1 - (cut - end) / OUT);
             }
@@ -307,6 +330,12 @@ public final class Playing {
                     last.run.part().clip().equals(run.part().clip())
                             && Math.abs(tick - last.tick)
                                     <= SAME + 2 * Math.max(0, time - lastTime) * pace(run, time);
+            // A contact stop can coincide with a late node change within one take.
+            // Do not treat skipped quarter samples as continuous playback.
+            if (goesOn && measuredPackage.test(run) && !last.run.sameVisit(run)) {
+                double step = Math.max(0, time - lastTime) * pace(run, time);
+                goesOn = tick >= last.tick && tick - last.tick <= step + .25;
+            }
             // A corrected visit can stay in the same clip while its free joints jump back.
             boolean lap =
                     run.charge() != null && same(last.run, run) && run.before() > last.run.before();

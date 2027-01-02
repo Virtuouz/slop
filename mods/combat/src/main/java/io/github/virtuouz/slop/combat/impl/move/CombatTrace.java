@@ -26,9 +26,17 @@ public final class CombatTrace implements AutoCloseable {
     private boolean overflow;
 
     public CombatTrace(int limit) {
+        this(limit, row -> true);
+    }
+
+    /** Filter before accounting for the bounded buffer. Other actors can share the server. */
+    public CombatTrace(int limit, java.util.function.Predicate<Observation> include) {
         if (limit < 1) throw new IllegalArgumentException("Empty trace");
         this.limit = limit;
-        subscription = CombatEvents.observe(this::accept);
+        subscription =
+                CombatEvents.observe(row -> {
+                    if (include.test(row)) accept(row);
+                });
     }
 
     private synchronized void accept(Observation row) {
@@ -235,6 +243,7 @@ public final class CombatTrace implements AutoCloseable {
                             d.staggerAfter(),
                             d.interrupt(),
                             point(d.impulse()),
+                            d.speed(),
                             d.reaction(),
                             d.cue().map(Object::toString));
             case TraceEvent.Payment d ->

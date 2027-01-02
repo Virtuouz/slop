@@ -1,5 +1,8 @@
 # Unreleased
 
+With Slop Combat, [warned attacks](../combat/bosses.md) can knock a player down.
+After one follow-up, the boss changes targets or waits for them to stand.
+
 - Tell Combat version 2 trials which boss owns each extra hitbox. Requires Slop Core 0.97.0.
 
 - Box a boss in during a fight and it can smash a way out. Fire marks the wall a second before

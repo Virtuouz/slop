@@ -78,7 +78,8 @@ hold. `ease` is `linear` (default), `smooth` or `step`. `every` (ticks) lets the
 from 0 to 1 again and again. `wander: [amount, ticks]` adds a slow, never repeating drift of up to
 that amount. `times` and `plus` are numbers too, so curves can be put together.
 
-A color is `"#rrggbb"`, or a curve whose results are colors.
+A color is `"#rrggbb"`, a registered name such as `"slop_magic:blood"`, or a curve whose results are colors.
+Use `Curve.registerColor(id, rgb)` during mod initialization to share a palette with code.
 
 | Input | Is |
 |---|---|
@@ -108,6 +109,7 @@ is the highest of: its distance (`detail`), the budget, and the player's setting
 | `slop_core:fire` | built | Heat left in the world along a moving path, with optional sparks and smoke |
 | `slop_core:ribbon` | *(later)* | The path a point or an edge has taken |
 | `slop_core:beam` | *(later)* | From `at` to `far`: core, outer light, width as a number |
+| `slop_core:rubble` | built | Temporary tilting pieces of the exposed floor |
 | `slop_core:disc` | built | A filled circle clipped to the floor |
 | `slop_core:mark` | built | A drawing of cracks or furrows in the material under them |
 | `slop_core:burst` | built | One throw of fragments or puffs |
@@ -143,6 +145,9 @@ Give the effect a finite `life` too. The throw stays at its first visible origin
 sees the path at the current age. There is no collision or change to blocks. Burst layers share
 48 pieces per effect at level 0 and 24 at level 1 (half each count rounded up, in draw order).
 Level 2 and distances over 32 blocks draw none, so a burst cannot carry a warning.
+
+Use `"texture": "splash"` for water. The layer sends its launch velocities to Minecraft's
+local splash particles once. Minecraft handles the sprite, colour and remaining motion.
 A solid piece draws three faces (12 vertices), a flat one draws four vertices.
 The example costs 344 / 180 / 0 vertices per frame at the three levels.
 
@@ -211,6 +216,7 @@ The surface is a picture only. No changes to blocks, collision or saves.
   `outer`. The leading edge runs from zero to that radius at `speed` blocks a tick
   (0.001 to 8, default 0.25). The band trails it by `width` blocks (a number, default 0.3)
   and fades over the last `fade` ticks (default 4). `alpha` defaults to 1.
+  Set `ragged` from 0 to 1 to break the leading edge into uneven runs of light.
   Both round layers accept a `color` (white by default), cap radius at 8 blocks and use
   `pieces` (12 to 96, defaults 48 disc, 64 wave) sectors, halved at each lower detail
   down to eight.
@@ -222,11 +228,42 @@ The surface is a picture only. No changes to blocks, collision or saves.
   in multiples of `size`. Both `length` and `size` take numbers in blocks (defaults 1
   and 0.12, capped at 8 and 1). Give a branch its own stroke starting on the main
   stroke. A stroke's `until` works like a layer's. At most 96 segments across all arms.
-  At full detail each segment has a split and four sloping faces, at lower detail
-  only the split. `lift` sets the highest ridge in blocks (0 to 0.25, default 0.08).
+  Each segment has a split and four sloping faces through detail level
+  `bank_until` (0 to 2, default 0), limited by the stroke’s own `until`.
+  A positive value keeps the banks of consecutive short cuts visible under load
+  and uses the top face sprite and tint where available. `lift` sets the highest ridge in blocks (0 to 0.25, default 0.08).
   `duration` is a number in ticks (default 120) including `fade` (default 24).
   Keep size, length and position steady to reuse the clipped drawing every frame.
   The client uses each block's particle sprite with local lighting.
+  Animate `glow` from 1 to 0 to cool the split from `glow_color` back to its dark fill.
+* **Rubble** samples exposed block tops between `hollow` and `radius` blocks.
+  The inner edge tilts up by `tilt` (0 to 1). Set `lift` in blocks (up to 0.75),
+  `duration` in ticks (2 to 40) and `delay` in ticks per block (0 to 4). To match a
+  wave moving half a block per tick, use a delay of 2. A positive `throw_side` (up to 1)
+  limits the pieces to banks along the played direction and pushes them apart as they rise.
+  A layer requests up to 32 `pieces`, halved at each lower detail. The client reserves
+  up to 96 across all impacts, newest first, or 48 and 24 with fewer particles.
+
+The [weapon cues](../mods/combat/src/main/resources/assets/sketch/slop_combat/head_cues/)
+map a weapon binding or an overriding clip to effect files. Hammer slams send out a torn wave with cooling cracks.
+In `slop_combat_client.json`,
+set `other_effects` to false to hide other players' hammer effects or `sparks` to 0 to
+disable hammer and scythe contact effects and trails.
+
+For directional hammer clips, `air` displaces air to either side of the moving
+drum and skips floor contact. A `furrow` without `wake` follows the low pass
+until the head lifts. A `stake` draws a narrow two-arm split. The `quake`
+and `heave` cues share the slam file. Quake travels four blocks, while wheel
+and vault lift the pieces 30 percent higher. Their floor check allows a tenth
+of a block for the wheel rim. The default clearance is 0.055 blocks.
+
+The [scythe file](../mods/combat/src/main/resources/assets/sketch/slop_combat/head_cues/scythe.json)
+uses `blade_texture` for the metal tint. Its `cut` follows the nearest qualifying point
+from tip to heel, within 0.15 blocks of the surface measured from the blade capsule.
+The line lasts 80 ticks including the fade. The `grass`, `chip` and `drag` cues depend
+on the surface. A `pull_<blow id>` entry replaces the hit slash with returning threads.
+The client samples the real blade path every eighth of a tick. The crescent stops
+at four ticks or 200 degrees of accumulated turn, whichever comes first.
 
 See the [test files](../testbed/src/main/resources/assets/slop_testbed/slop_core/effect/)
 and [ground shots](../testbed/film/ground.shots) for a branching star, a scored line,
@@ -366,8 +403,28 @@ of 96, 48 and 24 pixels on a side. Only the tiles along the trail take up space 
 picture. A long trail can fill it. Fresh heat gets space first, then sparks, then the fading
 cloud. The pixel size stays fixed even at lower detail. Set a larger `pixel` to fit more of a
 long trail. Smoke spreads along each tick’s path and breaks into wisps as it fades.
-There is no collision with blocks. Level 0 paints at most three times a tick, level 1
-once a tick and level 2 every other tick. The same budget of four pictures per frame applies.
+There is no collision with blocks. All levels sample the fields at the current frame fraction.
+The shared limit of four picture uploads per frame still applies. A busy scene can reuse
+an earlier picture.
+
+### Checking motion at 60 frames per second
+
+Count changes to the drawing separately from simulation steps. A tick lasts three frames here.
+
+| Part | Updates per second at 60 fps | What controls the rate |
+|---|---|---|
+| Core effect clock | 20 steps, 60 samples | Playing adds the partial tick at draw time. |
+| Marks | 60 samples | The surface mesh stays cached while its shape and placement stay fixed. Fade and lift can change each frame. |
+| Floor light and rings | 60 samples per live effect | The staff lays down beam lights 10 times a second. Each spot has its own age curve. A constant radius used to leave the ring stationary. |
+| Bursts, sparks and trails | 20 simulation steps, 60 samples | Emission and history advance by tick. Draws evaluate positions and angles between steps. Vanilla particles interpolate positions too. |
+| Fire | 20 field steps, up to 60 projections | Detail levels previously limited samples to 60, 20 and 10 with fixed phases. All now use the frame fraction, subject to the upload limit. |
+| Magic pictures | Beam 20 messages/s, prison and field 2.5/s, 60 draws/s | Successive updates used to restart the local clock on the first frame. Matching ages now retain the time origin. Beam endpoints interpolate over one tick. |
+| Lightning | 60 samples | Staff paths used to jump 20 or 40 times a second. Motion.lightning blends successive paths at 4.8 changes per second while points keep moving. |
+
+For procedural layers, pass age including the fraction to `Motion`. Use `ease` for a soft
+start and stop, `spring` for overshoot and `fragment` for a piece under drag and gravity.
+Draw a moving trail by sampling the path again at an earlier age. Keep the seed fixed for
+the life of a stroke.
 
 ### Following late
 

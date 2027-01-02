@@ -1,0 +1,10 @@
+{
+  "counter": {
+    "front": {"reach": 4, "angle": 42, "damage": 1, "stagger": 5},
+    "side": {"reach": 3, "angle": 120, "damage": 1, "stagger": 5},
+    "back": {"reach": 3, "angle": 150, "damage": 1, "stagger": 5}
+  },
+  "punish": {"damage": 1.5},
+  "blows": {"light": "slop_combat:knight", "heavy": "slop_combat:sword_heavy"},
+  "ability": "slop_combat:passing_cut"
+}

@@ -15,7 +15,7 @@ ART = Path(__file__).resolve().parent
 sys.path.insert(0, str(ART))
 os.environ.update(SLOP_HAMMER_CARRY="A", SLOP_HAMMER_GRIP="0")
 from kit import PIXEL as P
-from kit.hammer import ARM, ELBOW, HAMMER, MODEL, reach
+from kit.hammer import ARM, ELBOW, HAMMER, reach
 from kit.interchange import hierarchy, mesh
 from kit.roll import bent
 from kit.spine import down
@@ -622,7 +622,7 @@ def identity():
         return subprocess.check_output(["git", *args], cwd=ART, text=True).strip()
 
     return dict(item=HAMMER.item+" study proxy", rig=SCHEMA, model="great_hammer C (kit boxes)",
-                calibration=HAMMER.calibration, calibration_sha256=sha256(MODEL.read_bytes()).hexdigest(),
+                calibration=HAMMER.calibration, calibration_sha256=sha256(json.dumps(HAMMER.calibration, sort_keys=True).encode()).hexdigest(),
                 hand="right", carry="A configured", grip=0,
                 inputs=[], packs=[], nodes=[], revision=git("rev-parse", "HEAD"),
                 local_changes=git("status", "--short"), blender=bpy.app.version_string,

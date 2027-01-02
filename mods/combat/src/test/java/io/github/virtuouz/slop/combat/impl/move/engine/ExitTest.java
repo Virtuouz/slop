@@ -200,6 +200,52 @@ class ExitTest {
     }
 
     @Test
+    void savedDirectionChoosesOnlyTheNextMatchingBeat() throws IOException {
+        Run base = wrath();
+        var data =
+                Profile.CODEC
+                        .encodeStart(JsonOps.INSTANCE, base.plan().profile())
+                        .getOrThrow()
+                        .getAsJsonObject();
+        var exits =
+                data.getAsJsonObject("rules")
+                        .getAsJsonObject("nodes")
+                        .getAsJsonObject("wrath")
+                        .getAsJsonArray("exits");
+        var early = exits.get(3).getAsJsonObject().deepCopy();
+        early.addProperty("yield_at", 5);
+        early.addProperty("late", 0);
+        early.getAsJsonArray("when").add("press");
+        var fallback = exits.get(4);
+        while (!exits.isEmpty()) exits.remove(0);
+        exits.add(early);
+        exits.add(fallback);
+        var profile = Profile.CODEC.parse(JsonOps.INSTANCE, data).getOrThrow();
+        var plan = new Plan(base.plan().id(), base.plan().graph(), Map.of(), profile);
+        var r = Run.begin(1, plan, base.ask(), 0, run -> true).orElseThrow();
+        var right =
+                new Rules.Order(
+                        Profile.Request.LIGHT,
+                        Steering.of(0, -1),
+                        4,
+                        4,
+                        null,
+                        Set.of(Condition.RIGHT, Condition.PRESS));
+        assertEquals(5, right.due(r));
+        assertTrue(Rules.choose(r, right, 4, Set.of()).isEmpty());
+        assertEquals(
+                9.5,
+                Rules.choose(r, right, 5, Set.of(Condition.LEFT)).orElseThrow().tick(Map.of(), 8));
+        var idle =
+                new Rules.Order(
+                        Profile.Request.LIGHT, Steering.NONE, 4, 4, null, Set.of(Condition.PRESS));
+        assertEquals(8, idle.due(r));
+        var late =
+                new Rules.Order(Profile.Request.LIGHT, right.keys(), 6, 6, null, right.snapshot());
+        assertEquals(8, late.due(r));
+    }
+
+    @Test
     void bufferedTapEntersAtANumberOrMark() throws IOException {
         Run r = wrath();
         var tap = Rules.Order.attack(Graph.Input.LIGHT, Steering.NONE, 1, 2);
@@ -260,5 +306,63 @@ class ExitTest {
         assertEquals(6.99, Rules.roll(r, 6.99).orElseThrow());
         assertTrue(Rules.roll(r, 7).isEmpty());
         assertEquals(24, Rules.expires(Rules.resume(r, 2, 6)));
+    }
+
+    @Test
+    void delayedHaftYieldsToLaterEdgePerOwner() throws IOException {
+        var id = ResourceLocation.parse("sketch:scythe");
+        var graph =
+                Graph.CODEC
+                        .parse(
+                                JsonOps.INSTANCE,
+                                JsonParser.parseString(
+                                        """
+                                        {"ways":[{"to":"wrath"}],
+                                         "edges":{"edge":[[0,0,1.9],[0,0,2]],"haft":[[0,0,0],[0,0,1.9]]},
+                                         "nodes":{"wrath":{"ticks":4,"clip":"test:tool","blows":[
+                                            {"id":"wrath0","at":[0,3],"track":"main","edge":"edge","radius":0.05,"damage":1}]}}}
+                                        """))
+                        .getOrThrow();
+        var path = read("path", BladePath.CODEC);
+        var plan = new Plan(id, graph, Map.of("wrath", path), read("profile", Profile.CODEC));
+        var ask = new Ask(id, 1, 1, 1, false, Set.of(), Steering.NONE);
+        var course = new Course(1, Run.opening(1, plan, ask, "wrath", 0, 0));
+        class Pair implements Field, Course.Striker {
+            public boolean able(Run run) {
+                return true;
+            }
+
+            public boolean strike(Run run, Graph.Blow blow, Contact contact) {
+                return true;
+            }
+
+            public double eyes() {
+                return 1.62;
+            }
+
+            public boolean clear(Vec3 a, Vec3 b) {
+                return b.z > .1;
+            }
+
+            public List<Target> near(AABB area) {
+                var far = new AABB(-.4, .7, 1.4, -.3, .8, 1.5);
+                var near = far.move(0, 0, -.6);
+                var blocked = far.move(0, 0, -1.42);
+                return List.of(
+                        new Target(2, far, far),
+                        new Target(3, near, near),
+                        new Target(4, blocked, blocked));
+            }
+        }
+        Pair pair = new Pair();
+        var a = new Stand(Vec3.ZERO, 0, 0);
+        var b = a.at(new Vec3(0, 0, -.5));
+        assertTrue(course.tick(new Footing(1, a, a, true), pair, pair).isEmpty());
+        var edge = course.tick(new Footing(2, a, b, true), pair, pair);
+        assertEquals(List.of(2), edge.stream().map(Contact::victim).toList());
+        assertEquals(1, edge.getFirst().power());
+        var haft = course.tick(new Footing(3, b, b, true), pair, pair);
+        assertEquals(List.of(3), haft.stream().map(Contact::victim).toList());
+        assertEquals(.5, haft.getFirst().power());
     }
 }

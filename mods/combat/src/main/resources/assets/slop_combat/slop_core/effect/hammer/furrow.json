@@ -1,0 +1,57 @@
+{
+  "life": {
+    "hold": 160,
+    "end": 0
+  },
+  "detail": [
+    10,
+    22
+  ],
+  "values": {
+    "distance_cut": {},
+    "weapon": {"from": 1}
+  },
+  "layers": [
+    {
+      "kind": "slop_core:mark",
+      "lift": 0.115,
+      "size": 0.32,
+      "duration": 160,
+      "fade": 24,
+      "length": {"by": "distance_cut", "points": [[0, 0], [1, 1]]},
+      "strokes": [{"points": [{"left": 0, "forward": 0, "width": 1.2}, {"left": 0.065, "forward": 0.29, "width": 1.6}, {"left": -0.08, "forward": 0.7, "width": 0.87}, {"left": 0, "forward": 1, "width": 1.2}]}],
+      "glow": {"by": "age", "points": [[0, 1], [3, 0.93], [10, 0]]},
+      "glow_color": "#c5faff"
+    },
+    {
+      "kind": "slop_core:burst",
+      "texture": "slop_core:effect/dust",
+      "count": 9,
+      "cone": 48,
+      "speed": 0.45,
+      "gravity": 0.002,
+      "spin": 5,
+      "lifetime": 10,
+      "color": "#cebfa8",
+      "size": {"by": "age", "points": [[0, 0.66], [3, 1.12], [10, 1.48]]},
+      "alpha": 0.6,
+      "direction": [0, 0.35, 1],
+      "aspect": 0.49,
+      "vertical": 0.8
+    },
+    {
+      "kind": "slop_core:burst",
+      "texture": "surface",
+      "count": 4,
+      "cone": 58,
+      "speed": 0.36,
+      "gravity": 0.05,
+      "size": {"by": "weapon", "points": [[0.5, 0.141], [1, 0.235], [2, 0.282]]},
+      "aspect": 0.68,
+      "depth": 0.54,
+      "spin": 31,
+      "lifetime": 14,
+      "direction": [0, 0.72, 1]
+    }
+  ]
+}

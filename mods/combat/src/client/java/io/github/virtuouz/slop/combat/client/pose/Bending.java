@@ -68,7 +68,9 @@ public final class Bending {
         float y =
                 Math.min(
                         height,
-                        bend.spine() == null ? bend.joint() + Bend.HALF : bend.cut(bend.pieces()));
+                        bend.spine() == null && bend.sections() == null
+                                ? bend.joint() + Bend.HALF
+                                : bend.cut(bend.pieces()));
         Vector3f at = bend.move(new Vector3f(0, y, 0));
         poseStack.translate(at.x / 16, at.y / 16, at.z / 16);
         poseStack.mulPose(bend.rotation(y));

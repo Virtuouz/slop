@@ -14,7 +14,8 @@ public record RoundPlan(
         float speed,
         Curve width,
         float fade,
-        int pieces)
+        int pieces,
+        float ragged)
         implements FxKinds.Plan {
     @Override
     public boolean covers() {
@@ -30,7 +31,8 @@ public record RoundPlan(
                 0,
                 Curve.of(0),
                 0,
-                p.whole("pieces", 48, 12, 96));
+                p.whole("pieces", 48, 12, 96),
+                0);
     }
 
     static RoundPlan wave(FxParams p) throws FxMistake {
@@ -42,7 +44,8 @@ public record RoundPlan(
                 p.number("speed", .25F, .001F, 8),
                 p.curve("width", .3F),
                 p.number("fade", 4, 0, 72000),
-                p.whole("pieces", 64, 12, 96));
+                p.whole("pieces", 64, 12, 96),
+                p.number("ragged", 0, 0, 1));
     }
 
     public float fadeAt(float radius, float age) {

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.move.engine;
 
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
@@ -91,6 +92,7 @@ final class Weaving {
         Ability ability = AbilityData.ability(player.registryAccess(), id).orElseThrow();
         ResourceLocation kind = AbilityData.kind(player);
         if (Cooldowns.left(player, id, ability) > 0) return Inbox.refuse(player, "cooldown");
+        if (!WeaponRule.held(player).canBegin(player, id)) return Inbox.refuse(player, "target");
         if (Cooldowns.locked(player, kind)) return Inbox.refuse(player, "swap_lock");
         Run run = Engine.of(player).orElse(null);
         boolean alone = ability.sort() == Ability.Sort.ALONE;
@@ -201,6 +203,7 @@ final class Weaving {
                 || !kept.grip.holds(player)
                 || !PlayerMoves.may(player)
                 || !AbilityData.slot(player, kept.slot).equals(Optional.of(kept.id))
+                || !WeaponRule.held(player).canBegin(player, kept.id)
                 || Cooldowns.left(player, kept.id, kept.ability) > 0
                 || Cooldowns.locked(player, kept.kind)) {
             cancel(state, Result.REFUSED);
@@ -295,6 +298,7 @@ final class Weaving {
                 || !PlayerMoves.may(player)
                 || Engine.of(player).isPresent()
                 || !AbilityData.slots(player).contains(Optional.of(kept.id))
+                || !WeaponRule.held(player).canBegin(player, kept.id)
                 || Cooldowns.left(player, kept.id, kept.ability) > 0
                 || Cooldowns.locked(player, kept.kind)) {
             return Optional.empty();
@@ -312,7 +316,8 @@ final class Weaving {
                 .flatMap(ask ->
                         MoveData.plan(player.registryAccess(), move)
                                 .flatMap(plan ->
-                                        Run.begin(
+                                        Rules.beginAbility(
+                                                player,
                                                 action,
                                                 plan,
                                                 ask,

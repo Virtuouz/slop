@@ -95,7 +95,7 @@ public record Support(Art art, Track pelvis, Map<String, Track> feet) {
                                                 Codecs.NAME
                                                         .fieldOf("track")
                                                         .forGetter(Socket::track),
-                                                SAMPLES.fieldOf("offset").forGetter(Socket::offset))
+                                                JOINTS.fieldOf("offset").forGetter(Socket::offset))
                                         .apply(b, Socket::new),
                         s -> null);
     }

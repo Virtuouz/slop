@@ -188,7 +188,20 @@ public final class Messages {
         }
     }
 
+    public record TrialKey(int key) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<TrialKey> TYPE = payload("trial_key");
+
+        public CustomPacketPayload.Type<TrialKey> type() {
+            return TYPE;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playC2S()
+                .register(TrialKey.TYPE, ByteBufCodecs.VAR_INT.map(TrialKey::new, TrialKey::key));
+        ServerPlayNetworking.registerGlobalReceiver(
+                TrialKey.TYPE,
+                (message, context) -> Casting.skill(context.player(), message.key()));
         PayloadTypeRegistry.playS2C().register(SpellShape.View.TYPE, SpellShape.View.CODEC);
         settings =
                 SyncedSettings.register(

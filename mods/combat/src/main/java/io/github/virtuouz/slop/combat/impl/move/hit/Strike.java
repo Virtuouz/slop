@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move.hit;
 
 import io.github.virtuouz.slop.combat.impl.Impacts;
+import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Budget;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
@@ -53,6 +54,7 @@ public final class Strike {
 
     private final Impacts.Aim aim;
     private final int place;
+    private final Vec3 carry;
 
     @Nullable private DamageSource source;
     // While the game takes health from it, and what it had before.
@@ -79,7 +81,8 @@ public final class Strike {
             double end,
             Optional<ItemStack> weapon,
             Impacts.Aim aim,
-            int place) {
+            int place,
+            Vec3 carry) {
         this.state = state;
         this.credit = credit;
         this.ledger = ledger;
@@ -93,6 +96,7 @@ public final class Strike {
         this.weapon = weapon;
         this.aim = aim;
         this.place = place;
+        this.carry = carry;
     }
 
     ServerPlayer player() {
@@ -158,7 +162,8 @@ public final class Strike {
     }
 
     public double push() {
-        return credit == null ? Worth.of(blow.share()) : credit.push();
+        return (credit == null ? Worth.of(blow.share()) : credit.push())
+                * blow.impact().pushStrength();
     }
 
     /** Whether this is the damage of the blow itself, and not of something that it set off. */
@@ -230,13 +235,17 @@ public final class Strike {
             CombatSignals.HIT
                     .invoker()
                     .onHit(player(), living, lost, action.heavy(), action.click());
-            if (living instanceof Mob mob && (credit != null || blow.stagger() > 0)) {
+            if (living instanceof Mob || living instanceof ServerPlayer) {
                 double gain =
-                        credit == null
-                                ? state.stagger(mob.getId(), blow.stagger())
-                                : credit.stagger();
+                        StaggerBars.usesKnockdown(living)
+                                ? StaggerBars.knockPoints(
+                                        action.weapon(), blow.impact().knockPoints())
+                                : credit == null
+                                        ? state.stagger(living.getId(), blow.stagger())
+                                        : credit.stagger();
                 if (gain > 0) {
-                    Stagger.add(mob, player(), gain);
+                    if (living instanceof Mob mob) Stagger.add(mob, player(), gain);
+                    else Stagger.add((ServerPlayer) living, by, gain);
                 }
             }
         }
@@ -262,6 +271,41 @@ public final class Strike {
     Vec3 push(LivingEntity target, Vec3 motion) {
         if (target != hurting) {
             return motion;
+        }
+        MobMovement.watch(target);
+        if (blow.impact().staggerTicks() > 0) {
+            Vec3 base = target.getDeltaMovement().multiply(.5, 1, .5);
+            double strength = motion.subtract(base).horizontalDistance();
+            Vec3 way =
+                    target.position().subtract(player().position()).multiply(1, 0, 1).normalize();
+            if (!blow.impact().response().isEmpty()) {
+                double tilt = aim.tilt();
+                double flat = Math.sqrt(Math.max(0, 1 - tilt * tilt));
+                way = new Vec3(-Math.sin(aim.angle()) * flat, -tilt, Math.cos(aim.angle()) * flat);
+            }
+            if (blow.impact().carryLimit() > 0) {
+                Vec3 front = Vec3.directionFromRotation(0, player().getYRot());
+                Vec3 offset = target.position().subtract(player().position()).multiply(1, 0, 1);
+                Vec3 lateral = offset.subtract(front.scale(offset.dot(front)));
+                way = way.multiply(1, 0, 1).normalize().scale(.67).subtract(lateral.scale(.69));
+                if (push() > 0) base = base.add(carry.scale(strength / (.4 * push())));
+            }
+            if (!blow.impact().response().isEmpty() && blow.impact().carryLimit() == 0)
+                way = way.multiply(1, 0, 1).normalize().scale(.94).add(0, .35, 0);
+            if (blow.impact().lift() > 0 && push() > 0)
+                base = base.add(0, blow.impact().lift() * strength / (.4 * push()), 0);
+            return base.add(way.scale(strength));
+        }
+        if (blow.impact().pushDirection().isPresent()) {
+            // Redirect only vanilla's impulse, after resistance and blocking. Keep its braking.
+            Vec3 before = target.getDeltaMovement();
+            Vec3 base = before.multiply(0.5, 1, 0.5);
+            double strength = motion.subtract(base).horizontalDistance();
+            double flat = strength * Math.sqrt(Math.max(0, 1 - aim.tilt() * aim.tilt()));
+            return base.add(
+                    -Math.sin(aim.angle()) * flat,
+                    -aim.tilt() * strength,
+                    Math.cos(aim.angle()) * flat);
         }
         PlayerStrikes.Impact all = impact(lost(target));
         PlayerStrikes.Impact earlier = state.impacts.get(met(target));
@@ -290,7 +334,7 @@ public final class Strike {
      * Vanilla ignores a second hit for half a second. A blow goes past that, and leaves it running
      * for everybody else: at least as strong as it was.
      */
-    private static boolean unprotected(LivingEntity target, BooleanSupplier hurt) {
+    public static boolean unprotected(LivingEntity target, BooleanSupplier hurt) {
         LivingEntityAccessor access = (LivingEntityAccessor) target;
         int protection = target.invulnerableTime;
         float last = access.slop_combat$lastHurt();

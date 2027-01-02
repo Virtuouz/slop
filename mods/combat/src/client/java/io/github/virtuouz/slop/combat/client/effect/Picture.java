@@ -17,7 +17,7 @@ public interface Picture {
      * The weapon met something, which holds it for a moment. Only the picture waits.
      *
      * @param at when it did, in ticks since the start of the node
-     * @param amount from 0 to 1
+     * @param amount duration in game ticks
      */
     default void hold(Player player, double at, double amount) {}
 }

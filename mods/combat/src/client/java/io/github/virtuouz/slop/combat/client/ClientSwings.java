@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.SwingTimer;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
@@ -270,6 +271,7 @@ final class ClientSwings {
         // A server without the engine can't be sent its messages.
         if (!ClientPlayNetworking.canSend(AttackMessage.TYPE)
                 || player.isSpectator()
+                || Knockdown.active(player)
                 || !player.isAlive()
                 || player.isHandsBusy()
                 || player.isUsingItem()
@@ -354,6 +356,9 @@ final class ClientSwings {
         moves.before(player, key, ticks);
         boolean taken =
                 key.press(ticks + 1, clicks, () -> mines(client, player, holding), holding.heavy());
+        if (key.discarded() && ClientPlayNetworking.canSend(
+                io.github.virtuouz.slop.combat.impl.move.net.MoveMessages.MissedPress.TYPE))
+            ClientPlayNetworking.send(new io.github.virtuouz.slop.combat.impl.move.net.MoveMessages.MissedPress());
         if (Live.on() && taken && clicks > 0 && !key.coming())
             ClientTrace.input(
                     player, Kind.SKIP, "press", -1, keys(player).code(), 0, "outside_window");

@@ -49,7 +49,12 @@ export function readGear(root, problems) {
 
   // The blades and limbs of the recipes.
   const crafted = new Set([...registry('recipe').values()].map(r => plainId(r.data.result?.components?.['slop_weapons:weapon']?.blade || '')));
-  const types = new Map([...registry('slop_weapons/weapon_type')].map(([id, t]) => {
+  // Match WikiFactsTest. The command-only hammer and its two parts have no published rolls.
+  const weaponTypes = registry('slop_weapons/weapon_type');
+  weaponTypes.delete('great_hammer');
+  parts.delete('great_haft');
+  parts.delete('great_hammer_c');
+  const types = new Map([...weaponTypes].map(([id, t]) => {
     // As in Kinds.java: the parts of its class or length, and those that its tags name.
     const fitting = (slot, of, key, wanted) => [...new Set([
       ...(of ? tag('slop_weapons/part', of).map(plainId).filter(p => parts.has(p) || problems.add(of, `there is no part "${p}"`)) : []),

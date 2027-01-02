@@ -49,6 +49,9 @@ final class Trial {
 
     /** Whether the step was this class's. */
     static boolean run(Minecraft game, String line) {
+        if (line.equals("trial wide")) return DartTrial.WIDE;
+        if (line.equals("trial dart")) return DartTrial.ENABLED;
+        if (RopeTrial.run(game, line)) return true;
         if (line.startsWith("ability ")) {
             OwnMove.ability(Integer.parseInt(line.substring(8)), Steering.NONE);
             return true;

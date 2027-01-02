@@ -40,6 +40,23 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
     // A clip is some ten thousand bytes. Nothing a pack brings may fill the memory.
     private static final int LARGEST = 4 << 20;
 
+    private static final Map<ResourceLocation, Float> MOUNTS = new HashMap<>();
+
+    static float mount(ResourceLocation graph, Clip clip) {
+        var file = graph.withPath("slop_combat/mount/" + graph.getPath().split("/")[0] + ".json");
+        float mount = MOUNTS.computeIfAbsent(file, key -> {
+            var resource = Minecraft.getInstance().getResourceManager().getResource(key);
+            if (resource.isEmpty()) return Float.NaN;
+            try (var reader = resource.get().openAsReader()) {
+                return JsonParser.parseReader(reader).getAsJsonObject().get("socket").getAsFloat();
+            } catch (IOException | RuntimeException ex) {
+                com.mojang.logging.LogUtils.getLogger().warn("Invalid socket {}", key, ex);
+                return Float.NaN;
+            }
+        });
+        return Float.isFinite(mount) ? mount : clip.take().initialMount();
+    }
+
     private static int revision;
 
     static int revision() {
@@ -233,6 +250,7 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
         var level = Minecraft.getInstance().level;
         if (level != null && !read.accepts(level.registryAccess(), current)) return;
         current = read;
+        MOUNTS.clear();
         revision++;
         MISSED.clear();
     }

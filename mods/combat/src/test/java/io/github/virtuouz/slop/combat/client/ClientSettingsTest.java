@@ -10,6 +10,12 @@ import org.junit.jupiter.api.Test;
 
 class ClientSettingsTest {
     @Test
+    void openSignSwitch() {
+        assertTrue(read("{}").showOpen());
+        assertFalse(read("{\"show_open\":false}").showOpen());
+    }
+
+    @Test
     void cameraNeedsAnExplicitChoice() {
         assertFalse(ClientSettings.get().combatCamera());
         ClientSettings old = read("{\"drawn_animations\":false,\"shake\":0.25}");

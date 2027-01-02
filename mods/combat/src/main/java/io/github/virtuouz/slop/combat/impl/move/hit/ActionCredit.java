@@ -38,12 +38,16 @@ final class ActionCredit {
     }
 
     Budget take(int owner, Budget node, Budget share, double power) {
+        return take(owner, node, share, power, 1);
+    }
+
+    Budget take(int owner, Budget node, Budget share, double power, double push) {
         Budget left = remaining.getOrDefault(owner, cap);
         Budget hit =
                 new Budget(
                         Math.min(left.damage(), node.damage() * share.damage() * power),
                         Math.min(left.stagger(), node.stagger() * share.stagger() * power),
-                        Math.min(left.push(), node.push() * share.push()),
+                        Math.min(left.push(), node.push() * share.push() * push),
                         Math.min(left.exhaustion(), node.exhaustion() * share.exhaustion()),
                         Math.min(left.proc(), node.proc() * share.proc()),
                         Math.min(left.resource(), node.resource() * share.resource()),

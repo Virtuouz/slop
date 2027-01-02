@@ -21,7 +21,11 @@ import net.minecraft.util.StringRepresentable;
  * @param does what else comes of it
  */
 public record Ability(
-        Sort sort, double cooldown, Optional<ResourceLocation> move, List<Does> does) {
+        Sort sort, double cooldown, Optional<ResourceLocation> move, List<Does> does, int charges, int killWindow) {
+    public Ability(Sort sort, double cooldown, Optional<ResourceLocation> move, List<Does> does) {
+        this(sort, cooldown, move, does, 1, 0);
+    }
+
     /** When it may begin, and what comes after it. */
     public enum Sort implements StringRepresentable {
         /** Out of any node, and the combo goes on with the node that would have come next. */
@@ -150,7 +154,9 @@ public record Ability(
                                                             .forGetter(Ability::move),
                                                     DataCodecs.named("does", Does.CODEC.listOf())
                                                             .optionalFieldOf("does", List.of())
-                                                            .forGetter(Ability::does))
+                                                            .forGetter(Ability::does),
+                                    Codec.intRange(1, 8).optionalFieldOf("charges", 1).forGetter(Ability::charges),
+                                    Codec.intRange(0, 72000).optionalFieldOf("kill_window", 0).forGetter(Ability::killWindow))
                                             .apply(i, Ability::new)))
                     .codec()
                     .validate(Ability::checked);
@@ -166,11 +172,13 @@ public record Ability(
                                     Codec.DOUBLE.fieldOf("cooldown").forGetter(Ability::cooldown),
                                     ResourceLocation.CODEC
                                             .optionalFieldOf("move")
-                                            .forGetter(Ability::move))
+                                            .forGetter(Ability::move),
+                                    Codec.intRange(1, 8).optionalFieldOf("charges", 1).forGetter(Ability::charges),
+                                    Codec.intRange(0, 72000).optionalFieldOf("kill_window", 0).forGetter(Ability::killWindow))
                             .apply(
                                     i,
-                                    (sort, cooldown, move) ->
-                                            new Ability(sort, cooldown, move, List.of())));
+                                    (sort, cooldown, move, charges, window) ->
+                                            new Ability(sort, cooldown, move, List.of(), charges, window)));
 
     public Ability {
         does = List.copyOf(does);

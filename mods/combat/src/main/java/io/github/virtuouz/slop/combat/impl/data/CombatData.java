@@ -34,7 +34,11 @@ public final class CombatData {
     public static final ResourceKey<Registry<Loaded<Moveset>>> MOVESETS = key("moveset");
     public static final ResourceKey<Registry<Loaded<WeaponEntry>>> WEAPONS = key("weapon");
 
+    public static final ResourceKey<Registry<Loaded<ShieldMove>>> SHIELD_MOVES = key("shield_move");
     public static final ResourceKey<Registry<Loaded<DualEntry>>> DUALS = key("dual");
+
+    public static final ResourceKey<Registry<Loaded<ShieldPartner>>> SHIELD_PARTNERS =
+            key("shield_partner");
 
     private CombatData() {}
 
@@ -42,6 +46,8 @@ public final class CombatData {
         DynamicRegistries.registerSynced(MOVESETS, Loaded.codec(Moveset.CODEC));
         DynamicRegistries.registerSynced(WEAPONS, Loaded.codec(WeaponEntry.CODEC));
         DynamicRegistries.registerSynced(DUALS, Loaded.codec(DualEntry.CODEC));
+        DynamicRegistries.registerSynced(SHIELD_PARTNERS, Loaded.codec(ShieldPartner.CODEC));
+        DynamicRegistries.registerSynced(SHIELD_MOVES, Loaded.codec(ShieldMove.CODEC));
         ServerLifecycleEvents.SERVER_STARTING.register(
                 server -> problems(server.registryAccess()).forEach(SlopCombat.LOGGER::warn));
     }
@@ -54,6 +60,22 @@ public final class CombatData {
     /** What a pack's author should hear about: each line names the file. */
     public static List<String> problems(RegistryAccess registries) {
         List<String> problems = new ArrayList<>();
+        all(registries, SHIELD_PARTNERS)
+                .forEach((id, loaded) -> {
+                    if (loaded.value().isEmpty())
+                        problems.add(file(SHIELD_PARTNERS, id) + " is skipped: " + loaded.error());
+                    else
+                        missing(
+                                registries,
+                                file(SHIELD_PARTNERS, id),
+                                loaded.value().get().blows(),
+                                problems);
+                });
+        all(registries, SHIELD_MOVES)
+                .forEach((id, loaded) -> {
+                    if (loaded.value().isEmpty())
+                        problems.add(file(SHIELD_MOVES, id) + " is skipped: " + loaded.error());
+                });
         Map<ResourceLocation, Loaded<Moveset>> movesets = all(registries, MOVESETS);
         movesets.forEach((id, loaded) -> {
             if (loaded.value().isEmpty()) {

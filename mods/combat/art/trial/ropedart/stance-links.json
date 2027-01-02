@@ -1,0 +1,193 @@
+{
+  "Short": {
+    "start": 0,
+    "end": 41,
+    "follow_up": 38,
+    "contacts": [
+      13,
+      18,
+      25,
+      29,
+      37
+    ],
+    "pins": [],
+    "entry": "Short",
+    "exit": "Short"
+  },
+  "Long": {
+    "start": 0,
+    "end": 47,
+    "follow_up": 42,
+    "contacts": [
+      15,
+      24,
+      33,
+      42
+    ],
+    "pins": [],
+    "entry": "Long",
+    "exit": "Long"
+  },
+  "SwitchOut": {
+    "start": 0,
+    "end": 20,
+    "follow_up": 13,
+    "contacts": [
+      8
+    ],
+    "pins": [],
+    "entry": "Short",
+    "exit": "Long"
+  },
+  "SwitchIn": {
+    "start": 0,
+    "end": 22,
+    "follow_up": 18,
+    "contacts": [
+      3,
+      15
+    ],
+    "pins": [],
+    "entry": "Long",
+    "exit": "Short"
+  },
+  "Ledge": {
+    "start": 0,
+    "end": 44,
+    "follow_up": 39,
+    "contacts": [
+      7
+    ],
+    "pins": [
+      [
+        7,
+        27
+      ]
+    ],
+    "entry": "Long",
+    "exit": "Long"
+  },
+  "Stab": {
+    "start": 0,
+    "end": 38,
+    "follow_up": 30,
+    "contacts": [
+      9,
+      27
+    ],
+    "pins": [
+      [
+        9,
+        22
+      ]
+    ],
+    "entry": "Long",
+    "exit": "Long"
+  },
+  "Behind": {
+    "start": 0,
+    "end": 36,
+    "follow_up": 30,
+    "contacts": [
+      9
+    ],
+    "pins": [
+      [
+        9,
+        25
+      ]
+    ],
+    "entry": "Long",
+    "exit": "Long"
+  },
+  "Vault": {
+    "start": 0,
+    "end": 39,
+    "follow_up": 35,
+    "contacts": [
+      9
+    ],
+    "pins": [
+      [
+        9,
+        23
+      ]
+    ],
+    "entry": "Long",
+    "exit": "Long"
+  },
+  "Pull": {
+    "start": 0,
+    "end": 30,
+    "follow_up": 21,
+    "contacts": [
+      7
+    ],
+    "pins": [
+      [
+        7,
+        21
+      ]
+    ],
+    "entry": "Long",
+    "exit": "Long"
+  },
+  "Manual": {
+    "start": 0,
+    "end": 44,
+    "follow_up": 42,
+    "contacts": [
+      9,
+      27,
+      40
+    ],
+    "pins": [
+      [
+        9,
+        22
+      ]
+    ],
+    "entry": "Long",
+    "exit": "Short"
+  },
+  "chain": {
+    "start": 0,
+    "end": 238,
+    "follow_up": 233,
+    "contacts": [
+      15,
+      24,
+      42,
+      55,
+      70,
+      75,
+      82,
+      86,
+      94,
+      106,
+      125,
+      155,
+      201
+    ],
+    "pins": [
+      [
+        24,
+        37
+      ],
+      [
+        125,
+        139
+      ],
+      [
+        155,
+        171
+      ],
+      [
+        201,
+        221
+      ]
+    ],
+    "entry": "Long",
+    "exit": "Long"
+  }
+}

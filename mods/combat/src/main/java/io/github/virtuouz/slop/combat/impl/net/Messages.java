@@ -33,6 +33,9 @@ public final class Messages {
         PayloadTypeRegistry.playS2C().register(ActionMessage.TYPE, ActionMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(StaminaMessage.TYPE, StaminaMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(StacksMessage.TYPE, StacksMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(KnightCue.TYPE, KnightCue.CODEC);
+        PayloadTypeRegistry.playS2C().register(RushMessage.TYPE, RushMessage.CODEC);
+        PayloadTypeRegistry.playS2C().register(OpenMessage.TYPE, OpenMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(StaggerMessage.TYPE, StaggerMessage.CODEC);
         PayloadTypeRegistry.playC2S().register(RollMessage.TYPE, RollMessage.CODEC);
         PayloadTypeRegistry.playS2C().register(EvadeGrant.TYPE, EvadeGrant.CODEC);

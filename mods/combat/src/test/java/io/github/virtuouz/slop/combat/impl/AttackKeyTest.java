@@ -382,4 +382,17 @@ class AttackKeyTest {
         key.press(21, 1, () -> false, true);
         assertTrue(key.coming());
     }
+
+    @Test
+    void reportsOnlyActualDiscardedClicks() {
+        var key = new AttackKey();
+        key.buffer(10, 11);
+        key.press(8, 1, () -> false, true);
+        assertTrue(key.discarded());
+        key.press(9, 0, () -> false, true);
+        assertFalse(key.discarded());
+        key.press(10, 1, () -> false, true);
+        assertFalse(key.discarded());
+        assertTrue(key.coming());
+    }
 }

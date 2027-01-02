@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.bosses.lives.BetweenLives;
 import io.github.virtuouz.slop.bosses.lives.Life;
 import io.github.virtuouz.slop.bosses.lives.LivesFiles;
 import io.github.virtuouz.slop.bosses.net.ShakeMessage;
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.HitPauses;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver;
@@ -1112,7 +1113,14 @@ public class Boss extends Monster implements Animated {
                     }
                 }
             }
-            setTarget(fight.choose(this, settings.calmRange(), getTarget()));
+            var current = getTarget();
+            var next = fight.choose(this, settings.calmRange(), current);
+            // Keep looking at a lone recovering fighter. Attacks checks eligibility every
+            // tick, while dropping and reacquiring this target would restart the opener.
+            if (next != null
+                    || BossBlows.mayTarget(current)
+                    || !fight.present(this, settings.calmRange()).contains(current))
+                setTarget(next);
         }
         if (!fight.engaged() && getHealth() < getMaxHealth()) {
             heal(healPerTick());

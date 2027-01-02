@@ -11,6 +11,7 @@ import io.github.virtuouz.slop.combat.impl.clip.Playing;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Track;
+import io.github.virtuouz.slop.combat.impl.move.travel.HammerStep;
 import io.github.virtuouz.slop.combat.impl.pose.Holding;
 import io.github.virtuouz.slop.combat.impl.pose.Inertia;
 import io.github.virtuouz.slop.combat.impl.pose.OwnArm;
@@ -65,6 +66,20 @@ final class OwnMoves {
 
     @Nullable private static Eyes eyes;
 
+    private static Clip hammer(AbstractClientPlayer player) {
+        if (!player.getMainHandItem().is(net.minecraft.world.item.Items.MACE)
+                || !player.getOffhandItem().isEmpty()) return null;
+        var held = Animations.of(player);
+        if (held == null || held.holding() != Holding.BOTH) return null;
+        return carryClip();
+    }
+
+    @Nullable
+    private static Clip carryClip() {
+        var clip = Clips.art().clips().get(ResourceLocation.parse("sketch:main"));
+        return clip != null && !clip.own().isEmpty() ? clip : null;
+    }
+
     /** A shield's handle runs up the plate and its front faces away from the edge. */
     static ItemGrip shieldGrip(ItemGrip item) {
         Matrix4f display = item.display();
@@ -107,7 +122,43 @@ final class OwnMoves {
                         : Drawing.own(guard.take().clip(), guard.tick(), Bodies.side(player) < 0)[
                                 main ? 0 : 1];
         if (now == null || now.weight() <= 0) {
-            if (guard == null) return false;
+            if (guard == null) {
+                // Equip advances the displayed stack after the inventory changes.
+                // Draw both sleeves with that stack, on its one equip clock.
+                if (!main) return hammer(player) != null;
+                if (!stack.is(net.minecraft.world.item.Items.MACE)) return false;
+                var idle =
+                        player.getMainHandItem().is(stack.getItem()) ? hammer(player) : carryClip();
+                if (idle == null) return false;
+                var poses = Drawing.own(idle, 0, side < 0);
+                poseStack.pushPose();
+                poseStack.translate(0, -1.35F * lowered, 0);
+                draw(
+                        player, partial, lowered, stack, poseStack, buffers, light, true, arm, side,
+                        true, false, poses[0], false, 1, null, idle, time, 0);
+                draw(
+                        player,
+                        partial,
+                        lowered,
+                        ItemStack.EMPTY,
+                        poseStack,
+                        buffers,
+                        light,
+                        false,
+                        arm.getOpposite(),
+                        -side,
+                        false,
+                        false,
+                        poses[1],
+                        false,
+                        1,
+                        null,
+                        idle,
+                        time,
+                        0);
+                poseStack.popPose();
+                return true;
+            }
             return draw(
                     player,
                     partial,
@@ -130,6 +181,9 @@ final class OwnMoves {
                     0);
         }
         Run run = now.run();
+        if (HammerStep.active(run)
+                && (hammer(player) == null
+                        || main && !stack.is(net.minecraft.world.item.Items.MACE))) return false;
         boolean armed = main || run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
         Clip body = Clips.get(run.part().clip());
         if (body != null
@@ -179,13 +233,16 @@ final class OwnMoves {
                                                     - player.getViewYRot(partial)));
             shown = shown.around(-ASIDE * (float) Math.tanh(off / ASIDE));
         }
+        boolean simple = derived && swings(run, clip);
         boolean symmetric = main && halfTurn(run, body);
         Inertia<OwnHold> mending = main ? state.own.main : state.own.other;
         OwnHold corrected =
                 mending.at(
                         now.change(),
                         time,
-                        state.playing.blendEnd(),
+                        // During pickup the carry blend already brings the hands in.
+                        // Don't add the previous held press's backswing to it.
+                        simple && now.weight() < 1 ? time : state.playing.blendEnd(),
                         shown,
                         symmetric
                                 ? (at, from, to, left) -> at.shifted(from.nearHaft(to), to, left)
@@ -194,7 +251,7 @@ final class OwnMoves {
             shown = derived ? corrected : corrected.gripped();
             mending.shown(time, shown);
         }
-        if (drawn != null && !plate && now.kind() == Playing.Kind.RUNS) {
+        if (drawn != null && !plate && !simple && now.kind() == Playing.Kind.RUNS) {
             Overlap overlap = Overlap.of(run);
             if (overlap != null
                     && overlap.pin() != null
@@ -250,10 +307,28 @@ final class OwnMoves {
     }
 
     private static OwnHold[] derive(AbstractClientPlayer player, Run run, Clip body, double tick) {
+        boolean mirror = run.ask().mirrored();
+        float length = FirstPerson.outside(player, player.getMainHandItem(), mirror);
+        if (swings(run, body)) {
+            if (run.plan().id().toString().equals("sketch:scythe"))
+                return Animations.swings.compact.sample(
+                        run.part().blows(),
+                        tick - run.part().from(),
+                        run.part().ticks(),
+                        mirror,
+                        Overlap.Grip.of(run, body) == Overlap.Grip.SHARED,
+                        Math.min(length, io.github.virtuouz.slop.combat.impl.move.EyeSwing.LENGTH));
+            return Animations.swings.sample(
+                    run.part().blows(),
+                    tick - run.part().from(),
+                    run.part().ticks(),
+                    mirror,
+                    Overlap.Grip.of(run, body) == Overlap.Grip.SHARED,
+                    FirstPerson.fit(player, player.getMainHandItem(), mirror).reach());
+        }
         var window = Minecraft.getInstance().getWindow();
         float aspect = (float) window.getWidth() / Math.max(1, window.getHeight());
         float slope = (float) Math.tan(Math.toRadians(CombatCamera.move().fov(70) / 2));
-        boolean mirror = run.ask().mirrored();
         var support = run.plan().profile().version() == 2 ? ThirdPerson.support(run, body) : null;
         var eyes =
                 BodyEyes.sample(
@@ -262,10 +337,18 @@ final class OwnMoves {
                         support,
                         tick,
                         mirror,
-                        FirstPerson.outside(player, player.getMainHandItem(), mirror),
+                        length,
                         slope,
                         aspect);
         return new OwnHold[] {eyes.main(), eyes.other()};
+    }
+
+    private static boolean swings(Run run, Clip body) {
+        var blows = run.part().blows();
+        return Animations.swings != null
+                && !blows.isEmpty()
+                && blows.getFirst().swing().isPresent()
+                && Overlap.Grip.of(run, body) != Overlap.Grip.PAIR;
     }
 
     private static boolean halfTurn(@Nullable Run run, @Nullable Clip clip) {
@@ -296,6 +379,7 @@ final class OwnMoves {
             double time,
             double tick) {
         boolean derived = clip != null && clip.own().isEmpty();
+        boolean simple = derived && swings(run, clip);
         boolean slim = Bodies.slim(player);
         boolean left = arm == HumanoidArm.LEFT;
         ItemDisplayContext context =
@@ -331,21 +415,47 @@ final class OwnMoves {
                             side,
                             new Quaternionf().rotationX((float) Math.toRadians(-90)));
         }
+        var idle = run == null && clip != null && clip == carryClip() ? clip : hammer(player);
+        boolean authored =
+                idle != null
+                        && (run == null && clip == idle || run != null && HammerStep.active(run));
+        boolean mirror = Bodies.side(player) < 0;
+        if (idle != null) {
+            base = Drawing.own(idle, 0, mirror)[main ? 0 : 1];
+            hidden = 0;
+        }
         if (symmetric && how < 1) shown = shown.nearHaft(base);
         OwnHold held = base.mix(shown, how);
         if (!player.isInvisible()) {
             poseStack.pushPose();
             Vector3f back = new Vector3f(held.forearm()).mul(-hidden);
             poseStack.translate(back.x, back.y, back.z);
-            FirstPerson.arm(
-                    player,
-                    derived
-                            ? OwnArm.bent(held, side, main ? side : -side, slim)
-                            : held.arm(side, slim),
-                    arm,
-                    poseStack,
-                    buffers,
-                    light);
+            OwnArm sleeve;
+            if (idle != null) {
+                String key = main ? "elbow_r" : "elbow_l";
+                var rest = idle.own().get(key).at(0);
+                var elbow = Drawing.seen(rest.place(), mirror);
+                var rotation = Drawing.seen(rest, mirror);
+                if (authored) {
+                    var joint = clip.own().get(key).at(tick);
+                    elbow.lerp(Drawing.seen(joint.place(), mirror), how);
+                    rotation.slerp(Drawing.seen(joint, mirror), how);
+                } else {
+                    // A vault sends the fist beyond the ordinary sleeve length.
+                    var root =
+                            simple
+                                    ? new Vector3f(held.fist()).fma(-1.09F, held.forearm())
+                                    : new Vector3f(side * .84F, -1.28F, -.4F);
+                    elbow.lerp(root, how);
+                    rotation.slerp(held.weapon(), how);
+                }
+                sleeve = OwnArm.grip(held, elbow, rotation, side, slim);
+            } else
+                sleeve =
+                        derived && !simple
+                                ? OwnArm.bent(held, side, main ? side : -side, slim)
+                                : held.arm(side, slim);
+            FirstPerson.arm(player, sleeve, arm, poseStack, buffers, light);
             poseStack.popPose();
         }
         if (plate) {
@@ -366,19 +476,31 @@ final class OwnMoves {
         } else if (item != null && armed && !MovePoses.isLoose(player, main)) {
             // From the size that the game shows it in to the one that fits the arm.
             float usual = before != null ? FirstPerson.length(player, stack, left) : item.length();
-            float length =
-                    Mth.lerp(
-                            how,
-                            usual,
-                            derived
-                                    ? FirstPerson.outside(player, stack, left)
-                                    : FirstPerson.length(player, stack, left));
+            float target =
+                    derived
+                            ? FirstPerson.outside(player, stack, left)
+                            : FirstPerson.length(player, stack, left);
+            float length = authored ? .70F : simple ? usual : Mth.lerp(how, usual, target);
             float scale = length / item.length();
             Vector3f grip =
                     before != null && carry.contextual()
                             ? before.gripDuring(held, how)
                             : held.fist();
-            if (main && run != null) grip = origin(run, tick, grip, held, how);
+            if (authored)
+                grip =
+                        new Vector3f(held.fist())
+                                .fma(.425F - .70F * 1.39375F / 1.7125F, held.blade());
+            else if (simple) grip = FirstPerson.fit(player, stack, left).grip(held);
+            else if (main && run != null) grip = origin(run, tick, grip, held, how);
+            MultiBufferSource shaft = buffers;
+            if (idle != null) {
+                var matrix = poseStack.last().pose();
+                var end =
+                        matrix.transformPosition(
+                                new Vector3f(held.fist()).fma(-.255F, held.blade()));
+                var axis = matrix.transformDirection(new Vector3f(held.blade())).normalize();
+                shaft = layer -> new GloveEnd(buffers.getBuffer(layer), end, axis);
+            }
             FirstPerson.item(
                     player,
                     stack,
@@ -390,7 +512,7 @@ final class OwnMoves {
                     scale,
                     left,
                     poseStack,
-                    buffers,
+                    shaft,
                     light,
                     // Also as it runs out: what the last blow left still fades.
                     at -> {
@@ -402,6 +524,7 @@ final class OwnMoves {
     }
 
     private static Vector3f origin(Run run, double tick, Vector3f fist, OwnHold held, float how) {
+
         float slide = Drawing.slide(run.track("main_grip"), tick);
         return slide == 0 ? fist : new Vector3f(fist).fma(-slide * how, held.blade());
     }
@@ -453,7 +576,11 @@ final class OwnMoves {
             at = overlap.own(run, body, clip, tick, drawn, main);
         }
         return new Matrix4f()
-                .translation(main ? origin(run, tick, at.fist(), at, 1) : at.fist())
+                .translation(
+                        derived && swings(run, clip)
+                                ? FirstPerson.fit(player, player.getMainHandItem(), side < 0)
+                                        .grip(at)
+                                : main ? origin(run, tick, at.fist(), at, 1) : at.fist())
                 .rotate(item.turn(at.blade(), at.flat()))
                 .scale(scale)
                 .translate(-item.grip().x, -item.grip().y, -item.grip().z);

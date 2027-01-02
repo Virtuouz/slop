@@ -60,6 +60,8 @@ class TrailStylesTest {
             assertTrue(style.width() > last.width());
             assertTrue(style.profile().compareTo(last.profile()) > 0);
             assertTrue(style.ticks() > last.ticks());
+            assertTrue(style.sweepTicks() > last.sweepTicks());
+            assertTrue(style.sweepTicks() <= 5);
             assertTrue(style.opacity() > last.opacity());
             assertNotEquals(style.texture("bone"), style.texture("arcane"));
             assertNotEquals(style.texture("bone"), style.texture("metal"));

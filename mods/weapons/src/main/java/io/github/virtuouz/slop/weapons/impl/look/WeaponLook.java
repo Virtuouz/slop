@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.weapons.impl.look;
 
+import io.github.virtuouz.slop.weapons.impl.WeaponEntries;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -77,10 +78,14 @@ public final class WeaponLook {
             int form,
             boolean loose) {
         ResourceLocation headId() {
+            var entry = WeaponEntries.ITEMS.get(item);
+            if (entry != null) return blade.orElseGet(() -> own(entry.blade()));
             return blade.orElseGet(() -> own(PLAIN.getOrDefault(item, PLAIN.get("sword"))[0]));
         }
 
         ResourceLocation handleId() {
+            var entry = WeaponEntries.ITEMS.get(item);
+            if (entry != null) return handle.orElseGet(() -> own(entry.handle()));
             return handle.orElseGet(() -> own(PLAIN.getOrDefault(item, PLAIN.get("sword"))[1]));
         }
 
@@ -192,9 +197,14 @@ public final class WeaponLook {
         MaterialColors ofBlade = madeBlade.colors();
         MaterialColors ofHandle = madeHandle.colors();
         String item = request.item();
-        Drawing blade = drawn(files, item, madeBlade.family(), request.headId(), "missing_blade");
+        boolean plain = WeaponEntries.ITEMS.containsKey(item);
+        String headFamily = plain && request.blade().isEmpty() && madeBlade.family().isEmpty()
+                ? "metal" : madeBlade.family();
+        String handleFamily = plain && request.handle().isEmpty() && madeHandle.family().isEmpty()
+                ? "metal" : madeHandle.family();
+        Drawing blade = drawn(files, item, headFamily, request.headId(), "missing_blade");
         Drawing handle =
-                drawn(files, item, madeHandle.family(), request.handleId(), "missing_handle");
+                drawn(files, item, handleFamily, request.handleId(), "missing_handle");
         int field =
                 files.image(handle.file("", ".png"))
                         .map(image -> image.argb().length / image.width())
@@ -212,7 +222,7 @@ public final class WeaponLook {
                         d -> !request.loose() && files.text(d.file(NAMED, ".json")).isPresent());
         Optional<Drawing> loose =
                 request.loose()
-                        ? find(files, item, madeBlade.family(), request.headId(), LOOSE)
+                        ? find(files, item, headFamily, request.headId(), LOOSE)
                         : Optional.empty();
         JsonObject at =
                 json(

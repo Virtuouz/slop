@@ -1,0 +1,1 @@
+Recheck whole-body pulse on repeated main attacks with a deterministic opponent. The three-sample trace reached 1.6 stops/s near attack restarts and the jump transition. The higher-resolution trace passed at 1.0/s with different hit timing, so sampling alone does not explain the difference.

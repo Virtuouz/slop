@@ -131,6 +131,8 @@ public final class AvelineFightGameTest implements FabricGameTest {
     private static void meets(Place place, List<Aimed> moves) {
         GameTestHelper helper = place.helper;
         ServerPlayer player = place.player(0, 5);
+        // Test the standing hit volumes even after Split. Grounded falls have their own suite.
+        player.getAbilities().flying = true;
         place.spawn("aveline");
         int stage = moves == MOVES ? 1 : moves == SECOND ? 2 : 3;
         // Nothing by herself.
@@ -498,6 +500,8 @@ public final class AvelineFightGameTest implements FabricGameTest {
     public void aHitOnHerClawFreesHerArm(GameTestHelper helper) {
         Place place = new Place(helper, 16);
         ServerPlayer player = place.player(0, 4.8);
+        // The tester must be free to strike the stuck claw during Split.
+        player.getAbilities().flying = true;
         place.spawn("aveline");
         place.boss.attacks().setChance(new Random(7)::nextInt);
         List<String> after = new ArrayList<>();

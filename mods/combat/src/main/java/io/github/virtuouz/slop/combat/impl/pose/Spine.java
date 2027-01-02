@@ -4,7 +4,11 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Cross sections of the torso in chest space. Keep the shoulders and belt rigid. */
-public record Spine(Quaternionf waist, Quaternionf belt) {
+public record Spine(Quaternionf waist, Quaternionf belt, float middleAngle, float beltAngle) {
+    public Spine(Quaternionf waist, Quaternionf belt) {
+        this(waist, belt, Float.NaN, Float.NaN);
+    }
+
     static Spine of(Bend bend) {
         if (bend.spine() != null) return bend.spine();
         return new Spine(new Quaternionf(), bend.rotation(12));
@@ -17,6 +21,20 @@ public record Spine(Quaternionf waist, Quaternionf belt) {
     }
 
     Quaternionf rotation(float y) {
+        if (Float.isFinite(middleAngle)) {
+            if (y <= 2) return new Quaternionf();
+            if (y >= 10) return new Quaternionf(belt);
+            // Swing changes the centre line. Twist about that line follows
+            // the signed angles from the clip, including during a spin.
+            var upper = new Quaternionf(waist).rotateY(-middleAngle);
+            if (y < 6) {
+                float u = (y - 2) / 4;
+                return new Quaternionf().slerp(upper, u).rotateY(middleAngle * u);
+            }
+            float u = (y - 6) / 4;
+            return upper.slerp(new Quaternionf(belt).rotateY(-beltAngle), u)
+                    .rotateY(middleAngle + (beltAngle - middleAngle) * u);
+        }
         return y < 6
                 ? new Quaternionf().slerp(waist, Math.clamp((y - 2) / 4, 0, 1))
                 : new Quaternionf(waist).slerp(belt, Math.clamp((y - 6) / 4, 0, 1));

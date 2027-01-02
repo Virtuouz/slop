@@ -13,6 +13,19 @@ public final class Rolling {
 
     private Rolling() {}
 
+    private static Predicate<Player> replacements = player -> false;
+
+    /**
+     * For a loadout that binds its own action to roll. Check on both sides before starting a roll.
+     */
+    public static void replaceWhen(Predicate<Player> rule) {
+        replacements = replacements.or(rule);
+    }
+
+    public static boolean replaced(Player player) {
+        return replacements.test(player);
+    }
+
     /** For the combat engine: how the server knows. */
     public static void provide(Predicate<Player> rolling) {
         server = rolling;

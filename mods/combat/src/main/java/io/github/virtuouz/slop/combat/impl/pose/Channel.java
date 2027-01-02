@@ -64,6 +64,8 @@ public enum Channel {
     VIEW_ARM(1, 1, 1),
     /** The same for the other hand's. */
     VIEW_OTHER_ARM(1, 1, 1),
+    /** Display length, grip slide and distance from fist to striking centre, in blocks. */
+    VIEW_FIT(2, 2, 2),
     /** How far the upper body follows the look, 0 to 1. */
     AIM(1),
     /**
@@ -118,7 +120,7 @@ public enum Channel {
 
     /** Whether it is only seen in one's own view. */
     boolean own() {
-        return ordinal() >= VIEW_HAND.ordinal() && ordinal() <= VIEW_OTHER_ARM.ordinal();
+        return ordinal() >= VIEW_HAND.ordinal() && ordinal() <= VIEW_FIT.ordinal();
     }
 
     /** Whether it is where a blade points. */

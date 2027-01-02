@@ -216,7 +216,7 @@
       ],
       "blows": [
         {
-          "id": "counter",
+          "id": "counter", "knock_points": 0,
           "at": [
             3,
             4
@@ -261,7 +261,7 @@
       ],
       "blows": [
         {
-          "id": "shove",
+          "id": "shove", "knock_points": 15,
           "at": [
             1,
             2

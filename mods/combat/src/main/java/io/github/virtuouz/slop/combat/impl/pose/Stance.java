@@ -138,6 +138,27 @@ public record Stance(
             float followed) {
         /** A new plant can move the whole solved body even when the grip is continuous. */
         public Solved shifted(Solved from, Solved to, float scale) {
+            if (waist.sections() != null
+                    || from.waist.sections() != null
+                    || to.waist.sections() != null) {
+                var trunk =
+                        continued(
+                                new Limb(neck, chest, waist),
+                                new Limb(from.neck, from.chest, from.waist),
+                                new Limb(to.neck, to.chest, to.waist),
+                                scale);
+                return new Solved(
+                        trunk.at(),
+                        trunk.turn(),
+                        trunk.bend(),
+                        mended(head, from.head, to.head, scale),
+                        continued(main, from.main, to.main, scale),
+                        continued(other, from.other, to.other, scale),
+                        continued(mainLeg, from.mainLeg, to.mainLeg, scale),
+                        continued(otherLeg, from.otherLeg, to.otherLeg, scale),
+                        mended(hips, from.hips, to.hips, scale),
+                        followed);
+            }
             Vector3f middle = mended(hips, from.hips, to.hips, scale);
             Quaternionf trunk = mended(chest, from.chest, to.chest, scale);
             Bend belt = shifted(waist, from.waist, to.waist, scale);
@@ -175,6 +196,46 @@ public record Stance(
                     followed);
         }
 
+        private static Limb continued(Limb a, Limb b, Limb c, float w) {
+            // Carry each station in model space. Adding a wrist displacement in
+            // a rotating shoulder frame would also swing it around the shoulder.
+            Bend ref =
+                    a.bend().sections() != null
+                            ? a.bend()
+                            : b.bend().sections() != null ? b.bend() : c.bend();
+            var shape = ref.sections();
+            float y = shape.joint(), z = shape.end(), x = ref.aside();
+            var pivot = mended(a.at(), b.at(), c.at(), w);
+            var turn = mended(a.turn(), b.turn(), c.turn(), w);
+            var inverse = new Quaternionf(turn).conjugate();
+            var lower =
+                    new Quaternionf(inverse)
+                            .mul(mended(middle(a, y), middle(b, y), middle(c, y), w));
+            var last = new Quaternionf(inverse).mul(mended(a.end(), b.end(), c.end(), w));
+            var mid =
+                    inverse.transform(station(a, b, c, w, x, y).sub(pivot))
+                            .sub(lower.transform(new Vector3f(x, 0, 0)));
+            var tip =
+                    inverse.transform(station(a, b, c, w, x, z).sub(pivot))
+                            .sub(last.transform(new Vector3f(x, 0, 0)));
+            return new Limb(
+                    pivot,
+                    turn,
+                    new Bend(0, y, 0, null, x, null, new Sections(y, z, mid, tip, lower, last)));
+        }
+
+        private static Quaternionf middle(Limb arm, float y) {
+            return new Quaternionf(arm.turn()).mul(arm.bend().rotation(y));
+        }
+
+        private static Vector3f station(Limb a, Limb b, Limb c, float w, float x, float y) {
+            return mended(
+                    a.point(new Vector3f(x, y, 0)),
+                    b.point(new Vector3f(x, y, 0)),
+                    c.point(new Vector3f(x, y, 0)),
+                    w);
+        }
+
         public static Limb shiftArm(Limb arm, Limb from, Limb to, float scale) {
             return shifted(arm.at(), arm, from, to, scale);
         }
@@ -187,6 +248,8 @@ public record Stance(
         }
 
         private static Bend shifted(Bend bend, Bend from, Bend to, float scale) {
+            if (bend.sections() != null || from.sections() != null || to.sections() != null)
+                return Sections.shift(bend, from, to, scale);
             if (bend.spine() != null || from.spine() != null || to.spine() != null) {
                 Spine current = Spine.of(bend);
                 Spine a = Spine.of(from);
@@ -348,7 +411,7 @@ public record Stance(
         return new Vector3f(from).sub(to).mul(left).add(at);
     }
 
-    static Quaternionf mended(Quaternionf at, Quaternionf from, Quaternionf to, float left) {
+    public static Quaternionf mended(Quaternionf at, Quaternionf from, Quaternionf to, float left) {
         Quaternionf off = new Quaternionf(from).mul(new Quaternionf(to).conjugate());
         return scaled(off, left).mul(at).normalize();
     }
@@ -601,8 +664,18 @@ public record Stance(
         return solve(side, slim, armed, 0, 0);
     }
 
+    /** Guard locomotion has no planted edges. Let each knee ease into extension. */
+    public Solved solveGuard(int side, boolean slim, boolean armed) {
+        return solve(side, slim, armed, 0, 0, true);
+    }
+
     /** A loaded foot targets the named edge of the sole, two pixels from its centre. */
     public Solved solve(int side, boolean slim, boolean armed, int near, int far) {
+        return solve(side, slim, armed, near, far, false);
+    }
+
+    private Solved solve(
+            int side, boolean slim, boolean armed, int near, int far, boolean guard) {
         float aside = slim ? 0.5F : 1;
         Vector3f middle = new Vector3f(hips);
         Quaternionf trunk = new Quaternionf(chest);
@@ -644,8 +717,8 @@ public record Stance(
                 head,
                 right,
                 left,
-                leg(middle, mainFoot, -side, near),
-                leg(middle, otherFoot, side, far),
+                leg(middle, mainFoot, -side, near, guard),
+                leg(middle, otherFoot, side, far, guard),
                 middle,
                 neck.distance(neck(hips, chest, curve(chest))));
     }
@@ -772,9 +845,20 @@ public record Stance(
         if (distance > limit) middle.fma(1 - limit / distance, to);
     }
 
-    private Limb leg(Vector3f middle, Foot foot, int x, int edge) {
+    private Limb leg(Vector3f middle, Foot foot, int x, int edge, boolean guard) {
         Vector3f hip = pelvis.transform(new Vector3f(1.9F * x, 0, 0)).add(middle);
-        Limb leg = Limb.reach(hip, foot.sole, LEG, KNEE, false, foot.knee, 0);
+        Vector3f sole = foot.sole;
+        if (guard) {
+            // At full reach the knee angle has an infinite slope. Round the
+            // reach limit over half a pixel on either side (max loss 1/8 px).
+            float distance = hip.distance(sole);
+            float slack = LEG - distance;
+            if (Math.abs(slack) < .5F) {
+                float u = slack + .5F;
+                sole = new Vector3f(hip).lerp(sole, (LEG - .5F * u * u) / distance);
+            }
+        }
+        Limb leg = Limb.reach(hip, sole, LEG, KNEE, false, foot.knee, 0);
         // The calf turns the edge with it. Recompute the centre after each bend.
         for (int i = 0; edge != 0 && i < 8; i++) {
             Vector3f centre = leg.end().transform(new Vector3f(0, 0, -edge)).add(foot.sole);

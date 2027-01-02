@@ -23,3 +23,11 @@ How strictly a traced sigil is judged, and what spells are worth. `/slop reload`
 - `bolt.seconds`: Cooldown between prototype wand shots in seconds.
 - `bolt.speed`: How fast a bolt flies, in blocks per second.
 - `bolt.range`: How far a bolt flies, in blocks.
+- `staff_force.first`: How far the first blast from a marked trial staff pushes the caster back.
+- `staff_force.second`: How far the second blast pushes the caster back.
+- `staff_force.third`: How far the third blast pushes the caster back.
+- `staff_force.beam`: Recoil distance for the trial staff beam.
+- `staff_force.push1`: How far the first blast pushes an ordinary target.
+- `staff_force.push2`: How far the second blast pushes an ordinary target.
+- `staff_force.push3`: How far the third blast pushes an ordinary target.
+- `staff_force.boss`: Push against a boss hit by a trial staff blast.

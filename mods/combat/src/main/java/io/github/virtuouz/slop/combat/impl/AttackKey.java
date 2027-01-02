@@ -45,6 +45,10 @@ public final class AttackKey {
         return result;
     }
 
+    private boolean discarded;
+
+    public boolean discarded() { return discarded; }
+
     private boolean suppressed;
 
     public void guard(boolean down) {
@@ -85,6 +89,7 @@ public final class AttackKey {
      * @return whether the press is the engine's, and the game's own attacking and mining stay out
      */
     public boolean press(long now, int clicks, BooleanSupplier mines, boolean heavy) {
+        discarded = false;
         if (suppressed) return true;
         if (clicks > 0 || press == Press.NONE) {
             if (clicks > 0 && now >= openAt && now < replaceUntil && coming()) {
@@ -96,8 +101,10 @@ public final class AttackKey {
                 // one already comes during its swing.
                 wanted = Kind.LIGHT;
                 heldSince = -1;
+                discarded = clicks > 0;
                 press = Press.NOTHING;
             } else if (wanted != null || now < openAt) {
+                discarded = clicks > 0;
                 press = Press.NOTHING;
             } else {
                 press = mines.getAsBoolean() ? Press.MINE : Press.SWING;

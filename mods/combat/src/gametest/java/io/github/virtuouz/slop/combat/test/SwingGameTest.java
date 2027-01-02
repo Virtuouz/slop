@@ -757,6 +757,7 @@ public final class SwingGameTest implements FabricGameTest {
     public void aHeavyAttackCostsStaminaAndLandsAfterItsWindUp(GameTestHelper helper) {
         ServerPlayer player = player(helper, PLAYER, sword());
         Mob creeper = mob(helper, EntityType.CREEPER, NEAR);
+        creeper.addTag(StaggerGameTest.REGISTERED);
         HITS.put(creeper, new ArrayList<>());
         helper.runAfterDelay(
                 1,
@@ -814,9 +815,9 @@ public final class SwingGameTest implements FabricGameTest {
                                             helper.assertTrue(
                                                     HEAVY.get(creeper).equals(List.of(false)),
                                                     "HIT said " + HEAVY.get(creeper));
-                                            helper.assertFalse(
-                                                    STAGGERED.containsKey(creeper),
-                                                    "A light attack staggered");
+                                            helper.assertTrue(
+                                                    STAGGERED.get(creeper).equals(List.of(10.0)),
+                                                    "Missing knock_points must use the default");
                                             expectStamina(helper, player, 19);
                                             // A second after its use it is back at 20 a second.
                                             helper.runAfterDelay(

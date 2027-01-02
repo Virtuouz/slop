@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.impl.move;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -36,7 +37,13 @@ public record Graph(
         Map<String, Node> nodes,
         double shoulders,
         int keep,
-        Optional<Double> buffer) {
+        Optional<Double> buffer,
+        Map<String, Charge> charges) {
+    public Graph(Optional<Clock> clock, List<WayIn> ways, Map<String, List<Vec3>> edges,
+                 Map<String, Node> nodes, double shoulders, int keep, Optional<Double> buffer) {
+        this(clock, ways, edges, nodes, shoulders, keep, buffer, Map.of());
+    }
+
     public Graph(
             Optional<Clock> clock,
             List<WayIn> ways,
@@ -79,7 +86,13 @@ public record Graph(
          * On firm ground, with air above all the way of the leap that this way leads to. The engine
          * finds that out itself.
          */
-        LEAP;
+        LEAP,
+        CROUCH,
+        BACK,
+        LEFT,
+        RIGHT,
+        BOSS,
+        CROWD;
 
         static final Codec<From> CODEC = Codecs.named(values());
     }
@@ -205,7 +218,8 @@ public record Graph(
             boolean crossEdges,
             Optional<Fall> fallBonus,
             double knockout,
-            Optional<Ballistic> ballistic) {
+            Optional<Ballistic> ballistic,
+            Optional<AirPhase> airPhase) {
         public Step(
                 List<Place> path,
                 List<Height> lift,
@@ -222,6 +236,7 @@ public record Graph(
                     crossEdges,
                     fallBonus,
                     knockout,
+                    Optional.empty(),
                     Optional.empty());
         }
 
@@ -263,7 +278,10 @@ public record Graph(
                                                 .forGetter(Step::knockout),
                                         Ballistic.CODEC
                                                 .optionalFieldOf("ballistic")
-                                                .forGetter(Step::ballistic))
+                                                .forGetter(Step::ballistic),
+                                        AirPhase.CODEC
+                                                .optionalFieldOf("air_phase")
+                                                .forGetter(Step::airPhase))
                                 .apply(b, Step::new));
 
         public double height(double tick) {
@@ -403,7 +421,11 @@ public record Graph(
     }
 
     /** What the next press leads to. The first that fits counts. */
-    public record Link(Input on, Optional<If> when, String to) {
+    public record Link(Input on, Optional<If> when, String to, Optional<From> direction) {
+        public Link(Input on, Optional<If> when, String to) {
+            this(on, when, to, Optional.empty());
+        }
+
         static final Codec<Link> CODEC =
                 Codecs.record(
                         link ->
@@ -414,7 +436,8 @@ public record Graph(
                                                 DataCodecs.named("if", If.CODEC)
                                                         .optionalFieldOf("if")
                                                         .forGetter(Link::when),
-                                                Codecs.NAME.fieldOf("to").forGetter(Link::to))
+                                                Codecs.NAME.fieldOf("to").forGetter(Link::to),
+                                                From.CODEC.optionalFieldOf("direction").forGetter(Link::direction))
                                         .apply(link, Link::new),
                         link -> null);
     }
@@ -486,6 +509,100 @@ public record Graph(
     }
 
     /**
+     * Group the new fields with sound to keep the encoded order of existing blows.
+     *
+     * @param sound sound on confirmed damage
+     * @param pushDirection local left, up and forward, relative to the move's facing
+     * @param pushStrength fraction of the usual push credit
+     * @param hitStop ticks to hold the attacker's pose on confirmed damage
+     * @param knockPoints points for ordinary creatures and players, or -1 for the family default
+     */
+    public record Impact(
+            Optional<ResourceLocation> sound,
+            Optional<Vec3> pushDirection,
+            double pushStrength,
+            Optional<Double> hitStop,
+            double staggerTicks,
+            List<Response> response,
+            double carryLimit,
+            double lift,
+            double ring,
+            boolean committed,
+            double knockPoints) {
+        public Impact(
+                Optional<ResourceLocation> sound,
+                Optional<Vec3> direction,
+                double strength,
+                Optional<Double> stop,
+                double ticks,
+                List<Response> response,
+                double carry,
+                double lift,
+                double ring,
+                boolean committed) {
+            this(
+                    sound, direction, strength, stop, ticks, response, carry, lift, ring, committed,
+                    -1);
+        }
+
+        public Impact(
+                Optional<ResourceLocation> sound,
+                Optional<Vec3> direction,
+                double strength,
+                Optional<Double> stop) {
+            this(sound, direction, strength, stop, 0, List.of(), 0, 0, 0, false);
+        }
+
+        private static final Impact DEFAULT =
+                new Impact(Optional.empty(), Optional.empty(), 1, Optional.empty());
+
+        private static final Codec<Vec3> DIRECTION =
+                Vec3.CODEC.validate(v ->
+                        Double.isFinite(v.lengthSqr()) && v.lengthSqr() >= 1e-8
+                                ? DataResult.success(v)
+                                : DataResult.error(
+                                        () -> "push_direction needs a finite, nonzero direction"));
+
+        static final MapCodec<Impact> CODEC =
+                RecordCodecBuilder.mapCodec(i ->
+                        i.group(
+                                        ResourceLocation.CODEC
+                                                .optionalFieldOf("sound")
+                                                .forGetter(Impact::sound),
+                                        DIRECTION
+                                                .optionalFieldOf("push_direction")
+                                                .forGetter(Impact::pushDirection),
+                                        Codecs.field("push_strength", 0, 1)
+                                                .optionalFieldOf("push_strength", 1.0)
+                                                .forGetter(Impact::pushStrength),
+                                        Codecs.field("hit_stop", 0, 2)
+                                                .optionalFieldOf("hit_stop")
+                                                .forGetter(Impact::hitStop),
+                                        Codecs.field("stagger_ticks", 0, 100)
+                                                .optionalFieldOf("stagger_ticks", 0.0)
+                                                .forGetter(Impact::staggerTicks),
+                                        Response.CURVE
+                                                .optionalFieldOf("speed_response", List.of())
+                                                .forGetter(Impact::response),
+                                        Codecs.field("carry_limit", 0, 3)
+                                                .optionalFieldOf("carry_limit", 0.0)
+                                                .forGetter(Impact::carryLimit),
+                                        Codecs.field("impact_lift", 0, 1)
+                                                .optionalFieldOf("impact_lift", 0.0)
+                                                .forGetter(Impact::lift),
+                                        Codecs.field("ring_radius", 0, 3)
+                                                .optionalFieldOf("ring_radius", 0.0)
+                                                .forGetter(Impact::ring),
+                                        Codec.BOOL
+                                                .optionalFieldOf("committed", false)
+                                                .forGetter(Impact::committed),
+                                        Codecs.field("knock_points", 0, 1000)
+                                                .optionalFieldOf("knock_points", -1.0)
+                                                .forGetter(Impact::knockPoints))
+                                .apply(i, Impact::new));
+    }
+
+    /**
      * One pass of one edge. It strikes a victim once at most.
      *
      * @param id its name, once in the whole file
@@ -496,7 +613,8 @@ public record Graph(
      * @param interrupts whether it breaks off what an ordinary creature does. Never a boss
      * @param cue effect at the contact point
      * @param contact intended contact in node ticks, independent of the actual sweep
-     * @param sound sound on confirmed damage
+     * @param impact sound, push and pose hold on confirmed damage
+     * @param swing optional first-person motion through contact
      */
     public record Blow(
             String id,
@@ -509,7 +627,16 @@ public record Graph(
             boolean interrupts,
             Optional<ResourceLocation> cue,
             Optional<Double> contact,
-            Optional<ResourceLocation> sound) {
+            Impact impact,
+            Optional<EyeSwing> swing) {
+        public Optional<ResourceLocation> sound() {
+            return impact.sound();
+        }
+
+        public boolean secondary() {
+            return impact.ring() > 0 || edge.equals("haft") && id.startsWith("haft_");
+        }
+
         public Blow(
                 String id,
                 Span at,
@@ -531,6 +658,7 @@ public record Graph(
                     interrupts,
                     cue,
                     Optional.empty(),
+                    Impact.DEFAULT,
                     Optional.empty());
         }
 
@@ -570,10 +698,40 @@ public record Graph(
                                                 Codecs.field("contact", 0, LONGEST)
                                                         .optionalFieldOf("contact")
                                                         .forGetter(Blow::contact),
-                                                ResourceLocation.CODEC
-                                                        .optionalFieldOf("sound")
-                                                        .forGetter(Blow::sound))
-                                        .apply(blow, Blow::new),
+                                                // Keep the original eleven codec groups. Changing
+                                                // the group count reorders even unmodified blows.
+                                                Codec.mapPair(
+                                                                Impact.CODEC,
+                                                                Codecs.named(EyeSwing.values())
+                                                                        .optionalFieldOf("swing"))
+                                                        .forGetter(b ->
+                                                                Pair.of(b.impact(), b.swing())))
+                                        .apply(
+                                                blow,
+                                                (id,
+                                                        at,
+                                                        track,
+                                                        edge,
+                                                        radius,
+                                                        damage,
+                                                        stagger,
+                                                        interrupts,
+                                                        cue,
+                                                        contact,
+                                                        effects) ->
+                                                        new Blow(
+                                                                id,
+                                                                at,
+                                                                track,
+                                                                edge,
+                                                                radius,
+                                                                damage,
+                                                                stagger,
+                                                                interrupts,
+                                                                cue,
+                                                                contact,
+                                                                effects.getFirst(),
+                                                                effects.getSecond())),
                         blow ->
                                 blow.contact
                                                 .filter(t -> t < blow.at.first || t > blow.at.end)
@@ -781,7 +939,18 @@ public record Graph(
                         Node::problem);
 
         private String problem() {
+            double previous = -1;
+            boolean swings = blows.stream().anyMatch(b -> b.swing.isPresent());
             for (Blow blow : blows) {
+                if (swings && !blow.secondary()) {
+                    if (blow.swing.isEmpty()
+                            || blow.contact.orElse(-1.0) <= previous
+                            || !(blow.track.equals("main") || blow.track.equals("boot"))) {
+                        return "swings need a swing and increasing contact marks on every main-hand"
+                                + " blow";
+                    }
+                    previous = blow.contact.get();
+                }
                 if (!blow.at.fits(ticks)) {
                     return "blows: " + blow.id + " must lie within the node's " + ticks + " ticks";
                 }
@@ -825,7 +994,8 @@ public record Graph(
                     && (pass.isEmpty()
                             || !new Span(face.get().first, face.get().end).fits(ticks)
                             || face.get().degrees <= 0)) {
-                return "face: [first, end, degrees] must lie within a node with a pass, with positive degrees";
+                return "face: [first, end, degrees] must lie within a node with a pass, with"
+                        + " positive degrees";
             }
             if (rollUntil.isPresent() && rollUntil.get() > ticks) {
                 return "roll_until: is after the node's end";
@@ -839,6 +1009,22 @@ public record Graph(
             if ((flight.isPresent() || pass.isPresent())
                     && (!stride.lift.isEmpty() || stride.inheritSpeed))
                 return "flight and pass cannot use lift or inherit_speed";
+            if (stride.airPhase.isPresent()) {
+                var air = stride.airPhase.get();
+                if (!(air.fall() > 0 && air.fall() < air.landing() && air.landing() <= ticks)
+                        || flight.isPresent()
+                        || pass.isPresent()
+                        || !steer.isEmpty()
+                        || !stride.lift.isEmpty()
+                        || stride.inheritSpeed
+                        || (stride.ballistic.isEmpty() && !step().isEmpty())
+                        || stride.ballistic
+                                .filter(a ->
+                                        a.landing() != air.landing()
+                                                || a.launch().tick() >= air.fall())
+                                .isPresent())
+                    return "air_phase needs fall < landing and either free travel or a matching throw";
+            }
             if (stride.ballistic.isPresent()) {
                 var arc = stride.ballistic.get();
                 if (arc.landing() > ticks
@@ -886,7 +1072,10 @@ public record Graph(
                                                     .forGetter(Graph::keep),
                                             Codecs.field("buffer", 0, LONGEST)
                                                     .optionalFieldOf("buffer")
-                                                    .forGetter(Graph::buffer))
+                                                    .forGetter(Graph::buffer),
+                                            Codec.unboundedMap(Codecs.NAME, Charge.CODEC)
+                                                    .optionalFieldOf("charges", Map.of())
+                                                    .forGetter(Graph::charges))
                                     .apply(graph, Graph::new),
                     Graph::problem);
 
@@ -946,10 +1135,19 @@ public record Graph(
         }
         Set<String> reached = new HashSet<>();
         Deque<String> open = new ArrayDeque<>(ways.stream().map(WayIn::to).toList());
+        for (var entry : charges.entrySet()) {
+            var load = nodes.get(entry.getKey());
+            if (load == null || !load.blows().isEmpty()) return "charge needs a harmless load";
+            for (var level : entry.getValue().levels())
+                if (!nodes.containsKey(level.node()) || charges.containsKey(level.node()))
+                    return "invalid release " + level.node();
+        }
         while (!open.isEmpty()) {
             String name = open.pop();
             if (reached.add(name)) {
                 open.addAll(next(nodes.get(name)));
+                if (charges.containsKey(name))
+                    charges.get(name).levels().forEach(level -> open.add(level.node()));
             }
         }
         for (String name : nodes.keySet()) {

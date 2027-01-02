@@ -4,13 +4,20 @@ import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Guard;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
+import io.github.virtuouz.slop.combat.impl.ability.Cooldowns;
+import io.github.virtuouz.slop.combat.impl.data.ShieldMove;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.GuardReply;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
+import io.github.virtuouz.slop.combat.impl.move.travel.HammerStep;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
+import io.github.virtuouz.slop.combat.impl.net.KnightCue;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
@@ -38,6 +45,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponActions;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -86,6 +94,15 @@ public final class Blocks {
         long raisedAt = NEVER;
         boolean fresh;
         boolean spent;
+        long recover;
+        @Nullable ShieldAttack attack;
+        @Nullable ShieldRush rush;
+        @Nullable net.minecraft.world.phys.Vec3 planted;
+        long landing;
+        @Nullable ShieldWall wall;
+        @Nullable ShieldWall releasing;
+        @Nullable ShieldCounter counter;
+        StepWay way = StepWay.NONE;
         long loweredAt = NEVER;
         long brokenUntil = NEVER;
         // Who was blocked when, so that one attack counts once.
@@ -95,12 +112,19 @@ public final class Blocks {
     }
 
     public static void register() {
+        ServerTickEvents.START_SERVER_TICK.register(
+                server -> server.getPlayerList().getPlayers().forEach(ShieldCover::tick));
         ServerTickEvents.END_SERVER_TICK.register(
                 Parts.BLOCKS.server(
                         server -> server.getPlayerList().getPlayers().forEach(Blocks::tick)));
         // The state stays, so that leaving neither mends a broken guard nor allows a perfect block.
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             GuardReply.cancel(handler.player);
+            state(handler.player).attack = null;
+            state(handler.player).rush = null;
+            state(handler.player).releasing = null;
+            endWall(handler.player, state(handler.player), false);
+            state(handler.player).counter = null;
             drop(handler.player, false);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> PLAYERS.clear());
@@ -157,7 +181,9 @@ public final class Blocks {
         if (!canBlock(player)
                 || player.isUsingItem()
                 || now < state.brokenUntil
-                || guard(player, stack) == null) {
+                || guard(player, stack) == null
+                || !io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.held(player)
+                        .canRaise(player, io.github.virtuouz.slop.combat.impl.move.engine.Engine.of(player).orElse(null))) {
             reply(player, number, (int) Math.max(0, state.brokenUntil - now));
             return Inbox.refuse(player, now < state.brokenUntil ? "broken" : "guard_ineligible");
         }
@@ -215,6 +241,7 @@ public final class Blocks {
         long now = now(player);
         state.raisedAt = now;
         state.spent = false;
+        state.way = StepWay.NONE;
         PlayerMoves.guard(player);
         state.fresh =
                 BlockRules.fresh(now, state.loweredAt, CombatConfig.get().block().rearmSeconds());
@@ -225,16 +252,159 @@ public final class Blocks {
     public static void lowered(ServerPlayer player) {
         State state = state(player);
         GuardReply.cancel(player);
+        endWall(player, state, true);
+        state.rush = null;
+        state.planted = null;
+        state.landing = 0;
+        state.attack = null;
+        state.counter = null;
         // Not earlier than a roll has put it.
         state.loweredAt = Math.max(state.loweredAt, now(player));
+    }
+
+    public static void steer(ServerPlayer player, Steering keys) {
+        state(player).way = HammerStep.choose(keys);
     }
 
     public static boolean isShield(ItemStack stack) {
         return !stack.isEmpty() && stack.getUseAnimation() == UseAnim.BLOCK;
     }
 
+    public static boolean wall(ServerPlayer player) {
+        State state = PLAYERS.get(player.getUUID());
+        return state != null
+                && state.wall != null
+                && now(player) < state.wall.until
+                && ShieldRules.braced(player);
+    }
+
+    private static void endWall(ServerPlayer player, State state, boolean release) {
+        if (state.wall == null) return;
+        var wall = state.wall;
+        state.wall = null;
+        slow(player, 1);
+        if (release && wall.release(player)) state.releasing = wall;
+    }
+
+    public static boolean skill(ServerPlayer player, int slot) {
+        if (slot != 2 && slot != 3
+                || player.isShiftKeyDown()
+                || wall(player)
+                || !ShieldAttack.allowed(player)
+                || !player.onGround()) return false;
+        State state = state(player);
+        var id = slot == 2 ? AbilityData.RAM : AbilityData.WALL;
+        var skill = AbilityData.ability(player.registryAccess(), id).orElseThrow();
+        if (state.rush != null
+                || now(player) < state.recover
+                || Cooldowns.locked(player, AbilityData.kind(player))
+                || Cooldowns.left(player, id, skill) > 0) return false;
+        Cooldowns.spend(player, id, skill);
+        Cooldowns.shut(player, AbilityData.kind(player));
+        KnightCue.play(player, slot == 2 ? "Ram" : "Stand-Behind-Me", 0);
+        if (slot == 2) state.rush = new ShieldRush(player, false);
+        else {
+            state.wall = new ShieldWall(player);
+            slow(player, 0);
+        }
+        return true;
+    }
+
+    public static boolean attack(ServerPlayer player, Steering keys) {
+        return attack(player, keys, false, false);
+    }
+
+    public static boolean attack(ServerPlayer player, Steering keys, boolean sprint, boolean drop) {
+        if (wall(player) || state(player).rush != null || state(player).landing != 0) return false;
+        if (!ShieldAttack.allowed(player)) return false;
+        State state = state(player);
+        if (state.counter != null && state.counter.ready() && state.counter.valid(player)) {
+            var counter = state.counter;
+            state.attack = null;
+            state.recover = Math.max(state.recover, now(player) + ShieldRules.ticks(15));
+            counter.begin(player);
+            return true;
+        }
+        if (now(player) < state.recover || state.counter != null && !state.counter.ready())
+            return false;
+        if (drop || sprint || player.isShiftKeyDown()) {
+            boolean grounded = player.onGround() || ShieldAttack.supported(player);
+            if (drop == grounded || player.isInWater() || player.onClimbable()) return false;
+            state.recover = now(player) + ShieldRules.ticks(20);
+            player.swing(net.minecraft.world.InteractionHand.OFF_HAND, true);
+            if (drop) {
+                KnightCue.play(player, "Shield-Drop", 0);
+                state.landing = now(player) + KnightClock.delay("Shield-Drop", 0);
+                var drive = StepWay.FORWARD.in(player.getYRot()).scale(.32);
+                player.setDeltaMovement(drive.x, -1, drive.z);
+                player.hurtMarked = true;
+            } else if (player.isShiftKeyDown()) {
+                KnightCue.play(player, "Set-and-Trip", 0);
+                state.attack = ShieldAttack.trip(player);
+            } else {
+                KnightCue.play(player, "Charge", 0);
+                state.rush = new ShieldRush(player, true);
+            }
+            return true;
+        }
+        StepWay way = HammerStep.choose(keys);
+        var move = ShieldMove.of(player, way).orElse(null);
+        if (move == null || way == StepWay.FORWARD && !player.onGround()) return false;
+        state.recover = now(player) + ShieldRules.ticks(move.recovery());
+        String clip =
+                way == StepWay.FORWARD
+                        ? "Advance"
+                        : way == StepWay.NONE
+                                ? "Bash"
+                                : "Sweep-" + KnightCue.direction(player, way);
+        KnightCue.play(player, clip, 0);
+        state.attack = new ShieldAttack(player, move, way, clip);
+        if (way == StepWay.FORWARD)
+            player.swing(net.minecraft.world.InteractionHand.OFF_HAND, true);
+        return true;
+    }
+
     private static void tick(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
+        if (state != null && state.landing != 0) {
+            if (!ShieldAttack.allowed(player) || now(player) > state.landing + 5) state.landing = 0;
+            else if (player.onGround() && now(player) >= state.landing) {
+                state.landing = 0;
+                KnightClock.mark(player, "Shield-Drop");
+                for (var mob : ShieldAttack.targets(player, 2.5, 160, player.getYRot()))
+                    if (StaggerBars.expose(mob, player, true))
+                        io.github.virtuouz.slop.combat.impl.net.OpenMessage.send(mob, 20, true);
+            }
+        }
+        if (state != null) {
+            if (player.isShiftKeyDown()
+                    && ShieldRules.braced(player)
+                    && !player.isPassenger()
+                    && state.rush == null) {
+                if (state.planted == null && (player.onGround() || ShieldAttack.supported(player)))
+                    state.planted = player.position();
+                var p = state.planted;
+                if (p != null && player.distanceToSqr(p) < 9) {
+                    player.setDeltaMovement(ShieldRules.plant(player.getDeltaMovement()));
+                    if (player.distanceToSqr(p) > .0001)
+                        player.connection.teleport(
+                                p.x, p.y, p.z, player.getYRot(), player.getXRot());
+                }
+            } else state.planted = null;
+        }
+        if (state != null && state.counter != null) {
+            var counter = state.counter;
+            if (!counter.valid(player)
+                    || !counter.ready() && (!ShieldAttack.allowed(player) || !counter.hit(player)))
+                state.counter = null;
+        }
+        if (state != null && state.wall != null && !state.wall.tick(player))
+            endWall(player, state, false);
+        if (state != null && state.releasing != null && !state.releasing.bursting(player))
+            state.releasing = null;
+        if (state != null && state.rush != null && !state.rush.tick(player)) state.rush = null;
+        if (state != null && state.attack != null && !state.attack.step(player))
+            state.attack = null;
         if (state != null && state.weapon != null && !holds(state, player)) {
             drop(player, true);
         }
@@ -253,7 +423,8 @@ public final class Blocks {
                 && !player.isRemoved()
                 && !player.isSpectator()
                 && !player.isSleeping()
-                && !Held.is(player);
+                && !Held.is(player)
+                && !Knockdown.active(player);
     }
 
     @Nullable
@@ -289,12 +460,20 @@ public final class Blocks {
     public static boolean hit(
             ServerPlayer player, DamageSource source, boolean shield, Amount amount) {
         BlockSettings settings = CombatConfig.get().block();
-        if (Engine.replying(player)) return false;
+        if (Knockdown.active(player) || Engine.replying(player)) return false;
+        if (!shield && WeaponActions.guarding(player) && source.getEntity() != null
+                && amount.get() > 0 && eligible(source) && stops(player, source, 120)
+                && counts(player, source, amount.get(), 0)
+                && WeaponActions.catchHit(player, source.getEntity().getUUID())) {
+            CombatSignals.BLOCK.invoker().onBlock(player, source, amount.get());
+            return true;
+        }
         if (!shield && player.isBlocking() && settings.shieldAngle() > 180) {
             shield = stops(player, source, settings.shieldAngle());
         }
         State state = PLAYERS.get(player.getUUID());
         if (shield) {
+            Knockdown.guard(player, source, false);
             shieldHit(player, source, amount, state, settings);
             return true;
         }
@@ -323,6 +502,14 @@ public final class Blocks {
             return;
         }
         if (!counts) return;
+        if (ShieldRules.braced(player)) {
+            var catchPose =
+                    state.way == StepWay.NONE
+                            ? "Give-and-Rise"
+                            : "Brace-" + KnightCue.direction(player, state.way);
+            KnightCue.send(player, wall(player) ? "" : catchPose, -1, damage);
+            state.counter = new ShieldCounter(player, StepWay.NONE);
+        }
         // A shield never breaks, as in vanilla: it takes what stamina there is.
         double cost =
                 BlockRules.cost(settings, damage, share(source))
@@ -346,6 +533,7 @@ public final class Blocks {
                 || !stops(player, source, guard.angle())) {
             return false;
         }
+        Knockdown.guard(player, source, false);
         float damage = amount.get();
         if (eligible(source)
                 && BlockRules.perfect(
@@ -383,6 +571,7 @@ public final class Blocks {
             Shows.impact(player, ActionMessage.BROKEN, 0);
             guardBroke(player);
             drop(player, true);
+            Knockdown.guard(player, source, true);
             return false;
         }
         amount.set(left);
@@ -487,14 +676,37 @@ public final class Blocks {
                 || source.getEntity() instanceof ServerPlayer attacker && Engine.replying(attacker))
             return;
         state.spent = true;
-        GuardReply.queue(player, shield ? player.getUsedItemHand() : null);
+        boolean trial = shield && ShieldRules.braced(player);
+        if (trial) {
+            spent(player);
+            // A fixed target stays in front through the parry. Aim the return at it.
+            boolean fixed =
+                    source.getDirectEntity() instanceof Mob caught && StaggerBars.anchored(caught);
+            state.counter = new ShieldCounter(player, fixed ? StepWay.FORWARD : state.way);
+            KnightCue.send(
+                    player,
+                    wall(player)
+                            ? ""
+                            : source.getDirectEntity()
+                                            instanceof
+                                            net.minecraft.world.entity.projectile.AbstractArrow
+                                    ? "Arrow"
+                                    : "Parry-" + KnightCue.direction(player, state.way),
+                    -1,
+                    amount.get());
+            Deflection.catchHit(player, source, state.way);
+        } else GuardReply.queue(player, shield ? player.getUsedItemHand() : null);
         float prevented = amount.get();
         sound(player, SoundEvents.ANVIL_LAND, 0.35F, 2F);
         sound(player, SoundEvents.AMETHYST_BLOCK_HIT, 1.5F, 1.6F);
         particles(player, source, ParticleTypes.ELECTRIC_SPARK, 16, 0.4);
         particles(player, source, ParticleTypes.END_ROD, 3, 0.12);
         CombatSignals.PERFECT_BLOCK.invoker().onBlock(player, source, prevented);
-        if (source.getEntity() instanceof Mob mob && settings.perfectStagger() > 0) {
+        // An ordinary shield target receives the shove's points on contact.
+        // The weapon counter and dedicated boss bars still pay on the parry.
+        if (!trial && source.getEntity() instanceof Mob mob
+                && settings.perfectStagger() > 0
+                && (!shield || !StaggerBars.usesKnockdown(mob))) {
             Stagger.add(mob, player, settings.perfectStagger());
         }
     }

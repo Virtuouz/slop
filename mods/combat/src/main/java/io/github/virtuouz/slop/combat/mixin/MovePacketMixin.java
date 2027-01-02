@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.combat.mixin;
 
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,6 +26,11 @@ abstract class MovePacketMixin {
                             shift = At.Shift.AFTER),
             argsOnly = true)
     private ServerboundMovePlayerPacket slop_combat$steps(ServerboundMovePlayerPacket packet) {
+        if (Knockdown.active(player))
+            return new ServerboundMovePlayerPacket.Rot(
+                    packet.getYRot(player.getYRot()),
+                    packet.getXRot(player.getXRot()),
+                    player.onGround());
         return Walk.hears(player, packet);
     }
 }

@@ -36,6 +36,21 @@ public final class RecoilParts {
         saved.clear();
     }
 
+    public void dropped(float amount, EntityModel<?> model, boolean hurt) {
+        if (!(model instanceof HumanoidModel<?> human)) return;
+        for (var leg : List.of(human.leftLeg, human.rightLeg)) save(leg).xRot *= 1 - amount;
+        if (!hurt) return;
+        var pitch = -.33F * amount;
+        var turn = new Quaternionf().rotationX(pitch);
+        for (var part : List.of(human.head, human.hat, human.body, human.leftArm, human.rightArm)) {
+            socket(save(part), turn);
+            if (part == human.leftArm || part == human.rightArm) {
+                part.xRot += (.19F - part.xRot) * amount;
+                part.y += amount;
+            } else part.xRot += pitch;
+        }
+    }
+
     public void add(MobRecoil r, EntityModel<?> model, PoseStack stack) {
         // Another mod may have ended the last drawing early.
         restore();

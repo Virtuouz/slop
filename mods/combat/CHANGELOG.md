@@ -1,5 +1,16 @@
 # Unreleased
 
+- Repeated hits can knock players and ordinary creatures down. Roll through
+  the fall or spend stamina to stand early. Boss hits build up to 90%. Named
+  attacks can knock a player down once every twelve seconds.
+  Excess points throw the body up to six blocks. Players and mobs can go over ledges by
+  default. The hammer’s second main hit now throws a fresh zombie two blocks.
+  Set `knock_points` separately from boss stagger. Players, zombies and skeletons
+  carry their joint movement into falls, rolls and the return to standing.
+
+- Servers can opt into earlier push and pull updates with
+  `early_mob_movement` in `slop_combat.json`.
+
 - Let the offline chain and six-view recorder follow links with numeric
   entry ticks, including fractional pickups in the hammer trial.
 - Match the offline Blender hammer rig to the playable shoulder and boot

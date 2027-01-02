@@ -55,6 +55,41 @@ public record Ribbon(
         }
     }
 
+    /** Three uneven strands within the drum. Both boundaries stay on the measured edge. */
+    void drum(Mark a, double ageA, Mark b, double ageB) {
+        double dt = b.cut().time() - a.cut().time();
+        if (dt <= 0) return;
+        double speed = b.cut().tip().distanceTo(a.cut().tip()) / dt;
+        double force = Math.clamp((speed - .17) / 1.55, 0, 1);
+        for (int i = 0; i < (near ? 3 : 1); i++) {
+            strand(a, ageA, force, i, false);
+            strand(b, ageB, force, i, true);
+        }
+    }
+
+    private void strand(Mark mark, double age, double force, int index, boolean reverse) {
+        Cut cut = mark.cut();
+        double tear =
+                .5
+                        + .5
+                                * Math.sin(cut.time() * 8 + index * 13)
+                                * Math.sin(cut.time() * 3.7 + index);
+        double fade = Math.max(0, 1 - age * (1 + .29 * index + .35 * tear));
+        double edge = index == 0 ? .02 : index == 1 ? .46 : .87;
+        double span = (index == 0 ? .4 : .095) * (.3 + .7 * force) * fade * (.65 + .35 * tear);
+        Vec3 a = cut.tip().lerp(cut.inside(), edge).subtract(eye);
+        Vec3 b = cut.tip().lerp(cut.inside(), edge + span).subtract(eye);
+        float alpha =
+                (float)
+                        (opacity
+                                * mark.lit()
+                                * fade
+                                * (.52 + .96 * force)
+                                * (own ? clearAim(a, b) : 1));
+        vertex(out, reverse ? b : a, (float) age, reverse ? .54F : 0, alpha);
+        vertex(out, reverse ? a : b, (float) age, reverse ? 0 : .54F, alpha);
+    }
+
     private void strip(
             Cut a, float brightA, float ageA, Cut b, float brightB, float ageB, Vec3 step) {
         int stripes = !near ? 1 : profile == Profile.CROWN ? 3 : profile == Profile.SPLIT ? 2 : 1;

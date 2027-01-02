@@ -51,7 +51,7 @@
       ],
       "blows": [
         {
-          "id": "shove",
+          "id": "shove", "knock_points": 15,
           "at": [
             1,
             2

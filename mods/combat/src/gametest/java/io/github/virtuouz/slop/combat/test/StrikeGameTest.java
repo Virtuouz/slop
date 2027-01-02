@@ -5,10 +5,12 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Targets;
+import io.github.virtuouz.slop.combat.impl.TestCombatConfig;
 import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.BladePath;
@@ -42,12 +44,16 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -58,6 +64,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -586,6 +593,8 @@ public final class StrikeGameTest implements FabricGameTest {
         ServerPlayer player = player(helper, PLAYER, blade, ItemStack.EMPTY);
         Mob a = mob(helper, EntityType.HUSK, NEAR);
         Mob b = mob(helper, EntityType.HUSK, NEAR);
+        // Exercise both the dedicated budget and the ordinary per-blow fallback.
+        b.addTag(StaggerGameTest.REGISTERED);
         Entity proxy = helper.spawn(EntityType.INTERACTION, NEAR);
         proxy.addTag(PART);
         PARTS.put(proxy, a);
@@ -608,6 +617,9 @@ public final class StrikeGameTest implements FabricGameTest {
         helper.assertFalse(strike(player, trial, 3, b), "damage exhausted");
         near(helper, 7, lost(b), "total");
         near(helper, 3.5, lost(a), "only two quarters");
+        helper.assertTrue(
+                STAGGERED.get(a).equals(List.of(10.0, 10.0)),
+                "ordinary points " + STAGGERED.get(a));
         helper.assertTrue(SHARES.get(b).equals(List.of(0.0, .5, 0.0)), "proc " + SHARES.get(b));
         helper.assertTrue(
                 RESOURCES.get(b).equals(List.of(1.0, .5, .5)), "resource " + RESOURCES.get(b));
@@ -796,6 +808,211 @@ public final class StrikeGameTest implements FabricGameTest {
                 });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void aDirectedBlowTurnsOnlyTheResistedImpulse(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Mob target = mob(helper, EntityType.HUSK, NEAR);
+        target.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(.5);
+        target.setDeltaMovement(0, 0, .2);
+        Graph.Blow cross = directed(new Vec3(1, 0, 0), .5);
+        strike(player, run(player, 1, cross), 0, target);
+        near(helper, .1, target.getDeltaMovement().x, "left at half strength and half resistance");
+        near(helper, .1, target.getDeltaMovement().z, "existing motion brakes in place");
+        near(helper, 0, target.getDeltaMovement().y, "no hop");
+
+        player.setYRot(90);
+        target.setDeltaMovement(Vec3.ZERO);
+        strike(player, run(player, 2, cross), 0, target);
+        near(helper, .1, target.getDeltaMovement().z, "left after turning");
+
+        target.setDeltaMovement(Vec3.ZERO);
+        target.setOnGround(false);
+        strike(player, run(player, 3, directed(new Vec3(0, -1, 0), 1)), 0, target);
+        near(helper, -.2, target.getDeltaMovement().y, "down");
+        near(helper, 0, target.getDeltaMovement().horizontalDistance(), "no horizontal push");
+        target.setDeltaMovement(Vec3.ZERO);
+        target.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        strike(player, run(player, 4, cross), 0, target);
+        near(helper, 0, target.getDeltaMovement().length(), "immune");
+        near(helper, 28, lost(target), "damage independent of push");
+        end(helper, player);
+    }
+
+    @BeforeBatch(batch = "early_mob_movement")
+    public void earlyMovement(ServerLevel level) {
+        TestCombatConfig.enable("early_mob_movement");
+    }
+
+    @AfterBatch(batch = "early_mob_movement")
+    public void restoreMovement(ServerLevel level) {
+        TestCombatConfig.restore();
+    }
+
+    @GameTest(batch = "early_mob_movement", template = EMPTY_STRUCTURE)
+    public void firstTravelAfterPushAndPull(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper);
+        // Give each target one real tracker with a recording recipient. Keep it out of the
+        // world's entity list so there is no second tracker or AI movement.
+        for (int direction : new int[] {1, -1, 0}) {
+            Husk target = EntityType.HUSK.create(helper.getLevel());
+            tough(target);
+            target.setPos(helper.absoluteVec(NEAR));
+            target.setOnGround(true);
+            if (direction == 0)
+                target.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+            List<ClientboundMoveEntityPacket.Pos> sent = new ArrayList<>();
+            var tracker =
+                    new ServerEntity(
+                            helper.getLevel(),
+                            target,
+                            3,
+                            true,
+                            packet -> {
+                                if (packet instanceof ClientboundMoveEntityPacket.Pos pos)
+                                    sent.add(pos);
+                            });
+            var way = new Vec3(0, 0, direction < 0 ? -1 : 1);
+            helper.assertTrue(
+                    strike(player, run(player, 2 + direction, directed(way, 1)), 0, target),
+                    "strike missed");
+            tracker.sendChanges();
+            sent.clear();
+            Vec3 at = target.position();
+            target.move(MoverType.SELF, target.getDeltaMovement());
+            near(helper, direction * .4, target.getZ() - at.z, "first travel");
+            helper.runAfterDelay(
+                    1,
+                    () -> {
+                        helper.assertTrue(
+                                sent.size() == (direction == 0 ? 0 : 1),
+                                "first update for " + direction + ": " + sent);
+                        if (direction != 0)
+                            near(
+                                    helper,
+                                    direction * .4,
+                                    sent.getFirst().getZa() / 4096.0,
+                                    "tracked travel");
+                        helper.assertTrue(
+                                tracker.getPositionBase().equals(target.trackingPosition()),
+                                "stale tracker base");
+                    });
+        }
+        helper.runAfterDelay(2, () -> end(helper, player));
+    }
+
+    @GameTest(batch = "early_mob_movement", template = EMPTY_STRUCTURE)
+    public void followTravelForAtMostSixTicks(GameTestHelper helper) {
+        checkUpdates(helper, TravelCase.CONTINUOUS);
+    }
+
+    @GameTest(batch = "early_mob_movement", template = EMPTY_STRUCTURE)
+    public void restingEndsEarlyUpdatesEvenIfWalkingResumes(GameTestHelper helper) {
+        checkUpdates(helper, TravelCase.REST);
+    }
+
+    @GameTest(batch = "early_mob_movement", template = EMPTY_STRUCTURE)
+    public void deathEndsEarlyUpdates(GameTestHelper helper) {
+        checkUpdates(helper, TravelCase.DEATH);
+    }
+
+    @GameTest(batch = "early_mob_movement", template = EMPTY_STRUCTURE)
+    public void anotherBlowRestartsOneSixTickWindow(GameTestHelper helper) {
+        checkUpdates(helper, TravelCase.REPEAT);
+    }
+
+    @BeforeBatch(batch = "normal_mob_movement")
+    public void normalMovement(ServerLevel level) {
+        TestCombatConfig.set("early_mob_movement", false);
+    }
+
+    @AfterBatch(batch = "normal_mob_movement")
+    public void restoreNormalMovement(ServerLevel level) {
+        TestCombatConfig.restore();
+    }
+
+    @GameTest(batch = "normal_mob_movement", template = EMPTY_STRUCTURE)
+    public void disabledSendsNoEarlyUpdates(GameTestHelper helper) {
+        checkUpdates(helper, TravelCase.DISABLED);
+    }
+
+    private enum TravelCase {
+        CONTINUOUS,
+        REST,
+        DEATH,
+        REPEAT,
+        DISABLED
+    }
+
+    private static void checkUpdates(GameTestHelper helper, TravelCase scenario) {
+        ServerPlayer player = player(helper);
+        Husk target = EntityType.HUSK.create(helper.getLevel());
+        tough(target);
+        target.setPos(helper.absoluteVec(NEAR));
+        List<ClientboundMoveEntityPacket.Pos> sent = new ArrayList<>();
+        var tracker =
+                new ServerEntity(
+                        helper.getLevel(),
+                        target,
+                        3,
+                        true,
+                        packet -> {
+                            if (packet instanceof ClientboundMoveEntityPacket.Pos pos)
+                                sent.add(pos);
+                        });
+        var blow = directed(new Vec3(0, 0, 1), 1);
+        helper.assertTrue(strike(player, run(player, 1, blow), 0, target), "first strike missed");
+        tracker.sendChanges();
+        sent.clear();
+        target.setPos(target.position().add(0, 0, .125));
+        for (int i = 1; i <= 9; i++) {
+            int tick = i;
+            helper.runAfterDelay(
+                    i,
+                    () -> {
+                        boolean expected =
+                                switch (scenario) {
+                                    case DISABLED -> false;
+                                    case REST, DEATH -> tick <= 2;
+                                    case CONTINUOUS -> tick <= 6;
+                                    case REPEAT -> tick <= 8;
+                                };
+                        helper.assertTrue(
+                                sent.size() == (expected ? 1 : 0),
+                                scenario + " updates at tick " + tick + ": " + sent);
+                        if (tick == 9) return;
+                        if (tick == 2 && scenario == TravelCase.REPEAT)
+                            helper.assertTrue(
+                                    strike(player, run(player, 2, blow), 0, target),
+                                    "second strike missed");
+                        tracker.sendChanges();
+                        // Exclude vanilla's own updates. Only count what arrives after travel.
+                        sent.clear();
+                        if (tick == 2 && scenario == TravelCase.DEATH) target.setHealth(0);
+                        if (tick == 2 && scenario == TravelCase.REST) return;
+                        target.setPos(target.position().add(0, 0, .125));
+                    });
+        }
+        helper.runAfterDelay(10, () -> end(helper, player));
+    }
+
+    private static Graph.Blow directed(Vec3 direction, double strength) {
+        return new Graph.Blow(
+                "hit",
+                new Graph.Span(1, 2),
+                "main",
+                "edge",
+                .05,
+                1,
+                0,
+                false,
+                Optional.empty(),
+                Optional.empty(),
+                new Graph.Impact(
+                        Optional.empty(), Optional.of(direction), strength, Optional.empty()),
+                Optional.empty());
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void aLightBlowKeepsFeetOnTheGround(GameTestHelper helper) {
         floor(helper);
@@ -904,6 +1121,44 @@ public final class StrikeGameTest implements FabricGameTest {
                 .registryAccess()
                 .lookupOrThrow(Registries.ENCHANTMENT)
                 .getOrThrow(key);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 130)
+    public void playerBlowsUseTheirOwnPoints(GameTestHelper helper) {
+        var by = player(helper);
+        var victim = player(helper, NEAR, sword(), ItemStack.EMPTY);
+        var guarded = player(helper, NEAR, sword(), ItemStack.EMPTY);
+        helper.runAfterDelay(
+                JOINED,
+                () -> {
+                    guarded.setYHeadRot(180);
+                    guarded.teleportTo(
+                            helper.getLevel(),
+                            guarded.getX(),
+                            guarded.getY(),
+                            guarded.getZ(),
+                            180,
+                            0);
+                    helper.assertTrue(Blocks.raise(guarded, 1), "guard refused");
+                });
+        helper.runAfterDelay(
+                JOINED + 10,
+                () ->
+                        withPvp(
+                                helper,
+                                () -> {
+                                    var cut = run(by, 1, blow("a", "main", 1, 1, 16, false));
+                                    helper.assertTrue(strike(by, cut, 0, victim), "missed player");
+                                    helper.assertTrue(
+                                            strike(by, cut, 0, guarded), "no chip damage");
+                                    near(
+                                            helper,
+                                            10,
+                                            Knockdown.points(victim),
+                                            "missing knock_points uses sword default");
+                                    near(helper, 0, Knockdown.points(guarded), "guard stagger");
+                                    end(helper, by, victim, guarded);
+                                }));
     }
 
     // ---- Guard and roll
@@ -1200,7 +1455,7 @@ public final class StrikeGameTest implements FabricGameTest {
                     helper.assertTrue(creeper.getSwellDir() == -1, "It still swells");
                     helper.assertFalse(skeleton.isUsingItem(), "It still draws its bow");
                     helper.assertTrue(
-                            STAGGERED.get(husk).equals(List.of(12.5)),
+                            STAGGERED.get(husk).equals(List.of(10.0, 10.0)),
                             "Stagger " + STAGGERED.get(husk));
                     before[0] = goal.ticks;
                 });
@@ -1225,5 +1480,31 @@ public final class StrikeGameTest implements FabricGameTest {
         helper.assertTrue(STAGGERED.get(wither).equals(List.of(10.0)), "No stagger");
         wither.discard();
         end(helper, player);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void stumbleCancelsFuseAndDrawButNeverStopsBoss(GameTestHelper helper) {
+        var player = player(helper);
+        Creeper creeper = mob(helper, EntityType.CREEPER, NEAR);
+        creeper.ignite();
+        creeper.setSwellDir(1);
+        helper.assertTrue(StaggerBars.stumble(creeper, player, 20), "No stumble");
+        helper.assertTrue(!creeper.isIgnited() && creeper.getSwellDir() == -1, "Fuse still live");
+        var skeleton = mob(helper, EntityType.SKELETON, NEAR);
+        skeleton.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
+        skeleton.startUsingItem(InteractionHand.MAIN_HAND);
+        helper.assertTrue(skeleton.isUsingItem(), "Bow not drawn");
+        skeleton.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(.5);
+        StaggerBars.stumble(skeleton, player, 20);
+        helper.assertFalse(skeleton.isUsingItem(), "Bow still drawn");
+        var boss = mob(helper, EntityType.WITHER, NEAR);
+        helper.assertFalse(StaggerBars.stumble(boss, player, 20), "Boss stopped");
+        helper.runAfterDelay(
+                12,
+                () -> {
+                    helper.assertFalse(StaggerBars.interrupted(skeleton), "Resistance ignored");
+                    helper.assertTrue(StaggerBars.interrupted(creeper), "Released early");
+                    end(helper, player);
+                });
     }
 }

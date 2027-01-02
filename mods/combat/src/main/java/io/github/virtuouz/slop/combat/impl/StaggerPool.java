@@ -2,6 +2,17 @@ package io.github.virtuouz.slop.combat.impl;
 
 /** What is in one bar. Times are server ticks. */
 final class StaggerPool {
+    private long protectedUntil = Long.MIN_VALUE;
+
+    void protect(long now, int ticks) {
+        empty();
+        protectedUntil = now + ticks;
+    }
+
+    boolean protectedAt(long now) {
+        return now < protectedUntil;
+    }
+
     private double points;
     private long gainedAt;
     private boolean full;
@@ -20,17 +31,23 @@ final class StaggerPool {
      * @return whether this filled it, which is true once until it is emptied
      */
     boolean add(long now, double gain, double size) {
-        if (full || !(gain > 0) || !(size > 0)) {
-            return false;
+        return fill(now, gain, size) >= 0;
+    }
+
+    /** Excess on the filling blow, or -1 when the bar did not just fill. */
+    double fill(long now, double gain, double size) {
+        if (protectedAt(now) || full || !(gain > 0) || !(size > 0)) {
+            return -1;
         }
-        points = Math.min(size, points + gain);
+        double sum = points + gain;
+        points = Math.min(size, sum);
         gainedAt = now;
         if (points < size) {
-            return false;
+            return -1;
         }
         full = true;
         filledAt = now;
-        return true;
+        return sum - size;
     }
 
     /**

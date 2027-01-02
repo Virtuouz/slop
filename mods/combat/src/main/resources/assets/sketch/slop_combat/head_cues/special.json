@@ -1,0 +1,11 @@
+{
+  "scratch": "slop_combat:hammer/scratch",
+  "stone": "slop_combat:hammer/stone",
+  "blow": "slop_combat:hammer/blow",
+  "slam": "slop_combat:hammer/slam",
+  "water": "slop_combat:hammer/water",
+  "banks": "slop_combat:hammer/banks",
+  "furrow": "slop_combat:hammer/furrow",
+  "wake": "slop_combat:hammer/wake",
+  "hit": "slop_combat:hammer/hit"
+}

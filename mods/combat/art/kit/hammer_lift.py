@@ -10,7 +10,6 @@ from kit.hammer_exchange import add, sub
 
 def setup(scene):
     controls = scene.objects["Controls"]
-    action = controls.animation_data.action.name
     names = {"travel": "root", "main": "wrist.r", "off": "wrist.l"}
     names.update(butt="butt", face_a="A", face_b="B", b_tip="B.tip")
     for side, label in (("r", "right"), ("l", "left")):
@@ -20,6 +19,7 @@ def setup(scene):
             names[label+"_"+edge] = edge+"."+side
     if "slop_frames" in scene:
         return names, json.loads(scene["slop_frames"])
+    action = controls.animation_data.action.name
     if (scene.frame_start, scene.frame_end) != (1, 112):
         raise ValueError("use a cached demo or provide your own frame marks")
     if action == "Low sweep • Regrip":

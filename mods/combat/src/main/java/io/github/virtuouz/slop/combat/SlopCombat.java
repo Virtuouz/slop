@@ -60,6 +60,9 @@ public final class SlopCombat implements ModInitializer {
         AbilityData.register();
         Cooldowns.register();
         States.register();
+        io.github.virtuouz.slop.combat.impl.weapon.Wounds.register();
+        io.github.virtuouz.slop.combat.impl.weapon.WeaponSession.register();
+        io.github.virtuouz.slop.combat.impl.weapon.Torn.register();
         // Before the engine, so that a press that waited still counts in the tick that ends a node.
         PlayerMoves.register();
         Engine.register();

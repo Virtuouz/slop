@@ -25,6 +25,14 @@ class CombatConfigTest {
         assertEquals(3, enabled.abilitySwapLock());
     }
 
+    @Test
+    void earlyMobMovementDefaultsOffAndHonorsTheServerSetting() throws IOException {
+        assertFalse(CombatConfig.DEFAULT.earlyMobMovement());
+        assertFalse(load("{}").earlyMobMovement());
+        assertTrue(load("{\"early_mob_movement\": true}").earlyMobMovement());
+        assertFalse(load("{\"early_mob_movement\": false}").earlyMobMovement());
+    }
+
     private CombatConfig load(String json) throws IOException {
         Path path = folder.resolve("slop_combat.json");
         Files.writeString(path, json);

@@ -22,6 +22,49 @@ public final class SupportBake {
     private SupportBake() {}
 
     static Support bake(Support.Art art, Clip clip, BladePath path) {
+        var support = sample(art, clip);
+        validate(support, clip, path);
+        return support;
+    }
+
+    /** A companion pose uses the same weapon sockets but lifts its feet at different times. */
+    public static Support step(Support.Art art, Clip clip) {
+        var sampled = sample(art, clip);
+        List<Support.Span> spans = new ArrayList<>();
+        for (String foot : List.of("right_toe", "left_toe")) {
+            var keys = sampled.feet().get(foot).keys();
+            double from = 0;
+            boolean down = keys.getFirst().place().y < .002;
+            for (var key : keys) {
+                boolean next = key.place().y < .002;
+                if (next != down || key.tick() == clip.ticks()) {
+                    spans.add(
+                            new Support.Span(
+                                    foot,
+                                    down ? Support.Mode.PIVOT : Support.Mode.RELEASE,
+                                    from,
+                                    key.tick()));
+                    from = key.tick();
+                    down = next;
+                }
+            }
+        }
+        return new Support(
+                new Support.Art(
+                        art.version(),
+                        art.root(),
+                        spans,
+                        art.sockets(),
+                        art.entries(),
+                        art.cosmetic(),
+                        art.strike(),
+                        art.solid(),
+                        art.cues()),
+                sampled.pelvis(),
+                sampled.feet());
+    }
+
+    private static Support sample(Support.Art art, Clip clip) {
         require(art.root().ticks() == clip.ticks(), "root duration must match clip");
         Map<String, List<Track.Key>> rows = new TreeMap<>();
         var times = new TreeSet<Double>();
@@ -30,6 +73,25 @@ public final class SupportBake {
         for (var key : clip.body().get("hips").keys()) {
             double t = key.tick();
             if (times.add(t)) times.add(Math.floor(t * 4) / 4 + .125);
+        }
+        // A fast knee turn can carry a heel off the chord even when the hips
+        // barely move. Refine only intervals that would fail interpolation.
+        for (double t = .125; t < clip.ticks(); t += .25) {
+            if (times.contains(t)) continue;
+            var before = body(clip, t - .125);
+            var after = body(clip, t + .125);
+            for (var entry : body(clip, t).entrySet()) {
+                var a = before.get(entry.getKey());
+                var b = after.get(entry.getKey());
+                var mid =
+                        new Track.Pose(
+                                a.place().lerp(b.place(), .5),
+                                new Quaterniond(a.turn()).slerp(b.turn(), .5));
+                if (!matches(mid, entry.getValue())) {
+                    times.add(t);
+                    break;
+                }
+            }
         }
         for (double t : times) {
             for (var entry : body(clip, t).entrySet()) {
@@ -51,9 +113,7 @@ public final class SupportBake {
         Track pelvis = new Track(rows.remove("pelvis"));
         Map<String, Track> feet = new TreeMap<>();
         rows.forEach((name, keys) -> feet.put(name, new Track(keys)));
-        Support support = new Support(art, pelvis, feet);
-        validate(support, clip, path);
-        return support;
+        return new Support(art, pelvis, feet);
     }
 
     private static Map<String, Track.Pose> body(Clip clip, double tick) {
@@ -118,11 +178,7 @@ public final class SupportBake {
             actual.forEach((name, pose) -> {
                 var sample =
                         (name.equals("pelvis") ? support.pelvis() : support.feet().get(name)).at(t);
-                require(
-                        sample.place().distance(pose.place()) <= Support.PIXEL
-                                && Math.abs(sample.turn().dot(pose.turn()))
-                                        >= Math.cos(Math.toRadians(1)),
-                        name + " interpolation at " + t);
+                require(matches(sample, pose), name + " interpolation at " + t);
             });
             art.sockets().forEach((hand, socket) -> checkGrip(clip, path, hand, socket, t));
         }
@@ -142,6 +198,11 @@ public final class SupportBake {
                 }
             }
         }
+    }
+
+    private static boolean matches(Track.Pose sample, Track.Pose pose) {
+        return sample.place().distance(pose.place()) <= Support.PIXEL
+                && Math.abs(sample.turn().dot(pose.turn())) >= Math.cos(Math.toRadians(1));
     }
 
     private static Vector3d room(Track root, Track foot, double tick) {

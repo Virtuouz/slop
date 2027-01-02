@@ -17,6 +17,7 @@ import io.github.virtuouz.slop.combat.impl.move.TraceEvent;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.engine.Recovery;
 import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
+import io.github.virtuouz.slop.combat.impl.move.hit.MobMovement;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
@@ -46,6 +47,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -586,7 +588,8 @@ public final class Swings {
                 && !player.isRemoved()
                 && !player.isSpectator()
                 && !player.isSleeping()
-                && !Held.is(player);
+                && !Held.is(player)
+                && !Knockdown.active(player);
     }
 
     private static boolean holds(ServerPlayer player, Swing swing) {
@@ -683,7 +686,13 @@ public final class Swings {
             double stagger) {
         ServerPlayer player = swing.player;
         HitShape shape = Targets.reaching(player, attack.shape());
-        Blow now = new Blow(state, swing, damage, attack.stagger() * stagger);
+        Blow now =
+                new Blow(
+                        state,
+                        swing,
+                        damage,
+                        attack.stagger() * stagger,
+                        StaggerBars.knockPoints(swing.moveset, attack.knockPoints()) * stagger);
         try {
             for (int id : ids) {
                 Entity target = swing.level.getEntityOrPart(id);
@@ -865,6 +874,7 @@ public final class Swings {
         if (blow == null || blow.hurting != target) {
             return motion;
         }
+        MobMovement.watch(target);
         float lost = blow.lost(target) + blow.swing.impacts.getOrDefault(target, 0F);
         return Impacts.keepsFooting(target, lost, blow.swing.aim())
                 ? Impacts.grounded(target, motion)
@@ -889,7 +899,7 @@ public final class Swings {
         private final Set<Entity> attacked;
         private final Set<Entity> hurt;
         private final double damage;
-        private final double stagger;
+        private final double stagger, knock;
 
         // Whether what is being attacked is one, and not something only aimed at.
         private boolean enemy;
@@ -902,11 +912,12 @@ public final class Swings {
         @Nullable private LivingEntity hurting;
         private float before;
 
-        private Blow(State state, Swing swing, double damage, double stagger) {
+        private Blow(State state, Swing swing, double damage, double stagger, double knock) {
             this.state = state;
             this.swing = swing;
             this.damage = damage;
             this.stagger = stagger;
+            this.knock = knock;
             this.attacked = new HashSet<>();
             this.hurt = new HashSet<>();
         }
@@ -952,7 +963,7 @@ public final class Swings {
          *
          * @param hurt vanilla's damage call, given the amount
          */
-        public boolean damage(Entity target, float amount, Damage hurt) {
+        public boolean damage(Entity target, DamageSource source, float amount, Damage hurt) {
             float damage = (float) (amount * this.damage);
             if (!(body(target) instanceof LivingEntity living)) {
                 return hurt.hurt(damage);
@@ -988,10 +999,11 @@ public final class Swings {
                     CombatSignals.HIT
                             .invoker()
                             .onHit(swing.player, living, dealt, swing.heavy, swing.step + 1);
-                    // Which attacks stagger, and how much, is the moveset's.
+                    double stagger = StaggerBars.usesKnockdown(living) ? knock : this.stagger;
                     if (living instanceof Mob mob && stagger > 0) {
                         Stagger.add(mob, swing.player, stagger);
-                    }
+                    } else if (living instanceof ServerPlayer victim && stagger > 0)
+                        Stagger.add(victim, source, stagger);
                 }
             }
             return done;

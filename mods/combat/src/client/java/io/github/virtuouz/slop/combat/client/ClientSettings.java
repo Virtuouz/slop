@@ -29,9 +29,11 @@ public record ClientSettings(
         int abilitySize,
         boolean showAbilities,
         double wristDegrees,
-        Map<String, MoveCamera.View> moveCameras) {
+        Map<String, MoveCamera.View> moveCameras,
+        boolean otherEffects,
+        boolean showOpen) {
     private static final ClientSettings DEFAULT =
-            new ClientSettings(true, 1, 1, 1, .55, 1, false, true, 18, true, 28, Map.of());
+            new ClientSettings(true, 1, 1, 1, .55, 1, false, true, 18, true, 28, Map.of(), true, true);
 
     static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -86,7 +88,11 @@ public record ClientSettings(
                                                     Codec.unboundedMap(
                                                             Codec.STRING, MoveCamera.View.CODEC),
                                                     DEFAULT.moveCameras)
-                                            .forGetter(ClientSettings::moveCameras))
+                                            .forGetter(ClientSettings::moveCameras),
+                                    Settings.setting("other_effects", Codec.BOOL, true)
+                                            .forGetter(ClientSettings::otherEffects),
+                                    Settings.setting("show_open", Codec.BOOL, true)
+                                            .forGetter(ClientSettings::showOpen))
                             .apply(i, ClientSettings::new));
 
     private static ConfigFile<ClientSettings> file;

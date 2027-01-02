@@ -184,6 +184,8 @@ public record Profile(int version, Optional<Companion> rules) {
         STRUCK_KNEELING,
         STRUCK_PRONE,
         STRUCK_AIRBORNE,
+        PRESS,
+        APEX,
         WEAPON_STOP;
         static final Codec<Condition> CODEC = Codecs.named(values());
     }

@@ -83,8 +83,7 @@ public final class StepMotion {
 
     /** How much of the push is behind after this part of the time: soon most of it. */
     static double covered(double part) {
-        double p = Math.clamp(part, 0.0, 1.0);
-        return p * p * (6 - 8 * p + 3 * p * p);
+        return io.github.virtuouz.slop.core.api.combat.StepCurve.covered(part);
     }
 
     private double fades(int tick) {

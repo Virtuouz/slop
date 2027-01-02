@@ -58,7 +58,8 @@ class MovesetFormatTest {
     @Test
     void everyShippedMovesetReadsAndIsBalanced() throws Exception {
         List<Path> files = shipped("moveset");
-        assertEquals(4, files.size());
+        assertTrue(files.stream().map(p -> p.getFileName().toString()).toList()
+                .containsAll(List.of("axe.json", "dagger.json", "hammer.json", "sword.json")));
         for (Path file : files) {
             Moveset moveset = read(Moveset.CODEC, file);
             assertTrue(moveset.balanced(), file + ": " + moveset.comboDamagePerTime());

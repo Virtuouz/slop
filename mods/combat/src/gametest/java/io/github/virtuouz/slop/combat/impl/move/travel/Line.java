@@ -179,6 +179,8 @@ final class Line {
     /** Somebody else, and when the player's game first showed a move of theirs. */
     int watched = -1;
 
+    final RunClock watching = new RunClock();
+
     long heard = -1;
 
     /** What they heard of the moves of others. */
@@ -578,6 +580,8 @@ final class Line {
     private void hears(Object message) {
         Vec3 before = own.difference();
         switch (message) {
+            case SnapshotMessage state when snapshots && state.entity() == watched ->
+                    watching.accept(state);
             case SnapshotMessage state when snapshots && state.entity() == player.getId() -> {
                 if (observer.accept(state)) {
                     observed =

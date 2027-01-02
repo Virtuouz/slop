@@ -5,7 +5,9 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Moves;
 import io.github.virtuouz.slop.combat.api.Moveset;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.ShieldRules;
 import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
+import io.github.virtuouz.slop.combat.impl.data.ShieldPartner;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
@@ -46,8 +48,9 @@ public record Weapon(
         return of(player)
                 .flatMap(w -> w.moves.heavy())
                 .flatMap(id -> MoveData.plan(player.registryAccess(), id))
-                .flatMap(plan -> plan.profile().rules())
-                .map(r -> r.nodes().values().stream().anyMatch(n -> n.charge().isPresent()))
+                .map(plan -> !plan.graph().charges().isEmpty() || plan.profile().rules()
+                        .map(r -> r.nodes().values().stream().anyMatch(n -> n.charge().isPresent()))
+                        .orElse(false))
                 .orElse(false);
     }
 
@@ -56,13 +59,17 @@ public record Weapon(
         var pair = DualWielding.of(player);
         var stack = player.getMainHandItem();
         var found = pair.map(DualWielding.Pair::weapon).or(() -> Movesets.of(data, stack));
-        if (found.isEmpty() || found.get().moveset().moves().isEmpty()) return Optional.empty();
+        if (found.isEmpty()) return Optional.empty();
         var style = found.get();
-        var weapon = new Weapon(style.id(), style.moveset(), pair, style.moveset().moves().get());
+        var partner = ShieldRules.partner(player);
+        var selectedMoves = partner.map(ShieldPartner::blows).or(style.moveset()::moves);
+        if (selectedMoves.isEmpty()) return Optional.empty();
+        var weapon = new Weapon(style.id(), style.moveset(), pair, selectedMoves.get());
         var selected =
                 weapon.whole(
                         data,
                         () -> {
+                            if (partner.isPresent()) return Set.of(partner.get().ability());
                             Set<ResourceLocation> abilities = new LinkedHashSet<>();
                             style.moveset().ability().ifPresent(abilities::add);
                             Abilities.base(data, stack)

@@ -1,6 +1,7 @@
 """Checks for the two carry studies and the grip trial."""
 from dataclasses import replace
 import json
+from math import hypot
 import os
 from pathlib import Path
 import runpy
@@ -30,14 +31,21 @@ class HammerTest(unittest.TestCase):
                 self.assertAlmostEqual(path[t][0], y)
                 self.assertAlmostEqual(path[t][1], z)
 
+    def test_strike_fits_inside_calibrated_reach(self):
+        # Calibration.check includes Sweep's extra 1/64 block at the tip.
+        for shift in (0, 6, 7):
+            h = hammer(shift)
+            for point in h.calibration["sections"][h.surface]:
+                self.assertLessEqual(hypot(*point)+h.radius+1/64, h.length)
+
     def test_grip_keeps_dimensions(self):
         for shift in (0, 6, 7):
             h = hammer(shift)
             butt = h.calibration["sections"]["haft"][0][2]
-            self.assertEqual(h.length-butt, 2.5)
+            self.assertEqual(h.length-butt, 2.3375)
             self.assertAlmostEqual(h.parts[0][0]*h.length, butt)
-            self.assertAlmostEqual(max((part[2]+2*part[5])*h.length for part in h.parts), 1.75)
-            self.assertEqual(h.calibration["sections"]["head"][0][2], h.length-.375)
+            self.assertAlmostEqual(max((part[2]+2*part[5])*h.length for part in h.parts), 1.4875)
+            self.assertAlmostEqual(h.calibration["sections"]["head"][0][2], h.length-.31875)
         with self.assertRaises(ValueError):
             hammer(-60)
 

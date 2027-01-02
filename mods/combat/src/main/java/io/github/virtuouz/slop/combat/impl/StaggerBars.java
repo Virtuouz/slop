@@ -1,10 +1,15 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.ability.States;
+import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
+import io.github.virtuouz.slop.combat.impl.net.OpenMessage;
 import io.github.virtuouz.slop.combat.impl.net.StaggerMessage;
+import io.github.virtuouz.slop.combat.mixin.CreeperFuseAccessor;
 import io.github.virtuouz.slop.combat.mixin.StunnedGoalsAccessor;
 import io.github.virtuouz.slop.combat.mixin.WitherBossAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
+import io.github.virtuouz.slop.core.api.combat.Immovable;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.StaggerTarget;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
@@ -40,6 +45,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -97,6 +103,7 @@ public final class StaggerBars {
         final Map<UUID, Long> hurt = new HashMap<>();
         final Map<UUID, Long> added = new HashMap<>();
         final Map<UUID, StaggerMessage> sent = new HashMap<>();
+        boolean largeTarget;
         int stunTicks;
         int stunLeft;
         // What the mob is doing is called off at the end of the tick, not in the middle of it.
@@ -108,8 +115,19 @@ public final class StaggerBars {
     }
 
     public static void register() {
+        Knockdown.register();
         Stagger.ADDED.register(StaggerBars::add);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) ->
+                !(source.getDirectEntity() instanceof Mob mob) || !open(mob));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
+            if (!blocked
+                    && taken > 0
+                    && open(entity)
+                    && source.getDirectEntity() instanceof ServerPlayer by) {
+                ShieldRules.partner(by)
+                        .flatMap(partner -> partner.punish().state())
+                        .ifPresent(id -> States.give(entity, id, by, null, false));
+            }
             if (entity instanceof Mob mob
                     && source.getEntity() instanceof ServerPlayer player
                     && target(mob) != null) {
@@ -131,6 +149,9 @@ public final class StaggerBars {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             BARS.clear();
             INTERRUPTED.clear();
+            OPEN.clear();
+            WINDOWS.clear();
+            TURNS.clear();
         });
     }
 
@@ -165,6 +186,121 @@ public final class StaggerBars {
         return true;
     }
 
+    private static final Map<Mob, ShieldRules.Opening> OPEN = new HashMap<>();
+
+    public static boolean open(LivingEntity entity) {
+        if (entity.level().isClientSide || !(entity instanceof Mob mob)) return false;
+        var window = OPEN.get(mob);
+        return window != null && now(mob) < window.until;
+    }
+
+    public static boolean anchored(Mob mob) {
+        return target(mob) != null
+                || Immovable.is(mob)
+                || mob.getBbWidth() >= 1.4
+                || mob.getBbHeight() >= 2.5;
+    }
+
+    /** The caller may still push on a refused repeat. */
+    public static boolean expose(Mob mob, ServerPlayer by, boolean bash) {
+        if (mob.level().isClientSide || !mob.isAlive() || !ShieldRules.equipped(by)) return false;
+        long now = now(mob);
+        var window = OPEN.computeIfAbsent(mob, ignored -> new ShieldRules.Opening());
+        if (!window.start(now, bash)) return false;
+        if (anchored(mob)) {
+            if (target(mob) == null && !Immovable.is(mob)) bar(mob).largeTarget = true;
+            window.until = now;
+            Stagger.add(mob, by, CombatConfig.get().block().perfectStagger());
+            return false;
+        }
+        INTERRUPTED.merge(mob, window.until, Math::max);
+        halt(mob, by);
+        Engine.stop(mob);
+        OpenMessage.send(mob, 30, false);
+        return true;
+    }
+
+    // Anchor extensions to the original hit so repeated contacts cannot refresh a lock.
+    record Window(long start, long end, boolean recovering) {
+        static Window contact(
+                Window last,
+                long now,
+                double duration,
+                @Nullable Object laps,
+                @Nullable Object finish) {
+            // The release starts its own full interval, even if a late lap is still active.
+            return hit(finish != null && laps == finish ? null : last, now, duration);
+        }
+
+        static Window hit(Window last, long now, double duration) {
+            boolean active = last != null && now < last.end;
+            boolean reduced = active ? last.recovering : last != null && now < last.end + 20;
+            long start = active ? last.start : now;
+            long end = start + Math.round(duration * (reduced ? .5 : 1));
+            return new Window(start, active ? Math.max(end, last.end) : end, reduced);
+        }
+    }
+
+    private static final Map<Mob, Window> WINDOWS = new HashMap<>();
+
+    // Identity is shared only by the contacts of one spin.
+    private static final Map<Mob, Object> TURNS = new HashMap<>();
+
+    public static boolean swept(Mob mob) {
+        return TURNS.containsKey(mob) && interrupted(mob);
+    }
+
+    static void trip(Mob mob, ServerPlayer by) {
+        if (anchored(mob)) {
+            expose(mob, by, false);
+            return;
+        }
+        if (swept(mob)) return;
+        var now = now(mob);
+        WINDOWS.put(mob, new Window(now, now + 20, false));
+        OpenMessage.send(mob, 20, true);
+        INTERRUPTED.merge(mob, now + 20, Math::max);
+        halt(mob, by);
+    }
+
+    public static boolean stumble(Mob mob, ServerPlayer by, double ticks) {
+        return stumble(mob, by, ticks, null, false);
+    }
+
+    public static boolean stumble(
+            Mob mob, ServerPlayer by, double ticks, @Nullable Object spin, boolean lap) {
+        if (mob.level().isClientSide || !mob.isAlive() || Harm.isBoss(mob) || target(mob) != null)
+            return false;
+        long now = now(mob);
+        double resistance = mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        Window window =
+                Window.contact(
+                        WINDOWS.get(mob),
+                        now,
+                        ticks * (1 - resistance),
+                        TURNS.get(mob),
+                        lap ? null : spin);
+        if (window.end <= now) return false;
+        WINDOWS.put(mob, window);
+        if (lap && spin != null) TURNS.put(mob, spin);
+        else TURNS.remove(mob);
+        INTERRUPTED.merge(mob, window.end, Math::max);
+        halt(mob, by);
+        return true;
+    }
+
+    static void halt(Mob mob, ServerPlayer by) {
+        breakOff(mob, goal -> true);
+        mob.stopUsingItem();
+        mob.setAggressive(false);
+        if (mob instanceof Creeper creeper) {
+            creeper.getEntityData().set(CreeperFuseAccessor.slop_combat$ignited(), false);
+            ((CreeperFuseAccessor) creeper).slop_combat$swell(0);
+            creeper.setSwellDir(-1);
+        }
+        CombatSignals.INTERRUPTED.invoker().onInterrupted(mob, by);
+    }
+
     /** Whether a blow keeps this creature from acting just now. False on a player's game. */
     public static boolean interrupted(LivingEntity entity) {
         if (INTERRUPTED.isEmpty() || entity.level().isClientSide || !(entity instanceof Mob mob)) {
@@ -174,10 +310,10 @@ public final class StaggerBars {
         return until != null && now(mob) < until;
     }
 
-    /** What is in the mob's bar, in points. */
-    public static double points(Mob mob) {
-        Bar bar = BARS.get(mob);
-        return bar == null ? 0 : bar.pool.points();
+    /** A hidden bar and a boss bar use the same point scale. */
+    public static double points(LivingEntity body) {
+        Bar bar = BARS.get(body);
+        return bar == null ? Knockdown.points(body) : bar.pool.points();
     }
 
     /** The bar as players see it, or empty if the mob has none yet. */
@@ -189,6 +325,22 @@ public final class StaggerBars {
                 : Optional.of(view(bar, target, target.bossBar(mob)));
     }
 
+    public static boolean usesKnockdown(LivingEntity body) {
+        return !(body instanceof Mob mob) || target(mob) == null;
+    }
+
+    public static double knockPoints(ResourceLocation family, double specified) {
+        if (specified >= 0) return specified;
+        return switch (family.getPath()) {
+            case "hammer", "cut", "ultra_greatsword" -> 20;
+            case "scythe" -> 12;
+            case "dagger", "daggers" -> 6;
+            case "staff" -> 8;
+            case "shield" -> 15;
+            default -> 10;
+        };
+    }
+
     /** A registered mob's own bar, or else a vanilla boss's. */
     @Nullable
     private static StaggerTarget target(Mob mob) {
@@ -197,7 +349,9 @@ public final class StaggerBars {
             return registered.get();
         }
         // The dragon flies on its fight's own phases, which nothing here could stop.
-        return mob.getType() != EntityType.ENDER_DRAGON && mob.getType().is(STAGGERABLE)
+        return mob.getType() != EntityType.ENDER_DRAGON
+                        && (mob.getType().is(STAGGERABLE)
+                                || BARS.containsKey(mob) && BARS.get(mob).largeTarget)
                 ? VANILLA
                 : null;
     }
@@ -220,6 +374,7 @@ public final class StaggerBars {
         }
         StaggerTarget target = target(mob);
         if (target == null) {
+            Knockdown.add(mob, player.position(), points, player);
             return;
         }
         Bar bar = bar(mob);
@@ -309,11 +464,25 @@ public final class StaggerBars {
     }
 
     private static void tick(MinecraftServer server) {
+        Knockdown.tick(server.getTickCount());
+        OPEN.entrySet()
+                .removeIf(e ->
+                        e.getKey().isRemoved()
+                                || server.getTickCount()
+                                        >= Math.max(e.getValue().until, e.getValue().bashUntil));
+        OPEN.forEach((mob, window) -> {
+            long left = window.until - now(mob);
+            if (left > 0 && left % 10 == 0) OpenMessage.send(mob, (int) left, false);
+        });
+        WINDOWS.entrySet()
+                .removeIf(e ->
+                        e.getKey().isRemoved() || server.getTickCount() >= e.getValue().end + 20);
+        TURNS.keySet().retainAll(WINDOWS.keySet());
         if (!INTERRUPTED.isEmpty()) {
             long tick = server.getTickCount();
             INTERRUPTED.entrySet().removeIf(e -> tick >= e.getValue() || e.getKey().isRemoved());
             INTERRUPTED.forEach((mob, until) -> {
-                if ((until - tick) % 4 == 0) sparks(mob);
+                if (!open(mob) && (until - tick) % 4 == 0) sparks(mob);
             });
         }
         if (BARS.isEmpty()) {

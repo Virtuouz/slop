@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.move.ClientTrace;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Kind;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.net.BlockMessage;
@@ -68,6 +69,7 @@ public final class ClientBlocks {
                 || player == null
                 || player.isUsingItem()
                 || player.isSpectator()
+                || Knockdown.active(player)
                 || player.isHandsBusy()
                 || !ClientPlayNetworking.canSend(BlockMessage.TYPE)) return;
         for (InteractionHand hand : InteractionHand.values()) {
@@ -101,6 +103,7 @@ public final class ClientBlocks {
                 || client.gameMode.isDestroying()
                 || !ClientPlayNetworking.canSend(BlockMessage.TYPE)
                 || player.isSpectator()
+                || Knockdown.active(player)
                 || player.isHandsBusy()
                 || player.isUsingItem()) {
             return;

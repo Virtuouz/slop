@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.core.impl.fortune.SpawnReasons;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
@@ -16,6 +17,30 @@ public final class Mobs {
     private static volatile Predicate<Mob> ordinary = mob -> false;
 
     private static volatile BiPredicate<Player, Mob> earns = (killer, mob) -> true;
+
+    private static volatile ToIntFunction<Mob> rank = mob -> 0;
+    private static volatile Predicate<Mob> miniboss = mob -> false;
+    private static volatile Predicate<Mob> held = mob -> false;
+
+    /** Ordinary tier from one (lowest) to four, zero for other creatures. */
+    public static void provideCombatTiers(
+            ToIntFunction<Mob> tier, Predicate<Mob> boss, Predicate<Mob> restrained) {
+        rank = tier;
+        miniboss = boss;
+        held = restrained;
+    }
+
+    public static int ordinaryRank(Mob mob) {
+        return Guard.get(rank, () -> rank.applyAsInt(mob), 0);
+    }
+
+    public static boolean isMiniboss(Mob mob) {
+        return Guard.get(miniboss, () -> miniboss.test(mob), false);
+    }
+
+    public static boolean held(Mob mob) {
+        return Guard.get(held, () -> held.test(mob), false);
+    }
 
     private Mobs() {}
 

@@ -1,12 +1,15 @@
 package io.github.virtuouz.slop.combat.impl.move.engine;
 
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
 import io.github.virtuouz.slop.combat.impl.Combos;
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.Rolls;
+import io.github.virtuouz.slop.combat.impl.ShieldRules;
 import io.github.virtuouz.slop.combat.impl.Staminas;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.Targets;
@@ -25,6 +28,7 @@ import io.github.virtuouz.slop.combat.impl.move.hit.PlayerStrikes;
 import io.github.virtuouz.slop.combat.impl.move.net.CommandReply.Result;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.move.travel.Crowd;
+import io.github.virtuouz.slop.combat.impl.move.travel.HammerStep;
 import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
@@ -87,11 +91,16 @@ public final class PlayerMoves {
             int click,
             double factor) {}
 
-    private record Press(long at, Steering held, Grip grip, double deadline) {}
+    private record Press(long at, Steering held, Grip grip, double deadline, WeaponRule.Choice choice) {}
 
-    record Wanted(Graph.Input input, Steering held, Grip grip, Rules.Order order) {}
+    record Wanted(Graph.Input input, Steering held, Grip grip, Rules.Order order, WeaponRule.Branch branch) {
+        Wanted(Graph.Input input, Steering held, Grip grip, Rules.Order order) {
+            this(input, held, grip, order, null);
+        }
+    }
 
     static final class State {
+        final java.util.Map<ResourceLocation, Long> ready = new java.util.HashMap<>();
         ServerPlayer player;
         Rules.Movement movement;
         // The key is down, and it isn't settled yet whether it is a tap.
@@ -224,6 +233,7 @@ public final class PlayerMoves {
         State state = PLAYERS.computeIfAbsent(player.getUUID(), id -> new State());
         if (state.player != player) {
             // Somebody new, or the same one after death. The number of the action goes on.
+            state.ready.clear();
             state.player = player;
             state.movement = new Rules.Movement(player);
             state.forgetKeys();
@@ -252,6 +262,17 @@ public final class PlayerMoves {
         checkPending(player, state);
         return switch (message.kind()) {
             case STEER -> {
+                if (message.slot() >= InputMessage.SHIELD_ATTACK
+                        && message.slot() <= InputMessage.SHIELD_DROP)
+                    yield Blocks.attack(
+                            player,
+                            Steering.of(message.held()),
+                            message.slot() == InputMessage.SHIELD_SPRINT,
+                            message.slot() == InputMessage.SHIELD_DROP);
+                if (message.slot() == 0 && ShieldRules.braced(player)) {
+                    Blocks.steer(player, Steering.of(message.held()));
+                    yield true;
+                }
                 var steering = source(player, state);
                 if (steering == null && !Rolls.isRolling(player)
                         || message.slot() != 0
@@ -260,9 +281,18 @@ public final class PlayerMoves {
                                         || steering.dodge() == null)) yield false;
                 state.cutting = message.slot() == 1;
                 state.movement.steer(Steering.of(message.held()));
+                HammerStep.steer(player, Steering.of(message.held()));
                 yield true;
             }
-            case PRESS -> press(player, state, Steering.of(message.held()));
+            case PRESS -> {
+                Run current = Engine.of(player).orElse(null);
+                boolean early = current != null && now(player) < Rules.open(current);
+                boolean accepted = press(player, state, Steering.of(message.held()));
+                WeaponRule.held(player).pressed(player, current,
+                        !accepted ? WeaponRule.PressResult.DISCARDED
+                                : early ? WeaponRule.PressResult.BUFFERED : WeaponRule.PressResult.ACCEPTED);
+                yield accepted;
+            }
             case RELEASE ->
                     message.slot() != 0
                             ? release(player, state, message)
@@ -279,7 +309,10 @@ public final class PlayerMoves {
                 state.phase = message.fraction();
                 yield !due(player, state) || settle(player, state, Graph.Input.HEAVY);
             }
-            case ABILITY -> Weaving.press(player, state, message);
+            case ABILITY ->
+                    message.slot() >= 2 && ShieldRules.equipped(player)
+                            ? Blocks.skill(player, message.slot())
+                            : Weaving.press(player, state, message);
         };
     }
 
@@ -377,14 +410,19 @@ public final class PlayerMoves {
             // The key can disappear without an up (screen or unfunded hold).
             deadline = now(player) + CombatConfig.get().holdTicks() + EARLY;
         }
-        if (trial) state.movement.steer(held);
+        if (trial) {
+            state.movement.steer(held);
+            HammerStep.steer(player, held);
+        }
         if (trial && weapon.moves().heavy().isPresent()) state.down = Inbox.retain(player);
         state.press =
-                new Press(now(player), held, Grip.of(player, weapon.pair().isPresent()), deadline);
+                new Press(now(player), held, Grip.of(player, weapon.pair().isPresent()), deadline,
+                        WeaponRule.held(player).choose(player, active, held));
         return weapon.moves().heavy().isPresent() || settle(player, state, Graph.Input.LIGHT);
     }
 
     static boolean may(ServerPlayer player) {
+        if (io.github.virtuouz.slop.combat.impl.weapon.Wounds.recovering(player)) return false;
         return !Engine.replying(player)
                 && !recovering(player)
                 && Swings.canFight(player)
@@ -428,16 +466,28 @@ public final class PlayerMoves {
             state.answer(Result.EXPIRED);
             return Inbox.refuse(player, "expired");
         }
+        var branch = press.choice == null ? null
+                : input == Graph.Input.LIGHT ? press.choice.tap() : press.choice.hold();
+        if (branch != null) {
+            if (state.ready.getOrDefault(branch.move(), 0L) > now(player)) {
+                state.answer(Result.REFUSED);
+                return false;
+            }
+            if (branch.main()) input = Graph.Input.LIGHT;
+        }
         Rules.Order order = Rules.Order.attack(input, press.held, press.at, now(player));
         Run from = source(player, state);
-        if (from != null) order = order.buffered(from, Presses.buffer(player, from));
+        if (from != null)
+            order =
+                    order.capture(player, state.movement, from)
+                            .buffered(from, Presses.buffer(player, from));
         if (from != null && !Double.isFinite(order.due(from))) {
             state.answer(Result.REFUSED);
             return false;
         }
         state.answerDown(Result.ACCEPTED);
         if (from != null && state.pending == null) state.pending = Inbox.retain(player);
-        state.wanted = new Wanted(input, press.held, press.grip, order);
+        state.wanted = new Wanted(input, press.held, press.grip, order, branch);
         boolean accepted = go(player, state);
         if (!accepted) state.answer(Result.REFUSED);
         return accepted;
@@ -455,6 +505,7 @@ public final class PlayerMoves {
             return Inbox.refuse(player, "ineligible");
         }
         if (wanted.input == Graph.Input.HEAVY
+                && !dataHold(player, weapon)
                 && Staminas.get(player) < CombatConfig.get().heavyCost()) {
             state.wanted = null;
             return Inbox.refuse(player, "stamina");
@@ -475,6 +526,10 @@ public final class PlayerMoves {
                 return true;
             }
             state.wanted = null;
+            if (wanted.branch != null && state.body.weapon.id().equals(weapon.id())) {
+                state.counted = wanted;
+                return true;
+            }
             if (!state.body.weapon.id().equals(weapon.id())
                     || !Engine.queue(player, wanted.input, wanted.held)) {
                 return false;
@@ -487,6 +542,11 @@ public final class PlayerMoves {
         }
         state.wanted = null;
         return begin(player, state, weapon, wanted);
+    }
+
+    private static boolean dataHold(ServerPlayer player, Weapon weapon) {
+        return weapon.moves().heavy().flatMap(id -> MoveData.plan(player.registryAccess(), id))
+                .map(plan -> !plan.graph().charges().isEmpty()).orElse(false);
     }
 
     private static boolean begin(ServerPlayer player, State state, Weapon weapon, Wanted wanted) {
@@ -503,10 +563,10 @@ public final class PlayerMoves {
         }
         double at = Double.isNaN(state.linkAt) ? now(player) : state.linkAt;
         Optional<Run> next =
-                trial
+                wanted.branch != null ? Optional.empty() : trial
                         ? Rules.link(player, last, wanted.order, at, ended.facts)
-                        : same ? Rules.link(last, wanted.input, wanted.held, at) : Optional.empty();
-        if (trial && next.isEmpty()) {
+                        : same ? Rules.link(last, wanted.input, wanted.held, at, Wish.from(player, false, false)) : Optional.empty();
+        if (trial && wanted.branch == null && next.isEmpty()) {
             ended.breakCredit();
             state.answer(Result.REFUSED);
             return false;
@@ -562,6 +622,8 @@ public final class PlayerMoves {
                                                 state.phase))
                                 .isPresent();
         if (begun) {
+            if (wanted.branch != null)
+                state.ready.put(wanted.branch.move(), now(player) + wanted.branch.cooldown());
             state.rollUsed = rolled;
             state.blockedAt = NEVER;
         } else {
@@ -574,6 +636,10 @@ public final class PlayerMoves {
 
     private static Optional<Ask> ask(ServerPlayer player, State state, Wanted wanted) {
         double rolled = Rolls.endsAt(player);
+        if (wanted.branch != null)
+            return Wish.of(player, wanted.branch.move(), wanted.held,
+                    rolled > state.rollUsed && now(player) - rolled <= AFTER_ROLL,
+                    now(player) - state.blockedAt <= AFTER_BLOCK);
         return Wish.of(
                 player,
                 wanted.input,
@@ -590,6 +656,12 @@ public final class PlayerMoves {
             state.forgetLast();
             return;
         }
+        Engine.of(player).ifPresent(run -> {
+            var rule = WeaponRule.of(run);
+            rule.tick(player, run);
+            var node = rule.redirect(player, run);
+            if (node != null && Engine.redirect(player, run, node)) state.counted = null;
+        });
         checkPending(player, state);
         if (state.last != null
                 && (!state.ended.grip.holds(player) || now(player) > Rules.expires(state.last))) {
@@ -651,21 +723,29 @@ public final class PlayerMoves {
                 && (state == null || now(player) + ticks + EPSILON >= state.lockedUntil);
     }
 
-    /** Defense takes priority over every outstanding link, including a waiting roll. */
+    /** Guard and knockdown interrupt every outstanding link, including a waiting roll. */
     public static void guard(ServerPlayer player) {
         State state = state(player);
         state.movement.guard(player);
         double end = Engine.of(player).map(Run::end).orElse(NEVER);
         if (Live.on()) {
             var live = Live.server(player);
-            live.row(
-                    TraceEvent.Kind.GUARD,
-                    Blocks.isUp(player) ? "weapon" : "shield",
-                    new TraceEvent.Marker());
+            boolean down = Knockdown.active(player);
+            if (down) live.row(TraceEvent.Kind.CANCEL, "knockdown", new TraceEvent.Marker());
+            else
+                live.row(
+                        TraceEvent.Kind.GUARD,
+                        Blocks.isUp(player) ? "weapon" : "shield",
+                        new TraceEvent.Marker());
             Engine.of(player)
                     .ifPresent(run ->
                             Sync.source(player, run)
-                                    .node(TraceEvent.Kind.CANCEL, run, "", "guard", now(player)));
+                                    .node(
+                                            TraceEvent.Kind.CANCEL,
+                                            run,
+                                            "",
+                                            down ? "knockdown" : "guard",
+                                            now(player)));
             if (state.press != null || state.hold || state.down != null)
                 live.row(TraceEvent.Kind.CANCEL, "press", new TraceEvent.Marker());
             if (state.wanted != null || state.pending != null || state.counted != null)
@@ -833,6 +913,13 @@ public final class PlayerMoves {
             boolean enemy = Targets.sweptUp(player, victim);
             boolean keep =
                     player.isSprinting() && Rules.trial(run) && Rules.motion(run).keepSprint();
+            var resolution = WeaponRule.of(run).beforeHit(player, run, blow, contact, victim);
+            if (resolution != WeaponRule.Resolution.NORMAL) {
+                boolean stored = resolution == WeaponRule.Resolution.STORED && enemy;
+                hurt |= stored;
+                if (stored && facts != null) facts.contact();
+                return stored;
+            }
             var result = PlayerStrikes.resolve(player, run, blow, contact, victim);
             boolean done = result != null;
             if (keep && player.isAlive() && !player.isShiftKeyDown()) player.setSprinting(true);
@@ -842,6 +929,7 @@ public final class PlayerMoves {
             }
             hurt |= done && enemy;
             if (done) {
+                WeaponRule.of(run).hit(player, run, blow, victim);
                 Weaving.struck(this, run, blow, result);
             }
             // An ability's blow is no click of the combo.
@@ -876,7 +964,10 @@ public final class PlayerMoves {
                     || borrowed
                     || state.rolling) return Double.POSITIVE_INFINITY;
             if (run.charge() != null)
-                return Math.min(run.end(), Math.max(run.start(), state.release));
+                return Rules.trial(run)
+                        ? Math.min(run.end(), Math.max(run.start(), state.release))
+                        : run.before() == 0 ? run.end()
+                        : Math.min(run.end(), Math.max(run.start(), state.release));
             double at =
                     autoTried
                             ? Double.POSITIVE_INFINITY
@@ -901,6 +992,7 @@ public final class PlayerMoves {
                 if (next.charge() == null)
                     Swings.slow(
                             player, weapon.moveset() == null ? 1 : weapon.moveset().moveSpeed());
+                if (run.plan().profile().rules().isEmpty()) return next;
                 var bundle =
                         MoveData.bundle(player.registryAccess(), run.plan().id())
                                 .result()
@@ -939,6 +1031,7 @@ public final class PlayerMoves {
 
         @Override
         public void beat(Run run, Beat beat, String name) {
+            if (beat == Beat.NODE) WeaponRule.of(run).entered(player, run);
             if (beat == Beat.NODE
                     && stroke
                     && run.dodge() == null
@@ -1023,7 +1116,7 @@ public final class PlayerMoves {
                             Swings.fullCombos(player, weapon.id()));
             state.doing.keySet().removeIf(action -> action < run.action() - 1);
             state.doing.put(run.action(), now);
-            if (heavy) {
+            if (heavy && run.plan().graph().charges().isEmpty()) {
                 // There was enough at the press. Paid as it starts, and nothing comes back.
                 double cost = CombatConfig.get().heavyCost();
                 Staminas.spend(player, Math.min(cost, Staminas.get(player)));
@@ -1066,6 +1159,7 @@ public final class PlayerMoves {
 
         @Override
         public void over(Run run, End end) {
+            WeaponRule.of(run).over(player, run);
             try {
                 ended(run, end);
             } finally {

@@ -122,6 +122,56 @@ public final class Sweep {
         return trace(attacker, run, blow, footing, from, until, field, counts, false);
     }
 
+    // A ground shock starts at the drawn drum. It cannot cross a wall or hit
+    // someone on another floor, even if the horizontal distance is small.
+    private static Result ring(
+            int attacker,
+            Run run,
+            Graph.Blow blow,
+            Footing footing,
+            double from,
+            double until,
+            Field field,
+            IntPredicate counts) {
+        double time = run.time(blow.contact().orElseThrow());
+        Stand stand = footing.at(time);
+        var edge = run.edge(blow, stand, time);
+        Vec3 drum = edge.getFirst().lerp(edge.getLast(), .5);
+        Vec3 center = new Vec3(drum.x, stand.feet().y + .15, drum.z);
+        double radius = blow.impact().ring();
+        AABB bounds = new AABB(center, center).inflate(radius, .65, radius);
+        List<Contact> contacts = new ArrayList<>();
+        Vec3 eye = stand.feet().add(0, field.eyes(), 0);
+        // The fighter can lose the ground flag for a fractional step on impact.
+        // In the world check for solid ground under the drum itself.
+        if (time < from || time >= until) return new Result(contacts, until, bounds, null);
+        boolean ground =
+                field instanceof WorldField
+                        ? !field.clear(center, center.add(0, -.55, 0))
+                        : footing.ground();
+        if (ground && field.clear(eye, center)) {
+            for (Target target : field.near(bounds)) {
+                var box = target.at(time - footing.tick() + 1);
+                Vec3 at = nearest(box, center);
+                if (counts.test(target.id())
+                        && Math.abs(box.minY - center.y) < .7
+                        && at.subtract(center).horizontalDistance() <= radius
+                        && field.clear(center, at)
+                        && field.clear(eye, at))
+                    contacts.add(
+                            new Contact(
+                                    attacker,
+                                    run.action(),
+                                    blow.id(),
+                                    Graph.Side.MAIN,
+                                    time,
+                                    target.id(),
+                                    at));
+            }
+        }
+        return new Result(contacts, until, bounds, null);
+    }
+
     /** A stock cut can report a block but only calibrated steel can stop there. */
     public static Result trace(
             int attacker,
@@ -133,6 +183,8 @@ public final class Sweep {
             Field field,
             IntPredicate counts,
             boolean ground) {
+        if (blow.impact().ring() > 0)
+            return ring(attacker, run, blow, footing, from, until, field, counts);
         var rules = run.plan().profile().rules();
         if (rules.isPresent()) {
             var stroke = rules.get().nodes().get(run.node()).blows().get(blow.id());

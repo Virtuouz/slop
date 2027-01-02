@@ -123,7 +123,10 @@ public record Run(
             Graph.WayIn way = ways.get(i);
             Graph.From from = way.from().orElse(null);
             boolean leap = from == Graph.From.LEAP;
-            if (from == null || ask.from().contains(leap ? Graph.From.GROUND : from)) {
+            boolean direction = from == Graph.From.BACK && ask.held().along() == StepWay.BACK
+                    || from == Graph.From.LEFT && ask.held().across() == StepWay.LEFT
+                    || from == Graph.From.RIGHT && ask.held().across() == StepWay.RIGHT;
+            if (direction || from == null || ask.from().contains(leap ? Graph.From.GROUND : from)) {
                 StepWay steered = steer(plan.node(way.to()), ask.held());
                 Run run = at(action, plan, ask, way.to(), i, steered, start, 0, 0, false);
                 if (!leap || leaps.test(run)) {
@@ -179,9 +182,18 @@ public record Run(
             timing = pace.clock(incoming, ask.mirrored()).behind(behind);
         } else {
             timing =
-                    Timing.of(plan.node(node), plan.graph().clock(), ask.speed(), before)
+                    Timing.of(
+                                    plan.node(node),
+                                    plan.graph().clock(),
+                                    ask.speed(),
+                                    before * ask.tempo())
                             .behind(behind);
         }
+        if (ask.tempo() != 1)
+            timing =
+                    new Timing(
+                            timing.file(),
+                            timing.real().stream().map(t -> t / ask.tempo()).toList());
         Run run =
                 new Run(
                         action, plan, ask, node, way, steered, start, before, behind, timing, null,
@@ -213,7 +225,7 @@ public record Run(
 
     public @Nullable Charge charge() {
         var rules = plan.profile().rules().orElse(null);
-        return rules == null ? null : rules.nodes().get(node).charge().orElse(null);
+        return rules == null ? plan.graph().charges().get(node) : rules.nodes().get(node).charge().orElse(null);
     }
 
     public @Nullable Dodge dodge() {
@@ -256,7 +268,11 @@ public record Run(
                 at,
                 clip,
                 auto ? before + at - start : 0,
-                auto && hurt,
+                // An accelerating orbit earns each additional lap independently.
+                auto
+                        && hurt
+                        && !(next.id().toString().equals("sketch:scythe")
+                                && (to.startsWith("wide_left") || to.startsWith("wide_right"))),
                 Momentum.at(this, at));
     }
 
@@ -478,23 +494,18 @@ public record Run(
         return step() == part().step() ? part().stride().ballistic().orElse(null) : null;
     }
 
+    public @Nullable AirPhase airPhase() {
+        return step() == part().step() ? part().stride().airPhase().orElse(null) : null;
+    }
+
     public Run flying(double duration) {
+        return retimed(part().stride().ballistic().orElseThrow().clock(timing, duration));
+    }
+
+    public Run retimed(Timing clock) {
         return new Run(
-                action,
-                plan,
-                ask,
-                node,
-                way,
-                steered,
-                start,
-                before,
-                behind,
-                part().stride().ballistic().orElseThrow().clock(timing, duration),
-                lock,
-                held,
-                far,
-                hurt,
-                passed);
+                action, plan, ask, node, way, steered, start, before, behind, clock, lock, held,
+                far, hurt, passed);
     }
 
     public boolean inFlight(double from, double to) {

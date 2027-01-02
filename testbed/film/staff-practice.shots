@@ -1,0 +1,10 @@
+2 gamerule doMobSpawning false;
+3 difficulty normal;
+4 time set noon;
+6 gamemode survival @a;
+10 tp @a 0.5 -60 0.5 0 6;
+25 fill -16 -61 -16 16 -61 16 deepslate_tiles;
+40 item replace entity @a weapon.mainhand with slop_magic:staff[minecraft:custom_data={slop_staff_trial:1b}];
+45 effect give @a saturation infinite 1 true;
+46 effect give @a regeneration infinite 1 true;
+50 freeplay;

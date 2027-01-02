@@ -28,7 +28,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class HurtGameTest implements FabricGameTest {
-    private record Body(ServerPlayer body) implements Fighter {
+    record Body(ServerPlayer body) implements Fighter {
         @Override
         public boolean able(Run run) {
             return true;

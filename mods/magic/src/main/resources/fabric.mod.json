@@ -12,6 +12,7 @@
     "client": ["io.github.virtuouz.slop.magic.client.SlopMagicClient"]
   },
   "mixins": [
+    "slop_magic.mixins.json",
     { "config": "slop_magic.client.mixins.json", "environment": "client" }
   ],
   "depends": {

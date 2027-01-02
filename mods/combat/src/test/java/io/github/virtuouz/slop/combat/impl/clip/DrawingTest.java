@@ -124,11 +124,15 @@ class DrawingTest {
                                     graph.shoulders(),
                                     graph.keep());
                     try {
+                        // Joint takes bypass the legacy elbow solver. PackageTest measures them
+                        // against the exported joints, including the moving support hand.
+                        Clip measured = Clip.read(Files.readAllBytes(body));
+                        if (measured.take() != null) continue;
                         all.add(
                                 new Drawn(
                                         id,
                                         new Plan(id, subset, plan.paths()),
-                                        Clip.read(Files.readAllBytes(body))));
+                                        measured));
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }
