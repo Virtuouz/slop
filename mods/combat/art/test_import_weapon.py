@@ -1,4 +1,5 @@
 import json
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,6 +29,16 @@ class GamePackageTest(unittest.TestCase):
         (self.game/'moves.json').write_text(json.dumps(dict(moves=[self.move])))
         package(self.game,self.out)
         return {p.name:p.read_bytes() for p in self.out.iterdir()}
+
+    def test_packed_drawings_reproduce_every_resource(self):
+        expected = self.export()
+        with tarfile.open(self.game/'drawings.tar.xz', 'w:xz') as bundle:
+            for source in self.game.glob('*.json'):
+                bundle.add(source, arcname=source.name)
+                source.unlink()
+        packed = self.game/'packed'
+        package(self.game, packed)
+        self.assertEqual(expected, {p.name:p.read_bytes() for p in packed.iterdir()})
 
     def test_aliases_write_identical_resources(self):
         first = self.export()

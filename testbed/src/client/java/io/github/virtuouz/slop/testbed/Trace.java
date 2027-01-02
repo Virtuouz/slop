@@ -526,6 +526,16 @@ public final class Trace {
         line.addProperty("look", round(game.player.getViewYRot(partial)));
         if (body.size() > 0) {
             line.add("body", body);
+            var cable =
+                    io.github.virtuouz.slop.combat.client.effect.HarpoonLine.sample(game.player);
+            if (cable != null) {
+                line.add("lineFrom", array(cable.from()));
+                line.add("lineTo", array(cable.to()));
+                line.addProperty("lineSource", cable.source());
+                line.addProperty("lineTarget", cable.target());
+                line.addProperty("lineLength", cable.length());
+                line.addProperty("taut", cable.taut());
+            }
         }
         if (own.size() > 0) {
             line.add("own", own);

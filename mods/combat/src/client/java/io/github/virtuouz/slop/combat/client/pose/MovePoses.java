@@ -433,7 +433,7 @@ public final class MovePoses {
     // Where the player drawn now is: from the model to blocks from their place, and what the move
     // did to that.
     @Nullable private static Player placed;
-    private static final Matrix4f IN_WORLD = new Matrix4f();
+    static final Matrix4f IN_WORLD = new Matrix4f();
     private static float turnedBy;
     private static float facing;
     private static float placedPartial;
@@ -462,7 +462,9 @@ public final class MovePoses {
         // The pose pass still draws guard at zero weight. Starting travel a
         // draw earlier would cancel vanilla's crouch offset twice and record
         // that displacement as the velocity of the incoming strike.
-        if (now == null || now.weight() <= 0 && authored(now.run())) {
+        if (now == null
+                || now.weight() <= 0 && authored(now.run())
+                || SwingPose.finishing(player, partial)) {
             if (LAYERS.joins() && !player.isPassenger()) {
                 var guard =
                         new Matrix4f(before)
@@ -472,6 +474,8 @@ public final class MovePoses {
                 FACING.computeIfAbsent(player, k -> new Inertia<>(Stance::mended))
                         .at(0, time, time, guard, Stance::mended);
             }
+            if (WaitingPose.carriedGun(player))
+                IN_WORLD.set(before).invert().mul(poseStack.last().pose()).mul(MODEL);
             guarding = player;
             guardPartial = partial;
             return;
@@ -624,6 +628,12 @@ public final class MovePoses {
                             .subtract(offset(player))
                             .toVector3f());
         }
+        // Once airborne, use the same interpolated body frame through the end of the launch clip.
+        float hanging = SwingPose.weight(player);
+        if (hanging > 0) {
+            turn.slerp(usual.getUnnormalizedRotation(new Quaternionf()), hanging);
+            at.lerp(usual.getTranslation(new Vector3f()), hanging);
+        }
         poseStack.last().pose().set(before).translate(at).rotate(turn);
         poseStack.last().normal().set(normals).rotate(turn);
         placed = player;
@@ -724,7 +734,14 @@ public final class MovePoses {
         float partial =
                 placed == player ? placedPartial : guarding == player ? guardPartial : about;
         double time = time(state, partial);
-        Playing.Now now = state == null ? null : state.playing.at(time);
+        Playing.Now now =
+                state == null
+                                || (rest != null
+                                        && (SwingPose.suspended(player)
+                                                || SwingPose.finishing(player, partial)))
+                        ? null
+                        : state.playing.at(time);
+        // The latch takes both feet off the ground. Retire the clip before its guard blend.
         var guard = PlayerPoses.guardFrame(player, partial);
         var wounds = Wounds.view(player);
         double elapsed = player.level().getGameTime() + partial - (wounds.recovery() - 12);
@@ -746,7 +763,8 @@ public final class MovePoses {
         }
         if (placed != player) {
             // Another mod draws the player its own way.
-            IN_WORLD.rotationY((float) Math.toRadians(180 - player.yBodyRot)).mul(MODEL);
+            if (guarding != player || !WaitingPose.carriedGun(player))
+                IN_WORLD.rotationY((float) Math.toRadians(180 - player.yBodyRot)).mul(MODEL);
             facing = (float) Math.toRadians(player.yBodyRot);
             turnedBy = 0;
             paper = true;
@@ -840,7 +858,16 @@ public final class MovePoses {
         if (rest != null || guard != null) {
             float weight = guard == null ? 1 : guard.weight();
             if (guard == null) {
-                base = rest;
+                // The two-handed gun stays shouldered as the walking cycle takes the feet.
+                base =
+                        WaitingPose.carriedGun(player)
+                                ? rest.mix(
+                                        base,
+                                        0,
+                                        SwingPose.finishing(player, partial)
+                                                ? 0
+                                                : WaitingPose.walking(player))
+                                : rest;
             } else {
                 Stance pose = guard.body(side < 0).looking(Math.clamp(down, -.26F, .26F));
                 pose =
@@ -852,7 +879,15 @@ public final class MovePoses {
             }
             if (now == null || now.weight() <= 0) {
                 if (state != null) state.rendered = null;
-                var result = base.solveGuard(side, slim, plate);
+                var standing = base;
+                base = SwingPose.apply(player, partial, base);
+                var result = standing.solveGuard(side, slim, plate);
+                if (base != standing)
+                    result =
+                            result.shifted(
+                                    SwingPose.target(player).solve(side, slim, plate),
+                                    result,
+                                    SwingPose.weight(player));
                 if (guarding == player || !paper) {
                     MOTION.computeIfAbsent(player, k -> new DrawnMotion(LAYERS))
                             .guard(result, base, time);
@@ -914,6 +949,13 @@ public final class MovePoses {
                                         IN_WORLD,
                                         player.getPosition(partial).add(offset(player)));
                 if (axe) pose = AxePose.wound(player, pose, partial);
+                var hanging = SwingPose.apply(player, partial, base);
+                if (hanging != base)
+                    pose =
+                            pose.shifted(
+                                    SwingPose.target(player).solve(side, slim, plate),
+                                    pose,
+                                    SwingPose.weight(player));
                 // A vanilla guard has no solved stance. Fade from the actual arm and
                 // knee transforms, on the same clock as their item.
                 float visible = rest == null && guard == null ? weight : 1;
@@ -932,6 +974,8 @@ public final class MovePoses {
                 into(mainLeg, pose.mainLeg(), visible);
                 into(otherLeg, pose.otherLeg(), visible);
                 stance = state.motion.held(clip.take().item(pose, tick, mirror), base);
+                if (hanging != base)
+                    stance = stance.mix(SwingPose.target(player), SwingPose.weight(player));
                 drawn = player;
                 pair = armed;
                 amount = rest == null ? weight : 1;
@@ -947,6 +991,7 @@ public final class MovePoses {
                                         stance,
                                         Clips.mount(run.plan().id(), clip))
                                 .div(16);
+                if (hanging != base) pivot.mul(1 - SwingPose.weight(player));
                 if (axe && weight > 0)
                     into(
                             other,
@@ -1029,6 +1074,13 @@ public final class MovePoses {
                                 IN_WORLD,
                                 player.getPosition(partial).add(offset(player)));
                 state.motion.environment(0, null);
+                var hanging = SwingPose.apply(player, partial, base);
+                if (hanging != base)
+                    pose =
+                            pose.shifted(
+                                    SwingPose.target(player).solve(side, slim, plate),
+                                    pose,
+                                    SwingPose.weight(player));
                 into(model.head, new Limb(pose.neck(), pose.head(), Bend.NONE), 1);
                 into(model.body, new Limb(pose.neck(), pose.chest(), pose.waist()), 1);
                 into(main, pose.main(), 1);
@@ -1040,6 +1092,8 @@ public final class MovePoses {
                                 ? Drawing.body(clip, run.plan(), run.node(), now.tick(), mirror)
                                 : clip.take().item(pose, tick, mirror);
                 stance = state.motion.held(held, base);
+                if (hanging != base)
+                    stance = stance.mix(SwingPose.target(player), SwingPose.weight(player));
                 drawn = player;
                 pair = armed;
                 amount = rest == null ? weight : 1;
@@ -1049,6 +1103,7 @@ public final class MovePoses {
                                     .pivot(clip.take(), tick, mirror, pose.main(), stance)
                                     .div(16);
                 } else slide = weight * Drawing.slide(run.track("main_grip"), now.tick()) / .9375F;
+                if (hanging != base && pivot != null) pivot.mul(1 - SwingPose.weight(player));
                 return true;
             }
         }
@@ -1239,6 +1294,7 @@ public final class MovePoses {
             how = 1;
             all = drawing;
         }
+        all = SwingPose.apply(player, partial, all);
         if (!paper && how == 1) state.body.shown(time, all);
         Stance.Solved solved =
                 exact && running

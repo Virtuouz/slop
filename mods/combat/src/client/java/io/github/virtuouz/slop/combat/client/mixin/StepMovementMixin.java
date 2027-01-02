@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class StepMovementMixin {
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
     private void slop_combat$move(Vec3 input, CallbackInfo info) {
-        if (OwnMove.travel(this)) {
+        if (io.github.virtuouz.slop.combat.client.ClientTether.travel(this)
+                || OwnMove.travel(this)) {
             info.cancel();
         }
     }

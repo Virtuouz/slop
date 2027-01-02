@@ -17,11 +17,25 @@ public final class WaitingPose {
     private boolean near;
     private double last = -1;
     private float ready;
+    private float stride;
+
+    static float walking(Player p) {
+        var state = states.get(p);
+        return state == null ? 0 : state.stride;
+    }
+
     private Stance stance;
 
     public static void contact(net.minecraft.world.entity.Entity entity) {
         if (entity instanceof Player p)
             states.computeIfAbsent(p, k -> new WaitingPose()).struck = p.tickCount;
+    }
+
+    static boolean carriedGun(Player p) {
+        return BuiltInRegistries.ITEM
+                .getKey(p.getMainHandItem().getItem())
+                .toString()
+                .equals("slop_weapons:harpoon");
     }
 
     static Stance sample(Player p, float partial) {
@@ -31,8 +45,8 @@ public final class WaitingPose {
                 || p.isFallFlying()
                 || p.isUsingItem()
                 || p.isCrouching()
-                || !p.onGround()
-                || p.walkAnimation.speed(partial) > .05f) return null;
+                || (!p.onGround() && !carriedGun(p))
+                || (p.walkAnimation.speed(partial) > .05f && !carriedGun(p))) return null;
         var id = BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem());
         if (!id.getNamespace().equals("slop_weapons") && !id.toString().equals("slop_magic:staff"))
             return null;
@@ -84,6 +98,9 @@ public final class WaitingPose {
         double time = p.tickCount + partial;
         float target = near || p.tickCount - struck < 100 || p.hurtTime > 0 ? 1 : 0;
         float step = last < 0 ? 1 : (float) Math.max(0, time - last) / 8;
+        // A shove moves the boots before the player starts stepping.
+        float gait = p.onGround() ? Math.clamp(p.walkAnimation.speed(partial) * 1.8f, 0, 1) : 0;
+        stride += Math.clamp(gait - stride, -step * 1.5f, step * 1.5f);
         ready += Math.clamp(target - ready, -step, step);
         last = time;
         return Waiting.sample(stance, side, ready, time);

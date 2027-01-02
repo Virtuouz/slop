@@ -73,11 +73,13 @@ public final class WikiFactsGameTest implements FabricGameTest {
     /** Settings of players' own games, which a server never reads. */
     private static void loadThoseOfPlayers() throws IOException, ReflectiveOperationException {
         List<Path> sources;
-        try (Stream<Path> files = Files.walk(Path.of(System.getProperty("slop.wiki.mods")))) {
-            sources =
-                    files.filter(file -> file.endsWith("ClientSettings.java"))
-                            .filter(file -> file.toString().replace('\\', '/').contains("/client/"))
-                            .toList();
+        Path mods = Path.of(System.getProperty("slop.wiki.mods"));
+        // Formatting tasks can leave copies of client sources under a module's build directory.
+        var client =
+                mods.getFileSystem()
+                        .getPathMatcher("glob:*/src/client/java/**/ClientSettings.java");
+        try (Stream<Path> files = Files.walk(mods)) {
+            sources = files.filter(file -> client.matches(mods.relativize(file))).toList();
         }
         for (Path source : sources) {
             String path = source.toString().replace('\\', '/').replace('/', '.');

@@ -122,6 +122,9 @@ public final class OwnMove {
      */
     public static boolean ability(int slot, Steering held) {
         LocalPlayer now = Minecraft.getInstance().player;
+        if (slot == 1
+                && now != null
+                && io.github.virtuouz.slop.combat.client.ClientTether.press(now)) return true;
         if (now == null || !ClientPlayNetworking.canSend(InputMessage.TYPE)) {
             return false;
         }
