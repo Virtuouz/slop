@@ -706,8 +706,7 @@ public final class Blocks {
         float prevented = amount.get();
         sound(player, SoundEvents.ANVIL_LAND, 0.35F, 2F);
         sound(player, SoundEvents.AMETHYST_BLOCK_HIT, 1.5F, 1.6F);
-        particles(player, source, ParticleTypes.ELECTRIC_SPARK, 16, 0.4);
-        particles(player, source, ParticleTypes.END_ROD, 3, 0.12);
+        particles(player, source, ParticleTypes.ELECTRIC_SPARK, 19, 0.4);
         CombatSignals.PERFECT_BLOCK.invoker().onBlock(player, source, prevented);
         // An ordinary shield target receives the shove's points on contact.
         // The weapon counter and dedicated boss bars still pay on the parry.

@@ -1,0 +1,123 @@
+{
+  "item": "large_katana",
+  "parts": [
+    "straight_blade",
+    "long_handle"
+  ],
+  "both": true,
+  "damage": 6.5,
+  "speed": 1.3,
+  "on_hit": true,
+  "variants": [
+    "giant"
+  ],
+  "prefix": 14,
+  "branches": {
+    "air": "into-jump",
+    "crouch": "into-crouch",
+    "sprint": "into-sprint",
+    "back": "into-back",
+    "left": "into-left",
+    "right": "into-right"
+  },
+  "hold": [
+    22,
+    22
+  ],
+  "swings": [
+    "right",
+    "left"
+  ],
+  "graphs": {
+    "main": [
+      [
+        "air",
+        "jump"
+      ],
+      [
+        "crouch",
+        "crouch"
+      ],
+      [
+        "sprint",
+        "sprint"
+      ],
+      [
+        "back",
+        "back"
+      ],
+      [
+        "left",
+        "left"
+      ],
+      [
+        "right",
+        "right"
+      ],
+      [
+        "boss",
+        "giant"
+      ],
+      [
+        null,
+        "main"
+      ]
+    ],
+    "special": [
+      [
+        null,
+        "signature"
+      ]
+    ],
+    "weave": [
+      [
+        "crouch",
+        "weave-low"
+      ],
+      [
+        "perfect_block",
+        "weave-high"
+      ],
+      [
+        "sprint",
+        "weave-wide"
+      ],
+      [
+        "back",
+        "weave-retreat"
+      ],
+      [
+        "left",
+        "weave-flank"
+      ],
+      [
+        null,
+        "weave-fold"
+      ]
+    ],
+    "slash": [
+      [
+        "left",
+        "slash-low"
+      ],
+      [
+        "right",
+        "slash-wide"
+      ],
+      [
+        null,
+        "slash-high"
+      ]
+    ]
+  },
+  "lang": {
+    "item.slop_weapons.large_katana": "Large Katana"
+  },
+  "settings": {
+    "duration": 48,
+    "per_target": 4,
+    "total": 12,
+    "bonus": 0.2
+  },
+  "buffer": 5
+}
