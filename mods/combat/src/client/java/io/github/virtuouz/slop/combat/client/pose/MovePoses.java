@@ -972,8 +972,7 @@ public final class MovePoses {
             if (guard == null) {
                 // Keep the two-handed grip as the walking cycle takes the feet.
                 base =
-                        WaitingPose.blendsStride(player)
-                                        || WaitingPose.keepsGrip(player)
+                        WaitingPose.blendsStride(player) || WaitingPose.keepsGrip(player)
                                 ? rest.mix(
                                         base,
                                         0,
