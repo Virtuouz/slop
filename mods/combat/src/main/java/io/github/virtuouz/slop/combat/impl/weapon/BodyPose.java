@@ -31,6 +31,18 @@ public final class BodyPose {
                                             Transition::new),
                                     AttachmentSyncPredicate.all()));
 
+    public static boolean driving(LivingEntity body) {
+        var pose = body.getAttached(POSE);
+        return pose != null
+                && pose.to.z > 0
+                && pose.to.y < 0
+                && body.level().getGameTime() < pose.start + pose.duration;
+    }
+
+    public static void carry(Mob body, double lift, double pitch, int ticks) {
+        set(body, new Vec3(lift, pitch, 1), 3, ticks);
+    }
+
     public static Vec3 sample(LivingEntity body, float partial) {
         var t = body.getAttached(POSE);
         if (t == null) return Vec3.ZERO;

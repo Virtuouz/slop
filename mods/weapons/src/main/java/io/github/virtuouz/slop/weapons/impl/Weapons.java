@@ -168,6 +168,8 @@ public final class Weapons {
 
     /** Whether this kind of weapon takes both hands, before what is on this one. */
     public static boolean twoHanded(HolderLookup.Provider registries, ItemStack stack) {
+        var entry = WeaponEntries.of(stack);
+        if (entry != null && entry.twoHanded()) return true;
         return Kinds.of(registries).of(stack.getItem()).map(Kinds.Kind::twoHanded).orElse(false);
     }
 

@@ -153,6 +153,7 @@ public final class ThirdPerson {
         // What a body gets out of fades over the move that it has begun by then.
         var rest = MovePoses.guardPose.sample(player, partialTick);
         if (rest == null) rest = WaitingPose.sample(player, partialTick);
+        rest = LancePose.guard(player, rest);
         if (!Bodies.moves(player)
                 && (rest != null
                         || MovePoses.shows(player)
@@ -644,6 +645,7 @@ public final class ThirdPerson {
         } else {
             Bodies.holdItem(model, player, stack, context, arm, poseStack, weapon, partialTick);
         }
+        LancePose.item(player, stack, context, arm, poseStack);
     }
 
     private static void holdWeapon(
