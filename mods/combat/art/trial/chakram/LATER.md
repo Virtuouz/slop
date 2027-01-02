@@ -1,0 +1,4 @@
+- Check hit flashes that trail the rim by one or two frames during the special attack.
+- Frame the charge closer and keep the backhand visible in groups.
+- Review the length of the charge and the angle of the rim during knockback.
+- Revisit timed damage and the small skilled damage gap in the arena.
