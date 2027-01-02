@@ -13,6 +13,13 @@ class WaitingTest {
     private static final Path MOD = Path.of(System.getProperty("slop.combat.folder"));
 
     @Test
+    void greatswordUsesItsOwnTwoHandedOpening() throws Exception {
+        assertEquals(2, Waiting.row("sword"));
+        assertEquals(-1, Waiting.row("ultra_greatsword"));
+        for (int side : new int[] {1, -1}) check("ultra_greatsword", side);
+    }
+
+    @Test
     void everyInstalledMeleeRowDrawsBothWays() throws Exception {
         for (var folder :
                 new Path[] {

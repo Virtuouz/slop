@@ -43,13 +43,14 @@ public final class WaitingPose {
                 || p.isPassenger()
                 || p.isSwimming()
                 || p.isFallFlying()
-                || p.isUsingItem()
-                || p.isCrouching()
-                || (!p.onGround() && !carriedGun(p))
-                || (p.walkAnimation.speed(partial) > .05f && !carriedGun(p))) return null;
+                || p.isUsingItem()) return null;
         var id = BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem());
         if (!id.getNamespace().equals("slop_weapons") && !id.toString().equals("slop_magic:staff"))
             return null;
+        if (!id.toString().equals("slop_weapons:ultra_greatsword")
+                && (p.isCrouching()
+                        || (!p.onGround() && !carriedGun(p))
+                        || (p.walkAnimation.speed(partial) > .05f && !carriedGun(p)))) return null;
         if (Waiting.row(id.getPath()) >= 0 && !Boolean.getBoolean("slop.trialStances")) return null;
         return states.computeIfAbsent(p, k -> new WaitingPose()).pose(p, partial, id.getPath());
     }
@@ -79,7 +80,7 @@ public final class WaitingPose {
                     throw new java.io.UncheckedIOException(e);
                 }
         }
-        if (stance == null) return null;
+        if (stance == null || name.equals("ultra_greatsword")) return stance;
         if (scanned != p.tickCount) {
             scanned = p.tickCount;
             if (p.hurtTime == p.hurtDuration && p.hurtTime > 0) struck = scanned;

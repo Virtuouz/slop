@@ -1,0 +1,66 @@
+{
+  "item": "ultra_greatsword",
+  "parts": [
+    "coulter",
+    "long_handle"
+  ],
+  "both": true,
+  "damage": 9,
+  "speed": 0.8,
+  "swings": [
+    "right",
+    "left"
+  ],
+  "graphs": {
+    "main": [
+      [
+        "air",
+        "jump"
+      ],
+      [
+        "crouch",
+        "crouch"
+      ],
+      [
+        "sprint",
+        "sprint"
+      ],
+      [
+        "back",
+        "back"
+      ],
+      [
+        "left",
+        "left"
+      ],
+      [
+        "right",
+        "right"
+      ],
+      [
+        null,
+        "main"
+      ],
+      [
+        "branch",
+        "dash"
+      ]
+    ],
+    "special": [
+      [
+        null,
+        "special"
+      ]
+    ],
+    "forward": [
+      [
+        null,
+        "forward"
+      ]
+    ]
+  },
+  "settings": 2,
+  "lang": {
+    "item.slop_weapons.ultra_greatsword": "Ultra Greatsword"
+  }
+}
