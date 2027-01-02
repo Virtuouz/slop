@@ -926,10 +926,38 @@ whether furniture pieces keep the block's stored settings when placed. Accepted 
 chest once for each of two players, a wrong key does nothing, and a place whose key can't be reached is refused by the
 check. Needs T1 to T3. Fallback: an ordinary chest.
 
+### How far it reaches: something huge, held prisoner
+
+An example to measure against, not an order: a seat of illagers, and in one cell below it a giant that isn't one of them.
+Checked with two packs made for this and `poiCheck` (planning and blocks only, not in the game).
+
+| Needed | Today | Evidence |
+|---|---|---|
+| A very large room under a building | **Works in places of several parts.** | The test castle with its cells changed to 21 to 27 by 21 to 31 and 11 high, two storeys below the nave: 20 of 20 seeds |
+| The same under a single building | **Gap.** No room there is higher than 7 | 0 of 300 seeds; `HIGHEST_ROOM` in `LayoutStep.java:39`. Hint for the author: use `parts` |
+| A body that fits | **Partly.** A boss slot keeps up to 7 by 7 by 7 free, but only in the place's goal room | `Inside.java:93-97`; in the castle above, where the cell isn't the goal, no plan marker of the slot was left in seed 0 |
+| It can't wander out | **Works by size only.** Ways into the large cell are 1 wide and 2 high. Nothing ties a small resident to a room | Plan of seed 0; the builder only sets persistence (`WorldCanvas.java:213`, `BossSlotTicker.java:225`) |
+| A prisoner, not a guard | **Gap.** Each mob is a guard or a boss. Pieces don't keep entities. Ordinary vanilla mobs can be listed as `mobs` of a room, but stand anywhere in it | POI `README.md`, "Inside a room" and "Entities are not saved" |
+| Two sides in one place | **Partly.** Each room can name its own `mobs`. Whether they fight is up to Slop Factions, which is off by default and leaves bosses out | `mods/factions/README.md` |
+| Guards at a loophole, a desk, a door | **Gap.** Guards stand at any free spot of a room, and never in the entrance | `FurnishStep.java:639`; seen in the game at the illagers' mantlet |
+
+**T18 *(proposed, phase 2)*, a place to stand.** The 25 families need the last gap and the prisoner: a furniture piece may mark one free
+cell as the post of a guard or of a captive, with a mob of its own choice. Accepted when a guard stands behind the loophole in
+every plan that has both, and a captive behind closed bars is still there after a restart. Needs T1, T2. Fallback: as today.
+The rest stays on the list until a family asks for it: higher rooms in single buildings, slots outside the goal room, and a tie to
+the room for residents that fit through the door.
+
+### Where the architect's skill and the engine differ
+
+The engine's README wins. Pieces are at most 7 blocks in each direction and keep no entities. Wood, stone, cloth and lanterns of a
+piece are drawn in oak, stone brick, red and plain lantern, and the style swaps them; the skill draws in the final blocks. The
+weights of a style's role scatter blocks one by one, which is the confetti that the skill warns of, so the first styles
+use one block for each role and leave wear to the history. Gravel and sand fall when a path crosses a cellar (`K-208`).
+
 ### Not known
 
 - Why some planned furniture blocks weren't there in the trial places (T3).
-- How good any of it looks with textures, light and trees: no client was started.
+- How the places look in forests, snow and rain: the pictures so far are of plains, by day and at night.
 - Site acceptance of the Tollhouse beyond 9 spots, of the village and the Parish on natural land.
 - Whether villagers stay, and whether mobs get through hidden doors.
 - How far away a shaft's head can be seen.
