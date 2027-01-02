@@ -15,21 +15,29 @@ import java.util.Optional;
  *
  * @param count how often it goes into one room
  * @param light whether it only is there for the light, and so is missing where it is dark
+ * @param keep whether it is there whatever happened to the place, and nothing takes it out of the
+ *     way
  * @param variants from the one that is liked best to the one that fits where no other does
  */
-public record Piece(At at, IntRange count, boolean light, List<Variant> variants, List<Fill> fill) {
+public record Piece(
+        At at,
+        IntRange count,
+        boolean light,
+        boolean keep,
+        List<Variant> variants,
+        List<Fill> fill) {
     public Piece {
         variants = List.copyOf(variants);
         fill = List.copyOf(fill);
     }
 
     public Piece(At at, IntRange count, boolean light, List<Variant> variants) {
-        this(at, count, light, variants, List.of());
+        this(at, count, light, false, variants, List.of());
     }
 
     /** What the file says, with the structures it names. */
     public static Piece of(File file, List<Variant> variants) {
-        return new Piece(file.at(), file.count(), file.light(), variants, file.fill());
+        return new Piece(file.at(), file.count(), file.light(), file.keep(), variants, file.fill());
     }
 
     /**
@@ -168,7 +176,12 @@ public record Piece(At at, IntRange count, boolean light, List<Variant> variants
 
     /** The {@code piece} file itself. */
     public record File(
-            At at, List<String> structures, IntRange count, boolean light, List<Fill> fill) {
+            At at,
+            List<String> structures,
+            IntRange count,
+            boolean light,
+            boolean keep,
+            List<Fill> fill) {
         public static final Codec<File> CODEC =
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
@@ -186,6 +199,8 @@ public record Piece(At at, IntRange count, boolean light, List<Variant> variants
                                                         .forGetter(File::count),
                                                 Fields.optional(Codec.BOOL, "light", false)
                                                         .forGetter(File::light),
+                                                Fields.optional(Codec.BOOL, "keep", false)
+                                                        .forGetter(File::keep),
                                                 Fields.optional(
                                                                 Fill.CODEC.listOf(),
                                                                 "fill",

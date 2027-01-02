@@ -33,12 +33,12 @@ illagers.guardroom(f, size=(5, 7))
 # What was held back stands sorted in bays. One chest is not for the office: it has the mark that the cellar knows.
 f.piece("delivery_mark", "wall",
         v({"o": POST, "c": CHEST, "x": "target", "b": BEAM}, ["oco"], ["o.o"], ["oxo"]),
-        v({"c": CHEST, "x": "target"}, ["c"], ["."], ["x"]))
+        v({"c": CHEST, "x": "target"}, ["c"], ["."], ["x"]), keep=True)
 f.piece("held_goods", "wall",
         v({"o": POST, "b": TOP, "w": "white_wool", "h": "hay_block[axis=x]", "c": CRATE, "s": CASK, "d": "decorated_pot[facing=south]",
            "m": "melon", "l": "lantern"}, ["owoho"], ["bbbbb"], ["sdcm."]),
         v({"s": CASK, "c": CRATE, "h": "hay_block[axis=x]"}, ["sh"], ["c."]), fill=[filled("barrel", "toll", chance=0.5, most=2)])
-f.room("confiscated", "storage", (4, 7), ["delivery_mark", "held_goods", "slop_poi:crates"],
+f.room("confiscated", "storage", (4, 7), ["delivery_mark", "held_goods", "slop_poi:crates"], needs=["delivery_mark"],
        inside={"theme": "slop_poi:toll"})
 
 # The cellar. Tonight's load is on the cart; only the candle on the tally desk burns.

@@ -3,6 +3,9 @@
   "inside": {
     "theme": "slop_poi:toll"
   },
+  "needs": [
+    "slop_places:ninth_tollhouse/delivery_mark"
+  ],
   "pieces": {
     "slop_poi:any": [
       "slop_places:ninth_tollhouse/delivery_mark",

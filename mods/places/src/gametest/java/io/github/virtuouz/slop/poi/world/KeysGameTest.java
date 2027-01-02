@@ -150,19 +150,21 @@ public final class KeysGameTest implements FabricGameTest {
         }
         Villager captive = helper.spawn(EntityType.VILLAGER, new BlockPos(2, 2, 2));
         KeyItem.give(captive, KeyItem.of(poi).orElseThrow());
-        helper.runAfterDelay(300, () -> {
-            var saved = new net.minecraft.nbt.CompoundTag();
-            captive.saveWithoutId(saved);
-            Villager again = EntityType.VILLAGER.create(helper.getLevel());
-            again.load(saved);
-            for (Villager one : List.of(captive, again)) {
-                helper.assertTrue(
-                        one.getOffers().stream()
-                                .anyMatch(offer -> KeyItem.opens(offer.getResult(), poi)),
-                        "the key isn't for sale: " + one.getVillagerData());
-            }
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                300,
+                () -> {
+                    var saved = new net.minecraft.nbt.CompoundTag();
+                    captive.saveWithoutId(saved);
+                    Villager again = EntityType.VILLAGER.create(helper.getLevel());
+                    again.load(saved);
+                    for (Villager one : List.of(captive, again)) {
+                        helper.assertTrue(
+                                one.getOffers().stream()
+                                        .anyMatch(offer -> KeyItem.opens(offer.getResult(), poi)),
+                                "the key isn't for sale: " + one.getVillagerData());
+                    }
+                    helper.succeed();
+                });
     }
 
     private static void look(

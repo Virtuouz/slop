@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "2bac48d1be72d089b4993035309a58749104af70831b78ba1cb193557bbe51e5",
+  "source": "52c5b5d1178e24bd465ecd49a7fddaffd2e692a032eab4bc2fc60d7f78ecaef5",
   "files": {
     "data/slop_places/slop_poi/piece/ninth_tollhouse/arms_rack.json": "aabeb47bc79a56f378c110a7f8079f5618c2bb9a0958f7744033fc1e2f242373",
     "data/slop_places/slop_poi/piece/ninth_tollhouse/bar.json": "ec5c64e9295340f7df4fad1f9ffcc7f2558932332ca23e2408a0051d11493071",
@@ -9,7 +9,7 @@
     "data/slop_places/slop_poi/piece/ninth_tollhouse/cells.json": "284cd1d3f7c758812bfbf8d44257763e9fc6e82d3f609f18507029fa850a2f1c",
     "data/slop_places/slop_poi/piece/ninth_tollhouse/coin.json": "b4f800949be6aaae52f3d0d4d32708108dbc6b13dd78595de649df5962b1ca5a",
     "data/slop_places/slop_poi/piece/ninth_tollhouse/cook_hearth.json": "1d4c69890194fbeb677a1a02c9c748eb7bfeeaad4174a27e33aedbd8b0dcc4b3",
-    "data/slop_places/slop_poi/piece/ninth_tollhouse/delivery_mark.json": "89dfbd454add065221c31e5c3c84d579353aa0917fdd84aeb0508817403a2eea",
+    "data/slop_places/slop_poi/piece/ninth_tollhouse/delivery_mark.json": "ef6a7faa9d45b6d7d819f0d3977a398d9749fe86e7330145435d7504fcc0b6f9",
     "data/slop_places/slop_poi/piece/ninth_tollhouse/duty_table.json": "d23692fb6d9ee3f38c0d2c4850e33014dddf1aa983af581cdfe8a242f5453967",
     "data/slop_places/slop_poi/piece/ninth_tollhouse/held_goods.json": "4f750edcb9d6fc7ee630886bd21e1c13152c08d948b170856d53fbbdfbfdeff2",
     "data/slop_places/slop_poi/piece/ninth_tollhouse/hung_herbs.json": "40f0dea2958b22c0873da25998a78334188845aac676771bc6d106bf39723f47",
@@ -35,7 +35,7 @@
     "data/slop_places/slop_poi/poi/ninth_tollhouse.json": "fc464f097a84a1edcf179aa477d408bb2d84880a7b7b3f5b1aef3e1b1f817422",
     "data/slop_places/slop_poi/purpose/ninth_tollhouse/tollhouse.json": "254ad39e89dc4da48c437ab983ec3b91b8c6454e7ca4e843967f79f61502b45d",
     "data/slop_places/slop_poi/room/ninth_tollhouse/cellar.json": "eb8fde79ffe16d4d465c17799c208d06d31553b9ee6b7de903cba3e07f311c9b",
-    "data/slop_places/slop_poi/room/ninth_tollhouse/confiscated.json": "7559b0b7aef65e7cab979388f68313da6f5c7b8475745ffbe5371bd2188642cc",
+    "data/slop_places/slop_poi/room/ninth_tollhouse/confiscated.json": "cb7b54ed1c7dd99dd0bba0e131139df85b3d00c88550d7e8909b2ad7200566ab",
     "data/slop_places/slop_poi/room/ninth_tollhouse/guardroom.json": "8a4c1d7f0f8bc24a7146e1c81848fa4aa78d35be92274d9aedba50b922cab812",
     "data/slop_places/slop_poi/room/ninth_tollhouse/holding_cell.json": "b797c84571692e389871adcd43c4581483074215c6f0424dac11e8af984094ce",
     "data/slop_places/slop_poi/room/ninth_tollhouse/kitchen.json": "e5b1ffe89a5b143fc496ccbff518fb36d8e2ef239eb041e7dfb0c62477be3684",

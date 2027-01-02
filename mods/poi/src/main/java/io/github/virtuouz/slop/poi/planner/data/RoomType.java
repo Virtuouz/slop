@@ -11,6 +11,7 @@ import java.util.Map;
  *
  * @param pieces the hand-built pieces for each style, or for {@link #ANY_STYLE}, the one that makes
  *     the room what it is first
+ * @param needs those of the pieces without which there is no such room
  * @param count the fewest and most of this room in one place
  * @param maxDoors the most connections its spot may have; halls have more than 3
  * @param requires conditions that are never broken
@@ -23,6 +24,7 @@ public record RoomType(
         Category category,
         Size size,
         Map<String, List<String>> pieces,
+        List<String> needs,
         IntRange count,
         int maxDoors,
         List<Rule> requires,
@@ -39,7 +41,8 @@ public record RoomType(
     /** The same with something else in it. */
     public RoomType with(Inside other) {
         return new RoomType(
-                category, size, pieces, count, maxDoors, requires, prefers, lifts, joins, other);
+                category, size, pieces, needs, count, maxDoors, requires, prefers, lifts, joins,
+                other);
     }
 
     public enum Group {
@@ -98,6 +101,11 @@ public record RoomType(
                                                                     "pieces",
                                                                     Map.of())
                                                             .forGetter(RoomType::pieces),
+                                                    Fields.optional(
+                                                                    Fields.ID.listOf(),
+                                                                    "needs",
+                                                                    List.of())
+                                                            .forGetter(RoomType::needs),
                                                     Fields.optional(
                                                                     IntRange.open(),
                                                                     "count",

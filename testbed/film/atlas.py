@@ -7,8 +7,8 @@ python3 testbed/film/atlas.py <family>/pack testbed/build/atlas slop_places:nint
 ./gradlew :testbed:runBossShots -Pshots=@$PWD/testbed/build/atlas.shots
 
 For each seed: the way up to the door at a player's height, the threshold, each room from its door, a cut open view
-from above and the front at night. 'scene=17x7x9' instead of seeds films a place without rooms, and 'hills'
-puts the structure of that name on ordinary land. In testbed/run/shots/screenshots/atlas.
+from above and the front at night. 'scene=17x7x9' instead of seeds films a place without rooms, and 'hills=taiga'
+puts the structure of that name on ordinary land of that biome. In testbed/run/shots/screenshots/atlas.
 """
 import json
 import pathlib
@@ -24,14 +24,15 @@ GAP = 8  # PoiCommands.GAP
 STEPS = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
 
 
-def pack(family):
+def pack(family, biomes):
     shutil.rmtree(PACK, ignore_errors=True)
     shutil.copytree(family, PACK)
-    hills = PACK / "data/atlas_film/dimension/hills.json"
-    hills.parent.mkdir(parents=True)
-    hills.write_text(json.dumps({"type": "minecraft:overworld", "generator": {
-        "type": "minecraft:noise", "settings": "minecraft:overworld",
-        "biome_source": {"type": "minecraft:fixed", "biome": "minecraft:plains"}}}))
+    (PACK / "data/atlas_film/dimension").mkdir(parents=True)
+    for biome in biomes:
+        (PACK / f"data/atlas_film/dimension/{biome}.json").write_text(json.dumps({
+            "type": "minecraft:overworld", "generator": {
+                "type": "minecraft:noise", "settings": "minecraft:overworld",
+                "biome_source": {"type": "minecraft:fixed", "biome": f"minecraft:{biome}"}}}))
     land = PACK / "data/atlas_film/dimension/meadow.json"
     land.write_text(json.dumps({"type": "minecraft:overworld", "generator": {"type": "minecraft:flat", "settings": {
         "biome": "minecraft:plains", "features": True, "lakes": False, "structure_overrides": [], "layers": [
@@ -62,6 +63,32 @@ class Script:
 def middle(box):
     f = box["from"]
     return f["x"] + box["width"] / 2, f["y"], f["z"] + box["length"] / 2
+
+
+def markers(plan):
+    """As Marker.unpack reads them: kind, id, place, facing and room."""
+    kinds = ["FURNITURE", "LOOT", "MOB", "BOSS", "DECOR", "POST", "CAPTIVE", "KEY"]
+    d = plan["markers"]["data"]
+    for i in range(0, len(d), 5):
+        yield kinds[d[i] >> 4 & 15], plan["markers"]["ids"][d[i] >> 8], d[i + 1:i + 4], ["north", "east", "south", "west"][d[i] & 15], d[i + 4]
+
+
+def open_all(script, plan, names, at, rooms=("kitchen", "armory")):
+    """What is in the chests and barrels of a kitchen and an armory, in their own screens."""
+    done = {}
+    script.step("gamemode creative @a", 5)
+    for kind, name, (x, y, z), facing, spot in markers(plan):
+        what = names[spot].split(":")[-1].split("/")[-1]
+        if kind != "LOOT" or what not in rooms or "vault" in name or done.get(what, 0) > 2:
+            continue
+        floor = next(r["box"]["from"]["y"] for r in plan["rooms"] if r["spot"] == spot)
+        dx, dz = STEPS[facing]
+        done[what] = done.get(what, 0) + 1
+        script.look(at(x + 0.5 + dx * 1.4, floor, z + 0.5 + dz * 1.4), at(x + 0.5, y + 0.5, z + 0.5), 20)
+        script.step("menu 0", 12)
+        script.step(f"shot atlas/{script.name}_open_{what}_{done[what]}", 6)
+        script.step("close", 4)
+    script.step("gamemode spectator @a", 5)
 
 
 def film(script, poi, folder, seed, row):
@@ -115,6 +142,7 @@ def film(script, poi, folder, seed, row):
                 script.shot(what + "_door", at(min(max(mx, f["x"] + 0.3), f["x"] + w - 0.3), f["y"] + 1.62,
                                                min(max(mz, f["z"] + 0.3), f["z"] + l - 0.3)), at(cx, f["y"] + 1.0, cz))
                 break
+    open_all(script, plan, names, at)
     # Cut open floor by floor, from the front and above.
     script.step("gamerule commandModificationBlockLimit 9000000", 2)
     script.step("tick freeze", 2)
@@ -149,32 +177,34 @@ def scene(script, name, size, row):
     script.step("time set 2200", 2)
 
 
-def natural(script, name, spots):
-    """A structure on hills of plains, built as the game builds it there. Where there is no room, the picture is empty."""
+def natural(script, name, biome, spots):
+    """A structure on the hills of a biome, built as the game builds it there. Where there is no room, the picture is empty."""
+    script.name = name.split(":")[1]
+    there = f"atlas_film:{biome}"
     for i, (x, z) in enumerate(spots):
-        script.name = name.split(":")[1]
-        hills = "atlas_film:hills"
-        script.step(f"execute in {hills} run tp @a {x} 140 {z} 0 60", 200)
-        script.step(f"execute in {hills} run place structure {name} {x} 64 {z}", 160)
+        script.step(f"execute in {there} run tp @a {x} 140 {z} 0 60", 200)
+        script.step(f"execute in {there} run place structure {name} {x} 64 {z}", 160)
         script.step("settle", 5)
         script.step("steady", 2)
-        for side, (dx, dz) in {"s": (6, 30), "n": (-6, -30)}.items():
-            script.step(f"execute in {hills} positioned {x + dx} 0 {z + dz} positioned over motion_blocking run"
-                        f" tp @a ~ ~6 ~ facing {x} ~4 {z}", 40)
-            script.step(f"shot atlas/{script.name}_hills_{i}_{side}", 6)
+        for side, (dx, dz) in {"s": (8, 38), "n": (-8, -38)}.items():
+            script.step(f"execute in {there} positioned {x + dx} 0 {z + dz} positioned over motion_blocking run"
+                        f" tp @a ~ ~8 ~ facing {x} ~-2 {z}", 60)
+            script.step(f"shot atlas/{script.name}_{biome}_{i}_{side}", 6)
 
 
 def main():
     family, folder, poi = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
-    pack(family)
+    # hills=forest,snowy_taiga puts it on the land of these biomes.
+    biomes = [b for a in sys.argv[4:] if a.startswith("hills=") for b in a[6:].split(",")]
+    pack(family, biomes)
     script = Script(poi)
     for row, seed in enumerate(a for a in sys.argv[4:] if a.isdigit()):
         film(script, poi, folder, int(seed), row)
     for arg in sys.argv[4:]:
         if arg.startswith("scene="):  # scene=<width>x<height>x<length>
             scene(script, poi, [int(n) for n in arg[6:].split("x")], 0)
-        if arg == "hills":
-            natural(script, poi, [(200, 200), (600, 200), (1000, 200)])
+    for biome in biomes:
+        natural(script, poi, biome, [(200, 200), (600, 200)])
     script.step("hud on")
     print(";\n".join(script.lines))
 

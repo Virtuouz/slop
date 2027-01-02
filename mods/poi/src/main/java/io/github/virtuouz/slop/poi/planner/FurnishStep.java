@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,9 +35,12 @@ final class FurnishStep implements Step {
     static final String NAME = "furnish";
 
     /** Until the history step, keep track of which blocks belong together. */
-    record Group(List<Marker> blocks, boolean dark) {}
+    record Group(List<Marker> blocks, boolean dark, boolean keep) {}
 
     static final Key<List<Group>> GROUPS = new Key<>("groups");
+
+    /** What nobody takes away again: pieces that are to be kept, the key and the vaults. */
+    static final Key<Set<Marker>> KEPT = new Key<>("kept");
 
     @Override
     public String name() {
@@ -58,7 +62,7 @@ final class FurnishStep implements Step {
 
     @Override
     public Set<Key<?>> outputs() {
-        return Set.of(Key.MARKERS, GROUPS);
+        return Set.of(Key.MARKERS, GROUPS, KEPT);
     }
 
     /** Blocks of floor from which on a room counts as a hall. */
@@ -76,6 +80,11 @@ final class FurnishStep implements Step {
         final RoomSpace space;
         final Random random;
         final List<Group> groups = new ArrayList<>();
+
+        /** The pieces that stand, and the blocks of those that are to be kept. */
+        final Set<String> placed = new HashSet<>();
+
+        final List<Marker> kept = new ArrayList<>();
 
         /** The cell before the door that is come through, from the room's corner. */
         int[] door;
@@ -164,6 +173,23 @@ final class FurnishStep implements Step {
         if (noKey.isPresent()) {
             return noKey;
         }
+        for (Filling filling : filled) {
+            for (String need : filling.type.map(RoomType::needs).orElse(List.of())) {
+                if (!filling.placed.contains(need)) {
+                    return Optional.of(filling.name.orElse("a room") + " has no room for " + need);
+                }
+            }
+        }
+        Set<Marker> kept = new HashSet<>();
+        filled.forEach(filling -> kept.addAll(filling.kept));
+        for (Marker marker : markers) {
+            if (marker.kind() == Marker.Kind.KEY) {
+                markers.stream().filter(m -> m.pos().equals(marker.pos())).forEach(kept::add);
+            } else if (Keys.vault(marker)) {
+                kept.add(marker);
+            }
+        }
+        context.put(KEPT, kept);
         context.put(GROUPS, filled.stream().flatMap(f -> f.groups.stream()).toList());
         context.put(Key.MARKERS, List.copyOf(markers));
         return Optional.empty();
@@ -278,8 +304,13 @@ final class FurnishStep implements Step {
                                 : Math.max(0, area - 25) / 8;
             }
             for (int i = count; i > 0; i--) {
+                int start = markers.size();
                 if (!place(piece, filling, first, dark, history, markers)) {
                     break;
+                }
+                filling.placed.add(id);
+                if (piece.keep()) {
+                    filling.kept.addAll(markers.subList(start, markers.size()));
                 }
                 first = false;
             }
@@ -338,7 +369,8 @@ final class FurnishStep implements Step {
                         filling.groups.add(
                                 new Group(
                                         List.copyOf(markers.subList(start, markers.size())),
-                                        piece.light() && dark));
+                                        piece.light() && dark,
+                                        piece.keep()));
                     }
                     return true;
                 }

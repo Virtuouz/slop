@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Review;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
+import io.github.virtuouz.slop.poi.site.Refusals;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -77,8 +78,20 @@ public final class PoiCommands {
                                                                                         .getInteger(
                                                                                                 c,
                                                                                                 "plans")))))
+                                .then(literal("sites").executes(PoiCommands::sites))
                                 .then(literal("confirm").executes(PoiCommands::confirm))
                                 .then(literal("cancel").executes(PoiCommands::cancel))));
+    }
+
+    private static int sites(CommandContext<CommandSourceStack> context) {
+        List<String> lines = Refusals.lines();
+        if (lines.isEmpty()) {
+            context.getSource()
+                    .sendSuccess(() -> Component.literal("No land was looked at yet."), false);
+        }
+        lines.forEach(
+                line -> context.getSource().sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> place() {

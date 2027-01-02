@@ -161,7 +161,7 @@ final class HistoryStep implements Step {
         Set<Marker> removed = new HashSet<>();
         for (FurnishStep.Group group : context.get(FurnishStep.GROUPS)) {
             boolean lost = group.dark();
-            boolean keep = false;
+            boolean keep = group.keep();
             for (Marker marker : group.blocks()) {
                 Pos pos = marker.pos();
                 lost |= damage.reach(pos.x(), pos.y(), pos.z()) >= 0;

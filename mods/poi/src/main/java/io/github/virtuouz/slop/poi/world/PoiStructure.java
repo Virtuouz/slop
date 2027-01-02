@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.poi.planner.Planner;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
+import io.github.virtuouz.slop.poi.site.Refusals;
 import io.github.virtuouz.slop.poi.site.SiteFinder;
 import io.github.virtuouz.slop.poi.world.outside.Setting;
 import io.github.virtuouz.slop.poi.world.outside.Surveyor;
@@ -138,7 +139,9 @@ public final class PoiStructure extends Structure {
                 SiteFinder.Request.of(context, others(context)).besides(others::in);
         for (int tried = 0; tried < TRIES && !left.isEmpty(); tried++) {
             Recipe recipe = region.draw(left, context.random());
-            Optional<SiteFinder.Found> found = SiteFinder.find(request, recipe).found();
+            SiteFinder.Result result = SiteFinder.find(request, recipe);
+            Refusals.count(recipe.id(), result);
+            Optional<SiteFinder.Found> found = result.found();
             if (found.isPresent()) {
                 SiteFinder.Found spot = found.get();
                 BlockPos middle =

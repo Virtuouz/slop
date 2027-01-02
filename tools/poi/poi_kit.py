@@ -143,7 +143,7 @@ class Family:
 
     # Places with rooms.
 
-    def piece(self, name, at, *drawings, count=None, light=False, fill=None):
+    def piece(self, name, at, *drawings, count=None, light=False, fill=None, keep=False):
         drawings = [d.drawing() if isinstance(d, Model) else d for d in drawings]
         most = OUTSIDE if at == "outside" else MOST
         ids = [self.structure(f"furniture/{self.name}/{name}_{i}", d, most) for i, d in enumerate(drawings)]
@@ -152,6 +152,8 @@ class Family:
             data["count"] = between(*count)
         if light:
             data["light"] = True
+        if keep:
+            data["keep"] = True
         if fill:
             data["fill"] = fill
         return self.file("slop_poi/piece", name, data)
@@ -160,11 +162,12 @@ class Family:
         """Something on the land around the house, for the things of a style's around."""
         return {"piece": self.piece(name, "outside", *drawings, fill=fill), **where}
 
-    def room(self, name, category, size, furniture, height=(4, 5), **more):
+    def room(self, name, category, size, furniture, height=(4, 5), needs=(), **more):
         sides = between(*size)
         return self.file("slop_poi/room", name, {
             "category": category, "size": {"width": sides, "length": sides, "height": between(*height)},
-            "pieces": {"slop_poi:any": [self.id(f) for f in furniture]}, **more})
+            "pieces": {"slop_poi:any": [self.id(f) for f in furniture]},
+            **({"needs": [self.id(n) for n in needs]} if needs else {}), **more})
 
     def shape(self, name, **data):
         return self.file("slop_poi/shape", name, data)

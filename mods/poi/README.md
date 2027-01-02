@@ -173,6 +173,7 @@ except by a hidden way, and its key is always to be had before it.
 | `category` | Required: `entrance`, `passage`, `living`, `service`, `storage`, `defense`, `sacred`, `ceremonial`, `treasure`, `prison` or `secret` |
 | `size` | Inside the walls; 3 to 7 wide and long and 3 to 5 high by default |
 | `pieces` | [Pieces](#piecenamejson-a-piece-of-furniture) by style, or `slop_poi:any` for all others: `{ "slop_poi:any": ["<piece>"] }`, the most important first |
+| `needs` | Those of its pieces without which the room makes no sense. If one doesn't fit, the place is drawn again. With `keep` on the piece too it is in every plan |
 | `inside` | [Loot, mobs, carpet and boss](#inside-a-room) |
 | `count` | Fewest and most per place, either may be left out |
 | `max_doors` | Most connections its spot may have, 3 by default. A hall has more |
@@ -256,6 +257,7 @@ Every category brings rules, so that a room with nothing but a category ends up 
 | `structures` | Required: structure files, the best one first; the first that fits is used |
 | `count` | Fewest and most of it in a room, one by default. Large rooms get more of a piece that allows more than one |
 | `light` | `true` for a piece that is only there for the light; it is missing where the room is dark |
+| `keep` | `true` for a piece that is there whatever happened to the place, such as a clue. Nothing takes it out of the way either |
 | `fill` | Which of its containers hold something, see [Filled containers](#filled-containers) |
 
 To make one, build it in the game and save it with a structure block, no wider, longer or higher
@@ -617,6 +619,7 @@ the side of the way in too.
 | `/slop_poi explain <poi> <seed> [style] [history]` | The same for every room of a seed's plan, or what each attempt ran into if there is none |
 | `/slop_poi check [plans]` | Every place with 200 seeds, or as many as said: broken files, rules that can't be met, rooms that never appear, places without a plan for more than one seed in ten |
 | `/slop_poi confirm` | Builds over ground that looks built up |
+| `/slop_poi sites` | For each kind of place, how many spots of the land made since the start would do, and why the others were turned down |
 | `/slop_poi cancel` | Stops placing; what was built stays |
 
 A place of parts shapes the land around it as in a generated world, and only that is cleared. It is

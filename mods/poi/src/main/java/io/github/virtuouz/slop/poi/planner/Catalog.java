@@ -284,6 +284,7 @@ public final class Catalog {
                                     piece.at(),
                                     piece.count(),
                                     piece.light(),
+                                    piece.keep(),
                                     piece.variants(),
                                     fills));
                 });
@@ -755,6 +756,13 @@ public final class Catalog {
                             .filter(block -> !known.block().test(block))
                             .ifPresent(block ->
                                     missing.add("inside.carpet: there is no block " + block));
+                    room.needs().stream()
+                            .filter(piece ->
+                                    room.pieces().isEmpty()
+                                            || !room.pieces().values().stream()
+                                                    .allMatch(of -> of.contains(piece)))
+                            .forEach(piece ->
+                                    missing.add("needs: " + piece + " isn't one of its pieces"));
                     if (!missing.isEmpty()) {
                         problems.add(new Problem(ROOM, id, String.join("; ", missing), true));
                         return;
