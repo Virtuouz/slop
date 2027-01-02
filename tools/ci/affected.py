@@ -175,7 +175,22 @@ class Repo:
         if not file.exists():
             return []
         entries = json.loads(file.read_text(encoding='utf-8')).get('entrypoints', {}).get('fabric-gametest', [])
-        return [e if isinstance(e, str) else e['value'] for e in entries]
+        names = [e if isinstance(e, str) else e['value'] for e in entries]
+        return names + [name for name in self.discovered(module) if name not in names]
+
+    def discovered(self, module):
+        """Classes the build adds to the list by itself. The rule is the one in weapon-tests.gradle."""
+        folder = self.test_folder(module)
+        java = folder / 'java'
+        package = java / 'io/github/virtuouz/slop/testbed'
+        if not (folder.parents[1] / 'weapon-tests.gradle').exists() or not package.is_dir():
+            return []
+        found = []
+        for file in sorted(package.rglob('*GameTest.java')):
+            source = file.read_text(encoding='utf-8', errors='replace')
+            if 'implements FabricGameTest' in source and '@GameTest' in source:
+                found.append('.'.join(file.relative_to(java).with_suffix('').parts))
+        return found
 
     def test_classes(self, module):
         """Class to its tests and the batches it names, read from the sources."""
