@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "6438b44ea2f261050021e416408a904a2f77f8b7bc6f73c2a76a0d100a0165d3",
+  "source": "a6e1a9903dc7dd6a0647e5ab27bc5188dcbe7d0223dd3e46a19cb1d6f0de1d56",
   "files": {
     "data/slop_places/loot_table/choir_below/key.json": "7c4f747ffa0838c87b67f7633af3770dc5bb473bdaa1817cafa9cf67fb16477a",
     "data/slop_places/slop_poi/history/choir_below/being_dug_up.json": "9e0c29c8c567ed8c9f7cf2854267c1d3e0b4abfa2f0ba9f4b9b50138af9fc39d",
@@ -42,7 +42,7 @@
     "data/slop_places/slop_poi/piece/choir_below/spoil.json": "b537cb50834ee58e797177608af5705c4a43c062567d9837b4a3a30c92584d0a",
     "data/slop_places/slop_poi/piece/choir_below/spoil_cart.json": "3a63743719de96214da945c20d3093022617daa896b6d5b41ff02531683e9a5c",
     "data/slop_places/slop_poi/piece/choir_below/supper.json": "88230330b2af7e01130c707d5d6ea197475489de53d7e9c112de482b13f08080",
-    "data/slop_places/slop_poi/piece/choir_below/taper.json": "463c5ee12314f9affb5a0b8326d92d0d95c67c0da4280b444006a7077802fcf3",
+    "data/slop_places/slop_poi/piece/choir_below/taper.json": "a8913377f8fb46b7a9d26c9a12d18d0c73f22685a71413c1ec176841804ead28",
     "data/slop_places/slop_poi/piece/choir_below/tomb_of_gold.json": "67c9f108bca7183b3b9f761c73dde51361d116e4d7956005e4b75a82052dfbd6",
     "data/slop_places/slop_poi/piece/choir_below/votive.json": "35f01efbc01b1ac58437fa53f4b0ae4ff27aac07329a45b1c5c26c8eda67ba43",
     "data/slop_places/slop_poi/piece/choir_below/watch_fire.json": "a99cab7ddb796855ae9a5119350a25af6bbe9616cf8cdeecf9da782c87589190",

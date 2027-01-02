@@ -190,6 +190,13 @@ def inside(script, plan, site, at, front):
         low = f["y"] + 0.6
         for end, (x, high, z) in zip("ab", corners(room) if room.get("open") else ()):
             script.shot(f"{what}_{end}", at(f["x"] + x + 0.5, f["y"] + high - 0.6, f["z"] + z + 0.5), at(f["x"] + w - x - 0.5, low, f["z"] + l - z - 0.5))
+        if room.get("open") and h > 7:
+            # Halls once more along their middle, where the aisles don't hide what stands in it.
+            high = min(6, h - 2)
+            if l >= w:
+                script.shot(what + "_mid", at(f["x"] + w / 2, f["y"] + high, f["z"] + 1.5), at(f["x"] + w / 2, f["y"] + 2, f["z"] + l - 1))
+            else:
+                script.shot(what + "_mid", at(f["x"] + 1.5, f["y"] + high, f["z"] + l / 2), at(f["x"] + w - 1, f["y"] + 2, f["z"] + l / 2))
         if not room.get("open"):
             script.shot(what + "_a", at(f["x"] + 0.4, y, f["z"] + 0.4), at(f["x"] + w, low, f["z"] + l))
             script.shot(what + "_b", at(f["x"] + w - 0.4, y, f["z"] + l - 0.4), at(f["x"], low, f["z"]))

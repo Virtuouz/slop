@@ -192,6 +192,19 @@ threads that make the world, not in a tick.
 | Building in a chunk | 1 ms in the middle, 29 ms at most | 2 ms, 205 ms | 8 ms, 218 ms |
 | In the save | 130 to 150 KB | 190 to 200 KB | 540 to 650 KB |
 
+Four players over the corners of `choir_below` while it is made, and then in its four corners, 45 seconds each at 20 ticks a
+second, with a view of 10 chunks:
+
+| | Chunks there | Mobs | A tick in the middle | 95 of 100 | Worst |
+|---|---|---|---|---|---|
+| Land without a place | | 0 | 2.1 ms | 8.7 ms | 127 ms |
+| The dungeon, being made | 132 of 132 | 136 | 2.1 ms | 10.4 ms | 309 ms |
+| In its corners | 132 of 132 | 138 | 6.3 ms | 11.1 ms | 29 ms |
+
+The worst ticks of the first two rows are those in which the players arrive. Before the repair one tick took 4.8 to 6.6
+seconds: a vault at the edge of a chunk tells the blocks next to it that it changed, and the game then waits until the next
+chunk is made. Vaults and trial spawners now wait for their neighbors instead (`Neighbors` in Slop POI).
+
 ## Frame time of a player's game
 
 This needs a real graphics card, so it is done by hand. On Windows, with the jars built in WSL:

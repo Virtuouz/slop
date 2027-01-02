@@ -1,8 +1,8 @@
 {
   "at": "floor",
   "count": {
-    "max": 5,
-    "min": 4
+    "max": 3,
+    "min": 2
   },
   "light": true,
   "structures": [

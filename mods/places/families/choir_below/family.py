@@ -16,7 +16,7 @@ SLAB, STEP = "polished_deepslate_slab[type=top]", "polished_deepslate_slab[type=
 # Light. Where illagers work there are lanterns; what they haven't reached yet has only its own cold fire.
 f.piece("crown", "ceiling", v({"c": "chain[axis=y]", "x": "chain[axis=x]", "z": "chain[axis=z]", "l": SOUL, "o": "polished_blackstone"}, [".l.", "l.l", ".l."], [".z.", "xox", ".z."], ["...", ".c.", "..."], ["...", ".c.", "..."], ["...", ".c.", "..."]),
         v({"c": "chain[axis=y]", "l": SOUL}, ["l"], ["c"], ["c"]), light=True, count=(2, 4))
-f.piece("taper", "floor", v({"w": "polished_blackstone_wall", "s": "polished_blackstone", "c": "lantern"}, ["w"], ["w"], ["s"], ["c"]), light=True, count=(4, 5))
+f.piece("taper", "floor", v({"w": "polished_blackstone_wall", "s": "polished_blackstone", "c": "lantern"}, ["w"], ["w"], ["s"], ["c"]), light=True, count=(2, 3))
 # Every hall has a light of its own. The halls of the dead have candles, hundreds of them, on the steps of old graves.
 f.piece("votive", "floor", v({"s": "polished_deepslate", "h": STEP, "c": CANDLES, "d": "candle[candles=3,lit=true]", "k": "skeleton_skull[rotation=2]"}, ["hsh", "ssh", "h.."], [".c.", "ck.", "..."]),
         v({"h": STONE, "c": CANDLES, "d": "candle[candles=3,lit=true]"}, ["hd"], ["c."]), light=True, count=(2, 4))
