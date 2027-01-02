@@ -1,6 +1,6 @@
 # Slop Places
 
-Places to find, for [Slop POI](../poi/README.md), which builds them. Only data, no code. In preparation.
+Places to find, for [Slop POI](../poi/README.md), which builds them. Only data, no code.
 
 How often places come is set in `config/slop_poi.json`: `scene_distance` for small scenes, `distance` for ordinary places,
 `landmark_distance` for the large ones. `left_out` takes single places out.
