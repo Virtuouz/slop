@@ -14,7 +14,7 @@
   "rooms": {
     "optional": [
       {
-        "id": "slop_poi:library"
+        "id": "slop_poi:bedroom"
       }
     ],
     "required": [

@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "d8db31c3737911886ab63c7d6b279ee4d0fd0ad68f8bec733434c915168f69b4",
+  "source": "e64865dc0dabc5abfaf17166b497e29209d5213647c376c9f1a6658cf113c249",
   "files": {
     "data/slop_places/slop_poi/piece/burned_farm/barn.json": "476cb9a2354ab45aae8c03ae9a4b487e339e1b3a4af2a06d0cfca6071c85c61d",
     "data/slop_places/slop_poi/piece/burned_farm/cart.json": "1d62b2b4dcd01091610678ae9df8784c1ae0b2812a1bb76767620f48d88df3ed",
@@ -21,7 +21,7 @@
     "data/slop_places/slop_poi/room/burned_farm/kitchen.json": "7237583ef19f52180b86c42b86b908fcef726daaab827a4706ced597c50b423f",
     "data/slop_places/slop_poi/room/burned_farm/sleeping_room.json": "a21afd0a77f402e385bfd75fe98bf3a66bb181e4530378b9561b918438431156",
     "data/slop_places/slop_poi/shape/burned_farm/plan.json": "09641905174478be7badc837e835a38393a664f315dee425f8eacde43f1fb8dc",
-    "data/slop_places/slop_poi/style/burned_farm/burned_timber.json": "c8d7fb9d58feb0cb538a2be112254cec709566c8849758d49a2e1d4840f8c019",
+    "data/slop_places/slop_poi/style/burned_farm/burned_timber.json": "3f16d5ee350df1b3adeb683a1e30cb88a1e468be96261b18cf4462f935783e2d",
     "data/slop_places/structure/furniture/burned_farm/barn_0.nbt": "75a20aa2acd6a78dd122b34a89f8be4191c28883a5dc42bde519cfeb6968da5a",
     "data/slop_places/structure/furniture/burned_farm/cart_0.nbt": "3e4e0faa267c049b2f440acdc0dcfca90bf4e115b2ae87f5c462fe73b026380a",
     "data/slop_places/structure/furniture/burned_farm/charred_bed_0.nbt": "0e7c0b765a31c7f7a0b31f4dec4b2412d314b68549bb6f11d3602f4e943d4562",
@@ -29,8 +29,8 @@
     "data/slop_places/structure/furniture/burned_farm/chimney_0.nbt": "81aef3e35776478f117d773546d171fc4f3fe4c3188bf66ebccc7a9404349bc8",
     "data/slop_places/structure/furniture/burned_farm/cold_hearth_0.nbt": "cacad4c8d6146757c81cbd180e37e12c51c8e9dd2a4a4b8ac490abaad92d8882",
     "data/slop_places/structure/furniture/burned_farm/cold_hearth_1.nbt": "1c30deebc9eb5aec049e644e7207a4f004eaf96a15b2dc5dfc9d822a972e09a0",
-    "data/slop_places/structure/furniture/burned_farm/dead_tree_0.nbt": "32a63c18c99562c4380f23dd880d84bc2b5a60f6c0c2122e2d8e9eb1cb03acc3",
-    "data/slop_places/structure/furniture/burned_farm/dead_tree_1.nbt": "d7e04080fcdc7e0272ac741d3a2652d6d7e5a308b90ae500122043dadafb1db3",
+    "data/slop_places/structure/furniture/burned_farm/dead_tree_0.nbt": "5d5381e8e134d8117e1b49e74052c15a67143789f575d8e1c56cd83f81c88c79",
+    "data/slop_places/structure/furniture/burned_farm/dead_tree_1.nbt": "65b57f63e72167c220a96a93c32d648e45fb722c7650fc3d6f7596b0e3b48b0c",
     "data/slop_places/structure/furniture/burned_farm/false_shelves_0.nbt": "db5fa31f8a59760121414286f68105d8a7fbdfd04cb633b148524e9a332a7435",
     "data/slop_places/structure/furniture/burned_farm/false_shelves_1.nbt": "903f9ea6cead3fdbd139f5d0e120bf63538027c4d565b80939502e15d9e72ede",
     "data/slop_places/structure/furniture/burned_farm/field_0.nbt": "6d1953fc849fbef1d3f8134f56cc1fbfb83e30d6f3658b29863a26294756b810",

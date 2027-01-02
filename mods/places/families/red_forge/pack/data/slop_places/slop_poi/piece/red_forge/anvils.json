@@ -1,9 +1,5 @@
 {
   "at": "middle",
-  "count": {
-    "max": 2,
-    "min": 1
-  },
   "structures": [
     "slop_places:furniture/red_forge/anvils_0",
     "slop_places:furniture/red_forge/anvils_1"

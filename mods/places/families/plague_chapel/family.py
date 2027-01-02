@@ -49,8 +49,25 @@ f.room("charnel", "sacred", (6, 8), ["offertory", "wrapped_dead", "lime_pit", "c
 
 
 def cross(high=3, cloth=True):
-    m = Model().box(0, 0, 0, 0, high, 0, "stripped_dark_oak_log[axis=y]").put(-1, high - 1, 0, "dark_oak_fence[east=true,west=true]").put(1, high - 1, 0, "dark_oak_fence[east=true,west=true]")
-    return m.put(0, 1, 1, "black_wall_banner[facing=south]") if cloth else m
+    m = Model().put(0, 0, 0, "cobblestone").box(0, 1, 0, 0, high, 0, "dark_oak_fence").put(-1, high - 1, 0, "dark_oak_fence[east=true,west=true]").put(1, high - 1, 0, "dark_oak_fence[east=true,west=true]")
+    return m.put(0, high - 1, 0, "stripped_dark_oak_log[axis=y]").put(0, high - 1, 1, "black_wall_banner[facing=south]") if cloth else m
+
+
+def campanile():
+    """White, thin, taller than any tree here, under a cap of green copper. The bell has a cloth tied round it."""
+    m = Model().box(-2, 0, -2, 2, 1, 2, "stone_bricks").box(-1, 2, -1, 1, 12, 1, "calcite")
+    for y in (6, 11):
+        m.box(-2, y, -2, 2, y, 2, "polished_andesite_slab[type=bottom]").box(-1, y, -1, 1, y, 1, "calcite")
+    for y in (4, 8):
+        m.put(0, y, 1, "iron_bars").put(0, y + 1, 1, "iron_bars")
+    m.box(-1, 12, -1, 1, 14, 1, None)
+    for x in (-1, 1):
+        for z in (-1, 1):
+            m.box(x, 12, z, x, 14, z, "stone_brick_wall")
+    m.put(0, 14, 0, "bell[attachment=ceiling,facing=south]").put(0, 13, 0, "black_wool")
+    for y, r in ((15, 2), (16, 1), (17, 1), (18, 0), (19, 0)):
+        m.box(-r, y, -r, r, y, r, "oxidized_cut_copper" if y != 15 else "oxidized_cut_copper_slab[type=top]")
+    return m.put(0, 20, 0, "lightning_rod[facing=up]")
 
 
 def graves(seed, rows=3, along=5):
@@ -74,21 +91,22 @@ around = {
     "fence": {"out": 7, "column": ["minecraft:mossy_cobblestone_wall"], "post": ["minecraft:mossy_cobblestone_wall", "minecraft:cobblestone_wall"], "every": 5, "gaps": 0.2},
     "things": [
         f.thing("graves", graves(1), **{"from": "left", "out": between(2, 3), "along": between(-4, 2), "drape": True}),
-        f.thing("graves_2", graves(3, 4, 3), **{"from": "right", "out": between(2, 3), "along": between(-4, 2), "drape": True}),
+        f.thing("graves_2", graves(3, 4, 3), **{"from": "right", "out": between(6, 8), "along": between(-4, 2), "drape": True}),
         f.thing("graves_3", graves(2, 3, 6), **{"from": "left", "out": between(10, 12), "along": between(-4, 2), "drape": True}),
+        f.thing("campanile", campanile(), **{"from": "right", "out": between(2, 3), "along": between(-5, -3)}),
         f.thing("dead_cart", dead_cart(), **{"from": "front", "out": between(2, 3), "along": between(4, 7)}),
         f.thing("cross_left", cross(5), **{"from": "front", "out": between(8, 9), "along": between(-4, -3), "drape": True}),
         f.thing("cross_right", cross(4, False), **{"from": "front", "out": between(8, 9), "along": between(3, 4), "drape": True}),
         f.thing("yew", *[yards.tree(s, "dark_oak", 6, crown=3.4, thick=True) for s in (21, 22)], **{"from": "back", "out": between(3, 6), "along": between(-8, 8)}),
     ]}
 f.style("white_chapel", {
-    "wall": of("calcite"), "base": of("stone_bricks"), "trim": of("polished_andesite"), "floor": of("smooth_stone"),
+    "wall": of("calcite"), "base": of("stone_bricks"), "trim": of("calcite"), "floor": of("smooth_stone"),
     "roof": of("oxidized_cut_copper"), "roof_stair": of("oxidized_cut_copper_stairs"), "roof_slab": of("oxidized_cut_copper_slab"), "support": of("polished_andesite"),
     "accent": of("polished_andesite"), "wall_stair": of("stone_brick_stairs"), "rail": of("stone_brick_wall"), "foundation": of("stone_bricks"),
     "path": of(("stone_bricks", 2), ("cobblestone", 1)), "window": of("light_gray_stained_glass_pane"), "chimney": of("stone_bricks"),
     "light": of("soul_lantern"), "wood": of("dark_oak_planks"), "stone": of("stone_bricks"), "cloth": of("black_wool")},
     doors={}, roof_shapes=[{"id": "slop_poi:steep"}], window_shapes=[{"id": "slop_poi:lancet"}],
-    outside={"walls": {"base": 2, "support": "slop_poi:buttress", "spacing": 4, "cornice": "slop_poi:ledge"}, "sod": True,
+    outside={"walls": {"base": 2, "support": "slop_poi:pilaster", "spacing": 5, "cornice": "slop_poi:ledge"}, "sod": True,
              "roof": {"pitch": 2, "belfry": True}, "around": around})
 sick = f.history("plague", ["zombie_villager", "zombie_villager", "zombie"], ["slop_poi:themes/chapel"], light=0.7)
 f.house("white_chapel", ["porch", "nave", "vestry", "charnel"], ["slop_poi:shrine", "slop_poi:bedroom"], histories=[sick, ("slop_poi:abandoned", 1)], land="dry_land",

@@ -72,6 +72,8 @@ public record Surroundings(Optional<Box> road, Optional<Box> fence, List<Stand> 
     static final String GUARD = "guard";
     static final String CAPTIVE = "captive";
 
+    private static final int FURTHER = 8;
+
     private static final int TRIES = 24;
 
     /** How much the land under a level thing may differ, and how far it may be from the door's. */
@@ -192,7 +194,8 @@ public record Surroundings(Optional<Box> road, Optional<Box> fence, List<Stand> 
                                 hull,
                                 out,
                                 onRoad ? roadAt(plan, way, around) : -1,
-                                pick(thing.out(), random),
+                                // Where its place is taken, a little further out is better than not at all.
+                                pick(thing.out(), random) + (onRoad ? 0 : i * FURTHER / TRIES),
                                 pick(thing.along(), random),
                                 variant.width(turn),
                                 variant.length(turn));

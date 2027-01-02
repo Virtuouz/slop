@@ -84,7 +84,7 @@
     ],
     "support": [
       {
-        "id": "minecraft:dark_oak_log",
+        "id": "minecraft:polished_blackstone_bricks",
         "weight": 1
       }
     ],
@@ -146,8 +146,8 @@
           },
           "from": "left",
           "out": {
-            "max": 1,
-            "min": 1
+            "max": 2,
+            "min": 2
           },
           "piece": "slop_places:red_forge/chimney_left"
         },
@@ -158,8 +158,8 @@
           },
           "from": "left",
           "out": {
-            "max": 1,
-            "min": 1
+            "max": 2,
+            "min": 2
           },
           "piece": "slop_places:red_forge/chimney_right"
         },
@@ -256,9 +256,9 @@
     },
     "walls": {
       "base": 2,
-      "cornice": "slop_poi:ledge",
+      "cornice": "slop_poi:corbels",
       "spacing": 4,
-      "support": "slop_poi:buttress"
+      "support": "slop_poi:pilaster"
     }
   },
   "roof_shapes": [

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.world.outside;
 import io.github.virtuouz.slop.poi.planner.data.Exterior;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
+import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import java.util.List;
 import net.minecraft.core.Direction;
@@ -29,6 +30,16 @@ record Job(Plan plan, Setting setting, Exterior look, Palette paint, Pen pen, Wa
     boolean taken(int x, int y, int z, Box self) {
         for (Volume volume : volumes()) {
             if (volume.box() != self && Pen.contains(volume.box(), x, y, z)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the spot lies in a room, also in a cellar, which has no volume where it reaches out. */
+    boolean inside(int x, int y, int z) {
+        for (Room room : plan.rooms()) {
+            if (Pen.contains(room.box(), x, y, z)) {
                 return true;
             }
         }

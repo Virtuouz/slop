@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "6e1ed27d0bb3a9de041aad62e99a93e7debafc8244eaa8c20d339a34d58e59a1",
+  "source": "949dcfbdd9bf0bebf37d5ed4ec7bd0220609fe6008b79ebd0d51d387ff12ad6c",
   "files": {
     "data/slop_places/slop_poi/history/hunters_lodge/gone_hunting.json": "6dec0b4e87b03665594fefdf5d647846e49c0d267e77afc5a9cb1a84971798f1",
     "data/slop_places/slop_poi/piece/hunters_lodge/against_the_door.json": "2b2e9c0cdc448c99b9d7277cd0cc448fe139f570319042884429c50cf6d911a1",
@@ -28,7 +28,7 @@
     "data/slop_places/slop_poi/room/hunters_lodge/skinning_room.json": "ea6e4907b2d5de74ff2f530ed91d066d58532f00099dafac46e37e99ebb2e83a",
     "data/slop_places/slop_poi/room/hunters_lodge/trophy_hall.json": "dae5aae3a74ea7352717447224ca13b95bf2ef1335f11dcdea2862bbfe7e9fb7",
     "data/slop_places/slop_poi/shape/hunters_lodge/plan.json": "d589a9c166325c4d1801b051645e0a95927816dfbdc3026b64d15daa2cf94ecb",
-    "data/slop_places/slop_poi/style/hunters_lodge/log_lodge.json": "f8783ae00f9421a73dee40026daf8d130fea8a8607b72706eb01ccc68c1ba304",
+    "data/slop_places/slop_poi/style/hunters_lodge/log_lodge.json": "faac5a22e3368b726814ba1d022df22e2f2c344793df2b95d5ba02481ddd43c7",
     "data/slop_places/structure/furniture/hunters_lodge/against_the_door_0.nbt": "d10d045cf91f485a69146a5d8f54ec59eaf81fc91ec4d593f51d79f34a019c4a",
     "data/slop_places/structure/furniture/hunters_lodge/against_the_door_1.nbt": "d1ed853b865c193383da8c44d6f17894d46c73164b2ae5719f6d00960897b8d8",
     "data/slop_places/structure/furniture/hunters_lodge/antlers_0.nbt": "99ec11a3bb50e79e8ddd89257f71f7bb003d4cbee91bef6091634a8013bc0179",

@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "9837422bb13367e283b5aa9c04eda8d82fdabf92a23d4c9dc40e27582aa6e8db",
+  "source": "afb97e381444d9c47bee97b7a275ba6b2fba5f9442a377cc5d1312c83313ddc7",
   "files": {
     "data/slop_places/slop_poi/history/bee_warden/left_to_bees.json": "e05eebb344869de2c6457b18ad528eaad17f1b2958ddb54670aa8b804c92b031",
     "data/slop_places/slop_poi/piece/bee_warden/bed_comb.json": "897118ab6ad4b5feff10a1909670cac01da7532e6a83a5d231e89cb0b755badf",
@@ -24,7 +24,7 @@
     "data/slop_places/slop_poi/room/bee_warden/warden_bed.json": "4b8336d3b9e4841f7870ddb263bbc66e888806c493ba9d8b40917a24b9a24d44",
     "data/slop_places/slop_poi/room/bee_warden/wax_store.json": "f8aabfde1974d149ba9f7df7e850cc5e12db4df401847b26df46d95852e86eb7",
     "data/slop_places/slop_poi/shape/bee_warden/plan.json": "d589a9c166325c4d1801b051645e0a95927816dfbdc3026b64d15daa2cf94ecb",
-    "data/slop_places/slop_poi/style/bee_warden/bee_cottage.json": "2c29887b6dec53a48f80e8fb8b8f1909ca637f02ee2d0928c0c8dd265b1acd80",
+    "data/slop_places/slop_poi/style/bee_warden/bee_cottage.json": "86bf8e694af54662456ee7481dd34e0915164f3426fc43896a535dda767bca13",
     "data/slop_places/structure/furniture/bee_warden/bed_comb_0.nbt": "20543970358e0dae9f1b95f5663ce0224edc13c66dc4504ee8ef526bc9faf583",
     "data/slop_places/structure/furniture/bee_warden/bed_comb_1.nbt": "3e3ccfbde46167ffb403793e9ea241847407c80296f5ad418b310ead22f28731",
     "data/slop_places/structure/furniture/bee_warden/comb_wall_0.nbt": "340b29cd2ef3fc5ad1aeb059ffd20ee433ae6ff604b8994b414078dce91dfd59",

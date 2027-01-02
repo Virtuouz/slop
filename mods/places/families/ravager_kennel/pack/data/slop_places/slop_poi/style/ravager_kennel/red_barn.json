@@ -163,13 +163,25 @@
         },
         {
           "along": {
+            "max": 12,
+            "min": 10
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:ravager_kennel/hoist"
+        },
+        {
+          "along": {
             "max": -5,
             "min": -8
           },
           "from": "front",
           "out": {
-            "max": 2,
-            "min": 1
+            "max": 3,
+            "min": 2
           },
           "piece": "slop_places:ravager_kennel/trough"
         },

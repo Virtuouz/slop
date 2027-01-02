@@ -59,7 +59,7 @@ def antlers():
 around = {"things": [
     f.thing("antlers", antlers(), **{"from": "front", "out": between(5, 6), "along": between(0)}),
     f.thing("hides", Model().box(0, 0, 0, 0, 2, 0, "spruce_log[axis=y]").box(4, 0, 0, 4, 2, 0, "spruce_log[axis=y]").box(0, 3, 0, 4, 3, 0, "spruce_log[axis=x]").box(1, 1, 0, 3, 2, 0, "brown_wool"), **{"from": "right", "out": between(2, 4), "along": between(-4, 3), "turn": 1}),
-    f.thing("wood", yards.wood_pile(6, "spruce"), **{"from": "left", "out": between(1), "along": between(-4, 4), "turn": 3}),
+    f.thing("wood", yards.wood_pile(6, "spruce"), **{"from": "left", "out": between(2), "along": between(-4, 4), "turn": 3}),
     f.thing("butts", yards.dummies(3), **{"from": "back", "out": between(8, 10), "along": between(-5, 5)}),
     f.thing("sled", Model().box(0, 0, 0, 1, 0, 4, "spruce_slab[type=bottom]").put(0, 1, 3, "bone_block[axis=z]").put(1, 1, 2, "brown_wool"), **{"from": "front", "out": between(2, 3), "along": between(6, 8)}),
     *[f.thing(f"spruce_{i}", *[yards.spruce(s + i, h) for s, h in ((51, 13), (61, 15))], **{"from": side, "out": between(5, 11), "along": between(-9, 9)}) for i, side in enumerate(("left", "right", "back", "back"))],

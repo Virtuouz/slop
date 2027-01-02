@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "e6dbef04a9ac9206870d6d5dec5ee079596f9e94d2353bdd5d4322dfc943a827",
+  "source": "8411c178d372594f7caf01c1cbc5b97b967e683e43c1dda213b892654425420b",
   "files": {
     "data/slop_places/slop_poi/history/last_mile_inn/open_house.json": "fcaa28efda8a68e520c5e2a5b5d28eb882eeb41c25e842995980adb19cc90e3f",
     "data/slop_places/slop_poi/piece/last_mile_inn/block_and_casks.json": "dab6865eb689b2c80efa9ca8ff2d2961220780cd833f899c595a67cf2d1b65b3",
@@ -35,7 +35,7 @@
     "data/slop_places/slop_poi/room/last_mile_inn/number_nine.json": "f304442862dd21508db847b606fc111e09d6ca49eda929f112db3167e67c8919",
     "data/slop_places/slop_poi/room/last_mile_inn/taproom.json": "eeaa2b41bb2e317fe19a88e157676b604eba95f43ad2df84b876a6de0cc509ec",
     "data/slop_places/slop_poi/shape/last_mile_inn/plan.json": "8c087ec1839b97472368bc6c3d4afa2131a1396a0e204d919d45452244a8a266",
-    "data/slop_places/slop_poi/style/last_mile_inn/warm_inn.json": "f2b4c907048724aa1fae07e3fdbad149d81b37686f4c5ca026095adc21ca598b",
+    "data/slop_places/slop_poi/style/last_mile_inn/warm_inn.json": "5415eb2576107bd2a672feb81e27124dded2d7b938248d5769d19478a0c80d29",
     "data/slop_places/structure/furniture/last_mile_inn/block_and_casks_0.nbt": "07736df25f2f919754628b81e08077f5157c803e290745867bfc6701a538fbd2",
     "data/slop_places/structure/furniture/last_mile_inn/block_and_casks_1.nbt": "ce752ff2a223a96867bb577557b9aebc551ccd57762301d2a0baaa67bf19c964",
     "data/slop_places/structure/furniture/last_mile_inn/block_and_casks_2.nbt": "a6bf8725e79394706b0d3b6ad770442c16f6acc7d7d5fecf8202442f0f47d1ec",

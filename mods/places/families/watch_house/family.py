@@ -25,7 +25,7 @@ around = {
     "road": {"out": 13, "width": 3, "length": 24, "worn": 0.15, "blocks": [{"id": f"minecraft:{b}", "weight": w} for b, w in yards.ROAD]},
     "fence": {"out": 9, "every": 3, "gaps": 0.03, **yards.palisade()},
     "things": [
-        f.thing("tower", yards.watch_tower(high=12), **{"from": "front", "out": between(1, 2), "along": between(6, 8)}),
+        f.thing("tower", yards.watch_tower(high=12), **{"from": "front", "out": between(2, 3), "along": between(6, 8)}),
         f.thing("cage", yards.cage(), **{"from": "front", "out": between(2, 4), "along": between(-7, -5)}),
         f.thing("dummies", yards.dummies(), **{"from": "left", "out": between(3, 4), "along": between(-4, 4)}),
         f.thing("cook_fire", yards.cook_fire(), **{"from": "front", "out": between(3), "along": between(-13, -9)}),

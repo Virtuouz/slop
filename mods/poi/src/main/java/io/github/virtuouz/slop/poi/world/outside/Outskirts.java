@@ -181,7 +181,7 @@ final class Outskirts {
                 if (!stand.drape()) {
                     // The land was shaped for it; this closes what is still open below.
                     for (int down = 1; down <= 4; down++) {
-                        if (job.taken(x, y - down, z, null)) {
+                        if (job.taken(x, y - down, z, null) || job.inside(x, y - down, z)) {
                             break;
                         }
                         job.pen().canvas().fill(x, y - down, z, Blocks.DIRT.defaultBlockState());

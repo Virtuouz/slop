@@ -88,14 +88,14 @@ def open_all(script, plan, names, at, rooms=("kitchen", "armory")):
         floor = next(r["box"]["from"]["y"] for r in plan["rooms"] if r["spot"] == spot)
         dx, dz = STEPS[facing]
         done[what] = done.get(what, 0) + 1
-        script.look(at(x + 0.5 + dx * 1.4, floor, z + 0.5 + dz * 1.4), at(x + 0.5, y + 0.5 - 1.62, z + 0.5), 20)
+        script.look(at(x + 0.5 + dx, floor, z + 0.5 + dz), at(x + 0.5, y + 0.5 - 1.62, z + 0.5), 20)
         script.step("menu 0", 12)
         script.step(f"shot atlas/{script.name}_open_{what}_{done[what]}", 6)
         script.step("close", 4)
     script.step("gamemode spectator @a", 5)
 
 
-def film(script, poi, folder, seed, row):
+def film(script, poi, folder, seed, row, only=""):
     stem = poi.replace(":", "-").replace("/", "-")
     saved = json.loads((folder / f"{stem}-{seed}-plan.json").read_text())
     plan, site = saved["plan"], json.loads((folder / f"{stem}-{seed}-site.json").read_text())
@@ -118,6 +118,8 @@ def film(script, poi, folder, seed, row):
     dx, dz = STEPS[way["facing"]]
     wx, wy, wz = middle(way["box"])
     door = lambda away, side, up: at(wx + dx * away - dz * side, wy + up, wz + dz * away + dx * side)  # noqa: E731
+    if only == "open":
+        return open_all(script, plan, {r["spot"]: r["room"] for r in plan["rooms"]}, at)
     script.shot("far", door(60, 18, 1.62 + 4), door(0, 0, 5), 80)
     script.shot("road", door(15, 24, 2.4), door(11, 0, 2.2), 60)
     script.shot("yard", door(20, 20, 13), door(-6, 0, 1), 30)
@@ -129,6 +131,8 @@ def film(script, poi, folder, seed, row):
     script.step("time set 14500", 2)
     script.shot("night", door(15, 8, 1.62), door(0, 0, 3), 40)
     script.step("time set 2200", 2)
+    if only == "outside":
+        return
     names = {s["id"]: s.get("room", "") for s in plan["map"]["spots"]}
     for room in plan["rooms"]:
         box = room["box"]
@@ -221,10 +225,10 @@ def scenes(names):
 def houses(folder, names):
     """atlas.py houses <folder> <id>:<seed> ...: several families in one game; poiCheck wrote each into <folder>/<id>."""
     pairs = [n.split(":") for n in names]
-    pack([ROOT / f"mods/places/families/{n}/pack" for n, _ in pairs], ())
+    pack([ROOT / f"mods/places/families/{n}/pack" for n, *_ in pairs], ())
     script = Script("houses")
-    for row, (name, seed) in enumerate(pairs):
-        film(script, f"slop_places:{name}", pathlib.Path(folder) / name, int(seed), row)
+    for row, (name, seed, *only) in enumerate(pairs):
+        film(script, f"slop_places:{name}", pathlib.Path(folder) / name, int(seed), row, *only)
     script.step("hud on")
     print(";\n".join(script.lines))
 

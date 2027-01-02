@@ -90,7 +90,7 @@
     ],
     "trim": [
       {
-        "id": "minecraft:polished_andesite",
+        "id": "minecraft:calcite",
         "weight": 1
       }
     ],
@@ -156,8 +156,8 @@
           "drape": true,
           "from": "right",
           "out": {
-            "max": 3,
-            "min": 2
+            "max": 8,
+            "min": 6
           },
           "piece": "slop_places:plague_chapel/graves_2"
         },
@@ -173,6 +173,18 @@
             "min": 10
           },
           "piece": "slop_places:plague_chapel/graves_3"
+        },
+        {
+          "along": {
+            "max": -3,
+            "min": -5
+          },
+          "from": "right",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:plague_chapel/campanile"
         },
         {
           "along": {
@@ -234,8 +246,8 @@
     "walls": {
       "base": 2,
       "cornice": "slop_poi:ledge",
-      "spacing": 4,
-      "support": "slop_poi:buttress"
+      "spacing": 5,
+      "support": "slop_poi:pilaster"
     }
   },
   "roof_shapes": [

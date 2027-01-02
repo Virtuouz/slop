@@ -178,6 +178,8 @@ class Family:
 
     def thing(self, name, *drawings, fill=None, **where):
         """Something on the land around the house, for the things of a style's around."""
+        if where.get("from") != "road" and where["out"]["min"] < 2:
+            raise KitError("K-209", f"{name}: nothing stands closer to a house than 2 blocks, set out to 2 or more")
         return {"piece": self.piece(name, "outside", *drawings, fill=fill), **where}
 
     def room(self, name, category, size, furniture, height=(4, 5), needs=(), **more):

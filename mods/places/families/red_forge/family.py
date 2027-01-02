@@ -18,11 +18,12 @@ f.piece("crucible", "wall",
 f.piece("anvils", "middle",
         v({"a": "anvil[facing=east]", "k": "water_cauldron[level=3]", "l": "stripped_oak_log[axis=y]", "g": "grindstone[face=floor,facing=south]", "i": "iron_bars", "m": "magma_block"},
           ["a.m", "...", "k.a"]),
-        v({"a": "anvil[facing=east]", "k": "water_cauldron[level=3]"}, ["ak"]), count=(1, 2))
+        v({"a": "anvil[facing=east]", "k": "water_cauldron[level=3]"}, ["ak"]))
+f.piece("casting_bed", "middle", v({"m": "magma_block", "b": "polished_blackstone_slab[type=bottom]", "i": "iron_bars"}, ["bbbb", "bmmb", "bbbb"]), v({"m": "magma_block"}, ["m"]))
 f.piece("finished_blades", "wall",
         v({"o": POST, "r": SHAFT, "a": "lightning_rod[facing=up]", "B": BEAM, "x": CHEST, "s": "smithing_table"}, ["orxrso"], ["oa.a.o"], ["BBBBBB"]),
         v({"x": CHEST, "s": "smithing_table"}, ["xs"]))
-f.room("forge_floor", "service", ((9, 11), (9, 12)), ["crucible", "anvils", "finished_blades", "slop_poi:buckets", "lamp"], height=(6, 7), needs=["crucible", "anvils"], max_doors=4,
+f.room("forge_floor", "service", ((9, 11), (9, 12)), ["crucible", "anvils", "finished_blades", "casting_bed", "slop_poi:buckets", "lamp"], height=(6, 7), needs=["crucible", "anvils"], max_doors=4,
        inside={"guards": between(2, 3), "theme": "slop_poi:workshop", "mobs": [{"id": "minecraft:vindicator"}]})
 # Where the axes are handed out, over a counter.
 f.piece("counter", "wall",
@@ -74,8 +75,8 @@ def slag():
 around = {
     "road": {"out": 9, "width": 3, "length": 26, "worn": 0.1, "blocks": [{"id": "minecraft:coarse_dirt", "weight": 2}, {"id": "minecraft:dirt_path", "weight": 2}]},
     "things": [
-        f.thing("chimney_left", chimney(17, 1), **{"from": "left", "out": between(1), "along": between(-3, 0)}),
-        f.thing("chimney_right", chimney(14, 2), **{"from": "left", "out": between(1), "along": between(5, 6)}),
+        f.thing("chimney_left", chimney(17, 1), **{"from": "left", "out": between(2), "along": between(-3, 0)}),
+        f.thing("chimney_right", chimney(14, 2), **{"from": "left", "out": between(2), "along": between(5, 6)}),
         f.thing("slag", slag(), **{"from": "back", "out": between(3, 5), "along": between(-6, 6)}),
         f.thing("slag_2", slag(), **{"from": "left", "out": between(9, 11), "along": between(-4, 4)}),
         f.thing("coal_cart", yards.cart([(0, 1, "coal_block"), (1, 1, "coal_block"), (2, 2, "coal_block")]), **{"from": "front", "out": between(2, 3), "along": between(5, 8)}),
@@ -86,12 +87,12 @@ around = {
     ]}
 f.style("forge_brick", {
     "wall": of("bricks"), "base": of("blackstone"), "trim": of("polished_blackstone"), "floor": of("blackstone"),
-    "roof": of("deepslate_tiles"), "roof_stair": of("deepslate_tile_stairs"), "roof_slab": of("deepslate_tile_slab"), "support": of("dark_oak_log"),
+    "roof": of("deepslate_tiles"), "roof_stair": of("deepslate_tile_stairs"), "roof_slab": of("deepslate_tile_slab"), "support": of("polished_blackstone_bricks"),
     "accent": of("polished_blackstone_bricks"), "wall_stair": of("blackstone_stairs"), "rail": of("blackstone_wall"), "foundation": of("blackstone"),
     "path": of(("coarse_dirt", 2), ("dirt_path", 1)), "window": of("iron_bars"), "chimney": of("bricks"), "light": of("lantern"), "wood": of("dark_oak_planks"),
     "stone": of("polished_blackstone_bricks"), "cloth": of("gray_wool")},
     doors={}, roof_shapes=[{"id": "slop_poi:steep"}], window_shapes=[{"id": "slop_poi:grate"}],
-    outside={"walls": {"base": 2, "support": "slop_poi:buttress", "spacing": 4, "cornice": "slop_poi:ledge"}, "roof": {"belfry": False}, "around": around})
+    outside={"walls": {"base": 2, "support": "slop_poi:pilaster", "spacing": 4, "cornice": "slop_poi:corbels"}, "roof": {"belfry": False}, "around": around})
 f.house("forge_brick", ["front_shop", "forge_floor", "coal_store", "armory", "smiths_bunks"], ["slop_poi:storeroom", "slop_poi:mess_hall"], land="dry_land",
         wide=(25, 33), high=(13, 26), route=(3, 4), branches=(1, 2), loops=(0, 1), locks=(1, 1), count=(5, 6), max_mobs=12,
         rules=[{"rooms": [f.id("forge_floor")], "requires": [{"main_route": True}]}], key=illagers.key("Forge Key", "Still warm.", guard=3, frame=2, chest=1))

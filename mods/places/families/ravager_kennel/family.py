@@ -61,11 +61,21 @@ def ring():
     return m
 
 
+def hoist():
+    """Eleven blocks of crane with half an ox on it. It keeps the meat where they can smell it and not reach it."""
+    m = Model().box(-1, 0, -1, 1, 0, 1, "cobbled_deepslate").box(0, 1, 0, 0, 11, 0, yards.log("dark_oak"))
+    m.box(-2, 10, 0, 6, 10, 0, yards.log("dark_oak", "x")).put(1, 9, 0, yards.log("dark_oak", "x")).put(2, 9, 0, "dark_oak_stairs[facing=west,half=top]").put(0, 12, 0, "lantern")
+    m.put(-2, 9, 0, "chain[axis=y]").put(-2, 8, 0, "cobbled_deepslate")
+    m.box(5, 7, 0, 5, 9, 0, "chain[axis=y]").box(4, 5, 0, 6, 6, 0, "red_wool").box(5, 4, 0, 5, 6, 0, "bone_block[axis=y]").put(4, 4, 0, "red_wool").put(6, 6, 0, "bone_block[axis=x]")
+    return m
+
+
 around = {
     "road": {"out": 8, "width": 3, "length": 26, "worn": 0.15, "blocks": [{"id": f"minecraft:{b}", "weight": w} for b, w in yards.ROAD]},
     "things": [
         f.thing("ring", ring(), **{"from": "right", "out": between(3, 4), "along": between(-3, 3)}),
-        f.thing("trough", yards.trough(), **{"from": "front", "out": between(1, 2), "along": between(-8, -5)}),
+        f.thing("hoist", hoist(), **{"from": "front", "out": between(2, 3), "along": between(10, 12)}),
+        f.thing("trough", yards.trough(), **{"from": "front", "out": between(2, 3), "along": between(-8, -5)}),
         f.thing("rick", yards.rick(), **{"from": "left", "out": between(2, 4), "along": between(-6, 0)}),
         f.thing("rick_2", yards.rick(), **{"from": "left", "out": between(3, 5), "along": between(3, 8)}),
         f.thing("feed_cart", yards.cart([(0, 1, "red_wool"), (1, 1, "bone_block[axis=x]"), (2, 2, "red_wool")]), **{"from": "front", "out": between(2, 3), "along": between(5, 8)}),

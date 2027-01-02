@@ -24,6 +24,9 @@ final class Ground {
     /** Steps from the door to the post of the way down. */
     static final int SHAFT_AT = 4;
 
+    /** From this height on a cellar can spare a block for its ceiling. */
+    private static final int CEILING = 4;
+
     private Ground() {}
 
     /** How far around a place the land and what grows on it are cut back. */
@@ -108,6 +111,15 @@ final class Ground {
                     continue;
                 }
                 job.pen().set(x, 0, z, earth);
+                if (Job.covers(box, x, z)) {
+                    // Nobody lives under bare earth: a ceiling of its own, if it stays high enough.
+                    if (box.from().y() + box.height() == 0 && box.height() >= CEILING) {
+                        job.pen()
+                                .canvas()
+                                .fill(x, -1, z, job.paint().state(x, -1, z, Palette.FLOOR));
+                    }
+                    continue;
+                }
                 // On a slope the walls would stand out of the hillside too.
                 for (int y = Math.max(box.from().y(), job.setting().groundAt(x, z) - 1);
                         y < 0;

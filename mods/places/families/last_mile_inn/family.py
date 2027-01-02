@@ -54,11 +54,11 @@ around = {
     "things": [
         f.thing("sign", sign(), **{"from": "front", "out": between(4), "along": between(-7, -5)}),
         f.thing("trough", yards.trough(), **{"from": "left", "out": between(2, 3), "along": between(-3, 3), "turn": 1}),
-        f.thing("coach", yards.cart([(0, 1, CRATE), (2, 2, "hay_block[axis=z]")]), **{"from": "front", "out": between(1, 2), "along": between(6, 9)}),
+        f.thing("coach", yards.cart([(0, 1, CRATE), (2, 2, "hay_block[axis=z]")]), **{"from": "front", "out": between(2, 3), "along": between(6, 9)}),
         f.thing("coach_2", yards.cart(broken=True), **{"from": "left", "out": between(6, 8), "along": between(-4, 4)}),
         f.thing("well", yards.well(), **{"from": "right", "out": between(3, 5), "along": between(-3, 3)}),
         f.thing("garden", yards.plot(8, 6, seed=3), **{"from": "back", "out": between(3, 4), "along": between(-5, 5), "drape": True}),
-        f.thing("wood", yards.wood_pile(5, "spruce"), **{"from": "back", "out": between(1), "along": between(-8, 8), "turn": 2}),
+        f.thing("wood", yards.wood_pile(5, "spruce"), **{"from": "back", "out": between(2), "along": between(-8, 8), "turn": 2}),
         f.thing("lamp_left", yards.lamp_post(), **{"from": "road", "out": between(-3), "along": between(-11, -10), "drape": True}),
         f.thing("lamp_right", yards.lamp_post(), **{"from": "road", "out": between(-3), "along": between(10, 11), "drape": True}),
         f.thing("tree", *[yards.tree(s, "oak", 8) for s in (31, 32, 33)], **{"from": "right", "out": between(8, 11), "along": between(-8, 8)}),

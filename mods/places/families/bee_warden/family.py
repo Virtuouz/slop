@@ -80,7 +80,7 @@ around = {
         f.thing("flowers_2", flowers(["oxeye_daisy", "allium", "dandelion"]), **{"from": "front", "out": between(3), "along": between(6, 9), "drape": True}),
         f.thing("flowers_3", flowers(["cornflower", "dandelion", "allium", "poppy"], 12), **{"from": "back", "out": between(3, 4), "along": between(-4, 4), "drape": True}),
         f.thing("tree", *[yards.tree(s, "cherry", 6, crown=3.0) for s in (41, 42)], **{"from": "back", "out": between(11, 13), "along": between(-8, 8)}),
-        f.thing("wood", yards.wood_pile(4, "birch"), **{"from": "left", "out": between(1), "along": between(3, 5), "turn": 1}),
+        f.thing("wood", yards.wood_pile(4, "birch"), **{"from": "left", "out": between(2), "along": between(3, 5), "turn": 1}),
     ]}
 f.style("bee_cottage", {
     "wall": of("birch_planks"), "base": of("cobblestone"), "trim": of("stripped_oak_log"), "floor": of("oak_planks"),

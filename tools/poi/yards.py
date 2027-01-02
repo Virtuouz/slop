@@ -98,6 +98,9 @@ def dead_tree(seed, high=8, wood="dark_oak"):
             for step in range(1, reach + 1):
                 m.put(x + side[0] * step, y + step // 2, z + side[1] * step,
                       log(wood, "x" if side[0] else "z") if step < 2 else f"{wood}_fence")
+                if step % 2 == 0:
+                    # Where it climbs, something has to carry the next piece.
+                    m.put(x + side[0] * step, y + step // 2 - 1, z + side[1] * step, f"{wood}_fence")
     return m
 
 

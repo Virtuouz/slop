@@ -67,7 +67,7 @@ around = {
         f.thing("barn", frame(), **{"from": "left", "out": between(3, 5), "along": between(-3, 3)}),
         f.thing("field", yards.plot(11, 9, seed=7, crops=("wheat[age=2]", "dead_bush", "wheat[age=1]")), **{"from": "front", "out": between(3, 4), "along": between(-12, -9), "drape": True}),
         f.thing("field_2", yards.plot(9, 7, seed=8, crops=("wheat[age=1]", "dead_bush")), **{"from": "front", "out": between(3, 4), "along": between(9, 11), "drape": True}),
-        f.thing("scarecrow", scarecrow(), **{"from": "front", "out": between(1), "along": between(-8, -7), "drape": True}),
+        f.thing("scarecrow", scarecrow(), **{"from": "front", "out": between(2), "along": between(-8, -7), "drape": True}),
         f.thing("cart", yards.cart(broken=True), **{"from": "back", "out": between(2, 5), "along": between(-6, 6)}),
         f.thing("dead_tree", *[yards.dead_tree(s, 9) for s in (14, 15)], **{"from": "back", "out": between(8, 10), "along": between(-9, 9)}),
     ]}

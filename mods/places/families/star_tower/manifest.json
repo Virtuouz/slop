@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "7b91ed68aa4b8a7ffd78a69cb0cb6a7ba8129599a43df2570feb8812831c8cb6",
+  "source": "b60aa173b72212c92e42fc1ba18dd027b757553261c7310252ba9efa8b3f2ca4",
   "files": {
     "data/slop_places/slop_poi/piece/star_tower/armillary.json": "05676aa5eb622162a2449c5207bc809293dff386fe6dd087b920841bb2d14bdd",
     "data/slop_places/slop_poi/piece/star_tower/bunks.json": "ded74be1e39b6cd555589f92b0cbbe9afe0e0b662d309b7306c6c9a7ce8b3e72",
@@ -20,7 +20,7 @@
     "data/slop_places/slop_poi/piece/star_tower/sundial.json": "4ac2b4a6445977526d55dcf90e3d04bb747c81b784a20cfcc54212362c0745a2",
     "data/slop_places/slop_poi/piece/star_tower/tree.json": "74eb739e53f2f312b759792565fdea0b26be9b76080d6e7f1331c60b9d2a6b96",
     "data/slop_places/slop_poi/poi/star_tower.json": "26064c2a7269e434f32f65596a590a14f0ff14ddb3f72c140cc09274fb7bff8d",
-    "data/slop_places/slop_poi/purpose/star_tower/star_tower.json": "19eeb2e22e478f09a65d3780cc1adcb36f59d87501d93003b93d9bb2e9db22e7",
+    "data/slop_places/slop_poi/purpose/star_tower/star_tower.json": "5c6eb02d9057648b47c7c1d6e4e73f19ba65d5fb7d3a0712a935f68e9f7133aa",
     "data/slop_places/slop_poi/room/star_tower/foyer.json": "d6b6afcb26e3128d943466e563baba6a7ebc83e17827043e087d671c52ff4553",
     "data/slop_places/slop_poi/room/star_tower/observatory.json": "4b48048416ee77252d64a888dafe703eeb7e8aa5d68ad32042f477d844eb107c",
     "data/slop_places/slop_poi/room/star_tower/scriptorium.json": "3f6f38bba7a1ad2a229a53a7d13dd0f8ba7902116ac358ef4c96f449a91ccd4e",
@@ -51,8 +51,8 @@
     "data/slop_places/structure/furniture/star_tower/star_stone_4_0.nbt": "de6bbc31cef6051b0f6c52da9bf92c0526b4f08d491b52680800558721030d38",
     "data/slop_places/structure/furniture/star_tower/star_stone_5_0.nbt": "9873793692df4a8f12b0b8115d9a0b51539513069aa52e34cc38633c596557bd",
     "data/slop_places/structure/furniture/star_tower/sundial_0.nbt": "7655b9fe3e6aa98fc0b4b0b687ee76e6e9cf3931c273beebf78c8b20e5955ed2",
-    "data/slop_places/structure/furniture/star_tower/tree_0.nbt": "4e27b3e49a5e0a37969f001fa2dfc18f30d21c746fb33620d51367fcf5ddb7ca",
-    "data/slop_places/structure/furniture/star_tower/tree_1.nbt": "41f71d6b734db8ae94a38c949f3ea973f1c36fe370dedebd7a9288940ca63e3d",
+    "data/slop_places/structure/furniture/star_tower/tree_0.nbt": "92571d11898d8466e12eed1639df9502c84b62e95679e9a76fd2a2ee414cac42",
+    "data/slop_places/structure/furniture/star_tower/tree_1.nbt": "dcd39e7b9304b7de91a81701b894627b4079273ed76dc33304227d7a0ef95e7d",
     "data/slop_places/tags/worldgen/biome/high_land.json": "7d15eeb0cac4a94c3223f74c6da89054534437af0260a7de58a41d974a3d1575",
     "data/slop_places/worldgen/structure/star_tower.json": "2f64d102fc55c044bc41bc04efce36b5d304fa18941671718b56c21a9cb9c537",
     "pack.mcmeta": "5000e79d5e2bfce7a14f54be0a3d4f3ed10c7f6b8727ed48fe3496264b68dc37"
