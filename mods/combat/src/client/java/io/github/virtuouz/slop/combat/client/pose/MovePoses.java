@@ -36,6 +36,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import io.github.virtuouz.slop.combat.impl.weapon.Wounds;
 import io.github.virtuouz.slop.combat.impl.weapon.lance.Lance;
 import io.github.virtuouz.slop.combat.impl.weapon.ultra.GreatswordPose;
+import io.github.virtuouz.slop.combat.impl.weapon.spear.SpearJoin;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import java.util.HashMap;
 import java.util.Map;
@@ -119,6 +120,7 @@ public final class MovePoses {
         return (main ? current.right : current.left).edge();
     }
 
+    private static final Map<Player, SpearJoin> SPEARS = new java.util.WeakHashMap<>();
     private static final Map<Player, DrawnMotion> MOTION = new java.util.WeakHashMap<>();
 
     private static final Map<Player, Inertia<Quaternionf>> FACING = new java.util.WeakHashMap<>();
@@ -806,13 +808,22 @@ public final class MovePoses {
                         Stance.foot(far));
         // Root motion can advance the walk animation mid-fade. Keep one destination
         // throughout a cut, even on the frame where the walk threshold is crossed.
-        if (axe && now != null && rest == null && guard == null && player.onGround())
-            rest =
-                    io.github.virtuouz.slop.combat.impl.pose.Waiting.opening(
-                            Clips.get(
-                                    net.minecraft.resources.ResourceLocation.parse(
-                                            "slop_combat:battle_axe/main")),
-                            side);
+        if (now != null && rest == null && guard == null) {
+            var id = now.run().plan().id();
+            boolean spear =
+                    id.getNamespace().equals("slop_combat") && id.getPath().startsWith("spear/");
+            // A counter can lift the player. Keep the same guard instead of blending
+            // the reversed shaft a second time against the ordinary item transform.
+            if ((axe && player.onGround()) || spear)
+                rest =
+                        io.github.virtuouz.slop.combat.impl.pose.Waiting.opening(
+                                Clips.get(
+                                        net.minecraft.resources.ResourceLocation.parse(
+                                                spear
+                                                        ? "slop_combat:spear/main"
+                                                        : "slop_combat:battle_axe/main")),
+                                side);
+        }
         if (collapse || idleWound) {
             if (rest != null) base = rest;
             else {
@@ -959,8 +970,13 @@ public final class MovePoses {
         if (run.plan().profile().version() != 2) {
             if (clip != null && clip.take() != null && !paper && !rides) {
                 boolean mirror = run.ask().mirrored();
-                float weight = (float) now.weight();
                 time = Math.max(time, state.pictureTime);
+                SpearJoin spear =
+                        run.part().clip().toString().equals("slop_combat:spear/main")
+                                ? SPEARS.computeIfAbsent(player, k -> new SpearJoin())
+                                : null;
+                if (spear != null) now = spear.carry(now, time);
+                float weight = (float) now.weight();
                 // A new run can replace State before the old clip has returned to guard.
                 // Keep the last rendered joint and socket velocities across that replacement.
                 if (state.motion == null)
@@ -1025,8 +1041,16 @@ public final class MovePoses {
                         axe && (run.node().startsWith("follow_") || run.node().equals("main"))
                                 ? AxeGrip.lead(pose.main(), clip.take(), tick, mirror)
                                 : pose.main();
-                into(main, lead, visible);
-                into(other, pose.other(), visible);
+                into(
+                        main,
+                        spear == null ? lead : spear.arm(lead, true, time, player.hurtTime > 0),
+                        visible);
+                into(
+                        other,
+                        spear == null
+                                ? pose.other()
+                                : spear.arm(pose.other(), false, time, player.hurtTime > 0),
+                        visible);
                 into(mainLeg, pose.mainLeg(), visible);
                 into(otherLeg, pose.otherLeg(), visible);
                 stance = state.motion.held(clip.take().item(pose, tick, mirror), base);
