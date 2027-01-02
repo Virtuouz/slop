@@ -350,8 +350,7 @@ public final class DualWieldBothGameTest implements FabricGameTest {
                 }
             }
             helper.assertTrue(best < strongest, "A weak weapon helps a strong one too much");
-            all.forEach(
-                    combo -> Leaving.leave(combo.player));
+            all.forEach(combo -> Leaving.leave(combo.player));
         });
     }
 

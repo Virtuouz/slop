@@ -95,8 +95,7 @@ public final class ChainSaberGameTest implements FabricGameTest {
                 7,
                 () -> {
                     boolean separate = Engine.of(a).isEmpty() && Engine.of(b).isPresent();
-                    for (var actor : java.util.List.of(a, b))
-                        Leaving.leave(actor);
+                    for (var actor : java.util.List.of(a, b)) Leaving.leave(actor);
                     t.assertTrue(separate, "One stop canceled both");
                     t.succeed();
                 });
