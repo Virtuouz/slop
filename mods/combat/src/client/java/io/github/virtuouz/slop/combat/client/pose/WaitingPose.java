@@ -60,7 +60,24 @@ public final class WaitingPose {
         return !riding && !crouching && !usingItem;
     }
 
+    static boolean keepsGrip(Player p) {
+        return Waiting.keepsGrip(
+                BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString());
+    }
+
     static Stance sample(Player p, float partial) {
+        // Support the shaft through the walking and airborne parts of a shove.
+        var held = BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem());
+        if (held.toString().equals("slop_weapons:glaive")) {
+            if (!p.isAlive()
+                    || p.isPassenger()
+                    || p.isSwimming()
+                    || p.isFallFlying()
+                    || p.isUsingItem()
+                    || p.isCrouching()) return null;
+            return states.computeIfAbsent(p, k -> new WaitingPose())
+                    .pose(p, partial, held.getPath());
+        }
         if (p.isAlive()
                 && !p.isPassenger()
                 && !p.isSwimming()

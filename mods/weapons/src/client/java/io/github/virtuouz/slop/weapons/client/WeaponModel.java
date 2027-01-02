@@ -37,6 +37,14 @@ public final class WeaponModel implements BakedModel, BladeModel {
     private final Optional<Edge> edge;
     private final Optional<WeaponBoxes> boxes;
 
+    private io.github.virtuouz.slop.core.client.look.HeldCurve curve;
+
+    WeaponModel bent(io.github.virtuouz.slop.core.client.look.HeldCurve curve) {
+        var copy = new WeaponModel(quads, transforms, sprite, base, icon, outline, edge, boxes);
+        copy.curve = curve;
+        return copy;
+    }
+
     public boolean drawBoxes(
             ItemStack stack,
             ItemDisplayContext context,
@@ -48,7 +56,7 @@ public final class WeaponModel implements BakedModel, BladeModel {
         if (context == ItemDisplayContext.GUI || boxes.isEmpty()) return false;
         pose.pushPose();
         transforms.getTransform(context).apply(left, pose);
-        boxes.get().draw(stack, context, pose, buffers, light, overlay);
+        boxes.get().draw(stack, context, pose, buffers, light, overlay, curve);
         pose.popPose();
         return true;
     }

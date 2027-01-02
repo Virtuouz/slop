@@ -69,4 +69,31 @@ class WaitingTest {
                 assertTrue(pose.mainFoot().sole().distance(frame.mainFoot().sole()) < .0001f, name);
         }
     }
+
+    @Test
+    void movingGuardIsLimitedToTheTwoCarriedWeapons() throws Exception {
+        assertTrue(Waiting.keepsGrip("slop_weapons:glaive"));
+        assertTrue(Waiting.keepsGrip("slop_weapons:harpoon"));
+        assertFalse(Waiting.keepsGrip("slop_weapons:sword"));
+        assertFalse(Waiting.keepsGrip("other:glaive"));
+        for (int side : new int[] {1, -1}) {
+            var path =
+                    MOD.resolve(
+                            "src/main/resources/assets/slop_combat/slop_combat/clip/glaive/main.clip");
+            var opening = Waiting.opening(Clip.read(Files.readAllBytes(path)), side);
+            var guard = Waiting.sample(opening, side, 1, 0);
+            var gait = Waiting.sample(opening, side, 0, 1);
+            for (float stride : new float[] {0, .05f, .1f, 1}) {
+                var moving = guard.mix(gait, 0, stride);
+                assertEquals(
+                        0,
+                        guard.main()
+                                .weapon()
+                                .difference(moving.main().weapon(), new org.joml.Quaternionf())
+                                .angle(),
+                        .001);
+                assertEquals(0, guard.other().fist().distance(moving.other().fist()), 1e-5);
+            }
+        }
+    }
 }
