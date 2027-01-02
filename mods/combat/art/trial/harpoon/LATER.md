@@ -1,0 +1,4 @@
+- Separate timed attacks from skilled positioning further. Timed is 96% in the group and 103% against the boss. Aim for 70–85% without reducing the benefit of keeping range.
+- The high transfer needs a wider view to show all three catches. Use the previous shoulder take for grip detail.
+- The paired hit flash at 2.10 s precedes the closest posed chests at 2.35 s. Review the prone blend and overlap together before changing the accepted movement.
+- Keep the single-target control visible when tuning toward a 15–20% skilled advantage. The accepted group and boss results are 3% and 6% above the sword.

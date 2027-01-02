@@ -155,6 +155,27 @@ abstract class KnockdownMixin {
         }
     }
 
+    // After all knockdown and get-up rotations, immediately before drawing the torso.
+    @Inject(
+            method =
+                    "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"))
+    private void slop_combat$anchor(
+            LivingEntity entity,
+            float yaw,
+            float partial,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            int light,
+            CallbackInfo info) {
+        if (((LivingEntityRenderer<?, ?>) (Object) this).getModel() instanceof HumanoidModel<?> h)
+            io.github.virtuouz.slop.combat.client.effect.HarpoonLine.chest(entity, h, pose);
+    }
+
     @Inject(
             method =
                     "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",

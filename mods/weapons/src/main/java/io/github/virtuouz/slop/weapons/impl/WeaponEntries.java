@@ -10,7 +10,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 public final class WeaponEntries {
-    public record Parts(String blade, String handle, double damage, double speed) {}
+    public record Parts(
+            String blade, String handle, double damage, double speed, boolean combatTab) {}
 
     public static final Map<String, Parts> ITEMS = load();
 
@@ -31,7 +32,9 @@ public final class WeaponEntries {
                                         row.getAsJsonArray("parts").get(0).getAsString(),
                                         row.getAsJsonArray("parts").get(1).getAsString(),
                                         row.get("damage").getAsDouble(),
-                                        row.get("speed").getAsDouble()));
+                                        row.get("speed").getAsDouble(),
+                                        row.has("combat_tab")
+                                                && row.get("combat_tab").getAsBoolean()));
                     });
         } catch (IOException e) {
             throw new UncheckedIOException(e);

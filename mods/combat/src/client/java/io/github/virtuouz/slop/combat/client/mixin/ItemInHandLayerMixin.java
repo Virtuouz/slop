@@ -77,6 +77,8 @@ abstract class ItemInHandLayerMixin {
                     poseStack,
                     buffers,
                     Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+            io.github.virtuouz.slop.combat.client.effect.HarpoonLine.item(
+                    entity, stack, context, arm == HumanoidArm.LEFT, poseStack);
         }
     }
 }

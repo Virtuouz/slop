@@ -60,6 +60,7 @@ public final class Chains {
 
     static void draw(WorldRenderContext context) {
         if (context.consumers() == null || context.matrixStack() == null) return;
+        HarpoonLine.start();
         var camera = context.camera().getPosition();
         for (var player : context.world().players()) {
             var seen = ClientRuns.of(player.getId());
@@ -86,6 +87,10 @@ public final class Chains {
                                         : seen.at(start.socket(), Vec3.ZERO, seen.now(partial));
                 if (from == null) from = start.before().lerp(start.point(), age > 1 ? 1 : partial);
                 var to = end.before().lerp(end.point(), age > 1 ? 1 : partial);
+                if (HarpoonLine.render(context, player, end, partial, from, to)) {
+                    live = true;
+                    continue;
+                }
                 contactSpan(
                         context,
                         from.subtract(camera),
@@ -113,9 +118,10 @@ public final class Chains {
             contactSpan(context, hand, guide, length.x, point, strength);
             contactSpan(context, guide, head, length.y, point, strength);
         }
+        HarpoonLine.finish();
     }
 
-    private static void span(
+    static void span(
             WorldRenderContext context,
             Vec3 hand,
             Vec3 head,
@@ -160,7 +166,7 @@ public final class Chains {
         }
     }
 
-    private static void line(VertexConsumer out, PoseStack.Pose pose, Vec3 a, Vec3 b, int color) {
+    static void line(VertexConsumer out, PoseStack.Pose pose, Vec3 a, Vec3 b, int color) {
         var normal = b.subtract(a).normalize();
         vertex(out, pose, a, normal, color);
         vertex(out, pose, b, normal, color);

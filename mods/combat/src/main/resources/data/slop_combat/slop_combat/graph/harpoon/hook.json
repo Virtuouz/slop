@@ -1,0 +1,1 @@
+{"clock":{"least":0.1},"buffer":6,"ways":[{"to":"hookboss","from":"boss"},{"to":"hook"}],"edges":{},"nodes":{"hookboss":{"clip":"slop_combat:harpoon/hookboss","ticks":46,"blows":[]},"hook":{"clip":"slop_combat:harpoon/hook","ticks":41,"blows":[]}}}
