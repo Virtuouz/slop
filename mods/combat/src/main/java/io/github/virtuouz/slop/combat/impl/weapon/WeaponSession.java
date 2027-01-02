@@ -261,7 +261,10 @@ public final class WeaponSession {
     }
 
     public void release(Mob body) {
-        if (pins.remove(body) != null) BodyPose.recover(body);
+        if (pins.remove(body) != null) {
+            io.github.virtuouz.slop.combat.impl.weapon.lance.Carry.detach(body);
+            BodyPose.recover(body);
+        }
         nails.remove(body);
         held.remove(body, this);
     }

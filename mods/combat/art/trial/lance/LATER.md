@@ -1,0 +1,4 @@
+- Align each rider's ground shadow with the rendered feet. The current shadow follows the server collision position.
+- Keep the point and the end of the fall visible over the shoulder when several riders overlap.
+- Check for a repeated first release tick when the client corrects a predicted charge under load.
+- Recheck the timed share and the 15 to 20 percent group margin over more fights before further tuning.

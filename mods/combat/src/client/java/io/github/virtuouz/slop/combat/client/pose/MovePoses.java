@@ -33,6 +33,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Inertia;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import io.github.virtuouz.slop.combat.impl.weapon.Wounds;
+import io.github.virtuouz.slop.combat.impl.weapon.lance.Lance;
 import io.github.virtuouz.slop.combat.impl.weapon.ultra.GreatswordPose;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import java.util.HashMap;
@@ -576,7 +577,8 @@ public final class MovePoses {
                                 .add(velocity.subtract(step).scale(u * (1 - u) * (1 - u)));
                 if (state.grounded[age]) feet = feet.add(0, step.y * u * u * (1 - u), 0);
                 if (Clips.get(now.run().part().clip()).take() != null
-                        && !now.run().step().isEmpty()) {
+                        && !now.run().step().isEmpty()
+                        && !Lance.drawnClock(now.run().part().clip())) {
                     Vec3 path;
                     if (state.airborne) {
                         Vec3 older = state.history[Math.min(age + 2, state.history.length - 1)];
@@ -958,7 +960,11 @@ public final class MovePoses {
                 // A measured take already contains foot placement. Carry poses and
                 // grip velocity through entries, follow-ups, interruptions and recovery.
                 Stance.Solved step;
-                double tick = LAYERS.joins() ? state.motion.pickup(now, time) : now.tick();
+                // Early recovery would pull the point to guard between slices of one drive.
+                double tick =
+                        LAYERS.joins() && !Lance.drawnClock(run.part().clip())
+                                ? state.motion.pickup(now, time)
+                                : now.tick();
                 var pose =
                         step =
                                 state.motion.sample(

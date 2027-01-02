@@ -9,15 +9,17 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * While a two-handed weapon is in the main hand, the off hand does nothing: no shield, food, blocks
- * or totem. The item stays where it is.
- */
+/** A two-handed weapon occupies the off hand unless its grip accommodates a shield. */
 public final class TwoHanded {
     private TwoHanded() {}
 
     public static boolean blocksOffHand(LivingEntity entity) {
         ItemStack main = entity.getMainHandItem();
+        var entry = WeaponEntries.of(main);
+        if (entry != null
+                && entry.shield()
+                && entity.getOffhandItem().getUseAnimation()
+                        == net.minecraft.world.item.UseAnim.BLOCK) return false;
         return main.getItem() instanceof WeaponItem
                 && !Weapons.oneHanded(entity.registryAccess(), main)
                 && Weapons.twoHanded(entity.registryAccess(), main);
