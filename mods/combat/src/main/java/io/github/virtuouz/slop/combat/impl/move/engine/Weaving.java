@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.combat.impl.move.engine;
 
-import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
@@ -27,6 +26,7 @@ import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import io.github.virtuouz.slop.combat.impl.move.travel.WorldRoom;
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.HitShare;
 import java.util.Optional;

@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.weapons.impl.look;
 
-import io.github.virtuouz.slop.weapons.impl.WeaponEntries;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
@@ -8,6 +7,7 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.WeaponEntries;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

@@ -11,21 +11,32 @@ import net.minecraft.world.phys.Vec3;
 /** A pair of measured sockets and a slack length, sampled on the attack clock. */
 public final class Chains {
     private record Touch(net.minecraft.world.entity.Entity victim, Vec3 local, long tick) {}
+
     private static final java.util.Map<net.minecraft.world.entity.Entity, Touch> touches =
             new java.util.WeakHashMap<>();
 
-    public static void struck(net.minecraft.world.level.Level level,
+    public static void struck(
+            net.minecraft.world.level.Level level,
             io.github.virtuouz.slop.combat.impl.move.Contact contact) {
         var attacker = level.getEntity(contact.attacker());
         var victim = level.getEntity(contact.victim());
         if (attacker == null || victim == null) return;
-        touches.put(attacker, new Touch(victim, contact.place().subtract(victim.position()),
-                level.getGameTime()));
+        touches.put(
+                attacker,
+                new Touch(
+                        victim, contact.place().subtract(victim.position()), level.getGameTime()));
     }
 
-    private static void contactSpan(WorldRenderContext context, Vec3 a, Vec3 b, double length, Vec3 point, double strength) {
+    private static void contactSpan(
+            WorldRenderContext context,
+            Vec3 a,
+            Vec3 b,
+            double length,
+            Vec3 point,
+            double strength) {
         Vec3 line = b.subtract(a);
-        double u = point == null ? 0 : point.subtract(a).dot(line) / Math.max(1e-6, line.lengthSqr());
+        double u =
+                point == null ? 0 : point.subtract(a).dot(line) / Math.max(1e-6, line.lengthSqr());
         var offset = Vec3.ZERO;
         if (u > .03 && u < .97) {
             Vec3 at = WeaponActions.chain(a, b, length, u);
@@ -54,25 +65,39 @@ public final class Chains {
             var seen = ClientRuns.of(player.getId());
             float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
             var touch = touches.get(player);
-            double ageTicks = touch == null ? 5 : context.world().getGameTime() - touch.tick + partial;
+            double ageTicks =
+                    touch == null ? 5 : context.world().getGameTime() - touch.tick + partial;
             if (ageTicks >= 5) touches.remove(player);
-            var point = ageTicks >= 5 ? null : touch.victim.getPosition(partial).add(touch.local).subtract(camera);
+            var point =
+                    ageTicks >= 5
+                            ? null
+                            : touch.victim.getPosition(partial).add(touch.local).subtract(camera);
             double strength = Math.clamp((5 - ageTicks) / 4, 0, 1);
             boolean live = false;
             for (var end : io.github.virtuouz.slop.combat.impl.weapon.Cables.view(player)) {
                 long age = context.world().getGameTime() - end.tick();
                 if (age > 4) continue;
                 var start = end.start();
-                Vec3 from = start.socket().equals("hand") ? player.getRopeHoldPosition(partial)
-                        : seen == null || start.socket().isEmpty() ? null
-                        : seen.at(start.socket(), Vec3.ZERO, seen.now(partial));
+                Vec3 from =
+                        start.socket().equals("hand")
+                                ? player.getRopeHoldPosition(partial)
+                                : seen == null || start.socket().isEmpty()
+                                        ? null
+                                        : seen.at(start.socket(), Vec3.ZERO, seen.now(partial));
                 if (from == null) from = start.before().lerp(start.point(), age > 1 ? 1 : partial);
                 var to = end.before().lerp(end.point(), age > 1 ? 1 : partial);
-                contactSpan(context, from.subtract(camera), to.subtract(camera), end.length(), point, strength);
+                contactSpan(
+                        context,
+                        from.subtract(camera),
+                        to.subtract(camera),
+                        end.length(),
+                        point,
+                        strength);
                 live = true;
             }
             if (live) continue;
-            if (seen == null || seen.run().track("chain_start") == null
+            if (seen == null
+                    || seen.run().track("chain_start") == null
                     || seen.run().track("chain_guide") == null
                     || seen.run().track("chain_end") == null
                     || seen.run().track("chain_length") == null) continue;
@@ -90,7 +115,13 @@ public final class Chains {
         }
     }
 
-    private static void span(WorldRenderContext context, Vec3 hand, Vec3 head, double length, double contact, Vec3 offset) {
+    private static void span(
+            WorldRenderContext context,
+            Vec3 hand,
+            Vec3 head,
+            double length,
+            double contact,
+            Vec3 offset) {
         if (length <= 0) return;
         int count = Math.clamp((int) Math.ceil(length * 10), 1, 160);
         var out = context.consumers().getBuffer(RenderType.lines());
@@ -135,8 +166,10 @@ public final class Chains {
         vertex(out, pose, b, normal, color);
     }
 
-    private static void vertex(VertexConsumer out, PoseStack.Pose pose, Vec3 p, Vec3 normal, int color) {
+    private static void vertex(
+            VertexConsumer out, PoseStack.Pose pose, Vec3 p, Vec3 normal, int color) {
         out.addVertex(pose, (float) p.x, (float) p.y, (float) p.z)
-                .setColor(color).setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
+                .setColor(color)
+                .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
     }
 }

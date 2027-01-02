@@ -11,12 +11,25 @@ import net.minecraft.world.phys.Vec3;
 /** A model displacement, never a teleport. X = height, Y = pitch in degrees, Z = knee weight. */
 public final class BodyPose {
     private record Transition(long start, int blend, int duration, Vec3 from, Vec3 to) {}
-    private static final AttachmentType<Transition> POSE = AttachmentRegistry.create(
-            ResourceLocation.parse("slop_combat:body_pose"), b -> b.syncWith(StreamCodec.composite(
-                    ByteBufCodecs.VAR_LONG, Transition::start, ByteBufCodecs.VAR_INT, Transition::blend,
-                    ByteBufCodecs.VAR_INT, Transition::duration, ByteBufCodecs.fromCodec(Vec3.CODEC), Transition::from,
-                    ByteBufCodecs.fromCodec(Vec3.CODEC), Transition::to, Transition::new),
-                    AttachmentSyncPredicate.all()));
+
+    private static final AttachmentType<Transition> POSE =
+            AttachmentRegistry.create(
+                    ResourceLocation.parse("slop_combat:body_pose"),
+                    b ->
+                            b.syncWith(
+                                    StreamCodec.composite(
+                                            ByteBufCodecs.VAR_LONG,
+                                            Transition::start,
+                                            ByteBufCodecs.VAR_INT,
+                                            Transition::blend,
+                                            ByteBufCodecs.VAR_INT,
+                                            Transition::duration,
+                                            ByteBufCodecs.fromCodec(Vec3.CODEC),
+                                            Transition::from,
+                                            ByteBufCodecs.fromCodec(Vec3.CODEC),
+                                            Transition::to,
+                                            Transition::new),
+                                    AttachmentSyncPredicate.all()));
 
     public static Vec3 sample(LivingEntity body, float partial) {
         var t = body.getAttached(POSE);
@@ -33,13 +46,27 @@ public final class BodyPose {
 
     private static void set(Mob mob, Vec3 target, int blend, int duration) {
         if (mob.level().isClientSide || WeaponSession.fixed(mob)) return;
-        mob.setAttached(POSE, new Transition(mob.level().getGameTime(), blend, duration, sample(mob, 0), target));
+        mob.setAttached(
+                POSE,
+                new Transition(mob.level().getGameTime(), blend, duration, sample(mob, 0), target));
     }
 
-    public static void kneel(Mob mob) { set(mob, new Vec3(-.375, 0, 1), 4, 40); }
-    public static void sink(Mob mob, double depth, int ticks) { set(mob, new Vec3(-depth, 0, 0), 3, ticks); }
-    public static void reel(Mob mob, int ticks) { set(mob, new Vec3(.12, -65, 0), 3, ticks); }
-    public static void prone(Mob mob, int ticks) { set(mob, new Vec3(-.64, -90, 0), 3, ticks); }
+    public static void kneel(Mob mob) {
+        set(mob, new Vec3(-.375, 0, 1), 4, 40);
+    }
+
+    public static void sink(Mob mob, double depth, int ticks) {
+        set(mob, new Vec3(-depth, 0, 0), 3, ticks);
+    }
+
+    public static void reel(Mob mob, int ticks) {
+        set(mob, new Vec3(.12, -65, 0), 3, ticks);
+    }
+
+    public static void prone(Mob mob, int ticks) {
+        set(mob, new Vec3(-.64, -90, 0), 3, ticks);
+    }
+
     public static void recover(Mob mob) {
         if (mob.hasAttached(POSE)) set(mob, Vec3.ZERO, 4, 4);
     }
@@ -65,7 +92,8 @@ public final class BodyPose {
 
     public static boolean retain(Mob mob) {
         if (!resting.containsKey(mob)) return false;
-        if (mob.onGround() && !flights.containsKey(mob)) resting.compute(mob, (k, ticks) -> ticks + 1);
+        if (mob.onGround() && !flights.containsKey(mob))
+            resting.compute(mob, (k, ticks) -> ticks + 1);
         if (resting.get(mob) >= 15 || mob.deathTime >= 80) {
             resting.remove(mob);
             return false;

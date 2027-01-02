@@ -13,8 +13,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ParticleEngine.class)
 abstract class FilmParticleMixin {
     @Inject(method = "createParticle", at = @At("HEAD"), cancellable = true)
-    private void cleanContact(ParticleOptions kind, double x, double y, double z,
-            double vx, double vy, double vz, CallbackInfoReturnable<Particle> info) {
-        if (Film.daylight && kind.getType() == ParticleTypes.DAMAGE_INDICATOR) info.setReturnValue(null);
+    private void cleanContact(
+            ParticleOptions kind,
+            double x,
+            double y,
+            double z,
+            double vx,
+            double vy,
+            double vz,
+            CallbackInfoReturnable<Particle> info) {
+        if (Film.daylight && kind.getType() == ParticleTypes.DAMAGE_INDICATOR)
+            info.setReturnValue(null);
     }
 }

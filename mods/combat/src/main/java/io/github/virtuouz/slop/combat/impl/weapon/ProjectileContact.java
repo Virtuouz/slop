@@ -23,13 +23,16 @@ public record ProjectileContact(ServerPlayer player, Projectile shot, Vec3 point
 
     static void register() {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((body, source, amount) -> {
-            if (!(body instanceof ServerPlayer player) || !(source.getDirectEntity() instanceof Projectile shot))
-                return true;
+            if (!(body instanceof ServerPlayer player)
+                    || !(source.getDirectEntity() instanceof Projectile shot)) return true;
             var hit = CURRENT.get();
-            var point = hit != null && hit.player == player && hit.shot == shot ? hit.point : shot.position();
+            var point =
+                    hit != null && hit.player == player && hit.shot == shot
+                            ? hit.point
+                            : shot.position();
             int pierce = shot instanceof AbstractArrow arrow ? arrow.getPierceLevel() : 0;
-            return !WeaponRule.held(player).intercept(player,
-                    new WeaponRule.Impact(source, shot, point, pierce, amount));
+            return !WeaponRule.held(player)
+                    .intercept(player, new WeaponRule.Impact(source, shot, point, pierce, amount));
         });
     }
 }

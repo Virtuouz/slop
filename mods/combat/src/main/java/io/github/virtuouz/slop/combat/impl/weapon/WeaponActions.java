@@ -1,17 +1,17 @@
 package io.github.virtuouz.slop.combat.impl.weapon;
 
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
+import io.github.virtuouz.slop.core.api.combat.Immovable;
 import io.github.virtuouz.slop.core.impl.gear.Harm;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.WeakHashMap;
-import net.minecraft.world.item.ItemStack;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
-import io.github.virtuouz.slop.core.api.combat.Immovable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** Per-action state. Lifetimes and the clock belong to the server, never an input message. */
@@ -19,8 +19,11 @@ public final class WeaponActions {
     private WeaponActions() {}
 
     public static boolean pull(LivingEntity body, Vec3 point, double speed) {
-        if (body.level().isClientSide() || !body.isAlive() || body.isPassenger()
-                || !StaggerBars.usesKnockdown(body) || Immovable.is(body)
+        if (body.level().isClientSide()
+                || !body.isAlive()
+                || body.isPassenger()
+                || !StaggerBars.usesKnockdown(body)
+                || Immovable.is(body)
                 || Harm.isBoss(body)
                 || body instanceof Mob && (body.getBbWidth() > 1.4 || body.getBbHeight() > 2.5)
                 || !(speed > 0 && speed <= 2)) return false;
@@ -56,10 +59,16 @@ public final class WeaponActions {
 
     /** Arm from a server rule. Both delays and durations are in server ticks. */
     public static void guard(ServerPlayer owner, int delay, int ticks, int counterTicks) {
-        if (delay < 0 || ticks <= 0 || counterTicks <= 0) throw new IllegalArgumentException("guard");
+        if (delay < 0 || ticks <= 0 || counterTicks <= 0)
+            throw new IllegalArgumentException("guard");
         long start = owner.serverLevel().getGameTime() + delay;
-        GUARDS.put(owner, new Guard(owner.getMainHandItem(), new Parry(start, start + ticks),
-                counterTicks, start + ticks + counterTicks));
+        GUARDS.put(
+                owner,
+                new Guard(
+                        owner.getMainHandItem(),
+                        new Parry(start, start + ticks),
+                        counterTicks,
+                        start + ticks + counterTicks));
     }
 
     public static void cancelGuard(ServerPlayer owner) {
@@ -69,8 +78,10 @@ public final class WeaponActions {
     public static boolean guarding(ServerPlayer owner) {
         Guard guard = GUARDS.get(owner);
         if (guard == null) return false;
-        if (guard.weapon != owner.getMainHandItem() || guard.weapon.isEmpty()
-                || !owner.isAlive() || owner.serverLevel().getGameTime() >= guard.expires) {
+        if (guard.weapon != owner.getMainHandItem()
+                || guard.weapon.isEmpty()
+                || !owner.isAlive()
+                || owner.serverLevel().getGameTime() >= guard.expires) {
             cancelGuard(owner);
             return false;
         }
@@ -85,8 +96,9 @@ public final class WeaponActions {
     }
 
     public static boolean counter(ServerPlayer owner, UUID victim) {
-        if (!guarding(owner) || !GUARDS.get(owner).window.counter(
-                victim, owner.serverLevel().getGameTime())) return false;
+        if (!guarding(owner)
+                || !GUARDS.get(owner).window.counter(victim, owner.serverLevel().getGameTime()))
+            return false;
         cancelGuard(owner);
         return true;
     }

@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.weapons.impl.look;
 
-import io.github.virtuouz.slop.weapons.impl.WeaponEntries;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -9,6 +8,7 @@ import com.google.gson.JsonPrimitive;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.core.api.look.Picture;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.WeaponEntries;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -198,13 +198,16 @@ public final class WeaponLook {
         MaterialColors ofHandle = madeHandle.colors();
         String item = request.item();
         boolean plain = WeaponEntries.ITEMS.containsKey(item);
-        String headFamily = plain && request.blade().isEmpty() && madeBlade.family().isEmpty()
-                ? "metal" : madeBlade.family();
-        String handleFamily = plain && request.handle().isEmpty() && madeHandle.family().isEmpty()
-                ? "metal" : madeHandle.family();
+        String headFamily =
+                plain && request.blade().isEmpty() && madeBlade.family().isEmpty()
+                        ? "metal"
+                        : madeBlade.family();
+        String handleFamily =
+                plain && request.handle().isEmpty() && madeHandle.family().isEmpty()
+                        ? "metal"
+                        : madeHandle.family();
         Drawing blade = drawn(files, item, headFamily, request.headId(), "missing_blade");
-        Drawing handle =
-                drawn(files, item, handleFamily, request.handleId(), "missing_handle");
+        Drawing handle = drawn(files, item, handleFamily, request.handleId(), "missing_handle");
         int field =
                 files.image(handle.file("", ".png"))
                         .map(image -> image.argb().length / image.width())

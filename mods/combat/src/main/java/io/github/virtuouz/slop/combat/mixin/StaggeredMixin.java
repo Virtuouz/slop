@@ -2,15 +2,15 @@ package io.github.virtuouz.slop.combat.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import io.github.virtuouz.slop.combat.impl.CombatConfig;
-import io.github.virtuouz.slop.combat.impl.weapon.BodyPose;
-import net.minecraft.world.entity.Mob;
 import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.ShieldRules;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
+import io.github.virtuouz.slop.combat.impl.weapon.BodyPose;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,7 +33,8 @@ public abstract class StaggeredMixin {
         if (mob.deathTime < 19 || !BodyPose.shared(mob) && !wait) return;
         // Leave vanilla's death events, drops and XP alone. Skip only the final smoke event.
         mob.deathTime++;
-        if (!wait && !mob.isRemoved()) mob.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        if (!wait && !mob.isRemoved())
+            mob.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
         info.cancel();
     }
 

@@ -86,7 +86,8 @@ public final class Engine {
         @Override
         public Footing sweepFrame(Run run, Footing original) {
             if (!run.plan().id().getPath().startsWith("battle_axe/")) return original;
-            return io.github.virtuouz.slop.combat.impl.weapon.Wounds.sweep(fighter.body(), original);
+            return io.github.virtuouz.slop.combat.impl.weapon.Wounds.sweep(
+                    fighter.body(), original);
         }
 
         @Override
@@ -254,17 +255,25 @@ public final class Engine {
     }
 
     private static java.util.Set<Graph.From> directions(LivingEntity body) {
-        return body instanceof ServerPlayer player ? Wish.from(player, false, false) : java.util.Set.of();
+        return body instanceof ServerPlayer player
+                ? Wish.from(player, false, false)
+                : java.util.Set.of();
     }
 
     /** PlayerMoves already checked the down against the buffer. Reserve the opening. */
     static boolean redirect(ServerPlayer player, Run expected, String node) {
         Active active = ACTIVE.get(player.getUUID());
-        if (active == null || active.course.run() != expected || expected.node().equals(node)
-                || active.course.end() != null || !expected.plan().graph().nodes().containsKey(node)) return false;
+        if (active == null
+                || active.course.run() != expected
+                || expected.node().equals(node)
+                || active.course.end() != null
+                || !expected.plan().graph().nodes().containsKey(node)) return false;
         active.course.enter(active, expected.linked(node, expected.ask().held(), now(player)));
-        Sync.changed(active.fighter, active.course.run(),
-                new Footing(now(player), active.stand, Travel.stand(player), player.onGround()), false);
+        Sync.changed(
+                active.fighter,
+                active.course.run(),
+                new Footing(now(player), active.stand, Travel.stand(player), player.onGround()),
+                false);
         return true;
     }
 
@@ -272,7 +281,10 @@ public final class Engine {
         Active active = ACTIVE.get(body.getUUID());
         return active != null
                 && active.course.press(
-                        input, held, Math.max(now(body), Rules.open(active.course.run())), directions(body));
+                        input,
+                        held,
+                        Math.max(now(body), Rules.open(active.course.run())),
+                        directions(body));
     }
 
     /** Forgets a press that counted, so that the node ends without following a link. */

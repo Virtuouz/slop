@@ -39,8 +39,14 @@ public record Graph(
         int keep,
         Optional<Double> buffer,
         Map<String, Charge> charges) {
-    public Graph(Optional<Clock> clock, List<WayIn> ways, Map<String, List<Vec3>> edges,
-                 Map<String, Node> nodes, double shoulders, int keep, Optional<Double> buffer) {
+    public Graph(
+            Optional<Clock> clock,
+            List<WayIn> ways,
+            Map<String, List<Vec3>> edges,
+            Map<String, Node> nodes,
+            double shoulders,
+            int keep,
+            Optional<Double> buffer) {
         this(clock, ways, edges, nodes, shoulders, keep, buffer, Map.of());
     }
 
@@ -437,7 +443,9 @@ public record Graph(
                                                         .optionalFieldOf("if")
                                                         .forGetter(Link::when),
                                                 Codecs.NAME.fieldOf("to").forGetter(Link::to),
-                                                From.CODEC.optionalFieldOf("direction").forGetter(Link::direction))
+                                                From.CODEC
+                                                        .optionalFieldOf("direction")
+                                                        .forGetter(Link::direction))
                                         .apply(link, Link::new),
                         link -> null);
     }

@@ -12,8 +12,13 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(HumanoidArmorLayer.class)
 abstract class TornArmorMixin {
-    @WrapOperation(method = "renderArmorPiece", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/LivingEntity;getItemBySlot(Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack;"))
+    @WrapOperation(
+            method = "renderArmorPiece",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/entity/LivingEntity;getItemBySlot(Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack visible(LivingEntity body, EquipmentSlot slot, Operation<ItemStack> get) {
         return Torn.hidden(body, slot) ? ItemStack.EMPTY : get.call(body, slot);
     }

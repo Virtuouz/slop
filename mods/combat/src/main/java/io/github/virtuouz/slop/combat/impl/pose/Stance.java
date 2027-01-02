@@ -674,8 +674,7 @@ public record Stance(
         return solve(side, slim, armed, near, far, false);
     }
 
-    private Solved solve(
-            int side, boolean slim, boolean armed, int near, int far, boolean guard) {
+    private Solved solve(int side, boolean slim, boolean armed, int near, int far, boolean guard) {
         float aside = slim ? 0.5F : 1;
         Vector3f middle = new Vector3f(hips);
         Quaternionf trunk = new Quaternionf(chest);

@@ -2,11 +2,11 @@ package io.github.virtuouz.slop.combat.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import io.github.virtuouz.slop.combat.impl.weapon.BodyPose;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
 import io.github.virtuouz.slop.combat.client.pose.Falls;
 import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
+import io.github.virtuouz.slop.combat.impl.weapon.BodyPose;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -38,7 +38,9 @@ abstract class KnockdownMixin {
             float t = BodyPose.deathProgress(body, partial);
             float angle = t * t * (3 - 2 * t) * Mth.HALF_PI;
             float size = body.getAgeScale();
-            pose.translate(0, .125 * size * Math.sin(angle) + BodyPose.sample(body, partial).x,
+            pose.translate(
+                    0,
+                    .125 * size * Math.sin(angle) + BodyPose.sample(body, partial).x,
                     -.8 * size * Math.sin(angle));
             pose.mulPose(Axis.XP.rotation(angle));
             return;
@@ -121,7 +123,9 @@ abstract class KnockdownMixin {
             if (entity.deathTime > 0 && BodyPose.shared(entity)) {
                 float t = BodyPose.deathProgress(entity, partial);
                 float w = t * t * (3 - 2 * t);
-                for (var part : java.util.List.of(h.head, h.body, h.rightArm, h.leftArm, h.rightLeg, h.leftLeg)) {
+                for (var part :
+                        java.util.List.of(
+                                h.head, h.body, h.rightArm, h.leftArm, h.rightLeg, h.leftLeg)) {
                     part.xRot *= 1 - w;
                     part.yRot *= 1 - w;
                     part.zRot *= 1 - w;
@@ -140,8 +144,7 @@ abstract class KnockdownMixin {
             if (weight > 0) {
                 h.head.xRot = Mth.lerp(weight, h.head.xRot, .84F);
                 h.hat.copyFrom(h.head);
-                for (var arm : java.util.List.of(h.leftArm, h.rightArm))
-                    arm.xRot *= 1 - weight;
+                for (var arm : java.util.List.of(h.leftArm, h.rightArm)) arm.xRot *= 1 - weight;
                 for (var leg : java.util.List.of(h.leftLeg, h.rightLeg)) {
                     leg.xRot *= 1 - weight;
                     Bending.set(leg, new Bend(1.57F * weight, 6, 0));

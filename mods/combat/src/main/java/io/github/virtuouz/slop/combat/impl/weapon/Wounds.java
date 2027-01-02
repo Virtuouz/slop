@@ -24,33 +24,64 @@ public final class Wounds {
     private Wounds() {}
 
     public record Entry(UUID source, float amount) {
-        static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
-                UUIDUtil.CODEC.fieldOf("source").forGetter(Entry::source),
-                Codec.FLOAT.fieldOf("amount").forGetter(Entry::amount)).apply(i, Entry::new));
+        static final Codec<Entry> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        UUIDUtil.CODEC.fieldOf("source").forGetter(Entry::source),
+                                        Codec.FLOAT.fieldOf("amount").forGetter(Entry::amount))
+                                .apply(i, Entry::new));
     }
 
     public record View(long due, float debt, int links, long recovery) {
         static final View EMPTY = new View(0, 0, 0, 0);
-        static final Codec<View> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.LONG.fieldOf("due").forGetter(View::due),
-                Codec.FLOAT.fieldOf("debt").forGetter(View::debt),
-                Codec.INT.fieldOf("links").forGetter(View::links),
-                Codec.LONG.fieldOf("recovery").forGetter(View::recovery)).apply(i, View::new));
+        static final Codec<View> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Codec.LONG.fieldOf("due").forGetter(View::due),
+                                        Codec.FLOAT.fieldOf("debt").forGetter(View::debt),
+                                        Codec.INT.fieldOf("links").forGetter(View::links),
+                                        Codec.LONG.fieldOf("recovery").forGetter(View::recovery))
+                                .apply(i, View::new));
     }
 
-    private static final AttachmentType<List<Entry>> BOOK = AttachmentRegistry.create(
-            ResourceLocation.parse("slop_combat:wounds"), b -> b.persistent(Entry.CODEC.listOf()));
-    private static final AttachmentType<View> VIEW = AttachmentRegistry.create(
-            ResourceLocation.parse("slop_combat:wound_view"), b -> b.persistent(View.CODEC)
-                    .syncWith(StreamCodec.composite(ByteBufCodecs.VAR_LONG, View::due,
-                            ByteBufCodecs.FLOAT, View::debt, ByteBufCodecs.VAR_INT, View::links,
-                            ByteBufCodecs.VAR_LONG, View::recovery, View::new), AttachmentSyncPredicate.all()));
+    private static final AttachmentType<List<Entry>> BOOK =
+            AttachmentRegistry.create(
+                    ResourceLocation.parse("slop_combat:wounds"),
+                    b -> b.persistent(Entry.CODEC.listOf()));
+    private static final AttachmentType<View> VIEW =
+            AttachmentRegistry.create(
+                    ResourceLocation.parse("slop_combat:wound_view"),
+                    b ->
+                            b.persistent(View.CODEC)
+                                    .syncWith(
+                                            StreamCodec.composite(
+                                                    ByteBufCodecs.VAR_LONG,
+                                                    View::due,
+                                                    ByteBufCodecs.FLOAT,
+                                                    View::debt,
+                                                    ByteBufCodecs.VAR_INT,
+                                                    View::links,
+                                                    ByteBufCodecs.VAR_LONG,
+                                                    View::recovery,
+                                                    View::new),
+                                            AttachmentSyncPredicate.all()));
 
     private record Ease(long start, float from, float to) {}
-    private static final AttachmentType<Ease> LEAN = AttachmentRegistry.create(
-            ResourceLocation.parse("slop_combat:wound_lean"), b -> b.syncWith(StreamCodec.composite(
-                    ByteBufCodecs.VAR_LONG, Ease::start, ByteBufCodecs.FLOAT, Ease::from,
-                    ByteBufCodecs.FLOAT, Ease::to, Ease::new), AttachmentSyncPredicate.all()));
+
+    private static final AttachmentType<Ease> LEAN =
+            AttachmentRegistry.create(
+                    ResourceLocation.parse("slop_combat:wound_lean"),
+                    b ->
+                            b.syncWith(
+                                    StreamCodec.composite(
+                                            ByteBufCodecs.VAR_LONG,
+                                            Ease::start,
+                                            ByteBufCodecs.FLOAT,
+                                            Ease::from,
+                                            ByteBufCodecs.FLOAT,
+                                            Ease::to,
+                                            Ease::new),
+                                    AttachmentSyncPredicate.all()));
 
     public static float weight(LivingEntity body, double partial) {
         var e = body.getAttached(LEAN);
@@ -62,13 +93,23 @@ public final class Wounds {
     public static float recoil(LivingEntity body, float partial) {
         var e = body.getAttached(LEAN);
         if (e == null || e.from >= e.to) return 0;
-        return (float) Math.sin(Math.PI * Math.clamp((body.level().getGameTime() - e.start + partial) / 3, 0, 1));
+        return (float)
+                Math.sin(
+                        Math.PI
+                                * Math.clamp(
+                                        (body.level().getGameTime() - e.start + partial) / 3,
+                                        0,
+                                        1));
     }
 
     private static void publish(ServerPlayer body, View next) {
         if (next.debt != view(body).debt)
-            body.setAttached(LEAN, new Ease(body.level().getGameTime(), weight(body, 0),
-                    Math.clamp(next.debt / 8, 0, 1)));
+            body.setAttached(
+                    LEAN,
+                    new Ease(
+                            body.level().getGameTime(),
+                            weight(body, 0),
+                            Math.clamp(next.debt / 8, 0, 1)));
         body.setAttached(VIEW, next);
     }
 
@@ -76,18 +117,26 @@ public final class Wounds {
     public static net.minecraft.world.phys.Vec3 offset(float factor, double yaw) {
         double angle = Math.toRadians(13 * factor);
         double forward = .703125 * Math.sin(angle);
-        return new net.minecraft.world.phys.Vec3(-forward * Math.sin(Math.toRadians(yaw)),
-                -.07 * factor + .703125 * (Math.cos(angle) - 1), forward * Math.cos(Math.toRadians(yaw)));
+        return new net.minecraft.world.phys.Vec3(
+                -forward * Math.sin(Math.toRadians(yaw)),
+                -.07 * factor + .703125 * (Math.cos(angle) - 1),
+                forward * Math.cos(Math.toRadians(yaw)));
     }
 
-    public static io.github.virtuouz.slop.combat.impl.move.Footing sweep(LivingEntity body,
-            io.github.virtuouz.slop.combat.impl.move.Footing f) {
+    public static io.github.virtuouz.slop.combat.impl.move.Footing sweep(
+            LivingEntity body, io.github.virtuouz.slop.combat.impl.move.Footing f) {
         var a = f.from();
         var b = f.to();
         var u = offset(weight(body, -1), a.yaw());
         var v = offset(weight(body, 0), b.yaw());
-        return new io.github.virtuouz.slop.combat.impl.move.Footing(f.tick(), a.at(a.feet().add(u)),
-                b.at(b.feet().add(v)), f.ground(), f.begin(), f.end(), f.requested());
+        return new io.github.virtuouz.slop.combat.impl.move.Footing(
+                f.tick(),
+                a.at(a.feet().add(u)),
+                b.at(b.feet().add(v)),
+                f.ground(),
+                f.begin(),
+                f.end(),
+                f.requested());
     }
 
     public static View view(LivingEntity body) {
@@ -103,11 +152,14 @@ public final class Wounds {
     }
 
     private record Payment(int ticks, float amount, int links) {}
-    private static final java.util.Map<ServerPlayer, List<Payment>> pending = new java.util.IdentityHashMap<>();
+
+    private static final java.util.Map<ServerPlayer, List<Payment>> pending =
+            new java.util.IdentityHashMap<>();
 
     // Damage during a trade always sees the state before that tick's contacts.
     public static void contact(ServerPlayer owner, int ticks, float amount, int links) {
-        pending.computeIfAbsent(owner, key -> new ArrayList<>()).add(new Payment(ticks, amount, links));
+        pending.computeIfAbsent(owner, key -> new ArrayList<>())
+                .add(new Payment(ticks, amount, links));
     }
 
     private static void pay(ServerPlayer owner) {
@@ -116,12 +168,14 @@ public final class Wounds {
     }
 
     public static void register() {
-        ServerTickEvents.END_SERVER_TICK.register(server -> List.copyOf(pending.keySet()).forEach(Wounds::pay));
+        ServerTickEvents.END_SERVER_TICK.register(
+                server -> List.copyOf(pending.keySet()).forEach(Wounds::pay));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> pay(handler.player));
         ServerTickEvents.START_SERVER_TICK.register(server -> {
             for (var player : server.getPlayerList().getPlayers()) settle(player);
         });
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> settle(handler.player));
+        ServerPlayConnectionEvents.JOIN.register(
+                (handler, sender, server) -> settle(handler.player));
         ServerLivingEntityEvents.AFTER_DEATH.register((body, source) -> clear(body));
     }
 
@@ -134,8 +188,11 @@ public final class Wounds {
 
     public static float split(ServerPlayer bearer, DamageSource source, float loss, float portion) {
         var state = view(bearer);
-        if (state.due <= now(bearer) || !(loss > 0) || !(portion > 0 && portion <= 1)
-                || !(source.getEntity() instanceof LivingEntity attacker) || attacker == bearer
+        if (state.due <= now(bearer)
+                || !(loss > 0)
+                || !(portion > 0 && portion <= 1)
+                || !(source.getEntity() instanceof LivingEntity attacker)
+                || attacker == bearer
                 || bearer.isAlliedTo(attacker)) return loss;
         var entries = new ArrayList<>(bearer.getAttachedOrElse(BOOK, List.of()));
         float amount = loss * portion;
@@ -173,9 +230,12 @@ public final class Wounds {
         if (entries.isEmpty() || !body.isAlive()) return;
         for (var e : entries) {
             var attacker = body.serverLevel().getEntity(e.source);
-            DamageSource source = attacker instanceof Player p ? body.damageSources().playerAttack(p)
-                    : attacker instanceof LivingEntity mob ? body.damageSources().mobAttack(mob)
-                    : body.damageSources().generic();
+            DamageSource source =
+                    attacker instanceof Player p
+                            ? body.damageSources().playerAttack(p)
+                            : attacker instanceof LivingEntity mob
+                                    ? body.damageSources().mobAttack(mob)
+                                    : body.damageSources().generic();
             body.getCombatTracker().recordDamage(source, e.amount);
             body.setHealth(body.getHealth() - e.amount);
             if (!body.isAlive()) {

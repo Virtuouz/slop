@@ -83,7 +83,8 @@ public final class Playing {
         this(blendLimit, run -> false);
     }
 
-    public Playing(ToDoubleFunction<Run> blendLimit, java.util.function.Predicate<Run> measuredPackage) {
+    public Playing(
+            ToDoubleFunction<Run> blendLimit, java.util.function.Predicate<Run> measuredPackage) {
         this.blendLimit = blendLimit;
         this.measuredPackage = measuredPackage;
     }
@@ -294,8 +295,12 @@ public final class Playing {
                 tick = rest.first() + Math.min(1, done) * (rest.end() - rest.first());
                 // Short rests can run out before the three-tick joint and item joins.
                 // Leave authored time alone. Pay the return on the presentation clock.
-                out = Math.min(out, measuredPackage.test(run)
-                        ? 1 - (time - end) / OUT : (1 - done) / 0.6);
+                out =
+                        Math.min(
+                                out,
+                                measuredPackage.test(run)
+                                        ? 1 - (time - end) / OUT
+                                        : (1 - done) / 0.6);
             } else {
                 out = Math.min(out, 1 - (cut - end) / OUT);
             }

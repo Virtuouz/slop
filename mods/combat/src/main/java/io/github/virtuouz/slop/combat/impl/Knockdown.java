@@ -1,10 +1,10 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
-import io.github.virtuouz.slop.combat.impl.weapon.BodyPose;
-import io.github.virtuouz.slop.combat.impl.weapon.WeaponSession;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
+import io.github.virtuouz.slop.combat.impl.weapon.BodyPose;
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponSession;
 import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.combat.Immovable;
@@ -371,15 +371,22 @@ public final class Knockdown {
 
     private static boolean knees(ServerPlayer player) {
         if (player == null) return false;
-        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
-        String path = item.getNamespace().equals("slop_weapons") ? item.getPath()
-                : item.getNamespace() + "/" + item.getPath();
+        var item =
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(
+                        player.getMainHandItem().getItem());
+        String path =
+                item.getNamespace().equals("slop_weapons")
+                        ? item.getPath()
+                        : item.getNamespace() + "/" + item.getPath();
         var file = ResourceLocation.parse("slop_combat:slop_combat/reaction/" + path + ".json");
         var resource = player.getServer().getResourceManager().getResource(file);
         if (resource.isEmpty()) return false;
         try (var reader = resource.get().openAsReader()) {
-            return com.google.gson.JsonParser.parseReader(reader).getAsJsonObject()
-                    .get("reaction").getAsString().equals("kneel");
+            return com.google.gson.JsonParser.parseReader(reader)
+                    .getAsJsonObject()
+                    .get("reaction")
+                    .getAsString()
+                    .equals("kneel");
         } catch (java.io.IOException | RuntimeException ex) {
             com.mojang.logging.LogUtils.getLogger().warn("Invalid reaction {}", file, ex);
             return false;

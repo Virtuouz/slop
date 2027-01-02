@@ -35,8 +35,11 @@ abstract class ItemInHandLayerMixin {
             MultiBufferSource buffers,
             int light,
             CallbackInfo info) {
-        if (io.github.virtuouz.slop.combat.impl.weapon.Torn.hidden(entity, arm == entity.getMainArm()
-                ? net.minecraft.world.entity.EquipmentSlot.MAINHAND : net.minecraft.world.entity.EquipmentSlot.OFFHAND)) {
+        if (io.github.virtuouz.slop.combat.impl.weapon.Torn.hidden(
+                entity,
+                arm == entity.getMainArm()
+                        ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
+                        : net.minecraft.world.entity.EquipmentSlot.OFFHAND)) {
             info.cancel();
             return;
         }

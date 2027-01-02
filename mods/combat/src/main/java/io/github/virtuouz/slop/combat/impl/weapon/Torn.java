@@ -16,10 +16,12 @@ import net.minecraft.world.phys.Vec3;
 /** Wearer and stack identity own the timer. A display has no inventory, pickup or second throw. */
 public final class Torn {
     private record Key(LivingEntity body, EquipmentSlot slot) {}
+
     private static final Map<Key, Torn> pieces = new HashMap<>();
-    private static final AttachmentType<Integer> MASK = AttachmentRegistry.create(
-            ResourceLocation.parse("slop_combat:torn"), b ->
-                    b.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+    private static final AttachmentType<Integer> MASK =
+            AttachmentRegistry.create(
+                    ResourceLocation.parse("slop_combat:torn"),
+                    b -> b.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
     private final Key key;
     private final ItemStack stack;
     private final Display.ItemDisplay copy;
@@ -34,20 +36,28 @@ public final class Torn {
         velocity = throwVelocity;
         start = level.getGameTime();
         stack = key.body.getItemBySlot(key.slot);
-        copy = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level) {
-            @Override public boolean shouldBeSaved() { return false; }
-        };
+        copy =
+                new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level) {
+                    @Override
+                    public boolean shouldBeSaved() {
+                        return false;
+                    }
+                };
         copy.getSlot(0).set(stack.copyWithCount(1));
         copy.setPos(key.body.getEyePosition());
         level.addFreshEntity(copy);
     }
 
     public static boolean tear(LivingEntity body, EquipmentSlot slot, Vec3 velocity) {
-        if (!(body.level() instanceof ServerLevel level) || !body.isAlive() || hidden(body, slot)
+        if (!(body.level() instanceof ServerLevel level)
+                || !body.isAlive()
+                || hidden(body, slot)
                 || !Double.isFinite(velocity.lengthSqr())) return false;
         var stack = body.getItemBySlot(slot);
-        if (stack.isEmpty() || !(slot.isArmor() ? stack.getItem() instanceof ArmorItem
-                : stack.getItem() instanceof ShieldItem)) return false;
+        if (stack.isEmpty()
+                || !(slot.isArmor()
+                        ? stack.getItem() instanceof ArmorItem
+                        : stack.getItem() instanceof ShieldItem)) return false;
         var key = new Key(body, slot);
         var piece = new Torn(key, velocity, level);
         pieces.put(key, piece);
@@ -64,7 +74,9 @@ public final class Torn {
     public static boolean inactive(LivingEntity body, EquipmentSlot slot) {
         if (body.level().isClientSide() || !hidden(body, slot)) return false;
         Torn p = pieces.get(new Key(body, slot));
-        return p != null && p.stack == body.getItemBySlot(slot) && p.level == body.level()
+        return p != null
+                && p.stack == body.getItemBySlot(slot)
+                && p.level == body.level()
                 && p.level.getGameTime() - p.start < 50;
     }
 
@@ -85,8 +97,12 @@ public final class Torn {
     private void tick() {
         LivingEntity body = key.body;
         long age = level.getGameTime() - start;
-        if (!body.isAlive() || body.isRemoved() || body.level() != level || age >= 100
-                || stack.isEmpty() || stack != body.getItemBySlot(key.slot)) {
+        if (!body.isAlive()
+                || body.isRemoved()
+                || body.level() != level
+                || age >= 100
+                || stack.isEmpty()
+                || stack != body.getItemBySlot(key.slot)) {
             end();
             return;
         }
@@ -94,18 +110,33 @@ public final class Torn {
             restored = true;
             update();
             body.playSound(net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_IRON.value(), .5f, .7f);
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT,
-                    body.getX(), body.getY(.65), body.getZ(), 8, .2, .3, .2, .01);
+            level.sendParticles(
+                    net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT,
+                    body.getX(),
+                    body.getY(.65),
+                    body.getZ(),
+                    8,
+                    .2,
+                    .3,
+                    .2,
+                    .01);
         }
         if (velocity != Vec3.ZERO) {
             var end = copy.position().add(velocity);
-            var result = level.clip(new net.minecraft.world.level.ClipContext(copy.position(), end,
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                    net.minecraft.world.level.ClipContext.Fluid.NONE, copy));
+            var result =
+                    level.clip(
+                            new net.minecraft.world.level.ClipContext(
+                                    copy.position(),
+                                    end,
+                                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                                    net.minecraft.world.level.ClipContext.Fluid.NONE,
+                                    copy));
             copy.setPos(result.getLocation());
             copy.setYRot(copy.getYRot() + 30);
-            velocity = result.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
-                    ? Vec3.ZERO : velocity.scale(.98).add(0, -.08, 0);
+            velocity =
+                    result.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                            ? Vec3.ZERO
+                            : velocity.scale(.98).add(0, -.08, 0);
         }
     }
 

@@ -14,21 +14,34 @@ import net.minecraft.world.phys.*;
 /** Submit all live segments together at each sample. Start a fresh pass on reversal. */
 public final class LivePass {
     public record Part(String id, int priority, double radius, double damage, double stagger) {
-        public static final Codec<Part> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.STRING.fieldOf("id").forGetter(Part::id),
-                Codec.INT.fieldOf("priority").forGetter(Part::priority),
-                Codec.doubleRange(.001, 4).fieldOf("radius").forGetter(Part::radius),
-                Codec.doubleRange(0, 100).fieldOf("damage").forGetter(Part::damage),
-                Codec.doubleRange(0, 100).fieldOf("stagger").forGetter(Part::stagger)).apply(i, Part::new));
+        public static final Codec<Part> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        Codec.STRING.fieldOf("id").forGetter(Part::id),
+                                        Codec.INT.fieldOf("priority").forGetter(Part::priority),
+                                        Codec.doubleRange(.001, 4)
+                                                .fieldOf("radius")
+                                                .forGetter(Part::radius),
+                                        Codec.doubleRange(0, 100)
+                                                .fieldOf("damage")
+                                                .forGetter(Part::damage),
+                                        Codec.doubleRange(0, 100)
+                                                .fieldOf("stagger")
+                                                .forGetter(Part::stagger))
+                                .apply(i, Part::new));
     }
+
     public record Segment(Part part, Vec3 oldBase, Vec3 oldTip, Vec3 base, Vec3 tip) {}
+
     public record Hit(LivingEntity body, Part part, Vec3 point, double fraction) {
         public boolean apply(ServerPlayer owner, double damage, double stagger) {
             if (!Targets.sweptUp(owner, body) || owner.level() != body.level()) return false;
             var source = owner.damageSources().playerAttack(owner);
-            if (part.damage * damage > 0 && !body.hurt(source, (float) (part.damage * damage))) return false;
+            if (part.damage * damage > 0 && !body.hurt(source, (float) (part.damage * damage)))
+                return false;
             if (body instanceof Mob mob) Stagger.add(mob, owner, stagger * part.stagger);
-            if (body instanceof ServerPlayer player) Stagger.add(player, source, stagger * part.stagger);
+            if (body instanceof ServerPlayer player)
+                Stagger.add(player, source, stagger * part.stagger);
             return true;
         }
     }
@@ -36,8 +49,11 @@ public final class LivePass {
     private final Set<UUID> hit = new HashSet<>();
 
     static Vec3 clip(ServerPlayer owner, Vec3 a, Vec3 b) {
-        return owner.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, owner)).getLocation();
+        return owner.level()
+                .clip(
+                        new ClipContext(
+                                a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner))
+                .getLocation();
     }
 
     private final Map<LivingEntity, Hit> best = new LinkedHashMap<>();
@@ -51,9 +67,18 @@ public final class LivePass {
     public void collect(ServerPlayer owner, List<Segment> segments) {
         for (var s : segments) {
             var part = s.part;
-            var bounds = new AABB(s.oldBase, s.oldTip).minmax(new AABB(s.base, s.tip)).inflate(part.radius);
-            var bodies = owner.level().getEntitiesOfClass(LivingEntity.class, bounds,
-                    body -> !hit.contains(body.getUUID()) && Targets.sweptUp(owner, body));
+            var bounds =
+                    new AABB(s.oldBase, s.oldTip)
+                            .minmax(new AABB(s.base, s.tip))
+                            .inflate(part.radius);
+            var bodies =
+                    owner.level()
+                            .getEntitiesOfClass(
+                                    LivingEntity.class,
+                                    bounds,
+                                    body ->
+                                            !hit.contains(body.getUUID())
+                                                    && Targets.sweptUp(owner, body));
             if (bodies.isEmpty()) continue;
             double distance = Math.max(s.oldBase.distanceTo(s.base), s.oldTip.distanceTo(s.tip));
             int steps = Math.clamp((int) Math.ceil(distance / part.radius), 1, 4096);
@@ -75,8 +100,12 @@ public final class LivePass {
 
     public List<Hit> finish() {
         best.keySet().forEach(body -> hit.add(body.getUUID()));
-        var hits = best.values().stream().sorted(Comparator.comparingDouble(Hit::fraction)
-                .thenComparingInt(h -> h.body.getId())).toList();
+        var hits =
+                best.values().stream()
+                        .sorted(
+                                Comparator.comparingDouble(Hit::fraction)
+                                        .thenComparingInt(h -> h.body.getId()))
+                        .toList();
         best.clear();
         return hits;
     }

@@ -68,8 +68,10 @@ public final class Rules {
                         .max()
                         .orElse(run.start());
         var window = io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.of(run).window(run);
-        return run.end() - (window == null ? Math.min(OPEN, (run.end() - struck) / 2)
-                : Math.min(window.lead(), run.end() - struck));
+        return run.end()
+                - (window == null
+                        ? Math.min(OPEN, (run.end() - struck) / 2)
+                        : Math.min(window.lead(), run.end() - struck));
     }
 
     /**
@@ -81,8 +83,12 @@ public final class Rules {
         return link(run, input, held, pressed, java.util.Set.of());
     }
 
-    static Optional<Run> link(Run run, Graph.Input input, Steering held, double pressed,
-                              java.util.Set<Graph.From> directions) {
+    static Optional<Run> link(
+            Run run,
+            Graph.Input input,
+            Steering held,
+            double pressed,
+            java.util.Set<Graph.From> directions) {
         if (trial(run)) return Optional.empty();
         var window = io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.of(run).window(run);
         double late = window == null ? run.plan().graph().keep() : window.late();
@@ -91,12 +97,16 @@ public final class Rules {
         }
         return run.part().links().stream()
                 .filter(link -> link.on() == input && (link.when().isEmpty() || run.hurt()))
-                .filter(link -> link.direction().map(d -> switch (d) {
-                    case LEFT -> held.across() == StepWay.LEFT;
-                    case RIGHT -> held.across() == StepWay.RIGHT;
-                    case BACK -> held.along() == StepWay.BACK;
-                    default -> directions.contains(d);
-                }).orElse(true))
+                .filter(link ->
+                        link.direction()
+                                .map(d ->
+                                        switch (d) {
+                                            case LEFT -> held.across() == StepWay.LEFT;
+                                            case RIGHT -> held.across() == StepWay.RIGHT;
+                                            case BACK -> held.along() == StepWay.BACK;
+                                            default -> directions.contains(d);
+                                        })
+                                .orElse(true))
                 .findFirst()
                 .map(link -> run.linked(link.to(), held, Math.max(run.end(), pressed)));
     }

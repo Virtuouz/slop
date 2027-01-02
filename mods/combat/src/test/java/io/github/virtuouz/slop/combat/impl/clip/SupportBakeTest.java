@@ -39,18 +39,29 @@ class SupportBakeTest {
             if (set.equals("main")) {
                 try (var sources = Files.walk(MOD.resolve("art/trial"))) {
                     for (var file : sources.filter(p -> p.endsWith("weapon.json")).toList()) {
-                        String kind = JsonParser.parseString(Files.readString(file))
-                                .getAsJsonObject().get("item").getAsString();
+                        String kind =
+                                JsonParser.parseString(Files.readString(file))
+                                        .getAsJsonObject()
+                                        .get("item")
+                                        .getAsString();
                         Path out = tmp.resolve(kind);
-                        var compiler = new ProcessBuilder("python3",
-                                MOD.resolve("art/import_weapon.py").toString(),
-                                file.resolveSibling("game").toString(), out.toString())
-                                .inheritIO().start();
+                        var compiler =
+                                new ProcessBuilder(
+                                                "python3",
+                                                MOD.resolve("art/import_weapon.py").toString(),
+                                                file.resolveSibling("game").toString(),
+                                                out.toString())
+                                        .inheritIO()
+                                        .start();
                         assertEquals(0, compiler.waitFor(), file.toString());
                         try (var result = Files.list(out)) {
-                            for (var entry : result.filter(p -> p.toString().endsWith(".clip")).toList()) {
-                                var path = resources.resolve("assets/slop_combat/slop_combat/clip")
-                                        .resolve(kind).resolve(entry.getFileName());
+                            for (var entry :
+                                    result.filter(p -> p.toString().endsWith(".clip")).toList()) {
+                                var path =
+                                        resources
+                                                .resolve("assets/slop_combat/slop_combat/clip")
+                                                .resolve(kind)
+                                                .resolve(entry.getFileName());
                                 assertTrue(Files.exists(path), path.toString());
                                 files.put(path, Files.readAllBytes(entry));
                             }

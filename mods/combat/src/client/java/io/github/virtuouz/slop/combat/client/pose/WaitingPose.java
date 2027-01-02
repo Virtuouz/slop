@@ -11,7 +11,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 
 public final class WaitingPose {
-    private static final WeakHashMap<Player,WaitingPose> states = new WeakHashMap<>();
+    private static final WeakHashMap<Player, WaitingPose> states = new WeakHashMap<>();
     private String item;
     private int revision, side, scanned = -1, struck = -200;
     private boolean near;
@@ -21,19 +21,26 @@ public final class WaitingPose {
 
     public static void contact(net.minecraft.world.entity.Entity entity) {
         if (entity instanceof Player p)
-            states.computeIfAbsent(p,k -> new WaitingPose()).struck = p.tickCount;
+            states.computeIfAbsent(p, k -> new WaitingPose()).struck = p.tickCount;
     }
 
-    static Stance sample(Player p,float partial) {
-        if (!p.isAlive() || p.isPassenger() || p.isSwimming() || p.isFallFlying() || p.isUsingItem()
-                || p.isCrouching() || !p.onGround() || p.walkAnimation.speed(partial) > .05f) return null;
+    static Stance sample(Player p, float partial) {
+        if (!p.isAlive()
+                || p.isPassenger()
+                || p.isSwimming()
+                || p.isFallFlying()
+                || p.isUsingItem()
+                || p.isCrouching()
+                || !p.onGround()
+                || p.walkAnimation.speed(partial) > .05f) return null;
         var id = BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem());
-        if (!id.getNamespace().equals("slop_weapons") && !id.toString().equals("slop_magic:staff")) return null;
+        if (!id.getNamespace().equals("slop_weapons") && !id.toString().equals("slop_magic:staff"))
+            return null;
         if (Waiting.row(id.getPath()) >= 0 && !Boolean.getBoolean("slop.trialStances")) return null;
-        return states.computeIfAbsent(p,k -> new WaitingPose()).pose(p,partial,id.getPath());
+        return states.computeIfAbsent(p, k -> new WaitingPose()).pose(p, partial, id.getPath());
     }
 
-    private Stance pose(Player p,float partial,String name) {
+    private Stance pose(Player p, float partial, String name) {
         if (!name.equals(item) || side != Bodies.side(p) || revision != Clips.revision()) {
             item = name;
             side = Bodies.side(p);
@@ -41,27 +48,44 @@ public final class WaitingPose {
             int row = Waiting.row(item);
             if (row < 0) {
                 var clips = Clips.art().clips();
-                var guard = ResourceLocation.parse("slop_combat:"+item+"/stance");
-                stance = Waiting.opening(clips.getOrDefault(guard,
-                        clips.get(ResourceLocation.parse("slop_combat:"+item+"/main"))),side);
-            } else try (var in = new DataInputStream(WaitingPose.class.getResourceAsStream("/guards.bin"))) {
-                stance = Waiting.read(in,row,side);
-            } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
+                var guard = ResourceLocation.parse("slop_combat:" + item + "/stance");
+                stance =
+                        Waiting.opening(
+                                clips.getOrDefault(
+                                        guard,
+                                        clips.get(
+                                                ResourceLocation.parse(
+                                                        "slop_combat:" + item + "/main"))),
+                                side);
+            } else
+                try (var in =
+                        new DataInputStream(WaitingPose.class.getResourceAsStream("/guards.bin"))) {
+                    stance = Waiting.read(in, row, side);
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
         }
         if (stance == null) return null;
         if (scanned != p.tickCount) {
             scanned = p.tickCount;
             if (p.hurtTime == p.hurtDuration && p.hurtTime > 0) struck = scanned;
-            near = !p.level().getEntities(p,p.getBoundingBox().inflate(8), e ->
-                    e instanceof Enemy && e.isAlive() && p.distanceToSqr(e) <= 64 && !p.isAlliedTo(e)).isEmpty();
+            near =
+                    !p.level()
+                            .getEntities(
+                                    p,
+                                    p.getBoundingBox().inflate(8),
+                                    e ->
+                                            e instanceof Enemy
+                                                    && e.isAlive()
+                                                    && p.distanceToSqr(e) <= 64
+                                                    && !p.isAlliedTo(e))
+                            .isEmpty();
         }
         double time = p.tickCount + partial;
-        float target = near || p.tickCount-struck < 100 || p.hurtTime > 0 ? 1 : 0;
-        float step = last < 0 ? 1 : (float)Math.max(0,time-last)/8;
-        ready += Math.clamp(target-ready,-step,step);
+        float target = near || p.tickCount - struck < 100 || p.hurtTime > 0 ? 1 : 0;
+        float step = last < 0 ? 1 : (float) Math.max(0, time - last) / 8;
+        ready += Math.clamp(target - ready, -step, step);
         last = time;
-        return Waiting.sample(stance,side,ready,time);
+        return Waiting.sample(stance, side, ready, time);
     }
 }

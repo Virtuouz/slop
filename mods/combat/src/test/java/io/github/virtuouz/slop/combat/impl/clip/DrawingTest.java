@@ -128,11 +128,7 @@ class DrawingTest {
                         // against the exported joints, including the moving support hand.
                         Clip measured = Clip.read(Files.readAllBytes(body));
                         if (measured.take() != null) continue;
-                        all.add(
-                                new Drawn(
-                                        id,
-                                        new Plan(id, subset, plan.paths()),
-                                        measured));
+                        all.add(new Drawn(id, new Plan(id, subset, plan.paths()), measured));
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }

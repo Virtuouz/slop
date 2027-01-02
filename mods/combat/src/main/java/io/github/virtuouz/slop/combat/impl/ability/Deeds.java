@@ -1,10 +1,10 @@
 package io.github.virtuouz.slop.combat.impl.ability;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.gear.effect.EffectContext;
 import java.util.Optional;
-import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;

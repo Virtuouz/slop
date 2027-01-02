@@ -52,7 +52,9 @@ public final class Course {
             return next;
         }
 
-        default Footing sweepFrame(Run run, Footing original) { return original; }
+        default Footing sweepFrame(Run run, Footing original) {
+            return original;
+        }
 
         default boolean attacking() {
             return false;
@@ -236,7 +238,10 @@ public final class Course {
             boolean flies = run.part().flight().isPresent();
             double until = Math.min(now, Math.min(rollAt, flies ? now : run.end()));
             double decision =
-                    decisions != null && !flies && (Rules.trial(run) || run.charge() != null) && !Double.isFinite(rollAt)
+                    decisions != null
+                                    && !flies
+                                    && (Rules.trial(run) || run.charge() != null)
+                                    && !Double.isFinite(rollAt)
                             ? decisions.due(run)
                             : Double.POSITIVE_INFINITY;
             until = Math.min(until, decision);

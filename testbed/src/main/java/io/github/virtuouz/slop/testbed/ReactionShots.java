@@ -14,11 +14,15 @@ final class ReactionShots {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (var player : server.getPlayerList().getPlayers()) {
                 if (!player.getTags().contains("body_demo")) continue;
-                for (var mob : player.level().getEntitiesOfClass(Zombie.class, player.getBoundingBox().inflate(8))) {
+                for (var mob :
+                        player.level()
+                                .getEntitiesOfClass(
+                                        Zombie.class, player.getBoundingBox().inflate(8))) {
                     var tags = mob.getTags();
                     if (!tags.contains("reach_foe")) continue;
                     int t = mob.tickCount - starts.computeIfAbsent(mob, z -> z.tickCount);
-                    if (tags.contains("spar") && mob.isAlive()
+                    if (tags.contains("spar")
+                            && mob.isAlive()
                             && !io.github.virtuouz.slop.combat.impl.Knockdown.active(mob)) {
                         Sparring.step(player, mob, t);
                     }

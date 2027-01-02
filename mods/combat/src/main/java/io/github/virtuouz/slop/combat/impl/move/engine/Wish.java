@@ -3,20 +3,20 @@ package io.github.virtuouz.slop.combat.impl.move.engine;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.ShieldRules;
+import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.dual.HandSwap;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Calibration;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
 import io.github.virtuouz.slop.combat.impl.move.Plan;
-import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.core.impl.gear.Harm;
-import net.minecraft.world.entity.LivingEntity;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -82,15 +82,22 @@ public final class Wish {
     }
 
     // Only graphs with crowd or boss variants need to inspect the opening space.
-    private static Set<Graph.From> entry(Player player, Plan plan, boolean rolled, boolean blocked) {
+    private static Set<Graph.From> entry(
+            Player player, Plan plan, boolean rolled, boolean blocked) {
         var result = from(player, rolled, blocked);
-        if (plan.graph().ways().stream().noneMatch(way -> way.from()
-                .filter(f -> f == Graph.From.BOSS || f == Graph.From.CROWD).isPresent()))
-            return result;
+        if (plan.graph().ways().stream()
+                .noneMatch(way ->
+                        way.from()
+                                .filter(f -> f == Graph.From.BOSS || f == Graph.From.CROWD)
+                                .isPresent())) return result;
         int count = 0;
-        for (var target : player.level().getEntitiesOfClass(
-                LivingEntity.class, player.getBoundingBox().inflate(3))) {
-            if (target == player || !target.isAlive() || !Targets.sweptUp(player, target)
+        for (var target :
+                player.level()
+                        .getEntitiesOfClass(
+                                LivingEntity.class, player.getBoundingBox().inflate(3))) {
+            if (target == player
+                    || !target.isAlive()
+                    || !Targets.sweptUp(player, target)
                     || player.getLookAngle().dot(target.position().subtract(player.position())) <= 0
                     || !player.hasLineOfSight(target)) continue;
             if (Harm.isBoss(target)) result.add(Graph.From.BOSS);

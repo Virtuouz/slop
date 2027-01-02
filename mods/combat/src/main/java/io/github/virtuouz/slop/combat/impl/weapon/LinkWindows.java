@@ -12,7 +12,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Shipped clock tables are shared by prediction and authority, like the weapon rules. */
 final class LinkWindows {
-    private static final Map<ResourceLocation, Map<String, WeaponRule.Window>> CACHE = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Map<String, WeaponRule.Window>> CACHE =
+            new ConcurrentHashMap<>();
 
     static WeaponRule.Window get(Run run) {
         var table = CACHE.computeIfAbsent(run.plan().id(), LinkWindows::read);
@@ -20,16 +21,28 @@ final class LinkWindows {
     }
 
     static Map<String, WeaponRule.Window> read(ResourceLocation graph) {
-        String path = "/assets/" + graph.getNamespace() + "/slop_combat/windows/" + graph.getPath() + ".json";
+        String path =
+                "/assets/"
+                        + graph.getNamespace()
+                        + "/slop_combat/windows/"
+                        + graph.getPath()
+                        + ".json";
         try (var stream = LinkWindows.class.getResourceAsStream(path)) {
             if (stream == null) return Map.of();
             var rows = new HashMap<String, WeaponRule.Window>();
-            var json = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
-            json.getAsJsonObject().entrySet().forEach(entry -> {
-                var row = entry.getValue().getAsJsonObject();
-                rows.put(entry.getKey(), new WeaponRule.Window(row.get("lead").getAsDouble(),
-                        row.get("buffer").getAsDouble(), row.get("late").getAsDouble()));
-            });
+            var json =
+                    JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
+            json.getAsJsonObject()
+                    .entrySet()
+                    .forEach(entry -> {
+                        var row = entry.getValue().getAsJsonObject();
+                        rows.put(
+                                entry.getKey(),
+                                new WeaponRule.Window(
+                                        row.get("lead").getAsDouble(),
+                                        row.get("buffer").getAsDouble(),
+                                        row.get("late").getAsDouble()));
+                    });
             return Map.copyOf(rows);
         } catch (IOException | RuntimeException ex) {
             throw new IllegalArgumentException("Invalid link window in " + path, ex);

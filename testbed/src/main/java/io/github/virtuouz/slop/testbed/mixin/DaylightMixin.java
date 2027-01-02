@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class DaylightMixin {
     @Inject(method = "isSunSensitive", at = @At("HEAD"), cancellable = true)
     private void filmActor(CallbackInfoReturnable<Boolean> result) {
-        if (((Zombie) (Object) this).getTags().contains("daylight_actor")) result.setReturnValue(false);
+        if (((Zombie) (Object) this).getTags().contains("daylight_actor"))
+            result.setReturnValue(false);
     }
 }

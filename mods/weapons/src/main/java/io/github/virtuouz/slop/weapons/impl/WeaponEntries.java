@@ -21,9 +21,17 @@ public final class WeaponEntries {
         try (var stream = WeaponEntries.class.getResourceAsStream("/slop_weapon_items.json")) {
             if (stream == null) throw new IllegalStateException("Missing slop_weapon_items.json");
             JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
-                    .getAsJsonObject().entrySet().forEach(entry -> {
+                    .getAsJsonObject()
+                    .entrySet()
+                    .forEach(entry -> {
                         var row = entry.getValue().getAsJsonObject();
-                        entries.put(entry.getKey(), new Parts(row.getAsJsonArray("parts").get(0).getAsString(), row.getAsJsonArray("parts").get(1).getAsString(), row.get("damage").getAsDouble(), row.get("speed").getAsDouble()));
+                        entries.put(
+                                entry.getKey(),
+                                new Parts(
+                                        row.getAsJsonArray("parts").get(0).getAsString(),
+                                        row.getAsJsonArray("parts").get(1).getAsString(),
+                                        row.get("damage").getAsDouble(),
+                                        row.get("speed").getAsDouble()));
                     });
         } catch (IOException e) {
             throw new UncheckedIOException(e);

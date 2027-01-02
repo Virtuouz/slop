@@ -190,7 +190,9 @@ public final class AbilitySigns {
         var ability = AbilityData.ability(game.player.registryAccess(), last).orElse(null);
         if (ability != null && ability.charges() > 1) {
             for (int i = 0; i < ability.charges(); i++) {
-                int time = ClientAbilities.waitFor(io.github.virtuouz.slop.combat.impl.ability.Cooldowns.key(last, i));
+                int time =
+                        ClientAbilities.waitFor(
+                                io.github.virtuouz.slop.combat.impl.ability.Cooldowns.key(last, i));
                 int x0 = x + 1 + (size - 2) * i / ability.charges();
                 int x1 = x + (size - 2) * (i + 1) / ability.charges();
                 g.fill(x0, y + 1, x1, y + 4, INK);

@@ -59,8 +59,10 @@ public record Charge(double walk, List<Level> levels) {
         String next = release ? level(run.before() + (at - run.start())).node : run.node();
         var part = run.plan().node(next);
         // A package has one lowering take. Stay at its loaded end for longer holds.
-        double offset = !release && run.plan().graph().charges().containsKey(next)
-                ? Math.max(0, part.ticks() - 1) : 0;
+        double offset =
+                !release && run.plan().graph().charges().containsKey(next)
+                        ? Math.max(0, part.ticks() - 1)
+                        : 0;
         return run.linked(run.plan(), run.ask(), next, at, part.from() + offset, true);
     }
 

@@ -44,16 +44,24 @@ public final class Clips extends SimplePreparableReloadListener<Clips.Art>
 
     static float mount(ResourceLocation graph, Clip clip) {
         var file = graph.withPath("slop_combat/mount/" + graph.getPath().split("/")[0] + ".json");
-        float mount = MOUNTS.computeIfAbsent(file, key -> {
-            var resource = Minecraft.getInstance().getResourceManager().getResource(key);
-            if (resource.isEmpty()) return Float.NaN;
-            try (var reader = resource.get().openAsReader()) {
-                return JsonParser.parseReader(reader).getAsJsonObject().get("socket").getAsFloat();
-            } catch (IOException | RuntimeException ex) {
-                com.mojang.logging.LogUtils.getLogger().warn("Invalid socket {}", key, ex);
-                return Float.NaN;
-            }
-        });
+        float mount =
+                MOUNTS.computeIfAbsent(
+                        file,
+                        key -> {
+                            var resource =
+                                    Minecraft.getInstance().getResourceManager().getResource(key);
+                            if (resource.isEmpty()) return Float.NaN;
+                            try (var reader = resource.get().openAsReader()) {
+                                return JsonParser.parseReader(reader)
+                                        .getAsJsonObject()
+                                        .get("socket")
+                                        .getAsFloat();
+                            } catch (IOException | RuntimeException ex) {
+                                com.mojang.logging.LogUtils.getLogger()
+                                        .warn("Invalid socket {}", key, ex);
+                                return Float.NaN;
+                            }
+                        });
         return Float.isFinite(mount) ? mount : clip.take().initialMount();
     }
 

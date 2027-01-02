@@ -264,8 +264,10 @@ final class MoveReceiver {
 
     private static void met(Minecraft client, ContactMessage message) {
         if (client.level == null) return;
-        io.github.virtuouz.slop.combat.client.pose.WaitingPose.contact(client.level.getEntity(message.contact().attacker()));
-        io.github.virtuouz.slop.combat.client.pose.WaitingPose.contact(client.level.getEntity(message.contact().victim()));
+        io.github.virtuouz.slop.combat.client.pose.WaitingPose.contact(
+                client.level.getEntity(message.contact().attacker()));
+        io.github.virtuouz.slop.combat.client.pose.WaitingPose.contact(
+                client.level.getEntity(message.contact().victim()));
         if (Live.on() && client.player != null && message.visit().isPresent())
             ClientTrace.met(client, message);
         io.github.virtuouz.slop.combat.client.effect.Chains.struck(client.level, message.contact());

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import io.github.virtuouz.slop.combat.impl.move.Response;
 import java.util.List;
 import org.junit.jupiter.api.Test;

@@ -29,11 +29,17 @@ final class AxePose {
         var delta = Wounds.offset(w, 0);
         var shift = new Vector3f(0, (float) -delta.y, (float) -delta.z).div(PIXEL);
         float sink = .07F * w / PIXEL;
-        return new Stance.Solved(new Vector3f(clean.neck()).add(shift),
+        return new Stance.Solved(
+                new Vector3f(clean.neck()).add(shift),
                 new Quaternionf(clean.chest()).rotateLocalX((float) Math.toRadians(13 * w)),
-                clean.waist(), new Quaternionf(clean.head()).rotateLocalX(.18F * w - .16F * Wounds.recoil(player, partial)),
-                carry(clean.main(), shift), carry(clean.other(), shift),
-                plant(clean.mainLeg(), sink, w), plant(clean.otherLeg(), sink, w),
-                new Vector3f(clean.hips()).add(0, sink, 0), clean.followed());
+                clean.waist(),
+                new Quaternionf(clean.head())
+                        .rotateLocalX(.18F * w - .16F * Wounds.recoil(player, partial)),
+                carry(clean.main(), shift),
+                carry(clean.other(), shift),
+                plant(clean.mainLeg(), sink, w),
+                plant(clean.otherLeg(), sink, w),
+                new Vector3f(clean.hips()).add(0, sink, 0),
+                clean.followed());
     }
 }

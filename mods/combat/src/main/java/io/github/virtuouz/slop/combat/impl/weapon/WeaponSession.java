@@ -1,10 +1,9 @@
 package io.github.virtuouz.slop.combat.impl.weapon;
 
-import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Knockdown;
+import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Targets;
 import io.github.virtuouz.slop.combat.impl.ability.States;
-import net.minecraft.resources.ResourceLocation;
 import io.github.virtuouz.slop.core.api.combat.Immovable;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.impl.gear.Harm;
@@ -12,6 +11,7 @@ import java.util.*;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.item.ItemStack;
@@ -45,16 +45,17 @@ public final class WeaponSession {
 
     public static void register() {
         ProjectileContact.register();
-        ServerTickEvents.START_SERVER_TICK.register(server ->
-                List.copyOf(sessions.values()).forEach(WeaponSession::tick));
+        ServerTickEvents.START_SERVER_TICK.register(
+                server -> List.copyOf(sessions.values()).forEach(WeaponSession::tick));
         ServerLivingEntityEvents.AFTER_DEATH.register((body, source) -> {
             if (body instanceof Mob mob && nailed(mob)) {
                 var owner = held.get(mob).owner;
                 var away = mob.position().subtract(owner.position()).multiply(1, 0, 1).normalize();
                 BodyPose.eject(mob, away.scale(.23).add(0, .42, 0));
             }
-            boolean down = io.github.virtuouz.slop.combat.impl.Knockdown.low(body)
-                    || BodyPose.sample(body, 0).y < -75;
+            boolean down =
+                    io.github.virtuouz.slop.combat.impl.Knockdown.low(body)
+                            || BodyPose.sample(body, 0).y < -75;
             remove(body);
             if (down && BodyPose.shared(body)) BodyPose.stayDown(body);
         });
@@ -86,7 +87,10 @@ public final class WeaponSession {
     }
 
     public boolean active() {
-        return sessions.get(owner) == this && valid(owner) && grip == owner.getMainHandItem() && !grip.isEmpty();
+        return sessions.get(owner) == this
+                && valid(owner)
+                && grip == owner.getMainHandItem()
+                && !grip.isEmpty();
     }
 
     private boolean valid(LivingEntity body) {
@@ -111,9 +115,15 @@ public final class WeaponSession {
             }
         }
         if (destination != null) {
-            if (!valid(destination) || staggered(owner) || !owner.hasLineOfSight(destination)) destination = null;
+            if (!valid(destination) || staggered(owner) || !owner.hasLineOfSight(destination))
+                destination = null;
             else {
-                Vec3 delta = destination.position().subtract(owner.position()).multiply(1, 0, 1).scale(1.0 / steps);
+                Vec3 delta =
+                        destination
+                                .position()
+                                .subtract(owner.position())
+                                .multiply(1, 0, 1)
+                                .scale(1.0 / steps);
                 Vec3 travel = safe(delta);
                 owner.move(MoverType.SELF, travel);
                 if (--steps <= 0 || travel.distanceToSqr(delta) > 1e-6) destination = null;
@@ -121,15 +131,19 @@ public final class WeaponSession {
         }
     }
 
-    public record Cut(LivingEntity victim, double damage, double stagger, Vec3 localPoint, long tick) {}
+    public record Cut(
+            LivingEntity victim, double damage, double stagger, Vec3 localPoint, long tick) {}
 
     private record Mark(LivingEntity body, ResourceLocation id) {}
+
     private final Set<Mark> marks = new HashSet<>();
 
     /** A per-giver state whose remaining duration is cancelled with the grip. */
     public int mark(LivingEntity victim, ResourceLocation id) {
         if (!active() || !valid(victim) || !Targets.sweptUp(owner, victim)) return 0;
-        var kind = io.github.virtuouz.slop.combat.impl.ability.AbilityData.state(owner.registryAccess(), id);
+        var kind =
+                io.github.virtuouz.slop.combat.impl.ability.AbilityData.state(
+                        owner.registryAccess(), id);
         if (kind.isEmpty() || !kind.get().perGiver()) return 0;
         int count = States.give(victim, id, owner, null, false);
         if (count > 0) marks.add(new Mark(victim, id));
@@ -146,16 +160,29 @@ public final class WeaponSession {
         return active() ? List.copyOf(cuts) : List.of();
     }
 
-    public void defer(LivingEntity victim, Vec3 contact, double damage, double stagger,
-                      int duration, int perVictim, int total) {
+    public void defer(
+            LivingEntity victim,
+            Vec3 contact,
+            double damage,
+            double stagger,
+            int duration,
+            int perVictim,
+            int total) {
         if (!active() || !valid(victim) || !Targets.sweptUp(owner, victim)) return;
-        if (duration <= 0 || perVictim <= 0 || total <= 0) throw new IllegalArgumentException("bank limits");
+        if (duration <= 0 || perVictim <= 0 || total <= 0)
+            throw new IllegalArgumentException("bank limits");
         prune();
         var local = cuts.stream().filter(c -> c.victim == victim).toList();
         for (int i = 0; i <= local.size() - perVictim; i++) cuts.remove(local.get(i));
         while (cuts.size() >= total) cuts.removeFirst();
         expiry = level.getGameTime() + duration;
-        cuts.add(new Cut(victim, damage, stagger, contact.subtract(victim.position()), level.getGameTime()));
+        cuts.add(
+                new Cut(
+                        victim,
+                        damage,
+                        stagger,
+                        contact.subtract(victim.position()),
+                        level.getGameTime()));
     }
 
     public void forget(int oldest) {
@@ -164,13 +191,16 @@ public final class WeaponSession {
 
     public int open(double extraPerCut) {
         Map<LivingEntity, List<Cut>> groups = new LinkedHashMap<>();
-        for (var cut : bank()) groups.computeIfAbsent(cut.victim, key -> new ArrayList<>()).add(cut);
+        for (var cut : bank())
+            groups.computeIfAbsent(cut.victim, key -> new ArrayList<>()).add(cut);
         cuts.clear();
         int paid = 0;
         for (var group : groups.values()) {
             var victim = group.getFirst().victim;
             if (!Targets.sweptUp(owner, victim)) continue;
-            double amount = group.stream().mapToDouble(Cut::damage).sum() * (1 + extraPerCut * (group.size()-1));
+            double amount =
+                    group.stream().mapToDouble(Cut::damage).sum()
+                            * (1 + extraPerCut * (group.size() - 1));
             if (victim.hurt(owner.damageSources().playerAttack(owner), (float) amount)) {
                 stagger(victim, group.stream().mapToDouble(Cut::stagger).max().orElse(0));
                 paid++;
@@ -182,7 +212,8 @@ public final class WeaponSession {
     private void stagger(LivingEntity victim, double points) {
         if (points <= 0) return;
         if (victim instanceof Mob mob) Stagger.add(mob, owner, points);
-        if (victim instanceof ServerPlayer player) Stagger.add(player, owner.damageSources().playerAttack(owner), points);
+        if (victim instanceof ServerPlayer player)
+            Stagger.add(player, owner.damageSources().playerAttack(owner), points);
     }
 
     public static boolean staggered(LivingEntity body) {
@@ -190,9 +221,13 @@ public final class WeaponSession {
     }
 
     public static boolean fixed(LivingEntity body) {
-        return !(body instanceof Mob) || Immovable.is(body) || Harm.isBoss(body)
-                || !StaggerBars.usesKnockdown(body) || body.isPassenger()
-                || body.getBbHeight() > 2.5 || body.getBbWidth() > 1.4;
+        return !(body instanceof Mob)
+                || Immovable.is(body)
+                || Harm.isBoss(body)
+                || !StaggerBars.usesKnockdown(body)
+                || body.isPassenger()
+                || body.getBbHeight() > 2.5
+                || body.getBbWidth() > 1.4;
     }
 
     public boolean hold(Mob body, int ticks, double fallback) {
@@ -219,7 +254,10 @@ public final class WeaponSession {
 
     public static boolean nailed(Mob body) {
         var s = held.get(body);
-        return s != null && s.active() && s.nails.contains(body) && s.pins.get(body) > body.level().getGameTime();
+        return s != null
+                && s.active()
+                && s.nails.contains(body)
+                && s.pins.get(body) > body.level().getGameTime();
     }
 
     public void release(Mob body) {
@@ -228,24 +266,40 @@ public final class WeaponSession {
         held.remove(body, this);
     }
 
-    /** Called once per server tick for each slot of the load, or with an orbit socket for a swing. */
+    /**
+     * Called once per server tick for each slot of the load, or with an orbit socket for a swing.
+     */
     public record Impact(Vec3 travel, boolean wall, LivingEntity other) {}
+
     public Impact drive(Mob body, Vec3 goal, double speed, double damagePerSpeed, double fallback) {
-        if (!active() || held.get(body) != this || fixed(body) || !valid(body) || nails.contains(body)
+        if (!active()
+                || held.get(body) != this
+                || fixed(body)
+                || !valid(body)
+                || nails.contains(body)
                 || !(speed > 0 && speed <= 32)) return new Impact(Vec3.ZERO, false, null);
         Vec3 start = body.position();
         Vec3 path = goal.subtract(start);
         if (path.length() > speed) path = path.normalize().scale(speed);
         int count = Math.max(1, (int) Math.ceil(path.length() / .1));
-        Vec3 step = path.scale(1.0/count);
+        Vec3 step = path.scale(1.0 / count);
         boolean wall = false;
         LivingEntity other = null;
         for (int i = 0; i < count; i++) {
             var next = body.getBoundingBox().move(step);
-            if (!level.noCollision(body, next)) { wall = true; break; }
-            other = level.getEntitiesOfClass(LivingEntity.class, next,
-                    e -> e != body && e != owner && e.isAlive() && !e.isSpectator()).stream()
-                    .min(Comparator.comparingInt(Entity::getId)).orElse(null);
+            if (!level.noCollision(body, next)) {
+                wall = true;
+                break;
+            }
+            other =
+                    level
+                            .getEntitiesOfClass(
+                                    LivingEntity.class,
+                                    next,
+                                    e -> e != body && e != owner && e.isAlive() && !e.isSpectator())
+                            .stream()
+                            .min(Comparator.comparingInt(Entity::getId))
+                            .orElse(null);
             if (other != null) break;
             body.move(MoverType.SELF, step);
         }
@@ -265,23 +319,34 @@ public final class WeaponSession {
     private Vec3 safe(Vec3 delta) {
         int n = Math.max(1, (int) Math.ceil(delta.length() / .1));
         for (int i = 1; i <= n; i++) {
-            var box = owner.getBoundingBox().move(delta.scale((double) i/n));
-            if (!level.noCollision(owner, box) || !level.getBlockCollisions(owner, box.move(0, -.2, 0)).iterator().hasNext()
-                    || !level.getEntitiesOfClass(LivingEntity.class, box,
-                            e -> e != owner && e.isAlive() && !e.isSpectator()).isEmpty()) {
-                return delta.scale((double) (i-1)/n);
+            var box = owner.getBoundingBox().move(delta.scale((double) i / n));
+            if (!level.noCollision(owner, box)
+                    || !level.getBlockCollisions(owner, box.move(0, -.2, 0)).iterator().hasNext()
+                    || !level.getEntitiesOfClass(
+                                    LivingEntity.class,
+                                    box,
+                                    e -> e != owner && e.isAlive() && !e.isSpectator())
+                            .isEmpty()) {
+                return delta.scale((double) (i - 1) / n);
             }
         }
         return delta;
     }
 
     public boolean dash(double reach, int ticks, boolean start) {
-        if (!active() || destination != null || !(reach > 0 && reach <= 64) || ticks <= 0) return false;
+        if (!active() || destination != null || !(reach > 0 && reach <= 64) || ticks <= 0)
+            return false;
         var from = owner.getEyePosition();
         var aim = Head.trace(owner, from, from.add(owner.getLookAngle().scale(reach)), 0);
         var body = aim.body();
-        if (body == null || !Targets.sweptUp(owner, body) || safe(body.position().subtract(owner.position())
-                .multiply(1, 0, 1).scale(1.0/ticks)).lengthSqr() < 1e-6) return false;
+        if (body == null
+                || !Targets.sweptUp(owner, body)
+                || safe(body.position()
+                                        .subtract(owner.position())
+                                        .multiply(1, 0, 1)
+                                        .scale(1.0 / ticks))
+                                .lengthSqr()
+                        < 1e-6) return false;
         if (start) {
             destination = body;
             steps = ticks;

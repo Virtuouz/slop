@@ -21,11 +21,15 @@ abstract class RollProjectileMixin implements EvadeGrant.Flight {
     @Unique private boolean slop_combat$tracing;
 
     @com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method = "onHit")
-    private void slop_combat$impact(HitResult result,
+    private void slop_combat$impact(
+            HitResult result,
             com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
         if (result instanceof EntityHitResult hit && hit.getEntity() instanceof ServerPlayer player)
             io.github.virtuouz.slop.combat.impl.weapon.ProjectileContact.around(
-                    player, (Projectile) (Object) this, hit.getLocation(), () -> original.call(result));
+                    player,
+                    (Projectile) (Object) this,
+                    hit.getLocation(),
+                    () -> original.call(result));
         else original.call(result);
     }
 

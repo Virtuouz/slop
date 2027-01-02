@@ -33,7 +33,8 @@ public record ClientSettings(
         boolean otherEffects,
         boolean showOpen) {
     private static final ClientSettings DEFAULT =
-            new ClientSettings(true, 1, 1, 1, .55, 1, false, true, 18, true, 28, Map.of(), true, true);
+            new ClientSettings(
+                    true, 1, 1, 1, .55, 1, false, true, 18, true, 28, Map.of(), true, true);
 
     static final Codec<ClientSettings> CODEC =
             RecordCodecBuilder.create(i ->

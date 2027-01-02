@@ -1,6 +1,5 @@
 package io.github.virtuouz.slop.combat.impl.move.engine;
 
-import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.impl.AttackKey;
@@ -33,6 +32,7 @@ import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
 import io.github.virtuouz.slop.combat.impl.move.travel.Walk;
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import java.util.HashMap;
@@ -91,9 +91,15 @@ public final class PlayerMoves {
             int click,
             double factor) {}
 
-    private record Press(long at, Steering held, Grip grip, double deadline, WeaponRule.Choice choice) {}
+    private record Press(
+            long at, Steering held, Grip grip, double deadline, WeaponRule.Choice choice) {}
 
-    record Wanted(Graph.Input input, Steering held, Grip grip, Rules.Order order, WeaponRule.Branch branch) {
+    record Wanted(
+            Graph.Input input,
+            Steering held,
+            Grip grip,
+            Rules.Order order,
+            WeaponRule.Branch branch) {
         Wanted(Graph.Input input, Steering held, Grip grip, Rules.Order order) {
             this(input, held, grip, order, null);
         }
@@ -288,9 +294,15 @@ public final class PlayerMoves {
                 Run current = Engine.of(player).orElse(null);
                 boolean early = current != null && now(player) < Rules.open(current);
                 boolean accepted = press(player, state, Steering.of(message.held()));
-                WeaponRule.held(player).pressed(player, current,
-                        !accepted ? WeaponRule.PressResult.DISCARDED
-                                : early ? WeaponRule.PressResult.BUFFERED : WeaponRule.PressResult.ACCEPTED);
+                WeaponRule.held(player)
+                        .pressed(
+                                player,
+                                current,
+                                !accepted
+                                        ? WeaponRule.PressResult.DISCARDED
+                                        : early
+                                                ? WeaponRule.PressResult.BUFFERED
+                                                : WeaponRule.PressResult.ACCEPTED);
                 yield accepted;
             }
             case RELEASE ->
@@ -416,7 +428,11 @@ public final class PlayerMoves {
         }
         if (trial && weapon.moves().heavy().isPresent()) state.down = Inbox.retain(player);
         state.press =
-                new Press(now(player), held, Grip.of(player, weapon.pair().isPresent()), deadline,
+                new Press(
+                        now(player),
+                        held,
+                        Grip.of(player, weapon.pair().isPresent()),
+                        deadline,
                         WeaponRule.held(player).choose(player, active, held));
         return weapon.moves().heavy().isPresent() || settle(player, state, Graph.Input.LIGHT);
     }
@@ -466,8 +482,10 @@ public final class PlayerMoves {
             state.answer(Result.EXPIRED);
             return Inbox.refuse(player, "expired");
         }
-        var branch = press.choice == null ? null
-                : input == Graph.Input.LIGHT ? press.choice.tap() : press.choice.hold();
+        var branch =
+                press.choice == null
+                        ? null
+                        : input == Graph.Input.LIGHT ? press.choice.tap() : press.choice.hold();
         if (branch != null) {
             if (state.ready.getOrDefault(branch.move(), 0L) > now(player)) {
                 state.answer(Result.REFUSED);
@@ -545,8 +563,11 @@ public final class PlayerMoves {
     }
 
     private static boolean dataHold(ServerPlayer player, Weapon weapon) {
-        return weapon.moves().heavy().flatMap(id -> MoveData.plan(player.registryAccess(), id))
-                .map(plan -> !plan.graph().charges().isEmpty()).orElse(false);
+        return weapon.moves()
+                .heavy()
+                .flatMap(id -> MoveData.plan(player.registryAccess(), id))
+                .map(plan -> !plan.graph().charges().isEmpty())
+                .orElse(false);
     }
 
     private static boolean begin(ServerPlayer player, State state, Weapon weapon, Wanted wanted) {
@@ -563,9 +584,18 @@ public final class PlayerMoves {
         }
         double at = Double.isNaN(state.linkAt) ? now(player) : state.linkAt;
         Optional<Run> next =
-                wanted.branch != null ? Optional.empty() : trial
-                        ? Rules.link(player, last, wanted.order, at, ended.facts)
-                        : same ? Rules.link(last, wanted.input, wanted.held, at, Wish.from(player, false, false)) : Optional.empty();
+                wanted.branch != null
+                        ? Optional.empty()
+                        : trial
+                                ? Rules.link(player, last, wanted.order, at, ended.facts)
+                                : same
+                                        ? Rules.link(
+                                                last,
+                                                wanted.input,
+                                                wanted.held,
+                                                at,
+                                                Wish.from(player, false, false))
+                                        : Optional.empty();
         if (trial && wanted.branch == null && next.isEmpty()) {
             ended.breakCredit();
             state.answer(Result.REFUSED);
@@ -637,7 +667,10 @@ public final class PlayerMoves {
     private static Optional<Ask> ask(ServerPlayer player, State state, Wanted wanted) {
         double rolled = Rolls.endsAt(player);
         if (wanted.branch != null)
-            return Wish.of(player, wanted.branch.move(), wanted.held,
+            return Wish.of(
+                    player,
+                    wanted.branch.move(),
+                    wanted.held,
                     rolled > state.rollUsed && now(player) - rolled <= AFTER_ROLL,
                     now(player) - state.blockedAt <= AFTER_BLOCK);
         return Wish.of(
@@ -656,12 +689,13 @@ public final class PlayerMoves {
             state.forgetLast();
             return;
         }
-        Engine.of(player).ifPresent(run -> {
-            var rule = WeaponRule.of(run);
-            rule.tick(player, run);
-            var node = rule.redirect(player, run);
-            if (node != null && Engine.redirect(player, run, node)) state.counted = null;
-        });
+        Engine.of(player)
+                .ifPresent(run -> {
+                    var rule = WeaponRule.of(run);
+                    rule.tick(player, run);
+                    var node = rule.redirect(player, run);
+                    if (node != null && Engine.redirect(player, run, node)) state.counted = null;
+                });
         checkPending(player, state);
         if (state.last != null
                 && (!state.ended.grip.holds(player) || now(player) > Rules.expires(state.last))) {
@@ -966,8 +1000,9 @@ public final class PlayerMoves {
             if (run.charge() != null)
                 return Rules.trial(run)
                         ? Math.min(run.end(), Math.max(run.start(), state.release))
-                        : run.before() == 0 ? run.end()
-                        : Math.min(run.end(), Math.max(run.start(), state.release));
+                        : run.before() == 0
+                                ? run.end()
+                                : Math.min(run.end(), Math.max(run.start(), state.release));
             double at =
                     autoTried
                             ? Double.POSITIVE_INFINITY

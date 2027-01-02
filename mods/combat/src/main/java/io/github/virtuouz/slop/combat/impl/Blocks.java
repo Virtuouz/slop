@@ -18,6 +18,7 @@ import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.combat.impl.net.GuardMessage;
 import io.github.virtuouz.slop.combat.impl.net.KnightCue;
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponActions;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import io.github.virtuouz.slop.core.api.combat.ArmorWeight;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
@@ -45,7 +46,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
-import io.github.virtuouz.slop.combat.impl.weapon.WeaponActions;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -183,7 +183,10 @@ public final class Blocks {
                 || now < state.brokenUntil
                 || guard(player, stack) == null
                 || !io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.held(player)
-                        .canRaise(player, io.github.virtuouz.slop.combat.impl.move.engine.Engine.of(player).orElse(null))) {
+                        .canRaise(
+                                player,
+                                io.github.virtuouz.slop.combat.impl.move.engine.Engine.of(player)
+                                        .orElse(null))) {
             reply(player, number, (int) Math.max(0, state.brokenUntil - now));
             return Inbox.refuse(player, now < state.brokenUntil ? "broken" : "guard_ineligible");
         }
@@ -461,8 +464,12 @@ public final class Blocks {
             ServerPlayer player, DamageSource source, boolean shield, Amount amount) {
         BlockSettings settings = CombatConfig.get().block();
         if (Knockdown.active(player) || Engine.replying(player)) return false;
-        if (!shield && WeaponActions.guarding(player) && source.getEntity() != null
-                && amount.get() > 0 && eligible(source) && stops(player, source, 120)
+        if (!shield
+                && WeaponActions.guarding(player)
+                && source.getEntity() != null
+                && amount.get() > 0
+                && eligible(source)
+                && stops(player, source, 120)
                 && counts(player, source, amount.get(), 0)
                 && WeaponActions.catchHit(player, source.getEntity().getUUID())) {
             CombatSignals.BLOCK.invoker().onBlock(player, source, amount.get());
@@ -704,7 +711,8 @@ public final class Blocks {
         CombatSignals.PERFECT_BLOCK.invoker().onBlock(player, source, prevented);
         // An ordinary shield target receives the shove's points on contact.
         // The weapon counter and dedicated boss bars still pay on the parry.
-        if (!trial && source.getEntity() instanceof Mob mob
+        if (!trial
+                && source.getEntity() instanceof Mob mob
                 && settings.perfectStagger() > 0
                 && (!shield || !StaggerBars.usesKnockdown(mob))) {
             Stagger.add(mob, player, settings.perfectStagger());

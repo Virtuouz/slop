@@ -14,12 +14,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LivingEntityRenderer.class)
 abstract class FilmFlinchMixin {
     @Inject(method = "setupRotations", at = @At("TAIL"))
-    private void flinch(LivingEntity body, PoseStack pose, float age, float yaw,
-            float partial, float scale, CallbackInfo info) {
+    private void flinch(
+            LivingEntity body,
+            PoseStack pose,
+            float age,
+            float yaw,
+            float partial,
+            float scale,
+            CallbackInfo info) {
         if (Film.daylight && body instanceof net.minecraft.world.entity.Mob && body.hurtTime > 3)
             body.hurtTime = 3;
-        if (!Film.daylight || !(body instanceof Zombie) || !body.isAlive()
-                || body.hurtTime < 1 || body.hurtTime > 3
+        if (!Film.daylight
+                || !(body instanceof Zombie)
+                || !body.isAlive()
+                || body.hurtTime < 1
+                || body.hurtTime > 3
                 || io.github.virtuouz.slop.combat.impl.Knockdown.active(body)) return;
         // Let the hit take the shoulders back over planted heels.
         double progress = (3 - body.hurtTime + partial) / 3;

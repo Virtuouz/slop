@@ -6,12 +6,12 @@ import io.github.virtuouz.slop.combat.impl.move.engine.Presses;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage.Kind;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import java.util.Random;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
-import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -24,7 +24,13 @@ import net.minecraft.world.phys.Vec3;
 
 /** One server actor per arena. The five seeds replay the same warning schedule for each policy. */
 final class ScriptedFighter {
-    enum Mode { SKILLED, TIMED, MASHER, BLOCKS }
+    enum Mode {
+        SKILLED,
+        TIMED,
+        MASHER,
+        BLOCKS
+    }
+
     record Table(String item, double reach, int direction, int ability, int every) {}
 
     private final ServerPlayer actor;
@@ -46,7 +52,8 @@ final class ScriptedFighter {
         actor.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
         actor.setHealth(100);
         actor.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
-        if (mode == Mode.BLOCKS) actor.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        if (mode == Mode.BLOCKS)
+            actor.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         // Random affixes can regenerate above the baseline or displace a stationary fighter.
         target = EntityType.HUSK.create(test.getLevel());
         target.moveTo(test.absoluteVec(new Vec3(3.5, 2, 3.5)));
@@ -74,7 +81,8 @@ final class ScriptedFighter {
         boolean trade = axe && wounds.due() - actor.level().getGameTime() > 12 && wounds.debt() < 3;
         boolean warning = next - tick <= 7 && !trade;
         if (mode == Mode.BLOCKS) {
-            if (!actor.isUsingItem()) actor.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+            if (!actor.isUsingItem())
+                actor.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
         } else if (mode == Mode.SKILLED) {
             double gap = delta.length() - (warning ? 3.4 : table.reach);
             actor.move(MoverType.SELF, delta.normalize().scale(Math.clamp(gap, -.19, .19)));
@@ -87,8 +95,11 @@ final class ScriptedFighter {
         var run = Engine.of(actor).orElse(null);
         if (mode == Mode.MASHER) {
             if (tick % 3 != 0) return;
-        } else if (run != null && (lastStart == run.start()
-                || actor.getServer().getTickCount() < Rules.open(run) - Math.min(1, Presses.buffer(actor, run)))) return;
+        } else if (run != null
+                && (lastStart == run.start()
+                        || actor.getServer().getTickCount()
+                                < Rules.open(run) - Math.min(1, Presses.buffer(actor, run))))
+            return;
         int direction = 0;
         if (!axe && mode == Mode.SKILLED && (accepted + 1) % table.every == 0) {
             if (table.ability > 0 && input(Kind.ABILITY, 0, table.ability)) {
@@ -112,14 +123,28 @@ final class ScriptedFighter {
             int at = tick;
             test.runAfterDelay(5 + tick, () -> bot.step(at));
         }
-        test.runAfterDelay(166, () -> {
-            float dealt = 500 - bot.target.getHealth();
-            test.assertTrue(dealt >= 0 && (mode != Mode.BLOCKS || dealt == 0), "Uncontrolled target health");
-            System.out.printf(java.util.Locale.ROOT, "FIGHT,%s,%s,%d,%d,%d,%.3f,%.3f%n",
-                    table.item, mode, seed, bot.attempts, bot.accepted, dealt, 100 - bot.actor.getHealth());
-            bot.actor.getServer().getPlayerList().remove(bot.actor);
-            test.assertTrue(mode == Mode.BLOCKS ? bot.attempts == 0 : bot.accepted > 0, "Input policy failed");
-            test.succeed();
-        });
+        test.runAfterDelay(
+                166,
+                () -> {
+                    float dealt = 500 - bot.target.getHealth();
+                    test.assertTrue(
+                            dealt >= 0 && (mode != Mode.BLOCKS || dealt == 0),
+                            "Uncontrolled target health");
+                    System.out.printf(
+                            java.util.Locale.ROOT,
+                            "FIGHT,%s,%s,%d,%d,%d,%.3f,%.3f%n",
+                            table.item,
+                            mode,
+                            seed,
+                            bot.attempts,
+                            bot.accepted,
+                            dealt,
+                            100 - bot.actor.getHealth());
+                    bot.actor.getServer().getPlayerList().remove(bot.actor);
+                    test.assertTrue(
+                            mode == Mode.BLOCKS ? bot.attempts == 0 : bot.accepted > 0,
+                            "Input policy failed");
+                    test.succeed();
+                });
     }
 }

@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.pose;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import com.google.gson.JsonParser;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import java.io.DataInputStream;
@@ -11,37 +12,54 @@ import org.junit.jupiter.api.Test;
 class WaitingTest {
     private static final Path MOD = Path.of(System.getProperty("slop.combat.folder"));
 
-    @Test void everyInstalledMeleeRowDrawsBothWays() throws Exception {
-        for (var folder : new Path[]{MOD.resolve("../weapons/src/main/resources/data/slop_weapons/slop_combat/weapon"),
-                MOD.resolve("src/main/resources/data/slop_combat/slop_combat/weapon")}) {
+    @Test
+    void everyInstalledMeleeRowDrawsBothWays() throws Exception {
+        for (var folder :
+                new Path[] {
+                    MOD.resolve(
+                            "../weapons/src/main/resources/data/slop_weapons/slop_combat/weapon"),
+                    MOD.resolve("src/main/resources/data/slop_combat/slop_combat/weapon")
+                }) {
             try (var rows = Files.list(folder)) {
                 for (var path : rows.toList()) {
-                    var id = JsonParser.parseString(Files.readString(path)).getAsJsonObject().get("items");
-                    if (id == null || !id.isJsonPrimitive() || !id.getAsString().startsWith("slop_weapons:")) continue;
+                    var id =
+                            JsonParser.parseString(Files.readString(path))
+                                    .getAsJsonObject()
+                                    .get("items");
+                    if (id == null
+                            || !id.isJsonPrimitive()
+                            || !id.getAsString().startsWith("slop_weapons:")) continue;
                     String name = id.getAsString().split(":")[1];
-                    for (int side : new int[]{1,-1}) check(name,side);
+                    for (int side : new int[] {1, -1}) check(name, side);
                 }
             }
         }
     }
 
-    private void check(String name,int side) throws Exception {
+    private void check(String name, int side) throws Exception {
         Stance pose;
         if (Waiting.row(name) < 0) {
-            Path dir = MOD.resolve("src/main/resources/assets/slop_combat/slop_combat/clip").resolve(name);
+            Path dir =
+                    MOD.resolve("src/main/resources/assets/slop_combat/slop_combat/clip")
+                            .resolve(name);
             var file = Files.exists(dir.resolve("stance.clip")) ? "stance.clip" : "main.clip";
-            pose = Waiting.opening(Clip.read(Files.readAllBytes(dir.resolve(file))),side);
-        } else try (var stream = new DataInputStream(Files.newInputStream(MOD.resolve("src/client/resources/guards.bin")))) {
-            pose = Waiting.read(stream,Waiting.row(name),side);
-        }
-        assertNotNull(pose,name);
-        var calm = Waiting.sample(pose,side,0,0);
-        for (int i=0;i<=32;i++) {
-            var frame = Waiting.sample(pose,side,i/32f,i*.25);
-            var solved = frame.solve(side,false,false);
-            assertTrue(solved.main().turn().isFinite() && solved.otherLeg().turn().isFinite(),name);
-            if (i<=16) assertEquals(calm.otherFoot().sole(),frame.otherFoot().sole(),name);
-            else assertTrue(pose.mainFoot().sole().distance(frame.mainFoot().sole()) < .0001f,name);
+            pose = Waiting.opening(Clip.read(Files.readAllBytes(dir.resolve(file))), side);
+        } else
+            try (var stream =
+                    new DataInputStream(
+                            Files.newInputStream(MOD.resolve("src/client/resources/guards.bin")))) {
+                pose = Waiting.read(stream, Waiting.row(name), side);
+            }
+        assertNotNull(pose, name);
+        var calm = Waiting.sample(pose, side, 0, 0);
+        for (int i = 0; i <= 32; i++) {
+            var frame = Waiting.sample(pose, side, i / 32f, i * .25);
+            var solved = frame.solve(side, false, false);
+            assertTrue(
+                    solved.main().turn().isFinite() && solved.otherLeg().turn().isFinite(), name);
+            if (i <= 16) assertEquals(calm.otherFoot().sole(), frame.otherFoot().sole(), name);
+            else
+                assertTrue(pose.mainFoot().sole().distance(frame.mainFoot().sole()) < .0001f, name);
         }
     }
 }

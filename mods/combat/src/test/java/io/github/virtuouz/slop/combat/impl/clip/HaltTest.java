@@ -61,9 +61,10 @@ class HaltTest {
     void ordinaryHitUsesTheOriginalReleaseCurve() {
         Halt halt = new Halt();
         halt.bite(0, 1);
-        double expected = Halt.STANDS
-                * io.github.virtuouz.slop.combat.impl.pose.Leftover.place(
-                        (1 - Halt.STANDS) / (4 - Halt.STANDS));
+        double expected =
+                Halt.STANDS
+                        * io.github.virtuouz.slop.combat.impl.pose.Leftover.place(
+                                (1 - Halt.STANDS) / (4 - Halt.STANDS));
         assertEquals(expected, halt.behind(1), 1e-9);
     }
 

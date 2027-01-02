@@ -356,9 +356,11 @@ final class ClientSwings {
         moves.before(player, key, ticks);
         boolean taken =
                 key.press(ticks + 1, clicks, () -> mines(client, player, holding), holding.heavy());
-        if (key.discarded() && ClientPlayNetworking.canSend(
-                io.github.virtuouz.slop.combat.impl.move.net.MoveMessages.MissedPress.TYPE))
-            ClientPlayNetworking.send(new io.github.virtuouz.slop.combat.impl.move.net.MoveMessages.MissedPress());
+        if (key.discarded()
+                && ClientPlayNetworking.canSend(
+                        io.github.virtuouz.slop.combat.impl.move.net.MoveMessages.MissedPress.TYPE))
+            ClientPlayNetworking.send(
+                    new io.github.virtuouz.slop.combat.impl.move.net.MoveMessages.MissedPress());
         if (Live.on() && taken && clicks > 0 && !key.coming())
             ClientTrace.input(
                     player, Kind.SKIP, "press", -1, keys(player).code(), 0, "outside_window");

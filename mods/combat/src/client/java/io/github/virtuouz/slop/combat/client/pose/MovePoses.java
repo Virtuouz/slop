@@ -2,7 +2,6 @@ package io.github.virtuouz.slop.combat.client.pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import io.github.virtuouz.slop.combat.impl.weapon.Wounds;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.client.effect.MoveTrails;
@@ -33,6 +32,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Inertia;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
+import io.github.virtuouz.slop.combat.impl.weapon.Wounds;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import java.util.HashMap;
 import java.util.Map;
@@ -119,8 +119,10 @@ public final class MovePoses {
 
     static final class State {
         @Nullable private Playing.Now rendered;
-        final Playing playing = new Playing(MovePoses::blendLimit,
-                run -> run.plan().profile().version() != 2 && authored(run));
+        final Playing playing =
+                new Playing(
+                        MovePoses::blendLimit,
+                        run -> run.plan().profile().version() != 2 && authored(run));
         Stand before;
         Stand now;
         @Nullable DrawnMotion motion;
@@ -390,7 +392,9 @@ public final class MovePoses {
             Overlap overlap = Overlap.of(seen.run());
             if (overlap != null && overlap.pin() != null) return;
             double start = Math.max(now, seen.run().start() + at + INSIDE);
-            if (authored(seen.run()) || io.github.virtuouz.slop.combat.impl.move.engine.Rules.trial(seen.run())) state.halt.hold(start, amount);
+            if (authored(seen.run())
+                    || io.github.virtuouz.slop.combat.impl.move.engine.Rules.trial(seen.run()))
+                state.halt.hold(start, amount);
             else state.halt.bite(start, amount / Halt.STANDS);
         }
     }
@@ -503,7 +507,9 @@ public final class MovePoses {
                     case RESTS -> bodyYaw;
                 };
         double requested = toward;
-        if (trial && now.kind() == Playing.Kind.RUNS && LAYERS.joins()
+        if (trial
+                && now.kind() == Playing.Kind.RUNS
+                && LAYERS.joins()
                 && Clips.get(now.run().part().clip()).take() != null) {
             // Turn once across the five picture intervals of a pickup. Unwrap
             // each interval locally so heading changes can cross the yaw seam.
@@ -576,7 +582,10 @@ public final class MovePoses {
                     feet = feet.lerp(new Vec3(path.x, feet.y, path.z), state.releasing ? how : 1);
                 }
                 var run = now.run();
-                var support = run.plan().profile().version() != 2 ? null : ThirdPerson.support(run, Clips.get(run.part().clip()));
+                var support =
+                        run.plan().profile().version() != 2
+                                ? null
+                                : ThirdPerson.support(run, Clips.get(run.part().clip()));
                 if (support != null) {
                     var clip = Clips.get(run.part().clip());
                     var motion = MOTION.computeIfAbsent(player, k -> new DrawnMotion(LAYERS));
@@ -586,8 +595,9 @@ public final class MovePoses {
                         // the root detail at the same rate as the incoming body.
                         double t = Math.clamp(1 - (state.settle - time) / 5, 0, 1);
                         if (state.releasing) t = 1;
-                        detail = motion.flightDetail(clip, now.tick(), run.ask().mirrored())
-                                .scale(t * t * (3 - 2 * t));
+                        detail =
+                                motion.flightDetail(clip, now.tick(), run.ask().mirrored())
+                                        .scale(t * t * (3 - 2 * t));
                     } else {
                         detail = motion.travel(support, now.tick(), run.ask().mirrored());
                     }
@@ -675,7 +685,9 @@ public final class MovePoses {
                     !Boolean.getBoolean("slop.disableLook"),
                             !Boolean.getBoolean("slop.disableStops"));
     private static Vector3f pivot;
+
     private record LastAxe(Stance.Solved pose, Stance held, double time) {}
+
     private static final java.util.Map<Player, LastAxe> AXES = new java.util.WeakHashMap<>();
     private static boolean packageGrip;
     private static float slide;
@@ -716,11 +728,19 @@ public final class MovePoses {
         var guard = PlayerPoses.guardFrame(player, partial);
         var wounds = Wounds.view(player);
         double elapsed = player.level().getGameTime() + partial - (wounds.recovery() - 12);
-        boolean axe = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem())
-                .toString().equals("slop_weapons:battle_axe");
+        boolean axe =
+                net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .getKey(player.getMainHandItem().getItem())
+                        .toString()
+                        .equals("slop_weapons:battle_axe");
         boolean collapse = axe && wounds.recovery() > 0 && elapsed >= 0 && elapsed < 15;
-        boolean idleWound = axe && Wounds.weight(player, partial) > 0 && (now == null || now.weight() <= 0);
-        if (!collapse && !idleWound && rest == null && guard == null && (now == null || now.weight() <= 0)) {
+        boolean idleWound =
+                axe && Wounds.weight(player, partial) > 0 && (now == null || now.weight() <= 0);
+        if (!collapse
+                && !idleWound
+                && rest == null
+                && guard == null
+                && (now == null || now.weight() <= 0)) {
             if (state != null) state.rendered = null;
             return false;
         }
@@ -754,14 +774,30 @@ public final class MovePoses {
         // Root motion can advance the walk animation mid-fade. Keep one destination
         // throughout a cut, even on the frame where the walk threshold is crossed.
         if (axe && now != null && rest == null && guard == null && player.onGround())
-            rest = io.github.virtuouz.slop.combat.impl.pose.Waiting.opening(
-                    Clips.get(net.minecraft.resources.ResourceLocation.parse("slop_combat:battle_axe/main")), side);
+            rest =
+                    io.github.virtuouz.slop.combat.impl.pose.Waiting.opening(
+                            Clips.get(
+                                    net.minecraft.resources.ResourceLocation.parse(
+                                            "slop_combat:battle_axe/main")),
+                            side);
         if (collapse || idleWound) {
             if (rest != null) base = rest;
             else {
-                var ready = io.github.virtuouz.slop.combat.impl.pose.Waiting.opening(
-                        Clips.get(net.minecraft.resources.ResourceLocation.parse("slop_combat:battle_axe/main")), side);
-                if (ready != null) base = ready.mix(base, 0, Math.clamp((player.walkAnimation.speed(partial) - .05F) * 2, 0, 1));
+                var ready =
+                        io.github.virtuouz.slop.combat.impl.pose.Waiting.opening(
+                                Clips.get(
+                                        net.minecraft.resources.ResourceLocation.parse(
+                                                "slop_combat:battle_axe/main")),
+                                side);
+                if (ready != null)
+                    base =
+                            ready.mix(
+                                    base,
+                                    0,
+                                    Math.clamp(
+                                            (player.walkAnimation.speed(partial) - .05F) * 2,
+                                            0,
+                                            1));
             }
         }
         pivot = null;
@@ -774,7 +810,10 @@ public final class MovePoses {
             stance = base;
             amount = 1;
             if (collapse) {
-                var clip = Clips.get(net.minecraft.resources.ResourceLocation.parse("slop_combat:battle_axe/collapse"));
+                var clip =
+                        Clips.get(
+                                net.minecraft.resources.ResourceLocation.parse(
+                                        "slop_combat:battle_axe/collapse"));
                 if (clip != null && clip.take() != null) {
                     double t = Math.min(12, elapsed);
                     float w = (float) Math.clamp(Math.min(elapsed / 2, (15 - elapsed) / 3), 0, 1);
@@ -858,10 +897,22 @@ public final class MovePoses {
                 // grip velocity through entries, follow-ups, interruptions and recovery.
                 Stance.Solved step;
                 double tick = LAYERS.joins() ? state.motion.pickup(now, time) : now.tick();
-                var pose = step = state.motion.sample(clip, null, tick, mirror,
-                        weight == 1 && !state.motion.recovering() ? null : base.solve(side, slim, plate), weight,
-                        now.change(), time, state.playing.blendEnd(), IN_WORLD,
-                        player.getPosition(partial).add(offset(player)));
+                var pose =
+                        step =
+                                state.motion.sample(
+                                        clip,
+                                        null,
+                                        tick,
+                                        mirror,
+                                        weight == 1 && !state.motion.recovering()
+                                                ? null
+                                                : base.solve(side, slim, plate),
+                                        weight,
+                                        now.change(),
+                                        time,
+                                        state.playing.blendEnd(),
+                                        IN_WORLD,
+                                        player.getPosition(partial).add(offset(player)));
                 if (axe) pose = AxePose.wound(player, pose, partial);
                 // A vanilla guard has no solved stance. Fade from the actual arm and
                 // knee transforms, on the same clock as their item.
@@ -872,8 +923,10 @@ public final class MovePoses {
                 if (axe && run.node().contains("orbit") && Wounds.weight(player, partial) > 0)
                     pose = AxeStep.lower(step, pose);
                 into(model.body, new Limb(pose.neck(), pose.chest(), pose.waist()), visible);
-                var lead = axe && (run.node().startsWith("follow_") || run.node().equals("main"))
-                        ? AxeGrip.lead(pose.main(),clip.take(),tick,mirror) : pose.main();
+                var lead =
+                        axe && (run.node().startsWith("follow_") || run.node().equals("main"))
+                                ? AxeGrip.lead(pose.main(), clip.take(), tick, mirror)
+                                : pose.main();
                 into(main, lead, visible);
                 into(other, pose.other(), visible);
                 into(mainLeg, pose.mainLeg(), visible);
@@ -884,10 +937,22 @@ public final class MovePoses {
                 amount = rest == null ? weight : 1;
                 if (axe) AXES.put(player, new LastAxe(pose, stance, time));
                 packageGrip = rest == null;
-                pivot = state.motion.pivot(clip.take(), tick, mirror, pose.main(), stance,
-                        Clips.mount(run.plan().id(), clip)).div(16);
+                pivot =
+                        state.motion
+                                .pivot(
+                                        clip.take(),
+                                        tick,
+                                        mirror,
+                                        pose.main(),
+                                        stance,
+                                        Clips.mount(run.plan().id(), clip))
+                                .div(16);
                 if (axe && weight > 0)
-                    into(other, AxeGrip.grip(limb(main), limb(other), stance.main().blade(), pivot, side), visible);
+                    into(
+                            other,
+                            AxeGrip.grip(
+                                    limb(main), limb(other), stance.main().blade(), pivot, side),
+                            visible);
                 return true;
             }
             clip = null;
@@ -955,7 +1020,8 @@ public final class MovePoses {
                                 tick,
                                 mirror,
                                 weight == 1 && !state.motion.recovering()
-                                        ? null : base.solve(side, slim, plate),
+                                        ? null
+                                        : base.solve(side, slim, plate),
                                 weight,
                                 now.change(),
                                 time,

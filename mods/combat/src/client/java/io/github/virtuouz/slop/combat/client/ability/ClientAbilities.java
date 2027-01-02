@@ -1,16 +1,16 @@
 package io.github.virtuouz.slop.combat.client.ability;
 
-import io.github.virtuouz.slop.combat.impl.ability.AbilityMessage;
 import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
+import io.github.virtuouz.slop.combat.impl.ability.AbilityMessage;
 import io.github.virtuouz.slop.combat.impl.ability.Cooldowns;
 import io.github.virtuouz.slop.combat.impl.ability.Grants;
-import net.minecraft.client.Minecraft;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -79,7 +79,8 @@ public final class ClientAbilities {
             return rest == null || rest.ready <= ticks ? 0 : rest.whole;
         }
         return data.killWindow() > 0 && !Grants.active(player, ability)
-                ? 1 : Math.max(1, data.cooldownTicks());
+                ? 1
+                : Math.max(1, data.cooldownTicks());
     }
 
     /** Ticks for which the abilities of this kind of weapon are still shut after another one's. */

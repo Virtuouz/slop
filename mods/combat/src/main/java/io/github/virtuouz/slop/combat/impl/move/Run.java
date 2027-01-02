@@ -123,9 +123,10 @@ public record Run(
             Graph.WayIn way = ways.get(i);
             Graph.From from = way.from().orElse(null);
             boolean leap = from == Graph.From.LEAP;
-            boolean direction = from == Graph.From.BACK && ask.held().along() == StepWay.BACK
-                    || from == Graph.From.LEFT && ask.held().across() == StepWay.LEFT
-                    || from == Graph.From.RIGHT && ask.held().across() == StepWay.RIGHT;
+            boolean direction =
+                    from == Graph.From.BACK && ask.held().along() == StepWay.BACK
+                            || from == Graph.From.LEFT && ask.held().across() == StepWay.LEFT
+                            || from == Graph.From.RIGHT && ask.held().across() == StepWay.RIGHT;
             if (direction || from == null || ask.from().contains(leap ? Graph.From.GROUND : from)) {
                 StepWay steered = steer(plan.node(way.to()), ask.held());
                 Run run = at(action, plan, ask, way.to(), i, steered, start, 0, 0, false);
@@ -225,7 +226,9 @@ public record Run(
 
     public @Nullable Charge charge() {
         var rules = plan.profile().rules().orElse(null);
-        return rules == null ? plan.graph().charges().get(node) : rules.nodes().get(node).charge().orElse(null);
+        return rules == null
+                ? plan.graph().charges().get(node)
+                : rules.nodes().get(node).charge().orElse(null);
     }
 
     public @Nullable Dodge dodge() {

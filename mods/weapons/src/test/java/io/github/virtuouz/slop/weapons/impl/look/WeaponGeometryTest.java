@@ -37,12 +37,14 @@ class WeaponGeometryTest {
         for (String id : WeaponEntries.ITEMS.keySet()) {
             var families = List.of("metal", "bone", "arcane");
             for (int form = 1; form <= 5; form++) {
-                var request = new WeaponLook.Request(
-                        id, Optional.empty(), Optional.empty(), Optional.empty(), form);
+                var request =
+                        new WeaponLook.Request(
+                                id, Optional.empty(), Optional.empty(), Optional.empty(), form);
                 assertTrue(WeaponGeometry.compose(FILES, request, "", "").isPresent(), id);
                 for (String head : families)
                     for (String grip : families)
-                        assertTrue(WeaponGeometry.compose(FILES, request, head, grip).isPresent(),
+                        assertTrue(
+                                WeaponGeometry.compose(FILES, request, head, grip).isPresent(),
                                 id + " " + head + "/" + grip + " form " + form);
             }
         }

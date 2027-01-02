@@ -187,7 +187,9 @@ public final class Cooldowns {
                     if (ability != null && ready > time && resting.size() < AbilityMessage.MOST) {
                         resting.add(
                                 new AbilityMessage.Resting(
-                                        id, (int) Math.min(ready - time, ability.cooldownTicks()), ability.cooldownTicks()));
+                                        id,
+                                        (int) Math.min(ready - time, ability.cooldownTicks()),
+                                        ability.cooldownTicks()));
                     }
                 });
         return new AbilityMessage(resting, lock(player), now.spared());

@@ -342,7 +342,8 @@ public final class PlayerStrikes {
         double damage =
                 (trial ? credit.damage() : blow.damage())
                         * action.factor()
-                        * io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.of(run).force(player, run, owner)
+                        * io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.of(run)
+                                .force(player, run, owner)
                         * ofPair(action.pair(), off)
                         * Walk.multiplier(player, run, contact.time());
         Strike strike =

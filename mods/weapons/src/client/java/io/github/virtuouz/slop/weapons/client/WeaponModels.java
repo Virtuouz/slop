@@ -318,7 +318,8 @@ public final class WeaponModels {
                 float calibrated = (float) (scale / transforms.firstPersonRightHand.scale.x);
                 first =
                         boxes.isPresent()
-                                ? io.github.virtuouz.slop.weapons.impl.WeaponEntries.ITEMS.containsKey(key.request().item())
+                                ? io.github.virtuouz.slop.weapons.impl.WeaponEntries.ITEMS
+                                                .containsKey(key.request().item())
                                         ? boxes.get().whole().firstPerson(look, first, calibrated)
                                         : Math.min(first, calibrated)
                                 : look.firstPerson(first, calibrated);

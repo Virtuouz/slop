@@ -135,14 +135,18 @@ public final class DrawnMotion {
         var take = clip.take();
         int root = JointTake.COUNT;
         for (int t = 0; t + 1 <= clip.ticks(); t++) {
-            if (!straight(take.position(root, t, false), take.position(root, t + .5, false),
+            if (!straight(
+                    take.position(root, t, false),
+                    take.position(root, t + .5, false),
                     take.position(root, t + 1, false))) return false;
         }
         return true;
     }
 
-    /** Return only the corner removed with the authored root. Use a full tick
-     * either side of a vertical landing and half a tick for horizontal strides. */
+    /**
+     * Return only the corner removed with the authored root. Use a full tick either side of a
+     * vertical landing and half a tick for horizontal strides.
+     */
     public Vec3 flightDetail(Clip clip, double tick, boolean mirror) {
         if (flight != clip.take()) {
             flight = clip.take();
@@ -209,17 +213,18 @@ public final class DrawnMotion {
     }
 
     /**
-     * Integrate the linear change from the previous step to this one. A cubic pinned to
-     * both server samples can overshoot a sharp turn. This quadratic B-spline stays in
-     * their convex hull and lags by half a tick at constant speed. Only used in XZ.
+     * Integrate the linear change from the previous step to this one. A cubic pinned to both server
+     * samples can overshoot a sharp turn. This quadratic B-spline stays in their convex hull and
+     * lags by half a tick at constant speed. Only used in XZ.
      */
     public static Vec3 travelArc(Vec3 start, Vec3 velocity, Vec3 step, double u) {
-        return start.add(step.scale(.5 * u * u))
-                .subtract(velocity.scale(.5 * (1 - u) * (1 - u)));
+        return start.add(step.scale(.5 * u * u)).subtract(velocity.scale(.5 * (1 - u) * (1 - u)));
     }
 
-    /** Keep acceleration continuous through a leap, including the turn before landing.
-     * Four measured positions give a cubic B-spline one picture tick behind the player. */
+    /**
+     * Keep acceleration continuous through a leap, including the turn before landing. Four measured
+     * positions give a cubic B-spline one picture tick behind the player.
+     */
     public static Vec3 flightArc(Vec3 a, Vec3 b, Vec3 c, Vec3 d, double u) {
         double v = 1 - u;
         return b.add(a.subtract(b).scale(v * v * v / 6))
@@ -241,8 +246,10 @@ public final class DrawnMotion {
         return recovery;
     }
 
-    /** During an accelerated entry, aim at the landing drawing. Let its clock take
-     * over with unit slope before the join ends. Share that clock with both sockets. */
+    /**
+     * During an accelerated entry, aim at the landing drawing. Let its clock take over with unit
+     * slope before the join ends. Share that clock with both sockets.
+     */
     public double pickup(Playing.Now now, double time) {
         recovery = false;
         if (now.kind() != Playing.Kind.RUNS) {
@@ -252,10 +259,13 @@ public final class DrawnMotion {
         var run = now.run();
         double sample = now.sample(time);
         // Begin the return while a terminal recovery still has velocity.
-        recovery = now.weight() == 1 && run.part().rest().isEmpty()
-                && !run.part().blows().isEmpty() && run.end() - sample <= 2
-                && run.part().blows().stream()
-                        .allMatch(b -> b.at().end() < now.tick() - run.part().from());
+        recovery =
+                now.weight() == 1
+                        && run.part().rest().isEmpty()
+                        && !run.part().blows().isEmpty()
+                        && run.end() - sample <= 2
+                        && run.part().blows().stream()
+                                .allMatch(b -> b.at().end() < now.tick() - run.part().from());
         double remaining = until - time;
         if (previous == null || visit != now.change() || returning) {
             remaining = previous == null ? 5 : 4;
@@ -292,7 +302,9 @@ public final class DrawnMotion {
         if (clip.take() != null && !layers.joins())
             return authored(clip, tick, mirror, time, model, origin);
         boolean continuing = previous == clip && visit == change;
-        boolean out = continuing && (recovery || weight < lastWeight || returning && weight == lastWeight);
+        boolean out =
+                continuing
+                        && (recovery || weight < lastWeight || returning && weight == lastWeight);
         if (!continuing || out != returning) {
             transition++;
             arcStart = time;
@@ -318,20 +330,29 @@ public final class DrawnMotion {
         if (out && guard != null)
             return join.at(transition, time, until, guard, Stance.Solved::shifted);
         if (clip.take() != null) {
-            var pose = join.at(
-                    transition,
-                    time,
-                    until,
-                    authored(clip, tick, mirror, time, model, origin),
-                    Stance.Solved::shifted);
+            var pose =
+                    join.at(
+                            transition,
+                            time,
+                            until,
+                            authored(clip, tick, mirror, time, model, origin),
+                            Stance.Solved::shifted);
             if (clearance == 0 || time >= arcStart + 5 || time == carriedAt) return pose;
             carriedAt = time;
             float u = (float) ((time - arcStart) / 5);
             float drop = -clearance * 16 * u * u * (1 - u) * (1 - u);
-            var carried = new Stance.Solved(
-                    pose.neck(), pose.chest(), pose.waist(), pose.head(),
-                    lift(pose.main(), drop), lift(pose.other(), drop),
-                    pose.mainLeg(), pose.otherLeg(), pose.hips(), pose.followed());
+            var carried =
+                    new Stance.Solved(
+                            pose.neck(),
+                            pose.chest(),
+                            pose.waist(),
+                            pose.head(),
+                            lift(pose.main(), drop),
+                            lift(pose.other(), drop),
+                            pose.mainLeg(),
+                            pose.otherLeg(),
+                            pose.hips(),
+                            pose.followed());
             join.shown(time, carried);
             return carried;
         }
@@ -375,7 +396,8 @@ public final class DrawnMotion {
     }
 
     /** Signed distance in blocks from the model grip to the exported weapon joint. */
-    public Vector3f pivot(JointTake take, double tick, boolean mirror, Limb arm, Stance held, float mount) {
+    public Vector3f pivot(
+            JointTake take, double tick, boolean mirror, Limb arm, Stance held, float mount) {
         var target = returning ? new Vector4f(0f) : take.socket(tick, mirror);
         if (!returning) target.w -= mount * 16 / .9375F;
         var local =

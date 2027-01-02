@@ -641,7 +641,9 @@ public final class BossShots implements ClientModInitializer {
                                         player.getBoundingBox().inflate(30),
                                         z -> z.getTags().contains("reach_foe"))) foe.discard();
             });
-        } else if (line.equals("zombie_strike") || line.equals("mob_strike") || line.equals("golem_strike")) {
+        } else if (line.equals("zombie_strike")
+                || line.equals("mob_strike")
+                || line.equals("golem_strike")) {
             boolean golem = line.equals("golem_strike");
             // Stage the real melee call on cue, without waiting for a random target choice.
             server.execute(() -> {
@@ -657,7 +659,8 @@ public final class BossShots implements ClientModInitializer {
                                                                         instanceof
                                                                         net.minecraft.world.entity
                                                                                 .animal.IronGolem
-                                                                : line.equals("mob_strike") || mob instanceof Zombie)
+                                                                : line.equals("mob_strike")
+                                                                        || mob instanceof Zombie)
                                                         && mob.isAlive()
                                                         && mob.isWithinMeleeAttackRange(player)
                                                         && mob.hasLineOfSight(player));

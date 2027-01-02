@@ -8,7 +8,8 @@ import net.minecraft.world.entity.monster.Zombie;
 /** One committed step, swing and retreat per sparring partner. No synthetic damage. */
 final class Sparring {
     static void step(ServerPlayer player, Zombie mob, int tick) {
-        int strike = mob.getTags().contains("second") ? 44 : mob.getTags().contains("third") ? 77 : 21;
+        int strike =
+                mob.getTags().contains("second") ? 44 : mob.getTags().contains("third") ? 77 : 21;
         int until = strike - tick;
         var delta = player.position().subtract(mob.position()).multiply(1, 0, 1);
         float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));

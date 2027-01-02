@@ -17,18 +17,23 @@ public final class WeaponSettings<T> {
     private final Map<ResourceManager, T> cache = new WeakHashMap<>();
 
     public WeaponSettings(String kind, Codec<T> codec) {
-        file = ResourceLocation.parse(kind).withPath(name -> "slop_combat/settings/" + name + ".json");
+        file =
+                ResourceLocation.parse(kind)
+                        .withPath(name -> "slop_combat/settings/" + name + ".json");
         this.codec = codec;
     }
 
     public T get(ServerPlayer owner) {
-        return cache.computeIfAbsent(owner.server.getResourceManager(), manager -> {
-            try (var reader = manager.openAsReader(file)) {
-                return codec.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
-                        .getOrThrow(message -> new IllegalArgumentException(file + " " + message));
-            } catch (IOException ex) {
-                throw new IllegalStateException("Cannot read " + file, ex);
-            }
-        });
+        return cache.computeIfAbsent(
+                owner.server.getResourceManager(),
+                manager -> {
+                    try (var reader = manager.openAsReader(file)) {
+                        return codec.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+                                .getOrThrow(message ->
+                                        new IllegalArgumentException(file + " " + message));
+                    } catch (IOException ex) {
+                        throw new IllegalStateException("Cannot read " + file, ex);
+                    }
+                });
     }
 }

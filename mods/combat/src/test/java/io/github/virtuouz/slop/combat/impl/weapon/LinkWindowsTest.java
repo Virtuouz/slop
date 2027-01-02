@@ -12,9 +12,14 @@ class LinkWindowsTest {
             var table = LinkWindows.read(ResourceLocation.parse("slop_combat:" + name + "/main"));
             assertEquals(new WeaponRule.Window(0, 1, 0), table.get("*"));
         }
-        for (var name : new String[] {"sketch:cut", "slop_combat:sword", "slop_combat:battle_axe/main",
-                "slop_combat:mace/special", "slop_combat:glaive/special"})
-            assertTrue(LinkWindows.read(ResourceLocation.parse(name)).isEmpty(), name);
+        for (var name :
+                new String[] {
+                    "sketch:cut",
+                    "slop_combat:sword",
+                    "slop_combat:battle_axe/main",
+                    "slop_combat:mace/special",
+                    "slop_combat:glaive/special"
+                }) assertTrue(LinkWindows.read(ResourceLocation.parse(name)).isEmpty(), name);
         assertThrows(IllegalArgumentException.class, () -> new WeaponRule.Window(Double.NaN, 1, 0));
     }
 }

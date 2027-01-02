@@ -11,10 +11,15 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(net.minecraft.world.item.enchantment.EnchantmentHelper.class)
 abstract class TornEnchantmentsMixin {
-    @WrapOperation(method = "runIterationOnEquipment", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/LivingEntity;getItemBySlot(Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack;"))
-    private static ItemStack effective(LivingEntity body, EquipmentSlot slot, Operation<ItemStack> get) {
+    @WrapOperation(
+            method = "runIterationOnEquipment",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/entity/LivingEntity;getItemBySlot(Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack;"))
+    private static ItemStack effective(
+            LivingEntity body, EquipmentSlot slot, Operation<ItemStack> get) {
         return Torn.inactive(body, slot) ? ItemStack.EMPTY : get.call(body, slot);
     }
-
 }

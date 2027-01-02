@@ -72,15 +72,18 @@ public final class Film {
     // Fixed exposure for the shared daylight set. Lift shaded side faces without
     // clipping the sky, bright steel or block seams. NativeImage stores ABGR.
     private static final int[] FILL = new int[256];
+
     static {
-        for (int i = 0; i < 256; i++)
-            FILL[i] = (int) Math.round(255 * Math.pow(i / 255.0, .64));
+        for (int i = 0; i < 256; i++) FILL[i] = (int) Math.round(255 * Math.pow(i / 255.0, .64));
     }
 
     private static int expose(int pixel) {
-        return (pixel & 0xff000000) | FILL[pixel & 255]
-                | FILL[pixel >> 8 & 255] << 8 | FILL[pixel >> 16 & 255] << 16;
+        return (pixel & 0xff000000)
+                | FILL[pixel & 255]
+                | FILL[pixel >> 8 & 255] << 8
+                | FILL[pixel >> 16 & 255] << 16;
     }
+
     private static Vec3 shoulderFrom, shoulderTo;
     private static float orthoHeight;
     static boolean clipTicks;
@@ -544,9 +547,7 @@ public final class Film {
         boolean audit = name.equals("knight/r7-audit");
         if (audit && sample == null) return;
         // If the last one took too long, this picture stands in for those missed.
-        for (int i = 0;
-                frame < frames && (audit ? i == 0 : now >= frame / (double) perTick);
-                i++) {
+        for (int i = 0; frame < frames && (audit ? i == 0 : now >= frame / (double) perTick); i++) {
             late += i > 0 ? 1 : 0;
             if (sampleKnight() && sample != null)
                 try {
@@ -570,7 +571,8 @@ public final class Film {
                         throw new java.io.UncheckedIOException(ex);
                     }
                 });
-            if (!audit && !traceOnly) save(game, new File(folder(name), String.format("%05d.png", frame)), false);
+            if (!audit && !traceOnly)
+                save(game, new File(folder(name), String.format("%05d.png", frame)), false);
             frame++;
         }
         Trace.frame(game, now, frame - before);

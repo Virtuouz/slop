@@ -48,9 +48,14 @@ public record Weapon(
         return of(player)
                 .flatMap(w -> w.moves.heavy())
                 .flatMap(id -> MoveData.plan(player.registryAccess(), id))
-                .map(plan -> !plan.graph().charges().isEmpty() || plan.profile().rules()
-                        .map(r -> r.nodes().values().stream().anyMatch(n -> n.charge().isPresent()))
-                        .orElse(false))
+                .map(plan ->
+                        !plan.graph().charges().isEmpty()
+                                || plan.profile()
+                                        .rules()
+                                        .map(r ->
+                                                r.nodes().values().stream()
+                                                        .anyMatch(n -> n.charge().isPresent()))
+                                        .orElse(false))
                 .orElse(false);
     }
 

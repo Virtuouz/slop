@@ -16,7 +16,8 @@ class DrawnMotionTest {
         double dt = 1e-5;
         var a = DrawnMotion.travelArc(Vec3.ZERO, step, reverse, 1 - dt);
         var b = DrawnMotion.travelArc(reverse, reverse, Vec3.ZERO, dt);
-        assertEquals(0, corner.distanceTo(DrawnMotion.travelArc(reverse, reverse, Vec3.ZERO, 0)), 1e-10);
+        assertEquals(
+                0, corner.distanceTo(DrawnMotion.travelArc(reverse, reverse, Vec3.ZERO, 0)), 1e-10);
         assertEquals(0, corner.subtract(a).scale(1 / dt).distanceTo(reverse), 2e-5);
         assertEquals(0, b.subtract(corner).scale(1 / dt).distanceTo(reverse), 2e-5);
         for (int i = 0; i <= 16; i++) {

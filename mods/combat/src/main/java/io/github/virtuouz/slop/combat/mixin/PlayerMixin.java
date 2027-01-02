@@ -34,13 +34,17 @@ abstract class PlayerMixin {
                     @At(
                             value = "INVOKE",
                             target = "Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
-    private void slop_combat$healthLost(Player body, float health, Operation<Void> set,
+    private void slop_combat$healthLost(
+            Player body,
+            float health,
+            Operation<Void> set,
             @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) DamageSource source) {
         float before = body.getHealth();
         if (body instanceof ServerPlayer owner) {
             float loss = before - health;
-            float adjusted = io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.held(owner)
-                    .incoming(owner, source, loss);
+            float adjusted =
+                    io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.held(owner)
+                            .incoming(owner, source, loss);
             if (adjusted != loss) health = before - adjusted;
         }
         set.call(body, health);

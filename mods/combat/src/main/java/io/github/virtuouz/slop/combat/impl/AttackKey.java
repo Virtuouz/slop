@@ -47,7 +47,9 @@ public final class AttackKey {
 
     private boolean discarded;
 
-    public boolean discarded() { return discarded; }
+    public boolean discarded() {
+        return discarded;
+    }
 
     private boolean suppressed;
 

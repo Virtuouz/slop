@@ -29,7 +29,7 @@ final class BossTrial {
         player.setOnGround(true);
         if (orbit || move.equals("first") || move.equals("split")) {
             var boss = Bosses.type("aveline").create(level);
-            if (orbit) boss.moveTo(player.getX(),player.getY(),player.getZ()+1.72,180,0);
+            if (orbit) boss.moveTo(player.getX(), player.getY(), player.getZ() + 1.72, 180, 0);
             else boss.moveTo(0, -60, move.equals("first") ? 4.9 : 4.8, 180, 0);
             boss.finalizeSpawn(
                     level,
