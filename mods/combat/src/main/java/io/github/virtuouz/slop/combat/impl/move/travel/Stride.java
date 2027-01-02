@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
+import io.github.virtuouz.slop.combat.impl.weapon.spear.SpearStep;
 import java.util.List;
 import java.util.OptionalDouble;
 import net.minecraft.resources.ResourceLocation;
@@ -70,6 +71,7 @@ public final class Stride {
     private final HammerApproach hammer = new HammerApproach();
     private final HammerLane lane = new HammerLane();
     private final ScytheStep scythe = new ScytheStep();
+    private final SpearStep spear = new SpearStep();
     private double liftStart = Double.NaN;
     private int arc;
     private boolean open;
@@ -170,6 +172,8 @@ public final class Stride {
             double start,
             double end) {
         if (HammerStep.active(run)) wanted = HammerStep.move(body, run, before, start, end, wanted);
+        if (run.dodge() == null && run.plan().id().toString().startsWith("slop_combat:spear/"))
+            wanted = spear.move(run, body, crowd, before, wanted, start, end);
         int current = run.arc(start, end);
         boolean lifting = current >= 0;
         Vec3 move;

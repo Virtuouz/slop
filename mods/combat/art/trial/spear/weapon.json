@@ -1,0 +1,13 @@
+{
+  "item":"spear", "parts":["shiv_blade","long_handle"], "both":true,
+  "damage":7, "speed":1.25, "swings":["right","left"],
+  "on_hit":true, "buffer":1,
+  "graphs":{
+    "main":[["air","jump"],["crouch","set"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],[null,"main"]],
+    "advance":[[null,"forward"]],
+    "leap":[[null,"sprint_jump"]],
+    "special":[[null,"main"]],
+    "gather":[[null,"special"]]
+  },
+  "lang":{"item.slop_weapons.spear":"Iron Spear"}
+}
