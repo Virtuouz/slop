@@ -522,6 +522,7 @@ public final class LayoutStep implements Step {
                     floors,
                     ground,
                     underground,
+                    context.recipe().poi().storey() > 0,
                     wells,
                     claims,
                     front,

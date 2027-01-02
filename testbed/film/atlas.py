@@ -80,13 +80,17 @@ def markers(plan):
 def open_all(script, plan, names, at, rooms=("kitchen", "armory")):
     """What is in the chests and barrels of a kitchen and an armory, in their own screens."""
     done = {}
+    full = {(x, z) for _, _, (x, _, z), _, _ in markers(plan)}
     script.step("gamemode creative @a", 5)
     for kind, name, (x, y, z), facing, spot in markers(plan):
         what = names[spot].split(":")[-1].split("/")[-1]
         if kind != "LOOT" or what not in rooms or "vault" in name or done.get(what, 0) > 2:
             continue
-        floor = next(r["box"]["from"]["y"] for r in plan["rooms"] if r["spot"] == spot)
-        dx, dz = STEPS[facing]
+        box = next(r["box"] for r in plan["rooms"] if r["spot"] == spot)
+        floor, bx, bz = box["from"]["y"], box["from"]["x"], box["from"]["z"]
+        # A barrel opens upwards, so its own side says nothing: from where nothing stands.
+        free = [(a, b) for a, b in STEPS.values() if bx <= x + a < bx + box["width"] and bz <= z + b < bz + box["length"] and (x + a, z + b) not in full]
+        dx, dz = STEPS[facing] if STEPS[facing] in free or not free else free[0]
         done[what] = done.get(what, 0) + 1
         script.look(at(x + 0.5 + dx, floor, z + 0.5 + dz), at(x + 0.5, y + 0.5 - 1.62, z + 0.5), 20)
         script.step("menu 0", 12)
@@ -119,7 +123,7 @@ def film(script, poi, folder, seed, row, only=""):
     wx, wy, wz = middle(way["box"])
     door = lambda away, side, up: at(wx + dx * away - dz * side, wy + up, wz + dz * away + dx * side)  # noqa: E731
     if only == "open":
-        return open_all(script, plan, {r["spot"]: r["room"] for r in plan["rooms"]}, at)
+        return open_all(script, plan, {s["id"]: s.get("room", "") for s in plan["map"]["spots"]}, at)
     script.shot("far", door(60, 18, 1.62 + 4), door(0, 0, 5), 80)
     script.shot("road", door(15, 24, 2.4), door(11, 0, 2.2), 60)
     script.shot("yard", door(20, 20, 13), door(-6, 0, 1), 30)
@@ -139,7 +143,7 @@ def film(script, poi, folder, seed, row, only=""):
         f, w, h, l = box["from"], box["width"], box["height"], box["length"]
         what = names[room["spot"]].split(":")[-1].split("/")[-1] + f"_{room['spot']}"
         # From two corners under the ceiling, and once at eye height from the door.
-        y = f["y"] + h - 0.35
+        y = f["y"] + h - (1.35 if f["y"] < 0 and h > 3 else 0.35)
         low = f["y"] + 0.6
         script.shot(what + "_a", at(f["x"] + 0.4, y, f["z"] + 0.4), at(f["x"] + w, low, f["z"] + l))
         script.shot(what + "_b", at(f["x"] + w - 0.4, y, f["z"] + l - 0.4), at(f["x"], low, f["z"]))

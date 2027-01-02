@@ -1,4 +1,4 @@
-"""The Blind Astronomer: a thin tower with a blue spire, an armillary sphere at its foot, and a room full of stars that aren't there."""
+"""The Blind Astronomer: a thin tower with a green spire, an armillary sphere at its foot, and a room full of stars that aren't there."""
 
 import math
 

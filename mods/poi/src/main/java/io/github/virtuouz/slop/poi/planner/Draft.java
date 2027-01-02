@@ -31,6 +31,9 @@ final class Draft {
     /** How far apart two rooms may be that no corridor has to bend for. */
     private static final int REACH = 2;
 
+    /** The same in a place with storeys of its own height, where many rooms share a floor. */
+    private static final int FAR_REACH = 6;
+
     /** Modules, the far ends not included. */
     record Rect(int x0, int z0, int x1, int z1) {
         boolean covers(Rect other) {
@@ -111,6 +114,8 @@ final class Draft {
     private final int[][] reserved;
     private final int[][] besides;
     private final int entrance;
+    private final boolean wide;
+    private final int reach;
     private final Facing front;
     private final Random random;
 
@@ -135,6 +140,7 @@ final class Draft {
     private int furthest = -1;
 
     /**
+     * @param wide whether corridors may be long, for a place with many rooms on a floor
      * @param ground what every floor above ground may use; a floor without frames may use it all
      */
     @SuppressWarnings("unchecked") // an array of lists
@@ -150,6 +156,7 @@ final class Draft {
             int floors,
             List<Frame>[] ground,
             boolean underground,
+            boolean wide,
             List<Stairwell> stairwells,
             Map<Integer, Map<Integer, Rect>> claims,
             Facing front,
@@ -164,6 +171,8 @@ final class Draft {
         this.length = length;
         this.frames = ground;
         this.underground = underground;
+        this.wide = wide;
+        reach = wide ? FAR_REACH : REACH;
         this.stairwells = stairwells;
         this.front = front;
         this.random = random;
@@ -550,7 +559,7 @@ final class Draft {
             List<Stairwell> own,
             double[] bounds,
             List<Choice> choices) {
-        for (int gap = 0; gap <= REACH; gap++) {
+        for (int gap = 0; gap <= reach; gap++) {
             int before = choices.size();
             for (int z0 = by.z0 - z.modules() + 1; z0 < by.z1; z0++) {
                 consider(spot, x, z, by.x1 + gap, z0, own, bounds, choices);
@@ -691,7 +700,7 @@ final class Draft {
         for (int other : besides[spot]) {
             if (placed[other] != null && door(spot, other) == null) {
                 int apart = apart(rect, placed[other].rect);
-                if (apart > 2 * REACH + 2) {
+                if (apart > 2 * reach + 2) {
                     placed[spot] = null;
                     return;
                 }
@@ -906,7 +915,7 @@ final class Draft {
     private int[] corridor(int from, int to) {
         int floor = want[from].floor();
         // Below ground a corridor may wind a little further.
-        int longest = underground || frames[floor] == null ? 9 : 6;
+        int longest = wide ? 24 : underground || frames[floor] == null ? 9 : 6;
         int[] before = new int[width * length];
         int[] steps = new int[width * length];
         Arrays.fill(before, -1);

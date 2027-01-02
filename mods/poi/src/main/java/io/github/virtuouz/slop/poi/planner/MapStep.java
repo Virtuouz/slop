@@ -23,6 +23,14 @@ import java.util.stream.IntStream;
 public final class MapStep implements Step {
     public static final String NAME = "map";
 
+    /**
+     * From this many spots on, a loop only joins spots that are few rooms apart. The rooms of a loop
+     * have to come to lie beside each other, which two from far ends of a large place hardly ever do.
+     */
+    private static final int MANY = 48;
+
+    private static final int NEAR = 4;
+
     @Override
     public String name() {
         return NAME;
@@ -52,7 +60,7 @@ public final class MapStep implements Step {
         if (!drawing.branches()) {
             return Optional.of("there is no place left for a side branch");
         }
-        if (!drawing.loops(purpose.loops())) {
+        if (!drawing.loops(purpose.loops(), context.attempt())) {
             return Optional.of("there is no place for enough loops");
         }
         drawing.secrets(RoomCounts.total(RoomCounts.needed(purpose, rooms)));
@@ -79,6 +87,7 @@ public final class MapStep implements Step {
         private final List<RoomMap.Connection> ways = new ArrayList<>();
         private final int[] doors;
         private final int[] depth;
+        private final BitSet[] beside;
         private final BitSet hubs = new BitSet();
         private final BitSet hidden = new BitSet();
         private int placed;
@@ -98,6 +107,8 @@ public final class MapStep implements Step {
             spots = route + extra;
             doors = new int[spots];
             depth = new int[spots];
+            beside = new BitSet[spots];
+            Arrays.setAll(beside, spot -> new BitSet(spots));
             placed = 1;
             for (int spot = 1; spot < route; spot++) {
                 add(spot - 1);
@@ -125,6 +136,8 @@ public final class MapStep implements Step {
             ways.add(new RoomMap.Connection(from, to, mark, Optional.empty()));
             doors[from]++;
             doors[to]++;
+            beside[from].set(to);
+            beside[to].set(from);
         }
 
         private boolean hasDoor(int spot) {
@@ -186,9 +199,13 @@ public final class MapStep implements Step {
 
         private record Loop(int from, int to) {}
 
-        boolean loops(IntRange range) {
+        boolean loops(IntRange range, int attempt) {
             Shape.LoopKinds weights = shape.loopKinds();
             int wanted = between(range);
+            if (spots >= MANY) {
+                // Fewer with every try, as they are what such a place most often fails for.
+                wanted = range.min() + (wanted - range.min()) / (1 + attempt);
+            }
             List<RoomMap.Mark> kinds = new ArrayList<>();
             int made = 0;
             while (made < wanted) {
@@ -227,8 +244,10 @@ public final class MapStep implements Step {
             int[] fromGoal = MapFacts.distances(spots, walked, route - 1, -1);
             List<Loop> loops = new ArrayList<>();
             for (int a = 0; a < spots; a++) {
+                int[] fromHere =
+                        spots >= MANY ? MapFacts.distances(spots, walked, a, -1) : new int[spots];
                 for (int b = a + 1; b < spots; b++) {
-                    if (!hasDoor(a) || !hasDoor(b) || connected(a, b)) {
+                    if (!hasDoor(a) || !hasDoor(b) || connected(a, b) || fromHere[b] > NEAR) {
                         continue;
                     }
                     switch (mark) {
@@ -263,9 +282,7 @@ public final class MapStep implements Step {
         }
 
         private boolean connected(int a, int b) {
-            return ways.stream()
-                    .anyMatch(way ->
-                            way.from() == a && way.to() == b || way.from() == b && way.to() == a);
+            return beside[a].get(b);
         }
 
         /** The spots cut off from the entrance if this connection were gone. */
