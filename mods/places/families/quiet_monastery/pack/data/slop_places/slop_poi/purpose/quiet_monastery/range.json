@@ -1,0 +1,62 @@
+{
+  "branches": {
+    "max": 3,
+    "min": 1
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 6,
+    "min": 5
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_places:quiet_monastery/dormitory"
+      }
+    ],
+    "required": [
+      {
+        "count": 1,
+        "id": "slop_places:quiet_monastery/cloister_stair"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:quiet_monastery/refectory"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:quiet_monastery/scriptorium"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:quiet_monastery/dormitory"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:quiet_monastery/herb_room"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "rooms_from_entrance": {
+            "max": 0
+          }
+        }
+      ],
+      "rooms": [
+        "slop_places:quiet_monastery/cloister_stair"
+      ]
+    }
+  ],
+  "shape": "slop_places:quiet_monastery/range"
+}

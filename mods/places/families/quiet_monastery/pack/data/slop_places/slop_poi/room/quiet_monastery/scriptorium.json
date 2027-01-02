@@ -1,0 +1,32 @@
+{
+  "category": "service",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:study"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:quiet_monastery/writing_row",
+      "slop_places:quiet_monastery/book_wall",
+      "slop_poi:candle_stand",
+      "slop_places:quiet_monastery/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 21,
+      "min": 7
+    },
+    "width": {
+      "max": 21,
+      "min": 7
+    }
+  }
+}

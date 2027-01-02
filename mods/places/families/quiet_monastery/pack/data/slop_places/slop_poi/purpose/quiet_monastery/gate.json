@@ -1,0 +1,45 @@
+{
+  "branches": {
+    "max": 0,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 2,
+    "min": 2
+  },
+  "rooms": {
+    "required": [
+      {
+        "count": 1,
+        "id": "slop_places:quiet_monastery/gate_room"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:quiet_monastery/gate_cell"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 2,
+    "min": 2
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "rooms_from_entrance": {
+            "max": 0
+          }
+        }
+      ],
+      "rooms": [
+        "slop_places:quiet_monastery/gate_room"
+      ]
+    }
+  ],
+  "shape": "slop_places:quiet_monastery/gate"
+}

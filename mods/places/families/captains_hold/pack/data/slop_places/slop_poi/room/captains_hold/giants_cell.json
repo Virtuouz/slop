@@ -1,0 +1,46 @@
+{
+  "category": "prison",
+  "inside": {
+    "captives": [
+      {
+        "id": "minecraft:villager",
+        "weight": 6
+      },
+      {
+        "id": "minecraft:wandering_trader",
+        "weight": 1
+      }
+    ],
+    "guards": {
+      "max": 4,
+      "min": 3
+    },
+    "theme": "slop_poi:prison"
+  },
+  "max_doors": 4,
+  "needs": [
+    "slop_places:captains_hold/iron_giant"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:captains_hold/iron_giant",
+      "slop_poi:buckets",
+      "slop_places:captains_hold/chandelier",
+      "slop_places:captains_hold/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 7
+    },
+    "length": {
+      "max": 21,
+      "min": 13
+    },
+    "width": {
+      "max": 21,
+      "min": 13
+    }
+  }
+}

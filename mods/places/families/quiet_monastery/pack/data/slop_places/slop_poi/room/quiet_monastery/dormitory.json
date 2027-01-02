@@ -1,0 +1,35 @@
+{
+  "category": "living",
+  "count": {
+    "max": 3
+  },
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:storeroom"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:bunk_row",
+      "slop_poi:wardrobe",
+      "slop_poi:candle_stand",
+      "slop_places:quiet_monastery/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 21,
+      "min": 7
+    },
+    "width": {
+      "max": 21,
+      "min": 7
+    }
+  }
+}

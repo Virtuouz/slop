@@ -1,0 +1,10 @@
+{
+  "at": "ceiling",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/captains_hold/chandelier_0"
+  ]
+}

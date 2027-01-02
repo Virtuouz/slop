@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.poi.planner.data;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +15,8 @@ import java.util.Optional;
  * @param maxMobs the most mobs that are placed in it
  * @param parts the {@code parts} file of a place made of several buildings
  * @param key what opens its locked doors and vaults
+ * @param storey blocks from every floor to the next, so that a room can be several floors high; 0 to
+ *     make each floor as high as its rooms
  * @param snug whether rooms grow into the space of the house that no room has
  */
 public record Poi(
@@ -27,7 +30,8 @@ public record Poi(
         int maxMobs,
         Optional<String> parts,
         boolean snug,
-        Optional<Lock> key) {
+        Optional<Lock> key,
+        int storey) {
     /** The kinds of site the mod has. Other mods can register more. */
     public static final List<String> SITE_KINDS =
             List.of(
@@ -35,6 +39,13 @@ public record Poi(
                     "slop_poi:underground",
                     "slop_poi:below_ceiling",
                     "slop_poi:floating_island");
+
+    private static final Codec<Integer> STOREY =
+            Codec.intRange(0, 12)
+                    .validate(storey ->
+                            storey == 0 || storey > 3
+                                    ? DataResult.success(storey)
+                                    : DataResult.error(() -> "a storey is 4 to 12 blocks"));
 
     /** How many mobs a place has at most, if its file doesn't say. */
     public static final int USUAL_MOBS = 12;
@@ -70,13 +81,25 @@ public record Poi(
                 maxMobs,
                 Optional.empty(),
                 false,
-                Optional.empty());
+                Optional.empty(),
+                0);
     }
 
     /** The same place with only these styles and histories to choose from. */
     public Poi choosing(List<Weighted> ofStyle, List<Weighted> ofHistory) {
         return new Poi(
-                purpose, ofStyle, ofHistory, site, size, rarity, floors, maxMobs, parts, snug, key);
+                purpose,
+                ofStyle,
+                ofHistory,
+                site,
+                size,
+                rarity,
+                floors,
+                maxMobs,
+                parts,
+                snug,
+                key,
+                storey);
     }
 
     public static final Codec<Poi> CODEC =
@@ -112,6 +135,8 @@ public record Poi(
                                                     .forGetter(Poi::snug),
                                             Fields.named(Lock.CODEC, "key")
                                                     .optionalFieldOf("key")
-                                                    .forGetter(Poi::key))
+                                                    .forGetter(Poi::key),
+                                            Fields.optional(STOREY, "storey", 0)
+                                                    .forGetter(Poi::storey))
                                     .apply(instance, Poi::new)));
 }

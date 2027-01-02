@@ -1,0 +1,33 @@
+{
+  "category": "living",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:armory"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:captains_hold/captains_bed",
+      "slop_places:captains_hold/war_map",
+      "slop_poi:banner",
+      "slop_poi:wardrobe",
+      "slop_places:captains_hold/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 21,
+      "min": 7
+    },
+    "width": {
+      "max": 21,
+      "min": 7
+    }
+  }
+}

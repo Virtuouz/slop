@@ -1,0 +1,54 @@
+{
+  "histories": [
+    {
+      "id": "slop_poi:occupied"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 1
+      }
+    ],
+    "lore": "Cut from the lock of a town gate.",
+    "name": "Captain's Key"
+  },
+  "max_mobs": 45,
+  "parts": "slop_places:captains_hold/captains_hold",
+  "purpose": "slop_places:captains_hold/hall",
+  "site": {
+    "biomes": [
+      "#slop_places:dry_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 0,
+      "max_slope": 6
+    }
+  },
+  "size": {
+    "height": {
+      "max": 52,
+      "min": 36
+    },
+    "length": {
+      "max": 85,
+      "min": 73
+    },
+    "width": {
+      "max": 81,
+      "min": 73
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:captains_hold/black_hold"
+    }
+  ]
+}

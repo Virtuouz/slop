@@ -1,0 +1,31 @@
+{
+  "category": "defense",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 1
+    },
+    "mobs": [
+      {
+        "id": "minecraft:pillager"
+      }
+    ]
+  },
+  "pieces": {
+    "slop_poi:any": []
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 200,
+      "min": 3
+    },
+    "width": {
+      "max": 200,
+      "min": 3
+    }
+  }
+}

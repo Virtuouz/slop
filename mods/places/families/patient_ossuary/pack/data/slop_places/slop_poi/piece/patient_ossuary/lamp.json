@@ -1,0 +1,7 @@
+{
+  "at": "ceiling",
+  "light": true,
+  "structures": [
+    "slop_places:furniture/patient_ossuary/lamp_0"
+  ]
+}

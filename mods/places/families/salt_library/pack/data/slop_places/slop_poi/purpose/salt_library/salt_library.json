@@ -1,0 +1,64 @@
+{
+  "branches": {
+    "max": 4,
+    "min": 2
+  },
+  "loops": {
+    "max": 1,
+    "min": 0
+  },
+  "room_count": {
+    "max": 10,
+    "min": 7
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:storeroom"
+      },
+      {
+        "id": "slop_places:salt_library/stacks"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:salt_library/stair_foot"
+      },
+      {
+        "id": "slop_places:salt_library/reading_well"
+      },
+      {
+        "id": "slop_places:salt_library/stacks"
+      },
+      {
+        "id": "slop_places:salt_library/stacks"
+      },
+      {
+        "id": "slop_places:salt_library/bindery"
+      },
+      {
+        "id": "slop_places:salt_library/librarians_cells"
+      },
+      {
+        "id": "slop_places:salt_library/forbidden_shelf"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 5,
+    "min": 4
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:salt_library/reading_well"
+      ]
+    }
+  ],
+  "shape": "slop_places:salt_library/plan"
+}

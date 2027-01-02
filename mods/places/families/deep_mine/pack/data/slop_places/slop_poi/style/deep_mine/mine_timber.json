@@ -1,0 +1,253 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:stripped_spruce_log",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:deepslate_bricks",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:gray_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:packed_mud",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:cobbled_deepslate_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:spruce_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:spruce_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:stripped_spruce_log",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:stripped_spruce_log",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:cobbled_deepslate_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:dirt_path",
+            "weight": 6
+          },
+          {
+            "id": "minecraft:coarse_dirt",
+            "weight": 2
+          },
+          {
+            "id": "minecraft:rooted_dirt",
+            "weight": 1
+          }
+        ],
+        "length": 24,
+        "out": 9,
+        "width": 3,
+        "worn": 0.15
+      },
+      "things": [
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "left",
+          "out": {
+            "max": 2,
+            "min": 2
+          },
+          "piece": "slop_places:deep_mine/headframe"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "right",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:deep_mine/spoil"
+        },
+        {
+          "along": {
+            "max": 7,
+            "min": -7
+          },
+          "from": "back",
+          "out": {
+            "max": 7,
+            "min": 4
+          },
+          "piece": "slop_places:deep_mine/spoil_2"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": 7
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 3
+          },
+          "piece": "slop_places:deep_mine/props_pile"
+        },
+        {
+          "along": {
+            "max": -7,
+            "min": -9
+          },
+          "from": "front",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:deep_mine/ore_cart"
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": -5
+          },
+          "from": "back",
+          "out": {
+            "max": 2,
+            "min": 2
+          },
+          "piece": "slop_places:deep_mine/cage"
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": -5
+          },
+          "from": "right",
+          "out": {
+            "max": 16,
+            "min": 13
+          },
+          "piece": "slop_places:deep_mine/cook_fire"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false
+    },
+    "sod": true,
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:none",
+      "spacing": 4,
+      "support": "slop_poi:timber"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:grate"
+    }
+  ]
+}

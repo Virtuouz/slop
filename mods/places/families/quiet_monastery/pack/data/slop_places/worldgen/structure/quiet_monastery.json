@@ -1,0 +1,11 @@
+{
+  "biomes": "#slop_places:high_land",
+  "pois": [
+    "slop_places:quiet_monastery"
+  ],
+  "site": "slop_poi:surface",
+  "spawn_overrides": {},
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
+  "type": "slop_poi:place"
+}

@@ -1,0 +1,31 @@
+{
+  "category": "passage",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    }
+  },
+  "max_doors": 5,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:waiting_bench",
+      "slop_poi:banner",
+      "slop_places:captains_hold/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 9,
+      "min": 5
+    },
+    "width": {
+      "max": 21,
+      "min": 7
+    }
+  }
+}

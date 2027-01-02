@@ -1,0 +1,14 @@
+{
+  "kind": "occupied",
+  "light": 1.0,
+  "loot": [
+    {
+      "id": "slop_poi:themes/chapel"
+    }
+  ],
+  "mobs": [
+    {
+      "id": "minecraft:villager"
+    }
+  ]
+}

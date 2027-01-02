@@ -1,0 +1,25 @@
+{
+  "category": "entrance",
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:salt_library/rules",
+      "slop_poi:waiting_bench",
+      "slop_places:salt_library/globe_lamps",
+      "slop_places:salt_library/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 8,
+      "min": 6
+    },
+    "width": {
+      "max": 8,
+      "min": 6
+    }
+  }
+}

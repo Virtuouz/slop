@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "star_tower",
+  "namespace": "slop_places",
+  "title": "The Blind Astronomer",
+  "status": "building",
+  "fantasy": "He put out his eyes so that he could count the stars that aren't there.",
+  "decision": "Climb floor by floor through his students, or wait until they look up.",
+  "scale": "medium",
+  "site": "surface",
+  "activity": "climb",
+  "occupants": "illagers",
+  "combat": "medium",
+  "silhouette": "A slender tower with a blue spire, and a ring of copper as tall as a house at its foot",
+  "principal_room": "The top room: lamps and spheres on chains in the dark",
+  "trace_of_use": "His eyepieces lie on the stairs, one on each floor",
+  "must_have": [
+    {
+      "clue": "orrery",
+      "block": "minecraft:sea_lantern",
+      "where": "observatory"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

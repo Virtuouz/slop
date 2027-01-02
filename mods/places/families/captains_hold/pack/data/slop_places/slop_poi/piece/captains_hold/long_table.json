@@ -1,0 +1,11 @@
+{
+  "at": "middle",
+  "count": {
+    "max": 3,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/captains_hold/long_table_0",
+    "slop_places:furniture/captains_hold/long_table_1"
+  ]
+}

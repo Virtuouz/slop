@@ -1,0 +1,39 @@
+{
+  "category": "ceremonial",
+  "inside": {
+    "guards": {
+      "max": 4,
+      "min": 3
+    },
+    "theme": "slop_poi:study"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 5,
+  "needs": [
+    "slop_places:salt_library/reading_desk",
+    "slop_places:salt_library/high_shelves"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:salt_library/reading_desk",
+      "slop_places:salt_library/high_shelves",
+      "slop_places:salt_library/globe_lamps"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 9,
+      "min": 8
+    },
+    "length": {
+      "max": 17,
+      "min": 13
+    },
+    "width": {
+      "max": 13,
+      "min": 11
+    }
+  }
+}

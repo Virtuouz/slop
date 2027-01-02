@@ -1,0 +1,13 @@
+{
+  "branch_from": "route",
+  "branch_length": {
+    "max": 1,
+    "min": 1
+  },
+  "doors": 4,
+  "loop_kinds": {
+    "open": 1,
+    "secret": 0,
+    "shortcut": 0
+  }
+}

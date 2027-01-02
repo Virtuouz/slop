@@ -1,0 +1,65 @@
+{
+  "branches": {
+    "max": 4,
+    "min": 1
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 7,
+    "min": 5
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_places:captains_hold/guardroom"
+      },
+      {
+        "id": "slop_places:captains_hold/casks"
+      }
+    ],
+    "required": [
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/range_stair"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/kitchen"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/guardroom"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/armory"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/captains_chamber"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "rooms_from_entrance": {
+            "max": 0
+          }
+        }
+      ],
+      "rooms": [
+        "slop_places:captains_hold/range_stair"
+      ]
+    }
+  ],
+  "shape": "slop_places:captains_hold/range"
+}

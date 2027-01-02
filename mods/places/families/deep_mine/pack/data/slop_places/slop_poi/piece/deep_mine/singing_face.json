@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/deep_mine/singing_face_0",
+    "slop_places:furniture/deep_mine/singing_face_1"
+  ]
+}

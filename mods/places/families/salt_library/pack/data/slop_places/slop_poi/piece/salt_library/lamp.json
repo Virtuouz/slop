@@ -1,0 +1,7 @@
+{
+  "at": "ceiling",
+  "light": true,
+  "structures": [
+    "slop_places:furniture/salt_library/lamp_0"
+  ]
+}

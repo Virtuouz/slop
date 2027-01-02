@@ -1,0 +1,52 @@
+{
+  "branches": {
+    "max": 0,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 5,
+    "min": 4
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:library"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:star_tower/foyer"
+      },
+      {
+        "id": "slop_places:star_tower/scriptorium"
+      },
+      {
+        "id": "slop_places:star_tower/students_floor"
+      },
+      {
+        "id": "slop_places:star_tower/observatory"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 5,
+    "min": 4
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "end_of_main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:star_tower/observatory"
+      ]
+    }
+  ],
+  "shape": "slop_places:star_tower/plan"
+}

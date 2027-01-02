@@ -1,0 +1,45 @@
+{
+  "branches": {
+    "max": 0,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 2,
+    "min": 2
+  },
+  "rooms": {
+    "required": [
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/gate_hall"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/gate_loft"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 2,
+    "min": 2
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "rooms_from_entrance": {
+            "max": 0
+          }
+        }
+      ],
+      "rooms": [
+        "slop_places:captains_hold/gate_hall"
+      ]
+    }
+  ],
+  "shape": "slop_places:captains_hold/gatehouse"
+}

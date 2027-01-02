@@ -1,0 +1,13 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:vault",
+      "table": "slop_poi:themes/vault"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/salt_library/sealed_case_0",
+    "slop_places:furniture/salt_library/sealed_case_1"
+  ]
+}

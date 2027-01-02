@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "captains_hold",
+  "namespace": "slop_places",
+  "title": "The Captain's Hold",
+  "status": "building",
+  "fantasy": "The war chief has a castle, a court, and below it the iron giant of the last village that fought back.",
+  "decision": "Through the gate, over the wall, or by the cellar that the cook uses.",
+  "scale": "landmark",
+  "site": "surface",
+  "activity": "assault",
+  "occupants": "illagers",
+  "combat": "heavy",
+  "silhouette": "Four towers in black and grey around a hall with a red roof, banners as tall as a house",
+  "principal_room": "The great hall: a long table, a throne made of doors",
+  "trace_of_use": "A door from every village he took is nailed to the wall behind the throne",
+  "must_have": [
+    {
+      "clue": "throne_of_doors",
+      "block": "minecraft:oak_door",
+      "where": "great_hall"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

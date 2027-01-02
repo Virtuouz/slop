@@ -1,0 +1,32 @@
+{
+  "category": "entrance",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 2
+    }
+  },
+  "max_doors": 5,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:captains_hold/loopholes",
+      "slop_poi:alarm_bell",
+      "slop_poi:waiting_bench",
+      "slop_places:captains_hold/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 21,
+      "min": 7
+    },
+    "width": {
+      "max": 21,
+      "min": 7
+    }
+  }
+}

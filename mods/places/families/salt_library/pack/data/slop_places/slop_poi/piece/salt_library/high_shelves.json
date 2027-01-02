@@ -1,0 +1,12 @@
+{
+  "at": "wall",
+  "count": {
+    "max": 5,
+    "min": 3
+  },
+  "structures": [
+    "slop_places:furniture/salt_library/high_shelves_0",
+    "slop_places:furniture/salt_library/high_shelves_1",
+    "slop_places:furniture/salt_library/high_shelves_2"
+  ]
+}

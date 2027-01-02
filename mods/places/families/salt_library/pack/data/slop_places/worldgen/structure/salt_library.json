@@ -1,0 +1,11 @@
+{
+  "biomes": "#slop_places:waste_land",
+  "pois": [
+    "slop_places:salt_library"
+  ],
+  "site": "slop_poi:underground",
+  "spawn_overrides": {},
+  "step": "underground_structures",
+  "terrain_adaptation": "bury",
+  "type": "slop_poi:place"
+}

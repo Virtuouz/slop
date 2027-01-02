@@ -1,0 +1,55 @@
+{
+  "branches": {
+    "max": 2,
+    "min": 1
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 6,
+    "min": 5
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:storeroom"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:witch_ward/parlour"
+      },
+      {
+        "id": "slop_places:witch_ward/ward"
+      },
+      {
+        "id": "slop_places:witch_ward/dispensary_room"
+      },
+      {
+        "id": "slop_places:witch_ward/healers_room"
+      },
+      {
+        "id": "slop_places:witch_ward/recovery"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:witch_ward/ward"
+      ]
+    }
+  ],
+  "shape": "slop_places:witch_ward/plan"
+}

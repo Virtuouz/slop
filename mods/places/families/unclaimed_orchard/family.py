@@ -13,7 +13,7 @@ THINGS = ["decorated_pot[facing=south]", "bell[attachment=floor,facing=south]", 
 for i, thing in enumerate(THINGS):
     x, z = 3 + (i % 4) * 5, 3 + (i // 4) * 7
     if thing:
-        for (a, b, c), block in yards.tree(i + 3, "cherry" if i == 5 else "oak", high=3, crown=1.9, lean=0.4).cells.items():
+        for (a, b, c), block in yards.fruit_tree(i, "cherry" if i == 5 else "oak", high=3 + i % 3 // 2).cells.items():
             m.put(x + a, b + 1, z + c, block)
         m.box(x, 0, z + 1, x, 0, z + 3, "rooted_dirt").box(x, 1, z + 2, x, 1, z + 2, "moss_carpet").put(x, 1, z + 3, thing)
     else:

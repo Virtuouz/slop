@@ -1,0 +1,31 @@
+{
+  "category": "living",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:kitchen"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:quiet_monastery/one_sided_table",
+      "slop_poi:larder_shelf",
+      "slop_places:quiet_monastery/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 21,
+      "min": 7
+    },
+    "width": {
+      "max": 21,
+      "min": 7
+    }
+  }
+}

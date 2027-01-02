@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "slop_places:captains_hold",
+      "required": false
+    },
+    {
+      "id": "slop_places:quiet_monastery",
+      "required": false
+    },
+    {
+      "id": "slop_places:salt_library",
+      "required": false
+    }
+  ]
+}

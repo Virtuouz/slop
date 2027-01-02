@@ -1,0 +1,66 @@
+{
+  "floors": {
+    "down": {
+      "max": 1,
+      "min": 0
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_places:salt_library/kept_in_salt"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 2
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 2
+      }
+    ],
+    "lore": "Return within fourteen days.",
+    "name": "Salt-eaten Key"
+  },
+  "max_mobs": 16,
+  "purpose": "slop_places:salt_library/salt_library",
+  "site": {
+    "biomes": [
+      "#slop_places:waste_land"
+    ],
+    "kind": "slop_poi:underground",
+    "settings": {
+      "max_depth": 16,
+      "max_open": 0.25,
+      "min_depth": 8,
+      "shaft": true
+    }
+  },
+  "size": {
+    "height": {
+      "max": 20,
+      "min": 12
+    },
+    "length": {
+      "max": 43,
+      "min": 33
+    },
+    "width": {
+      "max": 43,
+      "min": 33
+    }
+  },
+  "snug": true,
+  "storey": 6,
+  "styles": [
+    {
+      "id": "slop_places:salt_library/white_salt"
+    }
+  ]
+}

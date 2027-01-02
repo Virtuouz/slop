@@ -1,0 +1,132 @@
+{
+  "storey": 6,
+  "yard": {
+    "room": "slop_places:quiet_monastery/garden",
+    "margin": 4
+  },
+  "wall": {
+    "storey": 1,
+    "thick": 1
+  },
+  "parts": {
+    "gate": {
+      "purpose": "slop_places:quiet_monastery/gate",
+      "size": {
+        "width": {
+          "min": 9,
+          "max": 11
+        },
+        "length": {
+          "min": 9,
+          "max": 11
+        }
+      },
+      "floors": {
+        "up": {
+          "min": 1,
+          "max": 1
+        },
+        "down": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "place": {
+        "at": "wall",
+        "side": "front"
+      },
+      "look": "gate"
+    },
+    "church": {
+      "purpose": "slop_places:quiet_monastery/church_hall",
+      "size": {
+        "width": {
+          "min": 15,
+          "max": 19
+        },
+        "length": {
+          "min": 29,
+          "max": 33
+        }
+      },
+      "floors": {
+        "up": {
+          "min": 1,
+          "max": 1
+        },
+        "down": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "place": {
+        "at": "yard",
+        "across": 0.0,
+        "deep": 1.0
+      }
+    },
+    "tower": {
+      "purpose": "slop_places:quiet_monastery/tower",
+      "size": {
+        "width": {
+          "min": 9,
+          "max": 9
+        },
+        "length": {
+          "min": 9,
+          "max": 9
+        }
+      },
+      "floors": {
+        "up": {
+          "min": 3,
+          "max": 3
+        },
+        "down": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "place": {
+        "at": "beside",
+        "of": "church",
+        "side": "right",
+        "deep": 0.15
+      },
+      "look": "tower"
+    },
+    "range": {
+      "purpose": "slop_places:quiet_monastery/range",
+      "size": {
+        "width": {
+          "min": 17,
+          "max": 19
+        },
+        "length": {
+          "min": 19,
+          "max": 23
+        }
+      },
+      "floors": {
+        "up": {
+          "min": 1,
+          "max": 1
+        },
+        "down": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "place": {
+        "at": "yard",
+        "across": 1.0,
+        "deep": 0.9
+      }
+    }
+  },
+  "land": {
+    "most_moved": 150000
+  },
+  "entrance": "gate",
+  "goal": "church"
+}

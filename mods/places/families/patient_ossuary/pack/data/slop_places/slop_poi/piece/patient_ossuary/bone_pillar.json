@@ -1,0 +1,11 @@
+{
+  "at": "middle",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/patient_ossuary/bone_pillar_0",
+    "slop_places:furniture/patient_ossuary/bone_pillar_1"
+  ]
+}

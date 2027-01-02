@@ -55,6 +55,19 @@ def tree(seed, wood="oak", high=7, crown=3.2, lean=1, thick=False, leaf=None):
     return m
 
 
+def fruit_tree(seed, wood="oak", high=3):
+    """Small, pruned and round: one trunk, a full crown that one can walk under."""
+    m = Model().box(0, 0, 0, 0, high + 1, 0, log(wood))
+    for x in range(-2, 3):
+        for z in range(-2, 3):
+            for y, wide in ((high, 2.3), (high + 1, 2.3), (high + 2, 1.5)):
+                # A few leaves are missing, so that no two crowns are alike.
+                if math.hypot(x, z) <= wide and (x, z) != (0, 0) or y == high + 2 and (x, z) == (0, 0):
+                    if abs(x) + abs(z) < 3 or (x * 5 + z * 3 + y + seed * 7) % 4:
+                        m.put(x, y, z, leaves(wood))
+    return m
+
+
 def spruce(seed, high=13):
     """Tall and narrow, with rows of branches that get shorter, and bare below."""
     r, m = random.Random(seed), Model()

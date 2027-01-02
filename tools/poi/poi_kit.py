@@ -115,8 +115,8 @@ def of(block, *others):
     return [{"id": f"minecraft:{b}", "weight": w} for b, w in [(block, 1) if isinstance(block, str) else block, *others]]
 
 
-def encode(data):
-    return (json.dumps(data, indent=2, sort_keys=True) + "\n").encode()
+def encode(data, sort=True):
+    return (json.dumps(data, indent=2, sort_keys=sort) + "\n").encode()
 
 
 class Family:
@@ -211,9 +211,9 @@ class Family:
             "mobs": [m if isinstance(m, dict) else {"id": f"minecraft:{m}"} for m in mobs], "loot": [{"id": t} for t in loot]})
 
     def house(self, style, rooms, optional=(), rare=(), histories=("slop_poi:occupied",), *, land, wide, long=None, high, route, branches=(0, 1), count=None,
-              loops=(0, 0), up=(0, 0), down=(0, 0), locks=None, secrets=None, loop_kinds=None, hubs=None, rules=(), key=None, max_mobs=None, **site):
+              loops=(0, 0), up=(0, 0), down=(0, 0), locks=None, secrets=None, loop_kinds=None, hubs=None, rules=(), key=None, max_mobs=None, depth=None, storey=None, **site):
         """The shape, the purpose and the place of a house in one: which rooms it has, how they hang together, where it stands.
-        Optional rooms are names, or pairs of a name and its weight."""
+        Optional rooms are names, or pairs of a name and its weight. With `depth` it lies so far below the land, with a stair down to it."""
         name = self.name
         group = lambda names: [{"id": self.id(n)} if isinstance(n, str) else {"id": self.id(n[0]), "weight": n[1]} for n in names]  # noqa: E731
         shape = {"branch_from": "hubs" if hubs else "route", "branch_length": between(1, 2 if hubs else 1),
@@ -227,21 +227,55 @@ class Family:
                      rooms={"required": group(rooms), **({"optional": group(optional)} if optional else {}), **({"rare": group(rare)} if rare else {})},
                      rules=list(rules))
         self.poi(name, purpose=self.id(name), styles=[{"id": self.id(style)}],
-                 histories=[{"id": h} if isinstance(h, str) else {"id": h[0], "weight": h[1]} for h in histories], site={"kind": "slop_poi:surface"},
+                 histories=[{"id": h} if isinstance(h, str) else {"id": h[0], "weight": h[1]} for h in histories],
+                 site={"kind": "slop_poi:surface"} if not depth else {"kind": "slop_poi:underground", "settings": {"min_depth": depth[0], "max_depth": depth[1], "max_open": 0.25, "shaft": True}},
                  size={"width": between(*wide), "length": between(*(long or wide)), "height": between(*high)},
-                 floors={"up": between(*up), "down": between(*down)}, **({"key": key} if key else {}), **({"max_mobs": max_mobs} if max_mobs else {}))
+                 floors={"up": between(*up), "down": between(*down)}, **({"key": key} if key else {}), **({"max_mobs": max_mobs} if max_mobs else {}), **({"storey": storey} if storey else {}))
         self.ground(name, self.land(land), **site)
+
+    def wing(self, name, rooms, optional=(), *, route, branches=(0, 0), count=None, loops=(0, 0), locks=None, secrets=None, hubs=None, doors=None, rules=()):
+        """The purpose of one part of a landmark: its rooms and how they hang together. Rooms are names, or pairs of a name and how many."""
+        listed = [(r, 1) if isinstance(r, str) else r for r in rooms]
+        shape = {"branch_from": "hubs" if hubs else "route", "branch_length": between(1, 2 if hubs else 1), "loop_kinds": {"open": 1, "shortcut": 0, "secret": 0}}
+        for field, value in (("locks", locks), ("secrets", secrets), ("hubs", hubs)):
+            if value:
+                shape[field] = between(*value)
+        if doors:
+            shape["doors"] = doors
+        self.shape(name, **shape)
+        least = sum(n for _, n in listed)
+        count = count or (least, least + min(2, len(optional)))
+        return self.purpose(name, shape=self.id(name), room_count=between(*count), route_length=between(*route), branches=between(*branches), loops=between(*loops),
+                            rooms={"required": [{"id": self.id(r), "count": n} for r, n in listed],
+                                   **({"optional": [{"id": self.id(r)} if isinstance(r, str) else {"id": self.id(r[0]), "weight": r[1]} for r in optional]} if optional else {})},
+                            rules=list(rules))
+
+    def landmark(self, style, parts, *, yard, wall, entrance, goal, land, wide, long=None, high, histories=("slop_poi:occupied",), joins=(), rules=(), storey=6,
+                 key=None, max_mobs=60, most_moved=150000, max_slope=6):
+        """A large place of several buildings. `parts` by name: purpose, size, floors, place, as in a parts file."""
+        name = self.name
+        # Not sorted: a part comes after those it stands by.
+        self.files[f"data/{self.space}/slop_poi/parts/{self.name}/{name}.json"] = encode(
+            {"storey": storey, "yard": yard, **({"wall": wall} if wall else {}), "parts": parts, **({"joins": list(joins)} if joins else {}),
+             **({"rules": list(rules)} if rules else {}), "land": {"most_moved": most_moved}, "entrance": entrance, "goal": goal}, sort=False)
+        self.poi(name, purpose=parts[goal]["purpose"], parts=self.id(name), styles=[{"id": self.id(style)}], histories=[{"id": h} for h in histories],
+                 site={"kind": "slop_poi:surface"}, size={"width": between(*wide), "length": between(*(long or wide)), "height": between(*high)}, max_mobs=max_mobs,
+                 **({"key": key} if key else {}))
+        self.ground(name, self.land(land), apron=0, max_slope=max_slope)
+        file = f"data/{self.space}/worldgen/structure/{name}.json"
+        self.files[file] = encode({**json.loads(self.files[file]), "terrain_adaptation": "none"})
 
     def ground(self, name, biomes, apron=4, max_slope=3):
         """Says where the place stands. Slop POI draws it among all ordinary places; the structure is for one of its own,
         so that /place and /locate know it by name."""
         poi = json.loads(self.files[f"data/{self.space}/slop_poi/poi/{name}.json"])
+        below = poi.get("site", {}).get("kind") == "slop_poi:underground"
         poi["site"] = {"kind": "slop_poi:surface", "biomes": [biomes], "settings": {"apron": apron, "max_slope": max_slope},
                        **poi.get("site", {})}
         self.files[f"data/{self.space}/slop_poi/poi/{name}.json"] = encode(poi)
         self.file("worldgen/structure", name, {
-            "type": "slop_poi:place", "site": "slop_poi:surface", "pois": [self.top(name)], "biomes": biomes,
-            "step": "top_layer_modification", "terrain_adaptation": "beard_thin", "spawn_overrides": {}})
+            "type": "slop_poi:place", "site": "slop_poi:underground" if below else "slop_poi:surface", "pois": [self.top(name)], "biomes": biomes,
+            "step": "underground_structures" if below else "top_layer_modification", "terrain_adaptation": "bury" if below else "beard_thin", "spawn_overrides": {}})
 
     # Places without rooms.
 

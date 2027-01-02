@@ -1,0 +1,41 @@
+{
+  "category": "sacred",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:chapel"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:patient_ossuary/niches",
+      "slop_poi:urns",
+      "slop_places:patient_ossuary/lamp"
+    ]
+  },
+  "requires": [
+    {
+      "floor": {
+        "max": -1
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 11,
+      "min": 8
+    },
+    "width": {
+      "max": 5,
+      "min": 4
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "salt_library",
+  "namespace": "slop_places",
+  "title": "The Salt Library",
+  "status": "building",
+  "fantasy": "Salt keeps paper for ever. It kept the librarians, too.",
+  "decision": "Read and go, or break the seal on the shelf nobody may read.",
+  "scale": "medium",
+  "site": "underground",
+  "activity": "search",
+  "occupants": "undead",
+  "combat": "medium",
+  "silhouette": "A white stair head alone on the plain, with a bell for the reader",
+  "principal_room": "The reading well: shelves over two floors around an open middle",
+  "trace_of_use": "One chair has worn a hollow into the salt",
+  "must_have": [
+    {
+      "clue": "reading_desk",
+      "block": "minecraft:lectern",
+      "where": "reading_well"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

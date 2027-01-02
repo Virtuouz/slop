@@ -1,0 +1,40 @@
+{
+  "histories": [
+    {
+      "id": "slop_places:quiet_monastery/closed_mouth"
+    }
+  ],
+  "max_mobs": 14,
+  "parts": "slop_places:quiet_monastery/quiet_monastery",
+  "purpose": "slop_places:quiet_monastery/church_hall",
+  "site": {
+    "biomes": [
+      "#slop_places:high_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 0,
+      "max_slope": 6
+    }
+  },
+  "size": {
+    "height": {
+      "max": 50,
+      "min": 34
+    },
+    "length": {
+      "max": 71,
+      "min": 63
+    },
+    "width": {
+      "max": 75,
+      "min": 67
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:quiet_monastery/white_order"
+    }
+  ]
+}

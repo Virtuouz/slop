@@ -1,0 +1,267 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:waxed_cut_copper",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:polished_andesite",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:blue_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:dark_prismarine",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      },
+      {
+        "id": "minecraft:andesite",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:stone_brick_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:dark_prismarine",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:dark_prismarine_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:dark_prismarine_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:polished_andesite",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:polished_andesite",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:stone_brick_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:blue_stained_glass_pane",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "outside": {
+    "around": {
+      "things": [
+        {
+          "along": {
+            "max": -8,
+            "min": -10
+          },
+          "from": "front",
+          "out": {
+            "max": 5,
+            "min": 4
+          },
+          "piece": "slop_places:star_tower/armillary"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": 7
+          },
+          "from": "front",
+          "out": {
+            "max": 5,
+            "min": 4
+          },
+          "piece": "slop_places:star_tower/sundial"
+        },
+        {
+          "along": {
+            "max": -5,
+            "min": -7
+          },
+          "drape": true,
+          "from": "left",
+          "out": {
+            "max": 9,
+            "min": 5
+          },
+          "piece": "slop_places:star_tower/star_stone_0"
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": 3
+          },
+          "drape": true,
+          "from": "left",
+          "out": {
+            "max": 9,
+            "min": 5
+          },
+          "piece": "slop_places:star_tower/star_stone_1"
+        },
+        {
+          "along": {
+            "max": -4,
+            "min": -6
+          },
+          "drape": true,
+          "from": "right",
+          "out": {
+            "max": 9,
+            "min": 5
+          },
+          "piece": "slop_places:star_tower/star_stone_2"
+        },
+        {
+          "along": {
+            "max": 6,
+            "min": 4
+          },
+          "drape": true,
+          "from": "right",
+          "out": {
+            "max": 9,
+            "min": 5
+          },
+          "piece": "slop_places:star_tower/star_stone_3"
+        },
+        {
+          "along": {
+            "max": -1,
+            "min": -3
+          },
+          "drape": true,
+          "from": "back",
+          "out": {
+            "max": 9,
+            "min": 5
+          },
+          "piece": "slop_places:star_tower/star_stone_4"
+        },
+        {
+          "along": {
+            "max": 16,
+            "min": 14
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 9,
+            "min": 5
+          },
+          "piece": "slop_places:star_tower/star_stone_5"
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": -8
+          },
+          "from": "back",
+          "out": {
+            "max": 9,
+            "min": 6
+          },
+          "piece": "slop_places:star_tower/tree"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false,
+      "pitch": 3,
+      "tower": [
+        {
+          "id": "slop_poi:cone"
+        }
+      ]
+    },
+    "walls": {
+      "base": 3,
+      "cornice": "slop_poi:corbels",
+      "spacing": 4,
+      "support": "slop_poi:pilaster"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:cone"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:lancet"
+    }
+  ]
+}

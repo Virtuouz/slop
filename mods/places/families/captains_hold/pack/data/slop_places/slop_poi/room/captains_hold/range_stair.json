@@ -1,0 +1,31 @@
+{
+  "category": "passage",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 1
+    }
+  },
+  "max_doors": 6,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:crates",
+      "slop_poi:banner",
+      "slop_places:captains_hold/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 21,
+      "min": 7
+    },
+    "width": {
+      "max": 21,
+      "min": 7
+    }
+  }
+}

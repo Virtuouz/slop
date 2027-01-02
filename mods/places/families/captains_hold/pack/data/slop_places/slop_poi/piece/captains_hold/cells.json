@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "structures": [
+    "slop_places:furniture/captains_hold/cells_0",
+    "slop_places:furniture/captains_hold/cells_1",
+    "slop_places:furniture/captains_hold/cells_2"
+  ]
+}

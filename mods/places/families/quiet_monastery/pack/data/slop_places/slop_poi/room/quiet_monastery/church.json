@@ -1,0 +1,36 @@
+{
+  "category": "sacred",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 2
+    },
+    "theme": "slop_poi:chapel"
+  },
+  "max_doors": 6,
+  "needs": [
+    "slop_places:quiet_monastery/turned_seats"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:quiet_monastery/altar_shut",
+      "slop_places:quiet_monastery/turned_seats",
+      "slop_places:quiet_monastery/tall_window",
+      "slop_places:quiet_monastery/censer"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 9
+    },
+    "length": {
+      "max": 27,
+      "min": 19
+    },
+    "width": {
+      "max": 17,
+      "min": 11
+    }
+  }
+}

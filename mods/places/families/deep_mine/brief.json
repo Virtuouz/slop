@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "deep_mine",
+  "namespace": "slop_places",
+  "title": "The Mine That Sings",
+  "status": "building",
+  "fantasy": "They dig where the singing comes from. Nobody who digs comes up.",
+  "decision": "Free the diggers and lose the guards' stores, or take the powder and bring the gallery down.",
+  "scale": "medium",
+  "site": "surface",
+  "activity": "rescue",
+  "occupants": "illagers",
+  "combat": "medium",
+  "silhouette": "A headframe with a wheel over a shaft, and a heap of spoil as high as a house",
+  "principal_room": "The face: a wall of crystal with the picks still in it",
+  "trace_of_use": "The diggers' tally on the wall is a song in strokes",
+  "must_have": [
+    {
+      "clue": "singing_face",
+      "block": "minecraft:amethyst_block",
+      "where": "the_face"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

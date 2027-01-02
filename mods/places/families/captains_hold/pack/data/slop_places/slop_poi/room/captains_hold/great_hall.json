@@ -1,0 +1,47 @@
+{
+  "category": "ceremonial",
+  "inside": {
+    "guards": {
+      "max": 6,
+      "min": 5
+    },
+    "mobs": [
+      {
+        "id": "minecraft:vindicator",
+        "weight": 4
+      },
+      {
+        "id": "minecraft:evoker"
+      }
+    ],
+    "theme": "slop_poi:armory"
+  },
+  "max_doors": 6,
+  "needs": [
+    "slop_places:captains_hold/throne_of_doors"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:captains_hold/throne_of_doors",
+      "slop_places:captains_hold/fire_trench",
+      "slop_places:captains_hold/long_table",
+      "slop_places:captains_hold/pillar",
+      "slop_places:captains_hold/chandelier",
+      "slop_places:captains_hold/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 9
+    },
+    "length": {
+      "max": 27,
+      "min": 17
+    },
+    "width": {
+      "max": 21,
+      "min": 13
+    }
+  }
+}

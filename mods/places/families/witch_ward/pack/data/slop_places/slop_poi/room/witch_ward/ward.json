@@ -1,0 +1,42 @@
+{
+  "category": "service",
+  "inside": {
+    "captives": [
+      {
+        "id": "minecraft:villager"
+      }
+    ],
+    "guards": {
+      "max": 3,
+      "min": 2
+    },
+    "theme": "slop_poi:study"
+  },
+  "max_doors": 4,
+  "needs": [
+    "slop_places:witch_ward/strapped_bed",
+    "slop_places:witch_ward/ward_beds"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:witch_ward/strapped_bed",
+      "slop_places:witch_ward/ward_beds",
+      "slop_poi:buckets",
+      "slop_places:witch_ward/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 11,
+      "min": 8
+    },
+    "width": {
+      "max": 10,
+      "min": 8
+    }
+  }
+}

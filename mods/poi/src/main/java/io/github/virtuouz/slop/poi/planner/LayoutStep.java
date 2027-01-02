@@ -103,6 +103,7 @@ public final class LayoutStep implements Step {
         Recipe recipe = context.recipe();
         Site site = context.site();
         Size allowed = recipe.poi().size();
+        int storey = this.storey > 0 ? this.storey : recipe.poi().storey();
         int most = storey > 0 ? MOST_WIDE_PART : MOST_WIDE;
         int width = (Math.min(most, Math.min(site.width(), allowed.width().max())) - 1) / 2;
         int length = (Math.min(most, Math.min(site.length(), allowed.length().max())) - 1) / 2;
@@ -315,6 +316,9 @@ public final class LayoutStep implements Step {
                     failure = result.failure();
                     continue;
                 }
+                if (storey > 0) {
+                    result = new Levels.Result(lofts(result.levels(), allowed), "");
+                }
                 String tall = tall(result.levels());
                 if (tall != null) {
                     failure = tall;
@@ -406,6 +410,41 @@ public final class LayoutStep implements Step {
                             Math.max(0, floors.up().min() - more),
                             Math.max(0, floors.up().max() - more)),
                     floors.down());
+        }
+
+        /**
+         * Beside a tall goal there is room on the storeys it reaches into, which the route never
+         * climbs to. A room at the end of a side branch that has to be up there moves up.
+         */
+        private Levels lofts(Levels levels, Floors reached) {
+            int up = context.recipe().poi().floors().up().max();
+            if (reached.up().max() >= up) {
+                return levels;
+            }
+            int[] level = levels.of().clone();
+            for (int spot = 0; spot < spots; spot++) {
+                int at = spot;
+                List<RoomMap.Connection> ways =
+                        map.connections().stream()
+                                .filter(way -> way.from() == at || way.to() == at)
+                                .toList();
+                if (map.route().contains(spot) || ways.size() != 1) {
+                    continue;
+                }
+                RoomMap.Connection way = ways.get(0);
+                int below = way.from() == spot ? way.to() : way.from();
+                int above = level[below] + 1;
+                if (span[below] == 1
+                        && above <= up
+                        && !rules.onFloor(spot, level[spot], false, false)
+                        && rules.onFloor(spot, above, above == up, false)) {
+                    level[spot] = above;
+                }
+            }
+            return new Levels(
+                    level,
+                    Arrays.stream(level).min().orElse(0),
+                    Arrays.stream(level).max().orElse(0));
         }
 
         private boolean top(int[] level, int spot) {

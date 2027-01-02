@@ -1,0 +1,45 @@
+{
+  "branches": {
+    "max": 0,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 3,
+    "min": 3
+  },
+  "rooms": {
+    "required": [
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/tower_foot"
+      },
+      {
+        "count": 2,
+        "id": "slop_places:captains_hold/tower_room"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 3,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "rooms_from_entrance": {
+            "max": 0
+          }
+        }
+      ],
+      "rooms": [
+        "slop_places:captains_hold/tower_foot"
+      ]
+    }
+  ],
+  "shape": "slop_places:captains_hold/tower"
+}

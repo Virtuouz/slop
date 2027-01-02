@@ -1,0 +1,11 @@
+{
+  "at": "wall",
+  "count": {
+    "max": 3,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/quiet_monastery/writing_row_0",
+    "slop_places:furniture/quiet_monastery/writing_row_1"
+  ]
+}

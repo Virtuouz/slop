@@ -1,0 +1,11 @@
+{
+  "at": "ceiling",
+  "count": {
+    "max": 3,
+    "min": 1
+  },
+  "light": true,
+  "structures": [
+    "slop_places:furniture/quiet_monastery/censer_0"
+  ]
+}
