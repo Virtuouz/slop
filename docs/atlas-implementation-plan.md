@@ -912,13 +912,19 @@ Stop adding families and fix the cause if any of these holds:
 The website and any browser core. A general source format. Cliffs, caves and flooded places. Settlements with memory. Links between places.
 Keys. Textured renders. Hot reload of registry files. Land shaping outside the footprint.
 
-### Decisions for the owner
+### Decisions by the owner, 2027-01-02
 
-| | Question | Recommendation | Changes |
+| | Question | Decision | What follows |
 |---|---|---|---|
-| Q1 | Do shipped places come in a new mod, in POI itself, or as packs that are off by default? | New data-only mod `mods/places`, on by default. POI stays an engine that changes no world | T10's layout, all IDs. Not needed for the milestone |
-| Q2 | Should players meet places more often than one spot per 384 blocks? | Yes, by tiers: many small scenes, today's rate for places, rare landmarks | Density targets, T15 |
-| Q3 | What is a key? An item, a lever, a beaten guard? | Nothing for the pilot; leave locks out | T7's second half |
+| Q1 | Where do shipped places live? | In a new data-only mod, `mods/places`, on by default. POI stays an engine that changes no world | T10 as planned |
+| Q2 | Should players meet places more often? | Yes, in three tiers: many small scenes, today's rate for ordinary places, rare landmarks. The rates must be easy to tune | T15; each tier's spacing sits in one place, and the density table of T14 is made again after every change |
+| Q3 | What is a key? | An item, because it can lie in a chest, hang in a frame, be traded by a villager or be dropped by a slain guard. Players can break blocks, so a locked passage is mostly storytelling. A key's real use is a locked chest in the manner of the trial chambers' vault | T17 below. Locked doorways in the builder stay out |
+
+**T17 *(proposed)*, keys with a use.** One key item per family or region and a vault-like chest that takes it. Probe first: vanilla's
+vault block has a configurable key item and loot table and pays each player once, so data alone may be enough. *Unknown:*
+whether furniture pieces keep the block's stored settings when placed. Accepted when a key found in a place opens its
+chest once for each of two players, a wrong key does nothing, and a place whose key can't be reached is refused by the
+check. Needs T1 to T3. Fallback: an ordinary chest.
 
 ### Not known
 
