@@ -1,0 +1,1 @@
+io.github.virtuouz.slop.combat.impl.weapon.flail.Flail

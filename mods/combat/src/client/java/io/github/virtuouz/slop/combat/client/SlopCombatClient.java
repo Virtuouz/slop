@@ -25,6 +25,8 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class SlopCombatClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        io.github.virtuouz.slop.combat.client.effect.Chains.heldLinks(
+                io.github.virtuouz.slop.combat.client.effect.FlailHands.ITEM);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(
                 (g, delta) -> WoundTint.draw(g));
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(

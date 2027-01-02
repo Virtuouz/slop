@@ -12,6 +12,7 @@
     "CombatViewMixin",
     "MinecraftMixin",
     "FallTickMixin",
+    "FlailHandsMixin",
     "KnockdownMixin",
     "MouseTurnMixin",
     "MultiPlayerGameModeAccessor",
