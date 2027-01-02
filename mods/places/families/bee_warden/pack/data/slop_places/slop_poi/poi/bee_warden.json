@@ -1,0 +1,48 @@
+{
+  "floors": {
+    "down": {
+      "max": 0,
+      "min": 0
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_places:bee_warden/left_to_bees"
+    }
+  ],
+  "purpose": "slop_places:bee_warden/bee_warden",
+  "site": {
+    "biomes": [
+      "#slop_places:open_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 3
+    }
+  },
+  "size": {
+    "height": {
+      "max": 20,
+      "min": 11
+    },
+    "length": {
+      "max": 23,
+      "min": 17
+    },
+    "width": {
+      "max": 23,
+      "min": 17
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:bee_warden/bee_cottage"
+    }
+  ]
+}

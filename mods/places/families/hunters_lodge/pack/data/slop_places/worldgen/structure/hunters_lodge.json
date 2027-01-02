@@ -1,0 +1,11 @@
+{
+  "biomes": "#slop_places:cold_land",
+  "pois": [
+    "slop_places:hunters_lodge"
+  ],
+  "site": "slop_poi:surface",
+  "spawn_overrides": {},
+  "step": "top_layer_modification",
+  "terrain_adaptation": "beard_thin",
+  "type": "slop_poi:place"
+}

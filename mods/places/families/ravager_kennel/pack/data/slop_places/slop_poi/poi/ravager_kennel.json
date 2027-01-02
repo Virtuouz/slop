@@ -1,0 +1,67 @@
+{
+  "floors": {
+    "down": {
+      "max": 0,
+      "min": 0
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_poi:occupied"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:frame",
+        "weight": 1
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 1
+      }
+    ],
+    "lore": "Bitten almost through.",
+    "name": "Keeper's Key"
+  },
+  "max_mobs": 10,
+  "purpose": "slop_places:ravager_kennel/ravager_kennel",
+  "site": {
+    "biomes": [
+      "#slop_places:open_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 3
+    }
+  },
+  "size": {
+    "height": {
+      "max": 24,
+      "min": 12
+    },
+    "length": {
+      "max": 33,
+      "min": 25
+    },
+    "width": {
+      "max": 33,
+      "min": 25
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:ravager_kennel/red_barn"
+    }
+  ]
+}

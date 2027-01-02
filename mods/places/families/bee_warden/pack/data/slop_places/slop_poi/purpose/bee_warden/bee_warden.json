@@ -1,0 +1,38 @@
+{
+  "branches": {
+    "max": 1,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 4,
+    "min": 3
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_places:bee_warden/wax_store"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:bee_warden/veil_hall"
+      },
+      {
+        "id": "slop_places:bee_warden/honey_room"
+      },
+      {
+        "id": "slop_places:bee_warden/warden_bed"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 3,
+    "min": 3
+  },
+  "rules": [],
+  "shape": "slop_places:bee_warden/plan"
+}

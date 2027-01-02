@@ -1,0 +1,11 @@
+{
+  "at": "wall",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/bee_warden/comb_wall_0",
+    "slop_places:furniture/bee_warden/comb_wall_1"
+  ]
+}

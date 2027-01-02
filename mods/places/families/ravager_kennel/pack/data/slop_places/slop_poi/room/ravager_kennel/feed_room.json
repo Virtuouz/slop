@@ -1,0 +1,32 @@
+{
+  "category": "service",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 0
+    },
+    "theme": "slop_poi:stable"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:ravager_kennel/feed_rack",
+      "slop_places:ravager_kennel/meat_block",
+      "slop_poi:stacked_stores",
+      "slop_places:ravager_kennel/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 6,
+      "min": 5
+    },
+    "length": {
+      "max": 6,
+      "min": 5
+    },
+    "width": {
+      "max": 6,
+      "min": 5
+    }
+  }
+}

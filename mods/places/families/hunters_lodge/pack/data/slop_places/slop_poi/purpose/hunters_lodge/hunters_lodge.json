@@ -1,0 +1,47 @@
+{
+  "branches": {
+    "max": 1,
+    "min": 1
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 4,
+    "min": 4
+  },
+  "rooms": {
+    "required": [
+      {
+        "id": "slop_places:hunters_lodge/boot_room"
+      },
+      {
+        "id": "slop_places:hunters_lodge/trophy_hall"
+      },
+      {
+        "id": "slop_places:hunters_lodge/skinning_room"
+      },
+      {
+        "id": "slop_places:hunters_lodge/bedchamber"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 3,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:hunters_lodge/trophy_hall"
+      ]
+    }
+  ],
+  "shape": "slop_places:hunters_lodge/plan"
+}

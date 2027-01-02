@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "plague_chapel",
+  "namespace": "slop_places",
+  "title": "The Plague Chapel",
+  "status": "building",
+  "fantasy": "They came to be healed, and the doors were shut behind them.",
+  "decision": "Cross the nave between the beds, or go around by the vestry.",
+  "scale": "small",
+  "site": "surface",
+  "activity": "sneak",
+  "occupants": "undead",
+  "combat": "medium",
+  "silhouette": "A white chapel with a green copper roof and a bell tower, in a field of crosses",
+  "principal_room": "The nave: rows of beds where the pews were",
+  "trace_of_use": "Chalk strokes of cloth beside each bed; the last bed is made",
+  "must_have": [
+    {
+      "clue": "sick_bed",
+      "block": "minecraft:white_bed",
+      "where": "nave"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

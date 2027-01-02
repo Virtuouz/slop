@@ -1,0 +1,48 @@
+{
+  "floors": {
+    "down": {
+      "max": 0,
+      "min": 0
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_places:hunters_lodge/gone_hunting"
+    }
+  ],
+  "purpose": "slop_places:hunters_lodge/hunters_lodge",
+  "site": {
+    "biomes": [
+      "#slop_places:cold_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 3
+    }
+  },
+  "size": {
+    "height": {
+      "max": 26,
+      "min": 14
+    },
+    "length": {
+      "max": 29,
+      "min": 21
+    },
+    "width": {
+      "max": 29,
+      "min": 21
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:hunters_lodge/log_lodge"
+    }
+  ]
+}

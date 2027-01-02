@@ -1,0 +1,8 @@
+{
+  "at": "middle",
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/bee_warden/honey_press_0",
+    "slop_places:furniture/bee_warden/honey_press_1"
+  ]
+}

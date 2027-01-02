@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "waiting_wagons",
+  "namespace": "slop_places",
+  "title": "The Waiting Wagons",
+  "status": "building",
+  "fantasy": "Five wagons stand around a cold fire and wait for the sixth.",
+  "decision": "Search the wagons, or follow the ruts of the one that left.",
+  "scale": "scene",
+  "site": "surface",
+  "activity": "search",
+  "occupants": "nobody",
+  "combat": "none",
+  "silhouette": "White wagon covers in a ring, with one gap",
+  "principal_room": "The ring around the fire, where supper was laid out",
+  "trace_of_use": "Six bowls around the fire and ruts that leave through the gap",
+  "must_have": [],
+  "may_have": [],
+  "never": [
+    "resident"
+  ]
+}

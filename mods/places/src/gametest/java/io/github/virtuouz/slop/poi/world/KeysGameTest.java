@@ -53,13 +53,13 @@ public final class KeysGameTest implements FabricGameTest {
     private static final int SEEDS = 24;
     private static final int APART = 64;
 
-    private record Built(Plan plan, BlockPos origin) {
+    record Built(Plan plan, BlockPos origin) {
         BlockPos at(int x, int y, int z) {
             return origin.offset(x, y, z);
         }
     }
 
-    private static Built build(ServerLevel level, String poi, long seed, BlockPos at) {
+    static Built build(ServerLevel level, String poi, long seed, BlockPos at) {
         Recipe recipe = SlopPoi.catalog().recipes().get(poi);
         Site site = new Site("slop_poi:surface", 23, 23, 30, Facing.SOUTH, List.of());
         Plan plan = Planner.standard().plan(recipe, site, seed).plan().orElseThrow();

@@ -1,0 +1,39 @@
+{
+  "category": "ceremonial",
+  "inside": {
+    "guards": {
+      "max": 3,
+      "min": 2
+    },
+    "theme": "slop_poi:kitchen"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 4,
+  "needs": [
+    "slop_places:last_mile_inn/counter"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:last_mile_inn/counter",
+      "slop_places:last_mile_inn/great_fire",
+      "slop_places:last_mile_inn/table",
+      "slop_places:last_mile_inn/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 6,
+      "min": 5
+    },
+    "length": {
+      "max": 11,
+      "min": 8
+    },
+    "width": {
+      "max": 10,
+      "min": 8
+    }
+  }
+}

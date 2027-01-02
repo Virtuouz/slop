@@ -1,0 +1,14 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "most": 2,
+      "theme": "slop_poi:kitchen"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/bee_warden/jars_0",
+    "slop_places:furniture/bee_warden/jars_1"
+  ]
+}

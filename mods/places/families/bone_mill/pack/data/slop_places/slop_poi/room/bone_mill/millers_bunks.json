@@ -1,0 +1,33 @@
+{
+  "category": "defense",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:barracks"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:bone_mill/duty_table",
+      "slop_places:bone_mill/arms_rack",
+      "slop_places:bone_mill/watch_fire",
+      "slop_places:bone_mill/bunk",
+      "slop_places:bone_mill/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 5
+    },
+    "width": {
+      "max": 7,
+      "min": 5
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "at": "wall",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/plague_chapel/wrapped_dead_0",
+    "slop_places:furniture/plague_chapel/wrapped_dead_1"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "at": "middle",
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/bone_mill/millstones_0",
+    "slop_places:furniture/bone_mill/millstones_1",
+    "slop_places:furniture/bone_mill/millstones_2"
+  ]
+}

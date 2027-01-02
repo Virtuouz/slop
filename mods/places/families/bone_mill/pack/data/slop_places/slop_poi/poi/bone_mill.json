@@ -1,0 +1,66 @@
+{
+  "floors": {
+    "down": {
+      "max": 1,
+      "min": 1
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_poi:occupied"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 1
+      },
+      {
+        "id": "slop_poi:frame",
+        "weight": 1
+      }
+    ],
+    "lore": "It smells of marrow.",
+    "name": "Miller's Key"
+  },
+  "purpose": "slop_places:bone_mill/bone_mill",
+  "site": {
+    "biomes": [
+      "#slop_places:open_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 3
+    }
+  },
+  "size": {
+    "height": {
+      "max": 24,
+      "min": 14
+    },
+    "length": {
+      "max": 25,
+      "min": 17
+    },
+    "width": {
+      "max": 25,
+      "min": 17
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:bone_mill/mill_stone"
+    }
+  ]
+}

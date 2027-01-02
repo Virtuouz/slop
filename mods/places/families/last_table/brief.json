@@ -8,6 +8,8 @@
   "decision": "Sit down, take what is on the plates, or go before it gets dark.",
   "scale": "scene",
   "site": "surface",
+  "activity": "look",
+  "occupants": "nobody",
   "combat": "none",
   "silhouette": "A long bare frame of beams in open grass, one corner fallen in",
   "principal_room": "The table under it",

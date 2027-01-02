@@ -1,0 +1,40 @@
+{
+  "category": "defense",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 1
+    },
+    "theme": "slop_poi:armory"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:red_forge/war_rack",
+      "slop_places:red_forge/war_chest",
+      "slop_places:red_forge/grinding",
+      "slop_places:red_forge/bolt_casks",
+      "slop_places:red_forge/bare_rack",
+      "slop_places:red_forge/lamp"
+    ]
+  },
+  "prefers": [
+    {
+      "behind_lock": true,
+      "weight": 8
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 5
+    },
+    "width": {
+      "max": 7,
+      "min": 5
+    }
+  }
+}

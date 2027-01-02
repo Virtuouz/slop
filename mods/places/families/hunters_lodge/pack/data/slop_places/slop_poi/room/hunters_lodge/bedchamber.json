@@ -1,0 +1,28 @@
+{
+  "category": "living",
+  "inside": {
+    "theme": "slop_poi:study"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:hunters_lodge/barred_bed",
+      "slop_places:hunters_lodge/against_the_door",
+      "slop_poi:wardrobe",
+      "slop_places:hunters_lodge/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 4
+    },
+    "width": {
+      "max": 6,
+      "min": 4
+    }
+  }
+}

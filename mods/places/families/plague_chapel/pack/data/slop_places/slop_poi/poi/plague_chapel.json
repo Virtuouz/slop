@@ -1,0 +1,66 @@
+{
+  "floors": {
+    "down": {
+      "max": 1,
+      "min": 1
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_places:plague_chapel/plague"
+    },
+    {
+      "id": "slop_poi:abandoned",
+      "weight": 1
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 2
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 2
+      }
+    ],
+    "lore": "Hung around the healer's neck.",
+    "name": "Chapel Key"
+  },
+  "purpose": "slop_places:plague_chapel/plague_chapel",
+  "site": {
+    "biomes": [
+      "#slop_places:dry_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 3
+    }
+  },
+  "size": {
+    "height": {
+      "max": 30,
+      "min": 18
+    },
+    "length": {
+      "max": 27,
+      "min": 19
+    },
+    "width": {
+      "max": 23,
+      "min": 15
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:plague_chapel/white_chapel"
+    }
+  ]
+}

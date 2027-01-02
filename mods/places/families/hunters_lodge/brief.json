@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "hunters_lodge",
+  "namespace": "slop_places",
+  "title": "The Lodge of Turned Heads",
+  "status": "building",
+  "fantasy": "Every trophy in the hall faces the wall. He couldn't bear their eyes any more.",
+  "decision": "Turn one around, or sleep here and don't look.",
+  "scale": "small",
+  "site": "surface",
+  "activity": "look",
+  "occupants": "nobody",
+  "combat": "none",
+  "silhouette": "Two antlers as tall as the gable, crossed over the door of a log house",
+  "principal_room": "The hall: mounts all around, a chair before the fire",
+  "trace_of_use": "The last mount is empty, and its board is as wide as a man",
+  "must_have": [
+    {
+      "clue": "empty_mount",
+      "block": "minecraft:dark_oak_trapdoor",
+      "where": "trophy_hall"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

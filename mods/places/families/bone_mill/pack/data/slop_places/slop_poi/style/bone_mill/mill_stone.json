@@ -1,0 +1,264 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:light_gray_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:dirt_path",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:spruce_fence",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:dark_oak_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:dark_oak_stairs",
+        "weight": 1
+      }
+    ],
+    "shutter": [
+      {
+        "id": "minecraft:dark_oak_trapdoor",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:stripped_spruce_log",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:stripped_spruce_log",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:cobblestone_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {
+    "paintings": []
+  },
+  "outside": {
+    "around": {
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:dirt_path",
+            "weight": 6
+          },
+          {
+            "id": "minecraft:coarse_dirt",
+            "weight": 2
+          },
+          {
+            "id": "minecraft:rooted_dirt",
+            "weight": 1
+          }
+        ],
+        "length": 24,
+        "out": 7,
+        "width": 3,
+        "worn": 0.2
+      },
+      "things": [
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "right",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:bone_mill/windmill"
+        },
+        {
+          "along": {
+            "max": -4,
+            "min": -7
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:bone_mill/bone_cart"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "from": "left",
+          "out": {
+            "max": 4,
+            "min": 2
+          },
+          "piece": "slop_places:bone_mill/empty_cart"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "drape": true,
+          "from": "back",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:bone_mill/green_field"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "drape": true,
+          "from": "left",
+          "out": {
+            "max": 10,
+            "min": 8
+          },
+          "piece": "slop_places:bone_mill/green_field_2"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": 3
+          },
+          "drape": true,
+          "from": "road",
+          "out": {
+            "max": -3,
+            "min": -3
+          },
+          "piece": "slop_places:bone_mill/lamp_post"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "from": "back",
+          "out": {
+            "max": 14,
+            "min": 11
+          },
+          "piece": "slop_places:bone_mill/tree"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false
+    },
+    "sod": true,
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:none",
+      "spacing": 4,
+      "support": "slop_poi:timber"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:shutter"
+    }
+  ]
+}

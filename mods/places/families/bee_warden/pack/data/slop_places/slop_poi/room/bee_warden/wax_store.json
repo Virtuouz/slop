@@ -1,0 +1,27 @@
+{
+  "category": "storage",
+  "inside": {
+    "theme": "slop_poi:storeroom"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:stacked_stores",
+      "slop_poi:candle_stand",
+      "slop_places:bee_warden/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 5,
+      "min": 4
+    },
+    "width": {
+      "max": 5,
+      "min": 4
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "standing_jury",
+  "namespace": "slop_places",
+  "title": "The Standing Jury",
+  "status": "building",
+  "fantasy": "Twelve stones were set around one chair so that it would always be judged.",
+  "decision": "Sit down in the middle, or stand where the twelfth stone stood.",
+  "scale": "scene",
+  "site": "surface",
+  "activity": "look",
+  "occupants": "nobody",
+  "combat": "none",
+  "silhouette": "A ring of tall dark stones, one of them fallen outwards",
+  "principal_room": "The chair in the middle, with a chain at its foot",
+  "trace_of_use": "The twelfth stone has fallen away from the chair, not towards it",
+  "must_have": [],
+  "may_have": [],
+  "never": [
+    "resident",
+    "loot_chest"
+  ]
+}

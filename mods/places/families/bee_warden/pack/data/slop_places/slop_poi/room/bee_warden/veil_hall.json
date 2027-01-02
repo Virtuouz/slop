@@ -1,0 +1,24 @@
+{
+  "category": "entrance",
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:bee_warden/veils",
+      "slop_poi:drying_herbs",
+      "slop_places:bee_warden/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 5
+    },
+    "width": {
+      "max": 6,
+      "min": 5
+    }
+  }
+}

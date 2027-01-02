@@ -1,0 +1,12 @@
+{
+  "apron": 4,
+  "biomes": "#slop_places:woodland",
+  "max_slope": 3,
+  "max_water": 0,
+  "size": 1,
+  "spawn_overrides": {},
+  "start_pool": "slop_places:charcoal_mounds",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "type": "slop_poi:scene"
+}

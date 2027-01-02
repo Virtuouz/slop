@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "unclaimed_orchard",
+  "namespace": "slop_places",
+  "title": "The Orchard of Unclaimed Names",
+  "status": "building",
+  "fantasy": "Somebody plants a tree over everyone who was found and never named.",
+  "decision": "Read what each of them carried, or keep out of the open grave.",
+  "scale": "scene",
+  "site": "surface",
+  "activity": "look",
+  "occupants": "nobody",
+  "combat": "none",
+  "silhouette": "Twelve small trees in straight rows on open grass, with lanterns between them",
+  "principal_room": "The rows: a tree, a mound and one thing its owner had",
+  "trace_of_use": "One grave is dug, wet and empty; the spade still stands in the earth",
+  "must_have": [],
+  "may_have": [],
+  "never": [
+    "resident",
+    "loot_chest"
+  ]
+}

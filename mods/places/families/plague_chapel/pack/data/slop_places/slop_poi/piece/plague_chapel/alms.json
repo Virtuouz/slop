@@ -1,0 +1,13 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "theme": "slop_poi:toll"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/plague_chapel/alms_0",
+    "slop_places:furniture/plague_chapel/alms_1"
+  ]
+}

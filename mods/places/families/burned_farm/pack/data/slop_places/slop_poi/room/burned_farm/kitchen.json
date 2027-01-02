@@ -1,0 +1,30 @@
+{
+  "category": "entrance",
+  "inside": {
+    "theme": "slop_poi:kitchen"
+  },
+  "needs": [
+    "slop_places:burned_farm/laid_table"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:burned_farm/cold_hearth",
+      "slop_places:burned_farm/laid_table",
+      "slop_poi:larder_shelf"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 9,
+      "min": 7
+    },
+    "width": {
+      "max": 8,
+      "min": 6
+    }
+  }
+}

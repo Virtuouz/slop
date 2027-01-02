@@ -1,0 +1,38 @@
+{
+  "category": "living",
+  "count": {
+    "min": 2
+  },
+  "inside": {
+    "theme": "slop_poi:storeroom"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:last_mile_inn/guest_bed",
+      "slop_places:last_mile_inn/washstand",
+      "slop_places:last_mile_inn/lamp"
+    ]
+  },
+  "prefers": [
+    {
+      "floor": {
+        "min": 1
+      },
+      "weight": 6
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 5,
+      "min": 4
+    },
+    "width": {
+      "max": 5,
+      "min": 4
+    }
+  }
+}

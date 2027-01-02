@@ -79,6 +79,24 @@ class Model:
                     self.put(x, y, z, block(x, y, z) if callable(block) else block)
         return self
 
+    def add(self, other, x=0, y=0, z=0, over=True):
+        """Another drawing moved into this one; with over=False only where nothing is yet."""
+        for (a, b, c), block in other.cells.items():
+            if over or (a + x, b + y, c + z) not in self.cells:
+                self.cells[a + x, b + y, c + z] = block
+        return self
+
+    def turned(self):
+        """A quarter clockwise, seen from above. Blocks that look somewhere are turned with it."""
+        sides = ["north", "east", "south", "west"]
+        m = Model()
+        for (x, y, z), block in self.cells.items():
+            for i, side in enumerate(sides):
+                block = block.replace(f"facing={side}", f"facing=@{sides[(i + 1) % 4]}")
+            block = block.replace("@", "").replace("axis=x", "axis=@").replace("axis=z", "axis=x").replace("axis=@", "axis=z")
+            m.put(-z, y, x, block)
+        return m
+
     def drawing(self):
         low = [min(c[i] for c in self.cells) for i in range(3)]
         high = [max(c[i] for c in self.cells) for i in range(3)]
@@ -163,9 +181,10 @@ class Family:
         return {"piece": self.piece(name, "outside", *drawings, fill=fill), **where}
 
     def room(self, name, category, size, furniture, height=(4, 5), needs=(), **more):
-        sides = between(*size)
+        # Two numbers for both sides, or a pair for the width and one for the length.
+        wide, long = size if isinstance(size[0], tuple) else (size, size)
         return self.file("slop_poi/room", name, {
-            "category": category, "size": {"width": sides, "length": sides, "height": between(*height)},
+            "category": category, "size": {"width": between(*wide), "length": between(*long), "height": between(*height)},
             "pieces": {"slop_poi:any": [self.id(f) for f in furniture]},
             **({"needs": [self.id(n) for n in needs]} if needs else {}), **more})
 
@@ -184,6 +203,34 @@ class Family:
     def poi(self, name, snug=True, **data):
         data["snug"] = snug
         return self.file("slop_poi/poi", name, data)
+
+    def history(self, name, mobs, loot, light=1.0, kind="occupied", damage=0.0):
+        """Who lives there now. Mobs and loot by id; a room's own come first."""
+        return self.file("slop_poi/history", name, {
+            "kind": kind, "light": light, **({"damage": damage} if damage else {}),
+            "mobs": [m if isinstance(m, dict) else {"id": f"minecraft:{m}"} for m in mobs], "loot": [{"id": t} for t in loot]})
+
+    def house(self, style, rooms, optional=(), rare=(), histories=("slop_poi:occupied",), *, land, wide, long=None, high, route, branches=(0, 1), count=None,
+              loops=(0, 0), up=(0, 0), down=(0, 0), locks=None, secrets=None, loop_kinds=None, hubs=None, rules=(), key=None, max_mobs=None, **site):
+        """The shape, the purpose and the place of a house in one: which rooms it has, how they hang together, where it stands.
+        Optional rooms are names, or pairs of a name and its weight."""
+        name = self.name
+        group = lambda names: [{"id": self.id(n)} if isinstance(n, str) else {"id": self.id(n[0]), "weight": n[1]} for n in names]  # noqa: E731
+        shape = {"branch_from": "hubs" if hubs else "route", "branch_length": between(1, 2 if hubs else 1),
+                 "loop_kinds": {"open": 1, "shortcut": 0, "secret": 0, **(loop_kinds or {})}}
+        for field, value in (("locks", locks), ("secrets", secrets), ("hubs", hubs)):
+            if value:
+                shape[field] = between(*value)
+        self.shape("plan", **shape)
+        count = count or (len(rooms), len(rooms) + min(2, len(optional) + len(rare)))
+        self.purpose(name, shape=self.id("plan"), room_count=between(*count), route_length=between(*route), branches=between(*branches), loops=between(*loops),
+                     rooms={"required": group(rooms), **({"optional": group(optional)} if optional else {}), **({"rare": group(rare)} if rare else {})},
+                     rules=list(rules))
+        self.poi(name, purpose=self.id(name), styles=[{"id": self.id(style)}],
+                 histories=[{"id": h} if isinstance(h, str) else {"id": h[0], "weight": h[1]} for h in histories], site={"kind": "slop_poi:surface"},
+                 size={"width": between(*wide), "length": between(*(long or wide)), "height": between(*high)},
+                 floors={"up": between(*up), "down": between(*down)}, **({"key": key} if key else {}), **({"max_mobs": max_mobs} if max_mobs else {}))
+        self.ground(name, self.land(land), **site)
 
     def ground(self, name, biomes, apron=4, max_slope=3):
         """Says where the place stands. Slop POI draws it among all ordinary places; the structure is for one of its own,

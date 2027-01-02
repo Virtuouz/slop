@@ -1,0 +1,14 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "theme": "slop_poi:toll"
+    }
+  ],
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/burned_farm/packed_life_0",
+    "slop_places:furniture/burned_farm/packed_life_1"
+  ]
+}

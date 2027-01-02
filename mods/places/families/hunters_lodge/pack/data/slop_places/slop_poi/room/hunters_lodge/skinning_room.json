@@ -1,0 +1,28 @@
+{
+  "category": "service",
+  "inside": {
+    "theme": "slop_poi:storeroom"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:hunters_lodge/skinning_table",
+      "slop_poi:meat_hook",
+      "slop_poi:buckets",
+      "slop_places:hunters_lodge/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 5
+    },
+    "width": {
+      "max": 6,
+      "min": 5
+    }
+  }
+}

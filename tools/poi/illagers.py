@@ -109,6 +109,11 @@ def war_chest(f, name="war_chest"):
                    v({"V": VAULT}, ["V"]), fill=[filled("vault", table="slop_poi:themes/vault")])
 
 
+def key(name, lore, **ways):
+    """The key of a place, by how likely each way of finding it is: frame=3, guard=2, captive=1, chest=1."""
+    return {"name": name, "lore": lore, "held": [{"id": f"slop_poi:{w}", "weight": n} for w, n in ways.items()]}
+
+
 def kitchen(f, name="kitchen", size=(4, 6), **more):
     """Feed a watch twice a day: a pot over the fire, a block with the cleaver still in the meat, and casks along the wall."""
     f.piece("cook_hearth", "wall",

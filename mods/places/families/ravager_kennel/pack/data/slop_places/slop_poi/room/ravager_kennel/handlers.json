@@ -1,0 +1,33 @@
+{
+  "category": "defense",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:barracks"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:ravager_kennel/duty_table",
+      "slop_places:ravager_kennel/arms_rack",
+      "slop_places:ravager_kennel/watch_fire",
+      "slop_places:ravager_kennel/bunk",
+      "slop_places:ravager_kennel/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 5
+    },
+    "width": {
+      "max": 7,
+      "min": 5
+    }
+  }
+}

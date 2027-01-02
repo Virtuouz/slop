@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "last_mile_inn",
+  "namespace": "slop_places",
+  "title": "The Inn at the Last Mile",
+  "status": "building",
+  "fantasy": "The last warm room before the pass. One guest has paid for a year and was never seen again.",
+  "decision": "Buy the key from the innkeeper, or leave the guest's door shut.",
+  "scale": "medium",
+  "site": "surface",
+  "activity": "trade",
+  "occupants": "villagers",
+  "combat": "none",
+  "silhouette": "A high house with a red roof, lit in every window, and a long sign over the road",
+  "principal_room": "The taproom: a long counter, a great fire, tables for thirty",
+  "trace_of_use": "Room number nine is locked, and a tray stands before it",
+  "must_have": [
+    {
+      "clue": "counter",
+      "block": "minecraft:bell",
+      "where": "taproom"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

@@ -8,7 +8,8 @@
     "fabric-gametest": [
       "io.github.virtuouz.slop.poi.world.FamilyGameTest",
       "io.github.virtuouz.slop.poi.world.ResidentsGameTest",
-      "io.github.virtuouz.slop.poi.world.KeysGameTest"
+      "io.github.virtuouz.slop.poi.world.KeysGameTest",
+      "io.github.virtuouz.slop.poi.world.FightGameTest"
     ]
   },
   "mixins": ["slop_places_test.mixins.json"]

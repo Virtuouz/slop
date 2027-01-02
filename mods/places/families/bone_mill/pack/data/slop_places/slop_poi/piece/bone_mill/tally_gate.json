@@ -1,0 +1,14 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "most": 1,
+      "theme": "slop_poi:toll"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/bone_mill/tally_gate_0",
+    "slop_places:furniture/bone_mill/tally_gate_1"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "branches": {
+    "max": 3,
+    "min": 1
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 7,
+    "min": 6
+  },
+  "rooms": {
+    "required": [
+      {
+        "id": "slop_places:last_mile_inn/boot_hall"
+      },
+      {
+        "id": "slop_places:last_mile_inn/taproom"
+      },
+      {
+        "id": "slop_places:last_mile_inn/inn_kitchen"
+      },
+      {
+        "id": "slop_places:last_mile_inn/guest_room"
+      },
+      {
+        "id": "slop_places:last_mile_inn/guest_room"
+      },
+      {
+        "id": "slop_places:last_mile_inn/number_nine"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "rooms_from_entrance": {
+            "max": 1
+          }
+        }
+      ],
+      "rooms": [
+        "slop_places:last_mile_inn/taproom"
+      ]
+    }
+  ],
+  "shape": "slop_places:last_mile_inn/plan"
+}

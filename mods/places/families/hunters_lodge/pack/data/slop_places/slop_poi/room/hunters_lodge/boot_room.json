@@ -1,0 +1,24 @@
+{
+  "category": "entrance",
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:hunters_lodge/muddy_rack",
+      "slop_poi:sacks",
+      "slop_places:hunters_lodge/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 4
+    },
+    "width": {
+      "max": 6,
+      "min": 4
+    }
+  }
+}

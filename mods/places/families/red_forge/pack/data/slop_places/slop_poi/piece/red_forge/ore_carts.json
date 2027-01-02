@@ -1,0 +1,14 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "most": 1,
+      "theme": "slop_poi:workshop"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/red_forge/ore_carts_0",
+    "slop_places:furniture/red_forge/ore_carts_1"
+  ]
+}

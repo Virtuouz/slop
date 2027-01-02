@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "structures": [
+    "slop_places:furniture/red_forge/war_rack_0",
+    "slop_places:furniture/red_forge/war_rack_1",
+    "slop_places:furniture/red_forge/war_rack_2"
+  ]
+}

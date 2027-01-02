@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/burned_farm/cold_hearth_0",
+    "slop_places:furniture/burned_farm/cold_hearth_1"
+  ]
+}

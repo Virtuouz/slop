@@ -1,0 +1,30 @@
+{
+  "category": "living",
+  "inside": {
+    "theme": "slop_poi:study"
+  },
+  "needs": [
+    "slop_places:bee_warden/bed_comb"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:bee_warden/bed_comb",
+      "slop_places:bee_warden/warden_desk",
+      "slop_places:bee_warden/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 4
+    },
+    "width": {
+      "max": 6,
+      "min": 4
+    }
+  }
+}

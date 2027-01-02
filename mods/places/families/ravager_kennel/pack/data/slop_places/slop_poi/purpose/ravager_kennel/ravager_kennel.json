@@ -1,0 +1,55 @@
+{
+  "branches": {
+    "max": 2,
+    "min": 1
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 6,
+    "min": 5
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:storeroom"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:ravager_kennel/gate"
+      },
+      {
+        "id": "slop_places:ravager_kennel/pens"
+      },
+      {
+        "id": "slop_places:ravager_kennel/feed_room"
+      },
+      {
+        "id": "slop_places:ravager_kennel/handlers"
+      },
+      {
+        "id": "slop_places:ravager_kennel/tack_room"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:ravager_kennel/pens"
+      ]
+    }
+  ],
+  "shape": "slop_places:ravager_kennel/plan"
+}

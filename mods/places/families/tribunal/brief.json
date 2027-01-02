@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "tribunal",
+  "namespace": "slop_places",
+  "title": "The Scales",
+  "status": "building",
+  "fantasy": "Whoever is weighed here is found too light.",
+  "decision": "Walk up to the bench, or free the one in the dock first.",
+  "scale": "medium",
+  "site": "surface",
+  "activity": "free",
+  "occupants": "illagers",
+  "combat": "medium",
+  "silhouette": "A black scale as tall as a house before a flat-roofed hall, a cage in one of its pans",
+  "principal_room": "The court: a high bench, and a cage below it that faces the benches",
+  "trace_of_use": "The feather lies on the judge's desk, and the cage's pan is always down",
+  "must_have": [
+    {
+      "clue": "dock",
+      "block": "minecraft:iron_bars",
+      "where": "court"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

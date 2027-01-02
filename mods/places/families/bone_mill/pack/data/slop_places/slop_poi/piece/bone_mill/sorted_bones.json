@@ -1,0 +1,11 @@
+{
+  "at": "wall",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/bone_mill/sorted_bones_0",
+    "slop_places:furniture/bone_mill/sorted_bones_1"
+  ]
+}

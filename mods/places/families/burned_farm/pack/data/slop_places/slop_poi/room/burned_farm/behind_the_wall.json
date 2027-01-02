@@ -1,0 +1,30 @@
+{
+  "category": "secret",
+  "inside": {
+    "loot": [
+      {
+        "id": "slop_poi:chests/valuables"
+      }
+    ]
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:burned_farm/packed_life",
+      "slop_poi:chest"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 5,
+      "min": 3
+    },
+    "width": {
+      "max": 5,
+      "min": 3
+    }
+  }
+}

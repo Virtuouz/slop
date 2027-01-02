@@ -8,6 +8,8 @@
   "decision": "Go in under the loopholes, or climb the palisade and take the keeper of the key alone.",
   "scale": "small",
   "site": "surface",
+  "activity": "free",
+  "occupants": "illagers",
   "combat": "medium",
   "silhouette": "A watch tower with a fire on its roof, over a long low house behind a palisade",
   "principal_room": "The cells: one of straw, and one that somebody has paid for",

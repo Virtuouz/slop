@@ -1,0 +1,31 @@
+{
+  "category": "entrance",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    }
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:ravager_kennel/saddle_rail",
+      "slop_poi:barricade",
+      "slop_poi:sacks",
+      "slop_places:ravager_kennel/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 6,
+      "min": 5
+    },
+    "length": {
+      "max": 7,
+      "min": 5
+    },
+    "width": {
+      "max": 9,
+      "min": 7
+    }
+  }
+}

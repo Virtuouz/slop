@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "bone_mill",
+  "namespace": "slop_places",
+  "title": "The Bone Mill",
+  "status": "building",
+  "fantasy": "The mill has ground no grain for years. The fields around it have never been greener.",
+  "decision": "Go in over the grinding floor, or wait until the sacks are carried out.",
+  "scale": "small",
+  "site": "surface",
+  "activity": "storm",
+  "occupants": "illagers",
+  "combat": "medium",
+  "silhouette": "A round stone mill with four broad sails beside a low shed",
+  "principal_room": "The grinding floor: two millstones with a hopper of bones over them",
+  "trace_of_use": "One sack is cut open and white meal leads to the cellar",
+  "must_have": [
+    {
+      "clue": "millstones",
+      "block": "minecraft:smooth_stone_slab",
+      "where": "grinding_floor"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

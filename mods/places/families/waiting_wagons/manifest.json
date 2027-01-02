@@ -1,0 +1,11 @@
+{
+  "kit": 1,
+  "source": "e2dbf41702682ea673a0da182a6436f0f4acd862e2b23513038d2c19f2228c41",
+  "files": {
+    "data/slop_places/structure/waiting_wagons.nbt": "7874be94e60a2e402012b4f80c6cfc6f4a9237d439944a59f078e4b5fd3b08c4",
+    "data/slop_places/tags/worldgen/biome/open_land.json": "3b519c38507ce4107be613754875760b5a8eeb690239c32680b1bafe32e100af",
+    "data/slop_places/worldgen/structure/waiting_wagons.json": "b04acaf3ad5209aaccd34b6f306dd2084c803f8457578ea62a12722054fecd3e",
+    "data/slop_places/worldgen/template_pool/waiting_wagons.json": "3b3eac31d6c7348879a07cd51c0ebbb7dd20b8b9f6e21f98b316b4f6a8a0a6ec",
+    "pack.mcmeta": "d06dcc91866da71c6b9afc986f8c8430d11c76eb8c392f82d7a21b4e6396b11c"
+  }
+}

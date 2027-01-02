@@ -1,0 +1,24 @@
+{
+  "category": "entrance",
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:plague_chapel/alms",
+      "slop_places:plague_chapel/broken_boards",
+      "slop_places:plague_chapel/censer"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 4
+    },
+    "width": {
+      "max": 6,
+      "min": 4
+    }
+  }
+}

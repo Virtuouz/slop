@@ -1,0 +1,297 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:stripped_spruce_log",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:red_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      },
+      {
+        "id": "minecraft:dirt_path",
+        "weight": 2
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:spruce_fence",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:bricks",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:brick_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:brick_stairs",
+        "weight": 1
+      }
+    ],
+    "shutter": [
+      {
+        "id": "minecraft:spruce_trapdoor",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:spruce_log",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:spruce_log",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:white_terracotta",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:cobblestone_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:yellow_stained_glass_pane",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:cobblestone",
+            "weight": 1
+          },
+          {
+            "id": "minecraft:dirt_path",
+            "weight": 3
+          }
+        ],
+        "length": 30,
+        "out": 6,
+        "width": 4,
+        "worn": 0.05
+      },
+      "things": [
+        {
+          "along": {
+            "max": -5,
+            "min": -7
+          },
+          "from": "front",
+          "out": {
+            "max": 4,
+            "min": 4
+          },
+          "piece": "slop_places:last_mile_inn/sign"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "left",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:last_mile_inn/trough",
+          "turn": 1
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": 6
+          },
+          "from": "front",
+          "out": {
+            "max": 2,
+            "min": 1
+          },
+          "piece": "slop_places:last_mile_inn/coach"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "from": "left",
+          "out": {
+            "max": 8,
+            "min": 6
+          },
+          "piece": "slop_places:last_mile_inn/coach_2"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "right",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:last_mile_inn/well"
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": -5
+          },
+          "drape": true,
+          "from": "back",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:last_mile_inn/garden"
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": -8
+          },
+          "from": "back",
+          "out": {
+            "max": 1,
+            "min": 1
+          },
+          "piece": "slop_places:last_mile_inn/wood",
+          "turn": 2
+        },
+        {
+          "along": {
+            "max": -10,
+            "min": -11
+          },
+          "drape": true,
+          "from": "road",
+          "out": {
+            "max": -3,
+            "min": -3
+          },
+          "piece": "slop_places:last_mile_inn/lamp_left"
+        },
+        {
+          "along": {
+            "max": 11,
+            "min": 10
+          },
+          "drape": true,
+          "from": "road",
+          "out": {
+            "max": -3,
+            "min": -3
+          },
+          "piece": "slop_places:last_mile_inn/lamp_right"
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": -8
+          },
+          "from": "right",
+          "out": {
+            "max": 11,
+            "min": 8
+          },
+          "piece": "slop_places:last_mile_inn/tree"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false,
+      "pitch": 2
+    },
+    "sod": true,
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:none",
+      "spacing": 3,
+      "support": "slop_poi:timber"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:shutter"
+    }
+  ]
+}

@@ -567,6 +567,13 @@ final class FurnishStep implements Step {
                 }
                 id = table.get();
                 space.take(x, y + 1, z);
+            } else if (fill.isPresent() && cell.id().startsWith(Keys.VAULT)) {
+                // The key is for it, so it is never an empty one. The walk sees whether one gets there.
+                Optional<String> has = fill.get().table().or(() -> small(filling, history));
+                if (has.isPresent()) {
+                    kind = Marker.Kind.LOOT;
+                    id = Marker.filled(id, has.get());
+                }
             } else if (fill.isPresent()
                     && filling.filled < MOST_FILLED
                     && open(space, x, y, z, standing)

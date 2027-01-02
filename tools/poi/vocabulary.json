@@ -1,0 +1,7 @@
+{
+  "scale": ["scene", "small", "medium", "large", "landmark"],
+  "site": ["surface", "underground", "below_ceiling", "floating_island"],
+  "combat": ["none", "light", "medium", "heavy"],
+  "activity": ["look", "search", "sneak", "storm", "free", "climb", "descend", "trade"],
+  "occupants": ["nobody", "illagers", "undead", "villagers", "witches", "beasts", "spiders"]
+}

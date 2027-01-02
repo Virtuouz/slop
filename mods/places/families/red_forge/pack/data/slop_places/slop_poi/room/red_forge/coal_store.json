@@ -1,0 +1,31 @@
+{
+  "category": "storage",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 0
+    },
+    "theme": "slop_poi:workshop"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:red_forge/coal_heap",
+      "slop_places:red_forge/ore_carts",
+      "slop_places:red_forge/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 5
+    },
+    "width": {
+      "max": 7,
+      "min": 5
+    }
+  }
+}

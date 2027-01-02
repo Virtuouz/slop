@@ -1,0 +1,11 @@
+{
+  "kit": 1,
+  "source": "d3c7b3ef1b2127f5ff912568a6a01545c6bddc430b071e616f7b7d7dc271ad9f",
+  "files": {
+    "data/slop_places/structure/unclaimed_orchard.nbt": "a2d2911aeb5d5279b27d8356474919a9573261b725355602718c5b87b8d7e043",
+    "data/slop_places/tags/worldgen/biome/open_land.json": "3b519c38507ce4107be613754875760b5a8eeb690239c32680b1bafe32e100af",
+    "data/slop_places/worldgen/structure/unclaimed_orchard.json": "d8f654809f1905d576dab5b8507ebb22b72ccef045c699a162accccf6953c804",
+    "data/slop_places/worldgen/template_pool/unclaimed_orchard.json": "2a31bc9614622d809ce0105ccdfb129300252b83b3b1139c822090932a45c917",
+    "pack.mcmeta": "c8bc793cead4cc7934f67f04d9fbeed0159d915920b8c982509240139086123e"
+  }
+}

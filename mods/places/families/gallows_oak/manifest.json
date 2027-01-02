@@ -1,0 +1,11 @@
+{
+  "kit": 1,
+  "source": "0699d69e1bdfaff873978d5e6a34b24f6a9eaeb342c04715611d8bb3ef436107",
+  "files": {
+    "data/slop_places/structure/gallows_oak.nbt": "b4f0b0659ef5f1feb76365e55dc1e677c6f41d90e8ae6afde64fd8a1b49dec6f",
+    "data/slop_places/tags/worldgen/biome/open_land.json": "3b519c38507ce4107be613754875760b5a8eeb690239c32680b1bafe32e100af",
+    "data/slop_places/worldgen/structure/gallows_oak.json": "f5c7b05be1129893f6f38f4d30c9ac3c641b6fd3e0a4dabc05d870005d13f8ec",
+    "data/slop_places/worldgen/template_pool/gallows_oak.json": "702c0764507b9147e92213298ca9f41f0dc6350c7901decc5d12d2bd1be863b5",
+    "pack.mcmeta": "d16d3ea1fc6e0d3664356013cb822f07c35d736519f943b7a9fdb70971ccb5d2"
+  }
+}

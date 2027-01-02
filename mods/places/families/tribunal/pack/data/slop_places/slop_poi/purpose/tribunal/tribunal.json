@@ -1,0 +1,58 @@
+{
+  "branches": {
+    "max": 2,
+    "min": 1
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 6,
+    "min": 5
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:storeroom"
+      },
+      {
+        "id": "slop_poi:bedroom"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:tribunal/waiting_hall"
+      },
+      {
+        "id": "slop_places:tribunal/court"
+      },
+      {
+        "id": "slop_places:tribunal/record_room"
+      },
+      {
+        "id": "slop_places:tribunal/bailiffs"
+      },
+      {
+        "id": "slop_places:tribunal/cell_block"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:tribunal/court"
+      ]
+    }
+  ],
+  "shape": "slop_places:tribunal/plan"
+}

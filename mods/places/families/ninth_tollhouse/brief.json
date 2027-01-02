@@ -8,6 +8,8 @@
   "decision": "Pay and pass, or find out where the goods go.",
   "scale": "small",
   "site": "surface",
+  "activity": "search",
+  "occupants": "illagers",
   "combat": "light",
   "silhouette": "A striped toll bar standing up over the path, before a low house with a steep slate roof",
   "principal_room": "The office: a grille with one hole to pay through",

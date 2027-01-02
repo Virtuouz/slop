@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "gallows_oak",
+  "namespace": "slop_places",
+  "title": "The Gallows Oak",
+  "status": "building",
+  "fantasy": "One dead oak carries the law of a whole valley.",
+  "decision": "Look up what was done here, or look for the one who got away.",
+  "scale": "scene",
+  "site": "surface",
+  "activity": "look",
+  "occupants": "nobody",
+  "combat": "none",
+  "silhouette": "A huge bare tree with cages hanging from its arms",
+  "principal_room": "Under the longest branch, where the grass doesn't grow",
+  "trace_of_use": "One chain is cut and its cage lies burst open, with a track leading off",
+  "must_have": [],
+  "may_have": [],
+  "never": [
+    "resident",
+    "loot_chest"
+  ]
+}

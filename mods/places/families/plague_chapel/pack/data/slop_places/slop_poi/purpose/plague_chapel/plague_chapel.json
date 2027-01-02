@@ -1,0 +1,55 @@
+{
+  "branches": {
+    "max": 1,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 5,
+    "min": 4
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:shrine"
+      },
+      {
+        "id": "slop_poi:bedroom"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:plague_chapel/porch"
+      },
+      {
+        "id": "slop_places:plague_chapel/nave"
+      },
+      {
+        "id": "slop_places:plague_chapel/vestry"
+      },
+      {
+        "id": "slop_places:plague_chapel/charnel"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 3,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:plague_chapel/nave"
+      ]
+    }
+  ],
+  "shape": "slop_places:plague_chapel/plan"
+}

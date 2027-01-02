@@ -1,0 +1,13 @@
+{
+  "at": "wall",
+  "count": {
+    "max": 3,
+    "min": 2
+  },
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/plague_chapel/sick_row_0",
+    "slop_places:furniture/plague_chapel/sick_row_1",
+    "slop_places:furniture/plague_chapel/sick_row_2"
+  ]
+}

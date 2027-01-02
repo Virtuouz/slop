@@ -1,0 +1,48 @@
+{
+  "floors": {
+    "down": {
+      "max": 1,
+      "min": 1
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_poi:burned"
+    }
+  ],
+  "purpose": "slop_places:burned_farm/burned_farm",
+  "site": {
+    "biomes": [
+      "#slop_places:open_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 3
+    }
+  },
+  "size": {
+    "height": {
+      "max": 22,
+      "min": 11
+    },
+    "length": {
+      "max": 21,
+      "min": 13
+    },
+    "width": {
+      "max": 21,
+      "min": 13
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:burned_farm/burned_timber"
+    }
+  ]
+}

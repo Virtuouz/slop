@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "bee_warden",
+  "namespace": "slop_places",
+  "title": "The Bee Warden's House",
+  "status": "building",
+  "fantasy": "The bees were here first, and after the warden's death they moved back in.",
+  "decision": "Take the honey and run, or leave the hives alone and take what the warden left.",
+  "scale": "small",
+  "site": "surface",
+  "activity": "search",
+  "occupants": "beasts",
+  "combat": "none",
+  "silhouette": "A straw beehive as tall as the cottage beside it, and striped beds of flowers",
+  "principal_room": "The honey room: a press, and combs up to the ceiling",
+  "trace_of_use": "The bees have built into the bed",
+  "must_have": [
+    {
+      "clue": "bed_comb",
+      "block": "minecraft:honeycomb_block",
+      "where": "warden_bed"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

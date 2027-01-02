@@ -1,0 +1,256 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:gray_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:oak_planks",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "hidden": [
+      {
+        "id": "minecraft:cracked_stone_bricks",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:oak_fence",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:dark_oak_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:dark_oak_stairs",
+        "weight": 1
+      }
+    ],
+    "shutter": [
+      {
+        "id": "minecraft:oak_trapdoor",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:oak_planks",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:cobblestone_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:glass_pane",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "fence": {
+        "column": [
+          "minecraft:dark_oak_fence"
+        ],
+        "every": 4,
+        "gaps": 0.45,
+        "out": 11,
+        "post": [
+          "minecraft:dark_oak_fence",
+          "minecraft:dark_oak_fence"
+        ]
+      },
+      "things": [
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "right",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:burned_farm/chimney"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "left",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:burned_farm/barn"
+        },
+        {
+          "along": {
+            "max": -9,
+            "min": -12
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:burned_farm/field"
+        },
+        {
+          "along": {
+            "max": 11,
+            "min": 9
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:burned_farm/field_2"
+        },
+        {
+          "along": {
+            "max": -7,
+            "min": -8
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 1,
+            "min": 1
+          },
+          "piece": "slop_places:burned_farm/scarecrow"
+        },
+        {
+          "along": {
+            "max": 6,
+            "min": -6
+          },
+          "from": "back",
+          "out": {
+            "max": 5,
+            "min": 2
+          },
+          "piece": "slop_places:burned_farm/cart"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "from": "back",
+          "out": {
+            "max": 10,
+            "min": 8
+          },
+          "piece": "slop_places:burned_farm/dead_tree"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false
+    },
+    "sod": true,
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:none",
+      "spacing": 4,
+      "support": "slop_poi:timber"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:shutter"
+    }
+  ]
+}

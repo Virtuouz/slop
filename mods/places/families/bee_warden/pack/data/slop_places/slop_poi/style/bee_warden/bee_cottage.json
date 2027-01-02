@@ -1,0 +1,254 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:honeycomb_block",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:bricks",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:yellow_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:oak_planks",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:dirt_path",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:birch_fence",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:oak_planks",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:oak_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:oak_stairs",
+        "weight": 1
+      }
+    ],
+    "shutter": [
+      {
+        "id": "minecraft:birch_trapdoor",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:stripped_oak_log",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:stripped_oak_log",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:birch_planks",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:cobblestone_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:yellow_stained_glass_pane",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "outside": {
+    "around": {
+      "fence": {
+        "column": [
+          "minecraft:birch_fence"
+        ],
+        "every": 4,
+        "gaps": 0.1,
+        "out": 9,
+        "post": [
+          "minecraft:birch_log[axis=y]",
+          "minecraft:birch_slab[type=bottom]"
+        ],
+        "sides": [
+          "front",
+          "left",
+          "right"
+        ]
+      },
+      "things": [
+        {
+          "along": {
+            "max": 2,
+            "min": -2
+          },
+          "from": "right",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:bee_warden/skep"
+        },
+        {
+          "along": {
+            "max": 0,
+            "min": -5
+          },
+          "from": "left",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:bee_warden/hives"
+        },
+        {
+          "along": {
+            "max": -6,
+            "min": -9
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 3
+          },
+          "piece": "slop_places:bee_warden/flowers"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": 6
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 3
+          },
+          "piece": "slop_places:bee_warden/flowers_2"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "drape": true,
+          "from": "back",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:bee_warden/flowers_3"
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": -8
+          },
+          "from": "back",
+          "out": {
+            "max": 13,
+            "min": 11
+          },
+          "piece": "slop_places:bee_warden/tree"
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": 3
+          },
+          "from": "left",
+          "out": {
+            "max": 1,
+            "min": 1
+          },
+          "piece": "slop_places:bee_warden/wood",
+          "turn": 1
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false
+    },
+    "walls": {
+      "base": 1,
+      "cornice": "slop_poi:none",
+      "spacing": 3,
+      "support": "slop_poi:timber"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:shutter"
+    }
+  ]
+}
