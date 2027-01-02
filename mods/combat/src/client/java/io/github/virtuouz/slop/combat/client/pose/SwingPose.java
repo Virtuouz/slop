@@ -16,6 +16,13 @@ public final class SwingPose {
     }
 
     private static final WeakHashMap<Player, SwingPose> poses = new WeakHashMap<>();
+    private static final WeakHashMap<Player, SwingPose> darts = new WeakHashMap<>();
+
+    // Switching weapons must not transfer a hanging pose or a release velocity.
+    private static WeakHashMap<Player, SwingPose> poses(Player player) {
+        return WaitingPose.carriedGun(player) ? poses : darts;
+    }
+
     private Stance pose;
     private float weight, free, lift;
     private Vector3f boots;
@@ -25,17 +32,17 @@ public final class SwingPose {
     private double time;
 
     static Stance target(Player p) {
-        return poses.get(p).pose;
+        return poses(p).get(p).pose;
     }
 
     static float weight(Player player) {
-        var state = poses.get(player);
-        return state == null || !WaitingPose.carriedGun(player) ? 0 : state.weight;
+        var state = poses(player).get(player);
+        return state == null || !WaitingPose.carriesTether(player) ? 0 : state.weight;
     }
 
     static boolean suspended(Player player) {
-        var state = poses.get(player);
-        return state != null && state.weight == 1 && WaitingPose.carriedGun(player);
+        var state = poses(player).get(player);
+        return state != null && state.weight == 1 && WaitingPose.carriesTether(player);
     }
 
     static boolean finishing(Player player, float partial) {
@@ -48,10 +55,10 @@ public final class SwingPose {
     }
 
     static Stance apply(Player player, float partial, Stance base) {
-        if (!WaitingPose.carriedGun(player)) return base;
+        if (!WaitingPose.carriesTether(player)) return base;
         var t = Tether.of(player);
         if (t != null && t.pin().y < player.getY() + 1.9 && player.onGround()) return base;
-        var state = poses.computeIfAbsent(player, k -> new SwingPose());
+        var state = poses(player).computeIfAbsent(player, k -> new SwingPose());
         double now = player.tickCount + partial;
         float dt = Math.clamp((float) (now - state.time), 0, 1);
         state.time = now;
@@ -59,7 +66,7 @@ public final class SwingPose {
                 player.level().getGameTime()
                         + partial
                         - player.getAttachedOrElse(AirHooks.FINISH, -100L);
-        if (shot >= 0 && shot < 18 && t == null) {
+        if (shot >= 0 && shot < 18 && t == null && WaitingPose.carriedGun(player)) {
             float phase = (float) Math.clamp(Math.min(shot / 6, (16 - shot) / 9), 0, 1);
             state.weight = phase * phase * (3 - 2 * phase);
             float recoil = (float) Math.max(0, Math.min((shot - 7) / 2, (14 - shot) / 5));

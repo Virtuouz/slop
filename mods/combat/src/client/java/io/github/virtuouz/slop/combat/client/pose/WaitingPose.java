@@ -38,7 +38,22 @@ public final class WaitingPose {
                 .equals("slop_weapons:harpoon");
     }
 
+    static boolean carriesTether(Player p) {
+        return carriesTether(BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()));
+    }
+
+    static boolean carriesTether(ResourceLocation id) {
+        return id.getNamespace().equals("slop_weapons")
+                && (id.getPath().equals("harpoon") || id.getPath().equals("rope_dart"));
+    }
+
     static Stance sample(Player p, float partial) {
+        if (p.isAlive()
+                && !p.isPassenger()
+                && !p.isSwimming()
+                && !p.isFallFlying()
+                && io.github.virtuouz.slop.combat.client.effect.DartLine.equipped(p))
+            return states.computeIfAbsent(p, k -> new WaitingPose()).pose(p, partial, "rope_dart");
         if (!p.isAlive()
                 || p.isPassenger()
                 || p.isSwimming()

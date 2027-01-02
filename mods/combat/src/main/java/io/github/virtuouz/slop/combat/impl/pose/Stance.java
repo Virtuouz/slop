@@ -152,8 +152,8 @@ public record Stance(
                         trunk.turn(),
                         trunk.bend(),
                         mended(head, from.head, to.head, scale),
-                        continued(main, from.main, to.main, scale),
-                        continued(other, from.other, to.other, scale),
+                        continued(main, from.main, to.main, scale, socket(trunk, main)),
+                        continued(other, from.other, to.other, scale, socket(trunk, other)),
                         continued(mainLeg, from.mainLeg, to.mainLeg, scale),
                         continued(otherLeg, from.otherLeg, to.otherLeg, scale),
                         mended(hips, from.hips, to.hips, scale),
@@ -197,6 +197,17 @@ public record Stance(
         }
 
         private static Limb continued(Limb a, Limb b, Limb c, float w) {
+            return continued(a, b, c, w, mended(a.at(), b.at(), c.at(), w));
+        }
+
+        // Transport the authored shoulder in chest space. Extrapolating its world
+        // position independently would fling the root off a rotating torso.
+        private Vector3f socket(Limb trunk, Limb arm) {
+            var local = chest.transformInverse(new Vector3f(arm.at()).sub(neck));
+            return trunk.turn().transform(local).add(trunk.at());
+        }
+
+        private static Limb continued(Limb a, Limb b, Limb c, float w, Vector3f pivot) {
             // Carry each station in model space. Adding a wrist displacement in
             // a rotating shoulder frame would also swing it around the shoulder.
             Bend ref =
@@ -205,7 +216,6 @@ public record Stance(
                             : b.bend().sections() != null ? b.bend() : c.bend();
             var shape = ref.sections();
             float y = shape.joint(), z = shape.end(), x = ref.aside();
-            var pivot = mended(a.at(), b.at(), c.at(), w);
             var turn = mended(a.turn(), b.turn(), c.turn(), w);
             var inverse = new Quaternionf(turn).conjugate();
             var lower =

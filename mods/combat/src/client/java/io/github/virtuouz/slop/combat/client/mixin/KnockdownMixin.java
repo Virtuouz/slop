@@ -149,6 +149,11 @@ abstract class KnockdownMixin {
                     slop_combat$posed = h;
                     return;
                 }
+                if (io.github.virtuouz.slop.combat.client.effect.DartLine.victim(
+                        entity, h, pose, partial)) {
+                    slop_combat$posed = h;
+                    return;
+                }
                 float weight = (float) BodyPose.sample(entity, partial).z;
                 if (DrivenJoin.releasing(entity) && Knockdown.active(entity)) {
                     if (Falls.pose(entity, h, partial)) slop_combat$posed = h;

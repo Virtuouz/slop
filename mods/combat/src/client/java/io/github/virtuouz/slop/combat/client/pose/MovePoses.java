@@ -105,6 +105,12 @@ public final class MovePoses {
         return current == null ? null : current.rendered;
     }
 
+    /** Time after pickup correction, shared by the rendered joints and the free line. */
+    public static double drawnTick(Player player) {
+        var current = state(player);
+        return current == null ? 0 : current.drawnTick;
+    }
+
     /** Active toe (-2) or heel (+2) on the pose actually shown, including dash variants. */
     public static int plantedEdge(Player player, boolean main) {
         var current = state(player);
@@ -142,6 +148,7 @@ public final class MovePoses {
         double weight;
         double delay;
 
+        double drawnTick;
         double pictureTime = Double.NEGATIVE_INFINITY;
         final Stand[] headings = new Stand[history.length + 3];
         final Halt halt = new Halt();
@@ -333,6 +340,10 @@ public final class MovePoses {
      * @param keys where the player steers
      */
     public static void hold(Player player, Steering keys) {
+        if (io.github.virtuouz.slop.combat.client.effect.DartLine.equipped(player)) {
+            release(player);
+            return;
+        }
         Wish.of(player, Graph.Input.HEAVY, keys, false, false)
                 .flatMap(ask ->
                         MoveData.plan(player.level().registryAccess(), ask.move())
@@ -477,7 +488,7 @@ public final class MovePoses {
                 FACING.computeIfAbsent(player, k -> new Inertia<>(Stance::mended))
                         .at(0, time, time, guard, Stance::mended);
             }
-            if (WaitingPose.carriedGun(player))
+            if (WaitingPose.carriesTether(player))
                 IN_WORLD.set(before).invert().mul(poseStack.last().pose()).mul(MODEL);
             guarding = player;
             guardPartial = partial;
@@ -767,7 +778,7 @@ public final class MovePoses {
         }
         if (placed != player) {
             // Another mod draws the player its own way.
-            if (guarding != player || !WaitingPose.carriedGun(player))
+            if (guarding != player || !WaitingPose.carriesTether(player))
                 IN_WORLD.rotationY((float) Math.toRadians(180 - player.yBodyRot)).mul(MODEL);
             facing = (float) Math.toRadians(player.yBodyRot);
             turnedBy = 0;
@@ -885,9 +896,9 @@ public final class MovePoses {
         if (rest != null || guard != null) {
             float weight = guard == null ? 1 : guard.weight();
             if (guard == null) {
-                // The two-handed gun stays shouldered as the walking cycle takes the feet.
+                // Keep the tether grip while the walking cycle takes the feet.
                 base =
-                        WaitingPose.carriedGun(player)
+                        WaitingPose.carriesTether(player)
                                 ? rest.mix(
                                         base,
                                         0,
@@ -938,6 +949,7 @@ public final class MovePoses {
             }
         }
         state.rendered = now;
+        state.drawnTick = now.tick();
         Run run = now.run();
         boolean armed = run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
         boolean rides = player.isPassenger();
@@ -968,6 +980,7 @@ public final class MovePoses {
                                 LAYERS.joins() && !Lance.drawnClock(run.part().clip())
                                         ? state.motion.pickup(now, time)
                                         : now.tick());
+                state.drawnTick = tick;
                 var pose =
                         step =
                                 state.motion.sample(
@@ -1081,6 +1094,7 @@ public final class MovePoses {
                 double tick = now.tick();
                 if (clip.take() != null && LAYERS.joins()) {
                     tick = state.motion.pickup(now, time);
+                    state.drawnTick = tick;
                 }
                 state.motion.environment(
                         down,

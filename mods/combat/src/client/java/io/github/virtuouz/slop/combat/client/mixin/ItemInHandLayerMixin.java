@@ -60,6 +60,15 @@ abstract class ItemInHandLayerMixin {
             info.cancel();
             return;
         }
+        if (entity instanceof Player owner
+                && arm == owner.getMainArm()
+                && io.github.virtuouz.slop.combat.client.effect.DartLine.equipped(owner)
+                && ((RenderLayer<?, ?>) (Object) this).getParentModel()
+                        instanceof PlayerModel<?> model) {
+            io.github.virtuouz.slop.combat.client.effect.DartLine.capture(owner, model, poseStack);
+            info.cancel();
+            return;
+        }
         if (entity instanceof Player player
                 && MovePoses.isLoose(player, arm == player.getMainArm())) {
             info.cancel();

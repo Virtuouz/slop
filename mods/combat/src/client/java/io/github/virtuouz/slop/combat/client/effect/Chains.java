@@ -83,6 +83,7 @@ public final class Chains {
             if (io.github.virtuouz.slop.combat.client.pose.DrawnChain.of(player) != null) continue;
             var seen = ClientRuns.of(player.getId());
             float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
+            if (DartLine.draw(context, player, partial)) continue;
             var touch = touches.get(player);
             double ageTicks =
                     touch == null ? 5 : context.world().getGameTime() - touch.tick + partial;
@@ -137,6 +138,7 @@ public final class Chains {
             contactSpan(context, guide, head, length.y, point, strength);
         }
         HarpoonLine.finish();
+        DartLine.finish();
     }
 
     static void span(
