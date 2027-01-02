@@ -1,4 +1,4 @@
-"""Pack #1185 round9 game.json in game axes. Run from repository root."""
+"""Pack staff clips in game axes. Run from the repository root with a clip JSON file."""
 import json, struct, sys
 clips = json.load(open(sys.argv[1]))['clips']
 with open('mods/magic/src/client/resources/staff.bin','wb') as out:

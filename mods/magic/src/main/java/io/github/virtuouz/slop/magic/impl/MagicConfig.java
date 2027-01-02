@@ -43,8 +43,9 @@ public record MagicConfig(
             double push1,
             double push2,
             double push3,
-            double boss) {
-        public static final Force DEFAULT = new Force(.25, .4, .9, 2.5, 2.25, 3.5, 5, .15);
+            double boss,
+            double bossDamage) {
+        public static final Force DEFAULT = new Force(.25, .4, .9, 2.5, 2.25, 3.5, 5, .15, .6);
 
         static Codec<Force> codec() {
             return RecordCodecBuilder.create(i ->
@@ -57,7 +58,9 @@ public record MagicConfig(
                                     setting("push1", 0, 8, DEFAULT.push1).forGetter(Force::push1),
                                     setting("push2", 0, 8, DEFAULT.push2).forGetter(Force::push2),
                                     setting("push3", 0, 8, DEFAULT.push3).forGetter(Force::push3),
-                                    setting("boss", 0, .4, DEFAULT.boss).forGetter(Force::boss))
+                                    setting("boss", 0, .4, DEFAULT.boss).forGetter(Force::boss),
+                                    setting("boss_damage", 0, 2, DEFAULT.bossDamage)
+                                            .forGetter(Force::bossDamage))
                             .apply(i, Force::new));
         }
 

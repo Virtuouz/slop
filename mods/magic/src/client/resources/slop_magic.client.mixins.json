@@ -4,9 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "GuiMixin",
-    "TrialKeys",
-    "TrialFov",
-    "TrialCamera",
+    "StaffKeys",
+    "StaffFov",
+    "StaffCamera",
     "StaffTravel",
     "StaffRenderer",
     "SpellLighting","SpellRecoil",

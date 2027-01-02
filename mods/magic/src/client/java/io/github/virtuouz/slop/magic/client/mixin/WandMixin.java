@@ -5,7 +5,7 @@ import io.github.virtuouz.slop.core.client.look.Facets;
 import io.github.virtuouz.slop.magic.client.SpellPainters;
 import io.github.virtuouz.slop.magic.impl.Focus;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
-import io.github.virtuouz.slop.magic.impl.cast.StaffTrial;
+import io.github.virtuouz.slop.magic.impl.cast.ForceStaff;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -33,7 +33,7 @@ abstract class WandMixin {
         var player = Minecraft.getInstance().player;
         if (player == null
                 || player.getMainArm() != HumanoidArm.RIGHT
-                || !StaffTrial.marked(player.getMainHandItem())) return hand;
+                || !ForceStaff.isForceStaff(player.getMainHandItem())) return hand;
         return hand == InteractionHand.MAIN_HAND
                 ? InteractionHand.OFF_HAND
                 : InteractionHand.MAIN_HAND;
@@ -66,7 +66,7 @@ abstract class WandMixin {
                     light,
                     0,
                     0,
-                    StaffTrial.marked(player.getMainHandItem())
+                    ForceStaff.isForceStaff(player.getMainHandItem())
                             ? HumanoidArm.RIGHT
                             : player.getMainArm().getOpposite());
             poses.popPose();

@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.magic.impl.cast;
 
 import static io.github.virtuouz.slop.magic.SlopMagic.id;
-import static io.github.virtuouz.slop.magic.impl.cast.TrialOrnament.FIRST;
+import static io.github.virtuouz.slop.magic.impl.cast.StaffKit.FIRST;
 
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.Immovable;
@@ -42,7 +42,7 @@ public final class StaffPowers implements Running {
 
     private StaffPowers(ServerPlayer p, boolean beam, Vec3 end) {
         player = p;
-        cast = StaffTrial.context(p);
+        cast = ForceStaff.context(p);
         staff = p.getMainHandItem();
         this.beam = beam;
         start = p.server.getTickCount();
@@ -68,7 +68,7 @@ public final class StaffPowers implements Running {
     }
 
     static boolean channeling(ServerPlayer player) {
-        return StaffTrial.marked(player.getMainHandItem())
+        return ForceStaff.isForceStaff(player.getMainHandItem())
                 && Cooldowns.left(player, BEAM) > FIRST.beamRest() - 22;
     }
 
@@ -149,6 +149,12 @@ public final class StaffPowers implements Running {
     private void hit(LivingEntity target, int age, int gap, float amount) {
         if (next.getOrDefault(target.getId(), 0) > age) return;
         next.put(target.getId(), age + gap);
+        if (Effects.isBoss(target))
+            amount *=
+                    (float)
+                            io.github.virtuouz.slop.magic.impl.MagicConfig.get()
+                                    .force()
+                                    .bossDamage();
         Effects.damage(player, target, amount, BuiltIn.DAMAGE);
     }
 

@@ -1,23 +1,22 @@
 package io.github.virtuouz.slop.magic.impl.cast;
 
-import static io.github.virtuouz.slop.magic.impl.cast.TrialOrnament.FIRST;
+import static io.github.virtuouz.slop.magic.impl.cast.StaffKit.FIRST;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-class TrialOrnamentTest {
+class StaffKitTest {
     @Test
     void beats() {
-        assertEquals(20, FIRST.opening(false, true, false) + 7);
+        assertEquals(17, FIRST.opening(false, true, false) + 7);
         assertEquals(15, FIRST.opening(false, false, false) + 7);
         assertEquals(20, FIRST.opening(true, false, true));
         assertEquals(60, FIRST.cycle());
         assertTrue(FIRST.blasts().get(0).scale() < FIRST.blasts().get(1).scale());
         assertTrue(FIRST.blasts().get(1).scale() < FIRST.blasts().get(2).scale());
-        assertEquals(
-                8, FIRST.blasts().stream().mapToDouble(TrialOrnament.Release::power).sum(), .001);
+        assertEquals(8, FIRST.blasts().stream().mapToDouble(StaffKit.Release::power).sum(), .001);
         for (int i = 0; i < 3; i++) {
             int start = 20 * i;
             assertEquals(start + 12, FIRST.release(i));

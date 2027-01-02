@@ -11,8 +11,8 @@ import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
 import io.github.virtuouz.slop.magic.impl.cast.Channel;
+import io.github.virtuouz.slop.magic.impl.cast.ForceStaff;
 import io.github.virtuouz.slop.magic.impl.cast.GroundAim;
-import io.github.virtuouz.slop.magic.impl.cast.StaffTrial;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.data.Spell;
 import io.github.virtuouz.slop.magic.impl.trace.Course;
@@ -117,7 +117,7 @@ public final class Tracer {
         Tracer tracer = new Tracer();
         instance = tracer;
         ClientPreAttackCallback.EVENT.register(tracer::attackKey);
-        ClientTickEvents.START_CLIENT_TICK.register(TrialView::walk);
+        ClientTickEvents.START_CLIENT_TICK.register(StaffView::walk);
         ClientTickEvents.END_CLIENT_TICK.register(StaffBody::tick);
         ClientTickEvents.END_CLIENT_TICK.register(tracer::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -278,7 +278,7 @@ public final class Tracer {
     private void bolt(LocalPlayer player) {
         if (ticks < boltAt
                 || ticks - clickedAt
-                        > (StaffTrial.marked(player.getMainHandItem()) ? 6 : REMEMBERED)
+                        > (ForceStaff.isForceStaff(player.getMainHandItem()) ? 6 : REMEMBERED)
                 || phase != Phase.IDLE) {
             return;
         }
@@ -318,7 +318,8 @@ public final class Tracer {
 
     private static void attack(LocalPlayer player) {
         ClientPlayNetworking.send(new Messages.Attack());
-        if (!StaffTrial.marked(player.getMainHandItem())) player.swing(InteractionHand.MAIN_HAND);
+        if (!ForceStaff.isForceStaff(player.getMainHandItem()))
+            player.swing(InteractionHand.MAIN_HAND);
     }
 
     private void tick(Minecraft client) {
@@ -332,7 +333,7 @@ public final class Tracer {
             return;
         }
         ticks++;
-        if (TrialView.casting()) player.setSprinting(false);
+        if (StaffView.casting()) player.setSprinting(false);
         if (!client.options.keyUse.isDown()) {
             fresh = true;
         }
@@ -362,7 +363,7 @@ public final class Tracer {
                 && client.options.keyAttack.isDown()
                 && !player.isSpectator()
                 && !player.isUsingItem()
-                && StaffTrial.marked(player.getMainHandItem())) clickedAt = ticks;
+                && ForceStaff.isForceStaff(player.getMainHandItem())) clickedAt = ticks;
         if (clickedAt >= 0 && MagicItems.holdsWand(player) && !Rolling.is(player)) {
             bolt(player);
         }

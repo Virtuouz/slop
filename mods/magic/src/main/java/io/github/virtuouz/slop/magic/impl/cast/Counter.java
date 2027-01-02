@@ -41,7 +41,7 @@ final class Counter {
     }
 
     Vec3 hit(ServerPlayer p, DamageSource source, int left, int now) {
-        Cast cast = StaffTrial.context(p);
+        Cast cast = ForceStaff.context(p);
         Vec3 center = p.position().add(0, 1, 0);
         Projectile shot = source.getDirectEntity() instanceof Projectile q ? q : null;
         LivingEntity mob = shot == null && source.getEntity() instanceof LivingEntity e ? e : null;
@@ -129,7 +129,8 @@ final class Counter {
             Throw.repel(cast.towards(h.normal).on(e), 6 - h.left);
         }
         hits.clear();
-        Recoil.start(p, back.normalize(), back.length(), false);
+        if (io.github.virtuouz.slop.core.api.combat.Stagger.recovery(p) == null)
+            Recoil.start(p, back.normalize(), back.length(), false);
         cast.level()
                 .playSound(
                         null,

@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.magic.impl.cast;
 
 import static io.github.virtuouz.slop.magic.SlopMagic.id;
-import static io.github.virtuouz.slop.magic.impl.cast.TrialOrnament.FIRST;
+import static io.github.virtuouz.slop.magic.impl.cast.StaffKit.FIRST;
 
 import io.github.virtuouz.slop.core.api.combat.Immovable;
 import io.github.virtuouz.slop.core.api.gear.effect.Effects;
@@ -20,7 +20,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
 
 public final class Prison {
-    public static final ResourceLocation ID = id("trial_prison");
+    public static final ResourceLocation ID = id("force_prison");
 
     private record Lock(ServerPlayer caster, int number, long until) {}
 
@@ -55,7 +55,7 @@ public final class Prison {
 
     static boolean cast(ServerPlayer player) {
         if (Cooldowns.left(player, ID) > 0) return false;
-        var cast = StaffTrial.context(player);
+        var cast = ForceStaff.context(player);
         var target = Sight.firstBody(cast, FIRST.reach(), 0).hit();
         if (!(target instanceof Mob mob)
                 || !(mob instanceof Enemy)
@@ -86,7 +86,7 @@ public final class Prison {
                         3,
                         FIRST.hold() - left,
                         left)
-                .show(StaffTrial.context(lock.caster));
+                .show(ForceStaff.context(lock.caster));
     }
 
     public static float critical(Entity target, float amount) {

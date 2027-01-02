@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /** Keep the palm in the same place throughout a cast. */
 @Mixin(AbstractClientPlayer.class)
-abstract class TrialFov {
+abstract class StaffFov {
     @ModifyExpressionValue(
             method = "getFieldOfViewModifier",
             at =
@@ -23,7 +23,7 @@ abstract class TrialFov {
         AttributeInstance attribute =
                 ((AbstractClientPlayer) (Object) this).getAttribute(Attributes.MOVEMENT_SPEED);
         AttributeModifier slow =
-                attribute == null ? null : attribute.getModifier(SlopMagic.id("trial_blast"));
+                attribute == null ? null : attribute.getModifier(SlopMagic.id("force_blast"));
         if (slow == null) {
             return speed;
         }

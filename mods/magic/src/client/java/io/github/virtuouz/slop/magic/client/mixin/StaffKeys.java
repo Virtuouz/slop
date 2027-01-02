@@ -1,8 +1,9 @@
 package io.github.virtuouz.slop.magic.client.mixin;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.magic.impl.Messages;
-import io.github.virtuouz.slop.magic.impl.cast.StaffTrial;
+import io.github.virtuouz.slop.magic.impl.cast.ForceStaff;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
@@ -13,18 +14,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = KeyMapping.class, priority = 1100)
-abstract class TrialKeys {
+abstract class StaffKeys {
     @Inject(method = "click", at = @At("HEAD"), cancellable = true)
-    private static void slop_magic$trial(InputConstants.Key key, CallbackInfo ci) {
+    private static void slop_magic$forceStaff(InputConstants.Key key, CallbackInfo ci) {
         var game = Minecraft.getInstance();
         if (game == null
                 || game.player == null
                 || game.screen != null
                 || game.getOverlay() != null
                 || game.player.isSpectator()
-                || !StaffTrial.marked(game.player.getMainHandItem())
+                || Stagger.recovery(game.player) != null
+                || !ForceStaff.isForceStaff(game.player.getMainHandItem())
                 || key.equals(InputConstants.UNKNOWN)
-                || !ClientPlayNetworking.canSend(Messages.TrialKey.TYPE)) return;
+                || !ClientPlayNetworking.canSend(Messages.StaffKey.TYPE)) return;
         var options = game.options;
         if (game.player.isCreative()
                 && (options.keySaveHotbarActivator.isDown()
@@ -45,7 +47,7 @@ abstract class TrialKeys {
                     continue;
                 }
             }
-            ClientPlayNetworking.send(new Messages.TrialKey(value));
+            ClientPlayNetworking.send(new Messages.StaffKey(value));
             ci.cancel();
             return;
         }

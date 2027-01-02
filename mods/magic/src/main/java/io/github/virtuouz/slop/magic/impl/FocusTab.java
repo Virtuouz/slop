@@ -53,7 +53,7 @@ public record FocusTab() implements BenchTab {
     }
 
     public boolean isFor(BenchView v) {
-        return v.item().getItem() instanceof Focus;
+        return v.item().getItem() instanceof Focus && !v.item().is(MagicItems.FORCE_STAFF);
     }
 
     public boolean takesPart(HolderLookup.Provider registries, ItemStack stack) {

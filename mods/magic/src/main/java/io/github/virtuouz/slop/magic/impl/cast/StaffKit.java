@@ -2,8 +2,8 @@ package io.github.virtuouz.slop.magic.impl.cast;
 
 import java.util.List;
 
-/** One kit, selected by the trial ornament marker. Times in ticks. */
-public record TrialOrnament(
+/** Force Staff timings in ticks and distances in blocks. */
+public record StaffKit(
         int gather,
         int gap,
         int cycle,
@@ -20,8 +20,8 @@ public record TrialOrnament(
         int doomRest) {
     public record Release(double power, float scale) {}
 
-    public static final TrialOrnament FIRST =
-            new TrialOrnament(
+    public static final StaffKit FIRST =
+            new StaffKit(
                     12,
                     20,
                     60,
@@ -51,7 +51,7 @@ public record TrialOrnament(
 
     // The drawn jumps take off at sample tick seven. In play, takeoff is immediate.
     public int opening(boolean grounded, boolean sprint, boolean crouch) {
-        if (!grounded) return (sprint ? 20 : 15) - 7;
+        if (!grounded) return (sprint ? 17 : 15) - 7;
         return crouch ? 20 : 12;
     }
 

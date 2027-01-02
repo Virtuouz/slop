@@ -1,7 +1,7 @@
 package io.github.virtuouz.slop.magic.impl.cast;
 
 import static io.github.virtuouz.slop.magic.SlopMagic.id;
-import static io.github.virtuouz.slop.magic.impl.cast.TrialOrnament.FIRST;
+import static io.github.virtuouz.slop.magic.impl.cast.StaffKit.FIRST;
 
 import io.github.virtuouz.slop.core.api.combat.MayMove;
 import io.github.virtuouz.slop.magic.api.SpellShape;
@@ -15,7 +15,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class Blink {
-    public static final ResourceLocation ID = id("trial_blink");
+    public static final ResourceLocation ID = id("force_blink");
 
     private Blink() {}
 
@@ -34,7 +34,7 @@ public final class Blink {
         if (end.distanceToSqr(p.position()) < .01
                 || !MayMove.ask(new MayMove.Request(p, ID, Optional.of(end)))) return false;
         Cooldowns.start(p, ID, FIRST.teleportRest());
-        var cast = StaffTrial.context(p);
+        var cast = ForceStaff.context(p);
         for (Vec3 at : new Vec3[] {p.position(), end})
             new SpellShape(
                             SpellShape.next(),
