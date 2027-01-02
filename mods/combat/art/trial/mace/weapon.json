@@ -1,0 +1,162 @@
+{
+  "item": "mace",
+  "parts": [
+    "maul_head",
+    "short_grip"
+  ],
+  "both": false,
+  "damage": 7,
+  "speed": 1.1,
+  "on_hit": true,
+  "prefix": 17,
+  "buffer": 1,
+  "branches": {
+    "air": "link-jump",
+    "crouch": "link-crouch",
+    "sprint": "link-sprint",
+    "back": "link-back",
+    "left": "link-left",
+    "right": "link-right"
+  },
+  "hold": [
+    40,
+    40
+  ],
+  "swings": [
+    "right",
+    "left"
+  ],
+  "graphs": {
+    "main": [
+      [
+        "air",
+        "jump"
+      ],
+      [
+        "crouch",
+        "crouch"
+      ],
+      [
+        "sprint",
+        "sprint"
+      ],
+      [
+        "back",
+        "back"
+      ],
+      [
+        "left",
+        "left"
+      ],
+      [
+        "right",
+        "right"
+      ],
+      [
+        null,
+        "main"
+      ]
+    ],
+    "special": [
+      [
+        null,
+        "special"
+      ]
+    ],
+    "ability": [
+      [
+        "crouch",
+        "ground"
+      ],
+      [
+        null,
+        "abilities"
+      ]
+    ],
+    "shield": [
+      [
+        "air",
+        "shield-jump"
+      ],
+      [
+        "crouch",
+        "shield-crouch"
+      ],
+      [
+        "sprint",
+        "shield-sprint"
+      ],
+      [
+        "back",
+        "shield-back"
+      ],
+      [
+        "left",
+        "shield-left"
+      ],
+      [
+        "right",
+        "shield-right"
+      ],
+      [
+        null,
+        "shield-main"
+      ]
+    ],
+    "signature": [
+      [
+        null,
+        "signature"
+      ]
+    ],
+    "primed": [
+      [
+        null,
+        "primed"
+      ]
+    ],
+    "shield_signature": [
+      [
+        null,
+        "shield-signature"
+      ]
+    ],
+    "shield_primed": [
+      [
+        null,
+        "shield-primed"
+      ]
+    ],
+    "shield_special": [
+      [
+        null,
+        "shield-special"
+      ]
+    ],
+    "shield_ability": [
+      [
+        "crouch",
+        "shield-ground"
+      ],
+      [
+        null,
+        "shield-abilities"
+      ]
+    ]
+  },
+  "ability": {
+    "sort": "woven",
+    "cooldown": 7,
+    "move": "slop_combat:mace/ability"
+  },
+  "lang": {
+    "item.slop_weapons.mace": "Iron Mace",
+    "ability.slop_combat.mace": "Cracked Armour",
+    "ability.slop_combat.mace.description": "Strike armour or crouch to sound Ground Toll."
+  },
+  "variants": [
+    "shield_main",
+    "primed",
+    "shield_primed"
+  ]
+}
