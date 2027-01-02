@@ -128,6 +128,34 @@ class JointTakeTest {
     }
 
     @Test
+    void shoulderFollowsHalfTurnEvenOnVelocityCorrection() {
+        var q = new Quaternionf();
+        var zero = new Vector3f();
+        var sections =
+                new io.github.virtuouz.slop.combat.impl.pose.Sections(
+                        4, 9, new Vector3f(0, 4, 0), new Vector3f(0, 9, 0), q, q);
+        var bend =
+                new io.github.virtuouz.slop.combat.impl.pose.Bend(0, 4, 0, null, 0, null, sections);
+        java.util.function.Function<
+                        Quaternionf, io.github.virtuouz.slop.combat.impl.pose.Stance.Solved>
+                at =
+                        turn -> {
+                            var a = new Limb(turn.transform(new Vector3f(-5, 2, 0)), turn, bend);
+                            var b = new Limb(turn.transform(new Vector3f(5, 2, 0)), turn, bend);
+                            return new io.github.virtuouz.slop.combat.impl.pose.Stance.Solved(
+                                    zero, turn, bend, turn, a, b, a, b, zero, 0);
+                        };
+        var a = at.apply(q);
+        var b = at.apply(new Quaternionf().rotationY(3.1f));
+        for (float weight : new float[] {0, .25f, .5f, 1, 2}) {
+            var pose = a.shifted(b, a, weight);
+            var expected = at.apply(pose.chest());
+            assertEquals(0, pose.main().at().distance(expected.main().at()), .0001f);
+            assertEquals(0, pose.other().at().distance(expected.other().at()), .0001f);
+        }
+    }
+
+    @Test
     void approvedTakes() throws Exception {
         var root = Path.of(System.getProperty("slop.combat.folder"), "art");
         int count = 0;

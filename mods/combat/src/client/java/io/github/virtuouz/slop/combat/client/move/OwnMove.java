@@ -170,6 +170,10 @@ public final class OwnMove {
 
     /** The attack that the server makes of this, or empty if none is settled by it. */
     private static Optional<Graph.Input> reads(LocalPlayer player, InputMessage.Kind kind) {
+        // Range and the last bite are server state. A guessed branch can put the arm on a different
+        // path.
+        if (io.github.virtuouz.slop.combat.client.effect.DartLine.equipped(player))
+            return Optional.empty();
         return Weapon.of(player)
                 .flatMap(weapon ->
                         switch (kind) {

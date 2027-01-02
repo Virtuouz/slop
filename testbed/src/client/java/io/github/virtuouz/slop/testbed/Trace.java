@@ -501,6 +501,16 @@ public final class Trace {
             line.add("camera", array(game.gameRenderer.getMainCamera().getPosition()));
         }
         if (Film.clipTicks) {
+            var dart = io.github.virtuouz.slop.combat.client.effect.DartLine.sample(game.player);
+            if (dart != null) {
+                line.add("dartPalm", array(dart.palm()));
+                line.add("ropeStart", array(dart.start()));
+                line.add("ropeEnd", array(dart.end()));
+                line.add("dartRing", array(dart.ring()));
+                line.add("dartTip", array(dart.tip()));
+                body.add("right_grip", array(dart.ring()));
+                body.add("right_tip", array(dart.tip()));
+            }
             var pose = MovePoses.rendered(game.player);
             if (pose != null && body.has("right_sole0")) {
                 line.addProperty("pictureDelay", round(MovePoses.pictureDelay(game.player)));
