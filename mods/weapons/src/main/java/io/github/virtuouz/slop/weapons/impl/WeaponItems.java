@@ -80,8 +80,10 @@ public final class WeaponItems {
                                 .filter(item -> item != GREAT_HAMMER)
                                 .filter(item -> {
                                     var id = BuiltInRegistries.ITEM.getKey(item);
+                                    var entry = WeaponEntries.ITEMS.get(id.getPath());
                                     return !id.getNamespace().equals(SlopWeapons.MOD_ID)
-                                            || !WeaponEntries.ITEMS.containsKey(id.getPath());
+                                            || entry == null
+                                            || entry.combatTab();
                                 })
                                 .forEach(entries::accept));
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {

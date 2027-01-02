@@ -382,6 +382,23 @@ public final class QuirksGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "quirks")
+    public void finishProneBeforeFirstDeathTick(GameTestHelper t) {
+        var pair = new Pair(t);
+        var mob = pair.mob(3);
+        BodyPose.prone(mob, 20);
+        t.runAfterDelay(
+                5,
+                () -> {
+                    t.assertFalse(BodyPose.renderDeath(mob), "Living pose");
+                    mob.kill();
+                    t.assertTrue(mob.deathTime == 0, "Expected the first frame");
+                    t.assertTrue(BodyPose.renderDeath(mob), "Use the grounded pivot immediately");
+                    t.assertTrue(BodyPose.deathProgress(mob, 0) == 1, "Stay flat");
+                    pair.end();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "quirks")
     public void kneelThenDrive(GameTestHelper t) {
         var p = new Pair(t);
         p.a.setItemSlot(EquipmentSlot.MAINHAND, Items.BRICK.getDefaultInstance());

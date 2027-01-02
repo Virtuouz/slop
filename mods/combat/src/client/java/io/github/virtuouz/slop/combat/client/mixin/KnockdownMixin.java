@@ -29,7 +29,7 @@ abstract class KnockdownMixin {
             float partial,
             float scale,
             CallbackInfo info) {
-        if (body.deathTime > 0 && BodyPose.shared(body)) {
+        if (BodyPose.renderDeath(body)) {
             // Undo vanilla's roll about the soles. Lie on the back, with the
             // spine centred over the last supported point instead.
             float elapsed = body.deathTime + partial - 1;
@@ -120,7 +120,7 @@ abstract class KnockdownMixin {
             CallbackInfo info) {
 
         if (((LivingEntityRenderer<?, ?>) (Object) this).getModel() instanceof HumanoidModel<?> h) {
-            if (entity.deathTime > 0 && BodyPose.shared(entity)) {
+            if (BodyPose.renderDeath(entity)) {
                 float t = BodyPose.deathProgress(entity, partial);
                 float w = t * t * (3 - 2 * t);
                 for (var part :

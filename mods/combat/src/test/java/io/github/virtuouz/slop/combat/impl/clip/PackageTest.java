@@ -22,10 +22,33 @@ class PackageTest {
     private static final Path DATA = RESOURCE.resolve("data/slop_combat/slop_combat");
 
     @Test
-    void installedPackages() throws IOException {
+    void installedPackages(@org.junit.jupiter.api.io.TempDir Path tmp)
+            throws IOException, InterruptedException {
         try (var files = Files.walk(MOD.resolve("art/trial"))) {
             for (var config : files.filter(p -> p.endsWith("weapon.json")).toList()) {
                 var folder = config.getParent().resolve("game");
+                var archive = folder.resolve("drawings.tar.xz");
+                if (Files.isRegularFile(archive)) {
+                    // Read the original samples independently of the clip importer.
+                    folder = Files.createTempDirectory(tmp, "drawings");
+                    var unpack =
+                            new ProcessBuilder(
+                                            "python3",
+                                            "-c",
+                                            """
+                                            import pathlib, sys, tarfile
+                                            with tarfile.open(sys.argv[1], 'r|xz') as bundle:
+                                                for entry in bundle:
+                                                    if entry.isfile() and entry.name.endswith('.json'):
+                                                        dest = pathlib.Path(sys.argv[2], pathlib.Path(entry.name).name)
+                                                        dest.write_bytes(bundle.extractfile(entry).read())
+                                            """,
+                                            archive.toString(),
+                                            folder.toString())
+                                    .inheritIO()
+                                    .start();
+                    assertEquals(0, unpack.waitFor(), archive.toString());
+                }
                 var binding = JsonParser.parseString(Files.readString(config)).getAsJsonObject();
                 var kind = binding.get("item").getAsString();
                 var paths = new HashMap<ResourceLocation, BladePath>();
