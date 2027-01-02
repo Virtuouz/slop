@@ -20,6 +20,8 @@ import java.util.Optional;
  * @param snug whether rooms grow into the space of the house that no room has
  * @param galleries whether corridors below the ground are three blocks wide and lit where there is
  *     space for it
+ * @param wayOut whether a ladder leads from a room near the goal of a place below the ground up to
+ *     the land, under a hatch that only opens from below
  */
 public record Poi(
         String purpose,
@@ -34,7 +36,8 @@ public record Poi(
         boolean snug,
         Optional<Lock> key,
         int storey,
-        boolean galleries) {
+        boolean galleries,
+        boolean wayOut) {
     /** The kinds of site the mod has. Other mods can register more. */
     public static final List<String> SITE_KINDS =
             List.of(
@@ -86,6 +89,7 @@ public record Poi(
                 false,
                 Optional.empty(),
                 0,
+                false,
                 false);
     }
 
@@ -93,7 +97,7 @@ public record Poi(
     public Poi choosing(List<Weighted> ofStyle, List<Weighted> ofHistory) {
         return new Poi(
                 purpose, ofStyle, ofHistory, site, size, rarity, floors, maxMobs, parts, snug, key,
-                storey, galleries);
+                storey, galleries, wayOut);
     }
 
     public static final Codec<Poi> CODEC =
@@ -133,6 +137,8 @@ public record Poi(
                                             Fields.optional(STOREY, "storey", 0)
                                                     .forGetter(Poi::storey),
                                             Fields.optional(Codec.BOOL, "galleries", false)
-                                                    .forGetter(Poi::galleries))
+                                                    .forGetter(Poi::galleries),
+                                            Fields.optional(Codec.BOOL, "way_out", false)
+                                                    .forGetter(Poi::wayOut))
                                     .apply(instance, Poi::new)));
 }

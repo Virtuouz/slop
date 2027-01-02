@@ -1,0 +1,12 @@
+{
+  "at": "ceiling",
+  "count": {
+    "max": 3,
+    "min": 1
+  },
+  "light": true,
+  "structures": [
+    "slop_places:furniture/weavers_prospect/glow_roots_0",
+    "slop_places:furniture/weavers_prospect/glow_roots_1"
+  ]
+}

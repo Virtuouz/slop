@@ -1,0 +1,262 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:stripped_spruce_log",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:tuff",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 2
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:brown_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:packed_mud",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:rooted_dirt",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:moss_block",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:cobblestone_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:tuff",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:dripstone_block",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:cobblestone_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:cobblestone_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:stripped_spruce_log",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:stripped_spruce_log",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:tuff",
+        "weight": 4
+      },
+      {
+        "id": "minecraft:stone",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:andesite",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:mossy_cobblestone",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:cobblestone_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:dirt_path",
+            "weight": 6
+          },
+          {
+            "id": "minecraft:coarse_dirt",
+            "weight": 2
+          },
+          {
+            "id": "minecraft:rooted_dirt",
+            "weight": 1
+          }
+        ],
+        "length": 16,
+        "out": 8,
+        "width": 2,
+        "worn": 0.45
+      },
+      "things": [
+        {
+          "along": {
+            "max": 0,
+            "min": 0
+          },
+          "from": "over",
+          "out": {
+            "max": 0,
+            "min": 0
+          },
+          "piece": "slop_places:weavers_prospect/mouth"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "left",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:weavers_prospect/tent"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "right",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:weavers_prospect/tent_spun"
+        },
+        {
+          "along": {
+            "max": 7,
+            "min": 5
+          },
+          "from": "front",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:weavers_prospect/ore_cart"
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": -5
+          },
+          "from": "back",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:weavers_prospect/wood_pile"
+        },
+        {
+          "along": {
+            "max": -7,
+            "min": -9
+          },
+          "from": "front",
+          "out": {
+            "max": 5,
+            "min": 4
+          },
+          "piece": "slop_places:weavers_prospect/cook_fire"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:parapet"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:none"
+    }
+  ]
+}

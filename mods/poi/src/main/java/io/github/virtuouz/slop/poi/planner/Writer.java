@@ -112,7 +112,15 @@ final class Writer {
         context.put(Key.ROOMS, rooms);
         context.put(Key.DOORS, doors);
         context.put(Key.STAIRS, stairs);
-        context.put(Key.OPENINGS, List.of(entrance()));
+        List<Opening> openings = new ArrayList<>(List.of(entrance()));
+        if (draft.underground && context.recipe().poi().wayOut()) {
+            Opening out = wayOut(rooms, doors, stairs, openings.get(0));
+            if (out == null) {
+                return false;
+            }
+            openings.add(out);
+        }
+        context.put(Key.OPENINGS, List.copyOf(openings));
         // Nothing is put into the rooms yet; steps that do come after the layout.
         context.put(Key.MARKERS, List.copyOf(lamps));
         return true;
@@ -726,6 +734,73 @@ final class Writer {
     }
 
     /** The way in, through the front wall of the entrance. */
+    private Opening wayOut(
+            List<Room> rooms, List<Door> doors, List<Stairs> stairs, Opening entrance) {
+        int[] away = MapFacts.distances(map.spots().size(), map.connections(), map.goal(), -1);
+        List<Box> others = new ArrayList<>();
+        doors.forEach(door -> {
+            others.add(door.box());
+            others.addAll(door.passage());
+        });
+        stairs.forEach(flight -> others.add(flight.box()));
+        others.add(entrance.box());
+        int top =
+                1
+                        + rooms.stream()
+                                .mapToInt(room -> room.box().from().y() + room.box().height())
+                                .max()
+                                .orElseThrow();
+        List<Room> near = new ArrayList<>(rooms);
+        near.sort(java.util.Comparator.comparingInt(room -> away[room.spot()]));
+        for (Room room : near) {
+            String form =
+                    map.spots()
+                            .get(room.spot())
+                            .room()
+                            .map(id -> context.recipe().rooms().get(id).form())
+                            .orElse(Form.BOX);
+            Box box = room.box();
+            // In rooms of another form the walls aren't where the box has them.
+            if (!form.equals(Form.BOX) || 2 * away[room.spot()] > away[map.entrance()]) {
+                continue;
+            }
+            for (Facing side : Facing.values()) {
+                boolean alongX = side == Facing.NORTH || side == Facing.SOUTH;
+                int wide = alongX ? box.width() : box.length();
+                for (int i = 1; i < wide - 1; i++) {
+                    int x =
+                            alongX
+                                    ? box.from().x() + i
+                                    : box.from().x() + (side == Facing.WEST ? box.width() - 1 : 0);
+                    int z =
+                            alongX
+                                    ? box.from().z() + (side == Facing.NORTH ? box.length() - 1 : 0)
+                                    : box.from().z() + i;
+                    Box column = new Box(new Pos(x, box.from().y(), z), 1, top - box.from().y(), 1);
+                    if (others.stream().noneMatch(other -> meets(column, other))
+                            && rooms.stream()
+                                    .noneMatch(
+                                            other -> other != room && meets(column, other.box()))) {
+                        return new Opening(Opening.WAY_OUT, column, side);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether there is less than a wall between the column and the box. */
+    private static boolean meets(Box column, Box box) {
+        int x = column.from().x() - box.from().x();
+        int z = column.from().z() - box.from().z();
+        return x >= -1
+                && x <= box.width()
+                && z >= -1
+                && z <= box.length()
+                && column.from().y() < box.from().y() + box.height()
+                && box.from().y() < column.from().y() + column.height();
+    }
+
     private Opening entrance() {
         int spot = map.entrance();
         Draft.Placed room = draft.placed[spot];

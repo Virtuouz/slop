@@ -1,0 +1,30 @@
+{
+  "category": "living",
+  "count": {
+    "max": 2
+  },
+  "form": "cave",
+  "max_doors": 3,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:weavers_prospect/great_mushroom",
+      "slop_places:weavers_prospect/mushrooms",
+      "slop_places:weavers_prospect/glow_roots",
+      "slop_places:weavers_prospect/drip"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 11,
+      "min": 7
+    },
+    "width": {
+      "max": 10,
+      "min": 7
+    }
+  }
+}

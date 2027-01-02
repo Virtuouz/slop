@@ -2,12 +2,18 @@ package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
+import io.github.virtuouz.slop.poi.planner.plan.Opening;
+import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
+import java.util.Optional;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Half;
 
 /** How a place meets the land: what it stands on, the path to its door and a way down to it. */
 final class Ground {
@@ -351,6 +357,92 @@ final class Ground {
             }
         }
         tail(job, exit, 2, up);
+    }
+
+    /**
+     * The first block over the ladder of the way out as far as the plan has it, if there is one.
+     */
+    static Optional<Pos> hatch(Plan plan) {
+        return plan.openings().stream()
+                .filter(opening -> opening.kind().equals(Opening.WAY_OUT))
+                .findFirst()
+                .map(Opening::box)
+                .map(box -> new Pos(box.from().x(), box.from().y() + box.height(), box.from().z()));
+    }
+
+    /**
+     * The ladder of the way out, on from where the plan ends, and an iron hatch in the land over
+     * it. Its lever is below, where only those who come up can reach it.
+     */
+    static void wayOut(Job job) {
+        Pos from = hatch(job.plan()).orElse(null);
+        if (from == null || job.setting().out().isEmpty()) {
+            return;
+        }
+        Direction facing =
+                job.plan().openings().stream()
+                        .filter(opening -> opening.kind().equals(Opening.WAY_OUT))
+                        .map(opening -> Palette.direction(opening.facing()))
+                        .findFirst()
+                        .orElseThrow();
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        int x = from.x();
+        int z = from.z();
+        int up = job.setting().out().get();
+        for (int y = from.y(); y < up; y++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    // The land stays as it is around the hatch.
+                    if ((dx != 0 || dz != 0) && y < up - 1) {
+                        pen.set(
+                                x + dx,
+                                y,
+                                z + dz,
+                                paint.state(x + dx, y, z + dz, Palette.FOUNDATION));
+                    }
+                }
+            }
+            pen.set(
+                    x,
+                    y,
+                    z,
+                    Blocks.LADDER
+                            .defaultBlockState()
+                            .setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
+        }
+        pen.set(
+                x,
+                up - 1,
+                z,
+                Blocks.IRON_TRAPDOOR
+                        .defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, facing)
+                        .setValue(BlockStateProperties.HALF, Half.TOP));
+        // The lever hangs under a stone beside the hatch, in a niche one reaches from the ladder.
+        int lx = x + facing.getStepX();
+        int lz = z + facing.getStepZ();
+        if (up - 3 > from.y()) {
+            pen.set(lx, up - 1, lz, paint.state(lx, up - 1, lz, Palette.FOUNDATION));
+            pen.set(
+                    lx,
+                    up - 2,
+                    lz,
+                    Blocks.LEVER
+                            .defaultBlockState()
+                            .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.CEILING)
+                            .setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
+        }
+        // Two stones, for who looks for it from above.
+        Direction side = facing.getClockWise();
+        for (int i = 0; i < 2; i++) {
+            int sx = x - facing.getStepX() * (1 + i) + side.getStepX() * (1 - i);
+            int sz = z - facing.getStepZ() * (1 + i) + side.getStepZ() * (1 - i);
+            pen.set(sx, up, sz, Blocks.MOSSY_COBBLESTONE.defaultBlockState());
+        }
+        for (int y = up; y <= up + 2; y++) {
+            pen.cut(x, y, z);
+        }
     }
 
     /** Which of the steps around the post is the first, before the gallery from the door. */

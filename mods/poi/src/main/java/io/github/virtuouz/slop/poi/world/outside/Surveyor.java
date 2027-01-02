@@ -183,7 +183,14 @@ public final class Surveyor {
                 up,
                 Optional.empty(),
                 Optional.empty(),
-                surroundings);
+                surroundings,
+                Ground.hatch(plan)
+                        .flatMap(from ->
+                                surface(from.x(), from.z())
+                                        .filter(top ->
+                                                top > from.y()
+                                                        && reach.test(from.x(), from.z())
+                                                        && !fluid(from.x(), top - 1, from.z()))));
     }
 
     private static Around around(Recipe recipe, Plan plan) {

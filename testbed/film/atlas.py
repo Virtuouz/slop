@@ -136,13 +136,22 @@ def film(script, poi, folder, seed, row, only=""):
         # Only what stands over the way down shows.
         hx, _, hz = door(3, 0, 0)
         for side, (sx2, sz2) in STEPS.items():
-            script.shot(f"head_{side}", (hx + sx2 * 16 + sz2 * 6, FLOOR + 5, hz + sz2 * 16 + sx2 * 6), (hx, FLOOR + 2, hz), 60)
+            script.shot(f"head_{side}", (hx + sx2 * 25 + sz2 * 9, FLOOR + 9, hz + sz2 * 25 + sx2 * 9), (hx, FLOOR + 5, hz), 60)
+        script.shot("far", (hx + 42, FLOOR + 6, hz - 38), (hx, FLOOR + 7, hz), 60)
         only = only or "inside"
     if only != "inside":
         outside(script, door)
     if only == "outside":
         return
     inside(script, plan, site, at, (dx, dz))
+
+
+def corners(room):
+    """Of a room that is no plain box, the open columns nearest to two opposite corners, and how high they are."""
+    w, l = room["box"]["width"], room["box"]["length"]
+    free = [(i // l, int(c, 36), i % l) for i, c in enumerate(room["open"])]
+    free = [(x, min(high, 7), z) for x, high, z in free if high >= 3]
+    return min(free, key=lambda c: c[0] + c[2] - c[1]), max(free, key=lambda c: c[0] + c[2] + c[1])
 
 
 def outside(script, door):
@@ -163,15 +172,24 @@ def inside(script, plan, site, at, front):
     dx, dz = front
     wide, long = site["width"], site["length"]
     names = {s["id"]: s.get("room", "") for s in plan["map"]["spots"]}
+    seen = {}
     for room in plan["rooms"]:
+        # Of a large place two rooms of each kind are enough.
+        kind = names[room["spot"]]
+        seen[kind] = seen.get(kind, 0) + 1
+        if len(plan["rooms"]) > 30 and seen[kind] > 2:
+            continue
         box = room["box"]
         f, w, h, l = box["from"], box["width"], box["height"], box["length"]
         what = names[room["spot"]].split(":")[-1].split("/")[-1] + f"_{room['spot']}"
         # From two corners under the ceiling, and once at eye height from the door.
         y = f["y"] + h - (1.35 if f["y"] < 0 and h > 3 else 0.35)
         low = f["y"] + 0.6
-        script.shot(what + "_a", at(f["x"] + 0.4, y, f["z"] + 0.4), at(f["x"] + w, low, f["z"] + l))
-        script.shot(what + "_b", at(f["x"] + w - 0.4, y, f["z"] + l - 0.4), at(f["x"], low, f["z"]))
+        for end, (x, high, z) in zip("ab", corners(room) if room.get("open") else ()):
+            script.shot(f"{what}_{end}", at(f["x"] + x + 0.5, f["y"] + high - 0.6, f["z"] + z + 0.5), at(f["x"] + w - x - 0.5, low, f["z"] + l - z - 0.5))
+        if not room.get("open"):
+            script.shot(what + "_a", at(f["x"] + 0.4, y, f["z"] + 0.4), at(f["x"] + w, low, f["z"] + l))
+            script.shot(what + "_b", at(f["x"] + w - 0.4, y, f["z"] + l - 0.4), at(f["x"], low, f["z"]))
         for d in plan["doors"] + plan["openings"]:
             if room["spot"] in (d.get("from"), d.get("to")) or d in plan["openings"] and room["spot"] == 0:
                 mx, _, mz = middle(d["box"])
@@ -186,7 +204,9 @@ def inside(script, plan, site, at, front):
     for y in sorted({r["box"]["from"]["y"] for r in plan["rooms"]}, reverse=True):
         a, b = at(-1, y + 3, -1), at(wide, 30, long)
         b = (b[0], max(b[1], FLOOR + 6), b[2])
-        script.step("execute in {} run fill {} {} {} {} {} {} air".format(MEADOW, *a, *b), 60)
+        # No more than the game fills in one go, and not the land beside it.
+        for x in range(a[0], b[0] + 1, 48):
+            script.step("execute in {} run fill {} {} {} {} {} {} air".format(MEADOW, x, a[1], a[2], min(x + 47, b[0]), b[1], b[2]), 30)
         mx, mz = wide / 2, long / 2
         script.shot(f"cut_{y}", at(mx + dx * 9, y + 15, mz + dz * 9), at(mx + dx * 1.5, y, mz + dz * 1.5), 50)
     script.step("tick unfreeze", 2)

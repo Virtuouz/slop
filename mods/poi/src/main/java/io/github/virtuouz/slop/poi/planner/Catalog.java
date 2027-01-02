@@ -295,6 +295,10 @@ public final class Catalog {
         Map<String, RoomType> rooms = new LinkedHashMap<>();
         files.rooms()
                 .forEach((id, room) -> {
+                    if (room.refusesItsBoss().isPresent()) {
+                        problems.add(new Problem(ROOM, id, room.refusesItsBoss().get(), true));
+                        return;
+                    }
                     Inside inside = room.inside();
                     if (inside.theme().isEmpty()) {
                         rooms.put(id, room);

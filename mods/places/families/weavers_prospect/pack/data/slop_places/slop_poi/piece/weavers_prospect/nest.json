@@ -1,0 +1,14 @@
+{
+  "at": "middle",
+  "fill": [
+    {
+      "block": "minecraft:trial_spawner",
+      "trial": "slop_places:weavers_prospect/nest"
+    }
+  ],
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/weavers_prospect/nest_0",
+    "slop_places:furniture/weavers_prospect/nest_1"
+  ]
+}

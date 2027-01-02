@@ -1,0 +1,11 @@
+{
+  "at": "floor",
+  "count": {
+    "max": 3,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/weavers_prospect/mushrooms_0",
+    "slop_places:furniture/weavers_prospect/mushrooms_1"
+  ]
+}

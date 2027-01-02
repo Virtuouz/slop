@@ -1,0 +1,38 @@
+{
+  "category": "service",
+  "count": {
+    "max": 3
+  },
+  "form": "cave",
+  "inside": {
+    "theme": "slop_poi:workshop"
+  },
+  "max_doors": 4,
+  "needs": [
+    "slop_places:weavers_prospect/nest"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:weavers_prospect/cocoon",
+      "slop_places:weavers_prospect/nest",
+      "slop_places:weavers_prospect/glow_roots",
+      "slop_places:weavers_prospect/ceiling_webs",
+      "slop_places:weavers_prospect/old_bones",
+      "slop_places:weavers_prospect/drip"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 12,
+      "min": 8
+    },
+    "width": {
+      "max": 11,
+      "min": 8
+    }
+  }
+}

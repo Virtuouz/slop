@@ -64,6 +64,9 @@ public final class LayoutStep implements Step {
     /** The most a building of a place of parts is wide and long. */
     static final int MOST_WIDE_PART = 127;
 
+    /** How wide the stairs between large rooms of a dungeon are. */
+    private static final int GREAT = 3;
+
     /** How often the storeys of a building with tall rooms are drawn, as fewer of them will do. */
     private static final int TALL_DRAWS = 400;
 
@@ -462,7 +465,7 @@ public final class LayoutStep implements Step {
          */
         private String tall(Levels levels) {
             int up = context.recipe().poi().floors().up().max();
-            if (underground) {
+            if (underground && storey > 0) {
                 // Nothing shows above the entrance: a hall may reach as far up as the site does.
                 up = Math.max(up, (height - 1) / storey - 1 + levels.lowest());
             }
@@ -602,9 +605,23 @@ public final class LayoutStep implements Step {
             }
             if (straight && (!spiral || random.nextBoolean())) {
                 well.kind = Stairs.STRAIGHT;
+                well.across = great(well) ? GREAT : 1;
             } else if (spiral) {
                 well.kind = Stairs.SPIRAL;
             }
+        }
+
+        /** In a dungeon, stairs between two large rooms are mostly wide ones. */
+        private boolean great(Stairwell well) {
+            if (storey == 0) {
+                return false;
+            }
+            for (int spot : well.holder.values()) {
+                if (Math.min(widest(sidesX.get(spot)), widest(sidesZ.get(spot))) < 3 * GREAT) {
+                    return false;
+                }
+            }
+            return random.nextInt(3) > 0;
         }
 
         /** One large part of the building and, if the ground floor is wide, side buildings. */
@@ -832,8 +849,8 @@ public final class LayoutStep implements Step {
                 sizeZ = 3;
             } else if (well.kind.equals(Stairs.STRAIGHT)) {
                 alongX = random.nextBoolean();
-                sizeX = alongX ? climb(well) + 2 : 1;
-                sizeZ = alongX ? 1 : climb(well) + 2;
+                sizeX = alongX ? climb(well) + 2 : well.across;
+                sizeZ = alongX ? well.across : climb(well) + 2;
             }
             record At(int x, int z, double cost) {}
             List<At> places = new ArrayList<>();

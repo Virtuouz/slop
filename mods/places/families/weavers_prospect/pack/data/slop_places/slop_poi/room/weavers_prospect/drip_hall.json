@@ -1,0 +1,49 @@
+{
+  "category": "ceremonial",
+  "form": "cave",
+  "inside": {
+    "guards": {
+      "max": 3,
+      "min": 2
+    },
+    "mobs": [
+      {
+        "id": "minecraft:spider",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:cave_spider",
+        "weight": 2
+      }
+    ]
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 5,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:weavers_prospect/pool",
+      "slop_places:weavers_prospect/gold_seam",
+      "slop_places:weavers_prospect/drip",
+      "slop_places:weavers_prospect/mushrooms",
+      "slop_places:weavers_prospect/cocoon",
+      "slop_places:weavers_prospect/glow_roots",
+      "slop_places:weavers_prospect/drip_above"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 9
+    },
+    "length": {
+      "max": 19,
+      "min": 15
+    },
+    "width": {
+      "max": 17,
+      "min": 13
+    }
+  }
+}

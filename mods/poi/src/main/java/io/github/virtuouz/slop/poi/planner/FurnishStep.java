@@ -100,6 +100,9 @@ final class FurnishStep implements Step {
         /** Whether it is in a place of parts. */
         boolean large;
 
+        /** Its floors are all the same height, as in a dungeon: halls stay halls. */
+        boolean halls;
+
         boolean boss;
         int chests;
 
@@ -163,6 +166,7 @@ final class FurnishStep implements Step {
                             new Random(random.nextLong()));
             filling.dry = context.site().climate() == Damage.Climate.NETHER;
             filling.large = context.grounds().isPresent();
+            filling.halls = context.recipe().poi().storey() > 0;
             filling.door = door(filling, doors);
             filling.doorWall = wall(filling, doors);
             rooms.add(
@@ -318,10 +322,14 @@ final class FurnishStep implements Step {
             if (piece.count().max() > 1 && count > 0) {
                 int area = filling.space.width * filling.space.length;
                 // Halls of a place of parts are meant to look wide, not to be full.
-                count +=
-                        filling.large && area > WIDE
-                                ? (WIDE - 25) / 8 + (area - WIDE) / 50
-                                : Math.max(0, area - 25) / 8;
+                if (filling.halls) {
+                    count += Math.max(0, area - 49) * piece.count().max() / 100;
+                } else {
+                    count +=
+                            filling.large && area > WIDE
+                                    ? (WIDE - 25) / 8 + (area - WIDE) / 50
+                                    : Math.max(0, area - 25) / 8;
+                }
             }
             for (int i = count; i > 0; i--) {
                 int start = markers.size();

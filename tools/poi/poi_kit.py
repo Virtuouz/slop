@@ -230,7 +230,7 @@ class Family:
             "mobs": [m if isinstance(m, dict) else {"id": f"minecraft:{m}"} for m in mobs], "loot": [{"id": t} for t in loot]})
 
     def house(self, style, rooms, optional=(), rare=(), histories=("slop_poi:occupied",), snug=True, *, land, wide, long=None, high, route, branches=(0, 1), count=None,
-              loops=(0, 0), up=(0, 0), down=(0, 0), locks=None, secrets=None, loop_kinds=None, hubs=None, rules=(), key=None, max_mobs=None, depth=None, storey=None, galleries=False, shape=None, max_open=0.25, **site):
+              loops=(0, 0), up=(0, 0), down=(0, 0), locks=None, secrets=None, loop_kinds=None, hubs=None, rules=(), key=None, max_mobs=None, depth=None, storey=None, galleries=False, way_out=False, shape=None, max_open=0.25, **site):
         """The shape, the purpose and the place of a house in one: which rooms it has, how they hang together, where it stands.
         Optional rooms are names, or pairs of a name and its weight. With `depth` it lies so far below the land, with a stair down to it. `shape` is for what else the map's shape can say."""
         name = self.name
@@ -249,7 +249,7 @@ class Family:
                  histories=[{"id": h} if isinstance(h, str) else {"id": h[0], "weight": h[1]} for h in histories],
                  site={"kind": "slop_poi:surface"} if not depth else {"kind": "slop_poi:underground", "settings": {"min_depth": depth[0], "max_depth": depth[1], "max_open": max_open, "shaft": True}},
                  size={"width": between(*wide), "length": between(*(long or wide)), "height": between(*high)},
-                 floors={"up": between(*up), "down": between(*down)}, **({"key": key} if key else {}), **({"max_mobs": max_mobs} if max_mobs else {}), **({"storey": storey} if storey else {}), **({"galleries": True} if galleries else {}))
+                 floors={"up": between(*up), "down": between(*down)}, **({"key": key} if key else {}), **({"max_mobs": max_mobs} if max_mobs else {}), **({"storey": storey} if storey else {}), **({"galleries": True} if galleries else {}), **({"way_out": True} if way_out else {}))
         self.ground(name, self.land(land), **site)
 
     def wing(self, name, rooms, optional=(), *, route, branches=(0, 0), count=None, loops=(0, 0), locks=None, secrets=None, hubs=None, doors=None, rules=()):

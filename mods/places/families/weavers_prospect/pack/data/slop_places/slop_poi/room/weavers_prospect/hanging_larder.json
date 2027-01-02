@@ -1,0 +1,48 @@
+{
+  "category": "storage",
+  "count": {
+    "max": 3
+  },
+  "form": "cave",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "mobs": [
+      {
+        "id": "minecraft:spider",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:cave_spider",
+        "weight": 2
+      }
+    ],
+    "theme": "slop_poi:storeroom"
+  },
+  "max_doors": 3,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:weavers_prospect/cocoon",
+      "slop_places:weavers_prospect/glow_roots",
+      "slop_places:weavers_prospect/ceiling_webs",
+      "slop_places:weavers_prospect/old_bones",
+      "slop_places:weavers_prospect/drip"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 11,
+      "min": 7
+    },
+    "width": {
+      "max": 10,
+      "min": 7
+    }
+  }
+}

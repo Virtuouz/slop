@@ -25,6 +25,9 @@ final class Stairwell {
 
     String kind = Stairs.LADDER;
 
+    /** How many blocks wide a straight flight is. */
+    int across = 1;
+
     /** The ground plan in blocks, both ends included, with the free blocks a straight one needs. */
     int x0;
 
@@ -85,7 +88,7 @@ final class Stairwell {
         if (!kind.equals(Stairs.STRAIGHT)) {
             return true;
         }
-        boolean alongX = x1 > x0;
+        boolean alongX = facing == Facing.WEST || facing == Facing.EAST;
         int at = alongX ? x : z;
         return at != (alongX ? x0 : z0) && at != (alongX ? x1 : z1);
     }

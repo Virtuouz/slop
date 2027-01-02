@@ -117,6 +117,46 @@
   },
   "doors": {},
   "outside": {
+    "around": {
+      "things": [
+        {
+          "along": {
+            "max": 0,
+            "min": 0
+          },
+          "from": "over",
+          "out": {
+            "max": 0,
+            "min": 0
+          },
+          "piece": "slop_places:salt_library/porch"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "from": "left",
+          "out": {
+            "max": 7,
+            "min": 4
+          },
+          "piece": "slop_places:salt_library/salt_heap"
+        },
+        {
+          "along": {
+            "max": 7,
+            "min": 4
+          },
+          "from": "front",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:salt_library/book_sledge"
+        }
+      ]
+    },
     "roof": {
       "belfry": false
     }

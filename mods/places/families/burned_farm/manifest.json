@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "e64865dc0dabc5abfaf17166b497e29209d5213647c376c9f1a6658cf113c249",
+  "source": "7e871a6492b89a4b78530e83ba41c935ea35f94253348adc52a12e1de120f317",
   "files": {
     "data/slop_places/slop_poi/piece/burned_farm/barn.json": "476cb9a2354ab45aae8c03ae9a4b487e339e1b3a4af2a06d0cfca6071c85c61d",
     "data/slop_places/slop_poi/piece/burned_farm/cart.json": "1d62b2b4dcd01091610678ae9df8784c1ae0b2812a1bb76767620f48d88df3ed",
@@ -14,7 +14,7 @@
     "data/slop_places/slop_poi/piece/burned_farm/laid_table.json": "3961203a0b918a108070f07466f6b2d2bb48af5f5ecf1f532381f130b56ffa18",
     "data/slop_places/slop_poi/piece/burned_farm/packed_life.json": "a300bdcd26e9b8db0083097517d7fffff9490437800d6d6b7610d272e7669b94",
     "data/slop_places/slop_poi/piece/burned_farm/scarecrow.json": "fdf61bfdfe79f6d2044d132daebad8888b397e07c22f1b4254d2fa89b7994e2b",
-    "data/slop_places/slop_poi/poi/burned_farm.json": "fed98810b3f31a2e6d6213e5045d349eb015a73402a529cbec09fecf31a62e02",
+    "data/slop_places/slop_poi/poi/burned_farm.json": "2e7b015d0a08847d2fb3127f57f237ab28ae3997e12a5bac0402042a705d7f17",
     "data/slop_places/slop_poi/purpose/burned_farm/burned_farm.json": "0c7b964fbf36a0159bf79c516a25d02d9d031c959bd330fd7ceae7a5f3991a73",
     "data/slop_places/slop_poi/room/burned_farm/behind_the_wall.json": "81e6687c5d1a4476ef8c51e056922aeef8b9c8f58db0e8161113e17365444efd",
     "data/slop_places/slop_poi/room/burned_farm/cellar.json": "2d2f237a88e997ea2de49e3d22c4917b8cf60f982f122c352e72ee84b79007b6",

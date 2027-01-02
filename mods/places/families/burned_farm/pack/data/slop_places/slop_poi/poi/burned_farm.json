@@ -32,11 +32,11 @@
     },
     "length": {
       "max": 21,
-      "min": 13
+      "min": 15
     },
     "width": {
       "max": 21,
-      "min": 13
+      "min": 15
     }
   },
   "snug": true,

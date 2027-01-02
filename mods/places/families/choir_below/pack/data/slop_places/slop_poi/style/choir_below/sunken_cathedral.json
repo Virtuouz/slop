@@ -26,8 +26,12 @@
     ],
     "floor": [
       {
+        "id": "minecraft:polished_tuff",
+        "weight": 2
+      },
+      {
         "id": "minecraft:deepslate_tiles",
-        "weight": 5
+        "weight": 4
       },
       {
         "id": "minecraft:cracked_deepslate_tiles",
@@ -100,11 +104,11 @@
     ],
     "wall": [
       {
-        "id": "minecraft:deepslate_bricks",
-        "weight": 6
+        "id": "minecraft:tuff_bricks",
+        "weight": 8
       },
       {
-        "id": "minecraft:cracked_deepslate_bricks",
+        "id": "minecraft:polished_tuff",
         "weight": 1
       }
     ],

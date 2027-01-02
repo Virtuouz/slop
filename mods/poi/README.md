@@ -52,6 +52,9 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `max_mobs` | Most mobs placed in one place, 12 by default |
 | `key` | The [key](#keys-and-vaults) of its locked doors and vaults |
 | `snug` | `true` lets rooms grow into the space of the house that none has, and draws a layout again that still walls some off. Off by default, so that older places keep their plans |
+| `storey` | Blocks from every floor to the next, 4 to 12, for a place whose rooms may reach through several floors: a room higher than that takes the floors above it too. Such a place may be 127 wide and long. Without it every floor is as high as its rooms, 7 at most |
+| `galleries` | `true` makes the corridors of a place below the ground three blocks wide, with a lantern now and then, where the rock has room for it |
+| `way_out` | `true` gives a place below the ground a ladder from a room near the goal up to the land. Its iron hatch has the lever below, so it is a way back and no way in |
 | `parts` | A [`parts` file](#partsnamejson-a-large-place-of-several-buildings), for a large place of several buildings. `purpose` is then only a name and `floors` isn't read: every part has its own |
 
 #### `site`
@@ -175,6 +178,7 @@ except by a hidden way, and its key is always to be had before it.
 | `pieces` | [Pieces](#piecenamejson-a-piece-of-furniture) by style, or `slop_poi:any` for all others: `{ "slop_poi:any": ["<piece>"] }`, the most important first |
 | `needs` | Those of its pieces without which the room makes no sense. If one doesn't fit, the place is drawn again. With `keep` on the piece too it is in every plan |
 | `inside` | [Loot, mobs, carpet and boss](#inside-a-room) |
+| `form` | How a room of at least 7 by 7 is cut out of its box: `box` (default), `round`, `eight_sided`, `cross`, `nave` (a high middle between two rows of pillars) or `cave`. Doors and stairs always stay open, and every part of the floor hangs together. Left and burned places keep boxes |
 | `count` | Fewest and most per place, either may be left out |
 | `max_doors` | Most connections its spot may have, 3 by default. A hall has more |
 | `requires` | List of conditions that are never broken |
@@ -255,7 +259,7 @@ Every category brings rules, so that a room with nothing but a category ends up 
 |---|---|
 | `at` | Required: `wall`, `corner`, `middle`, `ceiling` or `floor` (anywhere; what a player steps over may lie before a door). `outside` is for the land [around a house](#around-the-house) |
 | `structures` | Required: structure files, the best one first; the first that fits is used |
-| `count` | Fewest and most of it in a room, one by default. Large rooms get more of a piece that allows more than one |
+| `count` | Fewest and most of it in a room, one by default. Large rooms get more of a piece that allows more than one; in a place with a `storey` only a few more, up to double `max` at about 150 square blocks, so that halls stay open |
 | `light` | `true` for a piece that is only there for the light; it is missing where the room is dark |
 | `keep` | `true` for a piece that is there whatever happened to the place, such as a clue. Nothing takes it out of the way either |
 | `fill` | Which of its containers hold something, see [Filled containers](#filled-containers) |
@@ -292,8 +296,7 @@ The `inside` of a room file, all optional:
 | `mobs` | `[{ "id": ..., "weight": 1, "dimensions": [...] }]`, instead of the history's mobs |
 | `carpet` | A block laid from the door to the first piece |
 | `clear` | How many blocks inside each door nothing stands on, 1 to 3; one by default. More lets a small room be seen before one is in it |
-| `boss` | `{ "id": ..., "width": 3, "length": 3, "height": 4 }`, see below |
-
+| `boss` | `{ "id": ..., "width": 3, "length": 3, "height": 4, "anywhere": false }`, up to 15 each way, see below |
 | `theme` | A [loot theme](#filled-containers), instead of `loot` and `small` |
 | `small` | The loot table of filled barrels that name none |
 | `captives` | Who is held where a piece has a place for a captive, written as `mobs` |
@@ -328,6 +331,24 @@ The loot function `slop_poi:fitting` asks another mod for gear: `from` is its lo
 `types` which of them fit. Types that don't exist are passed over, and without the mod there is nothing, so our tables name weapons of
 Slop Weapons and work without it.
 
+### Trial spawners
+
+A `minecraft:trial_spawner` in a piece needs a `fill` that names a file `trial/<name>.json`:
+`"fill": [{ "block": "minecraft:trial_spawner", "trial": "mypack:crypt/restless" }]`.
+
+| Field | |
+|---|---|
+| `mobs` | `[{ "id": "minecraft:skeleton", "weight": 2 }]`, drawn anew for each |
+| `total`, `more` | How many for one player (6), and for each further one (2) |
+| `at_once` | How many of them at the same time (2) |
+| `rewards` | Loot tables with weights. Each player who fought gets one of them, once |
+| `pause` | Minutes until it can be fought again (30) |
+
+An unknown mob or table is an error when the pack is read. Nobody has to touch one, so it may stand on a dais. In a place
+that was left or burned there is none.
+
+For a key as the reward use the loot function `slop_poi:key` with `"place": "<poi>"` on any item: it becomes the key of that place.
+
 ### Keys and vaults
 
 `"key": { "name": "Toll Key", "lore": "Paid in full.", "item": "minecraft:trial_key", "held": [{ "id": "slop_poi:guard", "weight": 2 }] }`
@@ -342,7 +363,8 @@ door but without a key, or whose key can't be reached, gets no plan.
 
 ### Boss slots
 
-A room with a `boss` that is the goal of a place keeps that much floor free. If it is too small,
+A room with a `boss` that is the goal of a place keeps that much floor free, and with `anywhere` every room of its kind
+does, so a large place may have several. A room that can never be that large is an error. If it is too small,
 it gets ordinary guards (at least two) and no slot. Nothing is spawned when the world is made. When
 a player (not a spectator, not on peaceful) comes within 24 blocks, the mod asks who has that id
 (another mod, through the Slop core's `BossSlots`):
@@ -418,7 +440,7 @@ slots of turrets and bell towers; without it they stay dark), `chimney`, `smoke`
 |---|---|
 | `road` | `{ "out": 6, "width": 3, "length": 24, "worn": 0.2, "blocks": [...] }`: crosses the path from the door, so many blocks before the house, fades out at both ends; `worn` is the share that is gone |
 | `fence` | `{ "out": 5, "column": [...], "post": [...], "every": 4, "gaps": 0.1, "sides": ["front", "left", "right", "back"] }`: blocks from the ground up, a post at each corner and beside the way in |
-| `things` | `[{ "piece": ..., "from": "front", "out": {min, max}, "along": {min, max}, "chance": 1, "turn": 0, "sink": 0, "drape": false }]`. `from` is a side of the house or `road`; `along` counts from the middle, to the right as one looks out. `drape` lets each column lie on its own ground, else the land is levelled under it |
+| `things` | `[{ "piece": ..., "from": "front", "out": {min, max}, "along": {min, max}, "chance": 1, "turn": 0, "sink": 0, "drape": false }]`. `from` is a side of the house or `road`, or `over` for what stands over the stair down to a place below the ground: its middle five by five and the way out to its front stay free; `along` counts from the middle, to the right as one looks out. `drape` lets each column lie on its own ground, else the land is levelled under it |
 
 A thing is a piece with `"at": "outside"`, up to 32 blocks in each direction, its front to the south. All its blocks stay as they are, apart from
 the style's wood, stone, cloth and light. Posts and `fill` work in it too; both have to name the mob and the loot, as there is no room
@@ -756,6 +778,10 @@ are boxes of air; walls, floors and ceilings are what is left between them.
 
 `LayoutText.draw` shows a plan's floors as text. `:mods:poi:test -PlayoutPictures=<folder>` draws
 pictures of a few sample places.
+
+A place of very many rooms (48 or more) gets looser rules: corridors up to 24 blocks, no reward for packing rooms tightly, loops
+only between rooms that are near each other on the map and fewer of them with each try, and 128 tries. 72 to 88 rooms on five
+floors plan in about a second; see `docs/performance.md`.
 
 ### Pictures without the game
 

@@ -63,5 +63,6 @@
     {
       "id": "slop_places:choir_below/sunken_cathedral"
     }
-  ]
+  ],
+  "way_out": true
 }

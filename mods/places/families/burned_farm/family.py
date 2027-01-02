@@ -78,5 +78,5 @@ f.style("burned_timber", {
     "chimney": of("cobblestone"), "light": of("lantern"), "wood": of("oak_planks"), "stone": of("stone_bricks"), "cloth": of("gray_wool"), "hidden": of("cracked_stone_bricks")},
     doors={}, roof_shapes=[{"id": "slop_poi:steep"}], window_shapes=[{"id": "slop_poi:shutter"}],
     outside={"walls": {"base": 2, "support": "slop_poi:timber", "spacing": 4, "cornice": "slop_poi:none"}, "sod": True, "roof": {"belfry": False}, "around": around})
-f.house("burned_timber", ["kitchen", "sleeping_room", "cellar"], ["behind_the_wall", "slop_poi:pantry"], histories=["slop_poi:burned"], land="open_land", wide=(13, 21), high=(11, 22),
+f.house("burned_timber", ["kitchen", "sleeping_room", "cellar"], ["behind_the_wall", "slop_poi:pantry"], histories=["slop_poi:burned"], land="open_land", wide=(15, 21), high=(11, 22),
         route=(3, 3), down=(1, 1), secrets=(1, 1), count=(4, 5), rules=[{"rooms": [f.id("cellar")], "requires": [{"main_route": True}]}])

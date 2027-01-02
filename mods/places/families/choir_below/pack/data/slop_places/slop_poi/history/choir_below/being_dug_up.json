@@ -1,6 +1,6 @@
 {
   "kind": "occupied",
-  "light": 0.8,
+  "light": 1.0,
   "loot": [
     {
       "id": "slop_poi:themes/chapel"

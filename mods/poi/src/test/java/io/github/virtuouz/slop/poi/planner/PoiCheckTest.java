@@ -93,6 +93,46 @@ class PoiCheckTest {
     }
 
     /** A copy of the family with one file changed. */
+    @Test
+    void aTrialWithAnUnknownMobIsRefused() throws IOException {
+        PoiCheck.Report report =
+                check(
+                        "weavers_prospect",
+                        1,
+                        "trial/weavers_prospect/brood.json",
+                        s -> s.replace("minecraft:cave_spider", "minecraft:cave_spidre"));
+        assertFalse(report.clean());
+        assertTrue(report.findings().toString().contains("there is no mob minecraft:cave_spidre"));
+    }
+
+    @Test
+    void aTrialSpawnerThatNamesNoTrialIsRefused() throws IOException {
+        PoiCheck.Report report =
+                check(
+                        "weavers_prospect",
+                        1,
+                        "piece/weavers_prospect/brood.json",
+                        s -> s.replaceFirst(",\\s*\"trial\": \"[^\"]*\"", ""));
+        assertFalse(report.clean());
+        assertTrue(report.findings().toString().contains("trial"), report.findings().toString());
+    }
+
+    @Test
+    void aBossLargerThanItsRoomIsRefused() throws IOException {
+        PoiCheck.Report report =
+                check(
+                        "weavers_prospect",
+                        1,
+                        "room/weavers_prospect/web_den.json",
+                        s ->
+                                s.replaceFirst(
+                                        "\"inside\": \\{",
+                                        "\"inside\": {\"boss\": {\"id\": \"slop_poi_test:boss\","
+                                                + " \"width\": 15, \"length\": 15, \"height\": 9},"));
+        assertFalse(report.clean());
+        assertTrue(report.findings().toString().contains("the room is never that large"));
+    }
+
     private PoiCheck.Report check(
             String family, int seeds, String file, UnaryOperator<String> change)
             throws IOException {

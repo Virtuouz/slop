@@ -106,6 +106,8 @@ final class PlainBuilder implements Builder {
             }
             if (opening.kind().equals("window")) {
                 draw.fill(opening.box(), "window", Blocks.IRON_BARS);
+            } else if (opening.kind().equals(Opening.WAY_OUT)) {
+                draw.ladder(opening.box(), opening.facing());
             } else {
                 draw.clear(opening.box());
             }
@@ -474,16 +476,23 @@ final class PlainBuilder implements Builder {
                     z += up.getStepZ() > 0 ? i : box.length() - 1 - i;
                 }
                 int y = box.from().y() + i;
-                if (steps) {
-                    BlockState state = state(x, y, z, "stair", Blocks.STONE_BRICK_STAIRS);
-                    if (state.getBlock() instanceof StairBlock) {
-                        state = state.setValue(StairBlock.FACING, up);
-                    }
-                    canvas.set(x, y, z, state);
-                } else {
-                    for (int above = 1; above <= 3; above++) {
-                        canvas.set(x, y + above, z, AIR);
-                    }
+                int across = alongX ? box.length() : box.width();
+                for (int j = 0; j < across; j++) {
+                    step(x + (alongX ? 0 : j), y, z + (alongX ? j : 0), up, steps);
+                }
+            }
+        }
+
+        private void step(int x, int y, int z, Direction up, boolean steps) {
+            if (steps) {
+                BlockState state = state(x, y, z, "stair", Blocks.STONE_BRICK_STAIRS);
+                if (state.getBlock() instanceof StairBlock) {
+                    state = state.setValue(StairBlock.FACING, up);
+                }
+                canvas.set(x, y, z, state);
+            } else {
+                for (int above = 1; above <= 3; above++) {
+                    canvas.set(x, y + above, z, AIR);
                 }
             }
         }
@@ -544,6 +553,20 @@ final class PlainBuilder implements Builder {
                     state = state.setValue(LadderBlock.FACING, facing);
                 }
                 canvas.set(from.x(), y, from.z(), state);
+            }
+        }
+
+        /** The ladder of a way out, all the way up its box. */
+        void ladder(Box box, Facing facing) {
+            Pos from = box.from();
+            for (int y = from.y(); y < from.y() + box.height(); y++) {
+                canvas.set(
+                        from.x(),
+                        y,
+                        from.z(),
+                        Blocks.LADDER
+                                .defaultBlockState()
+                                .setValue(LadderBlock.FACING, direction(facing)));
             }
         }
 

@@ -689,7 +689,8 @@ final class Draft {
                     || room.bz1() < well.z1
                     // A room that is nothing but its stairs is no room.
                     || well.kind.equals(Stairs.SPIRAL) && (room.width < 5 || room.length < 5)
-                    || well.kind.equals(Stairs.STRAIGHT) && Math.min(room.width, room.length) < 3) {
+                    || well.kind.equals(Stairs.STRAIGHT)
+                            && Math.min(room.width, room.length) < 2 + well.across) {
                 return;
             }
         }

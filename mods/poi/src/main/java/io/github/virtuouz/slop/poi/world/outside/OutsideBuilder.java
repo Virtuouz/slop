@@ -131,6 +131,13 @@ public final class OutsideBuilder implements Builder {
                                     origin.offset(x - around, way.y() - 1, z - around),
                                     origin.offset(x + around, up + 6, z + around)));
                 });
+        Pos hatch = Ground.hatch(saved.plan()).orElse(null);
+        if (hatch != null && setting.out().isPresent()) {
+            boxes.add(
+                    BoundingBox.fromCorners(
+                            origin.offset(hatch.x() - 2, hatch.y(), hatch.z() - 2),
+                            origin.offset(hatch.x() + 2, setting.out().get() + 2, hatch.z() + 2)));
+        }
         return boxes;
     }
 
@@ -194,6 +201,7 @@ public final class OutsideBuilder implements Builder {
             Outskirts.draw(job);
         }
         Ground.wayDown(job);
+        Ground.wayOut(job);
         place.changes()
                 .forEach((pos, state) -> canvas.set(pos.getX(), pos.getY(), pos.getZ(), state));
     }

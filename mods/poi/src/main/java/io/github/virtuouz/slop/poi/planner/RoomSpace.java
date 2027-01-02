@@ -54,9 +54,22 @@ final class RoomSpace {
             door.passage().forEach(way -> front(way, clear));
         }
         openings.stream()
-                .filter(o -> !o.kind().equals("window"))
+                .filter(o -> !o.kind().equals("window") && !o.kind().equals(Opening.WAY_OUT))
                 .forEach(o -> front(o.box(), clear));
+        openings.stream().filter(o -> o.kind().equals(Opening.WAY_OUT)).forEach(this::wayOut);
         flights.forEach(this::flight);
+    }
+
+    /** The ladder up to the land: nothing in its column up to the ceiling, and a way to it. */
+    private void wayOut(Opening out) {
+        Pos at = out.box().from();
+        int x = at.x() - box.from().x();
+        int z = at.z() - box.from().z();
+        int y = at.y() - box.from().y();
+        if (inside(x, z) && y >= 0 && y < height) {
+            stairs[x][z] = true;
+            way(x + dx(out.facing()), z + dz(out.facing()));
+        }
     }
 
     /** Keeps the cells of the room that touch a doorway or a corridor. */

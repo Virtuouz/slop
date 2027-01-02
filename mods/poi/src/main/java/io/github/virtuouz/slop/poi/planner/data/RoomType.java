@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * A {@code room} file.
@@ -157,6 +158,27 @@ public record RoomType(
                                                             .forGetter(RoomType::inside))
                                             .apply(instance, RoomType::new)))
                     .validate(RoomType::liftsItsOwn);
+
+    /** Why its boss would never come: no size of the room has space for it. */
+    public Optional<String> refusesItsBoss() {
+        return inside.boss()
+                .filter(boss ->
+                        Math.min(boss.width(), boss.length())
+                                        > Math.min(size.width().max(), size.length().max())
+                                || Math.max(boss.width(), boss.length())
+                                        > Math.max(size.width().max(), size.length().max())
+                                || boss.height() > size.height().max())
+                .map(boss ->
+                        "boss: "
+                                + boss.id()
+                                + " needs "
+                                + boss.width()
+                                + " by "
+                                + boss.length()
+                                + " by "
+                                + boss.height()
+                                + " blocks, and the room is never that large");
+    }
 
     private static DataResult<RoomType> liftsItsOwn(RoomType room) {
         List<String> unknown =

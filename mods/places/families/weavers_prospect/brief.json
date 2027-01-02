@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "weavers_prospect",
+  "namespace": "slop_places",
+  "title": "The Weavers' Prospect",
+  "status": "building",
+  "fantasy": "They dug for gold and broke through a wall that somebody had spun.",
+  "decision": "Cut down the cocoons for what is in them, or keep quiet and pass.",
+  "scale": "large",
+  "site": "underground",
+  "activity": "descend",
+  "occupants": "spiders",
+  "combat": "heavy",
+  "silhouette": "A heap of spoil with a cave mouth in it, under a three-legged winch wrapped in web",
+  "principal_room": "The brood pit: a round cave with a ring of egg sacs around the one that still moves",
+  "trace_of_use": "A tent with four bedrolls, three of them spun shut",
+  "must_have": [
+    {
+      "clue": "brood",
+      "block": "minecraft:trial_spawner",
+      "where": "brood_pit"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

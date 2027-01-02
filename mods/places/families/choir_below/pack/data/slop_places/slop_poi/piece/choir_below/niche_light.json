@@ -2,10 +2,11 @@
   "at": "wall",
   "count": {
     "max": 3,
-    "min": 1
+    "min": 2
   },
   "light": true,
   "structures": [
-    "slop_places:furniture/choir_below/niche_light_0"
+    "slop_places:furniture/choir_below/niche_light_0",
+    "slop_places:furniture/choir_below/niche_light_1"
   ]
 }
