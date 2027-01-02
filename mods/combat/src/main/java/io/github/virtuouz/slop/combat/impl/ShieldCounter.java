@@ -20,11 +20,17 @@ final class ShieldCounter {
     private final ItemStack weapon;
     private final ItemStack shield;
     private final ShieldPartner.Blow blow;
+    private final Mob fixed;
     private boolean committed;
     private int struck;
     private long next;
 
     ShieldCounter(ServerPlayer player, StepWay way) {
+        this(player, way, null);
+    }
+
+    ShieldCounter(ServerPlayer player, StepWay way, Mob fixed) {
+        this.fixed = fixed;
         this.way = way;
         caught = player.server.getTickCount();
         yaw =
@@ -74,8 +80,20 @@ final class ShieldCounter {
         float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * blow.damage());
         boolean worn = false;
         for (Mob mob : targets) {
+            // An anchored attacker cannot enter Open. Pay its perfect guard bonus
+            // on the earned reply only, and only against the attacker itself.
+            float dealt =
+                    mob == fixed && !StaggerBars.open(mob)
+                            ? (float)
+                                    (damage
+                                            * 1.17
+                                            * ShieldRules.partner(player)
+                                                    .orElseThrow()
+                                                    .punish()
+                                                    .damage())
+                            : damage;
             if (Strike.unprotected(
-                    mob, () -> mob.hurt(player.damageSources().playerAttack(player), damage))) {
+                    mob, () -> mob.hurt(player.damageSources().playerAttack(player), dealt))) {
                 Stagger.add(mob, player, blow.stagger());
                 if (!worn && weapon.hurtEnemy(mob, player)) {
                     weapon.postHurtEnemy(mob, player);

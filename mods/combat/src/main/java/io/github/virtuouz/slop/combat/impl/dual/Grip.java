@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.dual;
 
 import io.github.virtuouz.slop.combat.api.DualWielding;
+import io.github.virtuouz.slop.combat.impl.ShieldRules;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -14,7 +15,9 @@ public record Grip(int slot, ItemStack main, @Nullable ItemStack off) {
         return new Grip(
                 inventory.selected,
                 inventory.items.get(inventory.selected).copy(),
-                paired ? inventory.offhand.getFirst().copy() : null);
+                paired || ShieldRules.equipped(player)
+                        ? inventory.offhand.getFirst().copy()
+                        : null);
     }
 
     public boolean holds(Player player) {
@@ -28,8 +31,9 @@ public record Grip(int slot, ItemStack main, @Nullable ItemStack off) {
         Inventory inventory = player.getInventory();
         if (inventory.selected != slot || !inventory.items.get(slot).is(main.getItem()))
             return false;
-        if (off == null) return !paired;
-        return paired
+        boolean usesBoth = paired || ShieldRules.equipped(player);
+        if (off == null) return !usesBoth;
+        return usesBoth
                 && same(main, inventory.items.get(slot))
                 && same(off, inventory.offhand.getFirst());
     }

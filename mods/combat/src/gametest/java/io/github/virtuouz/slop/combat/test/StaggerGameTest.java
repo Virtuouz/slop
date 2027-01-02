@@ -572,18 +572,13 @@ public final class StaggerGameTest implements FabricGameTest {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(
-                        new GameProfile(UUID.randomUUID(), "stagger-test"), false);
+                        new GameProfile(
+                                UUID.randomUUID(),
+                                "stagger-" + UUID.randomUUID().toString().substring(0, 8)),
+                        false);
         ServerPlayer player =
                 new ServerPlayer(
-                        level.getServer(),
-                        level,
-                        cookie.gameProfile(),
-                        cookie.clientInformation()) {
-                    @Override
-                    public boolean isCreative() {
-                        return false;
-                    }
-                };
+                        level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
@@ -605,7 +600,9 @@ public final class StaggerGameTest implements FabricGameTest {
 
     private static void end(GameTestHelper helper, ServerPlayer... players) {
         for (ServerPlayer player : players) {
-            helper.getLevel().getServer().getPlayerList().remove(player);
+            player.connection.onDisconnect(
+                    new net.minecraft.network.DisconnectionDetails(
+                            net.minecraft.network.chat.Component.literal("gone")));
         }
         helper.succeed();
     }

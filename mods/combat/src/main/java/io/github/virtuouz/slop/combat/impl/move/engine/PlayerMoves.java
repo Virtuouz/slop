@@ -943,6 +943,10 @@ public final class PlayerMoves {
         @Override
         public boolean strike(Run run, Graph.Blow blow, Contact contact, Entity victim) {
 
+            // The knight's straight point stops on the first body. Rim sweeps still cleave.
+            if (hurt
+                    && run.node().equals("thrust")
+                    && run.plan().id().toString().equals("slop_combat:knight")) return false;
             // Only enemies count for a full combo. Asked first, as the blow may kill it.
             boolean enemy = Targets.sweptUp(player, victim);
             boolean keep =

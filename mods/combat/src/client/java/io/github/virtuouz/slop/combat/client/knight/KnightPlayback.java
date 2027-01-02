@@ -1,10 +1,12 @@
 package io.github.virtuouz.slop.combat.client.knight;
 
+import io.github.virtuouz.slop.combat.client.ShieldFrames;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.impl.KnightClock;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.net.KnightCue;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 
 final class KnightPlayback {
     int support() {
@@ -16,19 +18,22 @@ final class KnightPlayback {
     }
 
     KnightBody.Preview phase(double now) {
-        return new KnightBody.Preview(clip.isEmpty() ? stance : clip, (now - start) * speed);
+        return new KnightBody.Preview(clip.isEmpty() ? stance : clip, sampleTime(now));
     }
 
     private final Footwork stride = new Footwork();
     private Run visit;
     private int planned = -1;
     private String clip = "", stance = "idle";
-    private double speed = 1, start, until;
+    private double ramDistance;
+    private double speed = 1, start, until, overlap;
     private boolean guarding, planted;
     private KnightMotion.Pose from, previous;
 
     private void play(String name, double offset, double now) {
         from = previous;
+        overlap = 0;
+        ramDistance = 0;
         clip = name;
         start = now - offset / speed;
         planted = name.equals("Stand-Behind-Me") && offset == 0;
@@ -43,6 +48,9 @@ final class KnightPlayback {
     private float force;
 
     void cue(KnightCue cue, double now) {
+        // A catch during the carry still blocks damage. Keep the low rush pose
+        // until travel ends instead of playing a stationary catch over the glide.
+        if (cue.offset() < 0 && now < until && (clip.equals("Ram") || clip.equals("Bash"))) return;
         if (cue.clip().isEmpty()) {
             if (planted && cue.damage() > 0) {
                 caught = now;
@@ -69,12 +77,35 @@ final class KnightPlayback {
                     case "bash" -> "Step-Bash";
                     default -> "Falling-Cut";
                 };
+        // Consecutive links are overlapping excerpts from a single drawing.
+        // Preserve its velocity when a press lands on the authored splice.
+        double splice =
+                switch (clip + "/" + name) {
+                    case "Falling-Cut/Backhand", "Backhand/High-Thrust" -> 10;
+                    case "High-Thrust/Step-Bash" -> 8.75;
+                    default -> Double.NaN;
+                };
+        double outgoing = (now - start) * speed - splice;
         speed = KnightClock.rate(run.ask().tempo());
         play(
                 name,
                 KnightClock.at(name, 0)
                         + (time - run.time(run.part().blows().getFirst().at().first())) * speed,
                 now);
+        double drift = outgoing - (now - start) * speed;
+        if (Math.abs(drift) <= .25001) {
+            from = null;
+            overlap = drift;
+        }
+    }
+
+    private double sampleTime(double now) {
+        double tick = (now - start) * speed;
+        // Integer server boundaries can differ by a quarter tick. Meet the next
+        // contact on its own clock, absorbing that difference over the lead-in.
+        if (!clip.isEmpty() && overlap != 0)
+            tick += overlap * (1 - ease(tick / KnightClock.at(clip, 0)));
+        return tick;
     }
 
     KnightMotion.Pose sample(AbstractClientPlayer p, float partial, float yaw) {
@@ -83,8 +114,9 @@ final class KnightPlayback {
         if (guard && !guarding && now >= until) play("Raise", 0, now);
         guarding = guard;
         sword(p, partial, now);
+        if (clip.equals("Ram")) until = ShieldFrames.slideEnd(p, until);
         if (now >= until) clip = "";
-        double tick = (now - start) * speed;
+        double tick = sampleTime(now);
         var root =
                 new net.minecraft.world.phys.Vec3(p.xOld, p.yOld, p.zOld)
                         .lerp(p.position(), partial);
@@ -94,7 +126,9 @@ final class KnightPlayback {
                     Guard.KNIGHT,
                     p.position(),
                     yaw,
-                    p.isShiftKeyDown(),
+                    p instanceof LocalPlayer local
+                            && local.input.forwardImpulse == 0
+                            && local.input.leftImpulse == 0,
                     at -> {
                         if (!p.onGround()) return p.getY();
                         var pos =
@@ -128,7 +162,10 @@ final class KnightPlayback {
         }
         var goal =
                 planted ? stand(tick, (now - caught) * speed, force) : KnightMotion.at(clip, tick);
-        if (clip.equals("Ram")) goal = glide(goal);
+        if (clip.equals("Ram")) {
+            ramDistance = Math.max(ramDistance, ShieldFrames.rushDistance(p, partial));
+            goal = rush(goal, ramDistance);
+        }
         if (!planted
                 && !clip.equals("Ram")
                 && !clip.equals("Charge")
@@ -150,16 +187,26 @@ final class KnightPlayback {
                 force * ease(age / 1.5) * ease((16 - age) / 6));
     }
 
-    // A single low brace for the entire slide. No switching supports on the rush.
-    private static KnightMotion.Pose glide(KnightMotion.Pose drawn) {
-        var brace = KnightMotion.at("Ram", 0);
+    // The rush can wait for contact. Drive the legs with displayed travel while
+    // the shoulders and shield stay on the attack clock.
+    static KnightMotion.Pose rush(KnightMotion.Pose drawn, double distance) {
+        var frames = KnightMotion.clips.get("Ram");
+        distance = Math.clamp(distance, 0, frames[frames.length - 1].points()[18].z);
+        int frame = 0;
+        while (frame + 1 < frames.length && frames[frame + 1].points()[18].z < distance) frame++;
+        var legs = frames[frame];
+        if (frame + 1 < frames.length) {
+            double start = legs.points()[18].z;
+            double span = frames[frame + 1].points()[18].z - start;
+            if (span > 0) legs = KnightMotion.at("Ram", (frame + (distance - start) / span) / 4);
+        }
         var a = drawn.points().clone();
         var q = drawn.rotations().clone();
-        var shift = brace.points()[0].subtract(a[0]);
+        var shift = legs.points()[0].subtract(a[0]);
         for (int i = 0; i < 18; i++)
-            a[i] = i >= 7 && i <= 9 || i >= 14 && i <= 16 ? brace.points()[i] : a[i].add(shift);
-        q[4] = brace.rotations()[4];
-        q[5] = brace.rotations()[5];
+            a[i] = i >= 7 && i <= 9 || i >= 14 && i <= 16 ? legs.points()[i] : a[i].add(shift);
+        q[4] = legs.rotations()[4];
+        q[5] = legs.rotations()[5];
         return new KnightMotion.Pose(a, q);
     }
 

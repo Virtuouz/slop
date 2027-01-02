@@ -171,11 +171,20 @@ final class ScriptedFighter {
         }
     }
 
-    static void fight(GameTestHelper test, Table table, Mode mode, int seed) {
-        fight(test, table, mode, seed, Arena.SINGLE);
+    ServerPlayer actor() {
+        return actor;
     }
 
-    static void fight(GameTestHelper test, Table table, Mode mode, int seed, Arena arena) {
+    Mob target() {
+        return target;
+    }
+
+    static ScriptedFighter fight(GameTestHelper test, Table table, Mode mode, int seed) {
+        return fight(test, table, mode, seed, Arena.SINGLE);
+    }
+
+    static ScriptedFighter fight(
+            GameTestHelper test, Table table, Mode mode, int seed, Arena arena) {
         var bot = new ScriptedFighter(test, table, mode, seed, arena);
         if (arena == Arena.GROUP
                 && mode == Mode.SKILLED
@@ -217,6 +226,7 @@ final class ScriptedFighter {
                             "Input policy failed");
                     test.succeed();
                 });
+        return bot;
     }
 
     /** Run the same input and warning policy in a supplied arena, recording health transitions. */

@@ -95,6 +95,7 @@ public final class Blocks {
         boolean fresh;
         boolean spent;
         long recover;
+        long plateUntil;
         @Nullable ShieldAttack attack;
         @Nullable ShieldRush rush;
         @Nullable net.minecraft.world.phys.Vec3 planted;
@@ -353,6 +354,8 @@ public final class Blocks {
         StepWay way = HammerStep.choose(keys);
         var move = ShieldMove.of(player, way).orElse(null);
         if (move == null || way == StepWay.FORWARD && !player.onGround()) return false;
+        state.plateUntil =
+                now(player) + KnightClock.delay(way == StepWay.NONE ? "Bash" : "Sweep-Left", 0) + 5;
         state.recover = now(player) + ShieldRules.ticks(move.recovery());
         String clip =
                 way == StepWay.FORWARD
@@ -405,6 +408,13 @@ public final class Blocks {
             endWall(player, state, false);
         if (state != null && state.releasing != null && !state.releasing.bursting(player))
             state.releasing = null;
+        if (state == null || state.rush == null)
+            ShieldSpace.tick(
+                    player,
+                    state != null
+                            && (state.attack != null
+                                    || state.counter != null
+                                    || now(player) < state.plateUntil));
         if (state != null && state.rush != null && !state.rush.tick(player)) state.rush = null;
         if (state != null && state.attack != null && !state.attack.step(player))
             state.attack = null;
@@ -498,6 +508,7 @@ public final class Blocks {
             BlockSettings settings) {
         float damage = amount.get();
         if (state == null) return;
+        if (ShieldRules.braced(player)) state.plateUntil = now(player) + 18;
         boolean counts = counts(player, source, damage, 0) && first(player, source, state);
         if (eligible(source)
                 && BlockRules.perfect(
@@ -689,7 +700,11 @@ public final class Blocks {
             // A fixed target stays in front through the parry. Aim the return at it.
             boolean fixed =
                     source.getDirectEntity() instanceof Mob caught && StaggerBars.anchored(caught);
-            state.counter = new ShieldCounter(player, fixed ? StepWay.FORWARD : state.way);
+            state.counter =
+                    new ShieldCounter(
+                            player,
+                            fixed ? StepWay.FORWARD : state.way,
+                            fixed ? (Mob) source.getDirectEntity() : null);
             KnightCue.send(
                     player,
                     wall(player)

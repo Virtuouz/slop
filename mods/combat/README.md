@@ -14,18 +14,10 @@ current Combat settings from proposed axe, polearm, ranged and paired moves.
 The trial hammer’s wheel and sprint-jump vault follow your own jump.
 Their [air phase](../../docs/combat-moves/landing.md) waits for your feet
 to reach ground or water before playing the landing.
-## Knight shield trial
+## Sword and shield
 
-Run `./gradlew :testbed:runClient` from the repository root. Enter a disposable
-survival world with commands enabled. Give yourself both items and equip the
-sword in the main hand and the marked shield in the off hand.
-
-```mcfunction
-/give @s iron_sword
-/give @s shield[custom_data={slop_knight:1b}]
-```
-
-Ordinary shields keep the current game. Hold **right mouse** to guard. Hold
+Equip any one-handed sword in the main hand and a shield in the off hand.
+Hold **right mouse** to guard. Hold
 the direction before impact. Press **left mouse** during guard to use an earned
 counter first. Otherwise tap with no movement key to bash, W to advance or
 A/D to sweep. S alone has no attack. On diagonals W or S wins.
@@ -33,11 +25,11 @@ Hold Shift on the ground to plant your shield. Attack while planted to trip,
 in the air after Space to slam, or while holding Ctrl to charge. Hold guard
 and press **2** for Ram or **3** for Stand Behind Me. Lower the shield early
 to release the wall. The usual ability tiles show both cooldowns. Release
-guard to use the normal sword chain or Passing Cut. Use F5 for the drawn moves.
-The marked pair follows your main arm setting. First person keeps the standard view.
+guard to use the sword and shield chain or Passing Cut. Use F5 for the drawn moves.
+The pair follows your main arm setting. First person keeps the standard view.
 
 Set `knight_tempo` in `config/slop_combat.json` to a number from 0.6 through
-1.0. The default is 0.8. The round-seven sword chain hits at 7.5, 17.5,
+1.0. The default is 0.8. The paired sword chain hits at 7.5, 17.5,
 26.25 and 36.25 ticks if linked immediately. Keep the shield raised through
 the hit when using a shield attack or a counter.
 Raising, blocking, effect durations and ability cooldowns keep their own clocks.
@@ -69,7 +61,7 @@ dropped guard set `show_open` to `false` in `config/slop_combat_client.json`.
 | Sword thrust after ordinary or frontal catch | Tick 18. 4 reach, 42° arc, nearest |
 | Sword cut after A/D | Tick 10. 3 reach, 120° arc centered 90° to caught side |
 | Sword turning cut after S | Tick 10. 3 reach, 150° arc centered 180° behind |
-| Sword counter contact | ×1 attack damage before OPEN, 5 stagger, 1 weapon wear per successful swing |
+| Sword counter contact | ×1.28 frontal or ×1 side and back attack damage before OPEN, 5 stagger, 1 weapon wear per successful swing |
 | Slot 1 | Passing Cut |
 | Cover | 3 blocks, 100° behind, line of sight. Front melee ×0.5. Projectile face 1.6 × 2 blocks, 0.55 ahead |
 | Cover cost | Ordinary shield cost per interception. Arrows use speed × base damage rounded up, other projectiles estimate 4 damage |
@@ -83,9 +75,9 @@ dropped guard set `show_open` to `false` in `config/slop_combat_client.json`.
 
 The server reads shield geometry from `slop_combat/shield_move` and reads the
 four weapon choices from `slop_combat/shield_partner/<moveset>.json`.
-The light chain uses the generated knight graph. Fixed targets get a frontal counter. Counter arcs are measured
+The main chain uses the generated knight graph. Fixed targets get a frontal counter. Counter arcs are measured
 from the defender's facing at impact. A release or item change cancels the
-counter. As for other trial attacks, test in open ground first. Advance
+counter. Advance
 uses server movement with position updates for each step.
 
 ## Attacking
