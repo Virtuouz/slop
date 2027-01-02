@@ -16,6 +16,7 @@ SLAB, STEP = "polished_deepslate_slab[type=top]", "polished_deepslate_slab[type=
 # Light. Where illagers work there are lanterns; what they haven't reached yet has only its own cold fire.
 f.piece("crown", "ceiling", v({"c": "chain[axis=y]", "x": "chain[axis=x]", "z": "chain[axis=z]", "l": SOUL, "o": "polished_blackstone"}, [".l.", "l.l", ".l."], [".z.", "xox", ".z."], ["...", ".c.", "..."], ["...", ".c.", "..."], ["...", ".c.", "..."]),
         v({"c": "chain[axis=y]", "l": SOUL}, ["l"], ["c"], ["c"]), light=True, count=(2, 4))
+f.piece("taper", "floor", v({"w": "polished_blackstone_wall", "s": "polished_blackstone", "c": CANDLES}, ["w"], ["w"], ["s"], ["c"]), light=True, count=(3, 4))
 # Every hall has a light of its own. The halls of the dead have candles, hundreds of them, on the steps of old graves.
 f.piece("votive", "floor", v({"s": "polished_deepslate", "h": STEP, "c": CANDLES, "d": "candle[candles=3,lit=true]", "k": "skeleton_skull[rotation=2]"}, ["hsh", "ssh", "h.."], [".c.", "ck.", "..."]),
         v({"h": STONE, "c": CANDLES, "d": "candle[candles=3,lit=true]"}, ["hd"], ["c."]), light=True, count=(2, 4))
@@ -52,12 +53,12 @@ def hooded_king():
         for z in range(-3, 4):
             if abs(x) + abs(z) < 6:
                 m.put(x, 0, z, "polished_deepslate_slab[type=bottom]" if max(abs(x), abs(z)) == 3 else "deepslate_tiles")
-    robe = lambda x, y, z: "polished_tuff" if (x + y) % 2 else "tuff_bricks"  # noqa: E731
+    robe = lambda x, y, z: "calcite" if (x + y) % 2 else "polished_diorite"  # noqa: E731
     m.box(-1, 1, -2, 1, 5, 0, robe).box(-2, 1, -1, 2, 2, -1, robe)
-    m.box(-2, 4, -1, 2, 5, -1, robe).put(-2, 6, -1, "tuff_brick_slab[type=bottom]").put(2, 6, -1, "tuff_brick_slab[type=bottom]")
-    m.box(-1, 6, -2, 1, 7, 0, "polished_tuff").put(0, 6, 0, "black_concrete").put(0, 8, -1, "tuff_brick_slab[type=bottom]")
+    m.box(-2, 4, -1, 2, 5, -1, robe).put(-2, 6, -1, "polished_diorite_slab[type=bottom]").put(2, 6, -1, "polished_diorite_slab[type=bottom]")
+    m.box(-1, 6, -2, 1, 7, 0, "calcite").put(0, 6, 0, "black_concrete").put(0, 8, -1, "polished_diorite_slab[type=bottom]")
     for x in (-1, 1):
-        m.put(x, 4, 1, "tuff_brick_stairs[facing=south,half=top]")
+        m.put(x, 4, 1, "polished_diorite_stairs[facing=south,half=top]")
     m.put(0, 4, 1, "chiseled_deepslate").box(0, 1, 1, 0, 3, 1, "polished_blackstone_wall").put(0, 5, 1, "lightning_rod[facing=up]")
     for x, z in ((-2, 1), (2, 1), (-2, 2), (2, 2), (-1, 2), (1, 2)):
         m.put(x, 1, z, CANDLES)
@@ -184,7 +185,7 @@ f.room("last_step", "entrance", ((8, 10), (8, 10)), ["font", "niche_light", "cro
 f.room("ambulatory", "passage", ((5, 6), (10, 15)), ["niche_light", "loculi"], max_doors=5, inside={"guards": between(0, 2), "theme": "slop_poi:storeroom"})
 f.room("ossuary", "sacred", ((6, 9), (6, 9)), ["niche_light", "loculi", "slab_tomb"], max_doors=4, inside={"guards": between(0, 2), "theme": "slop_poi:chapel"})
 f.room("crossing", "sacred", ((11, 13), (11, 13)), ["slab_tomb", "votive", "opened_tomb", "loculi", "niche_light"], height=(5, 5), form="cross", max_doors=5, inside={"guards": between(1, 3), "theme": "slop_poi:chapel"})
-f.room("buried_nave", "ceremonial", ((15, 19), (21, 27)), ["organ", "restless_bier", "crown", "pews"], height=(10, 11), form="nave", needs=["organ", "restless_bier"], lifts=["not_at_entrance"], max_doors=6,
+f.room("buried_nave", "ceremonial", ((15, 19), (21, 27)), ["organ", "restless_bier", "crown", "taper", "pews"], height=(10, 11), form="nave", needs=["organ", "restless_bier"], lifts=["not_at_entrance"], max_doors=6,
        inside={"guards": between(2, 4), "theme": "slop_poi:chapel"})
 f.room("rotunda", "ceremonial", ((13, 15), (13, 15)), ["guard_bier", "votive", "loculi"], height=(9, 11), form="round", needs=["guard_bier"], lifts=["not_at_entrance"], max_doors=5, inside={"theme": "slop_poi:armory"})
 f.room("dig", "service", ((8, 11), (9, 12)), ["spoil_cart", "opened_tomb", "shoring", "sorting_bench", "lamp"], form="cave", max_doors=5, inside={"guards": between(2, 3), "theme": "slop_poi:workshop"}, **down)
@@ -310,7 +311,7 @@ f.style("sunken_cathedral", {
 dug = f.history("being_dug_up", ["pillager", "vindicator", "skeleton"], ["slop_poi:themes/chapel"], light=1.0)
 f.house("sunken_cathedral", snug=False, rooms= ["last_step", *["buried_nave"] * 3, *["rotunda"] * 4, "beast_cage", "foremans_hall", "founders_crypt", kitchen, cells, cells, guards, guards],
         optional=[("ambulatory", 3), ("ossuary", 4), ("crossing", 2), ("dig", 2), ("bunk_vault", 1)], histories=[dug], land="dry_land",
-        wide=(111, 127), high=(37, 37), route=(18, 22), branches=(14, 26), loops=(0, 6), down=(4, 4), locks=(1, 2), secrets=(1, 3), count=(72, 88), max_mobs=140, depth=(8, 24), storey=6, galleries=True, way_out=True, max_open=0.4,
+        wide=(111, 127), high=(37, 37), route=(18, 22), branches=(14, 26), loops=(0, 6), down=(4, 4), locks=(1, 2), secrets=(1, 3), count=(72, 88), max_mobs=140, depth=(8, 24), storey=6, galleries=True, way_out=True, max_open=0.4, max_fluid=0.1,
         loop_kinds={"open": 3, "shortcut": 1}, shape={"branch_from": "anywhere", "branch_length": between(1, 8), "doors": 4, "max_depth": 32},
         rules=[{"rooms": [f.id("founders_crypt")], "requires": [{"end_of_main_route": True}]}],
         key=illagers.key("Founder's Key", "He had it buried with him. Somebody had it copied.", guard=2, chest=1))

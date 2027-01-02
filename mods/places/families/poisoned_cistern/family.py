@@ -131,7 +131,7 @@ down = {"requires": [{"floor": {"max": -1}}]}
 f.room("valve_room", "entrance", ((7, 9), (7, 9)), ["valve", "pipes", "wall_lamp", "slime_growth"], height=(5, 5), form="eight_sided", max_doors=4)
 f.room("culvert", "passage", ((5, 6), (10, 15)), ["trough", "pipes", "wall_lamp", "slime_growth"], max_doors=5, inside={"guards": between(0, 2), "mobs": DROWNED})
 f.room("wheel_hall", "ceremonial", ((15, 17), (19, 23)), ["water_wheel", "sea_lamp", "drowned_goods", "slime_growth"], height=(10, 11), form="nave", needs=["water_wheel"], lifts=["not_at_entrance"], max_doors=6, inside={"guards": between(1, 3), "mobs": DROWNED, "theme": "slop_poi:storeroom"})
-f.room("settling_basin", "ceremonial", ((13, 15), (13, 15)), ["water_bearer", "slime_growth", "wall_lamp"], height=(9, 11), form="round", needs=["water_bearer"], lifts=["not_at_entrance"], max_doors=5, inside={"theme": "slop_poi:armory"})
+f.room("settling_basin", "ceremonial", ((13, 15), (13, 15)), ["water_bearer", "wall_lamp", "slime_growth"], height=(9, 11), form="round", needs=["water_bearer"], lifts=["not_at_entrance"], max_doors=5, inside={"theme": "slop_poi:armory"})
 f.room("pump_room", "service", ((9, 11), (9, 12)), ["pump", "pipes", "valve", "drowned_goods"], height=(5, 5), form="cross", max_doors=5, inside={"guards": between(1, 2), "mobs": DROWNED, "theme": "slop_poi:workshop"}, **down)
 f.room("still_room", "service", ((6, 8), (7, 9)), ["still_bench", "herb_racks", "hanging_lamp"], needs=["still_bench"], max_doors=3, count={"max": 3}, inside={"guards": between(1, 2), "mobs": WITCHES, "theme": "slop_poi:workshop"}, **down)
 f.room("keepers_rest", "living", ((6, 8), (6, 9)), ["keepers_bunks", "slop_poi:crates", "hanging_lamp", "slime_growth"], max_doors=3, count={"max": 2}, inside={"guards": between(0, 2), "mobs": DROWNED, "theme": "slop_poi:barracks"})
@@ -211,6 +211,6 @@ f.style("green_copper", {
     doors={}, roof_shapes=[{"id": "slop_poi:parapet"}], window_shapes=[{"id": "slop_poi:none"}], outside={"roof": {"belfry": False}, "around": around})
 wet = f.history("still_poisoned", ["drowned", "witch"], ["slop_poi:themes/storeroom"], light=1.0)
 f.house("green_copper", ["valve_room", "wheel_hall", "settling_basin", "settling_basin", "pump_room", "still_room", "keepers_rest", "intake"], [("culvert", 4), ("pump_room", 1), ("still_room", 1), ("keepers_rest", 1)], histories=[wet], land="open_land",
-        wide=(57, 63), high=(31, 31), route=(8, 11), branches=(4, 8), loops=(1, 4), down=(3, 3), secrets=(0, 1), count=(18, 24), max_mobs=45, depth=(6, 18), storey=6, max_open=0.45, galleries=True, way_out=True,
+        wide=(61, 63), high=(31, 31), route=(8, 11), branches=(4, 8), loops=(1, 4), down=(3, 3), secrets=(0, 1), count=(18, 22), max_mobs=45, depth=(6, 18), storey=6, max_open=0.45, max_fluid=0.1, galleries=True, way_out=True,
         shape={"branch_from": "anywhere", "branch_length": between(1, 4), "doors": 4}, rules=[{"rooms": [f.id("intake")], "requires": [{"end_of_main_route": True}]}],
         key=illagers.key("Water Warden's Key", "Green with age. It smells of almonds.", chest=2, guard=1))

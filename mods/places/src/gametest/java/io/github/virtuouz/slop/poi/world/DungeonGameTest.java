@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.TrialSpawnerBlock;
@@ -42,7 +44,6 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 
 /** The dungeons as built: what a chunk of them costs, and a trial from its first mob to its pay. */
 public final class DungeonGameTest implements FabricGameTest {
@@ -127,7 +128,8 @@ public final class DungeonGameTest implements FabricGameTest {
                         since.set(System.nanoTime());
                     } else {
                         cost.computeIfAbsent(
-                                        part, key -> Collections.synchronizedList(new ArrayList<>()))
+                                        part,
+                                        key -> Collections.synchronizedList(new ArrayList<>()))
                                 .add((System.nanoTime() - since.get()) / 1000);
                     }
                 };
@@ -135,7 +137,9 @@ public final class DungeonGameTest implements FabricGameTest {
         return cost;
     }
 
-    /** The dungeons where the world has them: cost, size in the save, and the same when read back. */
+    /**
+     * The dungeons where the world has them: cost, size in the save, and the same when read back.
+     */
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 24000, batch = "slopPlacesDungeonNature")
     public void dungeonsComeWithTheWorld(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(Level.NETHER);
@@ -143,12 +147,13 @@ public final class DungeonGameTest implements FabricGameTest {
         Map<String, List<Long>> cost = listen();
         List<FamilyGameTest.Found> all = new ArrayList<>();
         for (String set : List.of("slop_poi:places", "slop_places:landmarks")) {
-            FamilyGameTest.natural(level, set).forEach((family, found) -> {
-                if (DUNGEONS.contains(family)) {
-                    LOGGER.info("{} at {} spots", family, found.size());
-                    found.stream().limit(3).forEach(all::add);
-                }
-            });
+            FamilyGameTest.natural(level, set)
+                    .forEach((family, found) -> {
+                        if (DUNGEONS.contains(family)) {
+                            LOGGER.info("{} at {} spots", family, found.size());
+                            found.stream().limit(3).forEach(all::add);
+                        }
+                    });
         }
         LOGGER.info("Before any dungeon was built: {}", summary(cost));
         List<String> wrong = new ArrayList<>();
@@ -319,13 +324,15 @@ public final class DungeonGameTest implements FabricGameTest {
         helper.runAfterDelay(
                 2 * STAY,
                 () -> {
-                    LOGGER.info("PLAYERS the dungeon, being made: {}; {}", ticks.sum(), summary(cost));
+                    LOGGER.info(
+                            "PLAYERS the dungeon, being made: {}; {}", ticks.sum(), summary(cost));
                     List<Room> rooms = new ArrayList<>();
                     for (BlockPos corner : corners) {
                         place.plan().rooms().stream()
                                 .filter(room -> !rooms.contains(room))
-                                .min(Comparator.comparingDouble(room ->
-                                        middle(place, room).atY(0).distSqr(corner)))
+                                .min(
+                                        Comparator.comparingDouble(
+                                                room -> middle(place, room).atY(0).distSqr(corner)))
                                 .ifPresent(rooms::add);
                     }
                     for (int i = 0; i < 4; i++) {
@@ -344,7 +351,9 @@ public final class DungeonGameTest implements FabricGameTest {
                 3 * STAY,
                 () -> {
                     LOGGER.info(
-                            "PLAYERS in four corners of it: {}, {} now", ticks.sum(), ticks.alive());
+                            "PLAYERS in four corners of it: {}, {} now",
+                            ticks.sum(),
+                            ticks.alive());
                     ticks.over = true;
                     players.forEach(ServerPlayer::discard);
                     helper.succeed();
@@ -433,11 +442,17 @@ public final class DungeonGameTest implements FabricGameTest {
                 }
             }
         }
-        LOGGER.info("{}: at least {} blocks over a ceiling, {} holes in them", family, least, holes);
+        LOGGER.info(
+                "{}: at least {} blocks over a ceiling, {} holes in them", family, least, holes);
         if (least < COVER || holes > 0) {
             wrong.add(family + ": " + least + " blocks over a ceiling, " + holes + " holes");
         }
-        LOGGER.info("{}: {} of {} wall blocks open (doors and stairs), {} wet", family, open, walls, wet);
+        LOGGER.info(
+                "{}: {} of {} wall blocks open (doors and stairs), {} wet",
+                family,
+                open,
+                walls,
+                wet);
         if (wet > 0 || open * 20 > walls) {
             wrong.add(family + ": " + open + " of " + walls + " wall blocks open, " + wet + " wet");
         }
@@ -446,51 +461,72 @@ public final class DungeonGameTest implements FabricGameTest {
     private static List<Mob> of(ServerLevel level, BlockPos spawner) {
         return level.getEntitiesOfClass(
                 Mob.class,
-                new AABB(spawner).inflate(24),
+                new AABB(spawner).inflate(10),
                 mob -> mob.isAlive() && Watch.of(mob).isEmpty());
     }
 
     @SuppressWarnings("removal")
     private static void trial(GameTestHelper helper, String poi, BlockPos at) {
         ServerLevel level = helper.getLevel();
+        // Test worlds have it off, and a trial spawner asks for it too.
+        var spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        spawning.set(true, level.getServer());
         KeysGameTest.Built place = build(level, poi, 3, at);
-        List<BlockPos> spawners = new ArrayList<>();
+        // One of each kind of trial, each with a player of its own, all at the same time.
+        Map<String, BlockPos> spawners = new TreeMap<>();
+        int all = 0;
         for (Marker marker : place.plan().markers()) {
             if (marker.kind() == Marker.Kind.LOOT && marker.id().startsWith(Trial.SPAWNER)) {
                 BlockPos pos = place.at(marker.pos().x(), marker.pos().y(), marker.pos().z());
                 helper.assertTrue(
                         level.getBlockEntity(pos) instanceof TrialSpawnerBlockEntity,
                         "no trial spawner at " + pos);
-                spawners.add(pos);
+                spawners.putIfAbsent(marker.table(), pos);
+                all++;
             }
         }
-        helper.assertTrue(spawners.size() >= 3, "only " + spawners.size() + " trial spawners");
-        BlockPos first = spawners.get(0);
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        player.setGameMode(GameType.SURVIVAL);
-        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
-        player.setHealth(1000);
-        player.teleportTo(level, first.getX() + 0.5, first.getY() + 1, first.getZ() + 0.5, 0, 0);
-        int[] slain = {0};
+        LOGGER.info("{}: {} trial spawners of the kinds {}", poi, all, spawners.keySet());
+        helper.assertTrue(all >= 3, "only " + all + " trial spawners");
+        List<ServerPlayer> players = new ArrayList<>();
+        Map<String, Set<Mob>> slain = new TreeMap<>();
+        spawners.forEach((id, pos) -> {
+            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            player.setGameMode(GameType.SURVIVAL);
+            player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            player.teleportTo(level, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
+            players.add(player);
+            slain.put(id, new HashSet<>());
+        });
         helper.onEachTick(() -> {
-            player.setHealth(1000);
+            players.forEach(player -> player.setHealth(1000));
             if (helper.getTick() % 20 == 0) {
-                for (Mob mob : of(level, first)) {
-                    mob.kill();
-                    slain[0]++;
-                }
+                spawners.forEach((id, pos) -> {
+                    for (Mob mob : of(level, pos)) {
+                        mob.kill();
+                        slain.get(id).add(mob);
+                    }
+                });
             }
         });
         helper.succeedWhen(() -> {
-            TrialSpawnerState state = level.getBlockState(first).getValue(TrialSpawnerBlock.STATE);
-            helper.assertTrue(
-                    state == TrialSpawnerState.COOLDOWN, "still " + state + " after " + slain[0]);
-            long paid =
-                    level.getEntitiesOfClass(ItemEntity.class, new AABB(first).inflate(6)).size();
-            LOGGER.info("{}: {} slain, {} items paid", poi, slain[0], paid);
-            helper.assertTrue(slain[0] >= 4, "only " + slain[0] + " came");
-            helper.assertTrue(paid > 0, "nothing was paid");
-            player.discard();
+            spawners.forEach((id, pos) -> {
+                int total = SlopPoi.catalog().trial(id).orElseThrow().total();
+                int fought = slain.get(id).size();
+                TrialSpawnerState state =
+                        level.getBlockState(pos).getValue(TrialSpawnerBlock.STATE);
+                helper.assertTrue(
+                        state == TrialSpawnerState.COOLDOWN,
+                        id + " is still " + state + " after " + fought + " of " + total);
+                helper.assertTrue(
+                        fought >= total, id + ": only " + fought + " of " + total + " came");
+                helper.assertTrue(
+                        !level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(6))
+                                .isEmpty(),
+                        id + " paid nothing");
+            });
+            slain.forEach((id, mobs) -> LOGGER.info("{}: {} slain, paid", id, mobs.size()));
+            players.forEach(ServerPlayer::discard);
+            spawning.set(false, level.getServer());
         });
     }
 }

@@ -152,6 +152,33 @@ A keep only in deserts took 22.7 and 36.7 s before, 1.6 and 3.3 s after.
 These are one run each on a busy machine, and the runs after were 10 to 40% slower for the same
 work.
 
+## Planning a large dungeon
+
+How long the planner of Slop POI takes for one place below the ground, by size. Plain rooms, one to six halls of two floors'
+height, 200 seeds each, on a busy machine:
+
+| Wide and long | Rooms | Floors down | Seeds with a plan | On average | Slowest |
+|---|---|---|---|---|---|
+| 31 | 12 | 1 | 200 of 200 | 30 ms | 0.4 s |
+| 47 | 24 | 2 | 200 of 200 | 43 ms | 0.7 s |
+| 79 | 40 | 3 | 200 of 200 | 87 ms | 0.8 s |
+| 79 | 60 | 3 | 200 of 200 | 139 ms | 1.9 s |
+| 127 | 80 | 4 | 200 of 200 | 325 ms | 1.4 s |
+| 127 | 100 | 4 | 200 of 200 | 572 ms | 3.2 s |
+| 127 | 127 | 5 | 200 of 200 | 781 ms | 4.1 s |
+
+The limits are 127 blocks, which is as far as the game builds a structure from its first chunk, and 128 rooms, which is ours:
+a file that asks for more is an error when the pack is read. With that limit taken out for a test (40 seeds):
+
+| Wide and long | Rooms | Floors down | Seeds with a plan | On average | Slowest |
+|---|---|---|---|---|---|
+| 127 | 160 | 6 | 40 of 40 | 3.7 s | 11.8 s |
+| 127 | 200 | 7 | 40 of 40 | 6.3 s | 22 s |
+
+So more rooms still fit, but the thread that makes the chunk waits too long. What breaks first is the room for them: 128 rooms on
+5 floors down have a plan for 20 of 20 seeds if the place is 79 wide, and for 3 of 20 if it is 63 wide. Leave about 250
+square blocks of every floor for each room that is on it.
+
 ## Frame time of a player's game
 
 This needs a real graphics card, so it is done by hand. On Windows, with the jars built in WSL:

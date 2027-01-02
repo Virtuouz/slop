@@ -65,3 +65,17 @@ tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
     systemProperty 'slop.places.share', project.findProperty('placeShare') ?: '0'
     systemProperty 'slop.places.shareOf', project.findProperty('placeShareOf') ?: ''
 }
+
+// -PplaceTests=Dungeon,Share runs only the test classes with one of these in their name.
+tasks.named('processGametestResources') {
+    def only = (project.findProperty('placeTests') ?: '').tokenize(',')
+    inputs.property('only', only)
+    doLast {
+        if (only) {
+            def file = new File(destinationDir, 'fabric.mod.json')
+            def mod = new groovy.json.JsonSlurper().parse(file)
+            mod.entrypoints['fabric-gametest'] = mod.entrypoints['fabric-gametest'].findAll { name -> only.any { name.contains(it) } }
+            file.text = groovy.json.JsonOutput.toJson(mod)
+        }
+    }
+}

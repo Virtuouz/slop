@@ -230,7 +230,7 @@ class Family:
             "mobs": [m if isinstance(m, dict) else {"id": f"minecraft:{m}"} for m in mobs], "loot": [{"id": t} for t in loot]})
 
     def house(self, style, rooms, optional=(), rare=(), histories=("slop_poi:occupied",), snug=True, *, land, wide, long=None, high, route, branches=(0, 1), count=None,
-              loops=(0, 0), up=(0, 0), down=(0, 0), locks=None, secrets=None, loop_kinds=None, hubs=None, rules=(), key=None, max_mobs=None, depth=None, storey=None, galleries=False, way_out=False, shape=None, max_open=0.25, **site):
+              loops=(0, 0), up=(0, 0), down=(0, 0), locks=None, secrets=None, loop_kinds=None, hubs=None, rules=(), key=None, max_mobs=None, depth=None, storey=None, galleries=False, way_out=False, shape=None, max_open=0.25, max_fluid=0, **site):
         """The shape, the purpose and the place of a house in one: which rooms it has, how they hang together, where it stands.
         Optional rooms are names, or pairs of a name and its weight. With `depth` it lies so far below the land, with a stair down to it. `shape` is for what else the map's shape can say."""
         name = self.name
@@ -247,7 +247,7 @@ class Family:
                      rules=list(rules))
         self.poi(name, snug=snug, purpose=self.id(name), styles=[{"id": self.id(style)}],
                  histories=[{"id": h} if isinstance(h, str) else {"id": h[0], "weight": h[1]} for h in histories],
-                 site={"kind": "slop_poi:surface"} if not depth else {"kind": "slop_poi:underground", "settings": {"min_depth": depth[0], "max_depth": depth[1], "max_open": max_open, "shaft": True}},
+                 site={"kind": "slop_poi:surface"} if not depth else {"kind": "slop_poi:underground", "settings": {"min_depth": depth[0], "max_depth": depth[1], "max_open": max_open, **({"max_fluid": max_fluid} if max_fluid else {}), "shaft": True}},
                  size={"width": between(*wide), "length": between(*(long or wide)), "height": between(*high)},
                  floors={"up": between(*up), "down": between(*down)}, **({"key": key} if key else {}), **({"max_mobs": max_mobs} if max_mobs else {}), **({"storey": storey} if storey else {}), **({"galleries": True} if galleries else {}), **({"way_out": True} if way_out else {}))
         self.ground(name, self.land(land), **site)
@@ -284,7 +284,7 @@ class Family:
         file = f"data/{self.space}/worldgen/structure/{name}.json"
         self.files[file] = encode({**json.loads(self.files[file]), "terrain_adaptation": "none"})
 
-    def ground(self, name, biomes, apron=4, max_slope=3):
+    def ground(self, name, biomes, apron=4, max_slope=6):
         """Says where the place stands. Slop POI draws it among all ordinary places; the structure is for one of its own,
         so that /place and /locate know it by name."""
         poi = json.loads(self.files[f"data/{self.space}/slop_poi/poi/{name}.json"])

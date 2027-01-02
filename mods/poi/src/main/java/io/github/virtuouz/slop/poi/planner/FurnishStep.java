@@ -502,7 +502,9 @@ final class FurnishStep implements Step {
                 return false;
             }
             // Head height and below is where a player walks.
-            if (cell.kind() != Marker.Kind.DECOR && y < 2) {
+            // A basin is one piece: the water within its rim isn't floor that was cut off.
+            boolean basin = filling.halls && cell.id().startsWith("minecraft:water");
+            if ((cell.kind() != Marker.Kind.DECOR || basin) && y < 2) {
                 standing.add(new int[] {x, z});
             } else if (at == Piece.At.CEILING && y < 2) {
                 return false;

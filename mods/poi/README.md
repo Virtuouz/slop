@@ -75,7 +75,7 @@ The kinds say what the land has to be like, not which dimension it is:
 | Kind | Stands | Settings (default) |
 |---|---|---|
 | `slop_poi:surface` | on flat enough ground, not by a cliff, not in deep water or lava; never where the dimension has a ceiling | `max_slope` (3): most blocks between the highest and lowest ground. `max_water` (1). `apron` (0): how many blocks around the walls the land has to be as good as under them, and no other structure may stand under it |
-| `slop_poi:underground` | in the rock, without fluid, its ground being the land above | `min_depth` (8), `max_depth` (32): rock above it. `max_open` (0.1): share that may already be cave. `shaft` (false): the land above the way in has to be dry |
+| `slop_poi:underground` | in the rock, without fluid, its ground being the land above | `min_depth` (8), `max_depth` (32): rock above it. `max_open` (0.1): share that may already be cave. `max_fluid` (0): share that may be water or lava, which the walls then keep out. `shaft` (false): the land above the way in has to be dry on one side |
 | `slop_poi:below_ceiling` | on solid ground above the sea, with room below the ceiling, as in the Nether | `max_slope` (4). `roof_margin` (8): distance to the highest block of the ceiling |
 | `slop_poi:floating_island` | on an island over the void, with ground all around | `max_slope` (4). `margin` (4): island around it. `thickness` (3) |
 

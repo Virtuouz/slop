@@ -163,8 +163,7 @@
               "registry": "slop_weapons:weapon_type",
               "types": [
                 "slop_weapons:hatchet",
-                "slop_weapons:battle_axe",
-                "slop_weapons:dagger"
+                "slop_weapons:battle_axe"
               ]
             }
           ]

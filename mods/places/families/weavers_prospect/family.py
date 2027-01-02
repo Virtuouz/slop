@@ -130,6 +130,6 @@ f.style("broken_rock", {
     doors={}, roof_shapes=[{"id": "slop_poi:parapet"}], window_shapes=[{"id": "slop_poi:none"}], outside={"roof": {"belfry": False}, "around": around})
 spun = f.history("spun_over", ["spider", "cave_spider"], ["slop_poi:themes/workshop"], light=0.9)
 f.house("broken_rock", ["dig_mouth", "prospectors_camp", "drip_hall", "web_den", "web_den", "brood_pit"], [("crawlway", 4), ("hanging_larder", 2), ("mushroom_cave", 2), ("seam", 2)], histories=[spun], land="high_land",
-        wide=(47, 55), high=(25, 25), route=(6, 8), branches=(3, 6), loops=(1, 3), down=(2, 2), count=(13, 17), max_mobs=30, depth=(6, 18), storey=6, max_open=0.5, way_out=True,
+        wide=(47, 55), high=(25, 25), route=(6, 8), branches=(3, 6), loops=(1, 3), down=(2, 2), count=(13, 17), max_mobs=30, depth=(6, 18), storey=6, max_open=0.5, max_fluid=0.1, way_out=True,
         shape={"branch_from": "anywhere", "branch_length": between(1, 3), "doors": 4}, rules=[{"rooms": [f.id("brood_pit")], "requires": [{"end_of_main_route": True}]}],
         key=illagers.key("Assayer's Key", "He had it round his neck. He still has.", chest=2))

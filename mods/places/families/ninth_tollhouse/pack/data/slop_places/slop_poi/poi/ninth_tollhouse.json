@@ -47,7 +47,7 @@
     "kind": "slop_poi:surface",
     "settings": {
       "apron": 4,
-      "max_slope": 3
+      "max_slope": 6
     }
   },
   "size": {

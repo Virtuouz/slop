@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "743c11b8654c61f7104dc1e79a5ade56add06b0ef51dfbd20f94a0abe60a9e9c",
+  "source": "eeeb4f96683fd1a70b90c81916beebffef883779e750311eadd6befa811001ef",
   "files": {
     "data/slop_places/slop_poi/piece/deep_mine/cage.json": "2d82676ec1acb17a34d08ba0457d8916b3e0c7d972fed80a33317d6f80215017",
     "data/slop_places/slop_poi/piece/deep_mine/cook_fire.json": "87200b136b4a4edf988a5c9d5a872209b1945cfb5b27370b318c7866af114d62",
@@ -19,7 +19,7 @@
     "data/slop_places/slop_poi/piece/deep_mine/spoil_2.json": "67aaf3f29c1ff1aa6b6c588cb555cd8c79146e385063381d6fe202b30d4b868d",
     "data/slop_places/slop_poi/piece/deep_mine/tally.json": "8e6964fc9e6b8a728dac6cb05c7fa93e22387b77f41ed7ff29971e269734187c",
     "data/slop_places/slop_poi/piece/deep_mine/windlass.json": "b7ee8e4ee664fcf17cb894750052d308569f81ad2eeb92790e18c7ba0f5c39fb",
-    "data/slop_places/slop_poi/poi/deep_mine.json": "1d7964f8011ca4d4344e4dad3ba162f7051c85590705f1ca32142ef1a893e2f3",
+    "data/slop_places/slop_poi/poi/deep_mine.json": "2922b985e029d6349a11e521a1cf5579e6058be2bfb12e6b1c60b4086a34461d",
     "data/slop_places/slop_poi/purpose/deep_mine/deep_mine.json": "e9653181d12a110f21810acd46191c63597427f1b93671f5ad347c8c2d669969",
     "data/slop_places/slop_poi/room/deep_mine/gallery.json": "e811932c624047b6b755a3c2db25c8f42699853f78251b4b676cea5e4f25ac2a",
     "data/slop_places/slop_poi/room/deep_mine/pens.json": "e3b773d03ef3d76fcbbb96800509f93ace517c64b954d562f333deb913238592",

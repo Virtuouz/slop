@@ -46,8 +46,8 @@ ARMS = [item("iron_sword", 4, worn=True), item("iron_axe", 3, worn=True), item("
 # theme: (chest, barrel)
 THEMES = {
     "kitchen": ([pool(4, 7, *FOOD), pool(0, 2, item("bowl", 4, 1, 3), item("bucket", 1), item("charcoal", 4, 2, 5), item("emerald", 1)),
-                 weapon(0.1, "hatchet", "battle_axe", "dagger")],
-                [pool(2, 4, *FOOD), weapon(0.1, "hatchet", "battle_axe", "dagger")]),
+                 weapon(0.1, "hatchet", "battle_axe")],
+                [pool(2, 4, *FOOD), weapon(0.1, "hatchet", "battle_axe")]),
     "armory": ([pool(3, 5, *ARMS), pool(1, 1, item("arrow", 6, 6, 16), item("iron_ingot", 4, 1, 4), item("leather", 2, 1, 3)),
                 weapon(0.6, "sword", "hammer", "great_hammer", "ultra_greatsword", "battle_axe", "short_bow", "long_bow", "spear")],
                [pool(1, 2, item("arrow", 8, 5, 14), item("stick", 3, 2, 6), item("iron_nugget", 4, 3, 9), item("flint", 3, 2, 5),

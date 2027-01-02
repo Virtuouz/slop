@@ -814,6 +814,12 @@ Further ideas without a probe yet: R3 places that know
 each other; R4 planned openings into caves; R5 one-room POIs; R6 routes that go up and down; R7 shaping land beyond the footprint
 (`docs/places-and-land.md`, a proposal today). Each starts with a probe and a stop rule, and none blocks the pilot.
 
+### Where the tasks stand, 2027-01-02
+
+T1 to T14 and T17 to T19 are built. T15, T16, U1 and U2 are not started. Left over from them: T9's trial by an agent who
+doesn't know the planner, T11's judgement of 20 pairs by two people and T13's of 24 ideas, all of which need others than
+the author.
+
 ### First three briefs
 
 **T1. Make the offline check see what the game sees.**
@@ -880,7 +886,7 @@ family, or 1 to 5 hours for 500: those must be split or sampled.
 
 ### What the pilot measures
 
-All targets are provisional. Nothing here has been measured for a real family yet.
+All targets are provisional; what the pilot found is below the table.
 
 | Measure | How | Target |
 |---|---|---|
@@ -892,6 +898,30 @@ All targets are provisional. Nothing here has been measured for a real family ye
 | Repeats | Families seen twice in ten visits | See below |
 | Density | Walks of 2,000 blocks in five seeds: minutes between places, by tier | 3 to 6 minutes between scenes, 15 to 30 between landmarks |
 | Empty land | Share of the walk with nothing built in sight | At least 60% |
+
+### What the pilot measured, 2027-01-02
+
+25 families and three dungeons (section 6). Kept means the threshold of the table above stays, missing means nobody has
+measured it: that is not a pass.
+
+| Measure | Result | Threshold |
+|---|---|---|
+| Authoring effort per family | Missing: all were written in one go by one author, and no count was kept for each | Kept, count it from the next batch on |
+| Accepted at first review | Missing as a number. The author's own look at every picture sent back most outsides once | Kept, needs a second reader |
+| Reuse | 19% of the pieces that rooms name come from the shared library. 24 of 28 families share the makers of illager rooms or yards in `tools/poi` | 50 to 75% is dropped: the pieces that make a place its own are its own. Share makers, not furniture |
+| Sites, Tollhouse | 333 of 560 spots, 19 to 28 of 40 in each of 14 biomes | Kept at 10%. Half of the spots that are dry and in the right biome is the new aim |
+| Sites, deep mine | 12 of 240 spots with the ground 3 blocks uneven at most, 106 of 240 with 10 | As above |
+| Plans | 25 families, 200 seeds each: all. The dungeons: 1,000 seeds each | 1,000 seeds before release |
+| Likeness | `catalog.py check`: none of the 28 too near another | Kept |
+| Without combat | 11 of 25 | A quarter, kept |
+| Density | One scene in about 6 minutes of walking, one house in about 15 to 20, one landmark in about 30 *(calculated from the share of filled spots, not walked)* | Kept. Play test before any distance changes |
+| Repeats, empty land | Missing | Kept |
+
+**Format.** Python source for each family stays. Nobody missed a general format, and drawings made by a small program
+(statues, towers, aqueducts) are what gave the places their outline.
+
+**Density.** Three distances in `config/slop_poi.json` are all there is to tune: `scene_distance` 12, `distance` 24,
+`landmark_distance` 72. Half a distance is four times the places. Places wider than 64 blocks count as landmarks.
 
 **Repeats.** If all families are equally likely, the chance that ten visited places include a repeat is 88% with 25 families,
 37% with 100 and 9% with 500 *(calculated)*. Twenty visits with 100 families give 87%. Unequal weights and biomes make it worse. So variety

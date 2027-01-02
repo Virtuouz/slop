@@ -49,6 +49,7 @@ public final class ResidentsGameTest implements FabricGameTest {
     private static Map<String, Integer> opened(GameTestHelper helper, String table) {
         BlockPos pos = new BlockPos(1, 2, 1);
         Map<String, Integer> found = new TreeMap<>();
+        Map<String, Integer> blades = new TreeMap<>();
         for (int i = 0; i < OPENINGS; i++) {
             helper.setBlock(pos, Blocks.AIR);
             fill(helper, pos, barrel(), table);
@@ -58,12 +59,15 @@ public final class ResidentsGameTest implements FabricGameTest {
                 if (!stack.isEmpty()) {
                     String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
                     found.merge(id, 1, Integer::sum);
+                    if (id.startsWith("slop_weapons:")) {
+                        blades.merge(stack.getHoverName().getString(), 1, Integer::sum);
+                    }
                 }
             }
             container.clearContent();
         }
         helper.setBlock(pos, Blocks.AIR);
-        LOGGER.info("{} over {} openings: {}", table, OPENINGS, found);
+        LOGGER.info("{} over {} openings: {}, blades {}", table, OPENINGS, found, blades);
         return found;
     }
 

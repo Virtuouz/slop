@@ -18,9 +18,10 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
      * @param minDepth fewest blocks between the place and the lowest land above it
      * @param maxDepth most of them
      * @param maxOpen share of the space that may already be cave
+     * @param maxFluid share of the space that may be water or lava; the walls keep it out
      * @param shaft whether a way leads up, so that the land above has to be dry
      */
-    record Settings(int minDepth, int maxDepth, float maxOpen, boolean shaft) {}
+    record Settings(int minDepth, int maxDepth, float maxOpen, float maxFluid, boolean shaft) {}
 
     /** Rock wanted around the place. */
     private static final int MARGIN = 3;
@@ -45,6 +46,9 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
                                                     Codec.floatRange(0, 1)
                                                             .optionalFieldOf("max_open", 0.1F)
                                                             .forGetter(Settings::maxOpen),
+                                                    Codec.floatRange(0, 1)
+                                                            .optionalFieldOf("max_fluid", 0F)
+                                                            .forGetter(Settings::maxFluid),
                                                     Codec.BOOL
                                                             .optionalFieldOf("shaft", false)
                                                             .forGetter(Settings::shaft))
@@ -94,7 +98,7 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
             if (reason == null) {
                 Facing entrance = Facing.values()[random.nextInt(4)];
                 if (settings.shaft()) {
-                    entrance = grid.entrance(terrain, MARGIN, floor, random);
+                    entrance = grid.entrance(terrain, MARGIN, floor, random, true);
                     Grid.Point up = grid.outside(entrance, MARGIN).get(0);
                     Terrain.Column column = terrain.column(up.x(), up.z());
                     if (column.top() > column.ground()) {
@@ -111,38 +115,33 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
         return SiteKind.refused(reason);
     }
 
-    /**
-     * Whether the way up has to end in water, wherever the floor will be. All four sides must be
-     * higher than the place, so the entrance is on the lowest, as that is closest to the floor.
-     */
+    /** Whether the way up ends in water on all four sides. */
     private static boolean everyWayUpIsWet(Grid grid, Terrain terrain) {
-        int lowest = Integer.MAX_VALUE;
-        boolean wet = true;
         for (Facing side : Facing.values()) {
             Grid.Point up = grid.outside(side, MARGIN).get(0);
             Terrain.Column column = terrain.column(up.x(), up.z());
-            boolean water = column.top() > column.ground();
-            if (column.ground() < lowest) {
-                lowest = column.ground();
-                wet = water;
-            } else if (column.ground() == lowest) {
-                wet &= water;
+            if (column.top() <= column.ground()) {
+                return false;
             }
         }
-        return wet;
+        return true;
     }
 
     /** Why the rock at this height won't do, or null. */
     private static String fill(
             Grid grid, Terrain terrain, Settings settings, int floor, int height) {
         int open = 0;
+        int fluid = 0;
         int cells = 0;
         for (Grid.Point point : grid.points()) {
             Terrain.Column column = terrain.column(point.x(), point.z());
             for (int y = floor - MARGIN; y < floor + height + MARGIN; y++) {
                 Terrain.Cell cell = column.at(y);
                 if (cell == Terrain.Cell.WATER || cell == Terrain.Cell.LAVA) {
-                    return "a fluid in the way";
+                    if (settings.maxFluid() == 0) {
+                        return "a fluid in the way";
+                    }
+                    fluid++;
                 }
                 open += cell == Terrain.Cell.AIR ? 1 : 0;
                 cells++;
@@ -151,12 +150,16 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
         if (open > settings.maxOpen() * cells) {
             return "too much cave";
         }
+        if (fluid > settings.maxFluid() * cells) {
+            return "a fluid in the way";
+        }
         for (Facing side : Facing.values()) {
             Grid.Point point = grid.outside(side, MARGIN).get(0);
             Terrain.Column column = terrain.column(point.x(), point.z());
             for (int y = floor - MARGIN; y < floor + height + MARGIN; y++) {
                 Terrain.Cell cell = column.at(y);
-                if (cell == Terrain.Cell.WATER || cell == Terrain.Cell.LAVA) {
+                if (settings.maxFluid() == 0
+                        && (cell == Terrain.Cell.WATER || cell == Terrain.Cell.LAVA)) {
                     return "a fluid next to it";
                 }
             }

@@ -150,7 +150,10 @@ def corners(room):
     """Of a room that is no plain box, the open columns nearest to two opposite corners, and how high they are."""
     w, l = room["box"]["width"], room["box"]["length"]
     free = [(i // l, int(c, 36), i % l) for i, c in enumerate(room["open"])]
-    free = [(x, min(high, 7), z) for x, high, z in free if high >= 3]
+    # With air on all sides, as a camera that touches a wall looks through it.
+    high = {(x, z): c for x, c, z in free}
+    roomy = [(x, min(7, *(high.get((x + i, z + j), 0) for i in (-1, 0, 1) for j in (-1, 0, 1))), z) for x, c, z in free]
+    free = [c for c in roomy if c[1] >= 3] or [(x, min(c, 7), z) for x, c, z in free if c >= 3]
     return min(free, key=lambda c: c[0] + c[2] - c[1]), max(free, key=lambda c: c[0] + c[2] + c[1])
 
 

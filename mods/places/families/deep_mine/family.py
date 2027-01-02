@@ -86,5 +86,5 @@ f.style("mine_timber", {
     doors={}, roof_shapes=[{"id": "slop_poi:steep"}], window_shapes=[{"id": "slop_poi:grate"}],
     outside={"walls": {"base": 2, "support": "slop_poi:timber", "spacing": 4, "cornice": "slop_poi:none"}, "sod": True, "roof": {"belfry": False}, "around": around})
 f.house("mine_timber", ["shaft_house", "gallery", "the_face", "pens", "powder_store"], ["gallery"], land="high_land", wide=(23, 31), high=(18, 34), route=(4, 5), branches=(1, 3), down=(1, 3),
-        locks=(1, 1), count=(5, 7), max_mobs=12, rules=[{"rooms": [f.id("the_face")], "requires": [{"end_of_main_route": True}]}],
+        locks=(1, 1), count=(5, 7), max_mobs=12, max_slope=12, rules=[{"rooms": [f.id("the_face")], "requires": [{"end_of_main_route": True}]}],
         key=illagers.key("Overseer's Key", "He hums it, too.", guard=3, captive=2, chest=1))

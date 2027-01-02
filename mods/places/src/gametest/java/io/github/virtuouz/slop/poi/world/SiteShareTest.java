@@ -30,7 +30,8 @@ import org.slf4j.LoggerFactory;
  */
 public final class SiteShareTest implements FabricGameTest {
     private static final Logger LOGGER = LoggerFactory.getLogger("slop_places_test");
-    private static final int SPOTS = Integer.parseInt("0" + System.getProperty("slop.places.share"));
+    private static final int SPOTS =
+            Integer.parseInt("0" + System.getProperty("slop.places.share"));
     private static final List<String> OF =
             List.of(System.getProperty("slop.places.shareOf", "").split(","));
 
@@ -56,7 +57,9 @@ public final class SiteShareTest implements FabricGameTest {
         List<Holder<Biome>> wanted = new ArrayList<>();
         for (String id : recipe.poi().site().biomes()) {
             if (id.startsWith("#")) {
-                biomes.getTag(TagKey.create(Registries.BIOME, ResourceLocation.parse(id.substring(1))))
+                biomes.getTag(
+                                TagKey.create(
+                                        Registries.BIOME, ResourceLocation.parse(id.substring(1))))
                         .ifPresent(tag -> tag.forEach(wanted::add));
             } else {
                 biomes.getHolder(ResourceLocation.parse(id)).ifPresent(wanted::add);
