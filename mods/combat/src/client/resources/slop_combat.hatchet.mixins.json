@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.combat.client.mixin.hatchet",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["PieceRenderMixin"],
+  "injectors": {"defaultRequire": 1}
+}
