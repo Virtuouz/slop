@@ -130,12 +130,13 @@ public final class FightGameTest implements FabricGameTest {
                             mobs(level, house).stream()
                                     .filter(mob ->
                                             in(house, room, Watch.of(mob).orElseThrow().at()))
-                                    .forEach(mob -> LOGGER.info(
-                                            "No fight with {} of {}, {} from the player at {}",
-                                            mob,
-                                            Watch.of(mob).orElseThrow(),
-                                            mob.distanceTo(player),
-                                            player.position()));
+                                    .forEach(mob ->
+                                            LOGGER.info(
+                                                    "No fight with {} of {}, {} from the player at {}",
+                                                    mob,
+                                                    Watch.of(mob).orElseThrow(),
+                                                    mob.distanceTo(player),
+                                                    player.position()));
                         }
                     });
         }

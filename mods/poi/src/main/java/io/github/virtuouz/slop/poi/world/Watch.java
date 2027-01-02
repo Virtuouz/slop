@@ -17,7 +17,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -130,13 +132,20 @@ public record Watch(BlockPos at, Direction facing, Canvas.Duty duty) {
             }
         }
 
-        /** To somewhere near its first place, if the whole way there is on the floor. */
+        /**
+         * To somewhere near its first place, if the whole way there is on the floor. From there it
+         * has to see that place: a guard who strolled next door didn't notice who came into its own
+         * room.
+         */
         private boolean stroll(Watch watch) {
             BlockPos to =
                     watch.at.offset(
                             mob.getRandom().nextInt(2 * FAR + 1) - FAR,
                             0,
                             mob.getRandom().nextInt(2 * FAR + 1) - FAR);
+            if (!sees(to, watch.at)) {
+                return false;
+            }
             Path path = mob.getNavigation().createPath(to, 0);
             if (path == null || !path.canReach()) {
                 return false;
@@ -147,6 +156,20 @@ public record Watch(BlockPos at, Direction facing, Canvas.Duty duty) {
                 }
             }
             return mob.getNavigation().moveTo(path, 0.7);
+        }
+
+        private boolean sees(BlockPos from, BlockPos to) {
+            Vec3 up = new Vec3(0, mob.getEyeHeight(), 0);
+            return mob.level()
+                            .clip(
+                                    new ClipContext(
+                                            Vec3.atBottomCenterOf(from).add(up),
+                                            Vec3.atBottomCenterOf(to).add(up),
+                                            ClipContext.Block.COLLIDER,
+                                            ClipContext.Fluid.NONE,
+                                            mob))
+                            .getType()
+                    == HitResult.Type.MISS;
         }
     }
 }
