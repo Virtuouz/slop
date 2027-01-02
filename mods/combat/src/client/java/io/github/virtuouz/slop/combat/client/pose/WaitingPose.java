@@ -113,9 +113,11 @@ public final class WaitingPose {
         boolean pole = pole(id.getPath());
         if (!id.toString().equals("slop_weapons:ultra_greatsword")) {
             if (p.isCrouching()) return null;
-            // Keep the carry through a counter that lifts the fighter during recovery.
-            if (!p.onGround() && !carriedGun(p) && !(pole && p.hurtTime > 0)) return null;
-            if (!pole && p.walkAnimation.speed(partial) > .05f && !carriedGun(p)) return null;
+            // A hit can lift and push the fighter. The guard holds through that.
+            boolean hit = p.hurtTime > 0;
+            if (!p.onGround() && !carriedGun(p) && !hit) return null;
+            if (!pole && p.walkAnimation.speed(partial) > .05f && !carriedGun(p) && !hit)
+                return null;
         }
         if (!pole && Waiting.row(id.getPath()) >= 0 && !Boolean.getBoolean("slop.trialStances"))
             return null;
