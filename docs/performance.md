@@ -192,6 +192,9 @@ threads that make the world, not in a tick.
 | Building in a chunk | 1 ms in the middle, 29 ms at most | 2 ms, 205 ms | 8 ms, 218 ms |
 | In the save | 130 to 150 KB | 190 to 200 KB | 540 to 650 KB |
 
+A finished plan keeps 66 KB, 104 KB and 527 KB of memory. Planning `choir_below` makes about 550 MB of short-lived objects
+(24 MB for `weavers_prospect`), because it takes about 18 tries until a plan fits.
+
 Four players over the corners of `choir_below` while it is made, and then in its four corners, 45 seconds each at 20 ticks a
 second, with a view of 10 chunks:
 
