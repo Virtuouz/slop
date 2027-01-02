@@ -42,8 +42,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Passing Cut, the first ability of every sword: 22 ticks, past whoever stands ahead, a cut worth
- * 3.5 on the way and turned to them at the end. Here on the server, with the real swords; {@code
+ * Passing Cut, the first ability of every sword: 24 ticks, past whoever stands ahead, a cut worth
+ * 3.1 on the way and turned to them at the end. Here on the server, with the real swords; {@code
  * PassGameTest} has the step itself over slow lines.
  */
 public final class PassingCutGameTest implements FabricGameTest {
@@ -51,9 +51,9 @@ public final class PassingCutGameTest implements FabricGameTest {
             ResourceLocation.parse("slop_combat:passing_cut");
     private static final Vec3 PLAYER = new Vec3(4.5, 2, 1.5);
     private static final double NEAR = 1.4;
-    private static final int LASTS = 22;
+    private static final int LASTS = 24;
     // A diamond sword does 7.
-    private static final double CUT = 7 * 3.5;
+    private static final double CUT = 7 * 3.1;
 
     /** A player with a diamond sword on a floor of stone, and whoever the test puts there. */
     private static final class Fight {
@@ -215,7 +215,8 @@ public final class PassingCutGameTest implements FabricGameTest {
 
         /** Behind them, turned to them, and they were cut once on the way. */
         void expectPassed(Mob mob) {
-            expect(gone().z > mob.position().z - helper.absoluteVec(PLAYER).z + 0.9, "not behind");
+            double clearance = player.getBoundingBox().minZ - mob.getBoundingBox().maxZ;
+            expect(clearance >= 1.2, "space behind target " + clearance);
             expect(off(mob) < 3, "not turned to them, off by " + off(mob));
             expect(nearest > 0.04, "walked into them");
             expectCut(mob, 1);
@@ -299,19 +300,19 @@ public final class PassingCutGameTest implements FabricGameTest {
     private static void woven(GameTestHelper helper, int at) {
         Fight fight = new Fight(helper, 9, true);
         Mob husk = fight.mob(EntityType.HUSK, 0, NEAR);
-        String[] names = {"wrath", "middle", "high"};
-        int[] lengths = {8, 13, 19};
+        String[] names = {"main", "rise", "level", "lunge"};
+        int[] lengths = {14, 8, 8, 21};
         List<String> nodes = new ArrayList<>();
         List<String> blows = new ArrayList<>();
         int time = 0;
         int press = 0;
-        for (int click = 1; click <= 4; click++) {
-            nodes.add(names[(click - 1) % 3] + " " + time);
-            blows.add(names[(click - 1) % 3]);
+        for (int click = 1; click <= 5; click++) {
+            nodes.add(names[(click - 1) % 4] + " " + time);
+            blows.add("main_" + ((click - 1) % 4));
             if (click == at) {
                 press = time + 2;
             }
-            time += lengths[(click - 1) % 3];
+            time += lengths[(click - 1) % 4];
             if (click == at) {
                 nodes.add("pass " + time);
                 blows.add("passing_cut");
@@ -363,8 +364,13 @@ public final class PassingCutGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
-    public void outOfTheLastBlowThePhraseGoesOnBehindThem(GameTestHelper helper) {
+    public void outOfTheThirdBlowThePhraseGoesOnBehindThem(GameTestHelper helper) {
         woven(helper, 3);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void outOfTheLastBlowThePhraseGoesOnBehindThem(GameTestHelper helper) {
+        woven(helper, 4);
     }
 
     /** With turn_look off the view stays, and the next cut goes where the player looks. */
@@ -382,7 +388,24 @@ public final class PassingCutGameTest implements FabricGameTest {
                     fight.expect(
                             Engine.standing(fight.player)
                                     .filter(stand ->
-                                            Math.abs(Mth.wrapDegrees(stand.yaw() - 180)) < 3)
+                                            Math.abs(
+                                                            Mth.wrapDegrees(
+                                                                    stand.yaw()
+                                                                            - Math.toDegrees(
+                                                                                    Math.atan2(
+                                                                                            -husk.position()
+                                                                                                    .subtract(
+                                                                                                            fight
+                                                                                                                    .player
+                                                                                                                    .position())
+                                                                                                    .x,
+                                                                                            husk.position()
+                                                                                                    .subtract(
+                                                                                                            fight
+                                                                                                                    .player
+                                                                                                                    .position())
+                                                                                                    .z))))
+                                                    < 3)
                                     .isPresent(),
                             "the move didn't turn");
                     behind[0] = fight.gone().z;
@@ -390,15 +413,19 @@ public final class PassingCutGameTest implements FabricGameTest {
                     fight.tap();
                 });
         fight.after(
-                LASTS + 10,
+                LASTS + 14,
                 () -> {
                     fight.expect(
-                            fight.nodes.size() == 2 && fight.nodes.get(1).startsWith("wrath"),
+                            fight.nodes.size() == 2 && fight.nodes.get(1).startsWith("main"),
                             "nodes");
                     fight.expect(
                             Math.abs(Mth.wrapDegrees(fight.player.getYRot())) < 0.01,
                             "the view turned");
-                    fight.expect(fight.gone().z > behind[0] + 0.5, "the cut didn't go on ahead");
+                    fight.expect(
+                            Engine.standing(fight.player)
+                                    .filter(stand -> Math.abs(Mth.wrapDegrees(stand.yaw())) < 3)
+                                    .isPresent(),
+                            "the cut didn't go on ahead");
                     fight.expectCut(husk, 1);
                     fight.end("view left alone");
                 });
@@ -406,12 +433,12 @@ public final class PassingCutGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void guardCutsOffThePassAndItsReturn(GameTestHelper helper) {
-        guardPass(helper, 14);
+        guardPass(helper, 24);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void guardKeepsTheCommittedPassHit(GameTestHelper helper) {
-        guardPass(helper, 16);
+        guardPass(helper, 28);
     }
 
     private static void guardPass(GameTestHelper helper, int tick) {
@@ -425,7 +452,7 @@ public final class PassingCutGameTest implements FabricGameTest {
                     fight.expect(fight.node().equals("pass"), "not in pass");
                     Vec3 at = fight.player.position();
                     int blows = fight.caught.blows().size();
-                    fight.expect(blows == (tick == 14 ? 1 : 2), "unexpected contact before guard");
+                    fight.expect(blows == (tick == 24 ? 1 : 2), "unexpected contact before guard");
                     int paid = fight.cooldown();
                     fight.expect(
                             io.github.virtuouz.slop.combat.impl.Blocks.raise(fight.player, 1),
@@ -435,7 +462,7 @@ public final class PassingCutGameTest implements FabricGameTest {
                             "pass refunded");
                     io.github.virtuouz.slop.combat.impl.Blocks.lower(fight.player);
                     fight.after(
-                            31 - tick,
+                            39 - tick,
                             () -> {
                                 fight.expect(
                                         fight.player.position().subtract(at).horizontalDistance()
@@ -443,7 +470,7 @@ public final class PassingCutGameTest implements FabricGameTest {
                                         "orphan dash");
                                 fight.expect(fight.caught.blows().size() == blows, "late blow");
                                 fight.expect(
-                                        fight.tap() && fight.node().equals("wrath"), "handed back");
+                                        fight.tap() && fight.node().equals("main"), "handed back");
                                 fight.end("guard");
                             });
                 });
@@ -516,7 +543,9 @@ public final class PassingCutGameTest implements FabricGameTest {
     public void inTheAirItCutsWithoutPassing(GameTestHelper helper) {
         Fight fight = new Fight(helper, 9);
         Mob husk = fight.mob(EntityType.HUSK, 0, NEAR);
-        Vec3 up = fight.player.position().add(0, 1, 0);
+        // The step now carries six ticks of gravity before contact (1.59 blocks).
+        // Start high enough for the hit to land while falling, not after touchdown.
+        Vec3 up = fight.player.position().add(0, 2.1, 0);
         fight.player.setPos(up);
         fight.player.setOnGround(false);
         fight.player.fallDistance = 0.5F;
@@ -645,9 +674,9 @@ public final class PassingCutGameTest implements FabricGameTest {
             fight.mob(EntityType.HUSK, x, 2);
         }
         fight.expect(fight.ability(), "refused");
-        fight.after(6, () -> fight.mobs.forEach(mob -> fight.expectCut(mob, 0)));
+        fight.after(10, () -> fight.mobs.forEach(mob -> fight.expectCut(mob, 0)));
         fight.after(
-                11,
+                14,
                 () -> {
                     fight.mobs.forEach(mob -> fight.expectCut(mob, 1));
                     fight.end("timing against a row");
@@ -659,7 +688,7 @@ public final class PassingCutGameTest implements FabricGameTest {
     public void oneTapPerBlowBeforeWeaving(GameTestHelper helper) {
         Fight fight = new Fight(helper, 9);
         fight.mob(EntityType.HUSK, 0, 2);
-        for (int press : new int[] {0, 9, 21}) {
+        for (int press : new int[] {0, 15, 23, 31}) {
             fight.after(
                     1 + press,
                     () ->
@@ -673,13 +702,18 @@ public final class PassingCutGameTest implements FabricGameTest {
                                     fight.send(InputMessage.Kind.RELEASE, 0),
                                     "lost tap at " + press));
         }
-        fight.after(29, () -> fight.expect(fight.ability(), "refused"));
+        fight.after(37, () -> fight.expect(fight.ability(), "refused"));
         fight.after(
-                50,
+                60,
                 () -> {
                     fight.expect(
                             fight.nodes.equals(
-                                    List.of("wrath 3", "middle 11", "high 24", "pass 43")),
+                                    List.of(
+                                            "main 3",
+                                            "rise 17",
+                                            "level 25",
+                                            "lunge 33",
+                                            "pass 54")),
                             "lost a blow");
                     fight.end("film taps");
                 });

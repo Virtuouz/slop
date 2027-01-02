@@ -32,14 +32,16 @@ import net.minecraft.world.item.Items;
 public final class WeaponGameTest implements FabricGameTest {
     private static final ResourceLocation SWORD = ResourceLocation.parse("slop_combat:sword");
     private static final ResourceLocation HEAVY = ResourceLocation.parse("slop_combat:sword_heavy");
-    private static final ResourceLocation CUT = ResourceLocation.parse("slop_combat:passing_cut");
+    private static final ResourceLocation CUT =
+            ResourceLocation.parse("slop_combat:sword_kit/passing");
     private static final ResourceLocation STYLE = ResourceLocation.parse("trial:twins");
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void declaredPairsKeepBrokenMovesOutOfSwings(GameTestHelper helper) {
         var data = helper.getLevel().registryAccess();
         var stock = Movesets.of(data, new ItemStack(Items.IRON_SWORD)).orElseThrow();
-        var moves = stock.moveset().moves().orElseThrow();
+        // This fixture builds a legacy profile with the single sword path below.
+        var moves = new Moves(SWORD, Optional.of(HEAVY));
         var solo = new Weapon(stock.id(), stock.moveset(), Optional.empty(), moves);
         var lightOnly =
                 new Weapon(
@@ -143,7 +145,7 @@ public final class WeaponGameTest implements FabricGameTest {
                     helper,
                     selected,
                     replace(staged, MoveData.GRAPHS, Map.of(SWORD, graph, HEAVY, graph)),
-                    "passing_cut");
+                    "sword_kit/passing");
         }
         var omitted =
                 replace(
@@ -160,7 +162,8 @@ public final class WeaponGameTest implements FabricGameTest {
     }
 
     private static Optional<Weapon> select(Weapon weapon, RegistryAccess data) {
-        return weapon.whole(data, () -> List.of(CUT), false);
+        return weapon.whole(
+                data, () -> List.of(ResourceLocation.parse("slop_combat:passing_cut")), false);
     }
 
     private static void refused(

@@ -58,7 +58,8 @@ class WrathTapTest {
 
     // Empty offhand and lowered shield both reach the engine as this unpaired weapon.
     private static Weapon sword() {
-        Moveset set = read(Moveset.CODEC, "moveset", SWORD);
+        Moveset set =
+                read(Moveset.CODEC, "moveset", ResourceLocation.parse("slop_combat:sword_legacy"));
         assertFalse(set.twoHanded());
         return new Weapon(SWORD, set, Optional.empty(), set.moves().orElseThrow());
     }

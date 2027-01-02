@@ -43,8 +43,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Both mods watch the same attack, and only together could one cut set an effect off twice. */
 public final class SwingEffectGameTest implements FabricGameTest {
-    // A sword's cut has passed the enemy by its fifth tick, light or heavy.
-    private static final int HIT = 5;
+    // A sword's cut has passed the enemy by its thirteenth tick, light or heavy.
+    private static final int HIT = 13;
     // The key is held for so long before the heavy cut begins.
     private static final int HELD = 6;
 

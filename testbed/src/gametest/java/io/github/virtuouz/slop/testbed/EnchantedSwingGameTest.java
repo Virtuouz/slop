@@ -169,12 +169,13 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
         Fighter enchanted =
                 new Fighter(helper, weapon(helper, WeaponItems.SWORD, 5), ItemStack.EMPTY, 6.5);
         List<Fighter> both = List.of(plain, enchanted);
-        // When each cut is over: the phrase's begin at 0, 8 and 21, the heavy one after the hold.
-        int[] over = heavy ? new int[] {6 + 7} : new int[] {7, 20, 34};
+        // When each cut is over: the phrase's begin at 0, 14, 22 and 30, the heavy one after the
+        // hold.
+        int[] over = heavy ? new int[] {6 + 14} : new int[] {14, 22, 30, 44};
         if (heavy) {
             helper.runAfterDelay(2, () -> both.forEach(one -> Cuts.hold(helper, one.player)));
         } else {
-            for (int tick = 0; tick < 24; tick++) {
+            for (int tick = 0; tick < 31; tick++) {
                 helper.runAfterDelay(2 + tick, () -> both.forEach(one -> Cuts.tap(one.player)));
             }
         }

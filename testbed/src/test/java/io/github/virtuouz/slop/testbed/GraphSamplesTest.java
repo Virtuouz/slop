@@ -6,11 +6,30 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class GraphSamplesTest {
-    private static List<JsonObject> replay(String inputs, String fixture) throws IOException {
+    @TempDir Path pack;
+
+    // These samples exercise the original fractional clock and its embedded first-person keys.
+    static void legacySword(JsonObject job, Path pack) throws IOException {
+        var root = Path.of("").toAbsolutePath();
+        while (!Files.exists(root.resolve("settings.gradle"))) root = root.getParent();
+        String folder = "data/slop_combat/slop_combat/moveset/";
+        Path target = pack.resolve(folder + "sword.json");
+        Files.createDirectories(target.getParent());
+        Files.copy(
+                root.resolve("mods/combat/src/test/resources/" + folder + "sword_legacy.json"),
+                target,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        job.addProperty("datapack", pack.toString());
+    }
+
+    private List<JsonObject> replay(String inputs, String fixture) throws IOException {
         var job =
                 JsonParser.parseString(
                                 """
@@ -18,6 +37,7 @@ class GraphSamplesTest {
                                 """
                                         .formatted(inputs, fixture))
                         .getAsJsonObject();
+        legacySword(job, pack);
         return MoveSamples.play(job).stream()
                 .map(s -> JsonParser.parseString(s).getAsJsonObject())
                 .toList();

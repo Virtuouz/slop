@@ -85,7 +85,7 @@ public final class MagicRollGameTest implements FabricGameTest {
         friend.setXRot(20);
         helper.runAfterDelay(1, () -> helper.assertTrue(Cuts.tap(friend), "Cut refused"));
         helper.runAfterDelay(
-                10,
+                16,
                 () -> {
                     boolean burst = wax.isRemoved();
                     caster.server.getPlayerList().remove(friend);
