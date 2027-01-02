@@ -27,8 +27,9 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 /**
  * The loot function {@code slop_poi:fitting}: gear from another mod's own loot function, of one of
- * the types named. What isn't there is skipped without a word, and with nothing left there is no
- * item, so a table can name what a mod may have one day, and works without the mod.
+ * the types named, or the plain item of that name while it has no type yet. What isn't there is
+ * skipped without a word, and with nothing left there is no item, so a table can name what a mod
+ * may have one day, and works without the mod.
  */
 public final class FittingLoot extends LootItemConditionalFunction {
     private static final MapCodec<FittingLoot> CODEC =
@@ -96,11 +97,18 @@ public final class FittingLoot extends LootItemConditionalFunction {
                         .registryAccess()
                         .registry(ResourceKey.createRegistryKey(registry));
         List<ResourceLocation> there =
-                known.map(of -> types.stream().filter(of::containsKey).toList()).orElse(List.of());
+                types.stream()
+                        .filter(type ->
+                                known.filter(of -> of.containsKey(type)).isPresent()
+                                        || BuiltInRegistries.ITEM.containsKey(type))
+                        .toList();
         if (there.isEmpty()) {
             return ItemStack.EMPTY;
         }
         ResourceLocation type = there.get(context.getRandom().nextInt(there.size()));
+        if (known.filter(of -> of.containsKey(type)).isEmpty()) {
+            return new ItemStack(BuiltInRegistries.ITEM.get(type));
+        }
         return made.computeIfAbsent(type, of -> function(of, context))
                 .map(function -> function.apply(stack, context))
                 .orElse(ItemStack.EMPTY);

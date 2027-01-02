@@ -81,7 +81,7 @@
     "data/slop_places/structure/furniture/poisoned_cistern/water_wheel_1.nbt": "ad3aa0992c09570cd37de0c385cf2195b27eaca58afa532e9bebb7327c307bd3",
     "data/slop_places/structure/furniture/poisoned_cistern/water_wheel_2.nbt": "5b893e8cb30b52beba180da44f089c2e075bc90af20a5ae79e24f582d5d5099b",
     "data/slop_places/tags/worldgen/biome/open_land.json": "3b519c38507ce4107be613754875760b5a8eeb690239c32680b1bafe32e100af",
-    "data/slop_places/worldgen/structure/poisoned_cistern.json": "1b0c6b3c53bfe1c0b58bbb255bcca53f09ef990b242aa92520c813770f74c9f2",
+    "data/slop_places/worldgen/structure/poisoned_cistern.json": "31151388b98bc2972cb6a3f07c79648b7f95d5960442f5e6e51ba637c15385d4",
     "pack.mcmeta": "acf54bbef021c367007556c46e3099029b437b6560a71c19ecd04e2341a63156"
   }
 }

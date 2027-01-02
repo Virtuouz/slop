@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.block.state.BlockState;
@@ -188,9 +189,17 @@ public final class Surveyor {
                         .flatMap(from ->
                                 surface(from.x(), from.z())
                                         .filter(top ->
-                                                top > from.y()
-                                                        && reach.test(from.x(), from.z())
-                                                        && !fluid(from.x(), top - 1, from.z()))));
+                                                top > from.y() && reach.test(from.x(), from.z()))
+                                        .flatMap(top -> dry(from.x(), top, from.z()))));
+    }
+
+    /** In a lake the way out ends one block over the water, in lava nowhere. */
+    private Optional<Integer> dry(int x, int top, int z) {
+        var fluid = land.at(x, top - 1, z).getFluidState();
+        if (fluid.isEmpty()) {
+            return Optional.of(top);
+        }
+        return fluid.is(FluidTags.WATER) ? Optional.of(top + 1) : Optional.empty();
     }
 
     private static Around around(Recipe recipe, Plan plan) {

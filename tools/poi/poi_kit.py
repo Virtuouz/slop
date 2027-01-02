@@ -294,7 +294,8 @@ class Family:
         self.files[f"data/{self.space}/slop_poi/poi/{name}.json"] = encode(poi)
         self.file("worldgen/structure", name, {
             "type": "slop_poi:place", "site": "slop_poi:underground" if below else "slop_poi:surface", "pois": [self.top(name)], "biomes": biomes,
-            "step": "underground_structures" if below else "top_layer_modification", "terrain_adaptation": "bury" if below else "beard_thin", "spawn_overrides": {}})
+            # After springs and ores, which would else break into rooms, and before trees.
+            "step": "vegetal_decoration" if below else "top_layer_modification", "terrain_adaptation": "bury" if below else "beard_thin", "spawn_overrides": {}})
 
     # Places without rooms.
 

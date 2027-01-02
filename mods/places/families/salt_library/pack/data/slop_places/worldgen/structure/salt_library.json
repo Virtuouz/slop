@@ -5,7 +5,7 @@
   ],
   "site": "slop_poi:underground",
   "spawn_overrides": {},
-  "step": "underground_structures",
+  "step": "vegetal_decoration",
   "terrain_adaptation": "bury",
   "type": "slop_poi:place"
 }

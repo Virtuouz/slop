@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.poi.world;
 
+import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Planner;
 import io.github.virtuouz.slop.poi.planner.Recipe;
@@ -7,8 +8,10 @@ import io.github.virtuouz.slop.poi.planner.Review;
 import io.github.virtuouz.slop.poi.planner.data.Trial;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
+import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -17,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -26,20 +30,28 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TrialSpawnerBlock;
 import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
@@ -184,6 +196,19 @@ public final class DungeonGameTest implements FabricGameTest {
                     summary(cost),
                     saved.sizeInBytes() / 1024);
             leaks(level, piece.saved(), one.family(), wrong);
+            hatch(level, piece.saved(), one.family(), wrong);
+            // What a half-built dungeon goes on from after a restart.
+            StructureStart back =
+                    StructureStart.loadStaticStart(
+                            StructurePieceSerializationContext.fromLevel(level),
+                            saved,
+                            level.getSeed());
+            if (!((PlanPiece) back.getPieces().get(0))
+                    .saved()
+                    .plan()
+                    .equals(piece.saved().plan())) {
+                wrong.add(one.family() + " comes back from the save with another plan");
+            }
         }
         if (before != null) {
             FabricLoader.getInstance().getObjectShare().put("slop_core:perf", before);
@@ -191,6 +216,34 @@ public final class DungeonGameTest implements FabricGameTest {
         helper.assertTrue(!all.isEmpty(), "no dungeon at any spot");
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** The ladder of the way out goes up without a gap to a hatch with air over it. */
+    private static void hatch(
+            ServerLevel level, SavedPlace place, String family, List<String> wrong) {
+        place.plan().openings().stream()
+                .filter(opening -> opening.kind().equals(Opening.WAY_OUT))
+                .forEach(opening -> {
+                    var from = opening.box().from();
+                    BlockPos pos = place.origin().offset(from.x(), from.y(), from.z());
+                    int rungs = 0;
+                    while (level.getBlockState(pos).is(Blocks.LADDER)) {
+                        pos = pos.above();
+                        rungs++;
+                    }
+                    boolean shut = level.getBlockState(pos).is(Blocks.IRON_TRAPDOOR);
+                    boolean clear = level.getBlockState(pos.above()).getFluidState().isEmpty();
+                    LOGGER.info(
+                            "{}: way out of {} rungs, hatch {} at {}, {} over it",
+                            family,
+                            rungs,
+                            shut,
+                            pos.toShortString(),
+                            level.getBlockState(pos.above()).getBlock());
+                    if (!shut || !clear) {
+                        wrong.add(family + " has no way out at " + pos.toShortString());
+                    }
+                });
     }
 
     private static String summary(Map<String, List<Long>> cost) {
@@ -271,7 +324,7 @@ public final class DungeonGameTest implements FabricGameTest {
         }
     }
 
-    private static final int STAY = 600;
+    private static final int STAY = 1800;
 
     /** How much ground there has to be over every ceiling. */
     private static final int COVER = 4;
@@ -300,7 +353,6 @@ public final class DungeonGameTest implements FabricGameTest {
      * land is still being made, and then stand in four rooms far from each other. Before that they
      * do the same where nothing is.
      */
-    @SuppressWarnings("removal")
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 24000, batch = "slopPlacesDungeonPlayers")
     public void fourPlayersInFourCorners(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(Level.NETHER);
@@ -321,7 +373,7 @@ public final class DungeonGameTest implements FabricGameTest {
         };
         List<ServerPlayer> players = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
-            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            ServerPlayer player = player(level);
             player.setGameMode(GameType.SURVIVAL);
             player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
             players.add(player);
@@ -375,9 +427,28 @@ public final class DungeonGameTest implements FabricGameTest {
                             ticks.sum(),
                             ticks.alive());
                     ticks.over = true;
-                    players.forEach(ServerPlayer::discard);
+                    players.forEach(level.getServer().getPlayerList()::remove);
                     helper.succeed();
                 });
+    }
+
+    /** The game's own mock player counts as one in creative mode, whom no spawner minds. */
+    private static ServerPlayer player(ServerLevel level) {
+        var cookie =
+                CommonListenerCookie.createInitial(
+                        new GameProfile(UUID.randomUUID(), "delver"), false);
+        // As far as a player sees by default on a server.
+        ClientInformation sees =
+                new ClientInformation(
+                        "en_us", 10, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false);
+        ServerPlayer player =
+                new ServerPlayer(level.getServer(), level, cookie.gameProfile(), sees);
+        player.setInvulnerable(true);
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.updateOptions(sees);
+        return player;
     }
 
     /** A mock player has no client that tells the world where it is, so no chunks would follow. */
@@ -443,6 +514,12 @@ public final class DungeonGameTest implements FabricGameTest {
                             walls++;
                             open += state.isAir() ? 1 : 0;
                         } else if (!state.getFluidState().isEmpty() && !planned.contains(pos)) {
+                            LOGGER.info(
+                                    "{}: {} at {} in {}",
+                                    family,
+                                    state.getBlock(),
+                                    pos.toShortString(),
+                                    place.plan().map().spots().get(room.spot()).room());
                             wet++;
                         }
                     }
@@ -503,7 +580,6 @@ public final class DungeonGameTest implements FabricGameTest {
                 .orElse(spawner.above());
     }
 
-    @SuppressWarnings("removal")
     private static void trial(GameTestHelper helper, String poi, BlockPos at) {
         ServerLevel level = helper.getLevel();
         // Test worlds have it off, and a trial spawner asks for it too.
@@ -528,7 +604,7 @@ public final class DungeonGameTest implements FabricGameTest {
         List<ServerPlayer> players = new ArrayList<>();
         Map<String, Set<Mob>> slain = new TreeMap<>();
         spawners.forEach((id, pos) -> {
-            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            ServerPlayer player = player(level);
             player.setGameMode(GameType.SURVIVAL);
             player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
             BlockPos by = beside(level, pos);
@@ -564,7 +640,7 @@ public final class DungeonGameTest implements FabricGameTest {
                         id + " paid nothing");
             });
             slain.forEach((id, mobs) -> LOGGER.info("{}: {} slain, paid", id, mobs.size()));
-            players.forEach(ServerPlayer::discard);
+            players.forEach(level.getServer().getPlayerList()::remove);
             spawning.set(false, level.getServer());
         });
     }

@@ -7,6 +7,7 @@
   "fantasy": "They swore not to speak until somebody came back. Somebody did.",
   "decision": "Ring the bell, or keep their silence and read what they wrote.",
   "scale": "landmark",
+  "weight": 2,
   "site": "surface",
   "activity": "look",
   "occupants": "villagers",

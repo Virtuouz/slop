@@ -7,6 +7,7 @@
   "fantasy": "The waterworks of a city that is gone. Somebody is still down there, and still adding to the water.",
   "decision": "Fight through the flooded halls to the still, or take the key from the keeper's bunks and the long way round.",
   "scale": "landmark",
+  "weight": 2,
   "site": "underground",
   "activity": "descend",
   "occupants": "undead",

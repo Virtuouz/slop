@@ -329,7 +329,7 @@ A theme is a file `loot_theme/<name>.json`: `{ "table": "<for a chest>", "small"
 
 The loot function `slop_poi:fitting` asks another mod for gear: `from` is its loot function, `registry` where its types are and
 `types` which of them fit. Types that don't exist are passed over, and without the mod there is nothing, so our tables name weapons of
-Slop Weapons and work without it.
+Slop Weapons and work without it. A name without a type counts too if there is a plain item of that name.
 
 ### Trial spawners
 

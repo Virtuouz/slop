@@ -7,6 +7,7 @@
   "fantasy": "They dug for gold and broke through a wall that somebody had spun.",
   "decision": "Cut down the cocoons for what is in them, or keep quiet and pass.",
   "scale": "landmark",
+  "weight": 4,
   "site": "underground",
   "activity": "descend",
   "occupants": "spiders",

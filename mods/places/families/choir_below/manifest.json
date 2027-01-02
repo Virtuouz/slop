@@ -156,7 +156,7 @@
     "data/slop_places/structure/furniture/choir_below/work_light_0.nbt": "7cb3d94f309649edb5ecb1c0d747f74679b7c0d76189854be0311cc876a5ee33",
     "data/slop_places/structure/furniture/choir_below/work_light_1.nbt": "648af61149559e9e623255d02400c96e865c18b86b7cdf118de0dce0402ed77c",
     "data/slop_places/tags/worldgen/biome/dry_land.json": "9cc8ea21ca6713a8f1de34be5bd383160f1af6a51476a0ae9a51906b6ff33872",
-    "data/slop_places/worldgen/structure/choir_below.json": "2f0e9827e59f366e6e2d1f6498681c0fe8eb92cbc0f838f83c291031c823ba9c",
+    "data/slop_places/worldgen/structure/choir_below.json": "9408b079fdf8b75b733d27619e360bb2ee12efa118b8dcd50ab84be8ccd9089f",
     "pack.mcmeta": "f3f3a82190266ee1203b9b6b08ff0aa12fdb70156853eebe1d6edeafa7cd6ab3"
   }
 }
