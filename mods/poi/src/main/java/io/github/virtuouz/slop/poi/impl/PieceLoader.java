@@ -25,7 +25,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Turns a structure as a structure block saves it into a variant of a piece. */
 public final class PieceLoader {
     /** The most a piece is wide, high and long: it has to fit into a room. */
-    private static final int MOST = 7;
+    private static final int MOST = 11;
 
     /** The same for what stands on the land around a house. */
     private static final int MOST_OUTSIDE = 32;

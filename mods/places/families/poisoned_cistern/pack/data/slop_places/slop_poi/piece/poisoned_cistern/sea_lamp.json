@@ -1,0 +1,12 @@
+{
+  "at": "floor",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "light": true,
+  "structures": [
+    "slop_places:furniture/poisoned_cistern/sea_lamp_0",
+    "slop_places:furniture/poisoned_cistern/sea_lamp_1"
+  ]
+}

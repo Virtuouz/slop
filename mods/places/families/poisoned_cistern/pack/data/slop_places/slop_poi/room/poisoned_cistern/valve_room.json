@@ -1,0 +1,27 @@
+{
+  "category": "entrance",
+  "form": "eight_sided",
+  "max_doors": 4,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:poisoned_cistern/valve",
+      "slop_places:poisoned_cistern/pipes",
+      "slop_places:poisoned_cistern/wall_lamp",
+      "slop_places:poisoned_cistern/slime_growth"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 9,
+      "min": 7
+    },
+    "width": {
+      "max": 9,
+      "min": 7
+    }
+  }
+}

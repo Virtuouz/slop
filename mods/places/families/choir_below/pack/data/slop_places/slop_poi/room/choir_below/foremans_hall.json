@@ -18,11 +18,9 @@
   "pieces": {
     "slop_poi:any": [
       "slop_places:choir_below/digger_bier",
+      "slop_places:choir_below/work_light",
       "slop_places:choir_below/sorting_bench",
-      "slop_poi:banner",
-      "slop_places:choir_below/crown",
-      "slop_places:choir_below/fire_bowl",
-      "slop_places:choir_below/lamp"
+      "slop_poi:banner"
     ]
   },
   "requires": [

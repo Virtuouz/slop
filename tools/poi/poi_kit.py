@@ -14,7 +14,7 @@ VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
 FAMILIES = ROOT / "mods/places/families"
 FALLS = {"gravel", "sand", "red_sand", "suspicious_sand", "suspicious_gravel"}
-MOST = 7  # blocks of a piece in each direction
+MOST = 11  # blocks of a piece in each direction
 OUTSIDE = 32  # the same for a piece on the land
 
 

@@ -1,0 +1,16 @@
+{
+  "at": "middle",
+  "fill": [
+    {
+      "block": "minecraft:trial_spawner",
+      "trial": "slop_places:poisoned_cistern/bailiffs"
+    }
+  ],
+  "keep": true,
+  "light": true,
+  "structures": [
+    "slop_places:furniture/poisoned_cistern/water_bearer_0",
+    "slop_places:furniture/poisoned_cistern/water_bearer_1",
+    "slop_places:furniture/poisoned_cistern/water_bearer_2"
+  ]
+}

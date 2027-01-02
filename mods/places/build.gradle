@@ -61,4 +61,7 @@ tasks.named('processResources') {
 // -PplaceSpots=800 looks at that many natural spots of each tier. See FamilyGameTest.
 tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
     systemProperty 'slop.places.spots', project.findProperty('placeSpots') ?: '160'
+    // -PplaceShare=40 -PplaceShareOf=deep_mine: see SiteShareTest.
+    systemProperty 'slop.places.share', project.findProperty('placeShare') ?: '0'
+    systemProperty 'slop.places.shareOf', project.findProperty('placeShareOf') ?: ''
 }

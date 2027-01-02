@@ -16,8 +16,14 @@ SLAB, STEP = "polished_deepslate_slab[type=top]", "polished_deepslate_slab[type=
 # Light. Where illagers work there are lanterns; what they haven't reached yet has only its own cold fire.
 f.piece("crown", "ceiling", v({"c": "chain[axis=y]", "x": "chain[axis=x]", "z": "chain[axis=z]", "l": SOUL, "o": "polished_blackstone"}, [".l.", "l.l", ".l."], [".z.", "xox", ".z."], ["...", ".c.", "..."], ["...", ".c.", "..."], ["...", ".c.", "..."]),
         v({"c": "chain[axis=y]", "l": SOUL}, ["l"], ["c"], ["c"]), light=True, count=(2, 4))
-# A bowl of cold fire on a foot, man-high, so that the floor of a hall is seen too.
-f.piece("fire_bowl", "floor", v({"f": "polished_deepslate_wall", "s": "soul_soil", "b": "soul_fire"}, ["f"], ["s"], ["b"]), v({"c": CANDLES}, ["c"]), light=True, count=(1, 2))
+# Every hall has a light of its own. The halls of the dead have candles, hundreds of them, on the steps of old graves.
+f.piece("votive", "floor", v({"s": "polished_deepslate", "h": STEP, "c": CANDLES, "d": "candle[candles=3,lit=true]", "k": "skeleton_skull[rotation=2]"}, ["hsh", "ssh", "h.."], [".c.", "ck.", "..."]),
+        v({"h": STONE, "c": CANDLES, "d": "candle[candles=3,lit=true]"}, ["hd"], ["c."]), light=True, count=(2, 4))
+# Under the beast's cage they keep a fire that doesn't go out when it rages.
+f.piece("lava_bowl", "floor", v({"b": "polished_blackstone", "w": "polished_blackstone_wall", "l": "lava_cauldron"}, ["w"], ["b"], ["l"]), v({"l": "lava_cauldron"}, ["l"]), light=True, count=(2, 2))
+# The foreman pays for real lanterns.
+f.piece("work_light", "ceiling", v({"c": "chain[axis=y]", "l": "lantern[hanging=true]", "b": "dark_oak_log[axis=x]"}, ["l...l", "....."], ["c...c", "....."], ["bbbbb", "....."], ["..c..", "....."]),
+        v({"c": "chain[axis=y]", "l": "lantern[hanging=true]"}, ["l"], ["c"]), light=True, count=(2, 3))
 f.piece("niche_light", "wall", v({"s": "chiseled_deepslate", "l": "soul_lantern[hanging=false]"}, ["s"], ["l"]), v({"c": CANDLES}, ["c"]), light=True, count=(2, 3))
 
 # What a trial pays: the key to the founder's vault now and then, and goods otherwise.
@@ -37,9 +43,97 @@ def bier(name, who):
 
 
 bier("restless_bier", "restless")
-bier("guard_bier", "grave_guard")
-bier("digger_bier", "diggers_last_stand")
-bier("beast_pit", "great_beast")
+
+
+def hooded_king():
+    """A king of stone with no face, seven high, leaning on a sword. At his feet lies what he was set to watch."""
+    m = Model()
+    for x in range(-3, 4):
+        for z in range(-3, 4):
+            if abs(x) + abs(z) < 6:
+                m.put(x, 0, z, "polished_deepslate_slab[type=bottom]" if max(abs(x), abs(z)) == 3 else "deepslate_tiles")
+    robe = lambda x, y, z: "polished_tuff" if (x + y) % 2 else "tuff_bricks"  # noqa: E731
+    m.box(-1, 1, -2, 1, 5, 0, robe).box(-2, 1, -1, 2, 2, -1, robe)
+    m.box(-2, 4, -1, 2, 5, -1, robe).put(-2, 6, -1, "tuff_brick_slab[type=bottom]").put(2, 6, -1, "tuff_brick_slab[type=bottom]")
+    m.box(-1, 6, -2, 1, 7, 0, "polished_tuff").put(0, 6, 0, "black_concrete").put(0, 8, -1, "tuff_brick_slab[type=bottom]")
+    for x in (-1, 1):
+        m.put(x, 4, 1, "tuff_brick_stairs[facing=south,half=top]")
+    m.put(0, 4, 1, "chiseled_deepslate").box(0, 1, 1, 0, 3, 1, "polished_blackstone_wall").put(0, 5, 1, "lightning_rod[facing=up]")
+    for x, z in ((-2, 1), (2, 1), (-2, 2), (2, 2), (-1, 2), (1, 2)):
+        m.put(x, 1, z, CANDLES)
+    return m.put(0, 1, 2, SPAWNER)
+
+
+def cage():
+    """An iron cage for something as large as a cart. One side is bent open from within."""
+    m = Model()
+    post = "polished_blackstone_wall"
+    for x in range(-3, 4):
+        for z in range(-3, 4):
+            edge = max(abs(x), abs(z)) == 3
+            if abs(x) == 3 and abs(z) == 3:
+                m.box(x, 0, z, x, 4, z, post)
+            elif edge:
+                torn = z == 3 and abs(x) <= 1
+                m.box(x, 0, z, x, 3, z, "iron_bars").put(x, 4, z, "polished_blackstone_slab[type=bottom]")
+                if torn:
+                    m.box(x, 0, z, x, 3, z, None)
+            elif x == 0 or z == 0:
+                m.put(x, 4, z, "iron_bars")
+    for x, y, z in ((-2, 0, 4), (2, 0, 4), (2, 1, 4)):
+        m.put(x, y, z, "iron_bars")
+    m.box(0, 4, 0, 0, 7, 0, "chain[axis=y]")
+    for x, z in ((-2, -2), (-1, -2), (2, -1)):
+        m.put(x, 0, z, "hay_block[axis=y]")
+    return m.put(-2, 0, 1, "bone_block[axis=x]").put(-1, 0, 1, "skeleton_skull[rotation=5]").put(2, 0, 1, "bone_block[axis=z]").put(0, 0, 0, SPAWNER)
+
+
+def crane():
+    """Four legs and a beam, and a stone coffin on chains over the hole it came out of."""
+    m = Model()
+    for x in (-3, 3):
+        for z in (-2, 2):
+            m.box(x, 0, z, x, 5, z, "stripped_dark_oak_log[axis=y]").put(x, 3, z + (1 if z < 0 else -1), "dark_oak_trapdoor[facing=north,half=top]")
+        m.box(x, 6, -2, x, 6, 2, "dark_oak_log[axis=z]")
+    m.box(-4, 7, 0, 4, 7, 0, "dark_oak_log[axis=x]").put(-4, 6, 0, "lantern[hanging=true]").put(4, 6, 0, "lantern[hanging=true]")
+    m.box(-1, 3, 0, 1, 3, 0, "polished_deepslate").put(-1, 4, 0, "polished_deepslate_slab[type=bottom]").put(1, 4, 0, "polished_deepslate_slab[type=bottom]").put(0, 4, 0, "gold_block")
+    m.box(-2, 3, 0, -2, 3, 0, "chiseled_deepslate").put(2, 3, 0, "chiseled_deepslate")
+    for x in (-2, 2):
+        m.box(x, 4, 0, x, 6, 0, "chain[axis=y]")
+    for x in range(-2, 3):
+        for z in range(-1, 2):
+            m.put(x, 0, z, "coarse_dirt" if (x + z) % 2 else "cobbled_deepslate_slab[type=bottom]")
+    return m.put(0, 0, 0, SPAWNER).put(-4, 0, 1, CRATE).put(4, 0, -1, CASK)
+
+
+def small(who):
+    d = {"S": SPAWNER, "s": STEP, "t": TILE}
+    return v(d, [".s.", "sSs", ".s."]), v(d, ["S"])
+
+
+f.piece("guard_bier", "middle", hooded_king(), *small("grave_guard"), fill=[trial("grave_guard")], keep=True)
+f.piece("digger_bier", "middle", crane(), *small("diggers_last_stand"), fill=[trial("diggers_last_stand")], keep=True)
+f.piece("beast_pit", "middle", cage(), *small("great_beast"), fill=[trial("great_beast")], keep=True)
+
+
+def tomb_of_gold():
+    m = Model()
+    for x in range(-3, 4):
+        for z in range(-4, 5):
+            high = min(3 - abs(x), 4 - abs(z), 2)
+            if high >= 0:
+                m.box(x, 0, z, x, high, z, STONE)
+                if high < 2:
+                    m.put(x, high, z, "polished_deepslate_slab[type=bottom]" if high == 0 else TILE)
+            if high == 1 and (x + z) % 2 == 0:
+                m.put(x, 2, z, CANDLES)
+    m.box(0, 3, -2, 0, 3, 2, "gold_block").put(0, 4, -2, "wither_skeleton_skull[rotation=0]")
+    for z in (-1, 0, 1, 2):
+        m.put(0, 4, z, "polished_blackstone_slab[type=bottom]")
+    return m
+
+
+f.piece("tomb_of_gold", "middle", tomb_of_gold(), v({"g": "gold_block", "h": STEP, "c": CANDLES}, ["hgh", "hgh"], [".c.", "..."]), light=True, keep=True)
 
 # The dead.
 f.piece("loculi", "wall",
@@ -54,10 +148,25 @@ f.piece("opened_tomb", "floor",
         v({"x": CHEST, "t": STONE}, ["tx"]))
 f.piece("bell_rope", "wall", v({"p": "polished_deepslate_wall", "b": "bell[attachment=floor,facing=south]", "s": STONE, "c": CANDLE}, ["psp"], ["cbc"]), v({"c": CANDLE}, ["c"]))
 f.piece("pews", "floor", v({"s": "dark_oak_stairs[facing=south]", "b": "dark_oak_slab[type=bottom]"}, ["sss", "...", "sss"]), v({"s": "dark_oak_stairs[facing=south]"}, ["ss"]), count=(1, 3))
-f.piece("organ", "wall",
-        v({"s": STONE, "c": "copper_block", "x": "waxed_oxidized_cut_copper", "k": "polished_blackstone_slab[type=top]", "r": "lightning_rod[facing=up]", "o": "polished_blackstone", "a": chair("north")},
-          ["ssokoss", "...a..."], ["rxrorxr", "......."], ["xcxrxcx", "......."], ["ccxcxcc", "......."], ["rcrcrcr", "......."], [".r.r.r.", "......."]),
-        v({"s": STONE, "r": "lightning_rod[facing=up]", "k": "polished_blackstone_slab[type=top]"}, ["sks"], ["r.r"]))
+
+
+def organ():
+    """Eleven wide and nine high: a case of black wood and two towers of copper pipes, gone green."""
+    m = Model()
+    for x in range(-5, 6):
+        m.box(x, 0, 0, x, 1, 0, "dark_oak_planks" if x % 2 else "stripped_dark_oak_log[axis=y]")
+        tall = 8 - (abs(abs(x) - 3)) * 2 if abs(x) > 1 else 5 - abs(x)
+        for y in range(2, tall + 1):
+            m.put(x, y, 0, "waxed_oxidized_cut_copper" if y == 2 else "lightning_rod[facing=up]" if y == tall else ("waxed_oxidized_copper", "waxed_weathered_copper", "waxed_exposed_copper")[(x + 9) % 3])
+    for x in (-2, -1, 0, 1, 2):
+        m.put(x, 1, 1, "polished_blackstone_slab[type=top]")
+    for x in (-3, 3):
+        m.put(x, 0, 1, "dark_oak_planks").put(x, 1, 1, CANDLES)
+    return m.put(0, 0, 2, chair("north"))
+
+
+f.piece("organ", "wall", organ(),
+        v({"s": STONE, "r": "lightning_rod[facing=up]", "k": "polished_blackstone_slab[type=top]", "c": "waxed_oxidized_copper"}, ["sss", "kkk"], ["ccc", "..."], ["crc", "..."], ["r.r", "..."]))
 f.piece("font", "middle", v({"s": "polished_deepslate_stairs[facing=south]", "n": "polished_deepslate_stairs[facing=north]", "w": "water_cauldron[level=3]", "h": STEP}, ["hnh", "hwh", "hsh"]), v({"w": "water_cauldron[level=2]"}, ["w"]))
 
 # The ones who dig.
@@ -74,21 +183,33 @@ deep = {"requires": [{"floor": {"max": -2}}]}
 f.room("last_step", "entrance", ((8, 10), (8, 10)), ["font", "niche_light", "crown"], height=(5, 5), form="eight_sided", max_doors=4, inside={"guards": between(1, 2)})
 f.room("ambulatory", "passage", ((5, 6), (10, 15)), ["niche_light", "loculi"], max_doors=5, inside={"guards": between(0, 2), "theme": "slop_poi:storeroom"})
 f.room("ossuary", "sacred", ((6, 9), (6, 9)), ["niche_light", "loculi", "slab_tomb"], max_doors=4, inside={"guards": between(0, 2), "theme": "slop_poi:chapel"})
-f.room("crossing", "sacred", ((11, 13), (11, 13)), ["slab_tomb", "opened_tomb", "loculi", "crown", "fire_bowl", "niche_light"], height=(5, 5), form="cross", max_doors=5, inside={"guards": between(1, 3), "theme": "slop_poi:chapel"})
-f.room("buried_nave", "ceremonial", ((15, 19), (21, 27)), ["organ", "restless_bier", "pews", "crown", "fire_bowl", "niche_light"], height=(10, 11), form="nave", needs=["organ", "restless_bier"], lifts=["not_at_entrance"], max_doors=6,
+f.room("crossing", "sacred", ((11, 13), (11, 13)), ["slab_tomb", "votive", "opened_tomb", "loculi", "niche_light"], height=(5, 5), form="cross", max_doors=5, inside={"guards": between(1, 3), "theme": "slop_poi:chapel"})
+f.room("buried_nave", "ceremonial", ((15, 19), (21, 27)), ["organ", "restless_bier", "crown", "pews"], height=(10, 11), form="nave", needs=["organ", "restless_bier"], lifts=["not_at_entrance"], max_doors=6,
        inside={"guards": between(2, 4), "theme": "slop_poi:chapel"})
-f.room("rotunda", "ceremonial", ((13, 15), (13, 15)), ["guard_bier", "loculi", "crown", "fire_bowl", "niche_light"], height=(9, 11), form="round", needs=["guard_bier"], lifts=["not_at_entrance"], max_doors=5, inside={"theme": "slop_poi:armory"})
+f.room("rotunda", "ceremonial", ((13, 15), (13, 15)), ["guard_bier", "votive", "loculi"], height=(9, 11), form="round", needs=["guard_bier"], lifts=["not_at_entrance"], max_doors=5, inside={"theme": "slop_poi:armory"})
 f.room("dig", "service", ((8, 11), (9, 12)), ["spoil_cart", "opened_tomb", "shoring", "sorting_bench", "lamp"], form="cave", max_doors=5, inside={"guards": between(2, 3), "theme": "slop_poi:workshop"}, **down)
 f.room("bunk_vault", "living", ((6, 8), (8, 11)), ["digger_bunks", "slop_poi:crates", "lamp"], max_doors=3, inside={"guards": between(1, 3), "theme": "slop_poi:barracks"}, **down)
 # Three rooms with somebody who matters. Each keeps room for a boss of another mod; without one, its trial is the fight.
-f.room("beast_cage", "ceremonial", ((15, 17), (15, 17)), ["beast_pit", "shoring", "crown", "fire_bowl", "niche_light"], height=(9, 11), form="round", needs=["beast_pit"], lifts=["not_at_entrance"], max_doors=3, inside={"theme": "slop_poi:prison"}, **down)
-f.room("foremans_hall", "ceremonial", ((15, 17), (17, 21)), ["digger_bier", "sorting_bench", "slop_poi:banner", "crown", "fire_bowl", "lamp"], height=(9, 11), form="cross", needs=["digger_bier"], lifts=["not_at_entrance"], max_doors=4,
+f.room("beast_cage", "ceremonial", ((15, 17), (15, 17)), ["beast_pit", "lava_bowl", "shoring", "slop_poi:crates"], height=(9, 11), form="round", needs=["beast_pit"], lifts=["not_at_entrance"], max_doors=3, inside={"theme": "slop_poi:prison"}, **down)
+f.room("foremans_hall", "ceremonial", ((15, 17), (17, 21)), ["digger_bier", "work_light", "sorting_bench", "slop_poi:banner"], height=(9, 11), form="cross", needs=["digger_bier"], lifts=["not_at_entrance"], max_doors=4,
        inside={"guards": between(3, 5), "theme": "slop_poi:armory"}, **down)
 illagers.war_chest(f, "founders_vault")
-f.piece("founder", "wall",
-        v({"s": STONE, "h": SLAB, "g": "gold_block", "k": "wither_skeleton_skull[rotation=0]", "c": CANDLES, "n": "polished_deepslate_stairs[facing=north]", "p": "polished_basalt[axis=y]"},
-          ["pssgssp", ".nnnnn."], ["pc.k.cp", "......."], ["p.....p", "......."], ["p.....p", "......."], ["psssssp", "......."]), v({"g": "gold_block", "k": "wither_skeleton_skull[rotation=0]"}, ["g"], ["k"]), keep=True)
-f.room("founders_crypt", "treasure", ((15, 17), (15, 17)), ["founder", "founders_vault", "crown", "fire_bowl", "niche_light"], height=(10, 11), form="eight_sided", needs=["founder", "founders_vault"], lifts=["not_at_entrance"], max_doors=2,
+
+
+def sunburst():
+    """His own sun, of gold and light, on the wall behind his head."""
+    m = Model()
+    for x in range(-4, 5):
+        for y in range(8):
+            dx, dy = x, y - 4
+            far = (dx * dx + dy * dy) ** 0.5
+            ray = dx == 0 or dy == 0 or abs(dx) == abs(dy)
+            m.put(x, y, 0, "ochre_froglight[axis=y]" if 1.2 < far < 2.4 else "gold_block" if far <= 1.2 or ray and far < 5 else "polished_deepslate" if y else STONE)
+    return m.put(0, 4, 1, "wither_skeleton_wall_skull[facing=south]").box(-1, 0, 1, 1, 0, 1, "polished_deepslate_stairs[facing=north]")
+
+
+f.piece("founder", "wall", sunburst(), v({"g": "gold_block", "o": "ochre_froglight[axis=y]", "k": "wither_skeleton_skull[rotation=0]"}, ["ogo"], [".k."]), light=True, keep=True)
+f.room("founders_crypt", "treasure", ((15, 17), (15, 17)), ["founder", "tomb_of_gold", "founders_vault"], height=(10, 11), form="eight_sided", needs=["founder", "tomb_of_gold", "founders_vault"], lifts=["not_at_entrance"], max_doors=2,
        inside={"guards": between(3, 4), "mobs": [{"id": "minecraft:evoker"}, {"id": "minecraft:vindicator", "weight": 3}], "theme": "slop_poi:armory"}, **deep)
 
 

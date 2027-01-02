@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "poisoned_cistern",
+  "namespace": "slop_places",
+  "title": "The Poisoned Cistern",
+  "status": "building",
+  "fantasy": "The waterworks of a city that is gone. Somebody is still down there, and still adding to the water.",
+  "decision": "Fight through the flooded halls to the still, or take the key from the keeper's bunks and the long way round.",
+  "scale": "large",
+  "site": "underground",
+  "activity": "descend",
+  "occupants": "undead",
+  "combat": "heavy",
+  "silhouette": "A round brick tower with a green copper dome, and an aqueduct that breaks off on one side",
+  "principal_room": "The pillared hall with a water wheel as high as a house, standing still",
+  "trace_of_use": "Brewing stands beside the city's main valve, and a ladle that is still wet",
+  "must_have": [
+    {
+      "clue": "great_still",
+      "block": "minecraft:trial_spawner",
+      "where": "intake"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

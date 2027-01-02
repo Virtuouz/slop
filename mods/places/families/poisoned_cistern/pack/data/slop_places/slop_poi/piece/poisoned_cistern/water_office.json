@@ -1,0 +1,13 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:vault",
+      "table": "slop_poi:themes/vault"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/poisoned_cistern/water_office_0",
+    "slop_places:furniture/poisoned_cistern/water_office_1"
+  ]
+}

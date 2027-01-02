@@ -1,0 +1,18 @@
+{
+  "at": "floor",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "most": 1,
+      "theme": "slop_poi:storeroom"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/poisoned_cistern/drowned_goods_0",
+    "slop_places:furniture/poisoned_cistern/drowned_goods_1"
+  ]
+}

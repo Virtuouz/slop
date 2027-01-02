@@ -10,6 +10,7 @@
       "io.github.virtuouz.slop.poi.world.ResidentsGameTest",
       "io.github.virtuouz.slop.poi.world.KeysGameTest",
       "io.github.virtuouz.slop.poi.world.DungeonGameTest",
+      "io.github.virtuouz.slop.poi.world.SiteShareTest",
       "io.github.virtuouz.slop.poi.world.FightGameTest"
     ]
   },

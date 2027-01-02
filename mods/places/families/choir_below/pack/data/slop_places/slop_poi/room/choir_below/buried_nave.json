@@ -20,10 +20,8 @@
     "slop_poi:any": [
       "slop_places:choir_below/organ",
       "slop_places:choir_below/restless_bier",
-      "slop_places:choir_below/pews",
       "slop_places:choir_below/crown",
-      "slop_places:choir_below/fire_bowl",
-      "slop_places:choir_below/niche_light"
+      "slop_places:choir_below/pews"
     ]
   },
   "size": {

@@ -1,0 +1,12 @@
+{
+  "at": "floor",
+  "count": {
+    "max": 4,
+    "min": 2
+  },
+  "light": true,
+  "structures": [
+    "slop_places:furniture/choir_below/votive_0",
+    "slop_places:furniture/choir_below/votive_1"
+  ]
+}

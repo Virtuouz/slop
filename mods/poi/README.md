@@ -52,7 +52,7 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `max_mobs` | Most mobs placed in one place, 12 by default |
 | `key` | The [key](#keys-and-vaults) of its locked doors and vaults |
 | `snug` | `true` lets rooms grow into the space of the house that none has, and draws a layout again that still walls some off. Off by default, so that older places keep their plans |
-| `storey` | Blocks from every floor to the next, 4 to 12, for a place whose rooms may reach through several floors: a room higher than that takes the floors above it too. Such a place may be 127 wide and long. Without it every floor is as high as its rooms, 7 at most |
+| `storey` | Blocks from every floor to the next, 4 to 12, for a place whose rooms may reach through several floors: a room higher than that takes the floors above it too. Such a place may be 127 wide and long; wider than 64 it is a landmark and only comes if a structure names it. Without it every floor is as high as its rooms, 7 at most |
 | `galleries` | `true` makes the corridors of a place below the ground three blocks wide, with a lantern now and then, where the rock has room for it |
 | `way_out` | `true` gives a place below the ground a ladder from a room near the goal up to the land. Its iron hatch has the lever below, so it is a way back and no way in |
 | `parts` | A [`parts` file](#partsnamejson-a-large-place-of-several-buildings), for a large place of several buildings. `purpose` is then only a name and `floors` isn't read: every part has its own |
@@ -265,7 +265,7 @@ Every category brings rules, so that a room with nothing but a category ends up 
 | `fill` | Which of its containers hold something, see [Filled containers](#filled-containers) |
 
 To make one, build it in the game and save it with a structure block, no wider, longer or higher
-than 7 blocks:
+than 11 blocks:
 
 - Build it **with its back to the north**: a `wall` piece has the wall on its north side, a
   `corner` piece walls to the north and west. It is turned to the wall it ends up at.
@@ -829,7 +829,7 @@ A family is a folder with `brief.json` (what it is meant to be), `family.py` (it
 |---|---|
 | `K-201` | The brief has a newer `schema` than the kit knows |
 | `K-202` | Two calls write the same file |
-| `K-203` | A piece is larger than 7 blocks in a direction |
+| `K-203` | A piece is larger than 11 blocks in a direction |
 | `K-204` | A file of the pack was changed by hand. Move the change to the source, or delete the file |
 | `K-205` | A scene of `size` 0 would build nothing and say nothing |
 | `K-206` | A scene's biomes hold rivers, where it would stand on water |

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.poi.SlopPoi;
+import io.github.virtuouz.slop.poi.impl.Timing;
 import io.github.virtuouz.slop.poi.impl.Settings;
 import io.github.virtuouz.slop.poi.locate.ServerWait;
 import io.github.virtuouz.slop.poi.planner.Planner;
@@ -61,6 +62,9 @@ public final class PoiStructure extends Structure {
     /** How many places are searched for before a spot is given up. */
     private static final int TRIES = 3;
 
+    /** Wider ones are landmarks, which aren't drawn among ordinary places. */
+    private static final int ORDINARY = 64;
+
     /** How many chunks from its start the game still looks for a structure. */
     private static final int REACH = 8;
 
@@ -86,13 +90,15 @@ public final class PoiStructure extends Structure {
 
     /**
      * Whether any {@code poi} file can ever be built here. A place of parts needs far more room
-     * than others, so it isn't thrown in with them: a structure has to name it, and its own set
-     * then says how often it comes.
+     * than others, so it isn't thrown in with them, and neither is a dungeon of that size: a
+     * structure has to name it, and its own set then says how often it comes.
      */
     private boolean wanted(Recipe recipe) {
         return recipe.poi().site().kind().equals(site)
                 && (pois.contains(ResourceLocation.parse(recipe.id()))
-                        || pois.isEmpty() && recipe.assembly().isEmpty());
+                        || pois.isEmpty()
+                                && recipe.assembly().isEmpty()
+                                && recipe.poi().size().width().max() <= ORDINARY);
     }
 
     /**
@@ -222,7 +228,14 @@ public final class PoiStructure extends Structure {
         long seed = context.random().nextLong();
         try {
             Planner.Result result =
-                    PoiWorld.planner().plan(recipe, spot.site().withStyles(rules.styles()), seed);
+                    Timing.timed(
+                            "plan",
+                            () ->
+                                    PoiWorld.planner()
+                                            .plan(
+                                                    recipe,
+                                                    spot.site().withStyles(rules.styles()),
+                                                    seed));
             if (result.plan().isEmpty()) {
                 SlopPoi.LOGGER.warn(
                         "No plan for {} at {}: {}", recipe.id(), spot.origin(), result.reason());

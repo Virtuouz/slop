@@ -1,0 +1,44 @@
+{
+  "category": "treasure",
+  "form": "eight_sided",
+  "inside": {
+    "theme": "slop_poi:armory"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 2,
+  "needs": [
+    "slop_places:poisoned_cistern/great_still",
+    "slop_places:poisoned_cistern/water_office"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:poisoned_cistern/great_still",
+      "slop_places:poisoned_cistern/water_office",
+      "slop_places:poisoned_cistern/herb_racks",
+      "slop_places:poisoned_cistern/wall_lamp"
+    ]
+  },
+  "requires": [
+    {
+      "floor": {
+        "max": -1
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 10
+    },
+    "length": {
+      "max": 17,
+      "min": 15
+    },
+    "width": {
+      "max": 17,
+      "min": 15
+    }
+  }
+}

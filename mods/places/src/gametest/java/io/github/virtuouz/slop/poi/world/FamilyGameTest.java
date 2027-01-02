@@ -42,7 +42,7 @@ public final class FamilyGameTest implements FabricGameTest {
     /** How far the ground beside the walls may be above or below the floor, after the shaping. */
     private static final int STEP = 4;
 
-    private record Found(String family, StructureStart start) {}
+    record Found(String family, StructureStart start) {}
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 24000, batch = "slopPlacesScenes")
     public void scenesStandOnTheLand(GameTestHelper helper) {
@@ -136,7 +136,7 @@ public final class FamilyGameTest implements FabricGameTest {
     }
 
     /** What the sets of the real world put at their spots, by family. */
-    private static Map<String, List<Found>> natural(ServerLevel level, String setId) {
+    static Map<String, List<Found>> natural(ServerLevel level, String setId) {
         var set =
                 level.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE_SET)

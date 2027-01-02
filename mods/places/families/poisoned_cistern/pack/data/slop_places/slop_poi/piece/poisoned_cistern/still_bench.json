@@ -1,0 +1,15 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "most": 1,
+      "theme": "slop_poi:workshop"
+    }
+  ],
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/poisoned_cistern/still_bench_0",
+    "slop_places:furniture/poisoned_cistern/still_bench_1"
+  ]
+}
