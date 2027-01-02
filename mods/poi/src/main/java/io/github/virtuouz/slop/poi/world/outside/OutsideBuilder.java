@@ -190,6 +190,9 @@ public final class OutsideBuilder implements Builder {
         } else {
             Ground.path(job);
         }
+        if (job.setting().up().isPresent()) {
+            Outskirts.draw(job);
+        }
         Ground.wayDown(job);
         place.changes()
                 .forEach((pos, state) -> canvas.set(pos.getX(), pos.getY(), pos.getZ(), state));

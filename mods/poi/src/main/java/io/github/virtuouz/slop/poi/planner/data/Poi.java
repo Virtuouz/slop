@@ -15,9 +15,11 @@ import java.util.Optional;
  * @param maxMobs the most mobs that are placed in it
  * @param parts the {@code parts} file of a place made of several buildings
  * @param key what opens its locked doors and vaults
- * @param storey blocks from every floor to the next, so that a room can be several floors high; 0 to
- *     make each floor as high as its rooms
+ * @param storey blocks from every floor to the next, so that a room can be several floors high; 0
+ *     to make each floor as high as its rooms
  * @param snug whether rooms grow into the space of the house that no room has
+ * @param galleries whether corridors below the ground are three blocks wide and lit where there is
+ *     space for it
  */
 public record Poi(
         String purpose,
@@ -31,7 +33,8 @@ public record Poi(
         Optional<String> parts,
         boolean snug,
         Optional<Lock> key,
-        int storey) {
+        int storey,
+        boolean galleries) {
     /** The kinds of site the mod has. Other mods can register more. */
     public static final List<String> SITE_KINDS =
             List.of(
@@ -82,24 +85,15 @@ public record Poi(
                 Optional.empty(),
                 false,
                 Optional.empty(),
-                0);
+                0,
+                false);
     }
 
     /** The same place with only these styles and histories to choose from. */
     public Poi choosing(List<Weighted> ofStyle, List<Weighted> ofHistory) {
         return new Poi(
-                purpose,
-                ofStyle,
-                ofHistory,
-                site,
-                size,
-                rarity,
-                floors,
-                maxMobs,
-                parts,
-                snug,
-                key,
-                storey);
+                purpose, ofStyle, ofHistory, site, size, rarity, floors, maxMobs, parts, snug, key,
+                storey, galleries);
     }
 
     public static final Codec<Poi> CODEC =
@@ -137,6 +131,8 @@ public record Poi(
                                                     .optionalFieldOf("key")
                                                     .forGetter(Poi::key),
                                             Fields.optional(STOREY, "storey", 0)
-                                                    .forGetter(Poi::storey))
+                                                    .forGetter(Poi::storey),
+                                            Fields.optional(Codec.BOOL, "galleries", false)
+                                                    .forGetter(Poi::galleries))
                                     .apply(instance, Poi::new)));
 }

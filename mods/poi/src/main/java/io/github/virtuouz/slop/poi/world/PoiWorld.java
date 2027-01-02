@@ -41,6 +41,7 @@ public final class PoiWorld {
 
     public static void register() {
         BossSlotTicker.register();
+        KeyLoot.register();
         WayLeaves.register();
         Watch.register();
         Locks.register();

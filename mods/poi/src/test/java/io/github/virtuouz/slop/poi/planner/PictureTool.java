@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.Style;
+import io.github.virtuouz.slop.poi.planner.data.Trial;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -123,7 +124,8 @@ public final class PictureTool {
                         tags(pack),
                         pieces,
                         parts,
-                        folder(pack, Catalog.LOOT_THEME, LootTheme.CODEC, broken)),
+                        folder(pack, Catalog.LOOT_THEME, LootTheme.CODEC, broken),
+                        folder(pack, Catalog.TRIAL, Trial.CODEC, broken)),
                 known);
     }
 

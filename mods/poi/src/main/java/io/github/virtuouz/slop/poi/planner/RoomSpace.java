@@ -169,6 +169,19 @@ final class RoomSpace {
         return inside(x, z) && !solid[x][z] && !stairs[x][z];
     }
 
+    /** Whether stairs stand there or the floor is open. */
+    boolean stairs(int x, int z) {
+        return stairs[x][z];
+    }
+
+    /** Leaves only so many blocks open over the floor there, or none. */
+    void shut(int x, int z, int open) {
+        solid[x][z] |= open == 0;
+        for (int y = open; y < height; y++) {
+            taken[x][y][z] = true;
+        }
+    }
+
     void take(int x, int y, int z) {
         taken[x][y][z] = true;
     }

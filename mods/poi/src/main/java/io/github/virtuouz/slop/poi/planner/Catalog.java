@@ -13,6 +13,7 @@ import io.github.virtuouz.slop.poi.planner.data.Rule;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.SiteRules;
 import io.github.virtuouz.slop.poi.planner.data.Style;
+import io.github.virtuouz.slop.poi.planner.data.Trial;
 import io.github.virtuouz.slop.poi.planner.data.Weighted;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -46,6 +47,7 @@ public final class Catalog {
     public static final String PIECE = "piece";
     public static final String LOOT_THEME = "loot_theme";
     public static final String PARTS = "parts";
+    public static final String TRIAL = "trial";
 
     /** The piece that gives a goal room without one its chest. */
     static final String CHEST_PIECE = "slop_poi:chest";
@@ -61,7 +63,24 @@ public final class Catalog {
             Map<String, Set<String>> roomTags,
             Map<String, Piece> pieces,
             Map<String, Parts> parts,
-            Map<String, LootTheme> themes) {
+            Map<String, LootTheme> themes,
+            Map<String, Trial> trials) {
+        public Files(
+                Map<String, Poi> pois,
+                Map<String, Purpose> purposes,
+                Map<String, RoomType> rooms,
+                Map<String, Style> styles,
+                Map<String, History> histories,
+                Map<String, Shape> shapes,
+                Map<String, Set<String>> roomTags,
+                Map<String, Piece> pieces,
+                Map<String, Parts> parts,
+                Map<String, LootTheme> themes) {
+            this(
+                    pois, purposes, rooms, styles, histories, shapes, roomTags, pieces, parts,
+                    themes, Map.of());
+        }
+
         public Files(
                 Map<String, Poi> pois,
                 Map<String, Purpose> purposes,
@@ -136,14 +155,22 @@ public final class Catalog {
 
     private final SortedMap<String, Recipe> recipes;
     private final List<Problem> problems;
+    private final Map<String, Trial> trials;
 
-    private Catalog(SortedMap<String, Recipe> recipes, List<Problem> problems) {
+    private Catalog(
+            SortedMap<String, Recipe> recipes, List<Problem> problems, Map<String, Trial> trials) {
         this.recipes = recipes;
+        this.trials = Map.copyOf(trials);
         this.problems = List.copyOf(problems);
     }
 
     public static Catalog empty() {
-        return new Catalog(new TreeMap<>(), List.of());
+        return new Catalog(new TreeMap<>(), List.of(), Map.of());
+    }
+
+    /** What a trial spawner does that a piece has filled with this. */
+    public Optional<Trial> trial(String id) {
+        return Optional.ofNullable(trials.get(id));
     }
 
     /** The places that can be planned, by id. */
@@ -225,7 +252,7 @@ public final class Catalog {
                                     of.put(name, building.apply(purposes.get(part.purpose()))));
                     recipes.put(id, large(single, parts, of, rooms, files));
                 });
-        return new Catalog(recipes, problems);
+        return new Catalog(recipes, problems, files.trials());
     }
 
     /** The files with every loot theme in them resolved into its tables. */
@@ -243,6 +270,26 @@ public final class Catalog {
                         themes.put(id, theme);
                     } else {
                         problems.add(new Problem(LOOT_THEME, id, String.join("; ", missing), true));
+                    }
+                });
+        Map<String, Trial> trials = new TreeMap<>();
+        new TreeMap<>(files.trials())
+                .forEach((id, trial) -> {
+                    List<String> missing = new ArrayList<>();
+                    for (Weighted mob : trial.mobs()) {
+                        if (!known.mob().test(mob.id())) {
+                            missing.add("there is no mob " + mob.id());
+                        }
+                    }
+                    for (Weighted table : trial.rewards()) {
+                        if (!known.lootTable().test(table.id())) {
+                            missing.add("there is no loot table " + table.id());
+                        }
+                    }
+                    if (missing.isEmpty()) {
+                        trials.put(id, trial);
+                    } else {
+                        problems.add(new Problem(TRIAL, id, String.join("; ", missing), true));
                     }
                 });
         Map<String, RoomType> rooms = new LinkedHashMap<>();
@@ -271,7 +318,7 @@ public final class Catalog {
                 .forEach((id, piece) -> {
                     List<Piece.Fill> fills = new ArrayList<>();
                     for (Piece.Fill fill : piece.fill()) {
-                        String wrong = wrong(fill, themes, known);
+                        String wrong = wrong(fill, themes, trials, known);
                         if (wrong != null) {
                             problems.add(new Problem(PIECE, id, "fill: " + wrong, false));
                         } else {
@@ -298,15 +345,23 @@ public final class Catalog {
                 files.roomTags(),
                 pieces,
                 files.parts(),
-                themes);
+                themes,
+                trials);
     }
 
-    private static String wrong(Piece.Fill fill, Map<String, LootTheme> themes, Known known) {
+    private static String wrong(
+            Piece.Fill fill,
+            Map<String, LootTheme> themes,
+            Map<String, Trial> trials,
+            Known known) {
         if (!known.block().test(fill.block())) {
             return "there is no block " + fill.block();
         }
         if (fill.theme().isPresent() && !themes.containsKey(fill.theme().get())) {
             return "there is no loot theme " + fill.theme().get();
+        }
+        if (fill.trial().isPresent() && !trials.containsKey(fill.trial().get())) {
+            return "there is no trial " + fill.trial().get();
         }
         return fill.table().isPresent() && !known.lootTable().test(fill.table().get())
                 ? "there is no loot table " + fill.table().get()

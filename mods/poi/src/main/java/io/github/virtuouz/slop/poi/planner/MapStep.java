@@ -24,8 +24,9 @@ public final class MapStep implements Step {
     public static final String NAME = "map";
 
     /**
-     * From this many spots on, a loop only joins spots that are few rooms apart. The rooms of a loop
-     * have to come to lie beside each other, which two from far ends of a large place hardly ever do.
+     * From this many spots on, a loop only joins spots that are few rooms apart. The rooms of a
+     * loop have to come to lie beside each other, which two from far ends of a large place hardly
+     * ever do.
      */
     private static final int MANY = 48;
 

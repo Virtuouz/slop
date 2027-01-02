@@ -22,7 +22,9 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Somebody walks into a house with guards: they fight in its rooms, and go back when it is over. */
+/**
+ * Somebody walks into a house with guards: they fight in its rooms, and go back when it is over.
+ */
 public final class FightGameTest implements FabricGameTest {
     private static final Logger LOGGER = LoggerFactory.getLogger("slop_places_test");
     private static final int IN_A_ROOM = 160;
@@ -43,6 +45,17 @@ public final class FightGameTest implements FabricGameTest {
                 Mob.class,
                 new AABB(house.origin()).inflate(48),
                 mob -> mob.isAlive() && Watch.of(mob).isPresent());
+    }
+
+    private static boolean in(KeysGameTest.Built house, Room room, BlockPos pos) {
+        var box = room.box();
+        BlockPos low = house.at(box.from().x(), box.from().y(), box.from().z());
+        return pos.getX() >= low.getX()
+                && pos.getX() < low.getX() + box.width()
+                && pos.getY() >= low.getY()
+                && pos.getY() < low.getY() + box.height()
+                && pos.getZ() >= low.getZ()
+                && pos.getZ() < low.getZ() + box.length();
     }
 
     @SuppressWarnings("removal")
@@ -78,48 +91,77 @@ public final class FightGameTest implements FabricGameTest {
                             .findFirst()
                             .orElseThrow();
             Vec3 to =
-                    Vec3.atBottomCenterOf(
-                            house.at(spot.pos().x(), spot.pos().y(), spot.pos().z()));
+                    Vec3.atBottomCenterOf(house.at(spot.pos().x(), spot.pos().y(), spot.pos().z()));
             int start = 40 + i * IN_A_ROOM;
-            helper.runAfterDelay(start, () -> {
-                player.setHealth(1000);
-                player.teleportTo(level, to.x, to.y, to.z, 0, 0);
-            });
-            helper.runAfterDelay(start + IN_A_ROOM - 2, () -> {
-                long after =
-                        mobs(level, house).stream()
-                                .filter(mob -> mob.getTarget() == player)
-                                .peek(fought::add)
-                                .count();
-                LOGGER.info(
-                        "{}: {} after the player, {} damage done",
-                        names.get(room.spot()),
-                        after,
-                        1000 - player.getHealth());
-                if (after == 0 && player.getHealth() > 999) {
-                    quiet.add(names.get(room.spot()));
-                }
-            });
+            helper.runAfterDelay(
+                    start,
+                    () -> {
+                        player.setHealth(1000);
+                        player.teleportTo(level, to.x, to.y, to.z, 0, 0);
+                    });
+            for (int tick = 10; tick < IN_A_ROOM - 2; tick += 10) {
+                helper.runAfterDelay(
+                        start + tick,
+                        () ->
+                                mobs(level, house).stream()
+                                        .filter(mob -> mob.getTarget() == player)
+                                        .forEach(fought::add));
+            }
+            helper.runAfterDelay(
+                    start + IN_A_ROOM - 2,
+                    () -> {
+                        long after =
+                                mobs(level, house).stream()
+                                        .filter(mob -> mob.getTarget() == player)
+                                        .peek(fought::add)
+                                        .count();
+                        LOGGER.info(
+                                "{}: {} after the player, {} damage done",
+                                names.get(room.spot()),
+                                after,
+                                1000 - player.getHealth());
+                        // Its guards may have come to a fight next door before.
+                        boolean before =
+                                fought.stream()
+                                        .map(mob -> Watch.of(mob).orElseThrow().at())
+                                        .anyMatch(home -> in(house, room, home));
+                        if (after == 0 && !before && player.getHealth() > 999) {
+                            quiet.add(names.get(room.spot()));
+                        }
+                    });
         }
         int over = 40 + rooms.size() * IN_A_ROOM;
-        helper.runAfterDelay(over, () -> player.teleportTo(level, at.getX() + 400, 200, at.getZ(), 0, 0));
-        helper.runAfterDelay(over + AFTER, () -> {
-            player.discard();
-            List<String> lost = new ArrayList<>();
-            for (Mob mob : mobs(level, house)) {
-                Watch watch = Watch.of(mob).orElseThrow();
-                double far = mob.position().distanceTo(Vec3.atBottomCenterOf(watch.at()));
-                if (watch.duty() == Canvas.Duty.POST && far > 1.5) {
-                    lost.add(mob.getType().toShortString() + " is " + (int) far + " blocks off");
-                }
-                if (watch.duty() == Canvas.Duty.CAPTIVE) {
-                    helper.assertTrue(mob.getHealth() == mob.getMaxHealth(), "a captive was hurt");
-                }
-            }
-            LOGGER.info("{}: {} fought, quiet rooms {}, not back {}", poi, fought.size(), quiet, lost);
-            helper.assertTrue(quiet.isEmpty(), "no fight in " + quiet);
-            helper.assertTrue(lost.isEmpty(), "not back at their posts: " + lost);
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                over, () -> player.teleportTo(level, at.getX() + 400, 200, at.getZ(), 0, 0));
+        helper.runAfterDelay(
+                over + AFTER,
+                () -> {
+                    player.discard();
+                    List<String> lost = new ArrayList<>();
+                    for (Mob mob : mobs(level, house)) {
+                        Watch watch = Watch.of(mob).orElseThrow();
+                        double far = mob.position().distanceTo(Vec3.atBottomCenterOf(watch.at()));
+                        if (watch.duty() == Canvas.Duty.POST && far > 1.5) {
+                            lost.add(
+                                    mob.getType().toShortString()
+                                            + " is "
+                                            + (int) far
+                                            + " blocks off");
+                        }
+                        if (watch.duty() == Canvas.Duty.CAPTIVE) {
+                            helper.assertTrue(
+                                    mob.getHealth() == mob.getMaxHealth(), "a captive was hurt");
+                        }
+                    }
+                    LOGGER.info(
+                            "{}: {} fought, quiet rooms {}, not back {}",
+                            poi,
+                            fought.size(),
+                            quiet,
+                            lost);
+                    helper.assertTrue(quiet.isEmpty(), "no fight in " + quiet);
+                    helper.assertTrue(lost.isEmpty(), "not back at their posts: " + lost);
+                    helper.succeed();
+                });
     }
 }

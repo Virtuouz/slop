@@ -35,5 +35,5 @@ f.style("white_salt", {
     doors={}, roof_shapes=[{"id": "slop_poi:parapet"}], window_shapes=[{"id": "slop_poi:none"}], outside={"roof": {"belfry": False}})
 kept = f.history("kept_in_salt", ["stray", "skeleton"], ["slop_poi:themes/study"], light=0.8)
 f.house("white_salt", ["stair_foot", "reading_well", "stacks", "stacks", "bindery", "librarians_cells", "forbidden_shelf"], ["slop_poi:storeroom", "stacks"], histories=[kept], land="waste_land",
-        wide=(33, 43), high=(12, 20), route=(4, 5), branches=(2, 4), loops=(0, 1), hubs=(1, 2), down=(0, 1), locks=(1, 1), count=(7, 10), max_mobs=16, depth=(8, 16), storey=6,
+        wide=(33, 43), high=(19, 20), route=(4, 5), branches=(2, 4), loops=(0, 1), hubs=(1, 2), down=(0, 1), locks=(1, 1), count=(7, 10), max_mobs=16, depth=(8, 16), storey=6,
         key=illagers.key("Salt-eaten Key", "Return within fourteen days.", guard=2, chest=2), rules=[{"rooms": [f.id("reading_well")], "requires": [{"main_route": True}]}])

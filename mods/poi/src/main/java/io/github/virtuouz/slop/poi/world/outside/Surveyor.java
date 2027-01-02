@@ -159,6 +159,18 @@ public final class Surveyor {
             }
         } else if (way != null && shaft(recipe)) {
             up = up(way, reach);
+            Around around = around(recipe, plan);
+            if (up.isPresent() && around != null) {
+                surroundings =
+                        Surroundings.over(
+                                around,
+                                recipe.pieces(),
+                                plan,
+                                Ground.exit(way, up.get()),
+                                Ground.head(way, up.get()),
+                                (x, z) -> surface(x, z).filter(y -> !fluid(x, y - 1, z)),
+                                reach);
+            }
         }
         return new Setting(
                 recipe.poi().purpose(),

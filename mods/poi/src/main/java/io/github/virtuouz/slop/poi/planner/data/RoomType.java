@@ -18,6 +18,7 @@ import java.util.Map;
  * @param prefers conditions that make a spot more or less likely
  * @param lifts names of the category's rules that don't hold for this room
  * @param joins purposes that this room adds itself to, without their files being copied
+ * @param form what its walls and ceiling make of the box that it has, one of {@link #FORMS}
  * @param inside its loot, mobs and the like
  */
 public record RoomType(
@@ -31,7 +32,12 @@ public record RoomType(
         List<Rule.Preference> prefers,
         List<String> lifts,
         List<Join> joins,
+        String form,
         Inside inside) {
+    /** A box, and what can be cut out of one. */
+    public static final List<String> FORMS =
+            List.of("box", "round", "eight_sided", "cross", "nave", "cave");
+
     /** The key of the pieces for every style that has none of its own. */
     public static final String ANY_STYLE = "slop_poi:any";
 
@@ -42,7 +48,7 @@ public record RoomType(
     public RoomType with(Inside other) {
         return new RoomType(
                 category, size, pieces, needs, count, maxDoors, requires, prefers, lifts, joins,
-                other);
+                form, other);
     }
 
     public enum Group {
@@ -136,6 +142,14 @@ public record RoomType(
                                                                     "joins",
                                                                     List.of())
                                                             .forGetter(RoomType::joins),
+                                                    Fields.optional(
+                                                                    Codec.STRING.validate(name ->
+                                                                            Checks.oneOf(
+                                                                                    name, FORMS,
+                                                                                    "form")),
+                                                                    "form",
+                                                                    "box")
+                                                            .forGetter(RoomType::form),
                                                     Fields.optional(
                                                                     Inside.CODEC,
                                                                     "inside",

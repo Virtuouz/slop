@@ -94,7 +94,9 @@ public record Around(Optional<Road> road, Optional<Fence> fence, List<Thing> thi
      * A piece of the kind {@code outside}, drawn with its front to the south. Of its structures one
      * is chosen.
      *
-     * @param from the side of the house it stands at, or {@code road}
+     * @param from the side of the house it stands at, or {@code road}; or {@code over} for what
+     *     stands over the stair down to a place below the ground. That one leaves its middle free,
+     *     five by five blocks, and a way out to its front
      * @param out free blocks between that side and the piece; on a road, from its middle to the
      *     middle of the piece, away from the house
      * @param along from the door, or from the middle of another side, to the middle of the piece;
@@ -129,7 +131,8 @@ public record Around(Optional<Road> road, Optional<Fence> fence, List<Thing> thi
                                                                                         "left",
                                                                                         "right",
                                                                                         "back",
-                                                                                        "road"),
+                                                                                        "road",
+                                                                                        "over"),
                                                                                 "side")),
                                                                 "from",
                                                                 "front")

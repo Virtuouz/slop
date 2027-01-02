@@ -47,11 +47,17 @@ public record Piece(
      * @param block which of its blocks, such as {@code minecraft:barrel}
      * @param theme the file whose loot is in it; without one, what the room has
      * @param table a loot table instead of a theme
+     * @param trial what a trial spawner does, which is filled with a fight
      * @param chance how likely each of them is filled; an empty one still stands there
      * @param most how many of one piece at most
      */
     public record Fill(
-            String block, Optional<String> theme, Optional<String> table, double chance, int most) {
+            String block,
+            Optional<String> theme,
+            Optional<String> table,
+            Optional<String> trial,
+            double chance,
+            int most) {
         static final Codec<Fill> CODEC =
                 Fields.strict(
                                 RecordCodecBuilder.<Fill>mapCodec(instance ->
@@ -64,6 +70,9 @@ public record Piece(
                                                         Fields.named(Fields.ID, "table")
                                                                 .optionalFieldOf("table")
                                                                 .forGetter(Fill::table),
+                                                        Fields.named(Fields.ID, "trial")
+                                                                .optionalFieldOf("trial")
+                                                                .forGetter(Fill::trial),
                                                         Fields.optional(
                                                                         Codec.doubleRange(0, 1),
                                                                         "chance",
@@ -78,6 +87,11 @@ public record Piece(
                         .validate(fill ->
                                 fill.theme.isPresent() && fill.table.isPresent()
                                         ? DataResult.error(() -> "theme, table: only one of them")
+                                        : DataResult.success(fill))
+                        .validate(fill ->
+                                fill.block.equals(Trial.SPAWNER) != fill.trial.isPresent()
+                                        ? DataResult.error(() ->
+                                                "trial: a trial spawner has one, nothing else")
                                         : DataResult.success(fill));
 
         /** The same with the table its theme gives. */
@@ -86,6 +100,7 @@ public record Piece(
                     block,
                     Optional.empty(),
                     Optional.of(of.of(block.contains("chest"))),
+                    Optional.empty(),
                     chance,
                     most);
         }

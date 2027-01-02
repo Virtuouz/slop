@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "f068847744e55c9ca169651ab3e2efbeab4ac044c3275de97a8dddae4c24eb83",
+  "source": "ab866cb420b6858c29d9fe1586fc3b5bc9ab9713a1df0f62d57e9011726b62f7",
   "files": {
     "data/slop_places/slop_poi/history/salt_library/kept_in_salt.json": "2b626770d4f082e79d9724f4f0a425416739421edc3361ede45275f8a31a828e",
     "data/slop_places/slop_poi/piece/salt_library/binding_bench.json": "08ecfd56766500e8c3df2c22753dc6d85e2fb29505ee5020561c65b88e4c36e9",
@@ -13,7 +13,7 @@
     "data/slop_places/slop_poi/piece/salt_library/rules.json": "1049d01f7103e3c4d5bfdebdcc1697e5b9a3e4ab2de4b9ba1f5176d20f7da325",
     "data/slop_places/slop_poi/piece/salt_library/salt_cells.json": "d9931e278635da4d3a7384712b799c1f4853002142d0fe0d997af0d62a574d32",
     "data/slop_places/slop_poi/piece/salt_library/sealed_case.json": "05ee9c426cb7a48523879b67c4dd68744d69e5a93e29ea4647db982c41809490",
-    "data/slop_places/slop_poi/poi/salt_library.json": "141913b4594a82de4efe15d8a52602ae579ba740f20c9e336fed21eb59918561",
+    "data/slop_places/slop_poi/poi/salt_library.json": "e46322d68efb62f7c75815c02ef09fb10bd9d6d0be200f6c9f4f82340dbef28d",
     "data/slop_places/slop_poi/purpose/salt_library/salt_library.json": "b97c5f5435749db5ddead9ef6dd15ca0639d58f891265c2ca16002973994e131",
     "data/slop_places/slop_poi/room/salt_library/bindery.json": "70e12e5580091f824f215eeed76cac9a439c7b99a3aac5b622b77bba35e259d3",
     "data/slop_places/slop_poi/room/salt_library/forbidden_shelf.json": "63435f45d05fee6abbee32e5c62f1eff49162ff9ef35cdaf0ded0a70c8e1e02b",

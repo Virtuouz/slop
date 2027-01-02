@@ -230,6 +230,16 @@ public final class FamilyGameTest implements FabricGameTest {
             return false;
         }
         BlockPos origin = piece.saved().origin();
+        // The next part of the same house, with its eaves.
+        if (piece.saved().plan().volumes().stream()
+                .map(volume -> volume.box())
+                .anyMatch(box -> {
+                    int x = pos.getX() - origin.getX() - box.from().x();
+                    int z = pos.getZ() - origin.getZ() - box.from().z();
+                    return x >= -2 && x < box.width() + 2 && z >= -2 && z < box.length() + 2;
+                })) {
+            return true;
+        }
         return piece.saved().setting().stream()
                 .flatMap(setting -> setting.around().stands().stream())
                 .map(stand -> stand.box())

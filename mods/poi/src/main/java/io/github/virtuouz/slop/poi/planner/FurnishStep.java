@@ -62,7 +62,7 @@ final class FurnishStep implements Step {
 
     @Override
     public Set<Key<?>> outputs() {
-        return Set.of(Key.MARKERS, GROUPS, KEPT);
+        return Set.of(Key.MARKERS, Key.ROOMS, GROUPS, KEPT);
     }
 
     /** Blocks of floor from which on a room counts as a hall. */
@@ -139,7 +139,9 @@ final class FurnishStep implements Step {
         List<Opening> openings = context.get(Key.OPENINGS);
         List<Marker> markers = new ArrayList<>(context.get(Key.MARKERS));
         Random random = context.random();
+        long forms = context.steadyRandom().nextLong();
         List<Filling> filled = new ArrayList<>();
+        List<Room> rooms = new ArrayList<>();
         for (Room room : context.get(Key.ROOMS)) {
             int spot = room.spot();
             Optional<String> name = map.spots().get(spot).room();
@@ -163,6 +165,16 @@ final class FurnishStep implements Step {
             filling.large = context.grounds().isPresent();
             filling.door = door(filling, doors);
             filling.doorWall = wall(filling, doors);
+            rooms.add(
+                    filling.type
+                            .filter(type -> !history.damaged())
+                            .map(type ->
+                                    Form.cut(
+                                            type.form(),
+                                            filling.space,
+                                            new Random(forms + seed(room))))
+                            .map(room::cut)
+                            .orElse(room));
             fill(recipe, context.get(Key.THEME).style(), history, map, filling, markers);
             filled.add(filling);
         }
@@ -189,10 +201,17 @@ final class FurnishStep implements Step {
                 kept.add(marker);
             }
         }
+        context.put(Key.ROOMS, List.copyOf(rooms));
         context.put(KEPT, kept);
         context.put(GROUPS, filled.stream().flatMap(f -> f.groups.stream()).toList());
         context.put(Key.MARKERS, List.copyOf(markers));
         return Optional.empty();
+    }
+
+    /** A form has random numbers of its own, so that giving a room one changes no other room. */
+    private static long seed(Room room) {
+        Pos from = room.box().from();
+        return 31L * (31L * from.x() + from.z()) + 7L * from.y() + room.spot();
     }
 
     /** Where a key may hang, by spot. */
@@ -272,9 +291,10 @@ final class FurnishStep implements Step {
             List<Marker> markers) {
         boolean dark = filling.random.nextDouble() >= history.light();
         boolean goal = filling.room.spot() == map.goal();
-        if (goal) {
-            filling.inside().boss().ifPresent(boss -> reserve(boss, filling, markers));
-        }
+        filling.inside()
+                .boss()
+                .filter(boss -> goal || boss.anywhere())
+                .ifPresent(boss -> reserve(boss, filling, markers));
         List<String> pieces =
                 filling.type
                         .map(type ->
@@ -568,11 +588,18 @@ final class FurnishStep implements Step {
                 id = table.get();
                 space.take(x, y + 1, z);
             } else if (fill.isPresent() && cell.id().startsWith(Keys.VAULT)) {
-                // The key is for it, so it is never an empty one. The walk sees whether one gets there.
+                // The key is for it, so it is never an empty one. The walk sees whether one gets
+                // there.
                 Optional<String> has = fill.get().table().or(() -> small(filling, history));
                 if (has.isPresent()) {
                     kind = Marker.Kind.LOOT;
                     id = Marker.filled(id, has.get());
+                }
+            } else if (fill.flatMap(Piece.Fill::trial).isPresent()) {
+                // A ruin is a ruin because nobody fights there any more.
+                if (!history.damaged() && history.kind() != History.Kind.ABANDONED) {
+                    kind = Marker.Kind.LOOT;
+                    id = Marker.filled(id, fill.get().trial().get());
                 }
             } else if (fill.isPresent()
                     && filling.filled < MOST_FILLED
@@ -833,7 +860,7 @@ final class FurnishStep implements Step {
                 count = Math.min(count, 1);
             }
             // A goal too small for its boss is guarded instead.
-            if (spot == map.goal() && inside.boss().isPresent()) {
+            if (inside.boss().filter(boss -> spot == map.goal() || boss.anywhere()).isPresent()) {
                 count = Math.max(count, 2);
             }
             if (!posts.isEmpty() && history.kind() != History.Kind.ABANDONED) {

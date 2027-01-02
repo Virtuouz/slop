@@ -30,6 +30,11 @@ final class Outskirts {
         all.stands().forEach(stand -> stand(job, stand));
     }
 
+    /** The way in, or for a place below the ground the way out of the head of its stair. */
+    private static Way door(Job job) {
+        return job.setting().up().map(up -> Ground.exit(job.way(), up)).orElse(job.way());
+    }
+
     /** The first free y over the land at a column of the chunk, as it is now. */
     private static int surface(Job job, int x, int z) {
         int known = job.pen().canvas().surface(x, z);
@@ -45,7 +50,7 @@ final class Outskirts {
     }
 
     private static void road(Job job, Box road, Around.Road as) {
-        boolean alongX = job.way().front().getAxis() == Direction.Axis.Z;
+        boolean alongX = door(job).front().getAxis() == Direction.Axis.Z;
         int half = Math.max(1, (alongX ? road.width() : road.length()) / 2);
         for (int i = 0; i < road.width(); i++) {
             for (int j = 0; j < road.length(); j++) {
@@ -88,7 +93,8 @@ final class Outskirts {
     }
 
     private static void fence(Job job, Surroundings all, Box line, Around.Fence as) {
-        Direction front = job.way().front();
+        Way door = door(job);
+        Direction front = door.front();
         for (String side : as.sides()) {
             Direction out =
                     switch (side) {
@@ -111,9 +117,8 @@ final class Outskirts {
                 if (out == front) {
                     beside =
                             Math.abs(
-                                    (x - job.way().x()) * front.getClockWise().getStepX()
-                                            + (z - job.way().z())
-                                                    * front.getClockWise().getStepZ());
+                                    (x - door.x()) * front.getClockWise().getStepX()
+                                            + (z - door.z()) * front.getClockWise().getStepZ());
                     if (beside <= 1) {
                         continue;
                     }

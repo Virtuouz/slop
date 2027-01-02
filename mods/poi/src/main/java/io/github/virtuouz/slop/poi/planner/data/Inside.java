@@ -106,20 +106,30 @@ public record Inside(
                                         .apply(instance, Mob::new)));
     }
 
-    /** The free floor and height a boss needs; the id is what another mod is asked for. */
-    public record Boss(String id, int width, int length, int height) {
+    /**
+     * The free floor and height a boss needs; the id is what another mod is asked for.
+     *
+     * @param anywhere whether it waits in every room of the kind, not only in the goal
+     */
+    public record Boss(String id, int width, int length, int height, boolean anywhere) {
+        public Boss(String id, int width, int length, int height) {
+            this(id, width, length, height, false);
+        }
+
         static final Codec<Boss> CODEC =
                 Fields.strict(
                         RecordCodecBuilder.mapCodec(instance ->
                                 instance.group(
                                                 Fields.required(Fields.ID, "id")
                                                         .forGetter(Boss::id),
-                                                Fields.required(Codec.intRange(1, 7), "width")
+                                                Fields.required(Codec.intRange(1, 15), "width")
                                                         .forGetter(Boss::width),
-                                                Fields.required(Codec.intRange(1, 7), "length")
+                                                Fields.required(Codec.intRange(1, 15), "length")
                                                         .forGetter(Boss::length),
-                                                Fields.required(Codec.intRange(1, 7), "height")
-                                                        .forGetter(Boss::height))
+                                                Fields.required(Codec.intRange(1, 15), "height")
+                                                        .forGetter(Boss::height),
+                                                Fields.optional(Codec.BOOL, "anywhere", false)
+                                                        .forGetter(Boss::anywhere))
                                         .apply(instance, Boss::new)));
     }
 

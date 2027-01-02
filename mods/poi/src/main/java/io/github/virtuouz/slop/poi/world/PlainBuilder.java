@@ -89,6 +89,7 @@ final class PlainBuilder implements Builder {
         for (Room room : plan.rooms()) {
             draw.clear(room.box());
         }
+        plan.rooms().stream().filter(room -> room.open().isPresent()).forEach(draw::cut);
         for (Grounds.Open open : plan.grounds().map(Grounds::open).orElse(List.of())) {
             if (!open.kind().equals(Grounds.YARD)) {
                 draw.clear(open.box());
@@ -419,6 +420,23 @@ final class PlainBuilder implements Builder {
                         z++) {
                     for (int y = from.y(); y < from.y() + box.height(); y++) {
                         block(x, y, z, role, fallback);
+                    }
+                }
+            }
+        }
+
+        /** The walls and the ceiling that the form of a room has inside of its box. */
+        void cut(Room room) {
+            Box box = room.box();
+            Pos from = box.from();
+            for (int x = Math.max(from.x(), canvas.minX());
+                    x <= Math.min(from.x() + box.width() - 1, canvas.maxX());
+                    x++) {
+                for (int z = Math.max(from.z(), canvas.minZ());
+                        z <= Math.min(from.z() + box.length() - 1, canvas.maxZ());
+                        z++) {
+                    for (int y = from.y() + room.open(x, z); y < from.y() + box.height(); y++) {
+                        block(x, y, z, "wall", Blocks.STONE_BRICKS);
                     }
                 }
             }

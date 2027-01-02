@@ -215,6 +215,7 @@ public final class Walkthrough {
     private void draw() {
         grounds.ifPresent(this::drawGrounds);
         rooms.forEach(room -> grid.fill(room.box(), WalkGrid.AIR));
+        rooms.forEach(this::cut);
         for (Door door : doors) {
             grid.fill(door.box(), WalkGrid.AIR);
             door.passage().forEach(box -> grid.fill(box, WalkGrid.AIR));
@@ -240,6 +241,22 @@ public final class Walkthrough {
                             default -> WalkGrid.SOLID;
                         };
                 grid.set(pos.x(), pos.y(), pos.z(), cell);
+            }
+        }
+    }
+
+    /** What the form of a room leaves shut. */
+    private void cut(Room room) {
+        if (room.open().isEmpty()) {
+            return;
+        }
+        Box box = room.box();
+        Pos from = box.from();
+        for (int x = from.x(); x < from.x() + box.width(); x++) {
+            for (int z = from.z(); z < from.z() + box.length(); z++) {
+                for (int y = from.y() + room.open(x, z); y < from.y() + box.height(); y++) {
+                    grid.set(x, y, z, WalkGrid.SOLID);
+                }
             }
         }
     }

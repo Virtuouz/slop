@@ -36,7 +36,9 @@ record Job(Plan plan, Setting setting, Exterior look, Palette paint, Pen pen, Wa
         return false;
     }
 
-    /** Whether the spot lies in a room, also in a cellar, which has no volume where it reaches out. */
+    /**
+     * Whether the spot lies in a room, also in a cellar, which has no volume where it reaches out.
+     */
     boolean inside(int x, int y, int z) {
         for (Room room : plan.rooms()) {
             if (Pen.contains(room.box(), x, y, z)) {

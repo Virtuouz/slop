@@ -72,6 +72,8 @@ public record Surroundings(Optional<Box> road, Optional<Box> fence, List<Stand> 
     static final String GUARD = "guard";
     static final String CAPTIVE = "captive";
 
+    private static final String OVER = "over";
+
     private static final int FURTHER = 8;
 
     private static final int TRIES = 24;
@@ -137,7 +139,10 @@ public record Surroundings(Optional<Box> road, Optional<Box> fence, List<Stand> 
 
     /** Steps from the door to the middle of the road, or 0 without one. */
     static int roadAt(Plan plan, Way way, Around around) {
-        Area hull = hull(plan);
+        return roadAt(hull(plan), way, around);
+    }
+
+    private static int roadAt(Area hull, Way way, Around around) {
         if (hull == null || around.road().isEmpty()) {
             return 0;
         }
@@ -163,11 +168,64 @@ public record Surroundings(Optional<Box> road, Optional<Box> fence, List<Stand> 
         if (hull == null || way == null) {
             return NONE;
         }
+        return plan(around, pieces, plan, hull, false, way, path, surface, reach);
+    }
+
+    /**
+     * The same around the head of the stair down to a place below the ground.
+     *
+     * @param way out of the head
+     */
+    static Surroundings over(
+            Around around,
+            Map<String, Piece> pieces,
+            Plan plan,
+            Way way,
+            Box head,
+            BiFunction<Integer, Integer, Optional<Integer>> surface,
+            BiPredicate<Integer, Integer> reach) {
+        Area hull = Area.of(head);
+        // What is over the stair is the house for everything else.
+        for (Around.Thing thing : around.things()) {
+            Piece piece = pieces.get(thing.piece());
+            if (thing.from().equals(OVER) && piece != null) {
+                int most =
+                        piece.variants().stream()
+                                .mapToInt(v -> Math.max(v.width(), v.length()))
+                                .max()
+                                .orElse(0);
+                hull = Area.of(head).wider(Math.max(0, (most - head.width() + 1) / 2));
+            }
+        }
+        int path = Math.max(1, roadAt(hull, way, around));
+        return plan(around, pieces, plan, hull, true, way, path, surface, reach);
+    }
+
+    /** Whether something stands over the stair down, in place of a few broken walls. */
+    boolean covered(Box head) {
+        return stands.stream()
+                .anyMatch(stand -> Job.covers(stand.box(), head.from().x(), head.from().z()));
+    }
+
+    private static Surroundings plan(
+            Around around,
+            Map<String, Piece> pieces,
+            Plan plan,
+            Area hull,
+            boolean below,
+            Way way,
+            int path,
+            BiFunction<Integer, Integer, Optional<Integer>> surface,
+            BiPredicate<Integer, Integer> reach) {
         Random random = new Random(plan.seed() * 0x9E3779B97F4A7C15L ^ 0x59A2D);
         List<Area> taken = new ArrayList<>();
-        plan.volumes().forEach(v -> taken.add(Area.of(v.box()).wider(2)));
+        if (below) {
+            taken.add(hull.wider(2));
+        } else {
+            plan.volumes().forEach(v -> taken.add(Area.of(v.box()).wider(2)));
+        }
         taken.add(Area.of(way.x(1, -2), way.z(1, -2), way.x(path, 2), way.z(path, 2)));
-        Optional<Area> road = road(around, plan, way, reach);
+        Optional<Area> road = road(around, hull, way, reach);
         List<Stand> stands = new ArrayList<>();
         for (Around.Thing thing : around.things()) {
             Piece piece = pieces.get(thing.piece());
@@ -175,6 +233,12 @@ public record Surroundings(Optional<Box> road, Optional<Box> fence, List<Stand> 
                 continue;
             }
             Piece.Variant variant = piece.variants().get(random.nextInt(piece.variants().size()));
+            if (thing.from().equals(OVER)) {
+                if (below) {
+                    stands.add(over(piece, variant, way, hull, thing, random));
+                }
+                continue;
+            }
             for (int i = 0; i < TRIES; i++) {
                 boolean onRoad = thing.from().equals("road");
                 if (onRoad && road.isEmpty()) {
@@ -193,8 +257,9 @@ public record Surroundings(Optional<Box> road, Optional<Box> fence, List<Stand> 
                                 way,
                                 hull,
                                 out,
-                                onRoad ? roadAt(plan, way, around) : -1,
-                                // Where its place is taken, a little further out is better than not at all.
+                                onRoad ? roadAt(hull, way, around) : -1,
+                                // Where its place is taken, a little further out is better than not
+                                // at all.
                                 pick(thing.out(), random) + (onRoad ? 0 : i * FURTHER / TRIES),
                                 pick(thing.along(), random),
                                 variant.width(turn),
@@ -228,13 +293,32 @@ public record Surroundings(Optional<Box> road, Optional<Box> fence, List<Stand> 
         return new Surroundings(road.map(area -> area.box(way.y(), 1)), fence, List.copyOf(stands));
     }
 
+    private static Stand over(
+            Piece piece,
+            Piece.Variant variant,
+            Way way,
+            Area hull,
+            Around.Thing thing,
+            Random random) {
+        int turn = Math.floorMod(way.front().get2DDataValue() + thing.turn(), 4);
+        int x = (hull.x0 + hull.x1) / 2 - variant.width(turn) / 2;
+        int z = (hull.z0 + hull.z1) / 2 - variant.length(turn) / 2;
+        Box box =
+                new Box(
+                        new Pos(x, way.y(), z),
+                        variant.width(turn),
+                        variant.height(),
+                        variant.length(turn));
+        return stand(piece, variant, turn, box, thing, random);
+    }
+
     private static Optional<Area> road(
-            Around around, Plan plan, Way way, BiPredicate<Integer, Integer> reach) {
+            Around around, Area hull, Way way, BiPredicate<Integer, Integer> reach) {
         if (around.road().isEmpty()) {
             return Optional.empty();
         }
         Around.Road road = around.road().get();
-        int middle = roadAt(plan, way, around);
+        int middle = roadAt(hull, way, around);
         int near = middle - road.width() / 2;
         // Shorter where the game wouldn't build it any more.
         for (int length = road.length(); length >= 6; length--) {

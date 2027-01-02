@@ -616,7 +616,8 @@ final class Composition {
                         Optional.empty(),
                         recipe.poi().snug(),
                         Optional.empty(),
-                        0);
+                        0,
+                        false);
         return new Recipe(
                 own.id(),
                 poi,

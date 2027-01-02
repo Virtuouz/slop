@@ -51,6 +51,11 @@ def filled(block, theme=None, chance=1.0, most=None, table=None):
             **({"table": table} if table else {}), **({"chance": chance} if chance < 1 else {}), **({"most": most} if most else {})}
 
 
+def trial(name):
+    """For a piece's fill: the trial spawner in it runs this fight of the family."""
+    return {"block": "minecraft:trial_spawner", "trial": name}
+
+
 class KitError(Exception):
     """Something the source can't mean. The code is explained in the mod's README."""
 
@@ -173,12 +178,24 @@ class Family:
         if keep:
             data["keep"] = True
         if fill:
-            data["fill"] = fill
+            data["fill"] = [{**one, "trial": self.id(one["trial"])} if "trial" in one else one for one in fill]
         return self.file("slop_poi/piece", name, data)
+
+    def trial(self, name, mobs, rewards, total=6, at_once=2, **more):
+        """What a trial spawner does: who comes, how many, and which loot tables it may pay with. Mobs and tables are ids, or pairs of an id and a weight."""
+        listed = lambda ids, space: [{"id": space + i} if isinstance(i, str) else {"id": space + i[0], "weight": i[1]} for i in ids]  # noqa: E731
+        return self.file("slop_poi/trial", name, {"mobs": listed(mobs, "minecraft:"), "rewards": listed(rewards, ""), "total": total, "at_once": at_once, **more})
+
+    def key_loot(self, name="key"):
+        """A loot table with the key of this place in it, for what a trial pays."""
+        path = f"{self.name}/{name}"
+        self.file("loot_table", path, {"type": "minecraft:chest", "pools": [{"rolls": 1, "entries": [{
+            "type": "minecraft:item", "name": "minecraft:trial_key", "functions": [{"function": "slop_poi:key", "place": self.top(self.name)}]}]}]})
+        return self.top(path)
 
     def thing(self, name, *drawings, fill=None, **where):
         """Something on the land around the house, for the things of a style's around."""
-        if where.get("from") != "road" and where["out"]["min"] < 2:
+        if where.get("from") not in ("road", "over") and where["out"]["min"] < 2:
             raise KitError("K-209", f"{name}: nothing stands closer to a house than 2 blocks, set out to 2 or more")
         return {"piece": self.piece(name, "outside", *drawings, fill=fill), **where}
 
@@ -213,13 +230,13 @@ class Family:
             "mobs": [m if isinstance(m, dict) else {"id": f"minecraft:{m}"} for m in mobs], "loot": [{"id": t} for t in loot]})
 
     def house(self, style, rooms, optional=(), rare=(), histories=("slop_poi:occupied",), *, land, wide, long=None, high, route, branches=(0, 1), count=None,
-              loops=(0, 0), up=(0, 0), down=(0, 0), locks=None, secrets=None, loop_kinds=None, hubs=None, rules=(), key=None, max_mobs=None, depth=None, storey=None, **site):
+              loops=(0, 0), up=(0, 0), down=(0, 0), locks=None, secrets=None, loop_kinds=None, hubs=None, rules=(), key=None, max_mobs=None, depth=None, storey=None, galleries=False, shape=None, max_open=0.25, **site):
         """The shape, the purpose and the place of a house in one: which rooms it has, how they hang together, where it stands.
-        Optional rooms are names, or pairs of a name and its weight. With `depth` it lies so far below the land, with a stair down to it."""
+        Optional rooms are names, or pairs of a name and its weight. With `depth` it lies so far below the land, with a stair down to it. `shape` is for what else the map's shape can say."""
         name = self.name
         group = lambda names: [{"id": self.id(n)} if isinstance(n, str) else {"id": self.id(n[0]), "weight": n[1]} for n in names]  # noqa: E731
         shape = {"branch_from": "hubs" if hubs else "route", "branch_length": between(1, 2 if hubs else 1),
-                 "loop_kinds": {"open": 1, "shortcut": 0, "secret": 0, **(loop_kinds or {})}}
+                 "loop_kinds": {"open": 1, "shortcut": 0, "secret": 0, **(loop_kinds or {})}, **(shape or {})}
         for field, value in (("locks", locks), ("secrets", secrets), ("hubs", hubs)):
             if value:
                 shape[field] = between(*value)
@@ -230,9 +247,9 @@ class Family:
                      rules=list(rules))
         self.poi(name, purpose=self.id(name), styles=[{"id": self.id(style)}],
                  histories=[{"id": h} if isinstance(h, str) else {"id": h[0], "weight": h[1]} for h in histories],
-                 site={"kind": "slop_poi:surface"} if not depth else {"kind": "slop_poi:underground", "settings": {"min_depth": depth[0], "max_depth": depth[1], "max_open": 0.25, "shaft": True}},
+                 site={"kind": "slop_poi:surface"} if not depth else {"kind": "slop_poi:underground", "settings": {"min_depth": depth[0], "max_depth": depth[1], "max_open": max_open, "shaft": True}},
                  size={"width": between(*wide), "length": between(*(long or wide)), "height": between(*high)},
-                 floors={"up": between(*up), "down": between(*down)}, **({"key": key} if key else {}), **({"max_mobs": max_mobs} if max_mobs else {}), **({"storey": storey} if storey else {}))
+                 floors={"up": between(*up), "down": between(*down)}, **({"key": key} if key else {}), **({"max_mobs": max_mobs} if max_mobs else {}), **({"storey": storey} if storey else {}), **({"galleries": True} if galleries else {}))
         self.ground(name, self.land(land), **site)
 
     def wing(self, name, rooms, optional=(), *, route, branches=(0, 0), count=None, loops=(0, 0), locks=None, secrets=None, hubs=None, doors=None, rules=()):

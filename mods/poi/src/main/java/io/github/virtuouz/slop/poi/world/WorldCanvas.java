@@ -257,6 +257,11 @@ final class WorldCanvas implements Canvas {
             }
             return;
         }
+        if (state.is(Blocks.TRIAL_SPAWNER)) {
+            level.setBlock(pos, state, 2);
+            TrialSpawners.fit(level, pos, lootTable);
+            return;
+        }
         fill(state, lootTable);
         if (key && level.getBlockEntity(pos) instanceof RandomizableContainer container) {
             // Setting an item would roll the loot now.

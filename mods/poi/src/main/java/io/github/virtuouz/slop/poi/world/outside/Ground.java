@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
+import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import net.minecraft.core.Direction;
@@ -318,16 +319,21 @@ final class Ground {
         for (int y = base; y < base + 2; y++) {
             pen.air(way.x(2, 0), y, way.z(2, 0));
         }
-        head(job, cx, cz, up);
+        if (job.setting().around().covered(head(way, up))) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int y = up; y <= up + 2; y++) {
+                        pen.air(cx + dx, y, cz + dz);
+                    }
+                }
+            }
+        } else {
+            head(job, cx, cz, up);
+        }
         for (int y = base; y <= up; y++) {
             pen.set(cx, y, cz, paint.state(cx, y, cz, Palette.SUPPORT));
         }
-        int start = 0;
-        for (int i = 0; i < 8; i += 2) {
-            if (RING[i][0] == -way.front().getStepX() && RING[i][1] == -way.front().getStepZ()) {
-                start = i;
-            }
-        }
+        int start = start(way);
         int steps = 2 * (up - base);
         for (int n = 1; n <= steps; n++) {
             int x = cx + RING[(start + n) % 8][0];
@@ -335,15 +341,7 @@ final class Ground {
             int y = base + (n - 1) / 2;
             pen.set(x, y, z, paint.slab(x, y, z, Palette.ROOF_SLAB, n % 2 == 0));
         }
-        // Out at the top, on the side where the stair ends.
-        int[] last = RING[(start + steps) % 8];
-        Direction out =
-                last[0] > 0
-                        ? Direction.EAST
-                        : last[0] < 0
-                                ? Direction.WEST
-                                : last[1] > 0 ? Direction.SOUTH : Direction.NORTH;
-        Way exit = new Way(cx + 2 * out.getStepX(), up, cz + 2 * out.getStepZ(), out, 1, 2);
+        Way exit = exit(way, up);
         for (int y = up; y <= up + 2; y++) {
             pen.air(exit.x(), y, exit.z());
         }
@@ -353,6 +351,36 @@ final class Ground {
             }
         }
         tail(job, exit, 2, up);
+    }
+
+    /** Which of the steps around the post is the first, before the gallery from the door. */
+    private static int start(Way way) {
+        int start = 0;
+        for (int i = 0; i < 8; i += 2) {
+            if (RING[i][0] == -way.front().getStepX() && RING[i][1] == -way.front().getStepZ()) {
+                start = i;
+            }
+        }
+        return start;
+    }
+
+    /** Out at the top of the stair, on the side where it ends. */
+    static Way exit(Way way, int up) {
+        int cx = way.x(SHAFT_AT, 0);
+        int cz = way.z(SHAFT_AT, 0);
+        int[] last = RING[(start(way) + 2 * (up - way.y())) % 8];
+        Direction out =
+                last[0] > 0
+                        ? Direction.EAST
+                        : last[0] < 0
+                                ? Direction.WEST
+                                : last[1] > 0 ? Direction.SOUTH : Direction.NORTH;
+        return new Way(cx + 2 * out.getStepX(), up, cz + 2 * out.getStepZ(), out, 1, 2);
+    }
+
+    /** The five by five blocks over the stair. */
+    static Box head(Way way, int up) {
+        return new Box(new Pos(way.x(SHAFT_AT, 0) - 2, up, way.z(SHAFT_AT, 0) - 2), 5, 1, 5);
     }
 
     /** Broken walls and corner posts with lanterns over the shaft. */

@@ -6,7 +6,7 @@ lays out the data pack. The places stand on a flat meadow of their own, so the p
 python3 testbed/film/atlas.py <family>/pack testbed/build/atlas slop_places:ninth_tollhouse 0 2 > testbed/build/atlas.shots
 ./gradlew :testbed:runBossShots -Pshots=@$PWD/testbed/build/atlas.shots
 
-For places without rooms: atlas.py scenes <id> ... Several
+For places without rooms: atlas.py scenes <id> ... On real land: atlas.py nature <id>:<biome> ... Several
 families in one game: atlas.py houses <folder> <id>:<seed> ... For each seed: the way up to the door at a player's height, the threshold, each room from its door, a cut open view
 from above and the front at night. 'hills=taiga:200:200'
 puts the structure of that name on ordinary land of that biome; 'probe=taiga' finds where that works. In testbed/run/shots/screenshots/atlas.
@@ -99,6 +99,11 @@ def open_all(script, plan, names, at, rooms=("kitchen", "armory")):
     script.step("gamemode spectator @a", 5)
 
 
+def underground(poi):
+    space, path = poi.split(":")
+    return "underground" in json.loads((PACK / f"data/{space}/slop_poi/poi/{path}.json").read_text())["site"]["kind"]
+
+
 def film(script, poi, folder, seed, row, only=""):
     stem = poi.replace(":", "-").replace("/", "-")
     saved = json.loads((folder / f"{stem}-{seed}-plan.json").read_text())
@@ -107,10 +112,13 @@ def film(script, poi, folder, seed, row, only=""):
     # As PoiCommands.corner does it for a sender who stands at x, 65, 0 and looks south.
     sx = row * APART
     ox, oz = sx - wide // 2, GAP + long // 2 - long // 2
-    at = lambda x, y, z: (ox + x, FLOOR + y, oz + z)  # noqa: E731
+    base = FLOOR
+    if underground(poi):
+        base -= 8 + max(r["box"]["from"]["y"] + r["box"]["height"] for r in plan["rooms"])
+    at = lambda x, y, z: (ox + x, base + y, oz + z)  # noqa: E731
     script.name = f"{poi.split(':')[1]}_{seed}"
     script.look((sx, FLOOR + 1, 0), (sx, FLOOR + 2.62, 50), 100)
-    script.step(f"execute as @p at @s in {MEADOW} positioned {sx} {FLOOR + 1} 0 rotated 0 0 run slop_poi place {poi} {seed}", 120)
+    script.step(f"execute as @p at @s in {MEADOW} positioned {sx} {base + 1} 0 rotated 0 0 run slop_poi place {poi} {seed}", 120)
     script.step("execute as @p at @s run slop_poi confirm", 100)
     script.step("settle", 5)
     script.step("steady", 2)
@@ -124,6 +132,20 @@ def film(script, poi, folder, seed, row, only=""):
     door = lambda away, side, up: at(wx + dx * away - dz * side, wy + up, wz + dz * away + dx * side)  # noqa: E731
     if only == "open":
         return open_all(script, plan, {s["id"]: s.get("room", "") for s in plan["map"]["spots"]}, at)
+    if base < FLOOR:
+        # Only what stands over the way down shows.
+        hx, _, hz = door(3, 0, 0)
+        for side, (sx2, sz2) in STEPS.items():
+            script.shot(f"head_{side}", (hx + sx2 * 16 + sz2 * 6, FLOOR + 5, hz + sz2 * 16 + sx2 * 6), (hx, FLOOR + 2, hz), 60)
+        only = only or "inside"
+    if only != "inside":
+        outside(script, door)
+    if only == "outside":
+        return
+    inside(script, plan, site, at, (dx, dz))
+
+
+def outside(script, door):
     script.shot("far", door(60, 18, 1.62 + 4), door(0, 0, 5), 80)
     script.shot("road", door(15, 24, 2.4), door(11, 0, 2.2), 60)
     script.shot("yard", door(20, 20, 13), door(-6, 0, 1), 30)
@@ -135,8 +157,11 @@ def film(script, poi, folder, seed, row, only=""):
     script.step("time set 14500", 2)
     script.shot("night", door(15, 8, 1.62), door(0, 0, 3), 40)
     script.step("time set 2200", 2)
-    if only == "outside":
-        return
+
+
+def inside(script, plan, site, at, front):
+    dx, dz = front
+    wide, long = site["width"], site["length"]
     names = {s["id"]: s.get("room", "") for s in plan["map"]["spots"]}
     for room in plan["rooms"]:
         box = room["box"]
@@ -160,6 +185,7 @@ def film(script, poi, folder, seed, row, only=""):
     script.step("tick freeze", 2)
     for y in sorted({r["box"]["from"]["y"] for r in plan["rooms"]}, reverse=True):
         a, b = at(-1, y + 3, -1), at(wide, 30, long)
+        b = (b[0], max(b[1], FLOOR + 6), b[2])
         script.step("execute in {} run fill {} {} {} {} {} {} air".format(MEADOW, *a, *b), 60)
         mx, mz = wide / 2, long / 2
         script.shot(f"cut_{y}", at(mx + dx * 9, y + 15, mz + dz * 9), at(mx + dx * 1.5, y, mz + dz * 1.5), 50)
@@ -237,7 +263,20 @@ def houses(folder, names):
     print(";\n".join(script.lines))
 
 
+def nature(names):
+    """atlas.py nature <id>:<biome> ...: several structures as they stand on the land of a biome, at a few spots each."""
+    pairs = [n.split(":") for n in names]
+    pack([ROOT / f"mods/places/families/{n}/pack" for n in {p[0] for p in pairs}], {p[1] for p in pairs})
+    script = Script("nature")
+    for row, (name, biome) in enumerate(pairs):
+        natural(script, f"slop_places:{name}", biome, [(200 + 400 * i, 200 + 300 * row) for i in range(4)], False)
+    script.step("hud on")
+    print(";\n".join(script.lines))
+
+
 def main():
+    if sys.argv[1] == "nature":
+        return nature(sys.argv[2:])
     if sys.argv[1] == "houses":
         return houses(sys.argv[2], sys.argv[3:])
     if sys.argv[1] == "scenes":

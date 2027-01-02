@@ -464,6 +464,19 @@ final class Draft {
         return false;
     }
 
+    /** Takes a module that nobody has and that is no room's wall, for a wider corridor. */
+    boolean widen(int floor, int x, int z) {
+        if (!open(floor, x, z)) {
+            return false;
+        }
+        taken[floor][z * width + x] = CORRIDOR;
+        return true;
+    }
+
+    boolean isFree(int floor, int x, int z) {
+        return open(floor, x, z);
+    }
+
     /** Whether the whole rect is free for the spot, inside one part of the building. */
     private boolean fits(int spot, Rect rect) {
         int floor = want[spot].floor();
