@@ -102,12 +102,12 @@ public final class HitDelayGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void aDaggersLightAttackHits(GameTestHelper helper) {
-        swing(helper, "slop_weapons:dagger", 0, 2);
+        DaggerGameTest.contact(helper, false);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void aDaggersHeavyAttackHits(GameTestHelper helper) {
-        swing(helper, "slop_weapons:dagger", 1, 3);
+        DaggerGameTest.contact(helper, true);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

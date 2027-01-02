@@ -13,18 +13,24 @@ import org.joml.Vector4f;
 
 /** Body-space samples in blocks and model rotations. Travel is a separate translation. */
 public final class JointTake {
-    static final int COUNT = 19;
-    private static final int STRIDE = COUNT * 7 + 3;
+    final int count;
+    private final int stride;
     private static final float PIXEL = .9375f / 16;
     private final float[] data;
     private final int last;
 
-    private JointTake(float[] data) {
+    public boolean paired() {
+        return count == 20;
+    }
+
+    private JointTake(float[] data, int count) {
+        this.count = count;
+        stride = count * 7 + 3;
         this.data = data;
-        last = data.length / STRIDE - 1;
+        last = data.length / stride - 1;
         for (int i = 0; i <= last; i++)
-            for (int j = 0; j < COUNT; j++) {
-                int offset = i * STRIDE + j * 7 + 3;
+            for (int j = 0; j < count; j++) {
+                int offset = i * stride + j * 7 + 3;
                 Quaternionf q =
                         new Quaternionf(
                                 data[offset], data[offset + 1], data[offset + 2], data[offset + 3]);
@@ -37,7 +43,7 @@ public final class JointTake {
                             case 5, 6, 8, 9, 10, 12, 13, 15, 16, 17 -> j - 1;
                             default -> j;
                         };
-                int prev = i == 0 ? parent * 7 + 3 : offset - STRIDE;
+                int prev = i == 0 ? parent * 7 + 3 : offset - stride;
                 float dot = 0;
                 for (int k = 0; k < 4; k++) dot += data[offset + k] * data[prev + k];
                 if (dot < 0) for (int k = 0; k < 4; k++) data[offset + k] = -data[offset + k];
@@ -45,16 +51,25 @@ public final class JointTake {
     }
 
     static JointTake read(DataInputStream in, float ticks, boolean packed) throws IOException {
+        return read(in, ticks, packed, 19);
+    }
+
+    static JointTake read(DataInputStream in, float ticks, boolean packed, int count)
+            throws IOException {
+        int stride = count * 7 + 3;
         int n = Math.round(ticks * 4);
         if (n < 1 || n > 65535 || n != ticks * 4)
             throw new IllegalArgumentException("Invalid sample count");
-        float[] data = new float[(n + 1) * STRIDE];
+        float[] data = new float[(n + 1) * stride];
         for (int i = 0; i < data.length; i++) {
-            data[i] = packed && scale(i) != 0 ? in.readShort() / scale(i) : in.readFloat();
+            data[i] =
+                    packed && scale(i, count) != 0
+                            ? in.readShort() / scale(i, count)
+                            : in.readFloat();
             if (!Float.isFinite(data[i]))
                 throw new IllegalArgumentException("Invalid joint component");
         }
-        return new JointTake(data);
+        return new JointTake(data, count);
     }
 
     static JointTake source(String text, float ticks) {
@@ -70,27 +85,28 @@ public final class JointTake {
         }
     }
 
-    private static float scale(int index) {
-        int k = index % STRIDE;
-        if (k < COUNT * 7 && k % 7 >= 3) return 32767;
+    private static float scale(int index, int count) {
+        int stride = count * 7 + 3;
+        int k = index % stride;
+        if (k < count * 7 && k % 7 >= 3) return 32767;
         // Keep the pelvis and wrists exact. Rounding their difference can add a reversal.
         return k / 7 == 0 || k / 7 == 6 || k / 7 == 13 ? 0 : 1000;
     }
 
     void write(DataOutputStream out) throws IOException {
         for (int i = 0; i < data.length; i++) {
-            if (scale(i) == 0) {
+            if (scale(i, count) == 0) {
                 out.writeFloat(data[i]);
                 continue;
             }
-            int x = Math.round(data[i] * scale(i));
+            int x = Math.round(data[i] * scale(i, count));
             if (x != (short) x) throw new IllegalArgumentException("Joint outside packed range");
             out.writeShort(x);
         }
     }
 
     private float value(int k, int i) {
-        return data[Math.clamp(i, 0, last) * STRIDE + k];
+        return data[Math.clamp(i, 0, last) * stride + k];
     }
 
     private float sample(int k, double tick) {
@@ -174,10 +190,16 @@ public final class JointTake {
     }
 
     Vector4f socket(double t, boolean mirror) {
-        var delta = point(18, t, mirror).sub(point(6, t, mirror));
-        var axis = turn(18, t, mirror).transform(new Vector3f(0, 0, 1));
+        return socket(t, mirror, false);
+    }
+
+    Vector4f socket(double t, boolean mirror, boolean other) {
+        int wrist = other ? 13 : 6;
+        int weapon = other ? 19 : 18;
+        var delta = point(weapon, t, mirror).sub(point(wrist, t, mirror));
+        var axis = turn(weapon, t, mirror).transform(new Vector3f(0, 0, 1));
         float along = delta.dot(axis);
-        var palm = turn(6, t, mirror).transformInverse(delta.fma(-along, axis));
+        var palm = turn(wrist, t, mirror).transformInverse(delta.fma(-along, axis));
         return new Vector4f(palm, along);
     }
 
@@ -190,7 +212,10 @@ public final class JointTake {
                 pose.chest(),
                 pose.head(),
                 new Stance.Hand(point(18, t, mirror), new Vector3f(0, 0, 1), weapon),
-                Stance.hand(pose.other(), sign, weapon),
+                paired()
+                        ? new Stance.Hand(
+                                point(19, t, mirror), new Vector3f(0, 0, 1), turn(19, t, mirror))
+                        : Stance.hand(pose.other(), sign, weapon),
                 Stance.foot(pose.mainLeg()),
                 Stance.foot(pose.otherLeg()));
     }

@@ -19,6 +19,14 @@ public interface WeaponRule {
         return java.util.List.of();
     }
 
+    default boolean tracksTurns(Run run) {
+        return false;
+    }
+
+    default boolean cancelsTail(Run run) {
+        return false;
+    }
+
     default boolean canRaise(ServerPlayer player, Run active) {
         return true;
     }

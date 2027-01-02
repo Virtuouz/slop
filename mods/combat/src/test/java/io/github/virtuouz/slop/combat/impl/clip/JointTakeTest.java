@@ -19,6 +19,27 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class JointTakeTest {
+    @Test
+    void secondGripPrecedesTravelOnlyForPairedTakes() throws IOException {
+        for (int count : new int[] {19, 20}) {
+            var data = ByteBuffer.allocate(2 * (7 * count + 3) * Float.BYTES);
+            for (int frame = 0; frame < 2; frame++) {
+                for (int joint = 0; joint < count; joint++) {
+                    data.putFloat(joint).putFloat(0).putFloat(0);
+                    data.putFloat(0).putFloat(0).putFloat(0).putFloat(1);
+                }
+                data.putFloat(frame).putFloat(0).putFloat(0);
+            }
+            var input = new java.io.DataInputStream(new ByteArrayInputStream(data.array()));
+            var take = JointTake.read(input, .25f, false, count);
+            assertEquals(count == 20, take.paired());
+            assertEquals(18f, take.position(18, 0, false).x);
+            if (take.paired()) assertEquals(-19f, take.position(19, 0, true).x);
+            assertEquals(1f, take.position(count, .25, false).x);
+            assertEquals(-1, input.read());
+        }
+    }
+
     // Independent reader and double-precision Hermite reference for the Blender
     // samples. Do not use the runtime loader or sampler to predict its own output.
     private static final class Reference {

@@ -19,24 +19,18 @@ import io.github.virtuouz.slop.weapons.impl.WeaponData;
 import io.github.virtuouz.slop.weapons.impl.WeaponItems;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -140,12 +134,6 @@ public final class DualWieldBothGameTest implements FabricGameTest {
             cow = cow(helper);
         }
 
-        /** A sword alone, apart from all others: its blade hurts whatever it passes. */
-        Combo(GameTestHelper helper, ItemStack main, Vec3 at) {
-            player = SwingEffectGameTest.player(helper, main, at);
-            cow = cow(helper, at.add(0, 0, 2));
-        }
-
         /** Taps in every tick until the phrase begins again, and counts what it did until then. */
         private void cuts() {
             Run run = Engine.of(player).orElse(null);
@@ -163,6 +151,35 @@ public final class DualWieldBothGameTest implements FabricGameTest {
 
         void tick(GameTestHelper helper) {
             if (done || --wait > 0) {
+                return;
+            }
+            // A woven off-hand uses the legacy light list even if the same item
+            // alone has a movement graph. Compare against what the weave borrows.
+            if (player.getMainHandItem().is(WeaponItems.DAGGER)
+                    && player.getOffhandItem().isEmpty()) {
+                var attacks =
+                        Movesets.of(player.registryAccess(), player.getMainHandItem())
+                                .orElseThrow()
+                                .moveset()
+                                .light();
+                // A newly placed test player may still report the empty hand.
+                var stack = player.getMainHandItem();
+                var damage =
+                        new net.minecraft.world.entity.ai.attributes.AttributeInstance(
+                                Attributes.ATTACK_DAMAGE, ignored -> {});
+                damage.setBaseValue(player.getAttribute(Attributes.ATTACK_DAMAGE).getBaseValue());
+                stack.forEachModifier(
+                        EquipmentSlot.MAINHAND,
+                        (a, m) -> {
+                            if (a.equals(Attributes.ATTACK_DAMAGE))
+                                damage.addOrUpdateTransientModifier(m);
+                        });
+                perSecond =
+                        io.github.virtuouz.slop.combat.impl.DamagePerTime.most(attacks).ratio()
+                                * io.github.virtuouz.slop.combat.impl.dual.Dual.speed(player, stack)
+                                * damage.getValue();
+                helper.assertTrue(Math.abs(perSecond - 11.52) < .01, "woven baseline " + perSecond);
+                done = true;
                 return;
             }
             if (Weapon.of(player).isPresent()) {
@@ -274,53 +291,56 @@ public final class DualWieldBothGameTest implements FabricGameTest {
 
     private record Loadout(String name, ItemStack main, ItemStack off, boolean equal) {}
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2400, batch = "dual_rates")
     public void aPairDoesAboutASeventhMoreThanItsWeapons(GameTestHelper helper) {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         ItemStack dagger = slop(helper, WeaponItems.DAGGER, List.of(), List.of());
+        // The paired movement graph now sweeps every target in its path. Its two
+        // policies are compared in PairedDaggerFightsGameTest. Keep an equal crafted
+        // pair on the legacy multiplier here, with the same tolerance.
+        ItemStack crafted = slop(helper, WeaponItems.SWORD, List.of(), List.of());
         ItemStack axe = new ItemStack(Items.IRON_AXE);
         ItemStack strong = new ItemStack(Items.NETHERITE_SWORD);
         ItemStack weak = new ItemStack(Items.WOODEN_SWORD);
         List<Loadout> loadouts =
                 List.of(
                         new Loadout("sword+sword", sword, sword, true),
-                        new Loadout("dagger+dagger", dagger, dagger, true),
+                        new Loadout("crafted+crafted", crafted, crafted, true),
                         new Loadout("sword+dagger", sword, dagger, false),
                         new Loadout("axe+axe", axe, axe, true),
                         new Loadout("netherite+wooden", strong, weak, false),
                         new Loadout("wooden+netherite", weak, strong, false),
                         new Loadout("netherite+netherite", strong, strong, true));
-        // Each kind of sword alone once, at a place of its own.
-        Map<Item, Combo> alone = new HashMap<>();
-        List<Vec3> places =
-                List.of(new Vec3(0.5, 2, 4.5), new Vec3(6.5, 2, 4.5), new Vec3(3.5, 2, 5.5));
-        Function<ItemStack, Combo> single =
-                stack ->
-                        stack.is(ItemTags.SWORDS)
-                                ? alone.computeIfAbsent(
-                                        stack.getItem(),
-                                        item ->
-                                                new Combo(
-                                                        helper,
-                                                        stack.copy(),
-                                                        places.get(alone.size())))
-                                : new Combo(helper, stack.copy(), ItemStack.EMPTY);
-        List<Combo[]> runs =
-                loadouts.stream()
-                        .map(loadout ->
-                                new Combo[] {
-                                    single.apply(loadout.main()),
-                                    single.apply(loadout.off()),
-                                    new Combo(helper, loadout.main().copy(), loadout.off().copy())
-                                })
-                        .toList();
-        Set<Combo> all = Collections.newSetFromMap(new IdentityHashMap<>());
-        runs.forEach(run -> all.addAll(List.of(run)));
-        helper.onEachTick(() -> all.forEach(combo -> combo.tick(helper)));
+        // A server-traced edge hits every cow in its path. Run each measurement
+        // with just one player and one cow, including the mixed off-hand baseline.
+        List<Combo[]> runs = new ArrayList<>();
+        for (var loadout : loadouts) runs.add(new Combo[3]);
+        class Measurements {
+            int index;
+
+            void tick() {
+                if (index == runs.size() * 3) return;
+                int slot = index % 3;
+                var row = runs.get(index / 3);
+                var loadout = loadouts.get(index / 3);
+                if (row[slot] == null) {
+                    var main = slot == 1 ? loadout.off() : loadout.main();
+                    var other = slot == 2 ? loadout.off().copy() : ItemStack.EMPTY;
+                    row[slot] = new Combo(helper, main.copy(), other);
+                }
+                var combo = row[slot];
+                combo.tick(helper);
+                if (combo.done) {
+                    combo.cow.discard();
+                    Leaving.leave(combo.player);
+                    index++;
+                }
+            }
+        }
+        var measurements = new Measurements();
+        helper.onEachTick(measurements::tick);
         helper.succeedWhen(() -> {
-            helper.assertTrue(
-                    runs.stream().allMatch(run -> run[0].done && run[1].done && run[2].done),
-                    "Still swinging");
+            helper.assertTrue(measurements.index == 3 * runs.size(), "Still swinging");
             double best = 0;
             double strongest = 0;
             for (int i = 0; i < loadouts.size(); i++) {
@@ -350,7 +370,6 @@ public final class DualWieldBothGameTest implements FabricGameTest {
                 }
             }
             helper.assertTrue(best < strongest, "A weak weapon helps a strong one too much");
-            all.forEach(combo -> Leaving.leave(combo.player));
         });
     }
 

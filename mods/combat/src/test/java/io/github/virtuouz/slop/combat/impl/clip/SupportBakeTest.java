@@ -45,10 +45,14 @@ class SupportBakeTest {
                                         .get("item")
                                         .getAsString();
                         Path out = tmp.resolve(kind);
+                        // A paired package inserts a second grip after the standard import.
+                        Path importer = file.resolveSibling("import_clips.py");
+                        if (!Files.isRegularFile(importer))
+                            importer = MOD.resolve("art/import_weapon.py");
                         var compiler =
                                 new ProcessBuilder(
                                                 "python3",
-                                                MOD.resolve("art/import_weapon.py").toString(),
+                                                importer.toString(),
                                                 file.resolveSibling("game").toString(),
                                                 out.toString())
                                         .inheritIO()

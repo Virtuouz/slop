@@ -68,6 +68,9 @@ public final class Rules {
                         .max()
                         .orElse(run.start());
         var window = io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.of(run).window(run);
+        if (window != null
+                && io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.of(run).cancelsTail(run))
+            return Math.max(run.start(), run.end() - window.lead());
         return run.end()
                 - (window == null
                         ? Math.min(OPEN, (run.end() - struck) / 2)

@@ -108,6 +108,7 @@ public final class DrawnMotion {
     private Clip previous;
     private final Inertia<Stance> item = new Inertia<>(Stance::mended);
     private boolean returning;
+    private boolean runningEntry;
     private float lastWeight;
     private double clock;
     private boolean started;
@@ -141,7 +142,7 @@ public final class DrawnMotion {
 
     private static boolean strides(Clip clip) {
         var take = clip.take();
-        int root = JointTake.COUNT;
+        int root = take.count;
         for (int t = 0; t + 1 <= clip.ticks(); t++) {
             if (!straight(
                     take.position(root, t, false),
@@ -163,7 +164,7 @@ public final class DrawnMotion {
         if (!linear) return Vec3.ZERO;
         double span = Math.min(1, Math.min(tick, clip.ticks() - tick));
         if (span <= 0) return Vec3.ZERO;
-        int root = JointTake.COUNT;
+        int root = flight.count;
         var d = flight.position(root, tick, mirror).mul(4);
         for (int i = -2; i <= 2; i++) {
             if (i == 0) continue;
@@ -216,6 +217,7 @@ public final class DrawnMotion {
         item.at(transition, time, time, held, Stance::mended);
         // JOML defaults w to one. Here w is a signed slide in model pixels.
         socket.at(transition, time, time, new Vector4f(0f), DrawnMotion::shift);
+        otherSocket.at(transition, time, time, new Vector4f(0f), DrawnMotion::shift);
         lastWeight = 0;
         returning = false;
         started = true;
@@ -266,6 +268,7 @@ public final class DrawnMotion {
      * slope before the join ends. Share that clock with both sockets.
      */
     public double pickup(Playing.Now now, double time) {
+        runningEntry = false;
         recovery = false;
         if (now.kind() != Playing.Kind.RUNS) {
             compressed = false;
@@ -273,6 +276,7 @@ public final class DrawnMotion {
         }
         var run = now.run();
         double sample = now.sample(time);
+        runningEntry = run.plan().id().getPath().startsWith("dagger/") && run.part().from() == 0;
         // Begin the return while a terminal recovery still has velocity.
         recovery =
                 now.weight() == 1
@@ -287,6 +291,17 @@ public final class DrawnMotion {
         if (previous == null || visit != now.change() || returning) {
             remaining = previous == null ? 5 : 4;
             compressed = run.tick(sample + remaining) - run.tick(sample) > 2 * remaining;
+        }
+        // A linked passage continues in this same take. Its next frame is not guard.
+        if (run.plan().id().getPath().startsWith("dagger/") && !run.part().links().isEmpty())
+            recovery = false;
+        // From standing, pick up the loaded stride instead of first chasing
+        // the receding arm of a run already in progress. Meet its clock at five.
+        if (runningEntry
+                && now.tick() < 5
+                && (run.node().equals("main") || run.node().equals("one_main"))) {
+            double u = now.tick() / 5;
+            return 3 + u * u * (1 + u);
         }
         if (!compressed || remaining <= 0) return now.tick();
         double lead = lead(remaining);
@@ -474,7 +489,10 @@ public final class DrawnMotion {
             }
             until =
                     limit(
-                            time + (out ? (recovery ? 5 : 3) : previous == null ? 5 : 4),
+                            time
+                                    + (out
+                                            ? (recovery ? 5 : 3)
+                                            : runningEntry ? 6.5 : previous == null ? 5 : 4),
                             deadline,
                             out);
             previous = clip;
@@ -542,6 +560,7 @@ public final class DrawnMotion {
         return item.at(transition, clock, until, returning ? guard : drawing, Stance::mended);
     }
 
+    private final Inertia<Vector4f> otherSocket = new Inertia<>(DrawnMotion::shift);
     private final Inertia<Vector4f> socket = new Inertia<>(DrawnMotion::shift);
 
     private static Vector4f shift(Vector4f at, Vector4f from, Vector4f to, float weight) {
@@ -559,14 +578,26 @@ public final class DrawnMotion {
     /** Signed distance in blocks from the model grip to the exported weapon joint. */
     public Vector3f pivot(
             JointTake take, double tick, boolean mirror, Limb arm, Stance held, float mount) {
-        var target = returning ? new Vector4f(0f) : take.socket(tick, mirror);
+        return pivot(take, tick, mirror, arm, held, mount, false);
+    }
+
+    public Vector3f pivot(
+            JointTake take,
+            double tick,
+            boolean mirror,
+            Limb arm,
+            Stance held,
+            float mount,
+            boolean other) {
+        var target = returning ? new Vector4f(0f) : take.socket(tick, mirror, other);
         if (!returning) target.w -= mount * 16 / .9375F;
         var local =
                 layers.joins()
-                        ? socket.at(transition, clock, until, target, DrawnMotion::shift)
+                        ? (other ? otherSocket : socket)
+                                .at(transition, clock, until, target, DrawnMotion::shift)
                         : target;
         var palm = arm.end().transform(new Vector3f(local.x, local.y, local.z));
-        return palm.fma(local.w, held.main().blade());
+        return palm.fma(local.w, (other ? held.other() : held.main()).blade());
     }
 
     private static final class Step {

@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
+import io.github.virtuouz.slop.combat.impl.weapon.dagger.DaggerFall;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -161,7 +162,7 @@ public final class Falls {
                     .normalize();
         }
 
-        void limb(ModelPart arm, ModelPart leg, int i, int side) {
+        void limb(ModelPart arm, ModelPart leg, int i, int side, boolean pairedDaggers) {
             int index = i == 14 ? 50 : 55;
             if (clip.folded[i == 14 ? 0 : 1]) {
                 // Follow the keyed hand and elbow throughout this reach.
@@ -177,17 +178,11 @@ public final class Falls {
                 ThirdPerson.place(
                         arm, new Limb(shoulder, rotation, new Bend(at(index + 4), 4, 0)), 1);
             }
+            var hip = point(i + 9);
+            var sole = point(i + 15);
+            if (pairedDaggers) sole = DaggerFall.sole(hip, sole);
             ThirdPerson.place(
-                    leg,
-                    Limb.reach(
-                            point(i + 9),
-                            point(i + 15),
-                            12,
-                            6,
-                            false,
-                            point(i + 12).sub(point(i + 9)),
-                            0),
-                    1);
+                    leg, Limb.reach(hip, sole, 12, 6, false, point(i + 12).sub(hip), 0), 1);
         }
     }
 
@@ -266,8 +261,19 @@ public final class Falls {
         Frame f = new Frame(c, i, index - i, flip, m == null);
         ThirdPerson.place(h.body, new Limb(f.point(0), f.turn(3), Bend.NONE), 1);
         ThirdPerson.place(h.head, new Limb(f.point(7), f.turn(10), Bend.NONE), 1);
-        f.limb(h.leftArm, h.leftLeg, flip ? 32 : 14, 1);
-        f.limb(h.rightArm, h.rightLeg, flip ? 14 : 32, -1);
+        f.limb(h.leftArm, h.leftLeg, flip ? 32 : 14, 1, false);
+        f.limb(
+                h.rightArm,
+                h.rightLeg,
+                flip ? 14 : 32,
+                -1,
+                (c == Clip.PAIRED || c == Clip.THROWN)
+                        && b instanceof Player p
+                        && WaitingPose.paired(p)
+                        && net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                .getKey(p.getMainHandItem().getItem())
+                                .getPath()
+                                .equals("dagger"));
 
         return true;
     }

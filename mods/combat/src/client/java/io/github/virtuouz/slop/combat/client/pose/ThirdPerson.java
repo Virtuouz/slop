@@ -152,6 +152,7 @@ public final class ThirdPerson {
         MovePoses.forget();
         // What a body gets out of fades over the move that it has begun by then.
         var rest = MovePoses.guardPose.sample(player, partialTick);
+        if (rest == null) rest = WaitingPose.pairedStance(player, partialTick);
         if (rest == null) rest = WaitingPose.sample(player, partialTick);
         rest = LancePose.guard(player, rest);
         if (!Bodies.moves(player)
