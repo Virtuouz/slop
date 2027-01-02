@@ -136,7 +136,7 @@ public final class FightGameTest implements FabricGameTest {
         helper.runAfterDelay(
                 over + AFTER,
                 () -> {
-                    player.discard();
+                    DungeonGameTest.leave(player);
                     List<String> lost = new ArrayList<>();
                     for (Mob mob : mobs(level, house)) {
                         Watch watch = Watch.of(mob).orElseThrow();

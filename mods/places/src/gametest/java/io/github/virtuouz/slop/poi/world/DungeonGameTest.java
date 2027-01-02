@@ -33,6 +33,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
+import net.minecraft.network.DisconnectionDetails;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
@@ -494,7 +496,7 @@ public final class DungeonGameTest implements FabricGameTest {
                     ticks.over = true;
                     list.setViewDistance(saw);
                     list.setSimulationDistance(saw);
-                    players.forEach(level.getServer().getPlayerList()::remove);
+                    players.forEach(DungeonGameTest::leave);
                     helper.succeed();
                 });
     }
@@ -516,6 +518,11 @@ public final class DungeonGameTest implements FabricGameTest {
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.updateOptions(sees);
         return player;
+    }
+
+    /** As a player leaves the game. Only taken off the list, they all stayed in memory. */
+    static void leave(ServerPlayer player) {
+        player.connection.onDisconnect(new DisconnectionDetails(Component.literal("gone")));
     }
 
     /** A mock player has no client that tells the world where it is, so no chunks would follow. */
@@ -715,7 +722,7 @@ public final class DungeonGameTest implements FabricGameTest {
                         id + " paid nothing");
             });
             slain.forEach((id, mobs) -> LOGGER.info("{}: {} slain, paid", id, mobs.size()));
-            players.forEach(level.getServer().getPlayerList()::remove);
+            players.forEach(DungeonGameTest::leave);
             spawning.set(false, level.getServer());
         });
     }

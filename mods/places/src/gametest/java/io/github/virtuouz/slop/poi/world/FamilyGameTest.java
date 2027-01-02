@@ -42,6 +42,9 @@ public final class FamilyGameTest implements FabricGameTest {
     /** How far the ground beside the walls may be above or below the floor, after the shaping. */
     private static final int STEP = 4;
 
+    /** The same for a house: the slope its site may have and two more. It stands on a footing. */
+    private static final int SLOPE = 8;
+
     record Found(String family, StructureStart start) {}
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 24000, batch = "slopPlacesScenes")
@@ -53,7 +56,7 @@ public final class FamilyGameTest implements FabricGameTest {
             // The start's own box is wider, by what the shaping of the land needs.
             BoundingBox box = one.start().getPieces().get(0).getBoundingBox();
             load(level, box);
-            land(level, one, box, box.minY() + 1, wrong);
+            land(level, one, box, box.minY() + 1, STEP, wrong);
             int floating = 0;
             for (var piece : one.start().getPieces()) {
                 int floor =
@@ -96,7 +99,10 @@ public final class FamilyGameTest implements FabricGameTest {
                                 from.getY() + 1,
                                 from.getZ() + box.length() - 1);
                 if (box.from().y() >= 0) {
-                    land(level, one, walls, place.origin().getY() + 1, wrong);
+                    land(level, one, walls, place.origin().getY() + 1, SLOPE, wrong);
+                    if (box.from().y() == 0) {
+                        corners(level, one, walls, wrong);
+                    }
                 }
             }
             int planned = 0;
@@ -183,7 +189,12 @@ public final class FamilyGameTest implements FabricGameTest {
 
     /** The ground a few steps from the walls is near the floor, and isn't water. */
     private static void land(
-            ServerLevel level, Found one, BoundingBox box, int floor, List<String> wrong) {
+            ServerLevel level,
+            Found one,
+            BoundingBox box,
+            int floor,
+            int step,
+            List<String> wrong) {
         int low = Integer.MAX_VALUE;
         int high = Integer.MIN_VALUE;
         int wet = 0;
@@ -217,10 +228,31 @@ public final class FamilyGameTest implements FabricGameTest {
                 low,
                 high,
                 wet);
-        if (floor - low > STEP || high - floor > STEP || wet > 0) {
+        if (floor - low > step || high - floor > step || wet > 0) {
             wrong.add(
                     "%s at %s: floor %d, land around %d to %d, %d wet"
                             .formatted(one.family(), at(box), floor, low, high, wet));
+        }
+    }
+
+    /** Where the land beside a corner is lower, the house has to reach down to it. */
+    private static void corners(
+            ServerLevel level, Found one, BoundingBox walls, List<String> wrong) {
+        for (int x : new int[] {walls.minX(), walls.maxX()}) {
+            for (int z : new int[] {walls.minZ(), walls.maxZ()}) {
+                int outX = x == walls.minX() ? x - 1 : x + 1;
+                int outZ = z == walls.minZ() ? z - 1 : z + 1;
+                int ground = level.getHeight(Heightmap.Types.OCEAN_FLOOR, outX, outZ);
+                for (int down = 1; walls.minY() - down >= ground; down++) {
+                    BlockPos pos = new BlockPos(x, walls.minY() - down, z);
+                    if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+                        wrong.add(
+                                "%s: nothing %d below the corner at %s"
+                                        .formatted(one.family(), down, pos.toShortString()));
+                        break;
+                    }
+                }
+            }
         }
     }
 
