@@ -34,7 +34,7 @@ public final class StaffBreakGameTest implements FabricGameTest {
     }
 
     private static void finish(GameTestHelper h, ServerPlayer p) {
-        p.server.getPlayerList().remove(p);
+        Leaving.leave(p);
         h.succeed();
     }
 
@@ -74,7 +74,7 @@ public final class StaffBreakGameTest implements FabricGameTest {
                                 Rolls.roll(p, 1, 0, -1) && !Knockdown.active(p),
                                 "no recovery roll");
                     } finally {
-                        p.server.getPlayerList().remove(p);
+                        Leaving.leave(p);
                     }
                     h.succeed();
                 });

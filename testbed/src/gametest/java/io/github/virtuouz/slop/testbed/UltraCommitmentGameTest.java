@@ -96,8 +96,8 @@ public final class UltraCommitmentGameTest implements FabricGameTest {
                 92,
                 () -> {
                     test.assertTrue(Engine.of(a).isEmpty(), "stowed swing");
-                    a.server.getPlayerList().remove(a);
-                    b.server.getPlayerList().remove(b);
+                    Leaving.leave(a);
+                    Leaving.leave(b);
                     test.succeed();
                 });
     }
@@ -130,8 +130,8 @@ public final class UltraCommitmentGameTest implements FabricGameTest {
                 () -> {
                     test.assertTrue(
                             Engine.of(a).isEmpty() && Engine.of(b).isEmpty(), "stale swing");
-                    a.server.getPlayerList().remove(a);
-                    b.server.getPlayerList().remove(b);
+                    Leaving.leave(a);
+                    Leaving.leave(b);
                     test.succeed();
                 });
     }
@@ -167,7 +167,7 @@ public final class UltraCommitmentGameTest implements FabricGameTest {
                     var run = Engine.of(player).orElseThrow();
                     test.assertTrue(
                             run.node().equals("brake_main"), "Repeated presses got " + run.node());
-                    player.server.getPlayerList().remove(player);
+                    Leaving.leave(player);
                     test.succeed();
                 });
     }

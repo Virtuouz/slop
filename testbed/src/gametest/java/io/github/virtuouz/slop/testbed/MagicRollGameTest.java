@@ -60,7 +60,7 @@ public final class MagicRollGameTest implements FabricGameTest {
                     helper.assertTrue(
                             Casting.begin(player, 3, SlopMagic.id("long_nail")),
                             "Refused after the roll");
-                    level.getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -88,8 +88,8 @@ public final class MagicRollGameTest implements FabricGameTest {
                 16,
                 () -> {
                     boolean burst = wax.isRemoved();
-                    caster.server.getPlayerList().remove(friend);
-                    caster.server.getPlayerList().remove(caster);
+                    Leaving.leave(friend);
+                    Leaving.leave(caster);
                     helper.assertTrue(
                             burst,
                             "It burns on at " + wax.position() + ", cut from " + friend.position());
@@ -126,7 +126,7 @@ public final class MagicRollGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(!Casting.isTracing(player), "Traces on");
                     helper.assertTrue(Runs.count(player) == 1, "The fence is gone");
-                    player.server.getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -158,7 +158,7 @@ public final class MagicRollGameTest implements FabricGameTest {
                                         boss.fight().participants().contains(player.getUUID());
                                 double moved = boss.position().distanceTo(spot);
                                 boss.discard();
-                                player.server.getPlayerList().remove(player);
+                                Leaving.leave(player);
                                 helper.assertTrue(less, "The boss lost nothing");
                                 helper.assertTrue(fights, "The caster isn't one of the fighters");
                                 helper.assertTrue(moved < 0.5, "Thrown " + moved + " blocks");
@@ -197,7 +197,7 @@ public final class MagicRollGameTest implements FabricGameTest {
                             () -> {
                                 float bySpell = before - boss.getHealth();
                                 boss.discard();
-                                player.server.getPlayerList().remove(player);
+                                Leaving.leave(player);
                                 helper.assertTrue(
                                         toughness > 1.1, "Only " + toughness + " times as tough");
                                 helper.assertTrue(

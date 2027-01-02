@@ -173,7 +173,7 @@ final class ScriptedFighter {
                             bot.accepted,
                             dealt,
                             100 - bot.actor.getHealth());
-                    bot.actor.getServer().getPlayerList().remove(bot.actor);
+                    Leaving.leave(bot.actor);
                     test.assertTrue(
                             mode == Mode.BLOCKS ? bot.attempts == 0 : bot.accepted > 0,
                             "Input policy failed");

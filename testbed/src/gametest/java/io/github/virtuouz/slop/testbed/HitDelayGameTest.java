@@ -96,7 +96,7 @@ public final class HitDelayGameTest implements FabricGameTest {
 
     private static void hurt(GameTestHelper helper, ServerPlayer player, Mob husk) {
         helper.assertTrue(husk.getHealth() < 1000, "No damage yet");
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 
@@ -185,7 +185,7 @@ public final class HitDelayGameTest implements FabricGameTest {
                     helper.assertTrue(
                             Swings.hits(player, 1, List.of(husk.getId())), "Hits refused");
                     helper.assertTrue(husk.getHealth() < 1000, "No damage yet");
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }

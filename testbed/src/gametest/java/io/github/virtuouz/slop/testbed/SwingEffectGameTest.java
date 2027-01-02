@@ -141,7 +141,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
                                 helper.getLevel().isEmptyBlock(pos),
                                 "Pickaxe couldn't mine after miss");
                     }
-                    player.server.getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -203,7 +203,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
                             "Health left: " + husk.getHealth());
                     List<String> acted = ACTED.getOrDefault(player.getUUID(), List.of());
                     helper.assertTrue(acted.equals(acting), "Acted: " + acted);
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }

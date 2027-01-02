@@ -26,7 +26,7 @@ public final class ChainSickleGameTest implements FabricGameTest {
     }
 
     private static void leave(ServerPlayer p) {
-        p.getServer().getPlayerList().remove(p);
+        Leaving.leave(p);
     }
 
     private static boolean cast(ServerPlayer p, int seq) {

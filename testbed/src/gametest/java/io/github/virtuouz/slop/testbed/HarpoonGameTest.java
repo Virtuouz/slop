@@ -28,7 +28,7 @@ public final class HarpoonGameTest implements FabricGameTest {
     }
 
     private static void finish(GameTestHelper t, ServerPlayer... owners) {
-        for (var owner : owners) t.getLevel().getServer().getPlayerList().remove(owner);
+        for (var owner : owners) Leaving.leave(owner);
         t.succeed();
     }
 

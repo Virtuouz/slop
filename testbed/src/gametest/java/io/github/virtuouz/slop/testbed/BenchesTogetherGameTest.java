@@ -90,7 +90,7 @@ public final class BenchesTogetherGameTest implements FabricGameTest {
         } finally {
             player.getInventory().clearContent();
             player.containerMenu = player.inventoryMenu;
-            helper.getLevel().getServer().getPlayerList().remove(player);
+            Leaving.leave(player);
         }
         helper.succeed();
     }

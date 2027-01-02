@@ -166,7 +166,7 @@ public final class StaggerBossGameTest implements FabricGameTest {
                         2,
                         () -> {
                             helper.assertTrue(StaggerBars.view(boss).isEmpty(), "Bar left");
-                            helper.getLevel().getServer().getPlayerList().remove(player);
+                            Leaving.leave(player);
                         })
                 .thenSucceed();
     }

@@ -116,7 +116,7 @@ public final class BossTrimRollGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(!Rolls.isRolling(player), "It rolls on");
                     helper.assertTrue(!gets(husk, player), "No ring");
-                    player.server.getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }

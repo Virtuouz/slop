@@ -20,7 +20,7 @@ public final class SwingLoadGameTest implements FabricGameTest {
     }
 
     private static void leave(ServerPlayer p) {
-        p.getServer().getPlayerList().remove(p);
+        Leaving.leave(p);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

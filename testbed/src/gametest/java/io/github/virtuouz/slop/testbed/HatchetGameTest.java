@@ -43,7 +43,7 @@ public final class HatchetGameTest implements FabricGameTest {
     }
 
     private static void leave(ServerPlayer p) {
-        p.getServer().getPlayerList().remove(p);
+        Leaving.leave(p);
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "hatchetClock", timeoutTicks = 130)

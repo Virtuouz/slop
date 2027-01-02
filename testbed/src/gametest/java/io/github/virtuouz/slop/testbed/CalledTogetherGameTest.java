@@ -105,8 +105,8 @@ public final class CalledTogetherGameTest implements FabricGameTest {
     private static void leave(
             GameTestHelper helper, Boss boss, ServerPlayer first, ServerPlayer second) {
         boss.discard();
-        first.server.getPlayerList().remove(first);
-        first.server.getPlayerList().remove(second);
+        Leaving.leave(first);
+        Leaving.leave(second);
         ChunkPos.rangeClosed(new ChunkPos(helper.absolutePos(BlockPos.ZERO)), 1)
                 .forEach(chunk -> helper.getLevel().setChunkForced(chunk.x, chunk.z, false));
     }

@@ -28,7 +28,7 @@ public final class SpearGameTest implements FabricGameTest {
                     io.github.virtuouz.slop.weapons.impl.TwoHanded.blocksOffHand(player),
                     name + " cannot pair with a shield");
         }
-        player.getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         t.succeed();
     }
 
@@ -61,7 +61,7 @@ public final class SpearGameTest implements FabricGameTest {
                 !io.github.virtuouz.slop.combat.impl.StaggerBars.interrupted(boss)
                         && boss.getDeltaMovement().z == -.15,
                 "charge continues");
-        player.getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         t.succeed();
     }
 
@@ -94,8 +94,8 @@ public final class SpearGameTest implements FabricGameTest {
                     t.assertTrue(!y.active() && x.hold(mob, 4, 0), "stowed");
                     mob.kill();
                     t.assertTrue(!x.hold(mob, 4, 0), "dead");
-                    a.getServer().getPlayerList().remove(a);
-                    b.getServer().getPlayerList().remove(b);
+                    Leaving.leave(a);
+                    Leaving.leave(b);
                     t.succeed();
                 });
     }

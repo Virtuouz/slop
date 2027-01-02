@@ -145,7 +145,7 @@ public final class ChainBladeGameTest implements FabricGameTest {
                             }
                     }
                     t.assertTrue(count == 23, "missing cuts " + count);
-                    player.server.getPlayerList().remove(player);
+                    Leaving.leave(player);
                     t.succeed();
                 });
     }
@@ -204,7 +204,7 @@ public final class ChainBladeGameTest implements FabricGameTest {
         t.runAfterDelay(
                 381,
                 () -> {
-                    player.server.getPlayerList().remove(player);
+                    Leaving.leave(player);
                     System.out.println(
                             "Chain blade pressure over 376 ticks "
                                     + java.util.Arrays.toString(down));

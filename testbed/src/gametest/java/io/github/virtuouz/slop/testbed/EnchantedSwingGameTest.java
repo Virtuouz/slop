@@ -153,7 +153,7 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
                     }
                     for (Fighter fighter : List.of(plain, enchanted)) {
                         fighter.cow.discard();
-                        helper.getLevel().getServer().getPlayerList().remove(fighter.player);
+                        Leaving.leave(fighter.player);
                     }
                     helper.succeed();
                 });
@@ -202,7 +202,7 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
                     }
                     for (Fighter fighter : both) {
                         fighter.cow.discard();
-                        helper.getLevel().getServer().getPlayerList().remove(fighter.player);
+                        Leaving.leave(fighter.player);
                     }
                     helper.succeed();
                 });
@@ -237,7 +237,7 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
                 SwingEffectGameTest.player(helper, weapon(helper, WeaponItems.SWORD, 0));
         player.setItemSlot(EquipmentSlot.OFFHAND, plain.copy());
         DualWielding.Pair pair = DualWielding.of(player).orElseThrow();
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         double[] ratios = pair.hands().stream().mapToDouble(hand -> ratio(pair, hand)).toArray();
         helper.assertTrue(
                 pair.hands().contains(Hand.OFF) && pair.hands().contains(Hand.MAIN),

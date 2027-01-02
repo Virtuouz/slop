@@ -69,7 +69,7 @@ public final class FlailGameTest implements FabricGameTest {
         rule.pressed(p, r, WeaponRule.PressResult.ACCEPTED);
         rule.entered(p, r.linked("back1", r.ask().held(), r.end()));
         h.assertTrue(rule.force(p, r, p) == 1, "reverse");
-        p.getServer().getPlayerList().remove(p);
+        Leaving.leave(p);
         h.succeed();
     }
 
@@ -87,7 +87,7 @@ public final class FlailGameTest implements FabricGameTest {
         h.assertTrue(Flail.eligible(z), "full stagger");
         z.kill();
         h.assertFalse(Flail.eligible(z), "dead victim");
-        p.getServer().getPlayerList().remove(p);
+        Leaving.leave(p);
         h.succeed();
     }
 
@@ -104,8 +104,8 @@ public final class FlailGameTest implements FabricGameTest {
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         h.assertFalse(old.active(), "unequipped");
         h.assertTrue(WeaponSession.of(q).active(), "unrelated grip");
-        p.getServer().getPlayerList().remove(p);
-        q.getServer().getPlayerList().remove(q);
+        Leaving.leave(p);
+        Leaving.leave(q);
         h.succeed();
     }
 
@@ -161,8 +161,8 @@ public final class FlailGameTest implements FabricGameTest {
         h.assertTrue(second.getDeltaMovement().x < -.9, "aimed release");
         h.assertTrue(WeaponSession.of(q).hold(second, 2, 0), "release still pinned");
         WeaponSession.of(q).release(second);
-        p.getServer().getPlayerList().remove(p);
-        q.getServer().getPlayerList().remove(q);
+        Leaving.leave(p);
+        Leaving.leave(q);
         h.succeed();
     }
 
@@ -184,7 +184,7 @@ public final class FlailGameTest implements FabricGameTest {
         h.assertTrue(
                 mob.position().equals(at) && mob.getDeltaMovement().length() < .001,
                 "boss dragged");
-        p.getServer().getPlayerList().remove(p);
+        Leaving.leave(p);
         h.succeed();
     }
 }

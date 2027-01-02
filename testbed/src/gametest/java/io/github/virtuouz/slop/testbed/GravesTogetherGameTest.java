@@ -59,7 +59,7 @@ public final class GravesTogetherGameTest implements FabricGameTest {
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 40, "Not back");
             helper.assertTrue(graves(player).isEmpty(), "It is still there");
         } finally {
-            server.getPlayerList().remove(player);
+            Leaving.leave(player);
         }
         helper.succeed();
     }

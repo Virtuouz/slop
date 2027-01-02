@@ -82,7 +82,7 @@ public final class LineUpgradeGameTest implements FabricGameTest {
         menu.getSlot(1).set(base.copy());
         menu.getSlot(2).set(ingot);
         ItemStack made = menu.getSlot(3).getItem().copy();
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         return made;
     }
 

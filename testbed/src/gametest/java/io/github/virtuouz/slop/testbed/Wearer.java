@@ -93,7 +93,7 @@ record Wearer(GameTestHelper helper, ServerPlayer player, EmbeddedChannel sent) 
     }
 
     void leave() {
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         sent.releaseOutbound();
     }
 }

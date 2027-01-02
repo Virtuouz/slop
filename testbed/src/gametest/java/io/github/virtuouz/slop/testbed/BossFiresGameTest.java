@@ -41,7 +41,7 @@ public final class BossFiresGameTest implements FabricGameTest {
             without += bags ? 0 : 1;
         }
         helper.assertTrue(withBags >= 6 && without >= 1, withBags + " with bags, " + without);
-        player.getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 

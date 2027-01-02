@@ -50,7 +50,7 @@ public final class AnchorGameTest implements FabricGameTest {
                 405,
                 () -> {
                     t.assertTrue(Cooldowns.available(a, ID, skill) == 2, "second recharge");
-                    for (var p : java.util.List.of(a, b)) p.getServer().getPlayerList().remove(p);
+                    for (var p : java.util.List.of(a, b)) Leaving.leave(p);
                     t.succeed();
                 });
     }
@@ -75,7 +75,7 @@ public final class AnchorGameTest implements FabricGameTest {
                 16,
                 () -> {
                     t.assertTrue(Engine.of(a).isEmpty(), "stowed");
-                    a.getServer().getPlayerList().remove(a);
+                    Leaving.leave(a);
                     t.succeed();
                 });
     }
@@ -122,7 +122,7 @@ public final class AnchorGameTest implements FabricGameTest {
         t.runAfterDelay(
                 31,
                 () -> {
-                    a.getServer().getPlayerList().remove(a);
+                    Leaving.leave(a);
                     t.assertTrue(victim.getHealth() < victim.getMaxHealth(), "miss " + trace);
                     t.succeed();
                 });
@@ -143,7 +143,7 @@ public final class AnchorGameTest implements FabricGameTest {
                 14,
                 () -> {
                     t.assertTrue(Engine.of(a).isEmpty(), "dead flight");
-                    a.getServer().getPlayerList().remove(a);
+                    Leaving.leave(a);
                     t.succeed();
                 });
     }
@@ -181,7 +181,7 @@ public final class AnchorGameTest implements FabricGameTest {
                 release + 6,
                 () -> {
                     var name = Engine.of(a).orElseThrow().node();
-                    a.getServer().getPlayerList().remove(a);
+                    Leaving.leave(a);
                     t.assertTrue(name.equals(expected), "expected " + expected + " got " + name);
                     t.succeed();
                 });
@@ -225,7 +225,7 @@ public final class AnchorGameTest implements FabricGameTest {
                                                     .orElseThrow())
                                     == 1,
                             "no refund");
-                    a.getServer().getPlayerList().remove(a);
+                    Leaving.leave(a);
                     t.succeed();
                 });
     }
@@ -263,7 +263,7 @@ public final class AnchorGameTest implements FabricGameTest {
                                     a, new InputMessage(3, InputMessage.Kind.ABILITY, 0, 1)),
                             "third denied");
                     t.assertTrue(Engine.of(a).isEmpty(), "denied press cannot launch");
-                    a.getServer().getPlayerList().remove(a);
+                    Leaving.leave(a);
                     t.succeed();
                 });
     }
@@ -297,7 +297,7 @@ public final class AnchorGameTest implements FabricGameTest {
                             t.getBlockState(new net.minecraft.core.BlockPos(3, 2, 4))
                                     .is(net.minecraft.world.level.block.Blocks.STONE),
                             "destroyed wall");
-                    a.getServer().getPlayerList().remove(a);
+                    Leaving.leave(a);
                     t.succeed();
                 });
     }
@@ -342,7 +342,7 @@ public final class AnchorGameTest implements FabricGameTest {
                     t.assertTrue(
                             io.github.virtuouz.slop.combat.impl.weapon.Cables.view(a).isEmpty(),
                             "line left behind");
-                    a.getServer().getPlayerList().remove(a);
+                    Leaving.leave(a);
                     t.succeed();
                 });
     }
@@ -377,7 +377,7 @@ public final class AnchorGameTest implements FabricGameTest {
                     t.assertTrue(
                             io.github.virtuouz.slop.combat.impl.weapon.Cables.view(a).isEmpty(),
                             "cable");
-                    a.getServer().getPlayerList().remove(a);
+                    Leaving.leave(a);
                     t.succeed();
                 });
     }

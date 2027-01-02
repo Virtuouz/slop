@@ -133,7 +133,7 @@ public final class DownedTogetherGameTest implements FabricGameTest {
     }
 
     private static void leave(ServerPlayer player) {
-        player.server.getPlayerList().remove(player);
+        Leaving.leave(player);
     }
 
     private static ServerPlayer join(GameTestHelper helper, double x) {
