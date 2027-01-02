@@ -29,7 +29,8 @@ public final class WeaponItems {
     public static final Item DAGGER = new MeleeWeapon();
     public static final Item GREAT_HAMMER = new MeleeWeapon();
     public static final Item HAMMER = new MeleeWeapon();
-    public static final Item ULTRA_GREATSWORD = new MeleeWeapon();
+    public static final Item ULTRA_GREATSWORD =
+            new MeleeWeapon(new WeaponEntries.Parts("coulter", "long_handle", 9, 0.8, true));
 
     private WeaponItems() {}
 

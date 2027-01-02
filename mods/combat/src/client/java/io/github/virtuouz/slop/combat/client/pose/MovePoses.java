@@ -33,6 +33,7 @@ import io.github.virtuouz.slop.combat.impl.pose.Inertia;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import io.github.virtuouz.slop.combat.impl.weapon.Wounds;
+import io.github.virtuouz.slop.combat.impl.weapon.ultra.GreatswordPose;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import java.util.HashMap;
 import java.util.Map;
@@ -855,6 +856,29 @@ public final class MovePoses {
             pair = false;
             return true;
         }
+        Stance.Solved carry = null;
+        if (guard == null
+                && rest != null
+                && net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .getKey(player.getMainHandItem().getItem())
+                        .toString()
+                        .equals("slop_weapons:ultra_greatsword")) {
+            var opening =
+                    Clips.get(
+                            net.minecraft.resources.ResourceLocation.parse(
+                                    "slop_combat:ultra_greatsword/main"));
+            if (opening != null && opening.take() != null) {
+                var walk = player.walkAnimation;
+                carry =
+                        GreatswordPose.carry(
+                                opening.take().pose(0, side < 0),
+                                near,
+                                far,
+                                walk.speed(partial),
+                                walk.position(partial),
+                                player.isCrouching());
+            }
+        }
         if (rest != null || guard != null) {
             float weight = guard == null ? 1 : guard.weight();
             if (guard == null) {
@@ -881,7 +905,7 @@ public final class MovePoses {
                 if (state != null) state.rendered = null;
                 var standing = base;
                 base = SwingPose.apply(player, partial, base);
-                var result = standing.solveGuard(side, slim, plate);
+                var result = carry != null ? carry : standing.solveGuard(side, slim, plate);
                 if (base != standing)
                     result =
                             result.shifted(
@@ -927,7 +951,10 @@ public final class MovePoses {
                 if (state.motion == null)
                     state.motion = MOTION.computeIfAbsent(player, k -> new DrawnMotion(LAYERS));
                 if (state.motion.needsGuard(time))
-                    state.motion.guard(base.solve(side, slim, plate), base, time - .25);
+                    state.motion.guard(
+                            carry != null ? carry : base.solve(side, slim, plate),
+                            base,
+                            time - .25);
                 // A measured take already contains foot placement. Carry poses and
                 // grip velocity through entries, follow-ups, interruptions and recovery.
                 Stance.Solved step;
@@ -941,13 +968,20 @@ public final class MovePoses {
                                         mirror,
                                         weight == 1 && !state.motion.recovering()
                                                 ? null
-                                                : base.solve(side, slim, plate),
+                                                : carry != null
+                                                        ? carry
+                                                        : base.solve(side, slim, plate),
                                         weight,
                                         now.change(),
                                         time,
                                         state.playing.blendEnd(),
                                         IN_WORLD,
                                         player.getPosition(partial).add(offset(player)));
+                if (carry != null
+                        && run.part().blows().stream().anyMatch(b -> b.impact().committed()))
+                    pose =
+                            GreatswordPose.trade(
+                                    pose, player.hurtDuration - player.hurtTime + partial);
                 if (axe) pose = AxePose.wound(player, pose, partial);
                 var hanging = SwingPose.apply(player, partial, base);
                 if (hanging != base)
@@ -992,6 +1026,12 @@ public final class MovePoses {
                                         Clips.mount(run.plan().id(), clip))
                                 .div(16);
                 if (hanging != base) pivot.mul(1 - SwingPose.weight(player));
+                if (carry != null)
+                    into(
+                            other,
+                            GreatswordPose.grip(
+                                    pose.main(), pose.other(), stance.main().blade(), side),
+                            1);
                 if (axe && weight > 0)
                     into(
                             other,

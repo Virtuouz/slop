@@ -32,7 +32,7 @@ public final class HitDelayGameTest implements FabricGameTest {
     private static final String ULTRA = "slop_weapons:ultra_greatsword";
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void theUltraGreatswordOnlyNeedsTenTicksForTheSmash(GameTestHelper helper) {
+    public void theUltraGreatswordKeepsItsCreatureAndPlayerTimings(GameTestHelper helper) {
         Moveset set = moveset(helper, item(ULTRA));
         helper.assertTrue(set.light().size() == 5, "Combo length");
         int[] limits = {7, 7, 9, 10, 9};
@@ -42,7 +42,29 @@ public final class HitDelayGameTest implements FabricGameTest {
             }
         }
         check(helper, ULTRA, set.heavy().orElseThrow(), 7);
-        swing(helper, ULTRA, 0, limits[0]);
+        // Creatures still use the attacks above. A player now enters the authored graph.
+        ServerPlayer player = SwingEffectGameTest.player(helper, item(ULTRA));
+        Mob target = husk(helper);
+        helper.runAfterDelay(1, () -> helper.assertTrue(Cuts.tap(player), "Cut refused"));
+        helper.runAfterDelay(
+                5,
+                () -> {
+                    var run =
+                            io.github.virtuouz.slop.combat.impl.move.engine.Engine.of(player)
+                                    .orElseThrow();
+                    var nodes = run.plan().graph().nodes();
+                    int[] marks = {12, 30, 50, 72, 110};
+                    double start = 0;
+                    int i = 0;
+                    for (var name : List.of("main", "wrap", "scoop", "drop", "dash")) {
+                        var part = nodes.get(name);
+                        var mark = part.blows().getFirst().contact().orElseThrow();
+                        helper.assertTrue(start + mark == marks[i++], name + " timing");
+                        start += part.ticks();
+                    }
+                    helper.assertTrue(target.getHealth() == 1000, "Early sweep");
+                });
+        helper.runAfterDelay(16, () -> hurt(helper, player, target));
     }
 
     /** A sword's cuts are moves: the blade has passed the enemy by the fifth tick. */
