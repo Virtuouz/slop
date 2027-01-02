@@ -1,0 +1,69 @@
+{
+  "branches": {
+    "max": 2,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 6,
+    "min": 4
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:storeroom"
+      },
+      {
+        "id": "slop_poi:kitchen"
+      },
+      {
+        "id": "slop_trial:holding_cell"
+      }
+    ],
+    "rare": [
+      {
+        "id": "slop_poi:treasury",
+        "weight": 1
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_trial:office"
+      },
+      {
+        "id": "slop_trial:guardroom"
+      },
+      {
+        "id": "slop_trial:confiscated"
+      },
+      {
+        "id": "slop_trial:cellar"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 4
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "main_route": true
+        },
+        {
+          "after": [
+            "slop_trial:guardroom"
+          ]
+        }
+      ],
+      "rooms": [
+        "slop_trial:confiscated"
+      ]
+    }
+  ],
+  "shape": "slop_trial:toll"
+}

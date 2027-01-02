@@ -1,0 +1,44 @@
+{
+  "floors": {
+    "down": {
+      "max": 1,
+      "min": 1
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_poi:occupied",
+      "weight": 2
+    },
+    {
+      "id": "slop_poi:abandoned"
+    }
+  ],
+  "purpose": "slop_trial:tollhouse",
+  "site": {
+    "kind": "slop_poi:surface"
+  },
+  "size": {
+    "height": {
+      "max": 24,
+      "min": 14
+    },
+    "length": {
+      "max": 23,
+      "min": 17
+    },
+    "width": {
+      "max": 23,
+      "min": 17
+    }
+  },
+  "styles": [
+    {
+      "id": "slop_trial:toll_timber"
+    }
+  ]
+}

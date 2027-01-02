@@ -1,0 +1,12 @@
+{
+  "kit": 1,
+  "source": "cc388a9bc36e4b8c7eb2c8f2f9e8eba19c60cd125a9afe87e229fcbe798589c2",
+  "files": {
+    "data/slop_trial/structure/last_table.nbt": "9bbd578fee87d7cb6a9dc0bfe4ce8083c53e054e5042668fe78a0625282c3ddf",
+    "data/slop_trial/tags/worldgen/biome/open_dry_land.json": "3b519c38507ce4107be613754875760b5a8eeb690239c32680b1bafe32e100af",
+    "data/slop_trial/worldgen/structure/last_table.json": "717d32a826f0add9a64431a4d43b4db38f0a17999bc9f39fc2eb14cd3b1811cf",
+    "data/slop_trial/worldgen/structure_set/last_table.json": "dcb5ee795d7fe105e1d69a2b6677e70707065ce6b94bd3f1dfeffdeb37338521",
+    "data/slop_trial/worldgen/template_pool/last_table.json": "737abd5979dd6bc119d13e61b2c01aca11bec6860497013396f61bd475911af2",
+    "pack.mcmeta": "fcd1108e407cff73a15efb7a1370f71d21023f1448690334547a2faecd09719c"
+  }
+}

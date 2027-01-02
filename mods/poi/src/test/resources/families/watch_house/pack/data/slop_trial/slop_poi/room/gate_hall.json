@@ -1,0 +1,36 @@
+{
+  "category": "defense",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 2
+    },
+    "loot": [
+      {
+        "id": "slop_poi:chests/barracks"
+      }
+    ]
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_trial:mantlet",
+      "slop_poi:alarm_bell",
+      "slop_trial:bolt_store",
+      "slop_trial:lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 7
+    },
+    "width": {
+      "max": 7,
+      "min": 7
+    }
+  }
+}

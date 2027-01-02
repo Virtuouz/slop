@@ -344,7 +344,8 @@ Everything in it is optional.
 | `roof.turrets` | false | Turrets with spires hung on the corners of the larger parts, not on all of them |
 | `roof.crest` | false | Spikes along the ridges |
 | `roof.belfry` | true | A bell tower on the front of a low, wide hall, where nothing else stands up |
-| `features` | none | `[{ "id": ..., "chance": 0.1, "purposes": [] }]` with `slop_poi:leaning_spire`, `broken_bridge` or `gibbet`. A place has at most one |
+| `features` | none | `[{ "id": ..., "chance": 0.1, "purposes": [] }]` with `slop_poi:leaning_spire`, `broken_bridge`, `gibbet` or `toll_bar` (a striped bar over the path, standing open; its blocks are the roles `bar` and `stripe`). A place has at most one |
+| `sod` | false | Covers cellars that reach out from under the house with the land's top block. Without it their ceiling lies bare |
 
 Besides the roles above the outside knows `roof_stair`, `roof_slab`, `support`, `accent`,
 `foundation`, `path`, `wall_stair`, `path_stair`, `rail`, `window`, `shutter`, `glow` (a block behind the
@@ -677,6 +678,48 @@ the rooms in the colors of their zones. It takes `-Pout=<folder>` (default
 `-Ppoi=<id>` and `-Pseeds=<how many>` (default 3). Without the game every block, mob and loot table
 of a data pack is taken to exist, and only the mod's own steps, conditions and kinds of site are
 known.
+
+### Checking a pack without the game
+
+```
+./gradlew :mods:poi:poiCheck -Pdata=<data pack folder> -Pseeds=1000
+```
+
+reads the pack over the mod's own files, with furniture and with the blocks and mobs that exist, plans every place of the
+pack and says how it went: plans and time, and for each room's furniture how often it was placed and was still there
+after the history. `-Ppoi=<id>` takes one place, `-Pseed=<n>` one seed with all its attempts and what `explain` says,
+`-Ppictures=<n>` draws the first plans: map, floors, and the built blocks from outside and cut open, in map colors without
+light. Each finding is a line of JSON, also in `findings.jsonl` beside `numbers.json` in `-Pout` (default
+`mods/poi/build/poi-check`). It ends with 0 if there is no error, 1 if there is, and 2 if the tool itself failed.
+
+| Code | |
+|---|---|
+| `R-101` | A file names something that doesn't exist |
+| `R-102` | A place can't be built at all |
+| `R-103` | A piece or its structure can't be read |
+| `R-104` | A file can't be read |
+| `P-101` | Seeds without a plan, with the reason that came most often. An error above 1 in 10, else a warning |
+| `D-101` | A clue of the brief is missing from some plans, and the step that lost it |
+| `D-201` | Warning: the plan has hidden, locked or one way doors, which are built as open doorways |
+
+What it can't see: the land, other mods' blocks, and whether a room looks like anything.
+
+### Families of places from a source
+
+A family is a folder with `brief.json` (what it is meant to be), `family.py` (its source), and the data pack `pack` with
+`manifest.json` that `python3 tools/poi/build.py <name>` writes from it. `tools/poi/poi_kit.py` has one call for each kind of file,
+`tools/poi/illagers.py` rooms that any family may use. The families of `src/test/resources/families` are trials and not part of
+the mod. `poiCheck` holds a pack against the `brief.json` beside it. `testbed/film/atlas.py` takes pictures in the game.
+
+| Code of the kit | |
+|---|---|
+| `K-201` | The brief has a newer `schema` than the kit knows |
+| `K-202` | Two calls write the same file |
+| `K-203` | A piece is larger than 7 blocks in a direction |
+| `K-204` | A file of the pack was changed by hand. Move the change to the source, or delete the file |
+| `K-205` | A scene of `size` 0 would build nothing and say nothing |
+| `K-206` | A scene's biomes hold rivers, where it would stand on water |
+| `K-207` | `--check`: the pack isn't what the source gives |
 
 ### The walk
 

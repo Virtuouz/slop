@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 /**
@@ -84,17 +85,32 @@ public final class PictureTool {
     }
 
     static Catalog read(Path pack, Map<String, Piece> pieces) {
+        return read(
+                pack,
+                pieces,
+                Examples.EVERYTHING,
+                (file, why) -> System.out.println(file + " is left out: " + why));
+    }
+
+    /**
+     * @param broken told of each file that can't be read, which is then left out, as in the game
+     */
+    static Catalog read(
+            Path pack,
+            Map<String, Piece> pieces,
+            Catalog.Known known,
+            BiConsumer<Path, String> broken) {
         Map<String, Shape> shapes = new TreeMap<>();
         for (String name : List.of("line", "hub", "net")) {
             shapes.put("slop_poi:" + name, Examples.shape(name));
         }
-        shapes.putAll(folder(pack, Catalog.SHAPE, Shape.CODEC));
-        Map<String, Poi> pois = folder(pack, Catalog.POI, Poi.CODEC);
-        Map<String, Purpose> purposes = folder(pack, Catalog.PURPOSE, Purpose.CODEC);
-        Map<String, RoomType> rooms = folder(pack, Catalog.ROOM, RoomType.CODEC);
-        Map<String, Style> styles = folder(pack, Catalog.STYLE, Style.CODEC);
-        Map<String, History> histories = folder(pack, Catalog.HISTORY, History.CODEC);
-        Map<String, Parts> parts = folder(pack, Catalog.PARTS, Parts.CODEC);
+        shapes.putAll(folder(pack, Catalog.SHAPE, Shape.CODEC, broken));
+        Map<String, Poi> pois = folder(pack, Catalog.POI, Poi.CODEC, broken);
+        Map<String, Purpose> purposes = folder(pack, Catalog.PURPOSE, Purpose.CODEC, broken);
+        Map<String, RoomType> rooms = folder(pack, Catalog.ROOM, RoomType.CODEC, broken);
+        Map<String, Style> styles = folder(pack, Catalog.STYLE, Style.CODEC, broken);
+        Map<String, History> histories = folder(pack, Catalog.HISTORY, History.CODEC, broken);
+        Map<String, Parts> parts = folder(pack, Catalog.PARTS, Parts.CODEC, broken);
         return Catalog.of(
                 new Catalog.Files(
                         pois,
@@ -106,18 +122,18 @@ public final class PictureTool {
                         tags(pack),
                         pieces,
                         parts),
-                Examples.EVERYTHING);
+                known);
     }
 
-    /** A broken file is named and left out, as in the game. */
-    private static <T> Map<String, T> folder(Path pack, String folder, Codec<T> codec) {
+    private static <T> Map<String, T> folder(
+            Path pack, String folder, Codec<T> codec, BiConsumer<Path, String> broken) {
         Map<String, T> read = new TreeMap<>();
         files(pack, "slop_poi/" + folder)
                 .forEach((id, file) -> {
                     try {
                         read.put(id, Examples.read(codec, json(file)));
                     } catch (RuntimeException | AssertionError e) {
-                        System.out.println(file + " is left out: " + e.getMessage());
+                        broken.accept(file, e.getMessage());
                     }
                 });
         return read;
@@ -150,7 +166,7 @@ public final class PictureTool {
     }
 
     /** The files of one folder of every namespace, by id. */
-    private static Map<String, Path> files(Path pack, String folder) {
+    static Map<String, Path> files(Path pack, String folder) {
         Map<String, Path> found = new TreeMap<>();
         Path data = pack.resolve("data");
         if (!Files.isDirectory(data)) {
@@ -180,7 +196,7 @@ public final class PictureTool {
         return found;
     }
 
-    private static JsonElement json(Path file) {
+    static JsonElement json(Path file) {
         try {
             return JsonParser.parseString(Files.readString(file));
         } catch (IOException e) {

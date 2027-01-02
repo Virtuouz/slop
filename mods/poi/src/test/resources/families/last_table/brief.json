@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "last_table",
+  "namespace": "slop_trial",
+  "title": "The Last Table",
+  "status": "building",
+  "fantasy": "A long table outside, laid for twelve, with eleven chairs. Nobody is there.",
+  "decision": "Sit down, take what is on the plates, or go before it gets dark.",
+  "scale": "scene",
+  "site": "surface",
+  "combat": "none",
+  "silhouette": "A long bare frame of beams in open grass, one corner fallen in",
+  "principal_room": "The table under it",
+  "trace_of_use": "A track worn from the gap in the chairs out into the grass, which ends there",
+  "must_have": [],
+  "may_have": [],
+  "never": ["resident", "loot_chest"]
+}

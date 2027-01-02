@@ -44,6 +44,32 @@ tasks.register('poiPictures', JavaExec) {
             project.findProperty('seeds') ?: '3'
 }
 
+// Checks the places of a data pack with the real planner, over the files that the mod ships.
+// -Pdata=<data pack folder>, -Ppoi=<id> for one, -Pseeds=<how many>, -Ppictures=<how many>,
+// -Pseed=<n> for one seed and all its attempts, -Pout=<folder> to write to.
+tasks.register('poiCheck', JavaExec) {
+    group = 'verification'
+    description = 'Checks the places of a data pack without starting the game.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.virtuouz.slop.poi.planner.PoiCheck'
+    systemProperty 'slop.poi.examples', file('src/gametest/resources/data').absolutePath
+    systemProperty 'slop.poi.shipped', file('src/main/resources').absolutePath
+    systemProperty 'java.awt.headless', 'true'
+    workingDir temporaryDir
+    args project.hasProperty('data') ? rootProject.file(project.property('data')).absolutePath : 'no -Pdata',
+            project.findProperty('poi') ?: '',
+            project.findProperty('seeds') ?: '200',
+            project.findProperty('pictures') ?: '0',
+            project.findProperty('seed') ?: '',
+            project.hasProperty('out') ? rootProject.file(project.property('out')).absolutePath : layout.buildDirectory.dir('poi-check').get().asFile.absolutePath
+}
+
+// The packs of families, for the unit tests that hold them against their briefs.
+tasks.named('test') {
+    systemProperty 'slop.poi.shipped', file('src/main/resources').absolutePath
+    systemProperty 'slop.poi.families', file('src/test/resources/families').absolutePath
+}
+
 // -PwalkPlans=10000 walks that many plans of each sample recipe instead of a few hundred.
 tasks.named('test') {
     if (project.hasProperty('walkPlans')) {

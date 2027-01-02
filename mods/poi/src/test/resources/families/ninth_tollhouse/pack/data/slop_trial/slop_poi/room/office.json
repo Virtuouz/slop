@@ -1,0 +1,32 @@
+{
+  "category": "entrance",
+  "inside": {
+    "loot": [
+      {
+        "id": "slop_poi:chests/storeroom"
+      }
+    ]
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_trial:toll_grille",
+      "slop_trial:weigh_beam",
+      "slop_poi:waiting_bench",
+      "slop_trial:lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 9,
+      "min": 9
+    },
+    "width": {
+      "max": 9,
+      "min": 9
+    }
+  }
+}
