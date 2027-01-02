@@ -4,8 +4,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.impl.weapon.WeaponActions;
+import java.util.HashSet;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /** A pair of measured sockets and a slack length, sampled on the attack clock. */
@@ -58,11 +62,24 @@ public final class Chains {
 
     private Chains() {}
 
+    private static final Set<ResourceLocation> held = new HashSet<>();
+
+    /** The hand renderer supplies both endpoints and all links for these items. */
+    public static void heldLinks(ResourceLocation item) {
+        held.add(item);
+    }
+
+    static boolean drawsWorldLinks(ResourceLocation item) {
+        return !held.contains(item);
+    }
+
     static void draw(WorldRenderContext context) {
         if (context.consumers() == null || context.matrixStack() == null) return;
         HarpoonLine.start();
         var camera = context.camera().getPosition();
         for (var player : context.world().players()) {
+            if (!drawsWorldLinks(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem())))
+                continue;
             var seen = ClientRuns.of(player.getId());
             float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
             var touch = touches.get(player);
