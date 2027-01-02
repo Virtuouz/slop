@@ -43,12 +43,12 @@ public final class WandDamageGameTest implements FabricGameTest {
         MagicConfig.file().save(previous);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 120)
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 160)
     public void bare(GameTestHelper h) {
         compare(h, false);
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 120)
+    @GameTest(template = EMPTY_STRUCTURE, batch = BATCH, timeoutTicks = 160)
     public void iron(GameTestHelper h) {
         compare(h, true);
     }
@@ -99,18 +99,18 @@ public final class WandDamageGameTest implements FabricGameTest {
                 times.add(tick);
                 health = target.getHealth();
             }
-            // Step back after each three-cut phrase.
-            if (tick % 40 == 0) player.setPos(start);
+            // Step back after each four-cut phrase.
+            if (tick % 51 == 0) player.setPos(start);
             if (MagicItems.holdsWand(player)) Casting.attack(player);
             else Cuts.tap(player);
         }
 
         double dps() {
             // Skip the opening shot. The server accepts the second a tick early.
-            // Measure six intervals to include two whole sword phrases.
-            return damage.stream().skip(1).limit(6).mapToDouble(Float::doubleValue).sum()
+            // Measure eight intervals to include two whole sword phrases.
+            return damage.stream().skip(1).limit(8).mapToDouble(Float::doubleValue).sum()
                     * 20
-                    / (times.get(7) - times.get(1));
+                    / (times.get(9) - times.get(1));
         }
 
         @Override
@@ -120,7 +120,7 @@ public final class WandDamageGameTest implements FabricGameTest {
                     + damage
                     + " at "
                     + times
-                    + (times.size() < 8 ? "" : " DPS " + dps());
+                    + (times.size() < 10 ? "" : " DPS " + dps());
         }
     }
 
@@ -134,12 +134,12 @@ public final class WandDamageGameTest implements FabricGameTest {
         var crafted = new Lane(h, 3.5, crystal(h), iron);
         var prototype = new Lane(h, 6.5, new ItemStack(MagicItems.WAND), iron);
         var lanes = List.of(sword, crafted, prototype);
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < 135; i++) {
             int tick = i;
             h.runAfterDelay(i + 3, () -> lanes.forEach(lane -> lane.tick(tick)));
         }
         h.runAfterDelay(
-                104,
+                139,
                 () -> {
                     String result = "Iron armor " + iron + " " + lanes;
                     LoggerFactory.getLogger("wand").info(result);
@@ -150,9 +150,9 @@ public final class WandDamageGameTest implements FabricGameTest {
                         lane.target.discard();
                         h.getLevel().getServer().getPlayerList().remove(lane.player);
                     }
-                    h.assertTrue(lanes.stream().allMatch(lane -> lane.times.size() >= 8), result);
+                    h.assertTrue(lanes.stream().allMatch(lane -> lane.times.size() >= 10), result);
                     double share = prototype.dps() / sword.dps();
-                    h.assertTrue(Math.abs(share - (iron ? .362 : .434)) < .01, result);
+                    h.assertTrue(Math.abs(share - (iron ? .349 : .442)) < .01, result);
                     h.assertTrue(
                             Math.abs(prototype.damage.getFirst() - (iron ? 1.125 : 2.5)) < .001,
                             result);

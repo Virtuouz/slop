@@ -57,8 +57,8 @@
     "reduction": 0.6
   },
   "moves": {
-    "light": "slop_combat:sword",
-    "heavy": "slop_combat:sword_heavy"
+    "light": "slop_combat:sword_kit/main",
+    "heavy": "slop_combat:sword_kit/special"
   },
   "ability": "slop_combat:passing_cut"
 }

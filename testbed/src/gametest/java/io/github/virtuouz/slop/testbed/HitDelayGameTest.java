@@ -45,14 +45,14 @@ public final class HitDelayGameTest implements FabricGameTest {
         swing(helper, ULTRA, 0, limits[0]);
     }
 
-    /** A sword's cuts are moves: the blade has passed the enemy by the fifth tick. */
+    /** A sword's cuts are moves: the blade has passed the enemy by the thirteenth tick. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void aSwordsLightAttackHits(GameTestHelper helper) {
         ServerPlayer player = SwingEffectGameTest.player(helper, item("minecraft:diamond_sword"));
         Mob husk = husk(helper);
         helper.runAfterDelay(1, () -> helper.assertTrue(Cuts.tap(player), "Cut refused"));
-        helper.runAfterDelay(1 + 3, () -> helper.assertTrue(husk.getHealth() == 1000, "Early"));
-        helper.runAfterDelay(1 + 5, () -> hurt(helper, player, husk));
+        helper.runAfterDelay(1 + 10, () -> helper.assertTrue(husk.getHealth() == 1000, "Early"));
+        helper.runAfterDelay(1 + 13, () -> hurt(helper, player, husk));
     }
 
     /** The key is held for 6 ticks first. */
@@ -61,7 +61,7 @@ public final class HitDelayGameTest implements FabricGameTest {
         ServerPlayer player = SwingEffectGameTest.player(helper, item("minecraft:diamond_sword"));
         Mob husk = husk(helper);
         helper.runAfterDelay(1, () -> Cuts.hold(helper, player));
-        helper.runAfterDelay(1 + 6 + 5, () -> hurt(helper, player, husk));
+        helper.runAfterDelay(1 + 6 + 13, () -> hurt(helper, player, husk));
     }
 
     private static Mob husk(GameTestHelper helper) {

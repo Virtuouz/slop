@@ -88,8 +88,10 @@ public final class ItemAbilityGameTest implements FabricGameTest {
         helper.assertTrue(!press(player, 3, 2), "Ignored the spell cooldown");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         player.setItemInHand(InteractionHand.OFF_HAND, sword);
-        slots(helper, player, CUT);
-        helper.assertTrue(!press(player, 4, 3), "Off hand answered");
+        slots(helper, player, CUT, "slop_combat:answer", "slop_combat:feint");
+        var previousShade = Shade.state(player);
+        helper.assertTrue(press(player, 4, 3), "Feint refused");
+        helper.assertValueEqual(Shade.state(player), previousShade, "Off hand answered");
         player.server.getPlayerList().remove(player);
         helper.succeed();
     }

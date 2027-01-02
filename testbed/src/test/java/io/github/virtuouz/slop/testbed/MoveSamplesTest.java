@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 /** Every combo of the stand that says it can be measured from its files. */
 class MoveSamplesTest {
     @Test
-    void theStandsMovesPlayFromTheirFiles() throws Exception {
+    void theStandsMovesPlayFromTheirFiles(@org.junit.jupiter.api.io.TempDir Path pack)
+            throws Exception {
         Path root = Path.of("").toAbsolutePath();
         while (!Files.exists(root.resolve("settings.gradle"))) {
             root = root.getParent();
@@ -27,6 +28,7 @@ class MoveSamplesTest {
             if (!job.has("animation")) {
                 continue;
             }
+            if (name.equals("sword")) GraphSamplesTest.legacySword(job, pack);
             if (job.has("profile")) {
                 var inputs = new JsonArray();
                 for (var press : job.getAsJsonArray("presses")) {

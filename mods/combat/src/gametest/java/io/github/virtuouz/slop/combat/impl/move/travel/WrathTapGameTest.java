@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 /** R01. Exercise the real server queue, weapon, hold clock and course with the trial ask window. */
 public final class WrathTapGameTest implements FabricGameTest {
     private static Profile trial() throws IOException {
-        String file = "/profile/wrath_tap.json";
+        String file = "/profile/sword_kit_tap.json";
         try (var reader =
                 new InputStreamReader(
                         WrathTapGameTest.class.getResourceAsStream(file), StandardCharsets.UTF_8)) {
@@ -43,15 +43,15 @@ public final class WrathTapGameTest implements FabricGameTest {
         List<Line> lines = new ArrayList<>();
         Presses.provide((player, run) ->
                 lines.stream().anyMatch(line -> line.player == player)
-                                && run.plan().id().toString().equals("slop_combat:sword")
+                                && run.plan().id().toString().equals("slop_combat:sword_kit/main")
                         ? profile
                         : Profile.LEGACY);
-        for (int age : new int[] {4, 5, 6, 7, 18, 19}) {
+        for (int age : new int[] {11, 12, 13, 14, 15, 16}) {
             replay(helper, lines, age, false, false);
         }
-        replay(helper, lines, 5, true, false);
-        // At half speed the old three-tick server allowance cannot reach the opening.
-        replay(helper, lines, 7, false, true);
+        replay(helper, lines, 11, true, false);
+        // The package clock stays fixed even at reduced attack speed.
+        replay(helper, lines, 12, false, true);
         helper.runAfterDelay(
                 48,
                 () -> {
@@ -87,7 +87,7 @@ public final class WrathTapGameTest implements FabricGameTest {
             helper.runAfterDelay(
                     age + i,
                     () -> {
-                        if (i == 0 || hold || i == 1 && age == 4) {
+                        if (i == 0 || hold || i == 1 && age == 11) {
                             Run run = Engine.of(player).orElse(null);
                             if (run == null) key.open();
                             else
@@ -121,22 +121,27 @@ public final class WrathTapGameTest implements FabricGameTest {
                     });
         }
         helper.runAfterDelay(
-                age + (hold || slow ? 11 : 6),
+                age + (hold ? 8 : 5),
                 () -> {
                     helper.assertTrue(
                             sent.equals(List.of(Kind.PRESS, hold ? Kind.HOLD : Kind.RELEASE)),
                             label + " " + sent);
-                    Run next = Engine.of(player).orElseThrow();
-                    String expected = hold ? "shoulder" : age > 18 ? "wrath" : "middle";
-                    double when = hold ? age + 5 : Math.max(slow ? 16 : 8, age);
+                    Run next =
+                            Engine.of(player)
+                                    .orElseThrow(() ->
+                                            new AssertionError(label + " no follow-up " + sent));
+                    String expected = hold || age > 14 ? "forward" : "rise";
+                    double when = hold ? age + 5 : Math.max(14, age);
                     helper.assertTrue(
-                            next.action() == wrath.action() + 1
+                            // A late forward press starts the opener, then the sword rule
+                            // redirects it through Run.linked in the same tick.
+                            next.action() == wrath.action() + (age > 14 ? 2 : 1)
                                     && next.node().equals(expected)
                                     && Math.abs(next.start() - start - when) < 0.001
-                                    && next.part().from() == (hold ? 60 : age > 18 ? 0 : 8),
+                                    && next.part().from() == (hold || age > 14 ? 0 : 14),
                             label + " got " + next.node() + " at " + (next.start() - start));
                 });
         helper.runAfterDelay(
-                46, () -> helper.assertTrue(Engine.of(player).isEmpty(), label + " repeated"));
+                47, () -> helper.assertTrue(Engine.of(player).isEmpty(), label + " repeated"));
     }
 }

@@ -12,7 +12,7 @@
       "step": [[4, 0, 0, 0], [5, 0, 0, 0.3], [10.5, 0, 0, 3.2]],
       "pass": {"reach": 2.5, "behind": 1.0, "wide": 1.5},
       "face": [4.5, 20, 20],
-      "blows": [{"id": "passing_cut", "at": [6.6, 9.2], "track": "main", "edge": "blade", "radius": 0.05, "damage": 3.5}]
+      "blows": [{"id": "passing_cut", "at": [6.6, 9.2], "track": "main", "edge": "blade", "radius": 0.05, "damage": 1.76}]
     }
   }
 }

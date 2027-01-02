@@ -164,7 +164,7 @@ class TrialSamplesTest {
         Files.createDirectories(file.getParent());
         Files.copy(data.resolve("profile/exits.json"), file);
         job.addProperty("profile", "slop_combat:sword");
-        job.addProperty("datapack", pack.toString());
+        GraphSamplesTest.legacySword(job, pack);
         Files.createDirectories(pack.resolve("data/slop_combat_test/slop_combat/manifest"));
         Files.copy(
                 data.resolve("manifest/exits.json"),
@@ -177,7 +177,7 @@ class TrialSamplesTest {
     void badCompanionCannotSelectLegacy(@TempDir Path pack) throws IOException {
         var job = job("exits", light(6, "still"));
         job.addProperty("profile", "slop_combat:sword");
-        job.addProperty("datapack", pack.toString());
+        GraphSamplesTest.legacySword(job, pack);
         assertThrows(IllegalArgumentException.class, () -> play(job));
         job.remove("version");
         var file = pack.resolve("data/slop_combat/slop_combat/profile/sword.json");
