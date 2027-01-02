@@ -1,8 +1,12 @@
 package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.plan.Box;
+import io.github.virtuouz.slop.poi.planner.plan.Door;
+import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** How a place meets the land: what it stands on, the path to its door and a way down to it. */
 final class Ground {
@@ -70,6 +74,40 @@ final class Ground {
                             job.pen().cut(x, y, z);
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Earth over cellars right below the land that reach out from under the house, where their
+     * ceiling would lie bare. Only for styles that ask for it, as older places stay as they are.
+     */
+    static void sod(Job job) {
+        if (!job.look().sod()) {
+            return;
+        }
+        BlockState earth = job.setting().edge().orElse(Blocks.GRASS_BLOCK.defaultBlockState());
+        for (Room room : job.plan().rooms()) {
+            sod(job, room.box(), earth);
+        }
+        for (Door door : job.plan().doors()) {
+            sod(job, door.box(), earth);
+            door.passage().forEach(box -> sod(job, box, earth));
+        }
+    }
+
+    private static void sod(Job job, Box box, BlockState earth) {
+        // Lower ways than the rooms beside them have their own ceiling deeper in the earth.
+        if (box.from().y() >= 0 || box.from().y() + box.height() > 0) {
+            return;
+        }
+        for (int x = box.from().x() - 1; x <= box.from().x() + box.width(); x++) {
+            for (int z = box.from().z() - 1; z <= box.from().z() + box.length(); z++) {
+                if (job.pen().reaches(x, z)
+                        && job.setting().groundAt(x, z) == 1
+                        && !job.taken(x, 0, z, null)) {
+                    job.pen().set(x, 0, z, earth);
                 }
             }
         }

@@ -1,5 +1,8 @@
 # Unreleased
 
+- Styles can have a striped toll bar over the path (`toll_bar`) and sod over cellars that reach out from under the house
+  (`sod`). Places without them stay as they were.
+
 - Clarify structure search and construction messages.
 
 - Large places made of parts, up to 160 blocks wide: a `parts` file puts several buildings around a

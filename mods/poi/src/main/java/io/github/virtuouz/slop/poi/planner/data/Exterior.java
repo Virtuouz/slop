@@ -12,9 +12,14 @@ import java.util.Map;
  * @param windows a window by room category or room id; other rooms use the style's {@code
  *     window_shapes}
  * @param features rare things that only a few places have
+ * @param sod whether the land's top block covers cellars that reach out from under the house
  */
 public record Exterior(
-        Walls walls, Roof roof, Map<String, String> windows, List<Feature> features) {
+        Walls walls, Roof roof, Map<String, String> windows, List<Feature> features, boolean sod) {
+    public Exterior(Walls walls, Roof roof, Map<String, String> windows, List<Feature> features) {
+        this(walls, roof, windows, features, false);
+    }
+
     /**
      * @param base how many courses of the {@code base} blocks are at the foot
      * @param plinth whether the foot sticks out by a step
@@ -117,7 +122,8 @@ public record Exterior(
                                                                     "feature",
                                                                     "leaning_spire",
                                                                     "broken_bridge",
-                                                                    "gibbet"),
+                                                                    "gibbet",
+                                                                    "toll_bar"),
                                                             "id")
                                                     .forGetter(Feature::id),
                                             Fields.optional(Codec.doubleRange(0, 1), "chance", 0.1)
@@ -148,6 +154,8 @@ public record Exterior(
                                                             Map.of())
                                                     .forGetter(Exterior::windows),
                                             Fields.optional(FEATURE.listOf(), "features", List.of())
-                                                    .forGetter(Exterior::features))
+                                                    .forGetter(Exterior::features),
+                                            Fields.optional(Codec.BOOL, "sod", false)
+                                                    .forGetter(Exterior::sod))
                                     .apply(instance, Exterior::new)));
 }

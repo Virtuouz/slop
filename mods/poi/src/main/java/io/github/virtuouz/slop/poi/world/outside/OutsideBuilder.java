@@ -113,6 +113,12 @@ public final class OutsideBuilder implements Builder {
                             origin.offset(way.x(1, -2), low - Ground.TAIL - 1, way.z(1, -2)),
                             origin.offset(way.x(end, 2), high + 4, way.z(end, 2))));
         }
+        if (setting.path().size() > 0
+                && saved.style().outside().stream()
+                        .flatMap(look -> look.features().stream())
+                        .anyMatch(feature -> feature.id().equals(Features.TOLL_BAR))) {
+            boxes.add(Features.reach(origin, way, setting));
+        }
         setting.up()
                 .ifPresent(up -> {
                     // The shaft, and the way out of its head on any side.
@@ -165,7 +171,9 @@ public final class OutsideBuilder implements Builder {
             openings.balcony();
             openings.chimneys();
             Features.draw(job, feature, openings);
+            Ground.sod(job);
             Ground.path(job);
+            Features.bar(job, feature);
             // After the path, which would cut the frame away again.
             openings.entrance();
         } else {

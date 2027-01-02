@@ -50,6 +50,9 @@ record Palette(Prepared place) {
     static final Role CHAIN = Role.of(Blocks.CHAIN, "chain");
     static final Role LIGHT = Role.of(Blocks.LANTERN, "light");
 
+    static final Role BAR = Role.of(Blocks.RED_CONCRETE, "bar");
+    static final Role STRIPE = Role.of(Blocks.WHITE_CONCRETE, "stripe");
+
     /** A block that shines behind the bars of turrets, only where the style names one. */
     static final Role GLOW = Role.of(Blocks.AIR, "glow");
 
