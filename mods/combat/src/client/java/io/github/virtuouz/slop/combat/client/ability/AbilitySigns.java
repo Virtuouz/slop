@@ -160,7 +160,14 @@ public final class AbilitySigns {
         g.fill(x, y, x + size, y + size, INK);
         g.renderOutline(x, y, size, size, edge);
         var game = Minecraft.getInstance();
-        if (game.getResourceManager().getResource(texture).isPresent()) {
+        if (AbilityData.RAM.equals(last) || AbilityData.WALL.equals(last)) {
+            g.drawCenteredString(
+                    game.font,
+                    AbilityData.RAM.equals(last) ? "R" : "W",
+                    x + size / 2,
+                    y + size / 2 - 4,
+                    BONE);
+        } else if (game.getResourceManager().getResource(texture).isPresent()) {
             RenderSystem.enableBlend();
             g.blit(texture, x + 2, y + 2, 0f, 0f, size - 4, size - 4, size - 4, size - 4);
             RenderSystem.disableBlend();
@@ -180,6 +187,21 @@ public final class AbilitySigns {
             g.fill(x + 1, top, x + size - 1, y + size - 1, 0xBC090914);
             g.fill(x + 1, top, x + size - 1, top + 1, 0xFF92BFCA);
         }
+        var ability = AbilityData.ability(game.player.registryAccess(), last).orElse(null);
+        if (ability != null && ability.charges() > 1) {
+            for (int i = 0; i < ability.charges(); i++) {
+                int time =
+                        ClientAbilities.waitFor(
+                                io.github.virtuouz.slop.combat.impl.ability.Cooldowns.key(last, i));
+                int x0 = x + 1 + (size - 2) * i / ability.charges();
+                int x1 = x + (size - 2) * (i + 1) / ability.charges();
+                g.fill(x0, y + 1, x1, y + 4, INK);
+                int w = (x1 - x0) * time / Math.max(1, ability.cooldownTicks());
+                g.fill(x0, y + 1, x1 - w, y + 4, time == 0 ? BONE : 0xFF92BFCA);
+            }
+        }
+        if (ability != null && ability.killWindow() > 0 && left == 0)
+            g.renderOutline(x, y, size, size, 0xFFFF4848);
         if (lock > 0) {
             int right = x + size - 2;
             g.fill(right - 8, y + 1, right + 1, y + 10, INK);

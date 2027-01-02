@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.mobaffixes.Parts;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
@@ -164,6 +165,10 @@ public final class Aggro {
     private static @Nullable LivingEntity decideUnmeasured(
             Mob mob, @Nullable LivingEntity requested) {
         State state = mob.getAttached(STATE);
+        // Never direct a fresh attack at a player still recovering from the previous one.
+        if (forcing == 0 && !BossBlows.mayTarget(requested) && boss(mob)) {
+            return state == null ? null : successor(mob, state);
+        }
         if (state == null || forcing > 0 || !settings().enabled() || overruled(mob)) {
             return requested;
         }
@@ -701,7 +706,9 @@ public final class Aggro {
 
     private static boolean eligible(Mob mob, LivingEntity target) {
         // One that is angry with a single player has nobody better.
-        return within(mob, target) && !(Downed.is(target) && !neutral(mob) && somebodyStands(mob));
+        return (!boss(mob) || BossBlows.mayTarget(target))
+                && within(mob, target)
+                && !(Downed.is(target) && !neutral(mob) && somebodyStands(mob));
     }
 
     /** Whether there is someone better to fight than those who are down. */

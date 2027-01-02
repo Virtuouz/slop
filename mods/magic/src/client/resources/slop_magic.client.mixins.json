@@ -4,6 +4,12 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "GuiMixin",
+    "StaffKeys",
+    "StaffFov",
+    "StaffCamera",
+    "StaffTravel",
+    "StaffRenderer",
+    "SpellLighting","SpellRecoil",
     "KeyboardInputMixin",
     "MinecraftMixin",
     "MouseHandlerMixin",

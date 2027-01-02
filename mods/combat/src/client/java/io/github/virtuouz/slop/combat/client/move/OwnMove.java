@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.combat.client.ClientBlocks;
 import io.github.virtuouz.slop.combat.client.ClientRolls;
 import io.github.virtuouz.slop.combat.client.ability.ClientAbilities;
 import io.github.virtuouz.slop.combat.client.mixin.MultiPlayerGameModeAccessor;
+import io.github.virtuouz.slop.combat.impl.ShieldRules;
 import io.github.virtuouz.slop.combat.impl.ability.Ability;
 import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
@@ -33,8 +34,8 @@ import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * This player's own moves: predicts travel and key windows. Only full snapshots choose the visible
- * cut. {@link Prediction} does the reckoning. Only on the game's main thread.
+ * This player's own moves: predicts travel and key windows. Charges and air phases also predict the
+ * visible cut. {@link Prediction} does the reckoning. Only on the game's main thread.
  */
 public final class OwnMove {
     private static final double NEVER = -1.0E9;
@@ -54,6 +55,22 @@ public final class OwnMove {
     private static double guardUntil = NEVER;
 
     private OwnMove() {}
+
+    public static void shieldAttack(LocalPlayer player) {
+        if (!ClientPlayNetworking.canSend(InputMessage.TYPE)) return;
+        of(player);
+        send(
+                player,
+                new InputMessage(
+                        ++number,
+                        InputMessage.Kind.STEER,
+                        steering().code(),
+                        !player.onGround()
+                                ? InputMessage.SHIELD_DROP
+                                : Minecraft.getInstance().options.keySprint.isDown()
+                                        ? InputMessage.SHIELD_SPRINT
+                                        : InputMessage.SHIELD_ATTACK));
+    }
 
     private static void send(LocalPlayer player, InputMessage message) {
         if (Live.on()) ClientTrace.key(player, message);
@@ -110,7 +127,7 @@ public final class OwnMove {
         }
         ResourceLocation id = AbilityData.slot(now, slot).orElse(null);
         if (ClientRuns.now() < guardUntil
-                || now.isUsingItem()
+                || now.isUsingItem() && !(slot >= 2 && ShieldRules.braced(now))
                 || ClientBlocks.isUp()
                 || id == null
                 || ClientAbilities.left(id) > 0
@@ -318,7 +335,9 @@ public final class OwnMove {
         }
         Prediction prediction = of(now);
         Run running = prediction.run();
-        if (running != null && Rules.trial(running) || ClientRolls.steeringReply()) {
+        if (running != null && Rules.trial(running)
+                || ClientRolls.steeringReply()
+                || ShieldRules.braced(now)) {
             Steering keys = steering();
             boolean attack =
                     running != null
@@ -400,8 +419,10 @@ public final class OwnMove {
 
     private static void started() {
         Run run = own.run();
-        if (own.showCharge()) {
-            var shown = ClientRuns.of(player.getId());
+        var shown = ClientRuns.of(player.getId());
+        if (run == null && shown != null && shown.run().airPhase() != null)
+            ClientRuns.end(player.getId());
+        if (own.showCharge() || run != null && run.airPhase() != null) {
             if (shown == null || shown.run() != run)
                 ClientRuns.set(player.getId(), run, own.stand());
         }

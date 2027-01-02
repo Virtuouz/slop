@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.testbed.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.testbed.DartView;
 import io.github.virtuouz.slop.testbed.Props;
 import io.github.virtuouz.slop.testbed.Trace;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -25,6 +26,10 @@ abstract class TraceItemMixin {
             MultiBufferSource buffers,
             int light,
             CallbackInfo info) {
+        if (DartView.is(stack)) {
+            info.cancel();
+            return;
+        }
         Trace.item(entity, stack, context, left, poseStack);
         if (Props.held(entity, stack, context, left, poseStack, buffers, light)) info.cancel();
     }

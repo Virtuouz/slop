@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.pose;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -91,6 +92,24 @@ public record OwnArm(List<Quad> quads, Vector3f forearm, Vector3f fist) {
             top.tube(quads, root, 20, new Vector3f(elbow).fma(.08F, upper), 25, first);
             lower.tube(quads, new Vector3f(elbow).fma(-.08F, along), 25, end, 32, first);
             lower.cap(quads, end, first);
+        }
+        return new OwnArm(quads, along, fist);
+    }
+
+    /** Two separately keyed boxes. Keep the skin and sleeve layers on both. */
+    public static OwnArm grip(
+            OwnHold held, Vector3f elbow, Quaternionf hand, int side, boolean slim) {
+        var fist = held.fist();
+        var along = new Vector3f(fist).sub(elbow).normalize();
+        var palm = hand.transform(new Vector3f(0, 0, 1));
+        var lower = skin(along, held.blade(), side, slim, .9F);
+        var glove = skin(palm, hand.transform(new Vector3f(0, 1, 0)), side, slim, .9F);
+        var end = new Vector3f(fist).fma(.09F, palm);
+        var quads = new ArrayList<Quad>();
+        for (boolean first : new boolean[] {true, false}) {
+            lower.tube(quads, elbow, 20, new Vector3f(fist).fma(-.06F, along), 28, first);
+            glove.tube(quads, new Vector3f(fist).fma(-.09F, palm), 28, end, 32, first);
+            glove.cap(quads, end, first);
         }
         return new OwnArm(quads, along, fist);
     }

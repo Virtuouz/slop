@@ -9,6 +9,17 @@ import org.joml.Vector3f;
  * @param other the other hand, or null while it is out of sight
  */
 public record OwnView(Held main, @Nullable Held other) {
+    public record Fit(float length, float slide, float reach) {
+        public Vector3f grip(OwnHold hand) {
+            return new Vector3f(hand.fist()).fma(-slide, hand.blade());
+        }
+
+        public static Fit of(double[] pose) {
+            int at = Channel.VIEW_FIT.at();
+            return new Fit((float) pose[at], (float) pose[at + 1], (float) pose[at + 2]);
+        }
+    }
+
     private static final float PIXEL = 1 / 16F;
     // Where the shoulder of the main hand's arm is, beside, above and behind the eyes.
     private static final Vector3f SHOULDER = new Vector3f(0.5F, -0.75F, -0.04F);
@@ -59,7 +70,9 @@ public record OwnView(Held main, @Nullable Held other) {
                         numbers(p, Channel.VIEW_OTHER_ARM, side),
                         -side,
                         slim);
-        Vector3f grip = new Vector3f(hand).fma(-shaft.main(), blade);
+        var fit = Fit.of(p);
+        Vector3f grip =
+                new Vector3f(hand).fma(fit.length() > 0 ? -fit.slide() : -shaft.main(), blade);
         return new OwnView(new Held(arm, grip, blade, flat), new Held(second, grip, blade, flat));
     }
 

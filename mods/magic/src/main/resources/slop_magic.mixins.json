@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "io.github.virtuouz.slop.magic.impl.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["PrisonMove", "PrisonMind", "PrisonHit", "BubbleArrow"],
+  "injectors": { "defaultRequire": 1 }
+}

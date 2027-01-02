@@ -589,6 +589,13 @@ class RealRepoTest(unittest.TestCase):
     def test_halves_are_sound(self):
         self.assertEqual(affected.check_halves(self.repo), [])
 
+    def test_weapon_tests_are_found_without_being_listed(self):
+        file = self.repo.test_folder(':testbed') / 'resources/fabric.mod.json'
+        name = 'io.github.virtuouz.slop.testbed.BattleAxeFightsGameTest'
+        self.assertNotIn(name, file.read_text(encoding='utf-8'))
+        self.assertEqual(self.repo.registered(':testbed').count(name), 1)
+        self.assertEqual(self.repo.discovered(':mods:combat'), [])
+
     def test_every_test_class_is_registered(self):
         for module in self.repo.modules():
             classes = self.repo.test_classes(module)

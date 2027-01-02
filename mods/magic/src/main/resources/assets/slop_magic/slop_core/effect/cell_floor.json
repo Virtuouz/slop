@@ -1,0 +1,7 @@
+{
+  "life":{"hold":74,"end":6},
+  "at":{"ground":true},
+  "layers":[
+    {"kind":"slop_core:disc","radius":0.82,"rim":0,"color":"slop_magic:ash","fill":{"by":"age","points":[[0,0],[6,0.86],[74,0.86],[80,0]],"ease":"smooth"}}
+  ]
+}

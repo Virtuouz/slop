@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
@@ -430,7 +431,10 @@ final class SkeletonAbilities {
             private final Set<LivingEntity> hit = new HashSet<>();
             private int age;
 
+            private final int warning;
+
             private Closing(Attack attack) {
+                warning = attack.windUp;
                 caster = attack.mob;
                 level = attack.level();
                 middle = attack.spot;
@@ -462,7 +466,11 @@ final class SkeletonAbilities {
                             && !hit.contains(victim)
                             && seen(victim)) {
                         hit.add(victim);
-                        Foes.hurt(caster, victim, damage, true);
+                        BossBlows.strike(
+                                caster,
+                                "affix:rune_circle",
+                                warning,
+                                () -> Foes.hurt(caster, victim, damage, true));
                     }
                 }
                 if (age < ticks) {

@@ -143,6 +143,10 @@ final class Afflictions {
     }
 
     /** No walking, jumping or being knocked away. */
+    static boolean pinned(LivingEntity body) {
+        return PINS.containsKey(body);
+    }
+
     static void pin(LivingEntity target, int ticks) {
         if (ticks < 1) {
             return;

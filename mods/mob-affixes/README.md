@@ -1,5 +1,8 @@
 # Slop Mob Affixes
 
+With Slop Combat, [warned attacks](../combat/bosses.md) can knock a player down.
+After one follow-up, the boss changes targets or waits for them to stand.
+
 Hostile mobs can spawn with prefixes and suffixes that change how they fight, such as "Swift Molten
 Zombie of Blinking". The rarest are minibosses with their own titles, attacks and rewards.
 
@@ -31,6 +34,10 @@ look like vanilla ones, except during an ability. Bigger mobs keep all three up 
 `camera_shake` (default on) shakes your view with the steps of a large boss within 12 blocks.
 
 ## Tiers
+
+With [Combat](../combat/README.md#knockdown), Leather through Diamond build
+more stagger with each rank and take more points to knock down. A mob held
+by an ability or another creature stays in that hold. Minibosses never fall.
 
 | Name color | Tier | Chance | Keywords |
 | --- | --- | --- | --- |

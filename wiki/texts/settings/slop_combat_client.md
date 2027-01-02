@@ -13,3 +13,7 @@ Read when the game starts, and by `/slop reload` in a world of your own.
 - `turn_look`: Some moves glide past an enemy and turn to it. On, your view turns with them, smoothly, and your mouse still counts on top. A lock waits for the turn to finish, then eases back to the target. Off, the move leaves your view alone and a lock follows as usual.
 - `show_abilities`: Show the held weapon's ability keys and cooldowns beside the hotbar.
 - `ability_size`: Width and height of each ability sign in interface pixels, from 14 to 20.
+- `move_cameras`: Override the camera view for individual moves when the combat camera is enabled.
+- `wrist_degrees`: Limit the angle of the wrist while holding a weapon in first person.
+- `other_effects`: Show additional trails and impact effects from other fighters' trial moves.
+- `show_open`: Show the opening ring when a marked trial shield leaves an enemy exposed.

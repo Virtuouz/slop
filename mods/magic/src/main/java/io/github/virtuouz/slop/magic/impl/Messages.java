@@ -188,7 +188,20 @@ public final class Messages {
         }
     }
 
+    public record StaffKey(int key) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<StaffKey> TYPE = payload("force_key");
+
+        public CustomPacketPayload.Type<StaffKey> type() {
+            return TYPE;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playC2S()
+                .register(StaffKey.TYPE, ByteBufCodecs.VAR_INT.map(StaffKey::new, StaffKey::key));
+        ServerPlayNetworking.registerGlobalReceiver(
+                StaffKey.TYPE,
+                (message, context) -> Casting.skill(context.player(), message.key()));
         PayloadTypeRegistry.playS2C().register(SpellShape.View.TYPE, SpellShape.View.CODEC);
         settings =
                 SyncedSettings.register(

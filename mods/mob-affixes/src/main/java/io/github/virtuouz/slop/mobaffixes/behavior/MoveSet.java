@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.config.Pick;
@@ -334,7 +335,12 @@ class MoveSet implements Behavior {
         List<Move> basic = new ArrayList<>();
         // Whom each move that could be used would be aimed at.
         Map<Move, List<LivingEntity>> aims = new HashMap<>();
-        List<LivingEntity> fighters = Picks.fighters(mob);
+        List<LivingEntity> fighters =
+                Picks.fighters(mob).stream().filter(BossBlows::mayTarget).toList();
+        if (!BossBlows.mayTarget(target)) {
+            if (fighters.isEmpty()) return;
+            target = fighters.getFirst();
+        }
         for (Move move : moves) {
             if ((exposure == null || move.isBasic()) && Cooldowns.ready(mob, key(move))) {
                 List<LivingEntity> aim = aims(mob, target, move, values, fighters);

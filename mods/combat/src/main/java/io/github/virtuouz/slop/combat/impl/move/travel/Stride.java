@@ -67,6 +67,9 @@ public final class Stride {
     // What the node that began then keeps.
     private double keptFor = Double.NaN;
     private double distance;
+    private final HammerApproach hammer = new HammerApproach();
+    private final HammerLane lane = new HammerLane();
+    private final ScytheStep scythe = new ScytheStep();
     private double liftStart = Double.NaN;
     private int arc;
     private boolean open;
@@ -91,6 +94,8 @@ public final class Stride {
 
     /** Whether the run's step has the body in this tick. The keys are the player's otherwise. */
     public static boolean carries(Run run, long tick) {
+        // The feet gather before the slam. A held key already chose that step.
+        if (HammerStep.active(run) && tick > run.start() && tick <= run.start() + 13) return true;
         List<Graph.Place> step = run.step();
         if (lifting(run, Travel.since(run, tick), tick) || falling(run, Travel.since(run, tick)))
             return true;
@@ -164,6 +169,7 @@ public final class Stride {
             boolean first,
             double start,
             double end) {
+        if (HammerStep.active(run)) wanted = HammerStep.move(body, run, before, start, end, wanted);
         int current = run.arc(start, end);
         boolean lifting = current >= 0;
         Vec3 move;
@@ -172,6 +178,8 @@ public final class Stride {
         if (run.inFlight(start, end)) {
             var shot = run.ballistic();
             double at = end - run.time(shot.launch().tick());
+            if (HammerApproach.active(run))
+                wanted = hammer.move(run, body, crowd, wanted, start, end);
             move = stop(wanted, Steps.GAP);
             if (end >= run.time(shot.landing())) move = move.add(0, -1e-6, 0);
             fall = shot.velocity(at).y;
@@ -226,7 +234,17 @@ public final class Stride {
                 }
             }
             // Past somebody it keeps no distance: the way was laid out around them.
-            move = run.passes() ? move : keep(run, move);
+            if (HammerApproach.active(run)) {
+                move = hammer.move(run, body, crowd, move, start, end);
+                wanted = new Vec3(move.x, wanted.y, move.z);
+            } else if (ScytheStep.active(run)) {
+                move = scythe.move(run, body, crowd, move, start, end);
+                wanted = new Vec3(move.x, wanted.y, move.z);
+            } else
+                move =
+                        run.passes()
+                                ? move
+                                : keep(run, move, lane.turning(body, run, before, start));
             if (!drawn && !(lifting && (open || run.part().stride().crossEdges()))) {
                 Vec3 safe = Steps.stayUp(body, move, lowest());
                 if (lifting && safe.subtract(move).horizontalDistance() > EPSILON) {
@@ -238,6 +256,8 @@ public final class Stride {
             if (!run.passes() || !run.perfectDodge())
                 move = stop(move, run.passes() ? Pass.NEAR : Steps.GAP);
         }
+        if ((ScytheStep.active(run) || HammerApproach.active(run)) && lifting)
+            body.resetFallDistance();
         Vec3 from = body.position();
         body.move(MoverType.SELF, move);
         Vec3 less = wanted.subtract(body.position().subtract(from));
@@ -304,7 +324,7 @@ public final class Stride {
      * As far from whoever stands ahead as the move wants it. Only what brings it nearer is cut: if
      * they are nearer already, it stays where it is.
      */
-    private Vec3 keep(Run run, Vec3 move) {
+    private Vec3 keep(Run run, Vec3 move, boolean turning) {
         if (run.start() != keptFor) {
             keptFor = run.start();
             distance = Distance.of(run);
@@ -316,7 +336,8 @@ public final class Stride {
         AABB own = body.getBoundingBox();
         double far = 1 + (distance + 1) / length;
         AABB way = own.expandTowards(move.x * far, 0, move.z * far);
-        double part = Distance.part(own, body.position(), move, distance, crowd.spacing(way));
+        double part =
+                Distance.part(own, body.position(), move, distance, crowd.spacing(way, turning));
         return new Vec3(move.x * part, move.y, move.z * part);
     }
 

@@ -41,6 +41,8 @@ public final class Presses {
     }
 
     private static Optional<Double> override(Run run) {
+        var window = io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.of(run).window(run);
+        if (window != null && !Rules.trial(run)) return Optional.of(window.buffer());
         return run.plan()
                 .profile()
                 .rules()

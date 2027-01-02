@@ -1,0 +1,11 @@
+{
+  "blade_texture": "sketch:textures/item/scythe.png",
+  "cut": "slop_combat:scythe/cut",
+  "grass": "slop_combat:scythe/grass",
+  "drag": "slop_combat:scythe/drag",
+  "hit": "slop_combat:scythe/hit",
+  "chip": "slop_combat:scythe/chip",
+  "pull_hook": "slop_combat:scythe/pull",
+  "pull_haul": "slop_combat:scythe/pull",
+  "pull_tear": "slop_combat:scythe/pull"
+}

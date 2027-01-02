@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.bosses.beast.BeastBehavior;
 import io.github.virtuouz.slop.bosses.bula.GazeAttack;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.fight.Fight;
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -560,6 +561,7 @@ public final class Attacks {
                 // Its numbers have changed since.
                 drawn = null;
             }
+            if (!BossBlows.mayTarget(focus)) return;
             seekFocus(table);
             Choice.Decision decision = Choice.decide(table, memory, situation, chance, drawn);
             for (LivingEntity other : others(table)) {
@@ -629,6 +631,7 @@ public final class Attacks {
 
     @Nullable
     private Attack<?> begin(FightTable table, AttackEntry entry, @Nullable CompoundTag saved) {
+        if (saved == null && !ordering && !BossBlows.mayTarget(focus())) return null;
         Attack<?> attack = entry.kind().make(this, entry);
         running.add(attack);
         if (!attack.start(saved)) {
@@ -803,13 +806,15 @@ public final class Attacks {
         List<LivingEntity> others = new ArrayList<>(prey(Fight.Pick.ALL));
         others.sort(Comparator.comparingDouble(boss::distanceToSqr));
         others.remove(target);
-        others.addFirst(target);
+        if (BossBlows.mayTarget(target)) others.addFirst(target);
         others.remove(focus);
         return others;
     }
 
     private void lookAbout() {
         focus = boss.getTarget();
+        if (!BossBlows.mayTarget(focus))
+            focus = prey(Fight.Pick.ALL).stream().findFirst().orElse(focus);
         FightTable table = table();
         if (focus == null || table == null || table.nobodyAlone() == 0) {
             return;
@@ -848,6 +853,7 @@ public final class Attacks {
                 prey.add(near);
             }
         }
+        prey.removeIf(one -> !BossBlows.mayTarget(one));
         return prey;
     }
 

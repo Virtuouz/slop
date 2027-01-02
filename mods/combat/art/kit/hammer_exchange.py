@@ -3,7 +3,7 @@ from math import acos, degrees, dist, isfinite
 
 from bake import Y, apply, bake, files_axes, mul, support
 from kit import IDENTITY, PIXEL, ZERO, Motion, Move, Span, contacts, key
-from kit.hammer import HAMMER
+from kit.hammer import DRUM, HAMMER
 from kit.interchange import buffer, same_side, tracks, unit
 from kit.turn import _pivot
 
@@ -14,8 +14,11 @@ OPTIONAL = ("waist", "wrist_r", "wrist_l")
 FEET = [side+"_"+edge for side in ("right", "left") for edge in ("heel", "toe")]
 PROBES = ["travel", "hammer", "main", "off", *FEET]
 # Physical face centres and one rim corner, in the painted grip's frame.
-POINTS = dict(butt=(0, 0, -.625), crown=(0, 0, 1.875), face_a=(0, .875, 1.5),
-              face_b=(0, -.875, 1.5), b_tip=(0, -.875, 1.875), rim=(.28125, .875, 1.875))
+_sections = HAMMER.calibration["sections"]
+_tip, _cap = HAMMER.head[1:3]
+POINTS = dict(butt=tuple(_sections["haft"][0]), crown=(0, 0, _tip),
+              face_a=tuple(_sections["face"][0]), face_b=tuple(_sections["face"][-1]),
+              a_tip=(0, _cap, _tip), b_tip=(0, -_cap, _tip), rim=(9/32*DRUM, _cap, _tip))
 
 
 def add(a, b):
@@ -130,18 +133,18 @@ def timeline(spec, end, tick):
     return move, motion, dict(spans=spans, entries=entries, cosmetic=markers)
 
 
-def convert(rows, rate, marks, *, shaft_grip=False):
+def convert(rows, rate, marks, *, shaft_grip=False, times=None, boot=False):
     """Each world row maps name to xyz + xyzw. Only hips and prop translate in the clip."""
     previous = {}
     poses, sockets, roots = {}, {"main": {}, "off": {}}, {}
     for i, row in enumerate(rows):
-        t = i/rate
+        t = times[i] if times else i/rate
         if any(len(v) != 7 or not all(map(isfinite, v)) for v in row.values()):
             raise ValueError(f"bad transform at {t}")
         root = row["travel"][:3]
-        if (not i and dist(root, ZERO) > 1e-5) or angle(row["travel"][3:], IDENTITY) > .001:
+        if (not i and dist((root[0], 0, root[2]), ZERO) > 1e-5) or angle(row["travel"][3:], IDENTITY) > .001:
             raise ValueError(f"travel must start at zero and only translate at {t}")
-        roots[t] = root, IDENTITY
+        roots[t] = (root[0], root[1]-rows[0]["travel"][1], root[2]), IDENTITY
         pose = {"track_stand": (IDENTITY, ZERO)}
         for name in [*JOINTS, *(n for n in OPTIONAL if n in row), "hammer"]:
             q = unit(row[name][3:])
@@ -162,6 +165,8 @@ def convert(rows, rate, marks, *, shaft_grip=False):
                 pose[name] = turn, tuple(x/(16*PIXEL) for x in sub(row[name][:3], root))
             else:
                 pose[name] = turn
+        if boot:
+            pose["track_boot"] = IDENTITY, sub(row["right_toe"][:3], root)
         if shaft_grip:
             # Drawing.onPath reads slide from the path, independently of support sockets.
             x, y, z = sockets["main"][t][0]
@@ -171,7 +176,7 @@ def convert(rows, rate, marks, *, shaft_grip=False):
         poses[t] = pose
     parts = HAMMER.art({})
     parts["sockets"] = {name: ("main", track.__getitem__) for name, track in sockets.items()}
-    return bake((len(rows)-1)/rate, poses.__getitem__, extra=poses,
+    return bake(max(poses), poses.__getitem__, extra=poses,
                 support=support(roots.__getitem__, **marks, **parts))
 
 

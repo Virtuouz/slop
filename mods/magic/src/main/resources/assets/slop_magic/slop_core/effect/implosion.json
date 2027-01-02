@@ -1,0 +1,10 @@
+{
+  "life": {"hold": 19, "end": 1},
+  "at": {"ground":true},
+  "layers": [
+    {"kind":"slop_core:mark","arms":8,"scatter":0.5,"size":0.093,"length":5.7,"duration":19,"fade":8,"strokes":[{"points":[{},{"left":0.06,"forward":0.31},{"left":-0.04,"forward":0.48},{"left":0.09,"forward":0.73},{"left":0.04,"forward":1,"width":0}]},{"points":[{"left":-0.04,"forward":0.48},{"left":-0.18,"forward":0.52},{"left":-0.25,"forward":0.74,"width":0}]}]},
+    {"kind":"slop_core:ring","radius":7.8,"width":{"by":"age","points":[[0,0.17],[3,0.8],[8,0.28],[12,0]],"ease":"smooth"},"speed":0.73,"color":"slop_magic:body","fade":4},
+    {"kind":"slop_core:burst","count":36,"cone":74,"speed":0.38,"spin":35,"gravity":0.062,"lifetime":14,"aspect":0.42,"depth":0.36,"size":{"by":"age","points":[[0,0.01],[2,0.18],[4,0.15],[10,0.11],[14,0]],"ease":"smooth"},"color":"slop_magic:ash"},
+    {"kind":"slop_core:ring","blend":"cover","texture":"slop_core:effect/dust","repeat":20,"inner":{"by":"age","points":[[0,0.08],[2,2.9],[6,5.8],[11,6.5]],"ease":"smooth"},"outer":{"by":"age","points":[[0,0.33],[2,4.1],[6,6.9],[11,7.3]],"ease":"smooth"},"alpha":{"by":"age","points":[[0,0.1],[2,0.86],[7,0.7],[13,0]],"ease":"smooth"},"color":"slop_magic:edge"}
+  ]
+}

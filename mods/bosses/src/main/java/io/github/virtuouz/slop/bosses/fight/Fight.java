@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.bosses.fight;
 
 import io.github.virtuouz.slop.bosses.config.GroupRules;
 import io.github.virtuouz.slop.bosses.possession.Possessions;
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import java.util.ArrayList;
@@ -189,6 +190,7 @@ public final class Fight {
     private List<ServerPlayer> targets(Mob boss, double range) {
         return present(boss, range).stream()
                 .filter(player -> !player.isCreative() && !Possessions.isPossessed(player))
+                .filter(BossBlows::mayTarget)
                 .toList();
     }
 

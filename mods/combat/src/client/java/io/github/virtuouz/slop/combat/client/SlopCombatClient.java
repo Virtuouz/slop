@@ -25,6 +25,10 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class SlopCombatClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(
+                (g, delta) -> WoundTint.draw(g));
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(
+                WoundTint::ribs);
         ClientSettings.load();
         CombatCamera.register();
         Animations.register();
@@ -51,6 +55,11 @@ public final class SlopCombatClient implements ClientModInitializer {
         ClientRolls.register(bar, swings);
         StackPips.register();
         ClientStagger.register();
+        OpenSign.register();
+        io.github.virtuouz.slop.combat.client.knight.KnightBody.register();
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(
+                WallEdge::draw);
+        ShieldFrames.register();
         MovePoses.register();
         MoveTrails.register();
         if (FabricLoader.getInstance().isModLoaded("slop_titles")) {

@@ -7,6 +7,8 @@ import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
+import io.github.virtuouz.slop.combat.client.pose.MovePoses;
+import io.github.virtuouz.slop.combat.impl.StaggerBars;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.move.CombatTrace;
 import io.github.virtuouz.slop.combat.impl.move.Run;
@@ -26,7 +28,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,13 +59,28 @@ public final class Trace {
     @Nullable private static File file;
     @Nullable private static CombatTrace events;
     private static JsonObject body = new JsonObject();
+    private static final java.util.Map<Integer, JsonObject> targetsDrawn =
+            new java.util.HashMap<>();
     private static JsonObject own = new JsonObject();
     private static volatile double now = -1;
     private static final Queue<String> TICKS = new ConcurrentLinkedQueue<>();
     private static int serverStart;
 
+    private static void bar(JsonObject sample, LivingEntity entity) {
+        sample.addProperty("points", StaggerBars.points(entity));
+        sample.addProperty("hp", entity.getHealth());
+        if (entity instanceof ServerPlayer p)
+            sample.addProperty("protected", io.github.virtuouz.slop.combat.impl.Rolls.protects(p));
+        var motion = io.github.virtuouz.slop.combat.impl.Knockdown.motion(entity);
+        if (motion != null) sample.addProperty("throw", motion.strength());
+    }
+
     static void tick(String side, int tick, LivingEntity player) {
         JsonObject line = new JsonObject();
+        line.addProperty("health", player.getHealth());
+        var wounds = io.github.virtuouz.slop.combat.impl.weapon.Wounds.view(player);
+        line.addProperty("debt", wounds.debt());
+        line.addProperty("recovery", wounds.recovery());
         line.addProperty("side", side);
         line.addProperty("tick", tick);
         line.add("at", array(player.position()));
@@ -86,6 +102,22 @@ public final class Trace {
                 position.add(player.getY());
                 position.add(player.getZ());
                 line.add("exact", position);
+                if (BossShots.traceThrows) bar(line, player);
+                if (schedule.contains("film impact/") || BossShots.traceThrows) {
+                    JsonArray mobs = new JsonArray();
+                    for (var mob :
+                            player.level()
+                                    .getEntitiesOfClass(
+                                            Mob.class, player.getBoundingBox().inflate(18))) {
+                        JsonObject sample = new JsonObject();
+                        sample.addProperty("id", mob.getId());
+                        sample.add("at", array(mob.position()));
+                        if (BossShots.traceThrows) bar(sample, mob);
+                        sample.addProperty("paused", StaggerBars.interrupted(mob));
+                        mobs.add(sample);
+                    }
+                    line.add("mobs", mobs);
+                }
                 double free = Swings.freeAt(serverPlayer) - serverStart;
                 if (free >= 0) line.addProperty("freeAt", free);
                 if (free > 0) line.addProperty("swingFreeAt", round(free));
@@ -130,6 +162,10 @@ public final class Trace {
     static void register(String script) {
         schedule = script;
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (script.contains("tag @a add reach_study")) {
+                for (var player : server.getPlayerList().getPlayers())
+                    if (player.removeTag("reach_study")) new ReachStudy(player).measure();
+            }
             if (now >= 0) {
                 for (var player : server.getPlayerList().getPlayers()) {
                     tick("server", server.getTickCount() - serverStart, player);
@@ -140,6 +176,7 @@ public final class Trace {
             if (now >= 0 && entity instanceof Mob) {
                 JsonObject hurt = new JsonObject();
                 hurt.addProperty("hurt", entity.getId());
+                hurt.add("at", array(entity.position()));
                 hurt.addProperty("t", round(now));
                 hurt.addProperty("serverTick", entity.getServer().getTickCount() - serverStart);
                 if (source.getEntity() instanceof LivingEntity attacker) {
@@ -242,12 +279,30 @@ public final class Trace {
 
     /** The player's model as it is about to be drawn. */
     public static void body(LivingEntity entity, Object drawn, PoseStack poseStack) {
-        if (!isMe(entity) || !(drawn instanceof PlayerModel<?> model)) {
+        if (file == null || !(drawn instanceof net.minecraft.client.model.HumanoidModel<?> model))
+            return;
+        if (!isMe(entity)) {
+            if (!BossShots.traceThrows) return;
+            var owner = body;
+            body = new JsonObject();
+            try {
+                measure(model, poseStack);
+                targetsDrawn.put(entity.getId(), body);
+            } finally {
+                body = owner;
+            }
             return;
         }
+        measure(model, poseStack);
+    }
+
+    private static void measure(
+            net.minecraft.client.model.HumanoidModel<?> model, PoseStack poseStack) {
         Matrix4f pose = poseStack.last().pose();
         point("crown", pose, model.head, 0, -8, 0);
         point("neck", pose, model.body, 0, 0, 0);
+        point("waist", pose, model.body, 0, 8, 0);
+        point("pelvis", pose, model.body, 0, 12, 0);
         limb("right", pose, model.rightArm, -1, model.rightLeg);
         limb("left", pose, model.leftArm, 1, model.leftLeg);
     }
@@ -272,6 +327,25 @@ public final class Trace {
         part.translateAndRotate(stack);
         Vector3f at = Bending.of(part).move(new Vector3f(x, y, z)).div(16);
         body.add(name, world(stack.last().pose().transformPosition(at)));
+        if (name.equals("neck")
+                || name.equals("crown")
+                || name.endsWith("_shoulder")
+                || name.endsWith("_hip")) rotation(name, stack.last().pose());
+        if (name.equals("waist") || name.equals("pelvis")) {
+            stack.mulPose(Bending.of(part).rotation(y));
+            rotation(name, stack.last().pose());
+        } else if (name.endsWith("_elbow") || name.endsWith("_knee")) {
+            stack.mulPose(Bending.of(part).rotation(12));
+            rotation(name, stack.last().pose());
+        } else if (name.endsWith("_fist")) {
+            Bending.follow(part, stack);
+            rotation(name, stack.last().pose());
+        }
+    }
+
+    private static void rotation(String name, Matrix4f pose) {
+        var q = pose.getUnnormalizedRotation(new org.joml.Quaternionf()).normalize();
+        body.add(name + "_rotation", array(q.w, q.x, -q.z, q.y));
     }
 
     /** The own view's hands are drawn turned as the camera is. This takes that back. */
@@ -312,6 +386,9 @@ public final class Trace {
             grip.set(shape.gripX(), shape.gripY(), 0);
             tip.set(grip).add(along, along, 0);
         }
+        // The shaft alone loses rotation about its axis. Record the perpendicular
+        // in-plane diagonal at the same scale for asymmetric tools.
+        Vector3f across = new Vector3f(tip.y - grip.y, grip.x - tip.x, 0).add(grip);
         at.last().pose().transformPosition(grip);
         at.last().pose().transformPosition(tip);
         String side = left ? "left" : "right";
@@ -321,8 +398,10 @@ public final class Trace {
             own.add(side + "_grip", array(grip.x, grip.y, grip.z));
             own.add(side + "_tip", array(tip.x, tip.y, tip.z));
         } else {
+            rotation(side + "_grip", at.last().pose());
             body.add(side + "_grip", world(grip));
             body.add(side + "_tip", world(tip));
+            body.add(side + "_across", world(at.last().pose().transformPosition(across)));
         }
     }
 
@@ -338,7 +417,63 @@ public final class Trace {
         }
     }
 
-    /** All of a frame has been drawn. */
+    // Time the same renderer boundary for the trial and an unlisted stock item.
+    public static boolean compareBodies() {
+        return DartTrial.WIDE;
+    }
+
+    private static long total;
+    private static int bodies;
+
+    public static void cost(long nanos) {
+        if (DartTrial.WIDE) {
+            total += nanos;
+            bodies++;
+        }
+        body.addProperty("drawNs", nanos);
+    }
+
+    static String motion() {
+        return body.toString();
+    }
+
+    static void gait(org.joml.Quaternionf q, Footwork stride, boolean manual, double sample) {
+        body.addProperty(
+                "chest",
+                Math.toDegrees(
+                        Math.atan2(2 * (q.x * q.z - q.w * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))));
+        body.addProperty("cycles", stride.cycles);
+        body.addProperty("support", stride.support());
+        body.addProperty("manual", manual);
+        body.addProperty("sample", sample);
+    }
+
+    static void dart(
+            LivingEntity p,
+            Vec3 root,
+            Vec3[] a,
+            float yaw,
+            float partial,
+            DartFrame frame,
+            Vec3[] rope,
+            Vec3 tip) {
+        if (DuelClient.MOTION) {
+            if (!p.getName().getString().equals("Red")) return;
+            body = new JsonObject();
+        } else if (!isMe(p)) return;
+        body.add("collision", array(p.position()));
+        body.addProperty("blow", frame.blow());
+        for (int i : new int[] {0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17})
+            body.add("joint" + i, array(root.add(a[i].yRot(yaw))));
+        for (int i : new int[] {0, 5, 11, 17, 23}) body.add("rope" + i, array(rope[i]));
+        body.add("tip", array(tip));
+        body.add("root", array(root));
+        body.addProperty("partial", partial);
+        body.addProperty("clip", frame.clip().name());
+        body.addProperty("time", frame.time());
+        body.addProperty("age", frame.age());
+    }
+
     static void frame(Minecraft game, double time, int pictures) {
         now = time;
         if (file == null || game.player == null || game.level == null) {
@@ -355,7 +490,30 @@ public final class Trace {
             firstFrame = false;
         }
         line.addProperty("pictures", pictures);
+        if (DartTrial.WIDE) {
+            line.addProperty("bodies", bodies);
+            line.addProperty("drawTotal", total);
+            total = 0;
+            bodies = 0;
+        }
+        if (DartTrial.ENABLED) {
+            line.addProperty("partial", partial);
+            line.add("camera", array(game.gameRenderer.getMainCamera().getPosition()));
+        }
         if (Film.clipTicks) {
+            var pose = MovePoses.rendered(game.player);
+            if (pose != null && body.has("right_sole0")) {
+                line.addProperty("pictureDelay", round(MovePoses.pictureDelay(game.player)));
+                line.add("travelSample", array(MovePoses.sampledFeet(game.player, false)));
+                line.add("travelJoined", array(MovePoses.sampledFeet(game.player, true)));
+                line.addProperty("pictureNode", pose.run().node());
+                line.addProperty("pictureKind", pose.kind().name());
+                line.addProperty("pictureWeight", round(pose.weight()));
+                line.addProperty("pictureChange", pose.change());
+                line.addProperty("pictureTick", round(pose.tick()));
+                line.addProperty("mainEdge", MovePoses.plantedEdge(game.player, true));
+                line.addProperty("otherEdge", MovePoses.plantedEdge(game.player, false));
+            }
             var seen = ClientRuns.of(game.player.getId());
             if (seen != null) {
                 var run = seen.run();
@@ -374,16 +532,23 @@ public final class Trace {
         }
         JsonArray targets = new JsonArray();
         for (var entity : game.level.entitiesForRendering()) {
-            if (entity instanceof Mob mob) {
+            if (entity instanceof LivingEntity mob
+                    && mob != game.player
+                    && (mob instanceof Mob || BossShots.traceThrows)) {
                 JsonObject target = new JsonObject();
                 target.addProperty("id", mob.getId());
                 target.add("at", array(mob.getPosition(partial)));
                 target.addProperty("width", round(mob.getBbWidth()));
                 target.addProperty("height", round(mob.getBbHeight()));
                 target.addProperty("red", mob.hurtTime);
+                target.addProperty("hp", mob.getHealth());
+                target.addProperty("swing", mob.swingTime);
+                if (targetsDrawn.containsKey(mob.getId()))
+                    target.add("body", targetsDrawn.get(mob.getId()));
                 targets.add(target);
             }
         }
+        targetsDrawn.clear();
         line.add("targets", targets);
         LINES.add(line.toString());
         body = new JsonObject();

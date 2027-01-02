@@ -188,9 +188,24 @@ public final class StockMovesGameTest implements FabricGameTest {
         }
         double end =
                 Math.max(node.from() + node.ticks(), node.rest().map(Graph.Span::end).orElse(0.0));
-        if (clip.ticks() + 0.001 < end || Drawing.own(clip, node.from(), false) == null)
-            throw new IllegalStateException("short clip or fallback own view");
-        Drawing.body(clip, plan, name, node.from(), false).solve(1, false, true);
+        if (clip.ticks() + 0.001 < end) throw new IllegalStateException("short clip");
+        if (clip.take() == null) {
+            if (Drawing.own(clip, node.from(), false) == null)
+                throw new IllegalStateException("fallback own view");
+            Drawing.body(clip, plan, name, node.from(), false).solve(1, false, true);
+        } else {
+            // Package clips use the built-in first-person swings and measured joints.
+            for (var blow : node.blows()) {
+                if (node.thrown().isEmpty() && (blow.swing().isEmpty() || blow.contact().isEmpty()))
+                    throw new IllegalStateException("missing timed swing " + blow.id());
+            }
+            for (boolean mirror : new boolean[] {false, true}) {
+                var take = clip.take();
+                var pose = take.pose(node.from(), mirror);
+                if (!take.item(pose, node.from(), mirror).main().fist().isFinite())
+                    throw new IllegalStateException("non-finite grip");
+            }
+        }
         for (var side : Graph.Side.values()) {
             if ((paired || side == Graph.Side.MAIN) && plan.track(name, side.track()) == null)
                 throw new IllegalStateException("missing attachment " + side);

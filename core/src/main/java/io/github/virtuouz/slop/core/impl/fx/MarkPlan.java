@@ -15,7 +15,10 @@ public record MarkPlan(
         float direction,
         float scatter,
         float lift,
+        int bankUntil,
         Curve duration,
+        Curve glow,
+        Curve glowColor,
         float fade,
         List<Stroke> strokes)
         implements FxKinds.Plan {
@@ -56,7 +59,10 @@ public record MarkPlan(
                 p.number("direction", 0),
                 p.number("scatter", 0, 0, 1),
                 p.number("lift", .08F, 0, .25F),
+                p.whole("bank_until", 0, 0, 2),
                 p.curve("duration", 120),
+                p.curve("glow", 0),
+                p.color("glow_color", 0xffffff),
                 p.number("fade", 24, 0, 72000),
                 List.copyOf(strokes));
     }

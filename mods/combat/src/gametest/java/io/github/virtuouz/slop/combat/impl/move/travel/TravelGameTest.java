@@ -35,7 +35,73 @@ import net.minecraft.world.phys.Vec3;
 
 /** R06. Remove the stop immediately after the step, while the cut is still active. */
 public final class TravelGameTest implements FabricGameTest, Course.Striker {
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 440)
+    @GameTest(template = EMPTY_STRUCTURE, batch = "touchdown", timeoutTicks = 250)
+    public void predictedTouchdown(GameTestHelper test) {
+        for (int x = 1; x <= 5; x++)
+            for (int z = 0; z <= 10; z++) test.setBlock(x, 3, z, Blocks.STONE);
+        var start = new Vec3(2.5, 4, 1.5);
+        var viewer = new Line(test, new Vec3(4.5, 4, 1.5), 3, false, (line, t) -> {});
+        viewer.snapshots();
+        double[] contact = {-1, -1};
+        long[] landed = {-1};
+        var actor =
+                new Line(
+                        test,
+                        start,
+                        3,
+                        false,
+                        (line, t) -> {
+                            if (t == 45) {
+                                line.twin.setDeltaMovement(0, .42, .32);
+                            }
+                            if (t == 49) line.press();
+                            var local = line.own.run();
+                            if (local != null && line.twin.onGround() && contact[0] < 0) {
+                                contact[0] = local.tick(line.now());
+                                landed[0] = line.now();
+                            }
+                            var server = Engine.of(line.player).orElse(null);
+                            if (server != null && Travel.supported(line.player) && contact[1] < 0) {
+                                contact[1] = server.tick(line.server());
+                            }
+                        });
+        actor.snapshots();
+        actor.move = ResourceLocation.parse("slop_combat_test:touchdown");
+        viewer.watched = actor.player.getId();
+        test.runAfterDelay(
+                75,
+                () -> {
+                    try {
+                        test.assertTrue(
+                                contact[0] == 14 && contact[1] == 14,
+                                "landing " + java.util.Arrays.toString(contact));
+                        test.assertTrue(
+                                actor.own.run().time(14) == landed[0],
+                                "confirmation replayed landing");
+                        var authoritative = Engine.of(actor.player).orElseThrow();
+                        var seen =
+                                viewer.watching
+                                        .display(
+                                                id ->
+                                                        MoveData.plan(
+                                                                viewer.player.registryAccess(), id),
+                                                viewer.now())
+                                        .orElseThrow();
+                        test.assertTrue(
+                                !seen.airPhase().waiting(seen)
+                                        && seen.timing().equals(authoritative.timing()),
+                                "observer clock");
+                        test.assertTrue(actor.apart() < .01, "feet " + actor.apart());
+                    } finally {
+                        actor.close();
+                        viewer.close();
+                    }
+                    test.succeed();
+                });
+    }
+
+    // The 22-block runway extends outside EMPTY_STRUCTURE. Keep other courses out.
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 440, batch = "ballistic")
     public void ballisticLaunchAndRelease(GameTestHelper helper) {
         int start = 1;
         for (String lane : List.of("level", "ledge", "hit", "stop")) {
@@ -52,6 +118,7 @@ public final class TravelGameTest implements FabricGameTest, Course.Striker {
         int drop = lane.equals("ledge") ? 7 : 0;
         boolean stop = lane.equals("stop");
         boolean hit = lane.equals("hit");
+        boolean[] damaged = {false};
         var postures = EnumSet.noneOf(Posture.class);
         for (int z = -2; z <= 19; z++) {
             helper.setBlock(x, 23 - (z < 1 ? 0 : drop), z, Blocks.STONE);
@@ -72,10 +139,16 @@ public final class TravelGameTest implements FabricGameTest, Course.Striker {
                                         && run.tick(peer.player.server.getTickCount())
                                                 == (stop ? 9 : 14)) {
                                     if (stop) Engine.stop(peer.player);
-                                    else peer.player.hurt(peer.player.damageSources().generic(), 5);
+                                    else
+                                        damaged[0] =
+                                                peer.player.hurt(
+                                                        peer.player.damageSources().generic(), 5);
                                 }
                             }
                         });
+        // Line runs on server ticks even while the player's chunk isn't entity-ticking.
+        // Expire vanilla spawn protection before starting the clock for the hit lane.
+        if (hit) for (int i = 0; i < 60; i++) line.player.tick();
         line.move = ResourceLocation.parse("slop_combat_test:ballistic");
         var from = line.player.position();
         String label = lane + " " + delay * 50 + " ms ";
@@ -83,6 +156,7 @@ public final class TravelGameTest implements FabricGameTest, Course.Striker {
                 lane.equals("hit") ? 142 : 82,
                 () -> {
                     try {
+                        if (hit) helper.assertTrue(damaged[0], label + "hit refused at tick 14");
                         if (stop || hit)
                             helper.assertTrue(
                                     postures.equals(

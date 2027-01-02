@@ -70,6 +70,58 @@ class GraphTest {
     }
 
     @Test
+    void pushAndStopAreOptionalBoundedAndTravelWithTheBlow() {
+        var json =
+                JsonParser.parseString(
+                                """
+                                {"id":"a","at":[1,2],"track":"main","edge":"blade","radius":0.1,"damage":1}
+                                """)
+                        .getAsJsonObject();
+        var codec = Graph.Blow.CODEC;
+        var plain = codec.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(
+                """
+                {"damage":1.0,"track":"main","edge":"blade","radius":0.1,"id":"a","at":[1.0,2.0]}\
+                """,
+                codec.encodeStart(JsonOps.INSTANCE, plain).getOrThrow().toString());
+        assertTrue(plain.impact().pushDirection().isEmpty());
+        assertEquals(1, plain.impact().pushStrength());
+        assertTrue(plain.impact().hitStop().isEmpty());
+        assertEquals(-1, plain.impact().knockPoints());
+        json.addProperty("knock_points", -2);
+        assertTrue(codec.parse(JsonOps.INSTANCE, json).error().isPresent());
+        json.addProperty("knock_points", 20);
+        json.addProperty("stagger", 8);
+        var hammer = codec.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(20, hammer.impact().knockPoints());
+        assertEquals(8, hammer.stagger());
+        json.add("push_direction", JsonParser.parseString("[1,-2,0]"));
+        json.addProperty("push_strength", 0.25);
+        json.addProperty("hit_stop", 1.2);
+        var blow = codec.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(blow, roundTrip(NbtOps.INSTANCE, codec, blow));
+        assertEquals(json, codec.encodeStart(JsonOps.INSTANCE, blow).getOrThrow());
+        json.addProperty("swing", "rise_right");
+        json.addProperty("contact", 1.5);
+        var combined = codec.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(combined, roundTrip(NbtOps.INSTANCE, codec, combined));
+        assertEquals(json, codec.encodeStart(JsonOps.INSTANCE, combined).getOrThrow());
+        for (String bad : List.of("[0,0,0]", "[1,2]", "[1e999,0,0]")) {
+            json.add("push_direction", JsonParser.parseString(bad));
+            assertTrue(codec.parse(JsonOps.INSTANCE, json).error().isPresent(), bad);
+        }
+        json.remove("push_direction");
+        for (String key : List.of("hit_stop", "push_strength")) {
+            for (double bad : List.of(-0.1, 2.1, Double.NaN)) {
+                json.addProperty(key, bad);
+                assertTrue(codec.parse(JsonOps.INSTANCE, json).error().isPresent(), key);
+            }
+            json.addProperty(key, 0);
+            assertTrue(codec.parse(JsonOps.INSTANCE, json).result().isPresent());
+        }
+    }
+
+    @Test
     void eachPassKeepsItsOwnMarkAndCues() {
         var json =
                 JsonParser.parseString(

@@ -55,6 +55,8 @@ public final class MagicItems {
     public static final Focus PART_WAND = new Focus(false);
     public static final Focus STAFF = new Focus(true);
 
+    public static final Focus FORCE_STAFF = new Focus(true);
+
     private MagicItems() {}
 
     public static void register() {
@@ -62,6 +64,7 @@ public final class MagicItems {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SlopMagic.id("pages"), PAGES);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("part_wand"), PART_WAND);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("staff"), STAFF);
+        Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("force_staff"), FORCE_STAFF);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("wand"), WAND);
         Registry.register(BuiltInRegistries.ITEM, SlopMagic.id("spell_book"), SPELL_BOOK);
         ResourceKey<LootTable> found =
@@ -78,6 +81,7 @@ public final class MagicItems {
                     entries.accept(WAND);
                     entries.accept(PART_WAND);
                     entries.accept(STAFF);
+                    entries.accept(FORCE_STAFF);
                     entries.accept(SPELL_BOOK);
                 });
     }
@@ -103,6 +107,7 @@ public final class MagicItems {
     public static List<ResourceLocation> pages(Player player) {
         if (!holdsWand(player)
                 || player.getMainHandItem().is(STAFF)
+                || player.getMainHandItem().is(FORCE_STAFF)
                 || !player.getOffhandItem().is(SPELL_BOOK)) {
             return List.of();
         }

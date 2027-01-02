@@ -237,6 +237,9 @@ config) and what you make at the workbench. On the item, `material` is the head'
 
 ### The Coulter
 
+An ultra greatsword adds 20 knockdown points per main attack and 40 on a smash.
+Two ordinary hits send a fresh zombie two blocks. Boss stagger uses its own values.
+
 It is a `great_blade` on a `long` handle. Join a [loose Coulter](#blades) with either handle of a hammer
 at the workbench. It also rolls in the melee loot pool. A new great blade only needs a part of that class, its name and pictures. Give it
 weight 10 for the same chance as the Coulter. Change its `speed_factor`, `share` or `reach` there.

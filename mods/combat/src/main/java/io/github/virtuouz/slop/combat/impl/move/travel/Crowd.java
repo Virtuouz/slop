@@ -34,6 +34,10 @@ public interface Crowd {
         return near(area, false);
     }
 
+    default List<AABB> spacing(AABB area, boolean turning) {
+        return spacing(area);
+    }
+
     /** Everybody in its world. */
     static Crowd of(LivingEntity body) {
         return new Crowd() {
@@ -55,18 +59,27 @@ public interface Crowd {
 
             @Override
             public List<AABB> spacing(AABB area) {
-                if (!body.level().isClientSide) return near(area, false);
+                return spacing(area, false);
+            }
+
+            @Override
+            public List<AABB> spacing(AABB area, boolean turning) {
+                if (!turning && !body.level().isClientSide) return near(area, false);
                 // Rendering lags behind knockback. Physical stops still use the visible box.
                 return body
                         .level()
                         .getEntities(body, area, other -> Steps.inTheWay(body, other))
                         .stream()
+                        .filter(other ->
+                                !turning || !HammerLane.movable(other) || !Steps.foe(body, other))
                         .map(other ->
-                                other.getBoundingBox()
-                                        .move(
-                                                other.lerpTargetX() - other.getX(),
-                                                0,
-                                                other.lerpTargetZ() - other.getZ()))
+                                !body.level().isClientSide
+                                        ? other.getBoundingBox()
+                                        : other.getBoundingBox()
+                                                .move(
+                                                        other.lerpTargetX() - other.getX(),
+                                                        0,
+                                                        other.lerpTargetZ() - other.getZ()))
                         .toList();
             }
 

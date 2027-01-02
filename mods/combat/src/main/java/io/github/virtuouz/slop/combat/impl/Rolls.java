@@ -238,7 +238,8 @@ public final class Rolls {
     private static @Nullable Evade select(ServerPlayer player, Vec3 direction) {
         var movement = PlayerMoves.movement(player);
         boolean air =
-                !player.isInWater()
+                !Knockdown.active(player)
+                        && !player.isInWater()
                         && !player.isInLava()
                         && (movement == null ? !grounded(player) : !movement.supported(player));
         return Evade.select(player, direction, air);
@@ -275,7 +276,8 @@ public final class Rolls {
         else if (!Float.isFinite(x) || !Float.isFinite(z) || direction.lengthSqr() < 1.0E-4)
             reason = "invalid_steering";
         else if (!mayRoll(player)) reason = "inactive";
-        else if (!state.rested(now) && !state.allowsSecond(player)) reason = "recovery";
+        else if (!Knockdown.active(player) && !state.rested(now) && !state.allowsSecond(player))
+            reason = "recovery";
         else if (state.waiting != null) reason = "ignored";
         else if (Swings.committed(player) || PlayerMoves.mayRoll(player).isEmpty())
             reason = "committed";
@@ -346,7 +348,9 @@ public final class Rolls {
     }
 
     private static boolean begin(ServerPlayer player, State state, int number, Vec3 direction) {
-        boolean second = !state.rested(player.server.getTickCount());
+        // Recovery from a fall starts a fresh roll even if the previous roll's
+        // vulnerable tail was what got caught. It still pays the full cost.
+        boolean second = !Knockdown.active(player) && !state.rested(player.server.getTickCount());
         if (second && !state.allowsSecond(player)) {
             // It waited for a blow, and the weapon that allowed it is gone.
             reply(player, new RollReply(number, false, false));
@@ -363,6 +367,7 @@ public final class Rolls {
             reply(player, new RollReply(number, false, true));
             return Inbox.refuse(player, "stamina");
         }
+        Knockdown.rolled(player);
         player.resetLastActionTime();
         Swings.cancelForRoll(player);
         if (player.getUseItem().getItem() instanceof DrawnBow) {
@@ -541,11 +546,13 @@ public final class Rolls {
     }
 
     private static boolean mayRoll(ServerPlayer player) {
+        if (Rolling.replaced(player)) return false;
         return player.isAlive()
                 && !player.isRemoved()
                 && !player.isSpectator()
                 && !player.isSleeping()
                 && !Held.is(player)
+                && Knockdown.mayRoll(player)
                 && !player.isPassenger()
                 && !player.isFallFlying()
                 && !player.isAutoSpinAttack()
@@ -564,7 +571,10 @@ public final class Rolls {
     }
 
     private static boolean grounded(ServerPlayer player) {
-        return player.onGround() || player.isInWater() || player.isInLava();
+        return Knockdown.active(player)
+                || player.onGround()
+                || player.isInWater()
+                || player.isInLava();
     }
 
     private static void tick(ServerPlayer player) {

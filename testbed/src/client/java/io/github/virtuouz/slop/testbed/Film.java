@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.testbed;
 
 import io.github.virtuouz.slop.bosses.entity.Boss;
+import io.github.virtuouz.slop.combat.client.knight.KnightBody;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -30,25 +31,32 @@ import org.slf4j.LoggerFactory;
  *
  * <p>{@code view own} looks through the player's eyes and {@code view <x> <y> <z> <x> <y> <z>} from
  * the first place to the second. {@code follow <x> <y> <z> <x> <y> <z>} does so too, but counts
- * from the player's feet and goes along with them, and {@code track} from the feet of the mob that
- * {@link Walk} moves. {@code beside <x> <y> <z>} looks from there at the middle between the player
- * and the nearest boss and goes along with it, and {@code watch <on|off>} keeps the player's own
- * eyes on that boss. {@code aim <speed>} turns the player's look to where an arrow of that speed
- * meets the mob of {@link Walk}, until {@code aim off}. {@code film <name> <ticks>} films into
- * {@code film/<name>} and leaves a {@link Trace} and a list of the sounds there.
+ * from the player's feet. {@code follow_friend} follows the other player in a duel. {@code track}
+ * follows the mob that {@link Walk} moves. {@code beside <x> <y> <z>} looks from there at the
+ * middle between the player and the nearest boss and goes along with it, and {@code watch <on|off>}
+ * keeps the player's own eyes on that boss. {@code aim <speed>} turns the player's look to where an
+ * arrow of that speed meets the mob of {@link Walk}, until {@code aim off}. {@code film <name>
+ * <ticks>} films into {@code film/<name>} and leaves a {@link Trace} and a list of the sounds
+ * there.
  */
 public final class Film {
+    private static String sample;
+
+    public static boolean sampleKnight() {
+        return name != null && name.startsWith("knight/");
+    }
+
     /** Where the camera is and what it looks at. */
     public record View(Vec3 eye, Vec3 at) {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger("film");
-    private static final int PER_TICK = 3;
+    private static int perTick = 3;
     private static final ContactCues CONTACTS = new ContactCues();
 
     static void contacts(WorldRenderContext context) {
         if (name != null)
             CONTACTS.sample(
-                    frame * 1.5 / PER_TICK, (cue, age) -> ContactPaint.draw(context, cue, age));
+                    frame * 1.5 / perTick, (cue, age) -> ContactPaint.draw(context, cue, age));
     }
 
     // The camera stays with the boss if the player is farther off than twice this.
@@ -58,7 +66,25 @@ public final class Film {
     private static final AtomicInteger UNSAVED = new AtomicInteger();
 
     @Nullable private static View view;
-    private static boolean follow;
+    private static boolean follow, shoulder, followFriend;
+    static boolean steady;
+    public static boolean daylight;
+    // Fixed exposure for the shared daylight set. Lift shaded side faces without
+    // clipping the sky, bright steel or block seams. NativeImage stores ABGR.
+    private static final int[] FILL = new int[256];
+
+    static {
+        for (int i = 0; i < 256; i++) FILL[i] = (int) Math.round(255 * Math.pow(i / 255.0, .64));
+    }
+
+    private static int expose(int pixel) {
+        return (pixel & 0xff000000)
+                | FILL[pixel & 255]
+                | FILL[pixel >> 8 & 255] << 8
+                | FILL[pixel >> 16 & 255] << 16;
+    }
+
+    private static Vec3 shoulderFrom, shoulderTo;
     private static float orthoHeight;
     static boolean clipTicks;
 
@@ -76,6 +102,7 @@ public final class Film {
     private static Vec3 middleBefore = Vec3.ZERO;
     @Nullable private static String name;
     private static int ticks;
+    private static boolean traceOnly;
     private static int frame;
     private static int frames;
     private static int late;
@@ -99,6 +126,15 @@ public final class Film {
         ticks++;
         Minecraft game = Minecraft.getInstance();
         aim(game);
+        if (steady && shoulder && game.player != null) {
+            Vec3 goal = game.player.position();
+            if (shoulderTo == null || shoulderTo.distanceToSqr(goal) > 25) shoulderTo = goal;
+            shoulderFrom = shoulderTo;
+            // Follow travel promptly but let the actor jump within the composition.
+            shoulderTo = shoulderFrom.add(goal.subtract(shoulderFrom).multiply(.45, .12, .45));
+        } else {
+            shoulderTo = null;
+        }
         if (name != null && game.player != null) {
             Trace.tick("client", ticks, game.player);
         }
@@ -185,7 +221,12 @@ public final class Film {
             var texture =
                     ResourceLocation.withDefaultNamespace(
                             "textures/entity/player/" + parts[1] + "/" + parts[2] + ".png");
-            skin = new PlayerSkin(texture, null, null, null, arms, true);
+            var cape =
+                    parts.length > 3 && parts[3].equals("cape")
+                            ? ResourceLocation.withDefaultNamespace(
+                                    "textures/entity/banner_base.png")
+                            : null;
+            skin = new PlayerSkin(texture, null, cape, null, arms, true);
         } else if (line.startsWith("fitprops ")) {
             SocketFitting.select(parts);
         } else if (line.startsWith("ortho ")) {
@@ -200,9 +241,13 @@ public final class Film {
             game.options.setCameraType(CameraType.FIRST_PERSON);
             game.options.fov().set(OWN_FOV);
         } else if (line.startsWith("view ")
+                || line.startsWith("shoulder ")
                 || line.startsWith("follow ")
+                || line.startsWith("follow_friend ")
                 || line.startsWith("track ")) {
-            follow = line.startsWith("follow ");
+            shoulder = line.startsWith("shoulder ");
+            followFriend = line.startsWith("follow_friend ");
+            follow = followFriend || shoulder || line.startsWith("follow ");
             track = line.startsWith("track ");
             beside = false;
             view = new View(point(parts, 1), point(parts, 4));
@@ -222,6 +267,89 @@ public final class Film {
             watch = parts[1].equals("on");
         } else if (line.startsWith("film ")) {
             name = parts[1];
+            traceOnly = parts.length == 5 && parts[4].equals("trace-only");
+            perTick = parts.length == 5 && parts[4].equals("quarter") ? 12 : 3;
+            if (comparison()) game.options.fov().set(35);
+            if (sampleKnight())
+                io.github.virtuouz.slop.combat.impl.KnightClock.observer =
+                        (tick, event) ->
+                                org.slf4j.LoggerFactory.getLogger("knight-clock")
+                                        .info("knight-clock {} {}", tick, event);
+            if (sampleKnight())
+                KnightBody.probe =
+                        (phase, pose) -> {
+                            var row =
+                                    new StringBuilder(phase.clip())
+                                            .append("\t")
+                                            .append(phase.tick());
+                            for (var point : pose.landmarks()) {
+                                var v =
+                                        KnightBody.preview == null
+                                                ? point
+                                                : point.add(pose.points()[18]);
+                                row.append("\t")
+                                        .append(v.x)
+                                        .append("\t")
+                                        .append(v.y)
+                                        .append("\t")
+                                        .append(v.z);
+                            }
+                            float part = game.getTimer().getGameTimeDeltaPartialTick(false);
+                            var player = game.player;
+                            var origin =
+                                    new Vec3(player.xOld, player.yOld, player.zOld)
+                                            .lerp(player.position(), part)
+                                            .add(
+                                                    io.github.virtuouz.slop.combat.client
+                                                            .ShieldFrames.offset(player, part));
+                            if (KnightBody.preview == null)
+                                row.append("\t")
+                                        .append(origin.x)
+                                        .append("\t")
+                                        .append(origin.y)
+                                        .append("\t")
+                                        .append(origin.z)
+                                        .append("\t")
+                                        .append(player.getViewYRot(part));
+                            if (KnightBody.preview == null)
+                                row.append("\t")
+                                        .append(KnightBody.steps)
+                                        .append("\t")
+                                        .append(KnightBody.support);
+                            row.append("\t").append(KnightBody.drawNanos);
+                            for (var v : pose.points())
+                                row.append("\t")
+                                        .append(v.x)
+                                        .append("\t")
+                                        .append(v.y)
+                                        .append("\t")
+                                        .append(v.z);
+                            for (var q : pose.rotations())
+                                row.append("\t")
+                                        .append(q.w)
+                                        .append("\t")
+                                        .append(q.x)
+                                        .append("\t")
+                                        .append(q.y)
+                                        .append("\t")
+                                        .append(q.z);
+                            sample = row.toString();
+                        };
+            if (name.equals("knight/r7-audit"))
+                KnightBody.preview =
+                        () ->
+                                io.github.virtuouz.slop.combat.client.knight.KnightMotion.audit(
+                                        frame);
+            if (name.equals("knight/reference"))
+                KnightBody.preview =
+                        () -> {
+                            double t = frame / 3.;
+                            return t < 26
+                                    ? new KnightBody.Preview("Set-and-Trip", t)
+                                    : t < 48
+                                            ? new KnightBody.Preview("Shield-Drop", t - 26)
+                                            : new KnightBody.Preview("Charge", t - 48);
+                        };
             clipTicks = parts.length > 3 && parts[3].equals("clip");
             fractureStart =
                     parts.length == 5 && parts[3].equals("fracture")
@@ -230,7 +358,7 @@ public final class Film {
             ticks = 0;
             frame = 0;
             late = 0;
-            frames = Integer.parseInt(parts[2]) * PER_TICK;
+            frames = Integer.parseInt(parts[2]) * perTick;
             folder(name).mkdirs();
             // Such as those about new recipes.
             game.getToasts().clear();
@@ -245,7 +373,7 @@ public final class Film {
                     new File(folder(name), "trace.jsonl"),
                     name,
                     camera + " fov " + game.options.fov().get(),
-                    PER_TICK);
+                    perTick);
         } else {
             return false;
         }
@@ -309,7 +437,7 @@ public final class Film {
     }
 
     static double pavingTime() {
-        return name == null ? 0 : frame / (double) PER_TICK;
+        return name == null ? 0 : frame / (double) perTick;
     }
 
     static float elapsed(float partial) {
@@ -322,13 +450,55 @@ public final class Film {
 
     @Nullable
     public static View view() {
+        if (DuelClient.MOTION && Duel.row > 0)
+            return new View(new Vec3(-5, -58, 4), new Vec3(.5, -59, 4));
         if (Stage.busy()) return Stage.camera();
         View flight = Flight.view();
         if (flight != null) return flight;
         if (BarrageTake.active()) return BarrageTake.view(frame);
         Minecraft game = Minecraft.getInstance();
+        if (comparison()) {
+            var clip = DartMotion.valueOf(name.substring(6).toUpperCase(java.util.Locale.ROOT));
+            double t = frame / 3.;
+            Vec3 root = Vec3.ZERO;
+            for (int i = -3; i <= 3; i++)
+                root = root.add(clip.at(t + i).points()[43].scale(1. / 7));
+            boolean close = clip == DartMotion.STAB;
+            var eye =
+                    new Vec3(
+                            .5 + root.x - (close ? 9.1 : clip == DartMotion.SHORT ? 6.8 : 8.55),
+                            -60 + Math.max(0, root.y - .6) + (close ? 1.95 : 1.75),
+                            .5
+                                    + root.z
+                                    + (close
+                                            ? Math.max(-1, 2.55 - root.z * .6)
+                                            : clip == DartMotion.SHORT ? .65 : 2.5));
+            return new View(eye, eye.add(6.8, -.23, 0));
+        }
         if (follow && view != null && game.player != null) {
-            Vec3 at = game.player.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
+            if (followFriend)
+                for (var friend : game.level.players()) {
+                    if (friend == game.player) continue;
+                    var feet =
+                            friend.getPosition(game.getTimer().getGameTimeDeltaPartialTick(false));
+                    return new View(view.eye().add(feet), view.at().add(feet));
+                }
+            Vec3 at =
+                    StanceRenderer.camera(
+                            game.player, game.getTimer().getGameTimeDeltaPartialTick(false));
+            if (shoulder) {
+                if (steady && shoulderTo != null)
+                    at =
+                            shoulderFrom.lerp(
+                                    shoulderTo, game.getTimer().getGameTimeDeltaPartialTick(false));
+                var angle =
+                        (float)
+                                -Math.toRadians(
+                                        game.player.getViewYRot(
+                                                game.getTimer()
+                                                        .getGameTimeDeltaPartialTick(false)));
+                return new View(view.eye().yRot(angle).add(at), view.at().yRot(angle).add(at));
+            }
             return new View(view.eye().add(at), view.at().add(at));
         }
         if (beside && view != null) {
@@ -344,6 +514,26 @@ public final class Film {
         return view;
     }
 
+    private static boolean comparison() {
+        return name != null
+                && sampleDart()
+                && (name.equals("smoothShort")
+                        || name.equals("smoothLong")
+                        || name.equals("smoothStab"));
+    }
+
+    public static boolean sampleDart() {
+        return DuelClient.MOTION || name != null && DartTrial.ENABLED;
+    }
+
+    public static int exposuresPerTick() {
+        return name == null ? 3 : perTick;
+    }
+
+    public static boolean recording() {
+        return name != null;
+    }
+
     /** A frame of the game has been drawn. */
     public static void drawn() {
         Stage.drawn(Minecraft.getInstance());
@@ -351,17 +541,48 @@ public final class Film {
         if (name == null || game.player == null) {
             return;
         }
-        double now = ticks + game.getTimer().getGameTimeDeltaPartialTick(false);
+        double now = ticks + (double) game.getTimer().getGameTimeDeltaPartialTick(false);
         int before = frame;
+        // Reference measurements advance one sample per actual draw. No video or duplicate frames.
+        boolean audit = name.equals("knight/r7-audit");
+        if (audit && sample == null) return;
         // If the last one took too long, this picture stands in for those missed.
-        for (int i = 0; frame < frames && now >= frame / (double) PER_TICK; i++) {
+        for (int i = 0; frame < frames && (audit ? i == 0 : now >= frame / (double) perTick); i++) {
             late += i > 0 ? 1 : 0;
-            save(game, new File(folder(name), String.format("%05d.png", frame++)), false);
+            if (sampleKnight() && sample != null)
+                try {
+                    java.nio.file.Files.writeString(
+                            folder(name).toPath().resolve("motion.tsv"),
+                            frame + "\t" + sample + "\n",
+                            java.nio.file.StandardOpenOption.CREATE,
+                            java.nio.file.StandardOpenOption.APPEND);
+                } catch (java.io.IOException ex) {
+                    throw new java.io.UncheckedIOException(ex);
+                }
+            if (name.startsWith("rules3/") || sampleKnight())
+                DuelClient.sampleRush(data -> {
+                    try {
+                        java.nio.file.Files.writeString(
+                                folder(name).toPath().resolve("bodies.tsv"),
+                                frame + "\t" + data + "\n",
+                                java.nio.file.StandardOpenOption.CREATE,
+                                java.nio.file.StandardOpenOption.APPEND);
+                    } catch (java.io.IOException ex) {
+                        throw new java.io.UncheckedIOException(ex);
+                    }
+                });
+            if (!audit && !traceOnly)
+                save(game, new File(folder(name), String.format("%05d.png", frame)), false);
+            frame++;
         }
         Trace.frame(game, now, frame - before);
         if (frame >= frames) {
             if (fractureStart >= 0) FracturePass.close();
             LOGGER.info("filmed {}: {} pictures, {} of them doubled", name, frames, late);
+            KnightBody.preview = null;
+            KnightBody.probe = null;
+            io.github.virtuouz.slop.combat.impl.KnightClock.observer = null;
+            sample = null;
             name = null;
             BarrageTake.stop();
             Trace.stop();
@@ -370,6 +591,7 @@ public final class Film {
 
     static void save(Minecraft game, File file, boolean bars) {
         var image = Screenshot.takeScreenshot(game.getMainRenderTarget());
+        boolean fill = daylight;
         UNSAVED.incrementAndGet();
         Util.ioPool()
                 .execute(() -> {
@@ -384,6 +606,7 @@ public final class Film {
                                     height,
                                     0xff000000);
                         }
+                        if (fill) image.applyToAllPixels(Film::expose);
                         image.writeToFile(file);
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);

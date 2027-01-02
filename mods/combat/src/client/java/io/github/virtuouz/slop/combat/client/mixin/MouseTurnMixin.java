@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.client.mixin;
 
 import io.github.virtuouz.slop.combat.client.camera.CombatCamera;
+import io.github.virtuouz.slop.combat.impl.Blocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.player.LocalPlayer;
@@ -36,6 +37,13 @@ abstract class MouseTurnMixin {
                             shift = At.Shift.AFTER))
     private void slop_combat$after(double time, CallbackInfo info) {
         LocalPlayer player = Minecraft.getInstance().player;
+        var speed =
+                player.getAttribute(
+                        net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speed != null
+                && speed.getModifier(Blocks.SLOW) != null
+                && speed.getModifier(Blocks.SLOW).amount() == -1)
+            player.setYRot(slop_combat$yaw + (player.getYRot() - slop_combat$yaw) * .12F);
         CombatCamera.mouse(
                 player.getYRot() - slop_combat$yaw, player.getXRot() - slop_combat$pitch);
     }

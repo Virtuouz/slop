@@ -29,6 +29,10 @@ public final class Harm {
         return !(target instanceof Player player) || owner.canHarmPlayer(player);
     }
 
+    public static boolean pinned(LivingEntity body) {
+        return Afflictions.pinned(body);
+    }
+
     /** A vanilla boss, or a mob that a mod gave a stagger bar. */
     public static boolean isBoss(LivingEntity target) {
         return target.getType().is(BOSSES)

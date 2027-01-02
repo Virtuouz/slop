@@ -4,7 +4,9 @@ import io.github.virtuouz.slop.core.api.combat.Rolling;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.Source;
 import io.github.virtuouz.slop.magic.api.Spells;
+import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.github.virtuouz.slop.magic.impl.cast.Channel;
+import io.github.virtuouz.slop.magic.impl.cast.ForceStaff;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.data.Spell;
 import io.github.virtuouz.slop.weapons.impl.CastingWeapon;
@@ -76,6 +78,7 @@ public final class Focus extends CastingWeapon {
 
     public static int interval(Player player, MagicConfig config) {
         var stack = player.getMainHandItem();
+        if (ForceStaff.isForceStaff(stack)) return ForceStaff.INTERVAL;
         return stack.getItem() instanceof Focus
                 ? (int) Math.round(20 / stats(stack, player.level()).attackSpeed())
                 : config.bolt().ticks();
@@ -111,7 +114,12 @@ public final class Focus extends CastingWeapon {
         if (Weapons.isBroken(stack)
                 || Rolling.is(player)
                 || Channel.active(player)
-                || player instanceof ServerPlayer server && Spells.rest(server, page(stack)) > 0)
+                || ForceStaff.isForceStaff(stack)
+                        && player instanceof ServerPlayer caster
+                        && !Casting.canDefend(caster)
+                || !ForceStaff.isForceStaff(stack)
+                        && player instanceof ServerPlayer server
+                        && Spells.rest(server, page(stack)) > 0)
             return InteractionResultHolder.fail(stack);
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
@@ -130,6 +138,7 @@ public final class Focus extends CastingWeapon {
     @Override
     public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int remaining) {
         if (staff
+                && !ForceStaff.isForceStaff(stack)
                 && user instanceof ServerPlayer player
                 && stack == player.getMainHandItem()
                 && DURATION - remaining >= charge(level.registryAccess(), stack)
@@ -143,6 +152,7 @@ public final class Focus extends CastingWeapon {
     public void appendHoverText(
             ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
+        if (ForceStaff.isForceStaff(stack)) return;
         Weapons.data(stack)
                 .blade()
                 .filter(id -> id.getNamespace().equals(SlopMagic.MOD_ID))

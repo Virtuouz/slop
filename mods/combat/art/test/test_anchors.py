@@ -14,7 +14,7 @@ from bake import apply
 from kit import Anchor, Motion, PIXEL, draw
 from kit.anchors import Anchors
 from kit.export import CLASSPATH, DATA, export, java
-from kit.hammer import HAMMER
+from kit.hammer import CENTER, HAMMER
 from trial.anchors.study import pole, sweep
 
 
@@ -110,7 +110,7 @@ class AnchorsTest(unittest.TestCase):
                 track = json.loads((data/"path/cut.json").read_text())["tracks"]["main"]
                 for t, x, y, z, *q in track:
                     i = round(t*4)
-                    offset = ((0, 0, 1.5) if point == "head"
+                    offset = ((0, 0, CENTER) if point == "head"
                               else art["sockets"][point]["offset"][i][1:4])
                     pos = [a+b for a, b in zip((x, y, z), apply(q, offset))]
                     error = dist(room(art["root"][i], pos), pin.place)

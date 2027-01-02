@@ -73,6 +73,17 @@ public final class AffixedMobs {
                                 1,
                                 tier -> factors.applyAsDouble(tier.getSerializedName()))
                         .getSerializedName());
+        Mobs.provideCombatTiers(
+                mob ->
+                        switch (get(mob).tier()) {
+                            case LEATHER -> 1;
+                            case GOLD -> 2;
+                            case IRON -> 3;
+                            case DIAMOND -> 4;
+                            default -> 0;
+                        },
+                mob -> get(mob).tier().isMiniboss(),
+                Behaviors::isHeld);
         Mobs.provideTiers(
                 mob -> mob.hasAttached(PENDING) || get(mob).tier() != Tier.NONE,
                 mob -> {

@@ -184,8 +184,50 @@ public final class ShellRenderer implements ArmorRenderer {
         }
     }
 
-    private static Worn wear(
-            PoseStack pose, LivingEntity wearer, HumanoidModel<LivingEntity> model) {
+    /** Draw shell pieces on a player whose joints have already been solved in world space. */
+    public static void segmented(
+            AbstractClientPlayer wearer,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            int light,
+            PoseStack.Pose head,
+            PoseStack.Pose body,
+            PoseStack.Pose front,
+            PoseStack.Pose back,
+            PoseStack.Pose[] rightArm,
+            PoseStack.Pose[] leftArm,
+            PoseStack.Pose[] rightLeg,
+            PoseStack.Pose[] leftLeg) {
+        var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(wearer);
+        if (!(renderer
+                instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer player))
+            return;
+        Worn rig = wear(pose, wearer, player.getModel());
+        rig.limbs.put(Limb.HEAD, rigid(head));
+        rig.limbs.put(Limb.BODY, rigid(body));
+        rig.limbs.put(Limb.FRONT, rigid(front));
+        rig.limbs.put(Limb.BACK, rigid(back));
+        rig.limbs.put(Limb.RIGHT_ARM, rightArm);
+        rig.limbs.put(Limb.LEFT_ARM, leftArm);
+        rig.limbs.put(Limb.RIGHT_LEG, rightLeg);
+        rig.limbs.put(Limb.LEFT_LEG, leftLeg);
+        for (var slot : ORDER) {
+            var stack = wearer.getItemBySlot(slot);
+            if (stack.getItem() instanceof ShellArmor armor && armor.getEquipmentSlot() == slot) {
+                var style = look(stack);
+                if (style != null) rig.draw(buffers, stack, style, armor, light);
+            }
+        }
+        rig.glow(buffers, light);
+    }
+
+    private static PoseStack.Pose[] rigid(PoseStack.Pose part) {
+        var levels = new PoseStack.Pose[ShellModel.LEVELS];
+        java.util.Arrays.fill(levels, part);
+        return levels;
+    }
+
+    private static Worn wear(PoseStack pose, LivingEntity wearer, HumanoidModel<?> model) {
         double distance =
                 wearer.distanceToSqr(
                         Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());

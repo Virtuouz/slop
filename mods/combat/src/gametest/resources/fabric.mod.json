@@ -12,6 +12,11 @@
       "io.github.virtuouz.slop.combat.test.TestMetals"
     ],
     "fabric-gametest": [
+      "io.github.virtuouz.slop.combat.test.KnockdownLoadGameTest",
+      "io.github.virtuouz.slop.combat.impl.effect.HammerSurfaceGameTest",
+      "io.github.virtuouz.slop.combat.test.ShieldGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.HammerGameTest",
+      "io.github.virtuouz.slop.combat.impl.move.travel.ScytheGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.HurtGameTest",
       "io.github.virtuouz.slop.combat.impl.move.engine.WeaponGameTest",
       "io.github.virtuouz.slop.combat.impl.move.travel.FarGameTest",
@@ -45,6 +50,8 @@
       "io.github.virtuouz.slop.combat.test.MovesetGameTest",
       "io.github.virtuouz.slop.combat.test.RollGameTest",
       "io.github.virtuouz.slop.combat.test.StaggerFightGameTest",
+      "io.github.virtuouz.slop.combat.test.WeaponActionsGameTest",
+      "io.github.virtuouz.slop.combat.test.QuirksGameTest",
       "io.github.virtuouz.slop.combat.test.StaggerGameTest",
       "io.github.virtuouz.slop.combat.test.StepGameTest",
       "io.github.virtuouz.slop.combat.test.StrikeGameTest",

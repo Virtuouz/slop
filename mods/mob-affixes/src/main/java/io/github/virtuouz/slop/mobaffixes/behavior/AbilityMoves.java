@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.mobaffixes.SlopMobAffixes;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keyword;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
@@ -94,7 +95,10 @@ final class AbilityMoves {
 
     private static void choose(Mob mob) {
         LivingEntity target = mob.getTarget();
-        if (target == null || !Cooldowns.ready(mob, PAUSE) || !mayUseOn(mob, target)) {
+        if (target == null
+                || (AffixedMobs.get(mob).tier().isMiniboss() && !BossBlows.mayTarget(target))
+                || !Cooldowns.ready(mob, PAUSE)
+                || !mayUseOn(mob, target)) {
             return;
         }
         List<Keyword> ready = new ArrayList<>();
@@ -112,7 +116,15 @@ final class AbilityMoves {
             Move move = Abilities.get(keyword).move();
             Values values = new Values(keyword);
             LivingEntity aim =
-                    Picks.instead(mob, target, values, move, foe -> move.suits(mob, foe, values));
+                    Picks.instead(
+                            mob,
+                            target,
+                            values,
+                            move,
+                            foe ->
+                                    (!AffixedMobs.get(mob).tier().isMiniboss()
+                                                    || BossBlows.mayTarget(foe))
+                                            && move.suits(mob, foe, values));
             start(mob, move, values, aim, target);
         }
     }

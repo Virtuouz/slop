@@ -33,8 +33,8 @@ public record BladePath(Map<String, Track> tracks) {
                     .validate(BladePath::checked);
 
     public static DataResult<BladePath> checked(BladePath path) {
-        if (path.tracks.isEmpty() || path.tracks.size() > 8) {
-            return DataResult.error(() -> "tracks: must be 1 to 8, got " + path.tracks.size());
+        if (path.tracks.isEmpty() || path.tracks.size() > 16) {
+            return DataResult.error(() -> "tracks: must be 1 to 16, got " + path.tracks.size());
         }
         float ticks = path.ticks();
         for (var track : path.tracks.entrySet()) {

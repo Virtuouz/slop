@@ -98,6 +98,8 @@ public record FxFile(
             FxParams own = one.part("at");
             FxParams far = one.part("far");
             FxKinds.Plan plan = reader.read(one);
+            if (kind.equals(BuiltInKinds.RUBBLE) && life.hold() < 0)
+                throw one.mistake("kind", "rubble needs a finite life");
             one.done();
             layers.add(
                     new Layer(

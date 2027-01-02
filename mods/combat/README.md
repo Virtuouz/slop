@@ -11,6 +11,83 @@ every other weapon swings as described below.
 The [weapon animation audit](../../docs/animation/weapon-needs.md) separates
 current Combat settings from proposed axe, polearm, ranged and paired moves.
 
+The trial hammer’s wheel and sprint-jump vault follow your own jump.
+Their [air phase](../../docs/combat-moves/landing.md) waits for your feet
+to reach ground or water before playing the landing.
+## Knight shield trial
+
+Run `./gradlew :testbed:runClient` from the repository root. Enter a disposable
+survival world with commands enabled. Give yourself both items and equip the
+sword in the main hand and the marked shield in the off hand.
+
+```mcfunction
+/give @s iron_sword
+/give @s shield[custom_data={slop_knight:1b}]
+```
+
+Ordinary shields keep the current game. Hold **right mouse** to guard. Hold
+the direction before impact. Press **left mouse** during guard to use an earned
+counter first. Otherwise tap with no movement key to bash, W to advance or
+A/D to sweep. S alone has no attack. On diagonals W or S wins.
+Hold Shift on the ground to plant your shield. Attack while planted to trip,
+in the air after Space to slam, or while holding Ctrl to charge. Hold guard
+and press **2** for Ram or **3** for Stand Behind Me. Lower the shield early
+to release the wall. The usual ability tiles show both cooldowns. Release
+guard to use the normal sword chain or Passing Cut. Use F5 for the drawn moves.
+The marked pair follows your main arm setting. First person keeps the standard view.
+
+Set `knight_tempo` in `config/slop_combat.json` to a number from 0.6 through
+1.0. The default is 0.8. The round-seven sword chain hits at 7.5, 17.5,
+26.25 and 36.25 ticks if linked immediately. Keep the shield raised through
+the hit when using a shield attack or a counter.
+Raising, blocking, effect durations and ability cooldowns keep their own clocks.
+The table gives timing at the default tempo.
+
+Stand behind a teammate on the same scoreboard team to receive cover. With
+PvP disabled any other player can take cover. To hide the OPEN ring and
+dropped guard set `show_open` to `false` in `config/slop_combat_client.json`.
+
+| Rule | Default |
+|---|---|
+| Timing | 20 ticks/s, intervals below exclude the end unless marked inclusive |
+| Guard | Immediate, 180° front, rearm after 10 ticks down |
+| Perfect guard | Through tick 7 inclusive from server raise, no stamina cost |
+| Ordinary catch | 0.5 × min(40, 5 × hit share + stopped damage) × armor cost, limited to remaining stamina. Same attacker normally counts once in 10 ticks |
+| Braced walking | 60% W, 45% sideways, diagonally or back |
+| OPEN | 30 ticks (1.5 s), no attacks, ×1.5 damage, 4-tick flash, fading broken ring and lowered arms, no renewal |
+| Repeat shield contacts | Push only for 80 ticks (4 s) since last bash, sweep or advance against that victim |
+| Perfect, none or W | Push 2 blocks forward |
+| Perfect, A or D | Lead 1.6 blocks sideways and 0.4 behind, turn away |
+| Perfect, S | Pass to 1.6 blocks behind |
+| Perfect, arrows and bolts | Return at incoming speed along look. Piercing shots bypass guard |
+| Bosses and big mobs | 15 stagger points instead of opening or displacement. Big starts at width 1.4 or height 2.5 blocks. Existing boss parry eligibility applies |
+| Shield attacks | 25 ticks recovery, 3-block high contact band, no direct damage |
+| Bash | Tick 9. Nearest in 1.8 blocks, 70° arc, 0.4 push |
+| Advance | 3 steps at ticks 9, 17 and 24 over 2.5 blocks, 1.55 reach, 130° arc, 0.5 final push |
+| Rim | Tick 10. 2.2 reach, 110° arc centered 45° to chosen side, 0.55 push |
+| Counter | Attack within 19 ticks (0.95 s) of a catch. Single use, same raised shield and weapon, 19 ticks recovery. A new catch grants another counter |
+| Sword thrust after ordinary or frontal catch | Tick 18. 4 reach, 42° arc, nearest |
+| Sword cut after A/D | Tick 10. 3 reach, 120° arc centered 90° to caught side |
+| Sword turning cut after S | Tick 10. 3 reach, 150° arc centered 180° behind |
+| Sword counter contact | ×1 attack damage before OPEN, 5 stagger, 1 weapon wear per successful swing |
+| Slot 1 | Passing Cut |
+| Cover | 3 blocks, 100° behind, line of sight. Front melee ×0.5. Projectile face 1.6 × 2 blocks, 0.55 ahead |
+| Cover cost | Ordinary shield cost per interception. Arrows use speed × base damage rounded up, other projectiles estimate 4 damage |
+| Slot 2, Ram | 7 blocks accelerating over 26 movement ticks, turn up to 3°/tick, 12 s cooldown. First enemy carried, others pushed 1.3 aside |
+| Rush contact | From tick 15. A close target can delay travel during the wind-up. 1.35 reach, 135° arc. Stops at a wall, a drop over 3 blocks or a big target. Wall impact opens the carried enemy for 1.5 s |
+| Slot 3, Stand Behind Me | Up to 4 s stationary, 3 × 2.5 blocks, turn up to 3°/tick, 22 s cooldown |
+| Wall | Stops frontal blows and shots. Explosions and piercing shots ×0.5. Five ticks after early release, pushes 2 blocks in a 130° arc within 2.5 blocks |
+| Crouch | Fixed position. Low rim at tick 20 trips for 1 s, reach 2.25, 120° arc |
+| Jump | Drive 0.32 forward and 1 down, knock down and OPEN on the ground during ticks 18–23, reach 2.5, 160° arc |
+| Sprint | 4 blocks in 15 movement ticks, runs over ordinary enemies for 1 s, same edge and boss stops as Ram |
+
+The server reads shield geometry from `slop_combat/shield_move` and reads the
+four weapon choices from `slop_combat/shield_partner/<moveset>.json`.
+The light chain uses the generated knight graph. Fixed targets get a frontal counter. Counter arcs are measured
+from the defender's facing at impact. A release or item change cancels the
+counter. As for other trial attacks, test in open ground first. Advance
+uses server movement with position updates for each step.
+
 ## Attacking
 
 Holding a weapon is enough, there is no combat mode. Each tap of the attack key plays the next
@@ -91,7 +168,8 @@ Slop Weapons, and any other item with attack damage that no entry [names](#which
 | Time at 1.6 swings a second | 8 ticks | 13 | 19 | 18.75 |
 | The blade passes | tick 3 to 5 | 3 to 5 | 7 to 9 | 3 to 5 |
 | Damage | 0.75 | 0.95 | 1.5 | 1.7 |
-| Stagger | 5 | 5 | 10 | 15 |
+| Boss stagger | 5 | 5 | 10 | 15 |
+| Knockdown | 10 | 10 | 20 | 20 |
 | Step toward the enemy, at most | 0.7 blocks | 0.6 | 0.9 | 0.9 |
 
 - **As strong as before.** The three taps take 40 ticks and do 3.2 swings' damage, as the three swings
@@ -579,7 +657,7 @@ with one or two finer lines beside it from Epic on. A thrown weapon trails along
 while it can't hurt. Sparks fly as the blade is seen to arrive, on the side of the enemy that it met.
 The enemy also turns red, cries out and falls dead only then, though the server decides a moment
 earlier. Your own pain never waits.
-The weapon is held at the first hit of an attack, and again at a last blow that interrupts.
+By default the weapon pauses on the first hit of an attack and again on blows that interrupt.
 
 A resource pack can replace `assets/slop_combat/textures/trail/metal.png`, `bone.png` and
 `arcane.png`. Time runs from the left to the right, the tip along the top.
@@ -607,6 +685,13 @@ with a `texture` or a larger one, up to 2 wide, 5 ticks and opacity 1. Bosses as
 directly.
 The first-person view reduces the sweep and fades it close to the crosshair. Reload the resource
 packs with F3 + T after edits.
+
+The trial scythe and hammer use the same item identities and profiles. The common
+scythe keeps its silver threads. The wider profiles follow the sampled edge or drum
+and can linger for up to five ticks. The scythe scores a furrow within 0.35 blocks
+of the floor. Changing rarity leaves ground contact and hits alone. Use the
+`rarity` argument to `art/trial/scythe/main/joint.py` with both trials staged
+for the five scythes in the hotbar and the five hammers in the inventory.
 
 The server sends one impact per enemy damaged in a swing. Direction, damage and knockback resistance
 decide the recoil. The head and shoulders give way before the arms and hips. A reaction peaks after
@@ -725,6 +810,87 @@ an axe, and whatever your off hand holds (food, a shield, a bow, a potion).
 
 ## Stagger
 
+### Knockdown
+
+Three places to watch in play, in order of concern
+
+1. Rolling through a fall gives you just 0.2 seconds. The server judges when it hears
+   the roll. On a slow link you may already look flat before you can act.
+2. Players, zombies and skeletons use the #1228 clips in `Falls`. Other bodies
+   tip as a whole. Long bodies and held weapons can clip walls.
+3. A wide creature hits hard even when short. Size uses the larger of width divided by
+   0.6 and height divided by 2. Test spiders and ravagers before tuning the scale.
+
+Two hits of the hammer’s main attack (20 + 20) put a fresh 30-point zombie
+on its back two blocks away. A sword takes three (10 + 10 + 20). The scythe
+gives 12 per ordinary blow. Its two airborne cuts share 12, so the first
+of them brings the opening 24 to exactly 30. The zombie topples half a block.
+The hammer’s final blow alone gives 40. After one 20-point hit it sends the
+same zombie five blocks. Leave a gap of 2 seconds and the
+bar starts losing one point each tick. The same gap and drain apply to you.
+
+Four close zombie hits fill your bare 60-point bar. Each armor point adds two, up
+to 100 at 20 armor. Watch for an amber line under the crosshair at three quarters.
+An intact guard keeps the hit out of the bar even when damage gets through. A broken
+weapon guard adds half a bar. A protected roll adds nothing.
+
+The filling hit replaces ordinary knockback. An exact fill moves you half a
+block. Each excess point adds 0.15 blocks, up to six. Ten excess points throw
+you two blocks. A wall stops you. Mobs and players can fly over an edge.
+A drop carries your speed and deals ordinary fall damage. You cannot roll in
+midair over a drop. Set `players_thrown_over_edges` to false to stop players
+at the edge, regardless of who hit them.
+
+Up to 1.5 blocks the fall takes 8 ticks. Longer throws arc for up to 16 ticks
+including the last half block of slide. Press **R** in the last four ticks to
+roll through. Otherwise you lie for 12 ticks after landing and stand over 10.
+Two ticks after landing **R** gets you up immediately. Both rolls cost normal
+stamina. You can still look around and take normal damage.
+A low ceiling keeps you down until there is space.
+The next 8 seconds after recovery are safe from another
+knockdown. Ordinary mobs get 3 seconds. Creepers lose their fuse.
+
+A full bar waits for landing and for a move node with a `committed: true` blow to
+finish. The flag defaults to false. The trial hammer's slam uses it. Water, riding,
+sleeping, gliding, creative flight, creative and spectator modes, grave downs and
+holds exclude knockdown. Bosses and mobs with their own bars keep their existing rules.
+
+Set `knock_points` on the attack or graph blow for ordinary mobs and players.
+Zero opts out. Without the field the family sets the points, with 10 for
+unknown families. Tune finishers and individual hits in the pack. A shaft
+contact gives half the hammer head’s points. The hammer’s ring gives 8. The scythe’s finishers and specials give 24.
+A dagger builds 5, 6, 8 and 12. A shield shove gives 15 on contact.
+The ultra greatsword gives 20 and its smash gives 40. For new packs, give
+a spear 10 and its finisher 20, and set staff blasts from 8 to 30 by size.
+`stagger` and the trial’s `boss_points` still feed dedicated bars.
+`Stagger.fill(player, source, excess)` lets a broken force shield spend
+the rest of the player’s bar and use just the breaking blow as excess.
+It respects knockdown protection even when the attacker is a boss.
+
+### Bosses hitting players
+
+Quick hits give 8 and strong ones 25. Seven quick hits leave an unarmored player at
+54 of 60. Another quick hit cannot finish the bar, but a zombie can. A [named
+knockdown](bosses.md) fills exactly what remains. Save a roll for its warning.
+A fall starts a 240-tick limit across all attackers. The boss can land one
+follow-up from tick 11, then chooses another fighter or waits. A paid roll
+on tick 10 protects the recovery. Damage values stay the same.
+
+### Short holds and boss bars
+
+A blow can opt into ordinary mob stagger with `stagger_ticks` (default zero).
+The mob flinches, breaks off its attack and cannot walk, aim or attack.
+Creepers lose their fuse progress. Knockback resistance reduces the time.
+Overlapping hits keep the longer duration measured from the first hit.
+New staggers in the next second last half as long. Players only take the push.
+Bosses use their bar instead.
+
+The trial hammer's slam asks for one second. Its spin reads head speed at
+contact from the drawn path and interpolates push, duration and boss points
+from `speed_response`. Laps request up to half a second and the rising swing
+up to 1.2 seconds. The rise ignores recovery from its own laps.
+Separate moves still respect recovery. Handle contacts halve push, time and points.
+
 Light attacks fill a boss's stagger bar a little. Finish the combo for a bigger gain.
 A perfect block adds 15. Some weapon effects add points too.
 
@@ -741,7 +907,7 @@ combo starts afresh. A striped bar is locked. Wait until it clears to build stag
 
 - **Who has one:** the Wither, the Warden and the Elder Guardian (the entity tag
   `slop_combat:staggerable`), and the mobs another mod registers. Ordinary mobs and players have
-  none. The Ender Dragon has none either, even in the tag: it flies by its fight's own phases.
+  hidden bars instead. The Ender Dragon keeps its own flight phases even in the tag.
 - **Size:** 100 for a vanilla boss. Each further player who has hurt it in the last minute adds half
   of that, up to four of them (300).
 - **Falling:** after 8 seconds without a gain it loses 3 points a second.
@@ -772,10 +938,35 @@ Nothing is saved: a bar is gone when its mob dies or unloads and when the server
 | `roll_seconds` | How long a roll takes (0.1 to 2) | `0.4` |
 | `roll_distance` | How far it goes, in blocks (0 to 8) | `3.5` |
 | `roll_rest_seconds` | How long after a roll the next one can start (0 to 10) | `0.4` |
+| `early_mob_movement` | Show pushes and pulls sooner by sending each viewer up to six extra position messages per struck mob per blow. | `false` |
 | `lock_abilities_on_swap` | Make other weapon kinds wait after an ability ends | `false` |
 | `ability_swap_lock` | Length of that wait when enabled, in seconds (0 to 60) | `3` |
 
-The `stagger` setting holds the values of the stagger bars:
+Under `stagger.knockdown`, times are in server ticks unless stated otherwise.
+
+| Settings | Default | Effect |
+|---|---|---|
+| `player_bar`, `armored_bar` | 60, 100 | At 0 and 20 armor |
+| `mob_bar`, `largest_bar` | 30, 80 | Multiply the first by size, clamped between these limits |
+| `drain_delay`, `drain_per_second` | 40, 20 | Quiet time, then points lost per second |
+| `player_protection`, `mob_protection` | 160, 60 | Ignore points after getting up |
+| `fall_ticks`, `lie_ticks`, `rise_ticks` | 8, 12, 10 | Phase lengths |
+| `roll_through_ticks`, `roll_from_ticks` | 4, 10 | Final roll window and earliest recovery on a short throw. Longer flights extend the latter by their extra ticks |
+| `push_base`, `push_per_point`, `push_cap` | 0.5, 0.15, 6 | Blocks at an exact fill, per excess point and maximum |
+| `players_thrown_over_edges` | true | Allow players to fly over ledges like mobs |
+| `sources.melee`, `sources.tier_max` | 15, 30 | Melee points times size, or scaled by ordinary tier |
+| `sources.arrow`, `sources.explosion_cap` | 5, 60 | Per arrow, or one point per damage up to the cap |
+| `sources.bosses_give_points` | true | All boss knockdown rules. Old files with false keep them off |
+| `sources.bosses.quick`, `strong`, `ceiling` | 8, 25, 0.9 | Points and maximum share of the player bar |
+| `sources.bosses.protection_ticks`, `follow_delay_ticks` | 240, 11 | Count from the fall. The first roll opportunity always comes before the follow-up |
+| `sources.bosses.minimum_warning_ticks` | 20 | Minimum time for named strokes and affix windups |
+| `sources.bosses.attacks` | [Table](bosses.md) | Map of attack IDs to quick, strong or knockdown. Missing IDs are quick |
+
+Leather through Diamond take one through four quarter steps from base to maximum
+for both bar and melee points. PvP uses the weapon's `knock_points` where
+the server and teams allow damage.
+
+The rest of `stagger` controls boss bars and short interrupts.
 
 | In `stagger` | Meaning | Default |
 |---|---|---|
@@ -892,7 +1083,8 @@ An attack:
 | `hit_ticks` | The hit comes no later than this many ticks into the swing, however slow the weapon. Optional, without a limit if left out |
 | `duration` | At least 0.1. 1 is one swing at the weapon's attack speed: `20 / attack speed` ticks |
 | `damage` | Factor on the weapon's damage (0 to 10) |
-| `stagger` | Points for a stagger bar (0 to 1000, 0 if left out) |
+| `stagger` | Points for a dedicated stagger bar (0 to 1000, 0 if left out) |
+| `knock_points` | Points against players and ordinary mobs (0 to 1000, family default if omitted) |
 | `pose` | How it looks, where the shape shouldn't decide. Every field may be left out, see below |
 | `step` | How it carries the attacker, see [Steps](#steps). Without it they only walk |
 | `choices` | What the movement keys make of it, see [Steps](#steps) |
@@ -1604,7 +1796,43 @@ A blow's optional `contact` marks the intended contact in node ticks inside
 `at`, including its endpoints. The sweep decides when it actually connects.
 The optional `sound` plays at the point of confirmed damage alongside the usual
 sounds. Use `cue` for a contact effect. The film stand records the marks and
-actual hits separately. Stock weapons keep their existing moves.
+actual hits separately.
+
+Author new first-person swings in Blender.
+Start with a rough on the eye camera, check the projected drum at 80 Hz
+and review at real speed through the start of the next attack. Keep the
+reference beside the rough until the follow-through and return are approved.
+For the 56-tick hammer study, play the reference at 1.5× and check how
+much of the head remains in view through each low turn. Compare shaft
+twist, both forearm turns and fist speeds in the same phases. The centre
+alone can trace a smooth line while the wrist flips. Main matches the
+damage marks at 8, 21⅓ and 41⅓ ticks. Use Long to compare the rise
+with three extra ticks before the second hit. Check the two sleeve
+entries along the bottom edge and watch the rear fist through each hit.
+The arm solve leaves the hammer curves intact.
+
+The current trial still uses a [`swing` word](art/README.md#first-person-swings) on each blow.
+The first-person view uses the stock hammer’s light cut, mirrored or
+tilted 36 degrees for the descending cuts. A long
+wind-up or pause leaves the weapon quiet at the side. The contact tick still
+comes from the third-person take. Stock weapons keep their existing moves.
+
+Three optional fields on a graph blow control its impact on a player attack.
+
+- `push_strength` scales the existing push share from 0 to 1 (default 1).
+  The profile budget still limits what the blow can spend.
+- `push_direction` gives the direction as [left, up, forward] relative to the
+  move's facing. Use a finite vector at least .0001 long. Its length is ignored
+  after normalization. Mirroring flips left. For example, `[1, 0, 0]` sends
+  the target left without a hop. The reaction follows the same direction.
+  Resistance, blocking and collisions still apply. Sprint and enchantment
+  bonuses keep their vanilla direction. Omit the field for the usual push
+  away from the attacker and reaction along the weapon path.
+- `hit_stop` holds the attacker's pose for 0 to 2 game ticks on the first
+  confirmed hit of this blow, scaled by the client's `stop` setting.
+  Zero skips the pause. Omit it for the usual .58 tick on the first damaging
+  blow and on interrupting blows. The pose catches up within four ticks.
+  The attack clock, movement, contacts and input windows keep running.
 
 ### Hit credit in a version 2 trial
 

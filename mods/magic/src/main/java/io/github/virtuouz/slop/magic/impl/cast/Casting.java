@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.magic.impl.cast;
 import io.github.virtuouz.slop.core.api.combat.CombatSignals;
 import io.github.virtuouz.slop.core.api.combat.Held;
 import io.github.virtuouz.slop.core.api.combat.Rolling;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.magic.api.Source;
 import io.github.virtuouz.slop.magic.impl.Focus;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
@@ -19,12 +20,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * The server's side of casting: a sigil is begun, its trace judged, the spell waits in the hand and
@@ -69,10 +72,23 @@ public final class Casting {
         boolean released;
         int boltAt;
         Channel channel;
+        ForceStaff forceStaff;
+
+        ForceStaff forceStaff() {
+            if (forceStaff == null) forceStaff = new ForceStaff();
+            return forceStaff;
+        }
 
         State(ServerPlayer player) {
             this.player = player;
         }
+    }
+
+    public static boolean reflect(
+            ServerPlayer p, net.minecraft.world.entity.projectile.AbstractArrow arrow) {
+        return ForceStaff.isForceStaff(p.getUseItem())
+                && state(p).forceStaff()
+                        .block(p, p.damageSources().arrow(arrow, arrow.getOwner()), now(p));
     }
 
     public static void register() {
@@ -82,6 +98,25 @@ public final class Casting {
                     States.tick(server);
                 }));
         Cooldowns.register();
+        Rolling.replaceWhen(player ->
+                ForceStaff.isForceStaff(player.getMainHandItem())
+                        && Stagger.recovery(player) == null);
+        Prison.register();
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(amount > 0
+                        && entity instanceof ServerPlayer player
+                        && ForceStaff.isForceStaff(player.getUseItem())
+                        && state(player).forceStaff().block(player, source, now(player))));
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
+            if (entity instanceof ServerPlayer p
+                    && !blocked
+                    && taken > 0
+                    && source.getEntity() instanceof LivingEntity attacker
+                    && attacker != p) {
+                var forceStaff = state(p).forceStaff;
+                if (forceStaff != null && forceStaff.gathering(now(p))) forceStaff.interrupt();
+            }
+        });
         CombatSignals.ROLL.register((player, start, direction) -> rolled(player));
         ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> Cooldowns.send(handler.player));
@@ -238,12 +273,44 @@ public final class Casting {
             }
             return true;
         }
+        if (ForceStaff.isForceStaff(player.getMainHandItem())) {
+            int wait =
+                    Math.max(state.boltAt - now(player), Cooldowns.left(player, ForceStaff.BURST));
+            if (wait > 6) return false;
+            state.boltAt = now(player) + Math.max(0, wait) + ForceStaff.INTERVAL;
+            state.forceStaff().begin(player, state.boltAt - ForceStaff.INTERVAL);
+            return true;
+        }
         // A tick early is the connection's doing.
         if (now(player) < state.boltAt - 1) {
             return false;
         }
         state.boltAt = Math.max(now(player), state.boltAt) + Focus.interval(player, config);
         Shots.shoot(player, config);
+        return true;
+    }
+
+    public static boolean canDefend(ServerPlayer player) {
+        var forceStaff = state(player).forceStaff;
+        return Release.mayCast(player)
+                && !StaffPowers.channeling(player)
+                && (forceStaff == null || forceStaff.canCancel(now(player)));
+    }
+
+    public static boolean skill(ServerPlayer player, int key) {
+        if (!free(player)
+                || player.isPassenger()
+                || player.isFallFlying()
+                || player.containerMenu != player.inventoryMenu
+                || !MagicItems.holdsWand(player)
+                || !ForceStaff.isForceStaff(player.getMainHandItem())
+                || state(player).phase != Phase.IDLE) return false;
+        if (key < 0 || key > 11) return false;
+        var forceStaff = state(player).forceStaff();
+        if (key >= 10) return !forceStaff.active() && StaffPowers.start(player, key == 10);
+        if (key == 9) return !forceStaff.gathering(now(player)) && Prison.cast(player);
+        if (!Blink.cast(player, key)) return false;
+        forceStaff.interrupt();
         return true;
     }
 
@@ -259,6 +326,7 @@ public final class Casting {
     /** A roll calls the sigil off. A spell in the hand stays there. */
     private static void rolled(ServerPlayer player) {
         State state = state(player);
+        if (state.forceStaff != null) state.forceStaff.interrupt();
         if (state.channel != null) state.channel.interrupt();
         if (state.phase == Phase.TRACING) {
             end(state);
@@ -267,6 +335,12 @@ public final class Casting {
 
     private static void tick(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
+        if (ForceStaff.isForceStaff(player.getUseItem())) {
+            state = state(player);
+            state.forceStaff().tick(player, now(player));
+        } else if (state != null && state.player == player && state.forceStaff != null) {
+            state.forceStaff.tick(player, now(player));
+        }
         if (state == null || state.phase == Phase.IDLE) {
             return;
         }
@@ -314,7 +388,10 @@ public final class Casting {
     }
 
     private static boolean free(ServerPlayer player) {
-        return Release.mayCast(player) && !player.isUsingItem() && !Rolling.is(player);
+        return !StaffPowers.channeling(player)
+                && Release.mayCast(player)
+                && !player.isUsingItem()
+                && !Rolling.is(player);
     }
 
     private static int now(ServerPlayer player) {

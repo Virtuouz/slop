@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.bosses.entity.BossPart;
 import io.github.virtuouz.slop.bosses.fight.Fight;
 import io.github.virtuouz.slop.bosses.follower.Followers;
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -338,8 +339,18 @@ public abstract class Attack<S> {
                 level.registryAccess()
                         .registryOrThrow(Registries.DAMAGE_TYPE)
                         .getHolderOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, type));
-        return victim.hurt(
-                new DamageSource(holder, from == null ? boss : from, boss), (float) amount);
+        String blow =
+                type.equals(MoveAttack.DAMAGE)
+                        ? "slop_bosses:" + boss.kind().name() + "/" + entry.name()
+                        : type.toString();
+        return BossBlows.strike(
+                boss,
+                blow,
+                tick,
+                () ->
+                        victim.hurt(
+                                new DamageSource(holder, from == null ? boss : from, boss),
+                                (float) amount));
     }
 
     /**

@@ -41,6 +41,24 @@ final class BurstLayer implements FxLayer {
         launched = true;
         if (frame == null) return;
         origin = frame.at();
+        // Translucent billboard depth can expose the bed through a second translucent surface.
+        // Let the game's own water pass composite spray against the fluid instead.
+        if (plan.texture().equals("splash")) {
+            var drops =
+                    plan.launch((long) d.number * 32 + d.layer, frame.turn(), d.in.get("strength"));
+            for (int i = 0; i < plan.pieces(d.level); i++) {
+                var v = drops[i].velocity();
+                d.world.addParticle(
+                        net.minecraft.core.particles.ParticleTypes.SPLASH,
+                        origin.x,
+                        origin.y + .04,
+                        origin.z,
+                        v.x,
+                        v.y,
+                        v.z);
+            }
+            return;
+        }
         light = LevelRenderer.getLightColor(d.world, BlockPos.containing(origin));
         if (plan.texture().equals("surface")) {
             BlockPos floor = BlockPos.containing(origin.x, origin.y - .01, origin.z);

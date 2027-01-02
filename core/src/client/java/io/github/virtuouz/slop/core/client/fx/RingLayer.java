@@ -52,6 +52,13 @@ final class RingLayer implements FxLayer {
         // The whole ring follows late; where it hangs it is held, only its turning swings.
         Frame late = trail.late(d.at, d.partialTick, plan.lag(), plan.sway());
         Frame frame = new Frame(d.at.at(), late.turn()).facing(d.eye, plan.face());
+        float pitch = plan.pitch().at(d.in);
+        if (!d.ground && pitch != 0)
+            frame =
+                    new Frame(
+                            frame.at(),
+                            new org.joml.Quaternionf(frame.turn())
+                                    .rotateX((float) Math.toRadians(pitch)));
         VertexConsumer out = plan.light() ? d.light(texture) : d.cover(texture);
         if (d.ground) {
             if (ground == null) ground = new Ground();

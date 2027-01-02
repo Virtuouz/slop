@@ -23,10 +23,13 @@ import io.github.virtuouz.slop.combat.impl.move.hit.WorldField;
 import io.github.virtuouz.slop.combat.impl.move.travel.Leap;
 import io.github.virtuouz.slop.combat.impl.move.travel.Live;
 import io.github.virtuouz.slop.combat.impl.move.travel.Sync;
+import io.github.virtuouz.slop.combat.impl.move.travel.Travel;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.function.Function;
@@ -47,6 +50,10 @@ public final class Course {
 
         default Run forecast(Run next) {
             return next;
+        }
+
+        default Footing sweepFrame(Run run, Footing original) {
+            return original;
         }
 
         default boolean attacking() {
@@ -73,6 +80,7 @@ public final class Course {
     @Nullable private Graph.Input pressed;
     private double pressedAt;
     private Steering pressedHeld = Steering.NONE;
+    private Set<Graph.From> directions = Set.of();
     private double rollAt = Double.POSITIVE_INFINITY;
     // A thrown weapon met a block: it hurts nobody any more.
     private boolean blocked;
@@ -108,12 +116,17 @@ public final class Course {
 
     /** Returns whether it counted. Only the first one does. */
     public boolean press(Graph.Input input, Steering held, double now) {
+        return press(input, held, now, Set.of());
+    }
+
+    boolean press(Graph.Input input, Steering held, double now, Set<Graph.From> directions) {
         if (end != null || pressed != null || now < Rules.open(run) - 1.0E-6) {
             return false;
         }
         pressed = input;
         pressedAt = now;
         pressedHeld = held;
+        this.directions = directions;
         return true;
     }
 
@@ -225,7 +238,10 @@ public final class Course {
             boolean flies = run.part().flight().isPresent();
             double until = Math.min(now, Math.min(rollAt, flies ? now : run.end()));
             double decision =
-                    decisions != null && !flies && Rules.trial(run) && !Double.isFinite(rollAt)
+                    decisions != null
+                                    && !flies
+                                    && (Rules.trial(run) || run.charge() != null)
+                                    && !Double.isFinite(rollAt)
                             ? decisions.due(run)
                             : Double.POSITIVE_INFINITY;
             until = Math.min(until, decision);
@@ -242,6 +258,30 @@ public final class Course {
                     }
                     footing = motion.move(run, footing.to(), at, until);
                     if (end != null) break;
+                    if (run.node().equals("wheel_air")
+                            && run.airPhase() == null
+                            && field instanceof WorldField world
+                            && world.fighter().body().verticalCollision
+                            && !footing.ground()
+                            && run.tick(at) < 9) {
+                        stop(End.STOPPED);
+                        break;
+                    }
+                }
+                var air = run.airPhase();
+                if (air != null && until == now && air.waiting(run)) {
+                    boolean supported =
+                            field instanceof WorldField world
+                                    ? Travel.supported(world.fighter().body())
+                                    : footing.ground();
+                    Run next = air.advance(run, at, now, supported);
+                    if (next == null) {
+                        stop(End.FELL);
+                        break;
+                    }
+                    boolean touched = next != run;
+                    run = next;
+                    if (touched && run.ballistic() == null) landing(field, striker, footing);
                 }
                 for (Footing segment : motion == null ? List.of(footing) : footing.segments()) {
                     double stop = motion == null ? until : segment.end();
@@ -399,7 +439,7 @@ public final class Course {
         Run next =
                 pressed == null
                         ? null
-                        : Rules.link(run, pressed, pressedHeld, pressedAt).orElse(null);
+                        : Rules.link(run, pressed, pressedHeld, pressedAt, directions).orElse(null);
         if (next == null) {
             stop(End.DONE);
             return;
@@ -419,7 +459,7 @@ public final class Course {
         enter(striker, next);
     }
 
-    private void enter(Striker striker, Run next) {
+    void enter(Striker striker, Run next) {
         airborneStep = false;
         pressed = null;
         if (Rules.trial(run)) newVisit(next.action() == run.action());
@@ -488,6 +528,7 @@ public final class Course {
             double until,
             List<Contact> met,
             @Nullable Slice slice) {
+        footing = striker.sweepFrame(run, footing);
         Graph.Node node = run.part();
         double flying = until;
         if (node.thrown().isPresent() && node.thrown().get().lock().isPresent()) {
@@ -576,10 +617,80 @@ public final class Course {
             striker.ground(current, blow.id(), current.plan().side(current.part(), blow), touch);
     }
 
+    // Shaft touches are provisional until the last blade sweep of the same blow.
+    private final Map<String, Map<Integer, Contact>> handles = new LinkedHashMap<>();
+
+    private List<Contact> contacts(
+            Graph.Blow blow,
+            Footing footing,
+            Field field,
+            double begin,
+            double stop,
+            Sweep.Result result) {
+        boolean shaft = blow.edge().equals("haft") && blow.id().startsWith("haft_");
+        if (!shaft
+                && (!run.plan().id().toString().equals("sketch:scythe")
+                        || !run.plan().graph().edges().containsKey("haft")
+                        || !blow.track().equals("main"))) return result.contacts();
+        // Hammer supplies a grouped shaft blow with its own sound and credit.
+        // Scythe supplies a secondary surface on the same blow.
+        var primary = shaft ? List.<Contact>of() : result.contacts();
+        var pending = handles.computeIfAbsent(blow.id(), ignored -> new LinkedHashMap<>());
+        if (shaft) {
+            for (var hit : result.contacts())
+                if (pending.size() < MOST_VICTIMS)
+                    pending.putIfAbsent(field.owner(hit.victim()), hit);
+        } else if (begin < result.stop()) {
+            var handle =
+                    new Graph.Blow(
+                            blow.id(),
+                            blow.at(),
+                            blow.track(),
+                            "haft",
+                            .05,
+                            blow.damage(),
+                            blow.stagger(),
+                            blow.interrupts(),
+                            blow.cue());
+            for (var hit :
+                    Sweep.find(
+                            attacker,
+                            run,
+                            handle,
+                            footing,
+                            begin,
+                            result.stop(),
+                            field,
+                            id -> true))
+                if (pending.size() < MOST_VICTIMS)
+                    pending.putIfAbsent(field.owner(hit.victim()), hit);
+        }
+        if (stop < run.time(blow.at().end()) && result.stop() == stop) return primary;
+        handles.remove(blow.id());
+        var all = new ArrayList<>(primary);
+        for (var edge : primary) pending.remove(field.owner(edge.victim()));
+        // Earlier blade contacts already own the visit reservation for this victim.
+        for (var hit : pending.values()) {
+            all.add(
+                    new Contact(
+                            attacker,
+                            hit.action(),
+                            hit.blow(),
+                            hit.side(),
+                            Math.nextDown(result.stop()),
+                            hit.victim(),
+                            hit.place(),
+                            hit.normal(),
+                            shaft ? hit.power() : .5));
+        }
+        return all;
+    }
+
     private Late.Visit visit;
     private Set<String> stopped = Set.of();
 
     private void newVisit(boolean continuation) {
+        handles.clear();
         visit = continuation && visit != null ? visit.continuation() : null;
         stopped = Set.of();
     }
@@ -652,11 +763,12 @@ public final class Course {
                             }
                         });
             }
-            if (begin >= result.stop() && !result.splashes()) continue;
+            var candidates = contacts(blow, footing, field, begin, stop, result);
+            if (begin >= result.stop() && !result.splashes() && candidates.isEmpty()) continue;
             if (world != null && !(world.fighter().body() instanceof Player)) {
                 Late.save(world, way, visit, result, order);
             } else if (begin < result.stop()) ways.add(way);
-            for (Contact contact : result.contacts()) {
+            for (Contact contact : candidates) {
                 int part = contact.victim();
                 int owner = field.owner(part);
                 order.add(

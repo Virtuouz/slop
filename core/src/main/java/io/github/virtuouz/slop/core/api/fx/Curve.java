@@ -9,6 +9,14 @@ import org.jetbrains.annotations.Nullable;
 
 /** A number of an effect: plain, or following an input along points. */
 public final class Curve {
+    private static final java.util.Map<String, Integer> COLORS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Shared names for a mod’s effect files and code. Register during initialization. */
+    public static void registerColor(net.minecraft.resources.ResourceLocation id, int rgb) {
+        COLORS.put(id.toString(), rgb);
+    }
+
     private enum Ease {
         LINEAR,
         SMOOTH,
@@ -261,6 +269,8 @@ public final class Curve {
 
     static int color(JsonElement json, String where) throws FxMistake {
         String text = json.isJsonPrimitive() ? json.getAsString() : "";
+        Integer named = COLORS.get(text);
+        if (named != null) return named;
         if (!text.matches("#[0-9a-fA-F]{6}")) {
             throw new FxMistake(where, "a color like \"#ff8800\", not " + json);
         }

@@ -1,0 +1,8 @@
+{
+  "life":{"hold":9,"end":3},
+  "at":{"ground":true},
+  "layers":[
+    {"kind":"slop_core:mark","size":0.056,"length":1.1,"duration":12,"fade":7,"strokes":[{"points":[{"left":0.13},{"left":0.18,"forward":1,"width":0}]},{"points":[{"left":-0.13},{"left":-0.2,"forward":0.81,"width":0}]}]},
+    {"kind":"slop_core:burst","count":9,"color":"slop_magic:body","speed":0.16,"gravity":0.044,"lifetime":9,"size":0.12}
+  ]
+}

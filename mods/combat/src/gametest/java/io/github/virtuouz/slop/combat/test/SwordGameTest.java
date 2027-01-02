@@ -266,6 +266,26 @@ public final class SwordGameTest implements FabricGameTest {
         }
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+    public void ordinarySwordHasItsOwnPoints(GameTestHelper helper) {
+        Fight fight = new Fight(helper, diamond());
+        taps(fight, 0, 28);
+        fight.after(
+                20,
+                () ->
+                        helper.assertTrue(
+                                STAGGERED.get(fight.player.getUUID()).equals(List.of(10.0, 10.0)),
+                                "two main hits"));
+        fight.after(
+                36,
+                () -> {
+                    helper.assertTrue(
+                            STAGGERED.get(fight.player.getUUID()).equals(List.of(10.0, 10.0, 20.0)),
+                            "finisher");
+                    fight.end();
+                });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void everySwordHasTheComboAndAPairStillSwings(GameTestHelper helper) {
         Fight fight = new Fight(helper, ItemStack.EMPTY);
@@ -304,6 +324,8 @@ public final class SwordGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void hammeringTheKeyPlaysThePhraseInItsRhythm(GameTestHelper helper) {
         Fight fight = new Fight(helper, diamond());
+        // Keep the boss budget check and the fourth contact in reach.
+        fight.husk.addTag(StaggerGameTest.REGISTERED);
         helper.assertTrue(fight.tap(), "The first press was refused");
         // Repeated downs replace the buffer without speeding up the phrase.
         fight.after(2, () -> helper.assertTrue(fight.tap(), "Lost buffered tap"));
@@ -492,6 +514,8 @@ public final class SwordGameTest implements FabricGameTest {
     public void theHeavyCutCostsHurtsStaggersAndLastsAsBefore(GameTestHelper helper) {
         Fight now = new Fight(helper, diamond());
         Fight before = new Fight(helper, BEFORE, SwingingSword.stack(), 2);
+        now.husk.addTag(StaggerGameTest.REGISTERED);
+        before.husk.addTag(StaggerGameTest.REGISTERED);
         double[] ends = new double[2];
         now.hold();
         now.after(4, () -> now.expectNode("none"));

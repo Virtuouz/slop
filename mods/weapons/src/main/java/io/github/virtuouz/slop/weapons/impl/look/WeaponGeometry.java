@@ -7,6 +7,7 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.weapons.SlopWeapons;
+import io.github.virtuouz.slop.weapons.impl.WeaponEntries;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -97,6 +98,13 @@ public final class WeaponGeometry {
             BladeModel.Edge edge,
             Vector3f center,
             float span) {
+        /** Small conversions keep the sprite's hold. Large models keep the camera clearance cap. */
+        public float firstPerson(WeaponLook.Result picture, float normal, float calibrated) {
+            return head.facts.pictureOutline && picture.picture().size() == WeaponLook.SIZE
+                    ? picture.firstPerson(normal, calibrated)
+                    : Math.min(normal, calibrated);
+        }
+
         /** A converted blade keeps its original ground contact, projected length and trail. */
         public Whole calibrated(WeaponLook.Result picture) {
             if (!head.facts.pictureOutline) return this;
@@ -145,6 +153,8 @@ public final class WeaponGeometry {
             WeaponLook.Request request,
             ResourceLocation part,
             String family) {
+        // A plain /give without a material is iron.
+        if (family.isEmpty() && WeaponEntries.ITEMS.containsKey(request.item())) family = "metal";
         for (String folder : WeaponLook.folders(request.item(), family).toList()) {
             var id = part.withPath("weapon_models/" + folder + "/" + part.getPath());
             var geo = files.text(id.withSuffix(".geo.json"));
@@ -232,7 +242,11 @@ public final class WeaponGeometry {
         float unit = 1 / (facts.width * facts.density);
         Vector3f grip = Objects.requireNonNull(facts.sockets.get("grip"), "missing grip");
         Vector3f tip =
-                new Vector3f(Objects.requireNonNull(head.facts.sockets.get("tip"), "missing tip"))
+                new Vector3f(
+                                Objects.requireNonNull(
+                                        head.facts.sockets.getOrDefault(
+                                                "tip_" + form, head.facts.sockets.get("tip")),
+                                        "missing tip"))
                         .sub(grip);
         if (!(tip.y > 0)) throw new IllegalArgumentException("tip below grip");
         List<Box> boxes = new ArrayList<>(handle.boxes);

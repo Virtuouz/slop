@@ -590,12 +590,51 @@ two degrees of body rotation error, one pixel of height change for a loaded poin
 three pixels of drift per plant or pivot. These are drawing checks. A wall, moving
 floor or jump still needs playback checks against the accepted movement.
 
+## First-person swings
+
+Finish the third-person take first. In a node for one weapon held in one
+or both hands, give every main-track blow a `swing` and a `contact` in
+increasing node ticks. For example, add `"swing": "right"` beside
+`"contact": 12` in the graph. In the kit, omit the embedded hands like this.
+
+```python
+from dataclasses import replace
+from kit import Span
+
+move = replace(move, derive_eye=True, live=(
+    Span("sweep", 11, 14, 12, swing="right"),
+    Span("cross", 31, 33.5, 32, swing="fall_left"),
+))
+```
+
+The side names where the weapon starts for a right-handed player.
+Use `right` or `left` for the stock hammer's light cut or its mirror.
+Use `fall_right` or `fall_left` for the same path tilted 36 degrees down
+from that side. The client mirrors the result for a left-handed player.
+Use the off-hand socket on the main track for two hands.
+
+The client samples the hands, forearms and weapon orientation together
+from `assets/slop_combat/slop_combat/animation/hammer.json`. The striking
+centre crosses the screen centre line on the contact tick. The weapon
+waits on the next starting side between blows. Closely spaced marks
+shorten the motion to fit.
+
+For a two-handed model with a long shaft, set `view_fit` on the ready
+pose to three distances in blocks. Give the displayed grip-to-tip
+length, the main fist's slide from the model grip toward the tip, and
+the distance from the fist to the striking centre. The [hammer
+trial](trial/hammer/main/pack.py) calculates the slide from its model.
+Leave this out for the usual carry size and grip.
+
+A companion or embedded `own` drawing still wins. Leave out all `swing`
+fields to keep the usual body view. Neither choice changes the sweep or damage.
+
 ## Derive the first-person view
 
 Set `derive_eye=True` on a kit `Move` to omit the `own` animation.
-Existing drawings still export their hand keys by default. With no companion
-or embedded hands the client samples the body elbows, free fist and weapon
-path. Shared grips use both socket offsets, including slides and releases.
+Existing drawings still export their hand keys by default. Without a companion,
+embedded hands or named swings, the client samples the body elbows, free fist
+and weapon path. Shared grips use both socket offsets, including slides and releases.
 The forearms can point back and the wrist can turn through the whole stroke.
 The sleeves extend out of frame, opening to the weapon side as the haft points down.
 
@@ -849,7 +888,11 @@ clip ticks. A light settles on release, so count the press separately.
 For the grip comparison set `SLOP_HAMMER_GRIP=6` with B. The main fist moves
 six of the model's 32 texels per block toward the butt. Zero is the original
 grip. This moves the calibration, head and wraps together, shortens the slide
-available to the other hand and keeps the 2.5 by 1.75 block dimensions.
+available to the other hand and keeps the 2.3375 by 1.4875 block dimensions.
+The trial geometry in `kit/hammer.py` scales the drums and cage to 85%
+about the socket and shortens the shaft ahead of the hands by .05 block.
+Rebuild both the Blender scene and the clip after changing it. The exported
+support data includes the strike and shaft sections.
 Use `trial/hammer/depth.py` for the chest estimate before packing. Use the
 packed `clearance.txt` for the worst overlap including the head and legs.
 

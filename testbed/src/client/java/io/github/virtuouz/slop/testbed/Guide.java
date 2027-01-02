@@ -15,18 +15,19 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Walks and looks like a person, for films through the player's eyes. {@code look <tag> [up]} turns
- * to the nearest creature with this tag and follows it with the eyes. {@code go <tag> <near> [up]}
- * walks there too, and stops when it is so many blocks away. {@code face <yaw> <pitch>} looks into
- * a direction, {@code face there} to where the last one was, and {@code let go} stops all of it.
- * {@code plain <range> [skip]} puts the player on the most even open land within so many blocks of
- * the start, or on the next best. {@code until still <tag>} holds the script until the nearest one
- * with this tag has stopped or is gone.
+ * to the nearest creature with this tag and follows it with the eyes. {@code look <tag> <up> close}
+ * follows even at melee distance. {@code go <tag> <near> [up]} walks there too, and stops when it
+ * is so many blocks away. {@code face <yaw> <pitch>} looks into a direction, {@code face there} to
+ * where the last one was, and {@code let go} stops all of it. {@code plain <range> [skip]} puts the
+ * player on the most even open land within so many blocks of the start, or on the next best. {@code
+ * until still <tag>} holds the script until the nearest one with this tag has stopped or is gone.
  */
 final class Guide {
     private static final Logger LOGGER = LoggerFactory.getLogger("guide");
     @Nullable private static String tag;
     private static double near = -1;
     private static double up = 1.2;
+    private static boolean close;
     private static boolean walks;
     private static boolean climbs;
     @Nullable private static Vec3 target;
@@ -49,16 +50,19 @@ final class Guide {
         String[] parts = line.split(" ");
         switch (parts[0]) {
             case "look" -> {
+                close = parts.length > 3 && parts[3].equals("close");
                 tag = parts[1];
                 near = -1;
                 up = parts.length > 2 ? Double.parseDouble(parts[2]) : 1.2;
             }
             case "go" -> {
+                close = false;
                 tag = parts[1];
                 near = Double.parseDouble(parts[2]);
                 up = parts.length > 3 ? Double.parseDouble(parts[3]) : 1.2;
             }
             case "face" -> {
+                close = false;
                 tag = null;
                 target = null;
                 yaw = parts[1].equals("there") ? seen : Float.parseFloat(parts[1]);
@@ -157,7 +161,7 @@ final class Guide {
             var way = target.add(0, up, 0).subtract(game.player.getEyePosition());
             // Beside it there is no direction any more, so look where it goes.
             yaw =
-                    way.horizontalDistance() > 1.2
+                    way.horizontalDistance() > (close ? .1 : 1.2)
                             ? (float) Math.toDegrees(Math.atan2(-way.x, way.z))
                             : targetYaw;
             seen = yaw;
@@ -166,7 +170,7 @@ final class Guide {
                             ? (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance()))
                             : pitch * 0.98F;
         }
-        float share = (float) (1 - Math.exp(-passed * 0.16));
+        float share = (float) (1 - Math.exp(-passed * (close ? .38 : .16)));
         game.player.setYRot(
                 game.player.getYRot() + Mth.wrapDegrees(yaw - game.player.getYRot()) * share);
         game.player.setXRot(game.player.getXRot() + (pitch - game.player.getXRot()) * share);

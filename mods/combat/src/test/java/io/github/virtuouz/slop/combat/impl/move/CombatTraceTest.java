@@ -96,6 +96,20 @@ class CombatTraceTest {
     }
 
     @Test
+    void unrelatedSamplesCannotCrowdOutTheStrike() {
+        try (var all = new CombatTrace(500);
+                var server = new CombatTrace(500, row -> row.sample().view().equals("server"))) {
+            for (int n = 0; n < 500; n++) {
+                CombatTrace.emit(() -> event(Kind.ACTIVE, View.REMOTE, 1));
+            }
+            CombatTrace.emit(() -> event(Kind.ACTIVE, View.SERVER, 2));
+            assertEquals("overflow", all.rows().getLast().reason());
+            assertEquals(1, server.rows().size());
+            assertEquals(2, server.rows().getFirst().sample().row());
+        }
+    }
+
+    @Test
     void offUnlessSubscribedAndBounded() {
         CombatTrace.emit(() -> fail("built while off"));
         CombatTrace trace = new CombatTrace(2);

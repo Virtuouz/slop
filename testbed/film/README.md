@@ -360,6 +360,13 @@ Run `pickup.shots` separately to check loot rendering. Both players pick up rott
 flesh beside an affixed zombie. Each client gives its pickup particle's item copy
 the mob's ID before drawing it. Both logs must record a `pickup` with the normal
 item renderer or the run fails.
+For `duel 150 0 0 staff_field`, Red throws a field past Blue, beams and casts.
+Blue is on the same team and walks out. The `field` rows record the player's
+name, health, X and Z on each side and the server.
+
+For `duel 150 0 0 staff`, Red holds attack with a trial staff and walks forward,
+backward, left and right. Blue watches from eight blocks away. Compare both
+clients' snap and mend columns. The raw `pace` rows give the speed attribute, sprint flag, X and Z on the caster and server.
 
 Red attacks from 1.9 blocks away. The sword uses the baseline combo. Ultra uses
 its opener. Against a sword opener Blue rolls with two daggers or raises a sword
@@ -735,3 +742,20 @@ starts again at the supplied age. Use `paving off` to clear the cue.
 The meshes sample the client level and have no collision. For a different
 clock call `stand.draw(context, elapsedTicks - contactTick)` on a
 `PavingStand` instance from the world render pass.
+
+### Trial staff checks
+
+Use `duel 0,150 0 0 recoil,advance,retreat,channel` with the default staff force.
+Run `python3 testbed/film/staff_force.py testbed/run/shots/film/duel` before
+the next capture. It samples the caster and server after each blast, checks the
+stationary distances and the direction during walking, and flags any correction.
+The channel case checks the full beam slide. The duel starts at Z = 0.5.
+
+For matched fixed views, run `python3 testbed/film/staff_motion.py BEFORE AFTER`.
+Each directory needs the original 960×540 PNG sequences and traces in `blasts`,
+`beam`, `rest` and `doom`. The crop and frame ranges at the top of the script
+are specific to the staff review takes. Update them if the camera or timing
+changes. Set `FFMPEG` to the executable if necessary. Each comparison counts
+RGB channels that changed by at least ten levels. A moving frame needs 24 such
+changes. This measures stillness in the crop, including actors passing through it.
+Inspect the frames too, since a jump also passes that threshold.

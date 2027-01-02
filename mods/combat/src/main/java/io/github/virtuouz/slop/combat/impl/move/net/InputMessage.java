@@ -12,11 +12,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param number one more than the last message's, also if that was refused
  * @param held the movement keys, as {@code Steering.code} writes them
  * @param slot with {@link Kind#ABILITY}: which of the weapon's abilities, from 1. STEER carries 1
- *     while attacking during a dodge. Charged HOLD and RELEASE carry phase 1..127, or -1 to cancel.
- *     Otherwise 0
+ *     while attacking during a dodge or 2 for a braced attack, 3 with sprint or 4 airborne. Charged
+ *     HOLD and RELEASE carry phase 1..127, or -1 to cancel. Otherwise 0
  */
 public record InputMessage(int number, Kind kind, int held, int slot)
         implements CustomPacketPayload {
+    public static final int SHIELD_ATTACK = 2;
+    public static final int SHIELD_SPRINT = 3, SHIELD_DROP = 4;
+
     public static int phase(float partial) {
         return 1 + Math.clamp((int) (partial * 127), 0, 126);
     }

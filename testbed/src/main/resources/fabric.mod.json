@@ -5,8 +5,8 @@
   "name": "Slop Testbed",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.testbed.Duel", "io.github.virtuouz.slop.testbed.stress.Stress", "io.github.virtuouz.slop.testbed.ChoiceShots"],
-    "client": ["io.github.virtuouz.slop.testbed.BlastEffects", "io.github.virtuouz.slop.testbed.DuelClient", "io.github.virtuouz.slop.testbed.BossShots"]
+    "main": ["io.github.virtuouz.slop.testbed.ScytheTrial", "io.github.virtuouz.slop.testbed.DartTrial", "io.github.virtuouz.slop.testbed.Duel", "io.github.virtuouz.slop.testbed.stress.Stress", "io.github.virtuouz.slop.testbed.ChoiceShots"],
+    "client": ["io.github.virtuouz.slop.testbed.DartView", "io.github.virtuouz.slop.testbed.BlastEffects", "io.github.virtuouz.slop.testbed.DuelClient", "io.github.virtuouz.slop.testbed.BossShots"]
   },
   "mixins": ["slop_testbed.duel.mixins.json", { "config": "slop_testbed.film.mixins.json", "environment": "client" }],
   "depends": {

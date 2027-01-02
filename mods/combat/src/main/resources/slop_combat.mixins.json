@@ -4,7 +4,10 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockingMixin",
+    "TornMixin",
+    "TornEnchantmentsMixin",
     "FootingMixin",
+    "MobMovementMixin",
     "HandSwapInventoryMixin",
     "HandSwapLivingMixin",
     "HandSwapMenuMixin",
@@ -28,10 +31,13 @@
     "RollServerPlayerMixin",
     "PlayerMixin",
     "ServerGamePacketListenerMixin",
+    "CreeperFuseAccessor",
     "StaggeredMixin",
     "StateDamageMixin",
     "StrikePushMixin",
     "StunnedGoalsAccessor",
+    "WardenTargetMixin",
+    "WitherTargetMixin",
     "WitherBossAccessor"
   ],
   "injectors": {

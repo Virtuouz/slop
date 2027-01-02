@@ -184,6 +184,17 @@ server thread. The core ships no scenes or scene command. See the
   The IDs and the per-dimension file `slop_bosses_scenes.dat` stay the same for old
   packs and running scenes. Steps supplied by a mod still need that mod.
 
+## Stagger points
+
+A player hit goes through `Stagger.add(victim, damageSource, points)` after damage
+lands. Use the original source so the combat engine can recognize a guard and the
+direction of the hit. When a force shield breaks, use
+`Stagger.fill(victim, damageSource, excess)` once. The bar fills and only the
+supplied excess sets the throw. This also works for a boss hit. Recovery
+protection still applies. Mob hits keep the existing overload and `StaggerTarget` registry.
+`Mobs.provideCombatTiers` supplies ordinary rank (one through four), miniboss status
+and holds. With no provider the rank defaults to zero and both checks return false.
+
 ## Factions of mobs
 
 From 0.76.0, ask `Factions.of(mob)` in `api.mob` for a side and `Factions.allowsLoot(mob)` after death for extra rewards.

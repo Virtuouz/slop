@@ -223,6 +223,7 @@ public record TraceEvent(Id id, Sample sample, String reason, Detail detail) {
             double staggerAfter,
             boolean interrupt,
             Vec3 impulse,
+            double speed,
             String reaction,
             Optional<ResourceLocation> cue)
             implements Detail {}

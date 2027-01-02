@@ -125,7 +125,7 @@ final class MoveReceiver {
             Run predicted = own.run();
             if (own.showCharge()) run = predicted;
             if (run != null
-                    && (run.lifts() || OwnMove.drawnDodge(run))
+                    && (run.lifts() || run.airPhase() != null || OwnMove.drawnDodge(run))
                     && predicted != null
                     && predicted.action() == run.action()
                     && predicted.node().equals(run.node())
@@ -163,7 +163,7 @@ final class MoveReceiver {
                                 .visit()
                                 .actor()
                                 .equals(state.header().visit().actor()))) ClientRuns.end(id);
-        // Travel has its own prediction clock. Only a server visit may put a cut on screen.
+        // Travel has its own prediction clock. Air phases follow the local feet.
         var at = body == client.player ? OwnMove.prediction().stand() : state.at();
         ClientRuns.set(id, run, at);
         seen = ClientRuns.of(id);
@@ -264,8 +264,13 @@ final class MoveReceiver {
 
     private static void met(Minecraft client, ContactMessage message) {
         if (client.level == null) return;
+        io.github.virtuouz.slop.combat.client.pose.WaitingPose.contact(
+                client.level.getEntity(message.contact().attacker()));
+        io.github.virtuouz.slop.combat.client.pose.WaitingPose.contact(
+                client.level.getEntity(message.contact().victim()));
         if (Live.on() && client.player != null && message.visit().isPresent())
             ClientTrace.met(client, message);
+        io.github.virtuouz.slop.combat.client.effect.Chains.struck(client.level, message.contact());
         int id = message.contact().attacker();
         RunClock clock = CLOCKS.get(client.level.getEntity(id));
         if (message.visit().isPresent() && (clock == null || !clock.first(message))) return;

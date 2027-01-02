@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.impl.ability;
 
 import io.github.virtuouz.slop.combat.SlopCombat;
 import io.github.virtuouz.slop.combat.api.Movesets;
+import io.github.virtuouz.slop.combat.impl.ShieldRules;
 import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.data.Loaded;
 import io.github.virtuouz.slop.combat.impl.move.MoveData;
@@ -31,7 +32,11 @@ public final class AbilityData {
     public static final ResourceKey<Registry<Loaded<Ability>>> ABILITIES = key("ability");
     public static final ResourceKey<Registry<Loaded<StateKind>>> STATES = key("state");
 
+    public static final ResourceLocation WALL = ResourceLocation.parse("slop_combat:shield_wall");
+
     private AbilityData() {}
+
+    public static final ResourceLocation RAM = ResourceLocation.parse("slop_combat:shield_ram");
 
     public static void register() {
         DynamicRegistries.registerSynced(
@@ -48,6 +53,10 @@ public final class AbilityData {
 
     /** The ability with this ID, or empty if there is none or it or its move has a mistake. */
     public static Optional<Ability> ability(RegistryAccess registries, ResourceLocation id) {
+        if (WALL.equals(id))
+            return Optional.of(new Ability(Ability.Sort.ALONE, 22, Optional.empty(), List.of()));
+        if (RAM.equals(id))
+            return Optional.of(new Ability(Ability.Sort.ALONE, 12, Optional.empty(), List.of()));
         var skill = Abilities.skill(registries, id);
         if (skill.isPresent()) {
             var begin =
@@ -115,6 +124,14 @@ public final class AbilityData {
      * server and in the player's game.
      */
     public static List<Optional<ResourceLocation>> slots(Player player) {
+        var partner = ShieldRules.partner(player);
+        if (partner.isPresent()) {
+            var id = partner.get().ability();
+            return List.of(
+                    ability(player.registryAccess(), id).map(value -> id),
+                    Optional.of(RAM),
+                    Optional.of(WALL));
+        }
         return slots(player.registryAccess(), player.getMainHandItem());
     }
 

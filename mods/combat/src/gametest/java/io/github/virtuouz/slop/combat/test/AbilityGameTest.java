@@ -2,7 +2,7 @@ package io.github.virtuouz.slop.combat.test;
 
 import com.mojang.authlib.GameProfile;
 import io.github.virtuouz.slop.combat.api.Steering;
-import io.github.virtuouz.slop.combat.impl.SwapLockSettings;
+import io.github.virtuouz.slop.combat.impl.TestCombatConfig;
 import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
 import io.github.virtuouz.slop.combat.impl.ability.Cooldowns;
 import io.github.virtuouz.slop.combat.impl.ability.States;
@@ -772,12 +772,12 @@ public final class AbilityGameTest implements FabricGameTest {
 
     @BeforeBatch(batch = "ability_swap_lock")
     public void withLock(ServerLevel level) {
-        SwapLockSettings.enable();
+        TestCombatConfig.enable("lock_abilities_on_swap");
     }
 
     @AfterBatch(batch = "ability_swap_lock")
     public void restoreSettings(ServerLevel level) {
-        SwapLockSettings.restore();
+        TestCombatConfig.restore();
     }
 
     /** Swapping in the middle stops it as any move, and the next weapon waits out its time. */

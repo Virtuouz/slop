@@ -28,9 +28,10 @@ public record StaggerSettings(
         double stunSeconds,
         double stunDamage,
         double fullHoldSeconds,
-        double interruptSeconds) {
+        double interruptSeconds,
+        KnockdownSettings knockdown) {
     public static final StaggerSettings DEFAULT =
-            new StaggerSettings(100, 0.5, 4, 60, 3, 8, 3, 1.25, 60, 0.5);
+            new StaggerSettings(100, 0.5, 4, 60, 3, 8, 3, 1.25, 60, 0.5, KnockdownSettings.DEFAULT);
 
     public static final Codec<StaggerSettings> CODEC =
             RecordCodecBuilder.create(i ->
@@ -58,7 +59,12 @@ public record StaggerSettings(
                                     of("full_hold_seconds", 1, 3600, DEFAULT.fullHoldSeconds())
                                             .forGetter(StaggerSettings::fullHoldSeconds),
                                     of("interrupt_seconds", 0, 10, DEFAULT.interruptSeconds())
-                                            .forGetter(StaggerSettings::interruptSeconds))
+                                            .forGetter(StaggerSettings::interruptSeconds),
+                                    Settings.setting(
+                                                    "knockdown",
+                                                    KnockdownSettings.CODEC,
+                                                    DEFAULT.knockdown())
+                                            .forGetter(StaggerSettings::knockdown))
                             .apply(i, StaggerSettings::new));
 
     /** The size of a bar for so many players, from its size for one. */

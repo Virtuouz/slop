@@ -25,6 +25,12 @@ final class Cut {
      */
     static Impacts.Aim aim(
             Run run, Graph.Blow blow, Stand stand, double time, Vec3 place, boolean heavy) {
+        if (blow.impact().pushDirection().isPresent()) {
+            Vec3 local = blow.impact().pushDirection().get();
+            double left = run.ask().mirrored() ? -local.x : local.x;
+            Vec3 way = stand.at(Vec3.ZERO).world(new Vector3d(left, local.y, local.z), 0, 0);
+            return Impacts.Aim.along(way, heavy);
+        }
         double from = Math.max(time - AROUND, run.time(blow.at().first()));
         double to = Math.min(time + AROUND, run.time(blow.at().end()));
         List<Vec3> before = edge(run, blow, stand, time, from);
@@ -51,6 +57,20 @@ final class Cut {
             way = Vec3.directionFromRotation(0, (float) stand.yaw());
         }
         return Impacts.Aim.along(way, heavy);
+    }
+
+    // Sample the centre of the moving head, including the authored root displacement.
+    static Vec3 velocity(Run run, Graph.Blow blow, Stand stand, double time) {
+        double from = Math.max(time - AROUND, run.time(blow.at().first()));
+        double to = Math.min(time + AROUND, run.time(blow.at().end()));
+        if (to <= from) return Vec3.ZERO;
+        var a = edge(run, blow, stand, time, from);
+        var b = edge(run, blow, stand, time, to);
+        return b.getFirst()
+                .add(b.getLast())
+                .subtract(a.getFirst())
+                .subtract(a.getLast())
+                .scale(10 / (to - from));
     }
 
     /** The edge at a moment near the contact, with the body as far as its step had taken it. */

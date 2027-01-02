@@ -31,7 +31,7 @@ abstract class MouseHandlerMixin {
 
     @Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
     private void slop_magic$holdTheView(double time, CallbackInfo info) {
-        double share = Tracer.viewShare();
+        double share = Tracer.viewShare() * io.github.virtuouz.slop.magic.client.StaffView.turn();
         if (share >= 1) {
             return;
         }

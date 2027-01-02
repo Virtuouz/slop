@@ -49,6 +49,10 @@ class GroundTest {
                 "strokes":[{"points":[{},{"left":0.5},{"forward":1,"width":0}]}]
                 """;
         MarkPlan plan = (MarkPlan) layer(drawing).plan();
+        assertEquals(0, plan.bankUntil());
+        String banks = "\"bank_until\":2," + drawing;
+        assertEquals(2, ((MarkPlan) layer(banks).plan()).bankUntil());
+        assertThrows(FxMistake.class, () -> layer(banks.replace(":2,", ":3,")));
         assertEquals(3, plan.length().at(name -> 3));
         assertEquals(.5F, plan.strokes().getFirst().points().get(1).left());
         assertThrows(FxMistake.class, () -> layer(drawing.replace("left", "lefft")));

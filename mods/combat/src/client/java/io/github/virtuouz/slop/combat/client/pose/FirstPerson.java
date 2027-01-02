@@ -250,7 +250,9 @@ public final class FirstPerson {
                         : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
         ItemGrip item = ItemGrip.of(player, stack, context, left);
         float larger = body.holding() == Holding.BOTH ? TWO_HANDED : ONE_HANDED;
-        float length = Math.min(larger * outside(player, stack, left), LONGEST);
+        float usual = Math.min(larger * outside(player, stack, left), LONGEST);
+        var fit = OwnView.Fit.of(body.pose());
+        float length = body.holding() == Holding.BOTH && fit.length() > 0 ? fit.length() : usual;
         boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
         int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
         OwnView view = OwnView.of(body.pose(), side, length, body.holding(), slim);
@@ -317,9 +319,19 @@ public final class FirstPerson {
 
     /** How long a weapon is in the own view, by whether both hands are on it. */
     static float length(AbstractClientPlayer player, ItemStack stack, boolean left) {
+        return fit(player, stack, left).length();
+    }
+
+    static OwnView.Fit fit(AbstractClientPlayer player, ItemStack stack, boolean left) {
         Animations.Held held = Animations.of(player);
         boolean both = held != null && held.holding() == Holding.BOTH;
-        return Math.min((both ? TWO_HANDED : ONE_HANDED) * outside(player, stack, left), LONGEST);
+        if (both) {
+            var fit = OwnView.Fit.of(held.set().ready());
+            if (fit.length() > 0) return fit;
+        }
+        float length =
+                Math.min((both ? TWO_HANDED : ONE_HANDED) * outside(player, stack, left), LONGEST);
+        return new OwnView.Fit(length, 0, length * .8F);
     }
 
     /**

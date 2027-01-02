@@ -1,0 +1,28 @@
+{
+  "life": {
+    "hold": 32,
+    "end": 0
+  },
+  "detail": [
+    10,
+    22
+  ],
+  "values": {
+    "weapon": {
+      "from": 1
+    }
+  },
+  "layers": [
+    {
+      "kind": "slop_core:rubble",
+      "radius": 2.23,
+      "hollow": 0.24,
+      "tilt": 0.93,
+      "lift": 0.97,
+      "pieces": 12,
+      "duration": 31,
+      "delay": 1.35,
+      "throw_side": 0.95
+    }
+  ]
+}

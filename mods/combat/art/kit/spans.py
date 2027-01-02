@@ -14,6 +14,7 @@ class Span:
     sound: str = None
     cue: str = None
     hand: str = "main"
+    swing: str = None
 
     @property
     def mark(self):
@@ -23,6 +24,8 @@ class Span:
         row = dict(at=(self.start, self.end))
         if self.contact is not None:
             row["contact"] = self.contact
+        if self.swing:
+            row["swing"] = self.swing
         if self.sound:
             row["sound"] = self.sound
         if self.cue:

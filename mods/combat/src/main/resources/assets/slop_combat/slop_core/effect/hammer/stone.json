@@ -1,0 +1,39 @@
+{
+  "life": {"hold": 60, "end": 0},
+  "detail": [10, 22],
+  "values": {"distance_cut": {}},
+  "layers": [
+    {
+      "kind": "slop_core:mark",
+      "lift": 0.014,
+      "size": 0.045,
+      "duration": 60,
+      "fade": 14,
+      "length": {"by": "distance_cut", "points": [[0, 0], [1, 1]]},
+      "strokes": [{"until": 2, "points": [{"left": 0, "forward": 0, "width": 1}, {"left": 0, "forward": 1, "width": 0.85}]}]
+    },
+    {
+      "kind": "slop_core:burst",
+      "texture": "slop_core:effect/dust",
+      "count": 2,
+      "cone": 85,
+      "speed": 0.065,
+      "gravity": 0.002,
+      "spin": 5,
+      "lifetime": 7,
+      "color": "#cebfa8",
+      "size": {"by": "age", "points": [[0, 0.1], [4, 0.1984], [7, 0.32]]},
+      "alpha": {"by": "age", "points": [[0, 0.8], [2.8000000000000003, 0.55], [7, 0]]}
+    },
+    {
+      "kind": "slop_core:sparks",
+      "emit": 0,
+      "count": 5,
+      "lifetime": 7,
+      "speed": 0.18,
+      "size": 0.09,
+      "color": "#fffced",
+      "ember": "#dfb581"
+    }
+  ]
+}

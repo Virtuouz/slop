@@ -3,6 +3,12 @@ package io.github.virtuouz.slop.magic.client;
 import io.github.virtuouz.slop.core.client.choice.ChoiceLooks;
 import io.github.virtuouz.slop.magic.impl.BookPages;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
+import io.github.virtuouz.slop.magic.impl.cast.Blink;
+import io.github.virtuouz.slop.magic.impl.cast.Ember;
+import io.github.virtuouz.slop.magic.impl.cast.ForceStaff;
+import io.github.virtuouz.slop.magic.impl.cast.Prison;
+import io.github.virtuouz.slop.magic.impl.cast.StaffKit;
+import io.github.virtuouz.slop.magic.impl.cast.StaffPowers;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.data.Spell;
 import io.github.virtuouz.slop.magic.impl.trace.Course;
@@ -74,6 +80,32 @@ final class MagicHud {
         LocalPlayer player = client.player;
         if (player == null || player.isSpectator() || client.options.hideGui) {
             return;
+        }
+        StaffView.draw(graphics);
+        if (ForceStaff.isForceStaff(player.getMainHandItem())) {
+            var slots = List.of(Blink.ID, Prison.ID, StaffPowers.BEAM, StaffPowers.DOOM);
+            var kit = StaffKit.FIRST;
+            int[] seconds = {
+                kit.teleportRest() / 20,
+                kit.prisonRest() / 20,
+                kit.beamRest() / 20,
+                kit.doomRest() / 20
+            };
+            for (int i = 0; i < 4; i++) {
+                double ready = tracer.recharged(slots.get(i));
+                int x = graphics.guiWidth() / 2 - 55 + i * 28, y = graphics.guiHeight() - 70;
+                graphics.fill(x, y, x + 25, y + 12, 0x99000000 | Ember.BLACK);
+                graphics.fill(x, y + 11, x + (int) (25 * ready), y + 12, 0xff000000 | Ember.EDGE);
+                graphics.drawString(
+                        client.font,
+                        (i == 0 ? "◇" : String.valueOf(i))
+                                + (ready < 1
+                                        ? " " + (int) Math.ceil((1 - ready) * seconds[i])
+                                        : ""),
+                        x + 2,
+                        y + 2,
+                        ready < 1 ? 0xffbbbbbb : 0xffffffff);
+            }
         }
         List<ResourceLocation> pages = MagicItems.pages(player);
         Strokes strokes = new Strokes(graphics);

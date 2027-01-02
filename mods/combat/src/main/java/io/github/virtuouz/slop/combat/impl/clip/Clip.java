@@ -30,7 +30,12 @@ import java.util.TreeMap;
  * @param body the joints seen from outside
  * @param own those of the own view, or none, for the usual one
  */
-public record Clip(Map<String, Track> body, Map<String, Track> own) {
+public record Clip(
+        Map<String, Track> body, Map<String, Track> own, TorsoTurns turns, JointTake take) {
+    public Clip(Map<String, Track> body, Map<String, Track> own) {
+        this(body, own, null, null);
+    }
+
     public static final List<String> BODY =
             List.of(
                     "hips", "chest", "head", "arm_r", "elbow_r", "leg_r", "knee_r", "arm_l",
@@ -39,7 +44,7 @@ public record Clip(Map<String, Track> body, Map<String, Track> own) {
     public static final List<String> OWN = List.of("hand_r", "elbow_r", "hand_l", "elbow_l");
 
     private static final int MAGIC = 0x534C4350;
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static final float TURN = 32767;
     private static final float PLACE = 1024;
 
@@ -47,6 +52,7 @@ public record Clip(Map<String, Track> body, Map<String, Track> own) {
         body = Map.copyOf(body);
         own = Map.copyOf(own);
         check(body, BODY, OPTIONAL_BODY, "body");
+        turns = TorsoTurns.read(body);
         if (!own.isEmpty()) {
             check(own, OWN, List.of(), "own");
         }
@@ -74,9 +80,10 @@ public record Clip(Map<String, Track> body, Map<String, Track> own) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream to = new DataOutputStream(bytes)) {
             to.writeInt(MAGIC);
-            to.writeByte(VERSION);
+            to.writeByte(take == null ? 1 : VERSION);
             write(to, body);
             write(to, own);
+            if (take != null) take.write(to);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
@@ -120,11 +127,20 @@ public record Clip(Map<String, Track> body, Map<String, Track> own) {
                 throw new IllegalArgumentException("not a clip");
             }
             int version = from.readUnsignedByte();
-            if (version != VERSION) {
+            if (version != 1 && version != VERSION) {
                 throw new IllegalArgumentException(
                         "version " + version + ", this game reads " + VERSION);
             }
-            Clip clip = new Clip(readTracks(from), readTracks(from));
+            var body = readTracks(from);
+            var own = readTracks(from);
+            Clip clip =
+                    new Clip(
+                            body,
+                            own,
+                            null,
+                            version == 1
+                                    ? null
+                                    : JointTake.read(from, body.get("hips").ticks(), true));
             if (from.read() >= 0) {
                 throw new IllegalArgumentException("goes on after its end");
             }

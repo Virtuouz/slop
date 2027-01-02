@@ -58,11 +58,15 @@ class PlayingTest {
     private final Plan plan;
 
     PlayingTest() {
+        plan = makePlan(GRAPH);
+    }
+
+    private static Plan makePlan(String source) {
         Graph graph =
                 Graph.CODEC
                         .parse(
                                 com.mojang.serialization.JsonOps.INSTANCE,
-                                com.google.gson.JsonParser.parseString(GRAPH))
+                                com.google.gson.JsonParser.parseString(source))
                         .getOrThrow();
         Track still =
                 new Track(
@@ -70,7 +74,7 @@ class PlayingTest {
                                 new Track.Key(0, 0, 1, 0, 0, 0, 0, 1),
                                 new Track.Key(40, 0, 1, 0, 0, 0, 0, 1)));
         BladePath path = new BladePath(Map.of("main", still));
-        plan = Plan.of(ID, graph, id -> path).getOrThrow();
+        return Plan.of(ID, graph, id -> path).getOrThrow();
     }
 
     private Run run(String node, double start) {
@@ -414,6 +418,19 @@ class PlayingTest {
     }
 
     @Test
+    void lateHeldStepReachesThePlantAtTheBlendEnd() {
+        Playing clock = new Playing(r -> 1.5);
+        clock.hold(105, run("far", 0));
+        clock.at(109);
+        clock.hold(110, null);
+        clock.tick(112, run("far", 110), false);
+        assertEquals(0, clock.at(111).tick(), 1e-8);
+        assertEquals(0.75, clock.at(111.25).tick(), 1e-8);
+        assertEquals(1.5, clock.at(111.5).tick(), 1e-8);
+        assertEquals(2, clock.at(112).tick(), 1e-8);
+    }
+
+    @Test
     void whoHoldsOnStandsInTheFirstFrameAndGoesOnFromIt() {
         Run heavy = run("two", 0);
         for (int tick = 100; tick < 110; tick++) {
@@ -466,5 +483,22 @@ class PlayingTest {
             assertEquals(1, clock.at(108).weight());
             assertNull(clock.at(118));
         }
+    }
+
+    @Test
+    void shortMeasuredRestLeavesTimeForTheGuardJoin() {
+        var shortRest = makePlan(GRAPH.replace("[30, 40]", "[30, 33]"));
+        var ask = new Ask(ID, 1, 1, 1, false, Set.of(), Steering.NONE);
+        var run = Run.at(1, shortRest, ask, "one", -1, StepWay.NONE, 100, 0, 0, false);
+        var measured = new Playing(r -> Double.POSITIVE_INFINITY, r -> true);
+        for (var clock : List.of(playing, measured)) {
+            clock.tick(101, run, false);
+            clock.at(104);
+            clock.at(108);
+        }
+        assertNull(playing.at(111));
+        assertEquals(33, measured.at(111).tick(), .001);
+        assertEquals(.15625, measured.at(111).weight(), .001);
+        assertNull(measured.at(112));
     }
 }

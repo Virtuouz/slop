@@ -15,6 +15,7 @@ import io.github.virtuouz.slop.core.impl.fx.MarkPlan;
 import io.github.virtuouz.slop.core.impl.fx.Playing;
 import io.github.virtuouz.slop.core.impl.fx.RingPlan;
 import io.github.virtuouz.slop.core.impl.fx.RoundPlan;
+import io.github.virtuouz.slop.core.impl.fx.RubblePlan;
 import io.github.virtuouz.slop.core.impl.fx.SparksPlan;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -90,6 +91,7 @@ public final class FxClient {
         float day;
         double distance;
         int level;
+        boolean rubble;
         Set<String> firstBones = Set.of();
         Set<String> secondBones = Set.of();
 
@@ -104,6 +106,7 @@ public final class FxClient {
         }
 
         void begin(FxFile file) {
+            rubble = false;
             layers = new FxLayer[file.layers().size()];
             broken = new boolean[layers.length];
             firstBones = new HashSet<>();
@@ -111,6 +114,7 @@ public final class FxClient {
             for (int i = 0; i < layers.length; i++) {
                 FxFile.Layer layer = file.layers().get(i);
                 layers[i] = FxLayers.begin(layer.plan());
+                rubble |= layers[i] instanceof RubbleLayer;
                 wantBones(layer.at());
                 wantBones(layer.far());
             }
@@ -154,6 +158,7 @@ public final class FxClient {
         BuiltInKinds.register();
         FxLayers.register(BurstPlan.class, BurstLayer::new);
         FxLayers.register(MarkPlan.class, MarkLayer::new);
+        FxLayers.register(RubblePlan.class, RubbleLayer::new);
         FxLayers.register(RoundPlan.class, RoundLayer::new);
         FxLayers.register(RingPlan.class, RingLayer::new);
         FxLayers.register(FirePlan.class, FireLayer::new);
@@ -591,6 +596,11 @@ public final class FxClient {
                 (amount == ParticleStatus.DECREASED ? 1 : amount == ParticleStatus.MINIMAL ? 2 : 0)
                         + (SceneSkies.shaderPack() ? 1 : 0);
         int vertices = 0;
+        int craters = 0;
+        for (int i = 0; i < Math.min(MOST, shown.size()); i++) {
+            Live live = shown.get(i);
+            if (live.rubble && !live.playing.file().warning()) craters++;
+        }
         // Layer by layer, the farthest first, so that the nearer paints over it: a halo before her
         // flames seen from the front, behind them seen from behind.
         List<Piece> pieces = new ArrayList<>();
@@ -603,6 +613,8 @@ public final class FxClient {
             int byDistance =
                     live.distance > file.detail()[1] ? 2 : live.distance > file.detail()[0] ? 1 : 0;
             int byCount = n < FULL ? 0 : n < LESS ? 1 : 2;
+            // Only the nearest crater needs all the bevels and split branches.
+            if (live.rubble && !file.warning()) byCount = --craters == 0 ? 0 : craters < 3 ? 1 : 2;
             live.level = Math.min(FxFile.PLAIN, Math.max(byDistance, byCount) + plainer);
             FxDraw d = context(live, eye, partialTick);
             d.buffers = context.consumers();
@@ -621,17 +633,26 @@ public final class FxClient {
         }
         List<Piece> marks = new ArrayList<>();
         for (Piece piece : pieces) {
-            if (piece.live.layers[piece.layer] instanceof MarkLayer mark
-                    && !piece.live.playing.file().warning()
+            if (piece.live.layers[piece.layer] instanceof GroundMark mark
+                    && (mark instanceof RubbleLayer || !piece.live.playing.file().warning())
                     && mark.active(piece.d)) marks.add(piece);
         }
         int limit = 48 >> Math.min(2, plainer);
+        marks.sort((a, b) -> {
+            int age = Float.compare(a.d.in.get("age"), b.d.in.get("age"));
+            return age != 0 ? age : Double.compare(a.distance, b.distance);
+        });
+        // Prefer near impacts within the same tick. Expired slabs never pop back in.
+        int remaining = 96 >> Math.min(2, plainer);
+        for (Piece piece : marks) {
+            if (piece.live.layers[piece.layer] instanceof RubbleLayer rubble)
+                remaining = rubble.reserve(piece.d, remaining);
+        }
         if (marks.size() >= limit) {
-            marks.sort((a, b) -> Float.compare(a.d.in.get("age"), b.d.in.get("age")));
             // At capacity the oldest starts closing, leaving room for the next impact.
             for (int i = limit - 1; i < marks.size(); i++) {
                 Piece old = marks.get(i);
-                MarkLayer mark = (MarkLayer) old.live.layers[old.layer];
+                GroundMark mark = (GroundMark) old.live.layers[old.layer];
                 mark.retire(old.d, i >= limit);
             }
         }
@@ -640,7 +661,14 @@ public final class FxClient {
             int warning =
                     Boolean.compare(
                             a.live.playing.file().warning(), b.live.playing.file().warning());
-            return warning != 0 ? warning : Double.compare(b.distance, a.distance);
+            if (warning != 0) return warning;
+            // Keep repeated ground layers together to avoid flushing the atlas per impact.
+            if (!a.live.playing.file().warning()) {
+                int group = Boolean.compare(a.live.rubble, b.live.rubble);
+                if (group != 0) return group;
+                if (a.live.rubble && a.layer != b.layer) return Integer.compare(a.layer, b.layer);
+            }
+            return Double.compare(b.distance, a.distance);
         });
         for (Piece piece : pieces) {
             FxDraw d = piece.d;

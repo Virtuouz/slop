@@ -117,3 +117,52 @@ if (project.hasProperty('shots')) tasks.named('processGametestResources') {
         filter { line -> line.replace('slop_combat_test:wheel', 'slop_combat:trial_evade') }
     }
 }
+
+// Same Python suite as the art-kit check in CI, also usable on a build host.
+tasks.register('artTest', Exec) {
+    dependsOn 'prepareSketch'
+    workingDir rootDir
+    commandLine 'python3', '-B', '-m', 'unittest', 'discover', '-s', 'mods/combat/art/test'
+}
+
+// Test the same compiled paths as the stand without registering the trial mace.
+def hammerFixture = tasks.register('hammerFixture', Exec) {
+    dependsOn 'prepareSketch'
+    workingDir rootDir
+    commandLine 'python3', '-B', 'mods/combat/art/trial/hammer/main/pack.py', '--fixture'
+}
+tasks.named('processGametestResources') {
+    dependsOn hammerFixture
+    from(layout.buildDirectory.dir('hammerFixture/data/sketch/slop_combat/calibration')) {
+        into 'data/sketch/slop_combat/calibration'
+    }
+    from(layout.buildDirectory.dir('hammerFixture/data/sketch/slop_combat')) {
+        into 'hammerFixture'
+        include 'graph/*.json', 'profile/*.json', 'path/*.json'
+    }
+}
+
+// Use the same compiled scythe paths as the combined stand.
+def scytheFixture = tasks.register('scytheFixture', Exec) {
+    dependsOn 'prepareSketch'
+    workingDir rootDir
+    commandLine 'python3', '-B', 'mods/combat/art/trial/scythe/main/pack.py', '--fixture'
+}
+tasks.named('processGametestResources') {
+    dependsOn scytheFixture
+    from(layout.buildDirectory.dir('scytheFixture/data/sketch/slop_combat')) {
+        into 'scytheFixture'
+        include 'graph/*.json', 'profile/*.json', 'path/*.json'
+    }
+}
+
+// One provider name per file. No shared service descriptor in source control.
+def weaponRules = fileTree('src/main/weaponRules') { include '*.txt' }
+tasks.named('processResources') {
+    inputs.files(weaponRules)
+    doLast {
+        def service = new File(destinationDir, 'META-INF/services/io.github.virtuouz.slop.combat.impl.weapon.WeaponRule')
+        service.parentFile.mkdirs()
+        service.text = weaponRules.files.sort().collect { it.text.trim() }.join('\n') + '\n'
+    }
+}

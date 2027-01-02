@@ -9,11 +9,17 @@ import json
 import os
 
 from bake import X, Y, Z, apply, mul, rot
-from kit import IDENTITY, PIXEL, RES, ROOT, ZERO, Pose, key
+from kit import IDENTITY, PIXEL, RES, ZERO, Pose, key
 from kit.haft import clearance, dot, nearest
 from kit.spine import down as spine_down, orientation as waist_orientation
 
-MODEL = ROOT/"mods/weapons/art/drafts/models3d/great_hammer/calibration.json"
+# Scale both drums and the cage about the socket. Keep the butt and wraps fixed.
+DRUM = .85
+JOINT = 36/32-.05
+RADIUS = 12/32*DRUM
+CENTER = JOINT+RADIUS
+TIP = JOINT+2*RADIUS
+CAP = 28/32*DRUM
 PX = 1/PIXEL  # model pixels to a block
 ARM, ELBOW = 9, 4
 
@@ -373,13 +379,15 @@ class Weapon:
 
 def _parts():
     """Head C, the caged relic drums, as boxes of the model's own measures: 80 by 56 by 24
-    texels at 32 a block, the grip 20 texels from the butt. Fractions of grip to tip (60)."""
-    t = 1/60
+    texels at 32 a block, the grip 20 texels from the butt. Return blocks."""
+    joint = JOINT*32
     rows = [
         (-20, -17, 5, 5, 1, 0),      # butt cap
-        (-17, 36, 3, 3, 0, 0),       # haft
+        (-17, joint, 3, 3, 0, 0),       # haft
         (-8, 8, 4, 4, 1, 0),         # wraps under the fists
-        (30, 36, 6, 6, 1, 0),        # socket
+        (joint-6, joint, 6, 6, 1, 0),        # socket
+    ]
+    drums = [
         (37, 40, 38, 9, 1, 0),       # floor of the cage
         (56, 59, 38, 9, 1, 0),       # roof
         (40, 56, 4, 4, 0, 0),        # post, and what the cage keeps
@@ -387,34 +395,33 @@ def _parts():
         (59, 60, 6, 6, 1, 0),        # keystone
     ]
     for s in (-1, 1):
-        rows += [(36, 60, 7, 18, 2, s*24.5),   # a drum, eight-sided as far as boxes go
+        drums += [(36, 60, 7, 18, 2, s*24.5),   # a drum, eight-sided as far as boxes go
                  (38, 58, 7, 24, 2, s*24.5),
                  (40, 56, 2, 16, 1, s*20),     # its hoop
                  (41, 55, 1.5, 1.5, 1, s*12)]  # a bar of the cage
-    return tuple(tuple(v*t for v in row[:4])+(row[4], row[5]*t) for row in rows)
+    for a, b, w, d, paint, y in drums:
+        rows.append((joint+(a-36)*DRUM, joint+(b-36)*DRUM, w*DRUM, d*DRUM, paint, y*DRUM))
+    return [(a/32, b/32, w/32, d/32, paint, y/32) for a, b, w, d, paint, y in rows]
 
 
 def hammer(shift=0):
-    """Move the main grip toward the butt by shift texels, keeping the model full size."""
+    """Move the main grip toward the butt by shift texels without resizing the prop."""
     offset = shift/32
-    calibration = json.loads(MODEL.read_text())
-    for field in ("min", "base", "max"):
-        calibration[field] += offset
-    for section in calibration["sections"].values():
-        for point in section:
-            point[2] += offset
-    base = calibration["base"]
+    base = TIP+offset
+    inner = .656*DRUM
+    face = [[0, y, CENTER+offset] for y in (CAP, inner, -inner, -CAP)]
+    sections = dict(haft=[[0, 0, -.625+offset], [0, 0, JOINT+offset]], face=face, head=face[1:3])
+    calibration = dict(min=base, base=base, max=base, sections=sections)
     if not .01 <= calibration["min"] <= base <= calibration["max"] <= 32 or any(
             sqrt(sum(x*x for x in p)) > base
             for section in calibration["sections"].values() for p in section):
         raise ValueError("Calibration requires lengths in .01 to 32 and sections within base")
-    scale = 60/(60+shift)
-    parts = tuple(((a+shift/60)*scale, (b+shift/60)*scale, w*scale, d*scale, paint, y*scale)
+    parts = tuple(((a+offset)/base, (b+offset)/base, w/base, d/base, paint, y/base)
                   for a, b, w, d, paint, y in _parts())
     return Weapon(
         name="great_hammer", calibration=calibration, item="minecraft:mace",
-        surface="head", solid="haft", radius=.2, stagger=24, parts=parts,
-        head=(1.125+offset, 1.875+offset, .875, .375), slide=(-8.2+offset*PX, 15), notes=[], half_turn=True)
+        surface="head", solid="haft", radius=.2*DRUM, stagger=24, parts=parts,
+        head=(JOINT+offset, base, CAP, RADIUS), slide=(-8.2+offset*PX, 15), notes=[], half_turn=True)
 
 
 HAMMER = hammer(int(os.getenv("SLOP_HAMMER_GRIP", "0")))

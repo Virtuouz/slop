@@ -12,3 +12,26 @@ dependencies {
 tasks.named('processTestResources') {
     from('art/drafts/models3d') { into 'assets/trial/weapon_models' }
 }
+
+// Registration runs before datapack reload. Index the per-item descriptors at build time.
+def weaponEntries = fileTree('src/main/resources/weapon_entries') { include '*.json' }
+tasks.named('processResources') {
+    inputs.files(weaponEntries)
+    doLast {
+        def lang = new File(destinationDir, 'assets/slop_weapons/lang/en_us.json')
+        def strings = new groovy.json.JsonSlurper().parse(file('src/main/resources/assets/slop_weapons/lang/en_us.json'))
+        def items = new TreeMap()
+        weaponEntries.files.sort().each { entry ->
+            def row = new groovy.json.JsonSlurper().parse(entry)
+            def id = entry.name - '.json'
+            if (!(id ==~ /[a-z][a-z0-9_]*/) || row.parts.size() != 2)
+                throw new GradleException("Invalid weapon entry ${entry}")
+            items[id] = row
+            row.lang.each { key, value ->
+                if (strings.put(key, value) != null) throw new GradleException("Duplicate translation ${key}")
+            }
+        }
+        lang.setText(groovy.json.JsonOutput.toJson(strings), 'UTF-8')
+        new File(destinationDir, 'slop_weapon_items.json').setText(groovy.json.JsonOutput.toJson(items), 'UTF-8')
+    }
+}
