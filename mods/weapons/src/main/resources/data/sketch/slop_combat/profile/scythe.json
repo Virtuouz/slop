@@ -1,0 +1,4989 @@
+{
+  "version": 2,
+  "rules": {
+    "openers": [
+      {
+        "when": [
+          "sprint",
+          "air",
+          "apex"
+        ],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "apex",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "sprint",
+          "air",
+          "rising"
+        ],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "rising",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "sprint",
+          "air",
+          "falling"
+        ],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "falling",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "air"
+        ],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "jump",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "sprint"
+        ],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "sprint",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "crouch"
+        ],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "crouch",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "back"
+        ],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "back",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "left"
+        ],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "left",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "right"
+        ],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "right",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "forward"
+        ],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "forward",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [],
+        "target": {
+          "graph": "sketch:scythe",
+          "node": "reap",
+          "entry": "catch"
+        }
+      }
+    ],
+    "nodes": {
+      "reap": {
+        "motion": {
+          "support": "sketch:reap",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 6.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 6.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 6.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 6.5,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 6.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 6.5,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 6.5,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 6.5,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 6.5,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 6.5,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "wheel",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 26.0
+          }
+        ],
+        "budget": {
+          "damage": 1.6,
+          "stagger": 24,
+          "push": 0.02,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "reap": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.46875,
+              "stagger": 0.5,
+              "push": 0.5,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "ground": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.53125,
+              "stagger": 0.5,
+              "push": 0.5,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              26.0,
+              26.0,
+              26.0
+            ]
+          ]
+        }
+      },
+      "wheel": {
+        "motion": {
+          "support": "sketch:wheel",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 8.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 8.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 8.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 8.75,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 8.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 8.75,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 8.75,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 8.75,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 8.75,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 8.75,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 14.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 14.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 14.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 14.5,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 14.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 14.5,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 14.5,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 14.5,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 14.5,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 14.5,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": 0
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": 0
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": 0
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": 0
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": 0
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": 0
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": 0
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": 0
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": 0
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": 0
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.25,
+            "late": 12.0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "plant",
+              "entry": 0
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 29.25
+          }
+        ],
+        "budget": {
+          "damage": 1.92,
+          "stagger": 24,
+          "push": 0.06,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "air_a": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.3385416666666667,
+              "stagger": 0.3333333333333333,
+              "push": 0.16666666666666669,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          },
+          "air_b": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.3385416666666667,
+              "stagger": 0.3333333333333333,
+              "push": 0.16666666666666669,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          },
+          "butt": {
+            "hand": "main",
+            "surface": "butt",
+            "solid": "haft",
+            "share": {
+              "damage": 0.3229166666666667,
+              "stagger": 0.3333333333333333,
+              "push": 0.6666666666666667,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              29.25,
+              29.25,
+              29.25
+            ]
+          ]
+        }
+      },
+      "plant": {
+        "motion": {
+          "support": "sketch:plant",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 7.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 7.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 7.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 7.75,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 7.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 7.75,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 7.75,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 7.75,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 7.75,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 7.75,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 13.75,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 20.75
+          }
+        ],
+        "budget": {
+          "damage": 2.7,
+          "stagger": 24,
+          "push": 1.2899999999999998,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "plant": {
+            "hand": "main",
+            "surface": "point",
+            "solid": "haft",
+            "share": {
+              "damage": 0.7037037037037036,
+              "stagger": 0.5,
+              "push": 0.11627906976744187,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "haul": {
+            "hand": "main",
+            "surface": "point",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2962962962962963,
+              "stagger": 0.5,
+              "push": 0.8837209302325582,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              20.75,
+              20.75,
+              20.75
+            ]
+          ]
+        }
+      },
+      "forward": {
+        "motion": {
+          "support": "sketch:forward",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.5,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 25.0
+          }
+        ],
+        "budget": {
+          "damage": 2.78,
+          "stagger": 24,
+          "push": 0.2,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "advance": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              25.0,
+              25.0,
+              25.0
+            ]
+          ]
+        }
+      },
+      "back": {
+        "motion": {
+          "support": "sketch:back",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 20.0,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 27.0
+          }
+        ],
+        "budget": {
+          "damage": 3,
+          "stagger": 24,
+          "push": 1.7,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "hook": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              27.0,
+              27.0,
+              27.0
+            ]
+          ]
+        }
+      },
+      "crouch": {
+        "motion": {
+          "support": "sketch:crouch",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 27.25,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 34.0
+          }
+        ],
+        "budget": {
+          "damage": 3.7800000000000002,
+          "stagger": 24,
+          "push": 1.57,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "grass": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.38359788359788355,
+              "stagger": 0.5,
+              "push": 0.012738853503184712,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "lift": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.6164021164021164,
+              "stagger": 0.5,
+              "push": 0.9872611464968153,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              34.0,
+              34.0,
+              34.0
+            ]
+          ]
+        }
+      },
+      "jump": {
+        "motion": {
+          "support": "sketch:jump",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 17.25,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 21.0
+          }
+        ],
+        "budget": {
+          "damage": 2.33,
+          "stagger": 24,
+          "push": 1.6,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "guillotine": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              21.0,
+              21.0,
+              21.0
+            ]
+          ]
+        }
+      },
+      "sprint": {
+        "motion": {
+          "support": "sketch:sprint",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 22.0,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 28.0
+          }
+        ],
+        "budget": {
+          "damage": 3.11,
+          "stagger": 24,
+          "push": 0.52,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "drag": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.3536977491961415,
+              "stagger": 0.5,
+              "push": 0.19230769230769232,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "tear": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.6463022508038585,
+              "stagger": 0.5,
+              "push": 0.8076923076923076,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              28.0,
+              28.0,
+              28.0
+            ]
+          ]
+        }
+      },
+      "left": {
+        "motion": {
+          "support": "sketch:left",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 27.0
+          }
+        ],
+        "budget": {
+          "damage": 3.0,
+          "stagger": 24,
+          "push": 0.27,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "left_orbit_a": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.4666666666666666,
+              "stagger": 0.5,
+              "push": 0.07407407407407407,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "left_orbit_b": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.5333333333333333,
+              "stagger": 0.5,
+              "push": 0.9259259259259258,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              27.0,
+              27.0,
+              27.0
+            ]
+          ]
+        }
+      },
+      "right": {
+        "motion": {
+          "support": "sketch:right",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19.75,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 27.0
+          }
+        ],
+        "budget": {
+          "damage": 3.0,
+          "stagger": 24,
+          "push": 0.27,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "right_orbit_a": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.4666666666666666,
+              "stagger": 0.5,
+              "push": 0.07407407407407407,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "right_orbit_b": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.5333333333333333,
+              "stagger": 0.5,
+              "push": 0.9259259259259258,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              27.0,
+              27.0,
+              27.0
+            ]
+          ]
+        }
+      },
+      "rising": {
+        "motion": {
+          "support": "sketch:rising",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 27.0
+          }
+        ],
+        "budget": {
+          "damage": 3.0,
+          "stagger": 24,
+          "push": 1.57,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "rising_boot": {
+            "hand": "main",
+            "surface": "boot",
+            "solid": "boot",
+            "share": {
+              "damage": 0.19999999999999998,
+              "stagger": 0.5,
+              "push": 0.012738853503184712,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "rising_rise": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.7999999999999999,
+              "stagger": 0.5,
+              "push": 0.9872611464968153,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              27.0,
+              27.0,
+              27.0
+            ]
+          ]
+        }
+      },
+      "apex": {
+        "motion": {
+          "support": "sketch:apex",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 27.0
+          }
+        ],
+        "budget": {
+          "damage": 3.0,
+          "stagger": 24,
+          "push": 1.57,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "apex_boot": {
+            "hand": "main",
+            "surface": "boot",
+            "solid": "boot",
+            "share": {
+              "damage": 0.19999999999999998,
+              "stagger": 0.5,
+              "push": 0.012738853503184712,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "apex_rise": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.7999999999999999,
+              "stagger": 0.5,
+              "push": 0.9872611464968153,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              27.0,
+              27.0,
+              27.0
+            ]
+          ]
+        }
+      },
+      "falling": {
+        "motion": {
+          "support": "sketch:falling",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "apex"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "apex",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "rising"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "rising",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint",
+              "air",
+              "falling"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "falling",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "jump",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "sprint",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "crouch",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "back",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "forward",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 16.0,
+            "late": 0,
+            "when": [],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "reap",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 0,
+            "close": 27.0
+          }
+        ],
+        "budget": {
+          "damage": 3.0,
+          "stagger": 24,
+          "push": 1.57,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "falling_boot": {
+            "hand": "main",
+            "surface": "boot",
+            "solid": "boot",
+            "share": {
+              "damage": 0.19999999999999998,
+              "stagger": 0.5,
+              "push": 0.012738853503184712,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "falling_rise": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.7999999999999999,
+              "stagger": 0.5,
+              "push": 0.9872611464968153,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              27.0,
+              27.0,
+              27.0
+            ]
+          ]
+        }
+      },
+      "wide_back": {
+        "motion": {
+          "support": "sketch:wide_back",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 4.0,
+          "stagger": 24,
+          "push": 1.23,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_back_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2125,
+              "stagger": 0.3333333333333333,
+              "push": 0.032520325203252036,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          },
+          "wide_back_2": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2125,
+              "stagger": 0.3333333333333333,
+              "push": 0.032520325203252036,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          },
+          "wide_back_3": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.575,
+              "stagger": 0.3333333333333333,
+              "push": 0.9349593495934959,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              29.0,
+              29.0,
+              29.0
+            ]
+          ]
+        }
+      },
+      "wide_crouch": {
+        "motion": {
+          "support": "sketch:wide_crouch",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 3.15,
+          "stagger": 24,
+          "push": 1.19,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_crouch_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2698412698412698,
+              "stagger": 0.5,
+              "push": 0.033613445378151266,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "wide_crouch_2": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.7301587301587301,
+              "stagger": 0.5,
+              "push": 0.9663865546218487,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              20.0,
+              20.0,
+              20.0
+            ]
+          ]
+        }
+      },
+      "wide_forward": {
+        "motion": {
+          "support": "sketch:wide_forward",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 4.0,
+          "stagger": 24,
+          "push": 1.23,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_forward_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2125,
+              "stagger": 0.3333333333333333,
+              "push": 0.032520325203252036,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          },
+          "wide_forward_2": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2125,
+              "stagger": 0.3333333333333333,
+              "push": 0.032520325203252036,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          },
+          "wide_forward_3": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.575,
+              "stagger": 0.3333333333333333,
+              "push": 0.9349593495934959,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              39.0,
+              39.0,
+              39.0
+            ]
+          ]
+        }
+      },
+      "wide_jump": {
+        "motion": {
+          "support": "sketch:wide_jump",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 4.0,
+          "stagger": 24,
+          "push": 1.23,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_jump_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2125,
+              "stagger": 0.3333333333333333,
+              "push": 0.032520325203252036,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          },
+          "wide_jump_2": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2125,
+              "stagger": 0.3333333333333333,
+              "push": 0.032520325203252036,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          },
+          "wide_jump_3": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.575,
+              "stagger": 0.3333333333333333,
+              "push": 0.9349593495934959,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              29.0,
+              29.0,
+              29.0
+            ]
+          ]
+        }
+      },
+      "wide_left": {
+        "motion": {
+          "support": "sketch:wide_left",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 14,
+            "late": 0,
+            "when": [
+              "hurt"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "wide_left2",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 14,
+            "late": 0,
+            "when": []
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 2.3,
+          "stagger": 24,
+          "push": 1.15,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_left_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              23.0,
+              23.0,
+              23.0
+            ]
+          ]
+        }
+      },
+      "wide_left2": {
+        "motion": {
+          "support": "sketch:wide_left2",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 9,
+            "late": 0,
+            "when": [
+              "hurt"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "wide_left3",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 9,
+            "late": 0,
+            "when": []
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 2.3,
+          "stagger": 24,
+          "push": 1.15,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_left2_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              18.0,
+              18.0,
+              18.0
+            ]
+          ]
+        }
+      },
+      "wide_left3": {
+        "motion": {
+          "support": "sketch:wide_left3",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 8,
+            "late": 0,
+            "when": [
+              "hurt"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "wide_left4",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 8,
+            "late": 0,
+            "when": []
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 2.3,
+          "stagger": 24,
+          "push": 1.15,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_left3_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              17.0,
+              17.0,
+              17.0
+            ]
+          ]
+        }
+      },
+      "wide_left4": {
+        "motion": {
+          "support": "sketch:wide_left4",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 2.3,
+          "stagger": 24,
+          "push": 1.15,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_left4_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              16.0,
+              16.0,
+              16.0
+            ]
+          ]
+        }
+      },
+      "wide_reap": {
+        "motion": {
+          "support": "sketch:wide_reap",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 5.699999999999999,
+          "stagger": 24,
+          "push": 1.3099999999999998,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_reap_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.14912280701754388,
+              "stagger": 0.2,
+              "push": 0.030534351145038174,
+              "exhaustion": 0.2,
+              "proc": 0.2,
+              "resource": 0.2,
+              "wear": 0.2
+            }
+          },
+          "wide_reap_2": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.14912280701754388,
+              "stagger": 0.2,
+              "push": 0.030534351145038174,
+              "exhaustion": 0.2,
+              "proc": 0.2,
+              "resource": 0.2,
+              "wear": 0.2
+            }
+          },
+          "wide_reap_3": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.14912280701754388,
+              "stagger": 0.2,
+              "push": 0.030534351145038174,
+              "exhaustion": 0.2,
+              "proc": 0.2,
+              "resource": 0.2,
+              "wear": 0.2
+            }
+          },
+          "wide_reap_4": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.14912280701754388,
+              "stagger": 0.2,
+              "push": 0.030534351145038174,
+              "exhaustion": 0.2,
+              "proc": 0.2,
+              "resource": 0.2,
+              "wear": 0.2
+            }
+          },
+          "wide_reap_5": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.4035087719298246,
+              "stagger": 0.2,
+              "push": 0.8778625954198473,
+              "exhaustion": 0.2,
+              "proc": 0.2,
+              "resource": 0.2,
+              "wear": 0.2
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              50.0,
+              50.0,
+              50.0
+            ]
+          ]
+        }
+      },
+      "wide_right": {
+        "motion": {
+          "support": "sketch:wide_right",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 14,
+            "late": 0,
+            "when": [
+              "hurt"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "wide_right2",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 14,
+            "late": 0,
+            "when": []
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 2.3,
+          "stagger": 24,
+          "push": 1.15,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_right_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              23.0,
+              23.0,
+              23.0
+            ]
+          ]
+        }
+      },
+      "wide_right2": {
+        "motion": {
+          "support": "sketch:wide_right2",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 9,
+            "late": 0,
+            "when": [
+              "hurt"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "wide_right3",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 9,
+            "late": 0,
+            "when": []
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 2.3,
+          "stagger": 24,
+          "push": 1.15,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_right2_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              18.0,
+              18.0,
+              18.0
+            ]
+          ]
+        }
+      },
+      "wide_right3": {
+        "motion": {
+          "support": "sketch:wide_right3",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 8,
+            "late": 0,
+            "when": [
+              "hurt"
+            ],
+            "target": {
+              "graph": "sketch:scythe",
+              "node": "wide_right4",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "auto",
+            "open": 0,
+            "yield_at": 8,
+            "late": 0,
+            "when": []
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 2.3,
+          "stagger": 24,
+          "push": 1.15,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_right3_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              17.0,
+              17.0,
+              17.0
+            ]
+          ]
+        }
+      },
+      "wide_right4": {
+        "motion": {
+          "support": "sketch:wide_right4",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 2.3,
+          "stagger": 24,
+          "push": 1.15,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_right4_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              16.0,
+              16.0,
+              16.0
+            ]
+          ]
+        }
+      },
+      "wide_rising": {
+        "motion": {
+          "support": "sketch:wide_rising",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 4.85,
+          "stagger": 24,
+          "push": 1.27,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_rising_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.1752577319587629,
+              "stagger": 0.25,
+              "push": 0.031496062992125984,
+              "exhaustion": 0.25,
+              "proc": 0.25,
+              "resource": 0.25,
+              "wear": 0.25
+            }
+          },
+          "wide_rising_2": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.1752577319587629,
+              "stagger": 0.25,
+              "push": 0.031496062992125984,
+              "exhaustion": 0.25,
+              "proc": 0.25,
+              "resource": 0.25,
+              "wear": 0.25
+            }
+          },
+          "wide_rising_3": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.1752577319587629,
+              "stagger": 0.25,
+              "push": 0.031496062992125984,
+              "exhaustion": 0.25,
+              "proc": 0.25,
+              "resource": 0.25,
+              "wear": 0.25
+            }
+          },
+          "wide_rising_4": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.4742268041237113,
+              "stagger": 0.25,
+              "push": 0.905511811023622,
+              "exhaustion": 0.25,
+              "proc": 0.25,
+              "resource": 0.25,
+              "wear": 0.25
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              34.0,
+              34.0,
+              34.0
+            ]
+          ]
+        }
+      },
+      "wide_sprint": {
+        "motion": {
+          "support": "sketch:wide_sprint",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 4.0,
+          "stagger": 24,
+          "push": 1.23,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wide_sprint_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2125,
+              "stagger": 0.3333333333333333,
+              "push": 0.032520325203252036,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          },
+          "wide_sprint_2": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2125,
+              "stagger": 0.3333333333333333,
+              "push": 0.032520325203252036,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          },
+          "wide_sprint_3": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.575,
+              "stagger": 0.3333333333333333,
+              "push": 0.9349593495934959,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              39.0,
+              39.0,
+              39.0
+            ]
+          ]
+        }
+      }
+    },
+    "binding": {
+      "stance": "sketch:scythe",
+      "rig": "sketch:player",
+      "main": "sketch:scythe",
+      "manifest": "sketch:scythe",
+      "required": [
+        "sketch:scythe",
+        "sketch:scythe_special",
+        "sketch:scythe_harvest",
+        "sketch:scythe_halo"
+      ],
+      "responses": {},
+      "milestones": []
+    }
+  }
+}

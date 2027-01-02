@@ -1,0 +1,129 @@
+{
+  "revision": "e705fa4d84f854bc",
+  "rig": "sketch:player",
+  "stance": "sketch:cut",
+  "stance_sha256": "c2239facfed532cf0f9ada45b3c9f44bf0a6ead13e336f2308b71fb390c497a9",
+  "support": {
+    "sketch:main": {
+      "clip": "sketch:main",
+      "sha256": "7cbc683679d365bf99ac5dafb7edc02d5ef3ee413b84942d678337f024538401",
+      "ticks": 62,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:main_slam": {
+      "clip": "sketch:main_slam",
+      "sha256": "8bd46e797fb6290c00f632eb944e2f71c32690b3808f0a47bcb931d14620b953",
+      "ticks": 41,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:ram": {
+      "clip": "sketch:ram",
+      "sha256": "54c5472866b53f658bb030a5f93ff78eaa69193ef9d4e31658ea8734fcc3fb77",
+      "ticks": 28,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:push": {
+      "clip": "sketch:push",
+      "sha256": "8575c9df5fb6b0f1685511422eec5fa4142d819aa1c434c036f23818bf306eb3",
+      "ticks": 25,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:stake_left": {
+      "clip": "sketch:stake_left",
+      "sha256": "4b87abc8ef6c71fd423813b552612cb29cb0068a051016fcb14ebc7d8a4063f4",
+      "ticks": 30,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:stake_right": {
+      "clip": "sketch:stake_right",
+      "sha256": "25d737964b5a9f8613e22231be80a1bc93140b6fb3b39d39099b79d29332e399",
+      "ticks": 31,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:quake": {
+      "clip": "sketch:quake",
+      "sha256": "ce7b098db2572d3613cc27fe9ef3292b70ef67ed30f15afb57ee9152280af408",
+      "ticks": 28,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wheel_air": {
+      "clip": "sketch:wheel_air",
+      "sha256": "181d5a6536ba7613ee03cf9ddef4396945f72753a6f3ad08526919797dcd08d1",
+      "ticks": 32,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:gate": {
+      "clip": "sketch:gate",
+      "sha256": "b9c817ebb3191d5abb26b58b933831dd1d719ddfadb455b0303744b4c31a9081",
+      "ticks": 30,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:vault": {
+      "clip": "sketch:vault",
+      "sha256": "f0096ad81ac11fa81b61befc44ca42a273cfe43c1d9cbcb38233b06d8aa7ffd0",
+      "ticks": 53,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:special": {
+      "clip": "sketch:special",
+      "sha256": "f0330c2a5fbcf2780f55efca9f2274ffe80991da2d3a26fa80427d298100ee44",
+      "ticks": 145,
+      "sockets": {
+        "main": "sketch:great_hammer"
+      },
+      "bridges": [
+        "catch"
+      ]
+    }
+  }
+}

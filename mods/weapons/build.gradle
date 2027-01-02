@@ -35,3 +35,17 @@ tasks.named('processResources') {
         new File(destinationDir, 'slop_weapon_items.json').setText(groovy.json.JsonOutput.toJson(items), 'UTF-8')
     }
 }
+
+// Keep each compiled take with its hit path. Both sides read the same support samples.
+tasks.named('processResources') {
+    ['hammer', 'scythe'].each { name ->
+        def bundle = zipTree("art/poles/${name}.zip")
+        from(bundle)
+        from(bundle) {
+            include 'data/sketch/slop_combat/support/**'
+            exclude '**/s1_*.json' // Server-only entry variants.
+            eachFile { path = path.replaceFirst('^data/', 'assets/') }
+            includeEmptyDirs = false
+        }
+    }
+}

@@ -66,9 +66,16 @@ final class OwnMoves {
 
     @Nullable private static Eyes eyes;
 
+    private static boolean greatHammer(ItemStack stack) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem())
+                .toString()
+                .equals("slop_weapons:great_hammer");
+    }
+
     private static Clip hammer(AbstractClientPlayer player) {
-        if (!player.getMainHandItem().is(net.minecraft.world.item.Items.MACE)
-                || !player.getOffhandItem().isEmpty()) return null;
+        if (!greatHammer(player.getMainHandItem()) || !player.getOffhandItem().isEmpty())
+            return null;
         var held = Animations.of(player);
         if (held == null || held.holding() != Holding.BOTH) return null;
         return carryClip();
@@ -137,7 +144,7 @@ final class OwnMoves {
                 // Draw both sleeves with that stack, on its one equip clock.
                 var chain = DrawnChain.of(player);
                 if (!main) return chain != null || hammer(player) != null;
-                if (chain == null && !stack.is(net.minecraft.world.item.Items.MACE)) return false;
+                if (chain == null && !greatHammer(stack)) return false;
                 var idle =
                         chain != null
                                 ? chain.opening()
@@ -222,9 +229,8 @@ final class OwnMoves {
                     0);
         }
         Run run = now.run();
-        if (HammerStep.active(run)
-                && (hammer(player) == null
-                        || main && !stack.is(net.minecraft.world.item.Items.MACE))) return false;
+        if (HammerStep.active(run) && (hammer(player) == null || main && !greatHammer(stack)))
+            return false;
         boolean armed = main || run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
         Clip body = Clips.get(run.part().clip());
         if (body != null

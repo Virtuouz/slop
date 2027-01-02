@@ -1,0 +1,160 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "sketch:scythe",
+      "rig": "sketch:player",
+      "main": "sketch:scythe",
+      "manifest": "sketch:scythe",
+      "required": [
+        "sketch:scythe_harvest"
+      ],
+      "responses": {},
+      "milestones": []
+    },
+    "openers": [
+      {
+        "when": [],
+        "target": {
+          "graph": "sketch:scythe_harvest",
+          "node": "scythe_harvest",
+          "entry": "catch"
+        }
+      }
+    ],
+    "nodes": {
+      "scythe_harvest": {
+        "motion": {
+          "support": "sketch:scythe_harvest",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 3.15,
+          "stagger": 24,
+          "push": 1.19,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "scythe_harvest_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2698412698412698,
+              "stagger": 0.5,
+              "push": 0.033613445378151266,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "scythe_harvest_2": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.7301587301587301,
+              "stagger": 0.5,
+              "push": 0.9663865546218487,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              30.0,
+              30.0,
+              30.0
+            ]
+          ]
+        }
+      },
+      "scythe_large": {
+        "motion": {
+          "support": "sketch:scythe_large",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [],
+        "roll": [],
+        "budget": {
+          "damage": 3.15,
+          "stagger": 24,
+          "push": 1.19,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "scythe_large_1": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.2698412698412698,
+              "stagger": 0.5,
+              "push": 0.033613445378151266,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "scythe_large_2": {
+            "hand": "main",
+            "surface": "edge",
+            "solid": "haft",
+            "share": {
+              "damage": 0.7301587301587301,
+              "stagger": 0.5,
+              "push": 0.9663865546218487,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              34.0,
+              34.0,
+              34.0
+            ]
+          ]
+        }
+      }
+    }
+  }
+}
