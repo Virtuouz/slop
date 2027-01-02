@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import struct
 import sys
+import tarfile
 
 JOINTS = ['hips', 'waist', 'chest', 'head'] + [
     f'{joint}.{side}' for side in 'rl'
@@ -80,14 +81,14 @@ def face_origin(rows):
             v[:] = [c*x-s*y, s*x+c*y, z, a*w-b*k, a*i-b*j, a*j+b*i, a*k+b*w]
 
 
-def convert(folder, move, orbit=False):
+def convert(folder, move, orbit=False, drawings=None):
     name = move['name']
     if not re.fullmatch('[a-zA-Z0-9_-]+', name):
         raise ValueError('invalid move name')
     src = move.get('file', move.get('world', name+'.world.json'))
     if Path(src).name != src:
         raise ValueError('world file must be in game/')
-    rows = json.loads((folder/src).read_text())
+    rows = json.loads(drawings[src] if drawings is not None else (folder/src).read_bytes())
     ticks = move.get('ticks') or {k: move[k] for k in ('load','firstHit','lastHit','end') if k in move}
     if 'freeToCancel' not in ticks:
         ticks['freeToCancel'] = move.get('freeToCancel', move.get('cancel', ticks['end']))
@@ -199,7 +200,14 @@ def convert(folder, move, orbit=False):
 def package(folder, out):
     if not (folder/'kit.md').is_file():
         raise ValueError(f'{folder}: missing kit.md')
-    source = json.loads((folder/'moves.json').read_text())
+    drawings = None
+    archive = folder/'drawings.tar.xz'
+    if archive.is_file():
+        # Read the flat drawing set in one pass without extracting paths to disk.
+        with tarfile.open(archive, 'r|xz') as bundle:
+            drawings = {entry.name: bundle.extractfile(entry).read() for entry in bundle
+                        if entry.isfile() and entry.name.endswith('.json')}
+    source = json.loads(drawings['moves.json'] if drawings is not None else (folder/'moves.json').read_bytes())
     if isinstance(source,list):
         source = dict(moves=source)
     if isinstance(source['moves'],dict):
@@ -216,7 +224,7 @@ def package(folder, out):
         if name.lower() in moves:
             raise ValueError(f'duplicate {name}')
         try:
-            moves[name.lower()] = convert(folder, move, name in orbits)
+            moves[name.lower()] = convert(folder, move, name in orbits, drawings)
         except (KeyError, TypeError, ValueError, struct.error) as error:
             raise ValueError(f'{folder}/{name}: {error}') from error
     if not moves:
