@@ -87,6 +87,7 @@ record WeaponBoxes(WeaponGeometry.Whole whole, List<Layer> layers) {
         var at = held ? whole.grip() : whole.center();
         pose.translate(-at.x, -at.y, -at.z);
         for (Layer layer : layers) {
+            if (layer == layers.getLast() && whole.head().facts().separateHead(context)) continue;
             var out =
                     ItemRenderer.getFoilBufferDirect(
                             buffers, RenderType.entityCutout(layer.texture), true, stack.hasFoil());
