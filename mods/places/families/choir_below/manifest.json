@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "84a173cfbc9bcc7fa7a5f6bb4dca8cddca4f45d7de8f458e097281a32cb5d65f",
+  "source": "6438b44ea2f261050021e416408a904a2f77f8b7bc6f73c2a76a0d100a0165d3",
   "files": {
     "data/slop_places/loot_table/choir_below/key.json": "7c4f747ffa0838c87b67f7633af3770dc5bb473bdaa1817cafa9cf67fb16477a",
     "data/slop_places/slop_poi/history/choir_below/being_dug_up.json": "9e0c29c8c567ed8c9f7cf2854267c1d3e0b4abfa2f0ba9f4b9b50138af9fc39d",
@@ -42,7 +42,7 @@
     "data/slop_places/slop_poi/piece/choir_below/spoil.json": "b537cb50834ee58e797177608af5705c4a43c062567d9837b4a3a30c92584d0a",
     "data/slop_places/slop_poi/piece/choir_below/spoil_cart.json": "3a63743719de96214da945c20d3093022617daa896b6d5b41ff02531683e9a5c",
     "data/slop_places/slop_poi/piece/choir_below/supper.json": "88230330b2af7e01130c707d5d6ea197475489de53d7e9c112de482b13f08080",
-    "data/slop_places/slop_poi/piece/choir_below/taper.json": "0aac839689208a9eb68c4528a4026eccd0863f57bc019e06b3a7c64b4d7bbbd9",
+    "data/slop_places/slop_poi/piece/choir_below/taper.json": "463c5ee12314f9affb5a0b8326d92d0d95c67c0da4280b444006a7077802fcf3",
     "data/slop_places/slop_poi/piece/choir_below/tomb_of_gold.json": "67c9f108bca7183b3b9f761c73dde51361d116e4d7956005e4b75a82052dfbd6",
     "data/slop_places/slop_poi/piece/choir_below/votive.json": "35f01efbc01b1ac58437fa53f4b0ae4ff27aac07329a45b1c5c26c8eda67ba43",
     "data/slop_places/slop_poi/piece/choir_below/watch_fire.json": "a99cab7ddb796855ae9a5119350a25af6bbe9616cf8cdeecf9da782c87589190",
@@ -145,7 +145,7 @@
     "data/slop_places/structure/furniture/choir_below/spoil_cart_1.nbt": "d1ed853b865c193383da8c44d6f17894d46c73164b2ae5719f6d00960897b8d8",
     "data/slop_places/structure/furniture/choir_below/supper_0.nbt": "9d47c8dc7249ebf487cf0f3c2cecb79d9d74296be906cbfc2061a76694afeaf5",
     "data/slop_places/structure/furniture/choir_below/supper_1.nbt": "d0b7468e279aa42d40659e102dbfcd139d072379c26ba41340cb98465a70d42d",
-    "data/slop_places/structure/furniture/choir_below/taper_0.nbt": "db9974022611da74af4b261cd10f4722edc9afcefe5135c3d358c78c00ea7142",
+    "data/slop_places/structure/furniture/choir_below/taper_0.nbt": "c5fa7b57ee8957027fcb42432d9a33add5f069498df92e11c15cb66fa4bdea03",
     "data/slop_places/structure/furniture/choir_below/tomb_of_gold_0.nbt": "f60078734ca1715352e8e0514e05d060c7efef83646a611f5d976510e39e9ea3",
     "data/slop_places/structure/furniture/choir_below/tomb_of_gold_1.nbt": "a376538048b5de9689d6d24daa7fd6048de4d1b33d2fd617ea7783100fc90697",
     "data/slop_places/structure/furniture/choir_below/votive_0.nbt": "87aabdb3f0fa1e0d3fd2d21f1b038ae48eaeebb278fcedb5e5dc98ebeb7f38af",

@@ -179,6 +179,19 @@ So more rooms still fit, but the thread that makes the chunk waits too long. Wha
 5 floors down have a plan for 20 of 20 seeds if the place is 79 wide, and for 3 of 20 if it is 63 wide. Leave about 250
 square blocks of every floor for each room that is on it.
 
+### The same dungeons in the world
+
+Three natural spots of each on a busy machine, chunks made one after the other. Searching and planning happen on the
+threads that make the world, not in a tick.
+
+| | `weavers_prospect` | `poisoned_cistern` | `choir_below` |
+|---|---|---|---|
+| Wide, rooms | 47 to 55, 13 to 17 | 61 to 63, 18 to 22 | 111 to 127, 72 to 88 |
+| Plan, 1,000 seeds | all, 69 ms on average, 0.7 s at most | all, 77 ms, 1.3 s | all, 1.1 s, 16 s |
+| Chunks with a part of it | 56 to 72 | 72 to 90 | 132 to 143 |
+| Building in a chunk | 1 ms in the middle, 29 ms at most | 2 ms, 205 ms | 8 ms, 218 ms |
+| In the save | 130 to 150 KB | 190 to 200 KB | 540 to 650 KB |
+
 ## Frame time of a player's game
 
 This needs a real graphics card, so it is done by hand. On Windows, with the jars built in WSL:

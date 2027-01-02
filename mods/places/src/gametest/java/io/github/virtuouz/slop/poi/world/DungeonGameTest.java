@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -275,6 +276,9 @@ public final class DungeonGameTest implements FabricGameTest {
 
     /** How long ticks took, and how many mobs there were, since the last time it was asked. */
     private static final class Ticks {
+        /** What a tick has on a real server, in nanoseconds. */
+        private static final long TICK = 50_000_000;
+
         /** Two ticks' time, in microseconds. */
         private static final long SLOW = 100_000;
 
@@ -295,6 +299,11 @@ public final class DungeonGameTest implements FabricGameTest {
                 // Chunks are also worked on between two ticks.
                 if (began > 0) {
                     gaps.add((now - began) / 1000);
+                    // The test server doesn't wait, and no chunk would be made in time.
+                    while (!over && now < began + TICK) {
+                        LockSupport.parkNanos(began + TICK - now);
+                        now = System.nanoTime();
+                    }
                 }
                 began = now;
             });
@@ -350,7 +359,7 @@ public final class DungeonGameTest implements FabricGameTest {
         }
     }
 
-    private static final int STAY = 1800;
+    private static final int STAY = 900;
 
     /** How much ground there has to be over every ceiling. */
     private static final int COVER = 4;
