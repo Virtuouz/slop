@@ -43,6 +43,13 @@ abstract class ItemInHandLayerMixin {
             info.cancel();
             return;
         }
+        if (entity instanceof Player p
+                && arm == p.getMainArm()
+                && ((RenderLayer<?, ?>) (Object) this).getParentModel()
+                        instanceof PlayerModel<?> model) {
+            var chain = io.github.virtuouz.slop.combat.client.pose.DrawnChain.of(p);
+            if (chain != null) chain.arm(p, model, poseStack, buffers);
+        }
         if (entity instanceof Player player
                 && MovePoses.isLoose(player, arm == player.getMainArm())) {
             info.cancel();

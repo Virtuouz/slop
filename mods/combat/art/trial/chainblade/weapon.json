@@ -1,0 +1,20 @@
+{
+  "item":"chain_blade",
+  "parts":["straight_blade","hand_end"],
+  "both":true,
+  "damage":6,
+  "speed":1.25,
+  "on_hit":true,
+  "prefix":15,
+  "branches":{"air":"tjump","crouch":"tcrouch","sprint":"tsprint","back":"tback","left":"tleft","right":"tright"},
+  "buffer":1,
+  "hold":[28,28],
+  "swings":["right","left"],
+  "graphs":{
+    "main":[["air","jump"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],["roll","near"],[null,"main"]],
+    "special":[[null,"special"]]
+  },
+  "variants":["near"],
+  "settings":{"damage":6.0,"immovable_damage":8.0,"stagger_scale":0.5},
+  "lang":{"item.slop_weapons.chain_blade":"Chain Blade"}
+}

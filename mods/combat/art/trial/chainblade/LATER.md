@@ -1,0 +1,4 @@
+- The full fifth-cut launch needs a shared transition fix before claiming a clean five-cut gate. Keep the accepted path, tempo and contact rules.
+- Verify the loose weapon projection in a live first-person throw and on a second observing client.
+- Give the seven-block special more room above the fighter without making the figure smaller.
+- Recheck the guide reversal speeds and the difference between the iron model and the authored point with the director.
