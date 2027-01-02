@@ -1,0 +1,2 @@
+io.github.virtuouz.slop.combat.impl.weapon.pole.PoleForce$Hammer
+io.github.virtuouz.slop.combat.impl.weapon.pole.PoleForce$Scythe

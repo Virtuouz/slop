@@ -1,0 +1,15 @@
+{
+  "combat_tab": true,
+  "parts": ["scythe_blade", "long_handle"],
+  "lang": {
+    "item.slop_weapons.scythe": "Scythe",
+    "ability.sketch.grip": "Switch Stance",
+    "ability.sketch.grip.does": "Switch between close and wide swings. Hold attack in wide stance for Pendulum.",
+    "ability.sketch.harvest": "Harvest",
+    "ability.sketch.harvest.does": "Hook an enemy and pull it closer.",
+    "ability.sketch.halo": "Halo",
+    "ability.sketch.halo.does": "Sweep the blade around you."
+  },
+  "damage": 6,
+  "speed": 1.0
+}

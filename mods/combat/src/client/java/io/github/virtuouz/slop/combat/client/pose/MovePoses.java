@@ -541,7 +541,7 @@ public final class MovePoses {
         if (trial
                 && now.kind() == Playing.Kind.RUNS
                 && LAYERS.joins()
-                && Clips.get(now.run().part().clip()).take() != null) {
+                && (Clips.get(now.run().part().clip()).take() != null || poleTracks(now.run()))) {
             // Turn once across the five picture intervals of a pickup. Unwrap
             // each interval locally so heading changes can cross the yaw seam.
             double newer = toward;
@@ -671,7 +671,9 @@ public final class MovePoses {
             }
             // A release of the attack key can reverse the vanilla body turn during
             // pickup. Join the model frame on the same clock as the joints.
-            if (LAYERS.joins() && Clips.get(now.run().part().clip()).take() != null) {
+            if (LAYERS.joins()
+                    && (Clips.get(now.run().part().clip()).take() != null
+                            || poleTracks(now.run()))) {
                 var target =
                         state.releasing
                                 ? usual.getUnnormalizedRotation(new Quaternionf())
@@ -715,6 +717,20 @@ public final class MovePoses {
 
     private static Vec3 shift(Vec3 current, Vec3 to, Vec3 from, float weight) {
         return current.add(to.subtract(from).scale(weight));
+    }
+
+    private static boolean poleTracks(Run run) {
+        return run.part().clip().getNamespace().equals("sketch")
+                && switch (run.plan().id().getPath()) {
+                    case "cut",
+                            "heavy",
+                            "scythe",
+                            "scythe_special",
+                            "scythe_halo",
+                            "scythe_harvest" ->
+                            true;
+                    default -> false;
+                };
     }
 
     private static boolean authored(Run run) {
@@ -1029,7 +1045,7 @@ public final class MovePoses {
                 // Keep the last rendered joint and socket velocities across that replacement.
                 if (state.motion == null)
                     state.motion = MOTION.computeIfAbsent(player, k -> new DrawnMotion(LAYERS));
-
+                state.motion.poleTracks(false);
                 // A recovered elbow has only one target. Solving IK for the guard and then
                 // blending that result back to the vanilla arm crosses the half-turn twice.
                 boolean direct =
@@ -1212,6 +1228,10 @@ public final class MovePoses {
                 float weight = (float) now.weight();
                 state.motion.contact(run, time, now.tick(), null);
                 double tick = now.tick();
+                boolean poles = poleTracks(run) && clip.take() == null && LAYERS.joins();
+                state.motion.poleTracks(poles);
+                if (poles && state.motion.needsGuard(time))
+                    state.motion.guard(base.solveGuard(side, slim, plate), base, time - .25);
                 if (clip.take() != null && LAYERS.joins()) {
                     tick = state.motion.pickup(now, time);
                     state.drawnTick = tick;
@@ -1249,7 +1269,9 @@ public final class MovePoses {
                                 mirror,
                                 weight == 1 && !state.motion.recovering()
                                         ? null
-                                        : base.solve(side, slim, plate),
+                                        : poles
+                                                ? base.solveGuard(side, slim, plate)
+                                                : base.solve(side, slim, plate),
                                 weight,
                                 now.change(),
                                 time,

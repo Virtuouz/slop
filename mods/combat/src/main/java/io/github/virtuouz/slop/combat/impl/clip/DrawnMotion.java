@@ -21,6 +21,14 @@ public final class DrawnMotion {
     }
 
     private final Layers layers;
+    private PoleJoin poles;
+
+    /** Legacy two-hand files use rotation tracks. Join their solved stations like a JointTake. */
+    public void poleTracks(boolean enabled) {
+        if (!enabled) poles = null;
+        else if (poles == null) poles = new PoleJoin();
+    }
+
     private float pitch;
     private double lastPicture = Double.NaN;
     private java.util.function.ToDoubleFunction<Vec3> floor;
@@ -508,6 +516,7 @@ public final class DrawnMotion {
             return carried;
         }
         var body = Drawing.joints(clip, tick, mirror);
+        if (poles != null) body = poles.bend(body, time);
         var back = new Matrix4f(model).invert();
         var a = right.place("right", support, tick, body.mainLeg(), model, back, origin, weight);
         var b = left.place("left", support, tick, body.otherLeg(), model, back, origin, weight);
@@ -523,6 +532,7 @@ public final class DrawnMotion {
                         b,
                         body.hips(),
                         body.followed());
+        if (poles != null) planted = PoleJoin.stations(planted, mirror);
         return join.at(transition, time, until, planted, Stance.Solved::shifted);
     }
 

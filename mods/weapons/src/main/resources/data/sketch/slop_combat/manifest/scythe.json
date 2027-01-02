@@ -1,0 +1,382 @@
+{
+  "revision": "9f95f1fc617c9379",
+  "rig": "sketch:player",
+  "stance": "sketch:scythe",
+  "stance_sha256": "ce03043fc1b9c3f0d653b38d7805ac2a7cbf7a62b0a00be72823e225b43e745d",
+  "support": {
+    "sketch:reap": {
+      "clip": "sketch:reap",
+      "sha256": "8d565b85e03d9069fb5c2961df801104c69a3d1b70ca4c694604674e62434771",
+      "ticks": 26,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wheel": {
+      "clip": "sketch:wheel",
+      "sha256": "380a9909c882d3aeb41f91d1162340fd881c32f0897ad2892fa0ff62549bdb53",
+      "ticks": 29.25,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:plant": {
+      "clip": "sketch:plant",
+      "sha256": "d02290ffffcd7c41235159668aa116264b3e686755e092bf1331807bb838e26b",
+      "ticks": 20.75,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:forward": {
+      "clip": "sketch:forward",
+      "sha256": "69a68cf161d0a20c0228b46577aa46162e82b74d7e94998fc1636ddf0479492c",
+      "ticks": 25,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:back": {
+      "clip": "sketch:back",
+      "sha256": "b292d42671e76d4b633202130198ccdbe4277389d37810aa8b5203b4a08b998a",
+      "ticks": 27,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:crouch": {
+      "clip": "sketch:crouch",
+      "sha256": "d99106d30da979cf2d1d07679e08cbba5ce60edad11b6bd2166be9df54941f5a",
+      "ticks": 34,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:jump": {
+      "clip": "sketch:jump",
+      "sha256": "790a34ad236a7ffff5fcc0cd8aa8d0251ef85d7afb8ba851ba1623596e42ca2c",
+      "ticks": 21,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:sprint": {
+      "clip": "sketch:sprint",
+      "sha256": "2282fa21abf35de828912303e6ad571373498d6d784ead3c08ee5351c291ea22",
+      "ticks": 28,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:left": {
+      "clip": "sketch:left",
+      "sha256": "98eca955034160f1b3cf51db31624176f9caa00e7cadf9a52e2b601ebf59495e",
+      "ticks": 27,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:right": {
+      "clip": "sketch:right",
+      "sha256": "7e1ba80b706dc71a1f13f5411f2c8e614a1c16d12ce7b2bdfd18b20926142b02",
+      "ticks": 27,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:rising": {
+      "clip": "sketch:rising",
+      "sha256": "c468f08ad941b0b98eb8aa6a76cbf3a77ba1e77a99aa56198d2720a67893ecca",
+      "ticks": 27,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:apex": {
+      "clip": "sketch:apex",
+      "sha256": "74be4e2b91c83fd5a0d0c8b7d7769b1f985c2da5f8fe022cd502a64c12177209",
+      "ticks": 27,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:falling": {
+      "clip": "sketch:falling",
+      "sha256": "dd28a08b7ad041dfd20fcc83f226a49f4fc07de49ff7e770c1c2e55130a73416",
+      "ticks": 27,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_back": {
+      "clip": "sketch:wide_back",
+      "sha256": "fa4f17679e74b5dc3520985ebf3c494c13fbc4642f7f08562745867ad7ccb470",
+      "ticks": 29,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_crouch": {
+      "clip": "sketch:wide_crouch",
+      "sha256": "b7c261785afd0ae85f53c09ee150d4ff8ab1370a32c26bc7b0806f17e642d17f",
+      "ticks": 20,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_forward": {
+      "clip": "sketch:wide_forward",
+      "sha256": "2ddf942774bdb75c58b9e5b67e55db676a8923a6a700a5a9a8bc625cf22bea6a",
+      "ticks": 39,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_jump": {
+      "clip": "sketch:wide_jump",
+      "sha256": "e333c4908221c1dbe1a65cb685d8e071f141d66577eb2bf934577b89b3832d4a",
+      "ticks": 29,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_left": {
+      "clip": "sketch:wide_left",
+      "sha256": "38023a58b252ef82f30ee74ffc518b1901fc7fa15eb94d310bcc0701e7a81268",
+      "ticks": 23,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_left2": {
+      "clip": "sketch:wide_left2",
+      "sha256": "102c54505c9ffe9e725beb0319971105631b06132897c8c287fb2bd49cba1aea",
+      "ticks": 18,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_left3": {
+      "clip": "sketch:wide_left3",
+      "sha256": "9d6d0b7dc3ffc77326442a038011cdd21f1dd025fe2db21dc26d44cc79addd9f",
+      "ticks": 17,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_left4": {
+      "clip": "sketch:wide_left4",
+      "sha256": "f251e980ba43745a0eccab1678f74828b74b53eee7a8c6457c26a5fd41a81c59",
+      "ticks": 16,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_reap": {
+      "clip": "sketch:wide_reap",
+      "sha256": "5760cfcef2d99cbaf3982ee55153d7d0c940f161f3e25cd62c374063aa064eae",
+      "ticks": 50,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_right": {
+      "clip": "sketch:wide_right",
+      "sha256": "dcb37513d396176105871ec111b753f59cc179917e3a19e9e3a863110b5025e6",
+      "ticks": 23,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_right2": {
+      "clip": "sketch:wide_right2",
+      "sha256": "bbefc5ae6e8f5f73712863e0fbeb11d6e711dda688f7a36e1bcba77926da2438",
+      "ticks": 18,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_right3": {
+      "clip": "sketch:wide_right3",
+      "sha256": "ad90a71daff6f5d570670e467e687d032d46827fb1eb4b939d806599bd922e91",
+      "ticks": 17,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_right4": {
+      "clip": "sketch:wide_right4",
+      "sha256": "881d78ac4a12706da8d0986f62935e2d9350223efa977b5ceedadf8c76490bb4",
+      "ticks": 16,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_rising": {
+      "clip": "sketch:wide_rising",
+      "sha256": "c010203aaafbd5ad25f681b7d028df32b3c7c70ae75b26d48372aff490ab9ae1",
+      "ticks": 34,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_sprint": {
+      "clip": "sketch:wide_sprint",
+      "sha256": "5dd8e10abdcc2d5637dbf64e131591ccf9283667aec2bc6ce859aa29d0abc9cc",
+      "ticks": 39,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:scythe_halo": {
+      "clip": "sketch:scythe_halo",
+      "sha256": "94d65e6c8757cc21b7a0e6bd79f6978268fbe503b5afa4e93b008f7b7396b6ec",
+      "ticks": 40,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:scythe_harvest": {
+      "clip": "sketch:scythe_harvest",
+      "sha256": "6fe09ee5c787ea562af8b3ca470dcd0a8166eb54b2345efe1b2046826417db7c",
+      "ticks": 30,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:scythe_large": {
+      "clip": "sketch:scythe_large",
+      "sha256": "a2a863d2ddf45f7beebc1634b3a44120dfc1931bfa9453013b3df969240b53e2",
+      "ticks": 34,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:scythe_ring": {
+      "clip": "sketch:scythe_ring",
+      "sha256": "468ebf035dfa374e838d86486539be81f85fcc3f497b0622877d1c15ea651edc",
+      "ticks": 40,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:close_special": {
+      "clip": "sketch:close_special",
+      "sha256": "1014ab39e355d63f942654cee5f768b459f1d4ffebe3367aed684e74a2f79ab5",
+      "ticks": 61,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    },
+    "sketch:wide_close_special": {
+      "clip": "sketch:wide_close_special",
+      "sha256": "a030dd06ed19d01b9784d33250d99451421d83bea37596624e01cb99c843f25d",
+      "ticks": 29,
+      "sockets": {
+        "main": "sketch:scythe"
+      },
+      "bridges": [
+        "catch"
+      ]
+    }
+  }
+}

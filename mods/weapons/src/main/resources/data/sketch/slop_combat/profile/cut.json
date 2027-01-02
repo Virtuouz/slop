@@ -1,0 +1,2054 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "sketch:cut",
+      "rig": "sketch:player",
+      "main": "sketch:great_hammer",
+      "manifest": "sketch:cut",
+      "required": [
+        "sketch:cut",
+        "sketch:heavy"
+      ],
+      "responses": {},
+      "milestones": []
+    },
+    "nodes": {
+      "main": {
+        "motion": {
+          "support": "sketch:main",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 43.0,
+            "late": 0,
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main_slam",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "heavy",
+            "open": 50,
+            "yield_at": 62,
+            "late": 0,
+            "target": {
+              "graph": "sketch:heavy",
+              "node": "special",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 3.66,
+          "stagger": 16,
+          "push": 0.21,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "sweep": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.3333333333333333,
+              "stagger": 0.5,
+              "push": 0.09523809523809525,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            },
+            "group": "sweep"
+          },
+          "cross": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.6666666666666666,
+              "stagger": 0.5,
+              "push": 0.9047619047619048,
+              "exhaustion": 0.6666666666666666,
+              "proc": 0.6666666666666666,
+              "resource": 0.6666666666666666,
+              "wear": 0.6666666666666666
+            },
+            "group": "cross"
+          },
+          "haft_sweep": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.16666666666666666,
+              "stagger": 0.25,
+              "push": 0.04761904761904762,
+              "exhaustion": 0.3333333333333333,
+              "proc": 0.3333333333333333,
+              "resource": 0.3333333333333333,
+              "wear": 0.3333333333333333
+            },
+            "group": "sweep"
+          },
+          "haft_cross": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.3333333333333333,
+              "stagger": 0.25,
+              "push": 0.4523809523809524,
+              "exhaustion": 0.6666666666666666,
+              "proc": 0.6666666666666666,
+              "resource": 0.6666666666666666,
+              "wear": 0.6666666666666666
+            },
+            "group": "cross"
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              62,
+              41.333333333333336,
+              41.333333333333336
+            ]
+          ]
+        }
+      },
+      "main_slam": {
+        "motion": {
+          "support": "sketch:main_slam",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 38,
+            "yield_at": 40.0,
+            "late": 0,
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "heavy",
+            "open": 29,
+            "yield_at": 41,
+            "late": 0,
+            "target": {
+              "graph": "sketch:heavy",
+              "node": "special",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 3.66,
+          "stagger": 24,
+          "push": 3.7,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "slam": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1.0,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "slam"
+          },
+          "haft_slam": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.5,
+              "stagger": 0.5,
+              "push": 0.5,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "slam"
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              41,
+              27.333333333333332,
+              27.333333333333332
+            ]
+          ]
+        }
+      },
+      "ram": {
+        "motion": {
+          "support": "sketch:ram",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "sprint",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "vault",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "wheel_air",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "gate",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "quake",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "push",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "ram",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "heavy",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "target": {
+              "graph": "sketch:heavy",
+              "node": "special",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 1.8,
+          "stagger": 14,
+          "push": 0.7,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "ram": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1.0,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "ram"
+          },
+          "haft_ram": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.5,
+              "stagger": 0.5,
+              "push": 0.5,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "ram"
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              28.0,
+              28.0,
+              28.0
+            ]
+          ]
+        }
+      },
+      "push": {
+        "motion": {
+          "support": "sketch:push",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 6.0,
+            "when": [
+              "press",
+              "sprint",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "vault",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 6.0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "wheel_air",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 6.0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "gate",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 6.0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "quake",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 6.0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "push",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 6.0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 6.0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 6.0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "ram",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 6.0,
+            "when": [],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "heavy",
+            "open": 0,
+            "yield_at": 19,
+            "late": 6.0,
+            "target": {
+              "graph": "sketch:heavy",
+              "node": "special",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 0.6,
+          "stagger": 15,
+          "push": 5.15,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "push": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1.0,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "push"
+          },
+          "haft_push": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.5,
+              "stagger": 0.5,
+              "push": 0.5,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "push"
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              25.0,
+              25.0,
+              25.0
+            ]
+          ]
+        }
+      },
+      "stake_left": {
+        "motion": {
+          "support": "sketch:stake_left",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "sprint",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "vault",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "wheel_air",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "gate",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "quake",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "push",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "ram",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "heavy",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "target": {
+              "graph": "sketch:heavy",
+              "node": "special",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 2.4,
+          "stagger": 18,
+          "push": 0.65,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "stake_left": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1.0,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "stake_left"
+          },
+          "haft_stake_left": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.5,
+              "stagger": 0.5,
+              "push": 0.5,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "stake_left"
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              30.0,
+              30.0,
+              30.0
+            ]
+          ]
+        }
+      },
+      "stake_right": {
+        "motion": {
+          "support": "sketch:stake_right",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 26,
+            "late": 5.0,
+            "when": [
+              "press",
+              "sprint",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "vault",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 26,
+            "late": 5.0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "wheel_air",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 26,
+            "late": 5.0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "gate",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 26,
+            "late": 5.0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "quake",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 26,
+            "late": 5.0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "push",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 26,
+            "late": 5.0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 26,
+            "late": 5.0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 26,
+            "late": 5.0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "ram",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 26,
+            "late": 5.0,
+            "when": [],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "heavy",
+            "open": 0,
+            "yield_at": 26,
+            "late": 5.0,
+            "target": {
+              "graph": "sketch:heavy",
+              "node": "special",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 2.4,
+          "stagger": 18,
+          "push": 0.65,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "stake_right": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1.0,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "stake_right"
+          },
+          "haft_stake_right": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.5,
+              "stagger": 0.5,
+              "push": 0.5,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "stake_right"
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              31.0,
+              31.0,
+              31.0
+            ]
+          ]
+        }
+      },
+      "quake": {
+        "motion": {
+          "support": "sketch:quake",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "sprint",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "vault",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "wheel_air",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "gate",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "quake",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "push",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "ram",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "when": [],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "heavy",
+            "open": 0,
+            "yield_at": 23,
+            "late": 5.0,
+            "target": {
+              "graph": "sketch:heavy",
+              "node": "special",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 3.0,
+          "stagger": 24,
+          "push": 1.2000000000000002,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "quake": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.7333333333333334,
+              "stagger": 0.75,
+              "push": 0.5416666666666666,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            },
+            "group": "quake"
+          },
+          "ring": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.26666666666666666,
+              "stagger": 0.25,
+              "push": 0.4583333333333333,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "haft_quake": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.3666666666666667,
+              "stagger": 0.375,
+              "push": 0.2708333333333333,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            },
+            "group": "quake"
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              28.0,
+              28.0,
+              28.0
+            ]
+          ]
+        }
+      },
+      "wheel_air": {
+        "motion": {
+          "support": "sketch:wheel_air",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 13.0,
+            "when": [
+              "press",
+              "sprint",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "vault",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 13.0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "wheel_air",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 13.0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "gate",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 13.0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "quake",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 13.0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "push",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 13.0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 13.0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 13.0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "ram",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 19,
+            "late": 13.0,
+            "when": [],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "heavy",
+            "open": 0,
+            "yield_at": 19,
+            "late": 13.0,
+            "target": {
+              "graph": "sketch:heavy",
+              "node": "special",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 3,
+          "stagger": 22,
+          "push": 1.35,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "wheel_air": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1.0,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "wheel_air"
+          },
+          "haft_wheel_air": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.5,
+              "stagger": 0.5,
+              "push": 0.5,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "wheel_air"
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              32.0,
+              32.0,
+              32.0
+            ]
+          ]
+        }
+      },
+      "gate": {
+        "motion": {
+          "support": "sketch:gate",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "sprint",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "vault",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "wheel_air",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "gate",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "quake",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "push",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "ram",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "when": [],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "heavy",
+            "open": 0,
+            "yield_at": 25,
+            "late": 5.0,
+            "target": {
+              "graph": "sketch:heavy",
+              "node": "special",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 2.8,
+          "stagger": 22,
+          "push": 1.52,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "gate": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 1.0,
+              "stagger": 1.0,
+              "push": 1.0,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "gate"
+          },
+          "haft_gate": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.5,
+              "stagger": 0.5,
+              "push": 0.5,
+              "exhaustion": 1,
+              "proc": 1,
+              "resource": 1,
+              "wear": 1
+            },
+            "group": "gate"
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              30.0,
+              30.0,
+              30.0
+            ]
+          ]
+        }
+      },
+      "vault": {
+        "motion": {
+          "support": "sketch:vault",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 34,
+            "late": 19.0,
+            "when": [
+              "press",
+              "sprint",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "vault",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 34,
+            "late": 19.0,
+            "when": [
+              "press",
+              "air"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "wheel_air",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 34,
+            "late": 19.0,
+            "when": [
+              "press",
+              "sprint"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "gate",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 34,
+            "late": 19.0,
+            "when": [
+              "press",
+              "crouch"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "quake",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 34,
+            "late": 19.0,
+            "when": [
+              "press",
+              "back"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "push",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 34,
+            "late": 19.0,
+            "when": [
+              "press",
+              "left"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_left",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 34,
+            "late": 19.0,
+            "when": [
+              "press",
+              "right"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "stake_right",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 34,
+            "late": 19.0,
+            "when": [
+              "press",
+              "forward"
+            ],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "ram",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "light",
+            "open": 0,
+            "yield_at": 34,
+            "late": 19.0,
+            "when": [],
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main",
+              "entry": "catch"
+            }
+          },
+          {
+            "on": "heavy",
+            "open": 0,
+            "yield_at": 34,
+            "late": 19.0,
+            "target": {
+              "graph": "sketch:heavy",
+              "node": "special",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [],
+        "budget": {
+          "damage": 4.2,
+          "stagger": 30,
+          "push": 3.45,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "vault": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.8095238095238094,
+              "stagger": 0.8,
+              "push": 0.8405797101449275,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            },
+            "group": "vault"
+          },
+          "vault_ring": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.19047619047619047,
+              "stagger": 0.2,
+              "push": 0.15942028985507248,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            }
+          },
+          "haft_vault": {
+            "hand": "main",
+            "surface": "haft",
+            "solid": "haft",
+            "share": {
+              "damage": 0.4047619047619047,
+              "stagger": 0.4,
+              "push": 0.42028985507246375,
+              "exhaustion": 0.5,
+              "proc": 0.5,
+              "resource": 0.5,
+              "wear": 0.5
+            },
+            "group": "vault"
+          }
+        },
+        "buffer": 0,
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              53.0,
+              53.0,
+              53.0
+            ]
+          ]
+        }
+      }
+    },
+    "openers": [
+      {
+        "when": [
+          "sprint",
+          "air"
+        ],
+        "target": {
+          "graph": "sketch:cut",
+          "node": "vault",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "air"
+        ],
+        "target": {
+          "graph": "sketch:cut",
+          "node": "wheel_air",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "sprint"
+        ],
+        "target": {
+          "graph": "sketch:cut",
+          "node": "gate",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "crouch"
+        ],
+        "target": {
+          "graph": "sketch:cut",
+          "node": "quake",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "back"
+        ],
+        "target": {
+          "graph": "sketch:cut",
+          "node": "push",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "left"
+        ],
+        "target": {
+          "graph": "sketch:cut",
+          "node": "stake_left",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "right"
+        ],
+        "target": {
+          "graph": "sketch:cut",
+          "node": "stake_right",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [
+          "forward"
+        ],
+        "target": {
+          "graph": "sketch:cut",
+          "node": "ram",
+          "entry": "catch"
+        }
+      },
+      {
+        "when": [],
+        "target": {
+          "graph": "sketch:cut",
+          "node": "main",
+          "entry": "catch"
+        }
+      }
+    ]
+  }
+}

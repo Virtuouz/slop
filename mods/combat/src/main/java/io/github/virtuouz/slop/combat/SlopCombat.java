@@ -38,6 +38,7 @@ public final class SlopCombat implements ModInitializer {
     public void onInitialize() {
         CombatConfig.register();
         CombatData.register();
+        ScytheGrip.register();
         Dual.register();
         DualWield.provide(
                 player -> DualWielding.of(player).isPresent(),

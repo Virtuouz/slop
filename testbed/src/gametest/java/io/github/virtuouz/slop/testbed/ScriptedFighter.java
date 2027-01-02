@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.combat.impl.move.engine.Presses;
 import io.github.virtuouz.slop.combat.impl.move.engine.Rules;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage.Kind;
+import io.github.virtuouz.slop.combat.impl.move.travel.Inbox;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
 import io.github.virtuouz.slop.mobaffixes.mob.Tier;
@@ -92,7 +93,11 @@ final class ScriptedFighter {
                 case ABILITY -> Casting.skill(actor, 8 + slot);
                 default -> false;
             };
-        return PlayerMoves.input(actor, new InputMessage(++sequence, kind, direction, slot));
+        var message = new InputMessage(++sequence, kind, direction, slot);
+        // Buffered pole attacks retain the receipt of the command being dispatched.
+        if (table.item.equals("slop_weapons:great_hammer")
+                || table.item.equals("slop_weapons:scythe")) return Inbox.read(actor, message);
+        return PlayerMoves.input(actor, message);
     }
 
     private void step(int tick) {
@@ -151,6 +156,18 @@ final class ScriptedFighter {
 
     static void fight(GameTestHelper test, Table table, Mode mode, int seed, Arena arena) {
         var bot = new ScriptedFighter(test, table, mode, seed, arena);
+        if (arena == Arena.GROUP
+                && mode == Mode.SKILLED
+                && table.item.equals("slop_weapons:scythe")) {
+            test.runAfterDelay(4, () -> bot.input(Kind.ABILITY, 0, 1));
+            test.runAfterDelay(
+                    8,
+                    () ->
+                            test.assertTrue(
+                                    io.github.virtuouz.slop.combat.ScytheGrip.wide(
+                                            bot.actor.getMainHandItem()),
+                                    "Group fighter did not switch to wide stance"));
+        }
         for (int tick = 0; tick < 160; tick++) {
             int at = tick;
             test.runAfterDelay(5 + tick, () -> bot.step(at));

@@ -29,6 +29,12 @@ public final class WaitingPose {
     }
 
     private Stance stance;
+    private PoleCarry carry;
+    private net.minecraft.world.phys.Vec3 previous;
+
+    private static boolean pole(String name) {
+        return name.equals("great_hammer") || name.equals("scythe");
+    }
 
     public static void contact(net.minecraft.world.entity.Entity entity) {
         if (entity instanceof Player p)
@@ -104,19 +110,31 @@ public final class WaitingPose {
         var id = BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem());
         if (!id.getNamespace().equals("slop_weapons") && !id.toString().equals("slop_magic:staff"))
             return null;
-        if (!id.toString().equals("slop_weapons:ultra_greatsword")
-                && (p.isCrouching()
-                        || (!p.onGround() && !carriedGun(p))
-                        || (p.walkAnimation.speed(partial) > .05f && !carriedGun(p)))) return null;
-        if (Waiting.row(id.getPath()) >= 0 && !Boolean.getBoolean("slop.trialStances")) return null;
+        boolean pole = pole(id.getPath());
+        if (!id.toString().equals("slop_weapons:ultra_greatsword")) {
+            if (p.isCrouching()) return null;
+            // Keep the carry through a counter that lifts the fighter during recovery.
+            if (!p.onGround() && !carriedGun(p) && !(pole && p.hurtTime > 0)) return null;
+            if (!pole && p.walkAnimation.speed(partial) > .05f && !carriedGun(p)) return null;
+        }
+        if (!pole && Waiting.row(id.getPath()) >= 0 && !Boolean.getBoolean("slop.trialStances"))
+            return null;
         return states.computeIfAbsent(p, k -> new WaitingPose()).pose(p, partial, id.getPath());
     }
 
     private Stance pose(Player p, float partial, String name) {
         if (!name.equals(item) || side != Bodies.side(p) || revision != Clips.revision()) {
+            var previousCarry =
+                    side == Bodies.side(p)
+                                    && !name.equals(item)
+                                    && p.tickCount + partial - last <= 1
+                            ? carry
+                            : null;
             item = name;
             side = Bodies.side(p);
             revision = Clips.revision();
+            carry = pole(item) ? new PoleCarry(name, side, previousCarry) : null;
+            previous = null;
             int row = Waiting.row(item);
             if (row < 0) {
                 var clips = Clips.art().clips();
@@ -149,7 +167,8 @@ public final class WaitingPose {
                                     e ->
                                             e instanceof Enemy
                                                     && e.isAlive()
-                                                    && p.distanceToSqr(e) <= 64
+                                                    && p.distanceToSqr(e)
+                                                            <= (carry == null ? 64 : 30.25)
                                                     && !p.isAlliedTo(e))
                             .isEmpty();
         }
@@ -160,7 +179,19 @@ public final class WaitingPose {
         float gait = p.onGround() ? Math.clamp(p.walkAnimation.speed(partial) * 1.8f, 0, 1) : 0;
         stride = advanceStride(stride, gait, step);
         ready += Math.clamp(target - ready, -step, step);
+        float elapsed = (float) Math.clamp(time - last, 0, 1);
         last = time;
+        if (carry != null) {
+            var pos = p.getPosition(partial);
+            double distance = previous == null ? 0 : pos.subtract(previous).horizontalDistance();
+            previous = pos;
+            return carry.sample(
+                    io.github.virtuouz.slop.combat.ScytheGrip.wide(p.getMainHandItem()),
+                    stance,
+                    Math.min(.32 * elapsed, distance),
+                    elapsed,
+                    ready);
+        }
         return Waiting.sample(stance, side, ready, time);
     }
 }
