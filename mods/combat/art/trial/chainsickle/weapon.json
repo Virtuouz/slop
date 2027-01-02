@@ -1,0 +1,110 @@
+{
+  "item": "chain_sickle",
+  "parts": [
+    "scythe_blade",
+    "weighted_chain"
+  ],
+  "both": true,
+  "damage": 3,
+  "speed": 1.0,
+  "prefix": 14,
+  "branches": {
+    "air": "into-jump",
+    "crouch": "into-crouch",
+    "sprint": "into-sprint",
+    "back": "into-back",
+    "left": "into-left",
+    "right": "into-right"
+  },
+  "hold": [
+    33,
+    33
+  ],
+  "swings": [
+    "right",
+    "left"
+  ],
+  "graphs": {
+    "main": [
+      [
+        "air",
+        "jump"
+      ],
+      [
+        "crouch",
+        "crouch"
+      ],
+      [
+        "sprint",
+        "sprint"
+      ],
+      [
+        "back",
+        "back"
+      ],
+      [
+        "left",
+        "left"
+      ],
+      [
+        "right",
+        "right"
+      ],
+      [
+        "boss",
+        "giant"
+      ],
+      [
+        "branch",
+        "slam"
+      ],
+      [
+        "branch",
+        "double"
+      ],
+      [
+        null,
+        "main"
+      ]
+    ],
+    "special": [
+      [
+        null,
+        "special"
+      ]
+    ],
+    "reap": [
+      [
+        "branch",
+        "reap-swing"
+      ],
+      [
+        "branch",
+        "reap-slam"
+      ],
+      [
+        "branch",
+        "reap-fixed"
+      ],
+      [
+        "branch",
+        "reap-miss"
+      ],
+      [
+        null,
+        "reap-cut"
+      ]
+    ]
+  },
+  "lang": {
+    "item.slop_weapons.chain_sickle": "Chain Sickle",
+    "ability.slop_combat.chain_sickle": "Reap",
+    "ability.slop_combat.chain_sickle.does": "Cast the sickle. Attack on the catch to swing, or press forward and attack to slam."
+  },
+  "buffer": 1,
+  "ability": {
+    "sort": "woven",
+    "cooldown": 5,
+    "move": "slop_combat:chain_sickle/reap"
+  }
+}

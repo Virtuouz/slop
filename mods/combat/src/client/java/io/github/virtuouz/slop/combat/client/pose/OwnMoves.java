@@ -122,6 +122,16 @@ final class OwnMoves {
                         : Drawing.own(guard.take().clip(), guard.tick(), Bodies.side(player) < 0)[
                                 main ? 0 : 1];
         if (now == null || now.weight() <= 0) {
+            if (guard == null
+                    && io.github.virtuouz.slop.combat.client.effect.Chains.ends(player) != null) {
+                if (main && stack.isEmpty() || !main && !stack.isEmpty()) return false;
+                var fist = new Vector3f(side * .34f, main ? -.32f : -.25f, main ? -.54f : -.64f);
+                var rest =
+                        resting(fist, side, new Quaternionf().rotationXYZ(-1.13f, side * .27f, 0));
+                return draw(
+                        player, partial, lowered, stack, poseStack, buffers, light, main, arm, side,
+                        main, false, rest, false, 1, null, null, time, 0);
+            }
             if (guard == null) {
                 // Equip advances the displayed stack after the inventory changes.
                 // Draw both sleeves with that stack, on its one equip clock.
@@ -487,6 +497,8 @@ final class OwnMoves {
                                 ? OwnArm.bent(held, side, main ? side : -side, slim)
                                 : held.arm(side, slim);
             FirstPerson.arm(player, sleeve, arm, poseStack, buffers, light);
+            var ends = io.github.virtuouz.slop.combat.client.effect.Chains.ends(player);
+            if (ends != null) ends.own(player, main, held.fist(), poseStack, buffers);
             poseStack.popPose();
         }
         if (plate) {

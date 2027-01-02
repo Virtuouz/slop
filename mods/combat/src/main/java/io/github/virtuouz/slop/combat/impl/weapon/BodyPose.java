@@ -63,6 +63,11 @@ public final class BodyPose {
                 new Transition(mob.level().getGameTime(), blend, duration, sample(mob, 0), target));
     }
 
+    /** Negative knee weight selects the trailing limbs of the thrown reaction. */
+    public static void drag(Mob mob, int ticks) {
+        set(mob, new Vec3(0, 0, -1), 2, ticks);
+    }
+
     public static void kneel(Mob mob) {
         set(mob, new Vec3(-.375, 0, 1), 4, 40);
     }

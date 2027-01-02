@@ -490,7 +490,7 @@ public final class MovePoses {
                 FACING.computeIfAbsent(player, k -> new Inertia<>(Stance::mended))
                         .at(0, time, time, guard, Stance::mended);
             }
-            if (WaitingPose.carriesTether(player))
+            if (WaitingPose.blendsStride(player))
                 IN_WORLD.set(before).invert().mul(poseStack.last().pose()).mul(MODEL);
             guarding = player;
             guardPartial = partial;
@@ -780,7 +780,7 @@ public final class MovePoses {
         }
         if (placed != player) {
             // Another mod draws the player its own way.
-            if (guarding != player || !WaitingPose.carriesTether(player))
+            if (guarding != player || !WaitingPose.blendsStride(player))
                 IN_WORLD.rotationY((float) Math.toRadians(180 - player.yBodyRot)).mul(MODEL);
             facing = (float) Math.toRadians(player.yBodyRot);
             turnedBy = 0;
@@ -907,9 +907,9 @@ public final class MovePoses {
         if (rest != null || guard != null) {
             float weight = guard == null ? 1 : guard.weight();
             if (guard == null) {
-                // Keep the tether grip while the walking cycle takes the feet.
+                // Keep the two-handed grip as the walking cycle takes the feet.
                 base =
-                        WaitingPose.carriesTether(player)
+                        WaitingPose.blendsStride(player)
                                 ? rest.mix(
                                         base,
                                         0,
@@ -1777,6 +1777,8 @@ public final class MovePoses {
                         : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         ItemGrip item = ItemGrip.of(player, stack, hand, left);
         PoseStack poseStack = new PoseStack();
+        var ends = io.github.virtuouz.slop.combat.client.effect.Chains.ends(player);
+        if (ends != null) grip = ends.loose(player, grip);
         Vec3 at = grip.subtract(context.camera().getPosition());
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(
