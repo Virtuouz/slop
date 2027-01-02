@@ -73,7 +73,8 @@ record WeaponBoxes(WeaponGeometry.Whole whole, List<Layer> layers) {
             PoseStack pose,
             MultiBufferSource buffers,
             int light,
-            int overlay) {
+            int overlay,
+            io.github.virtuouz.slop.core.client.look.HeldCurve curve) {
         boolean held =
                 context.firstPerson()
                         || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
@@ -91,7 +92,18 @@ record WeaponBoxes(WeaponGeometry.Whole whole, List<Layer> layers) {
             var out =
                     ItemRenderer.getFoilBufferDirect(
                             buffers, RenderType.entityCutout(layer.texture), true, stack.hasFoil());
-            for (var quad : layer.quads) {
+            var faces = layer.quads;
+            if (held && curve != null) {
+                var seams = curve.seams();
+                faces =
+                        faces.stream()
+                                .flatMap(face ->
+                                        io.github.virtuouz.slop.weapons.impl.look.Sections.map(
+                                                face, seams, curve::map)
+                                                .stream())
+                                .toList();
+            }
+            for (var quad : faces) {
                 var n = quad.normal();
                 for (var vertex : quad.vertices()) {
                     var p = vertex.point();

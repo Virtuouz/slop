@@ -199,6 +199,7 @@ public final class DrawnMotion {
 
     public void guard(Stance.Solved pose, Stance held, double time) {
         clock = time;
+        if (unposed != null) pose = unposed;
         if (previous != null) {
             previous = null;
             transition++;
@@ -242,6 +243,12 @@ public final class DrawnMotion {
     private float clearance;
     private boolean recovery;
 
+    // A linked plant needs the final approach right up to the support change.
+    // The normal return still starts when the run actually ends.
+    static boolean canRecoverEarly(String graph, boolean linked) {
+        return !linked || !CONTACTS.containsKey(graph);
+    }
+
     public boolean recovering() {
         return recovery;
     }
@@ -264,6 +271,8 @@ public final class DrawnMotion {
                         && run.part().rest().isEmpty()
                         && !run.part().blows().isEmpty()
                         && run.end() - sample <= 2
+                        && canRecoverEarly(
+                                run.plan().id().toString(), !run.part().links().isEmpty())
                         && run.part().blows().stream()
                                 .allMatch(b -> b.at().end() < now.tick() - run.part().from());
         double remaining = until - time;
@@ -279,6 +288,143 @@ public final class DrawnMotion {
     private int visit;
     private int transition;
     private double until;
+    private double deadline = Double.POSITIVE_INFINITY;
+    private static final java.util.Map<String, java.util.function.ToDoubleFunction<String>>
+            CONTACTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** First exact pose, in local ticks from node entry. Infinity keeps the normal join. */
+    public static void contacts(String graph, java.util.function.ToDoubleFunction<String> ticks) {
+        CONTACTS.put(graph, ticks);
+    }
+
+    public static double contact(String graph, String node) {
+        var lookup = CONTACTS.get(graph);
+        return lookup == null ? Double.POSITIVE_INFINITY : lookup.applyAsDouble(node);
+    }
+
+    private Stance.Solved unposed;
+
+    public void contact(
+            io.github.virtuouz.slop.combat.impl.move.Run run,
+            double clock,
+            double tick,
+            Stance.Solved unposed) {
+        this.unposed = unposed;
+        double target = contact(run.plan().id().toString(), run.node());
+        deadline =
+                Double.isFinite(target)
+                        ? clock + run.time(target) - run.time(tick - run.part().from())
+                        : Double.POSITIVE_INFINITY;
+    }
+
+    /** Existing joins stay on their old clock unless this node owns an early contact. */
+    public static double remaining(double first, double phase, double fallback) {
+        return Double.isFinite(first) ? Math.min(fallback, Math.max(0, first - phase)) : fallback;
+    }
+
+    private static final java.util.Map<String, java.util.function.ToDoubleFunction<String>> BRACES =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Keep the drawn root relative to its entry while the item bears weight. */
+    public static void braces(String graph, java.util.function.ToDoubleFunction<String> release) {
+        BRACES.put(graph, release);
+    }
+
+    public static double brace(String graph, String node, double phase) {
+        var lookup = BRACES.get(graph);
+        if (lookup == null) return 0;
+        double release = lookup.applyAsDouble(node);
+        if (!(release > 0)) return 0;
+        double u = Math.clamp((phase - release) / 4, 0, 1);
+        return 1 - u * u * (3 - 2 * u);
+    }
+
+    /**
+     * The usual item transform also changes as the arm is posed. Freeze both endpoints once so
+     * crossing a half-turn cannot reverse an ongoing roll.
+     */
+    public static final class Pickup {
+        private Quaternionf origin;
+        private Quaternionf target;
+
+        public Quaternionf at(Quaternionf from, Quaternionf to, Vector3f axis, float weight) {
+            if (origin == null) {
+                origin = new Quaternionf(from);
+                target = new Quaternionf(to);
+            }
+            return pickupTurn(origin, target, axis, weight);
+        }
+    }
+
+    /**
+     * Swing the long axis on the short arc, then roll around it. A blade half-turn must not reverse
+     * the direction of the shaft between pictures.
+     */
+    public static Quaternionf pickupTurn(
+            Quaternionf from, Quaternionf to, Vector3f axis, float weight) {
+        Vector3f a = from.transform(new Vector3f(axis));
+        Vector3f b = to.transform(new Vector3f(axis));
+        Quaternionf swing = new Quaternionf().rotationTo(a, b);
+        Quaternionf roll = new Quaternionf(swing).mul(from).invert().mul(to);
+        return new Quaternionf()
+                .slerp(swing, weight)
+                .mul(from)
+                .mul(new Quaternionf().slerp(roll, weight));
+    }
+
+    public static double engage(double deadline, double phase) {
+        return deadline == 1 ? Math.clamp(phase, 0, 1) : 1;
+    }
+
+    /** A blocked step must give up its root offset continuously. */
+    public static double correction(double distance) {
+        double u = Math.clamp((distance - .9) / .8, 0, 1);
+        return 1 - u * u * (3 - 2 * u);
+    }
+
+    private Inertia<Stance.Solved> legs;
+
+    /**
+     * Only the upper body owes an instantaneous replant. Keep the counterweight leg's incoming
+     * velocity through the first drive.
+     */
+    public Stance.Solved braceLegs(String graph, Stance.Solved pose, boolean immediate) {
+        if (!BRACES.containsKey(graph)) return pose;
+        if (legs == null) legs = new Inertia<>(Stance.Solved::shifted);
+        var lower =
+                legs.at(
+                        transition,
+                        clock,
+                        immediate ? clock + 4 : clock,
+                        pose,
+                        Stance.Solved::shifted);
+        if (!immediate || lower == pose) return pose;
+        return new Stance.Solved(
+                pose.neck(),
+                pose.chest(),
+                pose.waist(),
+                pose.head(),
+                pose.main(),
+                pose.other(),
+                carried(pose.mainLeg(), lower.mainLeg()),
+                carried(pose.otherLeg(), lower.otherLeg()),
+                pose.hips(),
+                pose.followed());
+    }
+
+    // Preserve the loaded pelvis. Only the leg rotations continue after support.
+    static Limb carried(Limb planted, Limb moving) {
+        return new Limb(planted.at(), moving.turn(), moving.bend());
+    }
+
+    public static float slide(JointTake take, double tick, boolean mirror, float mount) {
+        return take.socket(tick, mirror).w / 16 - mount / .9375F;
+    }
+
+    static double limit(double normal, double deadline, boolean exiting) {
+        return exiting ? normal : Math.min(normal, deadline);
+    }
+
     private final Step right = new Step();
     private final Step left = new Step();
 
@@ -301,6 +447,7 @@ public final class DrawnMotion {
         clock = time;
         if (clip.take() != null && !layers.joins())
             return authored(clip, tick, mirror, time, model, origin);
+        if (unposed != null) guard = unposed;
         boolean continuing = previous == clip && visit == change;
         boolean out =
                 continuing
@@ -317,7 +464,11 @@ public final class DrawnMotion {
                 float neck = clip.take().position(2, tick, mirror).y;
                 clearance = Math.clamp(hand - neck + .18f, 0, .36f);
             }
-            until = time + (out ? (recovery ? 5 : 3) : previous == null ? 5 : 4);
+            until =
+                    limit(
+                            time + (out ? (recovery ? 5 : 3) : previous == null ? 5 : 4),
+                            deadline,
+                            out);
             previous = clip;
             visit = change;
             returning = out;

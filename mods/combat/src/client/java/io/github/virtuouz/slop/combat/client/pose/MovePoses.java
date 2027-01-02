@@ -138,6 +138,11 @@ public final class MovePoses {
         Stand now;
         @Nullable DrawnMotion motion;
         Vec3 pictureFeet;
+        Vec3 braceOrigin;
+        Quaternionf pickupHand;
+        DrawnMotion.Pickup pickup;
+        double pickupStart = Double.NaN;
+        double braceStart = Double.NaN;
         final Vec3[] history = new Vec3[6];
         Inertia<Vec3> travel;
         final boolean[] grounded = new boolean[6];
@@ -292,7 +297,13 @@ public final class MovePoses {
     }
 
     // Let a fast turn finish picking up the previous pose before the blade comes around.
+    private static double firstContact(Run run) {
+        return DrawnMotion.contact(run.plan().id().toString(), run.node());
+    }
+
     private static double blendLimit(Run run) {
+        double contact = firstContact(run);
+        if (Double.isFinite(contact)) return contact;
         if (run.dodge() != null && run.dodge().drawn()) return 0;
         var rules = run.plan().profile().rules();
         if (rules.isEmpty()) return Double.POSITIVE_INFINITY;
@@ -572,7 +583,14 @@ public final class MovePoses {
                     state.releasing = release;
                     state.boundary++;
                     if (!release) state.airborne = !state.grounded[age];
-                    state.settle = time + (release ? 3 : first ? 5 : 4);
+                    state.settle =
+                            time
+                                    + (release
+                                            ? 3
+                                            : DrawnMotion.remaining(
+                                                    firstContact(now.run()),
+                                                    now.tick() - now.run().part().from(),
+                                                    first ? 5 : 4));
                 }
                 state.weight = how;
                 if (first)
@@ -623,6 +641,29 @@ public final class MovePoses {
                         detail = motion.travel(support, now.tick(), run.ask().mirrored());
                     }
                     feet = feet.add(detail.yRot((float) -Math.toRadians(toward)).scale(how));
+                }
+                double phase = now.tick() - run.part().from();
+                double fixed = DrawnMotion.brace(run.plan().id().toString(), run.node(), phase);
+                if (fixed > 0 && !release) {
+                    if (state.braceStart != run.start()) {
+                        state.braceStart = run.start();
+                        // A contact on entry can follow a falling run. Its last
+                        // fractional picture is still above the new support.
+                        state.braceOrigin =
+                                state.pictureFeet == null || firstContact(run) <= 1
+                                        ? start
+                                        : state.pictureFeet;
+                    }
+                    var delta = run.stepped(run.time(phase)).yRot((float) -Math.toRadians(toward));
+                    // On approach the displayed root is still coming from the
+                    // last interval. Pay the residual by contact, never in advance.
+                    fixed *= DrawnMotion.engage(firstContact(run), phase);
+                    var goalFeet = state.braceOrigin.add(delta);
+                    // Never draw through a blocked exit or across a hard correction.
+                    feet =
+                            feet.lerp(
+                                    goalFeet,
+                                    fixed * DrawnMotion.correction(goalFeet.distanceTo(feet)));
                 }
                 state.sampled = feet;
                 state.pictureFeet =
@@ -717,6 +758,10 @@ public final class MovePoses {
 
     private static final java.util.Map<Player, LastAxe> AXES = new java.util.WeakHashMap<>();
     private static boolean packageGrip;
+    @Nullable private static Quaternionf entryHand;
+    @Nullable private static Stance.Hand entryTarget;
+    private static float entryProgress;
+    private static float entrySlide;
     private static float slide;
     private static boolean pair;
     private static boolean plate;
@@ -846,6 +891,8 @@ public final class MovePoses {
         }
         pivot = null;
         packageGrip = false;
+        entryHand = null;
+        entryTarget = null;
         slide = 0;
         plate = guard != null && guard.shield();
         if (collapse || idleWound) {
@@ -910,6 +957,7 @@ public final class MovePoses {
                 // Keep the two-handed grip as the walking cycle takes the feet.
                 base =
                         WaitingPose.blendsStride(player)
+                                        || WaitingPose.keepsGrip(player)
                                 ? rest.mix(
                                         base,
                                         0,
@@ -981,6 +1029,26 @@ public final class MovePoses {
                 // Keep the last rendered joint and socket velocities across that replacement.
                 if (state.motion == null)
                     state.motion = MOTION.computeIfAbsent(player, k -> new DrawnMotion(LAYERS));
+
+                // A recovered elbow has only one target. Solving IK for the guard and then
+                // blending that result back to the vanilla arm crosses the half-turn twice.
+                boolean direct =
+                        Double.isFinite(firstContact(run)) && rest == null && guard == null;
+                var target =
+                        direct
+                                ? new Stance.Solved(
+                                        trunk.at(),
+                                        trunk.turn(),
+                                        trunk.bend(),
+                                        ThirdPerson.turned(model.head),
+                                        limb(main),
+                                        limb(other),
+                                        near,
+                                        far,
+                                        base.hips(),
+                                        0)
+                                : null;
+                state.motion.contact(run, time, now.tick(), target);
                 if (state.motion.needsGuard(time))
                     state.motion.guard(
                             carry != null ? carry : base.solve(side, slim, plate),
@@ -1021,6 +1089,13 @@ public final class MovePoses {
                             GreatswordPose.trade(
                                     pose, player.hurtDuration - player.hurtTime + partial);
                 if (axe) pose = AxePose.wound(player, pose, partial);
+                pose =
+                        state.motion.braceLegs(
+                                run.plan().id().toString(),
+                                pose,
+                                firstContact(run) == 0
+                                        && run.part().from() > 0
+                                        && now.change() > 0);
                 var hanging = SwingPose.apply(player, partial, base);
                 if (hanging != base)
                     pose =
@@ -1030,7 +1105,7 @@ public final class MovePoses {
                                     SwingPose.weight(player));
                 // A vanilla guard has no solved stance. Fade from the actual arm and
                 // knee transforms, on the same clock as their item.
-                float visible = rest == null && guard == null ? weight : 1;
+                float visible = !direct && rest == null && guard == null ? weight : 1;
                 if (axe && run.node().contains("orbit"))
                     pose = AxeGrip.orbit(pose, clip.take(), tick, mirror);
                 into(model.head, new Limb(pose.neck(), pose.head(), Bend.NONE), visible);
@@ -1041,6 +1116,26 @@ public final class MovePoses {
                         axe && (run.node().startsWith("follow_") || run.node().equals("main"))
                                 ? AxeGrip.lead(pose.main(), clip.take(), tick, mirror)
                                 : pose.main();
+                if (direct
+                        && running
+                        && weight < 1
+                        && now.change() == 0
+                        && firstContact(run) == 1) {
+                    // The ordinary item is relative to the incoming arm. Keep its
+                    // orientation in model space while that arm turns underneath.
+                    if (state.pickupStart != run.start()) {
+                        state.pickupStart = run.start();
+                        state.pickupHand = ThirdPerson.hand(main);
+                        state.pickup = new DrawnMotion.Pickup();
+                    }
+                    entryHand = state.pickupHand;
+                    double at = run.part().from() + firstContact(run);
+                    entryTarget = clip.take().item(pose, at, mirror).main();
+                    entryProgress = (float) Math.clamp(1 - (at - now.tick()), 0, 1);
+                    entrySlide =
+                            DrawnMotion.slide(
+                                    clip.take(), at, mirror, Clips.mount(run.plan().id(), clip));
+                }
                 into(
                         main,
                         spear == null ? lead : spear.arm(lead, true, time, player.hurtTime > 0),
@@ -1115,6 +1210,7 @@ public final class MovePoses {
                 time = Math.max(time, state.pictureTime);
                 boolean mirror = run.ask().mirrored();
                 float weight = (float) now.weight();
+                state.motion.contact(run, time, now.tick(), null);
                 double tick = now.tick();
                 if (clip.take() != null && LAYERS.joins()) {
                     tick = state.motion.pickup(now, time);
@@ -1684,11 +1780,30 @@ public final class MovePoses {
         Quaternionf turn = item.turn(hand.transform(held.blade()), hand.transform(held.flat()));
         // An unposed guard uses the ordinary hand transform. Blend its rotation on
         // the same clock as the grip translation, including the first held frame.
-        if (main && packageGrip && amount < 1)
+        if (main && entryHand != null && entryTarget != null) {
+            var from =
+                    entryHand.mul(
+                            usual.getUnnormalizedRotation(new Quaternionf()), new Quaternionf());
+            var to = item.turn(entryTarget.blade(), entryTarget.flat());
+            var pickup = state(player).pickup;
+            turn = hand.mul(pickup.at(from, to, item.blade(), entryProgress), new Quaternionf());
+        } else if (main && packageGrip && amount < 1)
             turn = usual.getUnnormalizedRotation(new Quaternionf()).slerp(turn, amount);
         Vector3f usually = usual.transformPosition(new Vector3f(item.grip()));
-        Vector3f grip = usually.lerp(ThirdPerson.FIST, amount);
-        if (main && pivot != null) grip.fma(amount, hand.transform(new Vector3f(pivot)));
+        Vector3f grip;
+        if (main && entryTarget != null) {
+            // Slide once along the rotating shaft instead of applying the joined
+            // translation a second time in the ordinary hand frame.
+            var axis = turn.transform(new Vector3f(item.blade()));
+            var initial = usual.transformDirection(new Vector3f(item.blade())).normalize();
+            float carry = new Vector3f(usually).sub(ThirdPerson.FIST).dot(initial);
+            grip =
+                    new Vector3f(ThirdPerson.FIST)
+                            .fma(carry + (entrySlide - carry) * entryProgress, axis);
+        } else {
+            grip = usually.lerp(ThirdPerson.FIST, amount);
+            if (main && pivot != null) grip.fma(amount, hand.transform(new Vector3f(pivot)));
+        }
         if (main && slide != 0) grip.fma(-slide * amount, hand.transform(held.blade()));
         Vector3f at = grip.sub(turn.transform(new Vector3f(item.grip())));
         poseStack.translate(at.x, at.y, at.z);

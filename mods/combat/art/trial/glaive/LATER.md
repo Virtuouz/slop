@@ -1,0 +1,3 @@
+- Improve the payoff for timed attacks against a single moving target.
+- Review group damage while keeping the reward for a well-aimed vault.
+- Soften the ankle movement on the instant plant without delaying support.

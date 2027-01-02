@@ -252,21 +252,25 @@ public final class WeaponModels {
                                                 .orElse(UNKNOWN_COLOR))
                                 .toList()
                         : List.of();
-        return MODELS.computeIfAbsent(
-                new Key(
-                        request,
-                        blade,
-                        handle,
-                        level == null || loose
-                                ? OptionalDouble.empty()
-                                : Sizes.length(stack, level.registryAccess(), user),
-                        size,
-                        first,
-                        draw,
-                        gems,
-                        stack.getItem() instanceof CastingWeapon,
-                        stack.getItem() instanceof DrawnBow),
-                key -> build(key, base));
+        var cached =
+                MODELS.computeIfAbsent(
+                        new Key(
+                                request,
+                                blade,
+                                handle,
+                                level == null || loose
+                                        ? OptionalDouble.empty()
+                                        : Sizes.length(stack, level.registryAccess(), user),
+                                size,
+                                first,
+                                draw,
+                                gems,
+                                stack.getItem() instanceof CastingWeapon,
+                                stack.getItem() instanceof DrawnBow),
+                        key -> build(key, base));
+        var curve =
+                io.github.virtuouz.slop.core.client.look.HeldCurve.Registry.resolve(stack, user);
+        return curve == null ? cached : cached.bent(curve);
     }
 
     private static Stuff stuff(ClientLevel level, Optional<ResourceLocation> material) {

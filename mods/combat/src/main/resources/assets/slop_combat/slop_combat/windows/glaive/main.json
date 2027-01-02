@@ -1,1 +1,18 @@
-{"*":{"lead":0,"buffer":1,"late":0}}
+{
+  "*":{"lead":0,"buffer":1,"late":0},
+  "main_launch":{"lead":3,"buffer":1,"late":0},
+  "relay_launch":{"lead":3,"buffer":1,"late":0},
+  "relay_2":{"lead":3,"buffer":1,"late":0},
+  "relay_3":{"lead":3,"buffer":1,"late":0},
+  "climb_launch":{"lead":3,"buffer":1,"late":0},
+  "climb_2":{"lead":3,"buffer":1,"late":0},
+  "climb_3":{"lead":3,"buffer":1,"late":0},
+  "climb":{"lead":1,"buffer":1,"late":0},
+  "relay":{"lead":1,"buffer":1,"late":0},
+  "main":{"lead":1,"buffer":1,"late":0},
+  "floor_2":{"lead":1,"buffer":1,"late":0},
+  "main_second":{"lead":1,"buffer":1,"late":0},
+  "relay_second":{"lead":1,"buffer":1,"late":0},
+  "climb_second":{"lead":1,"buffer":1,"late":0},
+  "climb_drive_launch":{"lead":1,"buffer":1,"late":0}
+}
