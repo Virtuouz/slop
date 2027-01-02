@@ -1,0 +1,35 @@
+{
+  "category": "sacred",
+  "form": "cross",
+  "inside": {
+    "guards": {
+      "max": 3,
+      "min": 1
+    },
+    "theme": "slop_poi:chapel"
+  },
+  "max_doors": 5,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:choir_below/slab_tomb",
+      "slop_places:choir_below/opened_tomb",
+      "slop_places:choir_below/loculi",
+      "slop_places:choir_below/crown",
+      "slop_places:choir_below/niche_light"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 13,
+      "min": 11
+    },
+    "width": {
+      "max": 13,
+      "min": 11
+    }
+  }
+}

@@ -229,7 +229,7 @@ class Family:
             "kind": kind, "light": light, **({"damage": damage} if damage else {}),
             "mobs": [m if isinstance(m, dict) else {"id": f"minecraft:{m}"} for m in mobs], "loot": [{"id": t} for t in loot]})
 
-    def house(self, style, rooms, optional=(), rare=(), histories=("slop_poi:occupied",), *, land, wide, long=None, high, route, branches=(0, 1), count=None,
+    def house(self, style, rooms, optional=(), rare=(), histories=("slop_poi:occupied",), snug=True, *, land, wide, long=None, high, route, branches=(0, 1), count=None,
               loops=(0, 0), up=(0, 0), down=(0, 0), locks=None, secrets=None, loop_kinds=None, hubs=None, rules=(), key=None, max_mobs=None, depth=None, storey=None, galleries=False, shape=None, max_open=0.25, **site):
         """The shape, the purpose and the place of a house in one: which rooms it has, how they hang together, where it stands.
         Optional rooms are names, or pairs of a name and its weight. With `depth` it lies so far below the land, with a stair down to it. `shape` is for what else the map's shape can say."""
@@ -245,7 +245,7 @@ class Family:
         self.purpose(name, shape=self.id("plan"), room_count=between(*count), route_length=between(*route), branches=between(*branches), loops=between(*loops),
                      rooms={"required": group(rooms), **({"optional": group(optional)} if optional else {}), **({"rare": group(rare)} if rare else {})},
                      rules=list(rules))
-        self.poi(name, purpose=self.id(name), styles=[{"id": self.id(style)}],
+        self.poi(name, snug=snug, purpose=self.id(name), styles=[{"id": self.id(style)}],
                  histories=[{"id": h} if isinstance(h, str) else {"id": h[0], "weight": h[1]} for h in histories],
                  site={"kind": "slop_poi:surface"} if not depth else {"kind": "slop_poi:underground", "settings": {"min_depth": depth[0], "max_depth": depth[1], "max_open": max_open, "shaft": True}},
                  size={"width": between(*wide), "length": between(*(long or wide)), "height": between(*high)},

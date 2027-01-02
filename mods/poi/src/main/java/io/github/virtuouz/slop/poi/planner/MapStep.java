@@ -28,7 +28,7 @@ public final class MapStep implements Step {
      * loop have to come to lie beside each other, which two from far ends of a large place hardly
      * ever do.
      */
-    private static final int MANY = 48;
+    static final int MANY = 48;
 
     private static final int NEAR = 4;
 

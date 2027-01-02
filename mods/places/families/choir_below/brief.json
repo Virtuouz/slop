@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "choir_below",
+  "namespace": "slop_places",
+  "title": "The Choir Below",
+  "status": "building",
+  "fantasy": "They built their cathedral downwards, so that the dead would be closer. Now the dead are being dug up.",
+  "decision": "How deep to go for the founder's vault, and which hall to leave its sleepers in.",
+  "scale": "landmark",
+  "site": "underground",
+  "activity": "descend",
+  "occupants": "illagers",
+  "combat": "high",
+  "silhouette": "A bell tower with half its spire over three broken arches",
+  "principal_room": "The buried nave: a hall between pillars, an organ of copper pipes, a bier in the middle",
+  "trace_of_use": "Opened tombs with a cart beside them, and skulls sorted on a bench",
+  "must_have": [
+    {
+      "clue": "restless_bier",
+      "block": "minecraft:trial_spawner",
+      "where": "buried_nave"
+    }
+  ],
+  "may_have": [],
+  "never": []
+}

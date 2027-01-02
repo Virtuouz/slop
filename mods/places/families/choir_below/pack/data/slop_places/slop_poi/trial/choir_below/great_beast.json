@@ -1,0 +1,17 @@
+{
+  "at_once": 1,
+  "mobs": [
+    {
+      "id": "minecraft:ravager"
+    }
+  ],
+  "more": 1,
+  "pause": 60,
+  "rewards": [
+    {
+      "id": "slop_places:choir_below/key",
+      "weight": 1
+    }
+  ],
+  "total": 1
+}

@@ -27,6 +27,9 @@ public final class Planner {
     /** For a place of parts, every one of which is planned with attempts of its own. */
     private static final int ATTEMPTS_AT_PARTS = 12;
 
+    /** For a place of very many rooms: one try in ten has them all beside what they connect to. */
+    private static final int ATTEMPTS_AT_MANY = 128;
+
     /** A plan, or why there is none. */
     public record Result(Optional<Plan> plan, String reason) {}
 
@@ -109,7 +112,8 @@ public final class Planner {
         if (recipe.assembly().isPresent()) {
             return forParts().plan(recipe, site, seed, failed, ATTEMPTS_AT_PARTS);
         }
-        return plan(recipe, site, seed, failed, ATTEMPTS);
+        boolean many = recipe.purpose().roomCount().max() >= MapStep.MANY;
+        return plan(recipe, site, seed, failed, many ? ATTEMPTS_AT_MANY : ATTEMPTS);
     }
 
     /** The same steps, but with the parts in place of one building's map, rooms and layout. */

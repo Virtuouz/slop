@@ -1,0 +1,23 @@
+{
+  "at_once": 3,
+  "mobs": [
+    {
+      "id": "minecraft:skeleton",
+      "weight": 2
+    },
+    {
+      "id": "minecraft:stray"
+    }
+  ],
+  "rewards": [
+    {
+      "id": "slop_poi:themes/armory",
+      "weight": 3
+    },
+    {
+      "id": "slop_places:choir_below/key",
+      "weight": 1
+    }
+  ],
+  "total": 5
+}

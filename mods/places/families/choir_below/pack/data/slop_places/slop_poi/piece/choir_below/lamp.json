@@ -1,0 +1,7 @@
+{
+  "at": "ceiling",
+  "light": true,
+  "structures": [
+    "slop_places:furniture/choir_below/lamp_0"
+  ]
+}

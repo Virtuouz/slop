@@ -1,0 +1,48 @@
+{
+  "category": "ceremonial",
+  "form": "cross",
+  "inside": {
+    "guards": {
+      "max": 5,
+      "min": 3
+    },
+    "theme": "slop_poi:armory"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 4,
+  "needs": [
+    "slop_places:choir_below/digger_bier"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:choir_below/digger_bier",
+      "slop_places:choir_below/sorting_bench",
+      "slop_poi:banner",
+      "slop_places:choir_below/crown",
+      "slop_places:choir_below/lamp"
+    ]
+  },
+  "requires": [
+    {
+      "floor": {
+        "max": -1
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 9
+    },
+    "length": {
+      "max": 21,
+      "min": 17
+    },
+    "width": {
+      "max": 17,
+      "min": 15
+    }
+  }
+}

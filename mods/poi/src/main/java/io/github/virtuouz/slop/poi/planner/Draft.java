@@ -734,11 +734,12 @@ final class Draft {
             shut += open(floor, rect.x0 - 1, i) ? 0 : 1;
             shut += open(floor, rect.x1, i) ? 0 : 1;
         }
-        cost -= 0.6 * shut;
+        // Packed tight, but not where many rooms share a floor: their corridors need a way between.
+        cost -= wide ? 0 : 0.6 * shut;
         if (bounds != null) {
-            double wide = Math.max(bounds[2], rect.x1) - Math.min(bounds[0], rect.x0);
+            double broad = Math.max(bounds[2], rect.x1) - Math.min(bounds[0], rect.x0);
             double deep = Math.max(bounds[3], rect.z1) - Math.min(bounds[1], rect.z0);
-            cost += 0.25 * (wide * deep - (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]));
+            cost += 0.25 * (broad * deep - (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]));
         }
         // Floors on top of each other make a tower; those beside each other a heap.
         if (taken.length > 1) {

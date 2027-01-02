@@ -1,0 +1,27 @@
+{
+  "at_once": 3,
+  "mobs": [
+    {
+      "id": "minecraft:vindicator",
+      "weight": 2
+    },
+    {
+      "id": "minecraft:pillager",
+      "weight": 2
+    },
+    {
+      "id": "minecraft:witch"
+    }
+  ],
+  "rewards": [
+    {
+      "id": "slop_poi:themes/armory",
+      "weight": 2
+    },
+    {
+      "id": "slop_places:choir_below/key",
+      "weight": 2
+    }
+  ],
+  "total": 6
+}

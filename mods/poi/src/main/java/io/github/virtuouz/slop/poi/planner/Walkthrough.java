@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.poi.planner;
 
 import io.github.virtuouz.slop.poi.planner.data.Lock;
+import io.github.virtuouz.slop.poi.planner.data.Trial;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
@@ -624,6 +625,10 @@ public final class Walkthrough {
         shut(new BitSet(), true);
         for (Marker marker : markers) {
             Pos pos = marker.pos();
+            // Nobody has to touch a trial spawner: coming into the room is enough.
+            if (marker.kind() == Marker.Kind.LOOT && marker.id().startsWith(Trial.SPAWNER)) {
+                continue;
+            }
             if (marker.kind() == Marker.Kind.LOOT
                     || marker.kind() == Marker.Kind.KEY && marker.id().equals(Lock.FRAME)) {
                 // A barrel in the second row is opened from the floor too.

@@ -1,0 +1,36 @@
+{
+  "category": "ceremonial",
+  "form": "round",
+  "inside": {
+    "theme": "slop_poi:armory"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 5,
+  "needs": [
+    "slop_places:choir_below/guard_bier"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:choir_below/guard_bier",
+      "slop_places:choir_below/loculi",
+      "slop_places:choir_below/crown",
+      "slop_places:choir_below/niche_light"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 9
+    },
+    "length": {
+      "max": 15,
+      "min": 13
+    },
+    "width": {
+      "max": 15,
+      "min": 13
+    }
+  }
+}

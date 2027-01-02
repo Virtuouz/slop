@@ -1,0 +1,42 @@
+{
+  "category": "service",
+  "form": "cave",
+  "inside": {
+    "guards": {
+      "max": 3,
+      "min": 2
+    },
+    "theme": "slop_poi:workshop"
+  },
+  "max_doors": 5,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:choir_below/spoil_cart",
+      "slop_places:choir_below/opened_tomb",
+      "slop_places:choir_below/shoring",
+      "slop_places:choir_below/sorting_bench",
+      "slop_places:choir_below/lamp"
+    ]
+  },
+  "requires": [
+    {
+      "floor": {
+        "max": -1
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 12,
+      "min": 9
+    },
+    "width": {
+      "max": 11,
+      "min": 8
+    }
+  }
+}

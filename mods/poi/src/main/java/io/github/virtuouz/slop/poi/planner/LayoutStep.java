@@ -65,7 +65,7 @@ public final class LayoutStep implements Step {
     static final int MOST_WIDE_PART = 127;
 
     /** How often the storeys of a building with tall rooms are drawn, as fewer of them will do. */
-    private static final int TALL_DRAWS = 60;
+    private static final int TALL_DRAWS = 400;
 
     /** Blocks from floor to floor for a building that fills its ground plan, or 0. */
     private final int storey;
@@ -462,6 +462,10 @@ public final class LayoutStep implements Step {
          */
         private String tall(Levels levels) {
             int up = context.recipe().poi().floors().up().max();
+            if (underground) {
+                // Nothing shows above the entrance: a hall may reach as far up as the site does.
+                up = Math.max(up, (height - 1) / storey - 1 + levels.lowest());
+            }
             for (int spot = 0; spot < spots; spot++) {
                 if (span[spot] > 1 && levels.of()[spot] + span[spot] - 1 > up) {
                     return name(spot) + " is higher than the storeys above its floor";

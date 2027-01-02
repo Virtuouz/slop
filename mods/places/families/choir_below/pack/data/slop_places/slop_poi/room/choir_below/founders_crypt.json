@@ -1,0 +1,57 @@
+{
+  "category": "treasure",
+  "form": "eight_sided",
+  "inside": {
+    "guards": {
+      "max": 4,
+      "min": 3
+    },
+    "mobs": [
+      {
+        "id": "minecraft:evoker"
+      },
+      {
+        "id": "minecraft:vindicator",
+        "weight": 3
+      }
+    ],
+    "theme": "slop_poi:armory"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 2,
+  "needs": [
+    "slop_places:choir_below/founder",
+    "slop_places:choir_below/founders_vault"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:choir_below/founder",
+      "slop_places:choir_below/founders_vault",
+      "slop_places:choir_below/crown",
+      "slop_places:choir_below/niche_light"
+    ]
+  },
+  "requires": [
+    {
+      "floor": {
+        "max": -2
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 10
+    },
+    "length": {
+      "max": 17,
+      "min": 15
+    },
+    "width": {
+      "max": 17,
+      "min": 15
+    }
+  }
+}
