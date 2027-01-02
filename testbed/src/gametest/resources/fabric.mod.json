@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "name": "Slop Testbed tests",
   "environment": "*",
+  "mixins": ["slop_testbed_test.mixins.json"],
   "entrypoints": {
     "fabric-gametest": ["io.github.virtuouz.slop.testbed.VanillaClientGameTest",
       "io.github.virtuouz.slop.events.FrontierGameTest",
