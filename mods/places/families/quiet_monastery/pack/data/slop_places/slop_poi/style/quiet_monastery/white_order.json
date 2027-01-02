@@ -1,0 +1,161 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:chiseled_quartz_block",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "battlement": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:white_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      },
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:stone_brick_wall",
+        "weight": 1
+      }
+    ],
+    "rampart": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:waxed_weathered_cut_copper",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:waxed_weathered_cut_copper_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:waxed_weathered_cut_copper_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:smooth_quartz",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:calcite",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:stone_brick_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:light_blue_stained_glass_pane",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "outside": {
+    "roof": {
+      "belfry": false,
+      "pitch": 2,
+      "tower": [
+        {
+          "id": "slop_poi:cone"
+        }
+      ]
+    },
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:ledge",
+      "spacing": 4,
+      "support": "slop_poi:pilaster"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:lancet"
+    }
+  ]
+}

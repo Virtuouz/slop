@@ -1,0 +1,11 @@
+{
+  "kit": 1,
+  "source": "4f96431fe3869f4d4fbc576d3ae73d6e758069714b070febe5ac6969d7c2c667",
+  "files": {
+    "data/slop_places/structure/signal_pyre.nbt": "304ea2ff9755b6766feeacadc8bd6cbf04039796462ed0a0d75776713200b462",
+    "data/slop_places/tags/worldgen/biome/high_land.json": "7d15eeb0cac4a94c3223f74c6da89054534437af0260a7de58a41d974a3d1575",
+    "data/slop_places/worldgen/structure/signal_pyre.json": "3be0b4b62dac4843787db7afbbddb9ba2df00b98d3577d264cc90f54001fab4e",
+    "data/slop_places/worldgen/template_pool/signal_pyre.json": "18f802481c4eb1a63f35060790c3ad76f549db2ea8d47cf3cafc623f386d1842",
+    "pack.mcmeta": "8974063ca77099b8200084f242a6dd1b97b79b2f94b05075a9da1b06792e8f3c"
+  }
+}

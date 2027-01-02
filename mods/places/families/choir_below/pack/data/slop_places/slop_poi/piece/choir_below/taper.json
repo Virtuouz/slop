@@ -1,0 +1,11 @@
+{
+  "at": "floor",
+  "count": {
+    "max": 3,
+    "min": 2
+  },
+  "light": true,
+  "structures": [
+    "slop_places:furniture/choir_below/taper_0"
+  ]
+}

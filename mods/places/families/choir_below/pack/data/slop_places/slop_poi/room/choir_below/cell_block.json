@@ -1,0 +1,42 @@
+{
+  "category": "prison",
+  "inside": {
+    "captives": [
+      {
+        "id": "minecraft:villager",
+        "weight": 6
+      },
+      {
+        "id": "minecraft:wandering_trader",
+        "weight": 1
+      }
+    ],
+    "guards": {
+      "max": 1,
+      "min": 1
+    },
+    "theme": "slop_poi:prison"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:choir_below/cells",
+      "slop_places:choir_below/key_desk",
+      "slop_poi:buckets",
+      "slop_places:choir_below/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 5
+    },
+    "width": {
+      "max": 7,
+      "min": 5
+    }
+  }
+}

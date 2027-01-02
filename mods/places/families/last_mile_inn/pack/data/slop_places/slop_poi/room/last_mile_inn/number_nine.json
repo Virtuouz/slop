@@ -1,0 +1,48 @@
+{
+  "category": "living",
+  "inside": {
+    "guards": {
+      "max": 0,
+      "min": 0
+    },
+    "theme": "slop_poi:study"
+  },
+  "lifts": [
+    "not_a_way_to_public"
+  ],
+  "needs": [
+    "slop_places:last_mile_inn/strongbox"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:last_mile_inn/guest_bed",
+      "slop_places:last_mile_inn/strongbox",
+      "slop_places:last_mile_inn/packed_trunks",
+      "slop_places:last_mile_inn/letters"
+    ]
+  },
+  "requires": [
+    {
+      "floor": {
+        "min": 1
+      }
+    },
+    {
+      "behind_lock": true
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 4
+    },
+    "width": {
+      "max": 6,
+      "min": 4
+    }
+  }
+}

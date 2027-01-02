@@ -1,0 +1,63 @@
+{
+  "floors": {
+    "down": {
+      "max": 0,
+      "min": 0
+    },
+    "up": {
+      "max": 1,
+      "min": 1
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_places:last_mile_inn/open_house"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:captive",
+        "weight": 8
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 1
+      }
+    ],
+    "lore": "Paid until the thaw.",
+    "name": "Key to Number Nine"
+  },
+  "max_mobs": 6,
+  "purpose": "slop_places:last_mile_inn/last_mile_inn",
+  "site": {
+    "biomes": [
+      "#slop_places:dry_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 6
+    }
+  },
+  "size": {
+    "height": {
+      "max": 30,
+      "min": 18
+    },
+    "length": {
+      "max": 29,
+      "min": 19
+    },
+    "width": {
+      "max": 29,
+      "min": 19
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:last_mile_inn/warm_inn"
+    }
+  ]
+}

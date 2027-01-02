@@ -1,0 +1,47 @@
+{
+  "category": "storage",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 1
+    },
+    "theme": "slop_poi:workshop"
+  },
+  "needs": [
+    "slop_places:deep_mine/pay_chest"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:deep_mine/pay_chest",
+      "slop_places:deep_mine/powder",
+      "slop_poi:crates"
+    ]
+  },
+  "prefers": [
+    {
+      "behind_lock": true,
+      "weight": 8
+    }
+  ],
+  "requires": [
+    {
+      "floor": {
+        "max": -1
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 5
+    },
+    "width": {
+      "max": 7,
+      "min": 5
+    }
+  }
+}

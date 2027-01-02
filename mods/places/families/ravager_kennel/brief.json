@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "ravager_kennel",
+  "namespace": "slop_places",
+  "title": "The Kennel",
+  "status": "building",
+  "fantasy": "They are not born angry. Somebody works on that here every morning.",
+  "decision": "Open the pens and let them out on their keepers, or keep them shut and fight the keepers alone.",
+  "scale": "medium",
+  "site": "surface",
+  "activity": "free",
+  "occupants": "illagers",
+  "combat": "heavy",
+  "silhouette": "A long red barn with a high gate, and a ring of stakes as thick as trees beside it",
+  "principal_room": "The pens: a beast behind bars on either side of the passage",
+  "trace_of_use": "One pen is bent open from within",
+  "must_have": [
+    {
+      "clue": "pen",
+      "block": "minecraft:iron_bars",
+      "where": "pens"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

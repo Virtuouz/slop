@@ -1,0 +1,33 @@
+{
+  "category": "defense",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:barracks"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:ninth_tollhouse/duty_table",
+      "slop_places:ninth_tollhouse/arms_rack",
+      "slop_places:ninth_tollhouse/watch_fire",
+      "slop_places:ninth_tollhouse/bunk",
+      "slop_places:ninth_tollhouse/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 5
+    },
+    "width": {
+      "max": 7,
+      "min": 5
+    }
+  }
+}

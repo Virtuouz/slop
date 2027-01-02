@@ -41,6 +41,8 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
       - run: python3 tools/ci/affected.py check
       - run: python3 -m unittest discover -s tools/ci
+      - run: python3 -B -m unittest discover -s tools/poi
+      - run: python3 tools/poi/build.py --check
 
       - name: Check the art kits
         run: |

@@ -1,0 +1,263 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:polished_andesite",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:black_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:smooth_stone",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:soul_lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:stone_brick_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:oxidized_cut_copper",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:oxidized_cut_copper_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:oxidized_cut_copper_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:polished_andesite",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:calcite",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:calcite",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:stone_brick_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:light_gray_stained_glass_pane",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "fence": {
+        "column": [
+          "minecraft:mossy_cobblestone_wall"
+        ],
+        "every": 5,
+        "gaps": 0.2,
+        "out": 7,
+        "post": [
+          "minecraft:mossy_cobblestone_wall",
+          "minecraft:cobblestone_wall"
+        ]
+      },
+      "things": [
+        {
+          "along": {
+            "max": 2,
+            "min": -4
+          },
+          "drape": true,
+          "from": "left",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:plague_chapel/graves"
+        },
+        {
+          "along": {
+            "max": 2,
+            "min": -4
+          },
+          "drape": true,
+          "from": "right",
+          "out": {
+            "max": 8,
+            "min": 6
+          },
+          "piece": "slop_places:plague_chapel/graves_2"
+        },
+        {
+          "along": {
+            "max": 2,
+            "min": -4
+          },
+          "drape": true,
+          "from": "left",
+          "out": {
+            "max": 12,
+            "min": 10
+          },
+          "piece": "slop_places:plague_chapel/graves_3"
+        },
+        {
+          "along": {
+            "max": -3,
+            "min": -5
+          },
+          "from": "right",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:plague_chapel/campanile"
+        },
+        {
+          "along": {
+            "max": 7,
+            "min": 4
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:plague_chapel/dead_cart"
+        },
+        {
+          "along": {
+            "max": -3,
+            "min": -4
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 9,
+            "min": 8
+          },
+          "piece": "slop_places:plague_chapel/cross_left"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": 3
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 9,
+            "min": 8
+          },
+          "piece": "slop_places:plague_chapel/cross_right"
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": -8
+          },
+          "from": "back",
+          "out": {
+            "max": 6,
+            "min": 3
+          },
+          "piece": "slop_places:plague_chapel/yew"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": true,
+      "pitch": 2
+    },
+    "sod": true,
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:ledge",
+      "spacing": 5,
+      "support": "slop_poi:pilaster"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:lancet"
+    }
+  ]
+}

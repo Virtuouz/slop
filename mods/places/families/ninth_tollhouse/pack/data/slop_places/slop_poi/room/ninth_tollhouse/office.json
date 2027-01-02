@@ -1,0 +1,32 @@
+{
+  "category": "entrance",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 1
+    },
+    "theme": "slop_poi:toll"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:ninth_tollhouse/toll_grille",
+      "slop_places:ninth_tollhouse/weigh_beam",
+      "slop_poi:waiting_bench",
+      "slop_places:ninth_tollhouse/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 9,
+      "min": 9
+    },
+    "width": {
+      "max": 9,
+      "min": 9
+    }
+  }
+}

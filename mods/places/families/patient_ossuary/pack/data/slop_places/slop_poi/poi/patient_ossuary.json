@@ -1,0 +1,62 @@
+{
+  "floors": {
+    "down": {
+      "max": 2,
+      "min": 1
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_places:patient_ossuary/sorted_dead"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 2
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 2
+      }
+    ],
+    "lore": "Two of them are still warm.",
+    "name": "Key of Knuckles"
+  },
+  "purpose": "slop_places:patient_ossuary/patient_ossuary",
+  "site": {
+    "biomes": [
+      "#slop_places:dry_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 6
+    }
+  },
+  "size": {
+    "height": {
+      "max": 30,
+      "min": 16
+    },
+    "length": {
+      "max": 27,
+      "min": 19
+    },
+    "width": {
+      "max": 27,
+      "min": 19
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:patient_ossuary/bone_order"
+    }
+  ]
+}

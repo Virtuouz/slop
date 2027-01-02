@@ -1,0 +1,15 @@
+{
+  "at": "middle",
+  "fill": [
+    {
+      "block": "minecraft:trial_spawner",
+      "trial": "slop_places:choir_below/great_beast"
+    }
+  ],
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/choir_below/beast_pit_0",
+    "slop_places:furniture/choir_below/beast_pit_1",
+    "slop_places:furniture/choir_below/beast_pit_2"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "at": "ceiling",
+  "keep": true,
+  "light": true,
+  "structures": [
+    "slop_places:furniture/star_tower/orrery_0",
+    "slop_places:furniture/star_tower/orrery_1",
+    "slop_places:furniture/star_tower/orrery_2"
+  ]
+}

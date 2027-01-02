@@ -1,0 +1,8 @@
+{
+  "at": "middle",
+  "light": true,
+  "structures": [
+    "slop_places:furniture/poisoned_cistern/trough_0",
+    "slop_places:furniture/poisoned_cistern/trough_1"
+  ]
+}

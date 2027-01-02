@@ -1,0 +1,51 @@
+{
+  "category": "prison",
+  "inside": {
+    "captives": [
+      {
+        "id": "minecraft:villager",
+        "weight": 6
+      },
+      {
+        "id": "minecraft:wandering_trader",
+        "weight": 1
+      }
+    ],
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:prison"
+  },
+  "needs": [
+    "slop_places:deep_mine/digger_pen"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:deep_mine/digger_pen",
+      "slop_poi:buckets",
+      "slop_places:deep_mine/lamp"
+    ]
+  },
+  "requires": [
+    {
+      "floor": {
+        "max": -1
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 10,
+      "min": 7
+    },
+    "width": {
+      "max": 8,
+      "min": 6
+    }
+  }
+}

@@ -25,7 +25,14 @@ final class WalkStep implements Step {
 
     @Override
     public Set<Key<?>> inputs() {
-        return Set.of(Key.ROOM_MAP, Key.ROOMS, Key.DOORS, Key.STAIRS, Key.OPENINGS, Key.MARKERS);
+        return Set.of(
+                Key.ROOM_MAP,
+                Key.ROOMS,
+                Key.DOORS,
+                Key.STAIRS,
+                Key.OPENINGS,
+                Key.MARKERS,
+                FurnishStep.KEPT);
     }
 
     @Override
@@ -46,6 +53,9 @@ final class WalkStep implements Step {
             List<Marker> fewer = null;
             int tried = 0;
             for (Marker piece : suspects(report)) {
+                if (context.get(FurnishStep.KEPT).contains(piece)) {
+                    continue;
+                }
                 if (tried++ == TRIES) {
                     break;
                 }

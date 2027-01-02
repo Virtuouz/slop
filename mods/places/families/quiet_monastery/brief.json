@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "quiet_monastery",
+  "namespace": "slop_places",
+  "title": "The Monastery of the Closed Mouth",
+  "status": "building",
+  "fantasy": "They swore not to speak until somebody came back. Somebody did.",
+  "decision": "Ring the bell, or keep their silence and read what they wrote.",
+  "scale": "landmark",
+  "weight": 2,
+  "site": "surface",
+  "activity": "look",
+  "occupants": "villagers",
+  "combat": "none",
+  "silhouette": "A white tower with a copper bell over a cloister, a garden in straight rows",
+  "principal_room": "The church: a single aisle under a high roof, all seats turned to the door",
+  "trace_of_use": "Every seat is turned to the door",
+  "must_have": [
+    {
+      "clue": "turned_seats",
+      "block": "minecraft:spruce_stairs",
+      "where": "church"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

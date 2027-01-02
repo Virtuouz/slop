@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.poi.world;
 
+import io.github.virtuouz.slop.poi.planner.data.Doors;
+import io.github.virtuouz.slop.poi.planner.data.Lock;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
@@ -9,17 +11,28 @@ import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
+import io.github.virtuouz.slop.poi.planner.plan.RoomMap;
 import io.github.virtuouz.slop.poi.planner.plan.Stairs;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
 /**
@@ -76,6 +89,7 @@ final class PlainBuilder implements Builder {
         for (Room room : plan.rooms()) {
             draw.clear(room.box());
         }
+        plan.rooms().stream().filter(room -> room.open().isPresent()).forEach(draw::cut);
         for (Grounds.Open open : plan.grounds().map(Grounds::open).orElse(List.of())) {
             if (!open.kind().equals(Grounds.YARD)) {
                 draw.clear(open.box());
@@ -92,13 +106,28 @@ final class PlainBuilder implements Builder {
             }
             if (opening.kind().equals("window")) {
                 draw.fill(opening.box(), "window", Blocks.IRON_BARS);
+            } else if (opening.kind().equals(Opening.WAY_OUT)) {
+                draw.ladder(opening.box(), opening.facing());
             } else {
                 draw.clear(opening.box());
             }
         }
+        place.saved()
+                .style()
+                .doors()
+                .ifPresent(doors ->
+                        plan.doors().stream()
+                                .filter(door -> door.mark() != RoomMap.Mark.OPEN)
+                                .forEach(door -> draw.shut(door, doors)));
         draw.stairs(plan);
+        Set<Pos> keys = new HashSet<>();
         for (Marker marker : plan.markers()) {
-            draw.marker(marker);
+            if (marker.kind() == Marker.Kind.KEY) {
+                keys.add(marker.pos());
+            }
+        }
+        for (Marker marker : plan.markers()) {
+            draw.marker(marker, keys.contains(marker.pos()));
         }
     }
 
@@ -398,6 +427,23 @@ final class PlainBuilder implements Builder {
             }
         }
 
+        /** The walls and the ceiling that the form of a room has inside of its box. */
+        void cut(Room room) {
+            Box box = room.box();
+            Pos from = box.from();
+            for (int x = Math.max(from.x(), canvas.minX());
+                    x <= Math.min(from.x() + box.width() - 1, canvas.maxX());
+                    x++) {
+                for (int z = Math.max(from.z(), canvas.minZ());
+                        z <= Math.min(from.z() + box.length() - 1, canvas.maxZ());
+                        z++) {
+                    for (int y = from.y() + room.open(x, z); y < from.y() + box.height(); y++) {
+                        block(x, y, z, "wall", Blocks.STONE_BRICKS);
+                    }
+                }
+            }
+        }
+
         /** All the space above the steps first, so that no flight carves away another's steps. */
         void stairs(Plan plan) {
             for (Stairs stairs : plan.stairs()) {
@@ -430,16 +476,23 @@ final class PlainBuilder implements Builder {
                     z += up.getStepZ() > 0 ? i : box.length() - 1 - i;
                 }
                 int y = box.from().y() + i;
-                if (steps) {
-                    BlockState state = state(x, y, z, "stair", Blocks.STONE_BRICK_STAIRS);
-                    if (state.getBlock() instanceof StairBlock) {
-                        state = state.setValue(StairBlock.FACING, up);
-                    }
-                    canvas.set(x, y, z, state);
-                } else {
-                    for (int above = 1; above <= 3; above++) {
-                        canvas.set(x, y + above, z, AIR);
-                    }
+                int across = alongX ? box.length() : box.width();
+                for (int j = 0; j < across; j++) {
+                    step(x + (alongX ? 0 : j), y, z + (alongX ? j : 0), up, steps);
+                }
+            }
+        }
+
+        private void step(int x, int y, int z, Direction up, boolean steps) {
+            if (steps) {
+                BlockState state = state(x, y, z, "stair", Blocks.STONE_BRICK_STAIRS);
+                if (state.getBlock() instanceof StairBlock) {
+                    state = state.setValue(StairBlock.FACING, up);
+                }
+                canvas.set(x, y, z, state);
+            } else {
+                for (int above = 1; above <= 3; above++) {
+                    canvas.set(x, y + above, z, AIR);
                 }
             }
         }
@@ -503,16 +556,139 @@ final class PlainBuilder implements Builder {
             }
         }
 
-        void marker(Marker marker) {
+        /** The ladder of a way out, all the way up its box. */
+        void ladder(Box box, Facing facing) {
+            Pos from = box.from();
+            for (int y = from.y(); y < from.y() + box.height(); y++) {
+                canvas.set(
+                        from.x(),
+                        y,
+                        from.z(),
+                        Blocks.LADDER
+                                .defaultBlockState()
+                                .setValue(LadderBlock.FACING, direction(facing)));
+            }
+        }
+
+        /** What shuts a doorway: one block wide and two high, and wall around that. */
+        void shut(Door door, Doors with) {
+            Box box = door.box();
+            boolean alongX = door.facing() == Facing.NORTH || door.facing() == Facing.SOUTH;
+            Direction through = direction(door.facing());
+            int wide = alongX ? box.width() : box.length();
+            int y = box.from().y();
+            int x = box.from().x() + (alongX ? wide / 2 : 0);
+            int z = box.from().z() + (alongX ? 0 : wide / 2);
+            boolean secret = door.mark() == RoomMap.Mark.SECRET;
+            boolean hole = !secret || !with.paintings().isEmpty();
+            for (int i = 0; i < box.width(); i++) {
+                for (int j = 0; j < box.length(); j++) {
+                    int atX = box.from().x() + i;
+                    int atZ = box.from().z() + j;
+                    boolean middle = alongX ? atX == x : atZ == z;
+                    for (int up = 0; up < box.height(); up++) {
+                        if (!middle || up >= 2 || !hole) {
+                            String role =
+                                    place.blocks().containsKey("hidden") && secret
+                                            ? "hidden"
+                                            : "wall";
+                            block(atX, y + up, atZ, role, Blocks.STONE_BRICKS);
+                        }
+                    }
+                }
+            }
+            int beforeX = x - through.getStepX();
+            int beforeZ = z - through.getStepZ();
+            if (secret) {
+                if (hole) {
+                    // Signs hold the painting, and nobody bumps into them.
+                    BlockState sign =
+                            Blocks.DARK_OAK_WALL_SIGN
+                                    .defaultBlockState()
+                                    .setValue(WallSignBlock.FACING, through.getClockWise());
+                    canvas.set(x, y, z, sign);
+                    canvas.set(x, y + 1, z, sign);
+                    List<String> ids = with.paintings();
+                    String id = ids.get((int) (share(x, y, z, 31) * ids.size()));
+                    canvas.painting(beforeX, y, beforeZ, through.getOpposite(), id);
+                }
+                return;
+            }
+            BlockState leaf =
+                    BuiltInRegistries.BLOCK
+                            .getOptional(ResourceLocation.parse(with.door()))
+                            .filter(DoorBlock.class::isInstance)
+                            .orElse(Blocks.IRON_DOOR)
+                            .defaultBlockState()
+                            .setValue(DoorBlock.FACING, through);
+            canvas.set(x, y, z, leaf);
+            canvas.set(x, y + 1, z, leaf.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+            if (door.mark() == RoomMap.Mark.SHORTCUT) {
+                canvas.set(
+                        beforeX,
+                        y + 2,
+                        beforeZ,
+                        Blocks.LEVER
+                                .defaultBlockState()
+                                .setValue(LeverBlock.FACING, through.getOpposite()));
+                return;
+            }
+            canvas.lock(x, y, z);
+            // Whoever is inside gets out.
+            canvas.set(
+                    x + through.getStepX(),
+                    y + 2,
+                    z + through.getStepZ(),
+                    Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACING, through));
+        }
+
+        void marker(Marker marker, boolean key) {
             Pos pos = marker.pos();
             Direction facing = direction(marker.facing());
             switch (marker.kind()) {
-                case LOOT -> canvas.chest(pos.x(), pos.y(), pos.z(), facing, marker.id());
-                case MOB -> canvas.mob(pos.x(), pos.y(), pos.z(), facing, marker.id());
+                case LOOT -> loot(marker, key);
+                case MOB, POST, CAPTIVE ->
+                        canvas.person(
+                                pos.x(),
+                                pos.y(),
+                                pos.z(),
+                                facing,
+                                marker.id(),
+                                switch (marker.kind()) {
+                                    case POST -> Canvas.Duty.POST;
+                                    case CAPTIVE -> Canvas.Duty.CAPTIVE;
+                                    default -> Canvas.Duty.ROOM;
+                                },
+                                key);
+                case KEY -> {
+                    if (marker.id().equals(Lock.FRAME)) {
+                        canvas.frame(pos.x(), pos.y(), pos.z(), facing);
+                    }
+                }
                 // A boss comes when a player does.
                 case BOSS -> {}
                 case FURNITURE, DECOR -> furniture(marker);
             }
+        }
+
+        private void loot(Marker marker, boolean key) {
+            Pos pos = marker.pos();
+            if (marker.container().isEmpty()) {
+                Direction facing = direction(marker.facing());
+                if (key) {
+                    BlockState chest =
+                            Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing);
+                    canvas.container(pos.x(), pos.y(), pos.z(), chest, marker.id(), true);
+                } else {
+                    canvas.chest(pos.x(), pos.y(), pos.z(), facing, marker.id());
+                }
+                return;
+            }
+            Furnishing.read(marker.container().get())
+                    .map(state -> Furnishing.swap(place, state))
+                    .ifPresent(state ->
+                            canvas.container(
+                                    pos.x(), pos.y(), pos.z(), state, marker.table(), key));
         }
 
         private void furniture(Marker marker) {

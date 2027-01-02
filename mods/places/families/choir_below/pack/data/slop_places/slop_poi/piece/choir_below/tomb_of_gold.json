@@ -1,0 +1,9 @@
+{
+  "at": "middle",
+  "keep": true,
+  "light": true,
+  "structures": [
+    "slop_places:furniture/choir_below/tomb_of_gold_0",
+    "slop_places:furniture/choir_below/tomb_of_gold_1"
+  ]
+}

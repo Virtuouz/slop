@@ -1,0 +1,12 @@
+{
+  "at": "ceiling",
+  "count": {
+    "max": 4,
+    "min": 2
+  },
+  "light": true,
+  "structures": [
+    "slop_places:furniture/choir_below/crown_0",
+    "slop_places:furniture/choir_below/crown_1"
+  ]
+}

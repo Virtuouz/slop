@@ -1,0 +1,11 @@
+{
+  "at": "ceiling",
+  "count": {
+    "max": 4,
+    "min": 2
+  },
+  "structures": [
+    "slop_places:furniture/weavers_prospect/drip_above_0",
+    "slop_places:furniture/weavers_prospect/drip_above_1"
+  ]
+}

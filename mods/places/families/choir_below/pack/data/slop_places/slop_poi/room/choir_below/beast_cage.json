@@ -1,0 +1,43 @@
+{
+  "category": "ceremonial",
+  "form": "round",
+  "inside": {
+    "theme": "slop_poi:prison"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 3,
+  "needs": [
+    "slop_places:choir_below/beast_pit"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:choir_below/beast_pit",
+      "slop_places:choir_below/lava_bowl",
+      "slop_places:choir_below/shoring",
+      "slop_poi:crates"
+    ]
+  },
+  "requires": [
+    {
+      "floor": {
+        "max": -1
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 9
+    },
+    "length": {
+      "max": 17,
+      "min": 15
+    },
+    "width": {
+      "max": 17,
+      "min": 15
+    }
+  }
+}

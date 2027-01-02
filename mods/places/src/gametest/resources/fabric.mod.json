@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_places_test",
+  "version": "1.0.0",
+  "name": "Slop Places tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.poi.world.FamilyGameTest",
+      "io.github.virtuouz.slop.poi.world.ResidentsGameTest",
+      "io.github.virtuouz.slop.poi.world.KeysGameTest",
+      "io.github.virtuouz.slop.poi.world.DungeonGameTest",
+      "io.github.virtuouz.slop.poi.world.SiteShareTest",
+      "io.github.virtuouz.slop.poi.world.FightGameTest"
+    ]
+  },
+  "mixins": ["slop_places_test.mixins.json"]
+}

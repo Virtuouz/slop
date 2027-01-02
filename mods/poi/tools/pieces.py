@@ -405,9 +405,15 @@ def structure(name, variant):
                     continue
                 if char not in legend:
                     raise SystemExit(f"{name}: no block for {char!r}")
-                if legend[char] not in palette:
-                    palette.append(legend[char])
-                blocks.append([(9, "pos", (3, [x, y, z])), (3, "state", palette.index(legend[char]))])
+                # "guard" or "captive" and what comes after it is where somebody stands, "key" where the key hangs.
+                post = legend[char] if legend[char].split(" ")[0] in ("guard", "captive", "key") else None
+                what = "structure_block[mode=data]" if post else legend[char]
+                if what not in palette:
+                    palette.append(what)
+                block = [(9, "pos", (3, [x, y, z])), (3, "state", palette.index(what))]
+                if post:
+                    block.append((10, "nbt", [(8, "id", "minecraft:structure_block"), (8, "mode", "DATA"), (8, "metadata", post)]))
+                blocks.append(block)
     root = [
         (3, "DataVersion", DATA_VERSION),
         (9, "size", (3, [width, height, length])),

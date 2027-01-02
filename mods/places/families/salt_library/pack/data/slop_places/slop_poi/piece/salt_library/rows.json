@@ -1,0 +1,11 @@
+{
+  "at": "floor",
+  "count": {
+    "max": 4,
+    "min": 2
+  },
+  "structures": [
+    "slop_places:furniture/salt_library/rows_0",
+    "slop_places:furniture/salt_library/rows_1"
+  ]
+}

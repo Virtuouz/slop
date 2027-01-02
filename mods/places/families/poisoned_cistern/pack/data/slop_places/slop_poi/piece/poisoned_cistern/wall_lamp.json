@@ -1,0 +1,12 @@
+{
+  "at": "wall",
+  "count": {
+    "max": 3,
+    "min": 1
+  },
+  "light": true,
+  "structures": [
+    "slop_places:furniture/poisoned_cistern/wall_lamp_0",
+    "slop_places:furniture/poisoned_cistern/wall_lamp_1"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "at_once": 4,
+  "mobs": [
+    {
+      "id": "minecraft:cave_spider",
+      "weight": 3
+    },
+    {
+      "id": "minecraft:spider"
+    }
+  ],
+  "pause": 60,
+  "rewards": [
+    {
+      "id": "slop_places:weavers_prospect/key",
+      "weight": 1
+    }
+  ],
+  "total": 10
+}

@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.poi.world.Building;
 import io.github.virtuouz.slop.poi.world.PoiWorld;
 import io.github.virtuouz.slop.poi.world.SavedPlace;
 import io.github.virtuouz.slop.poi.world.outside.OutsideBuilder;
+import io.github.virtuouz.slop.poi.world.outside.Setting;
 import io.github.virtuouz.slop.poi.world.outside.Surveyor;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -354,7 +355,10 @@ final class BuildJob {
             Planned one = step.planned();
             BoundingBox area = one.area();
             int floor = one.place().origin().getY();
-            boolean shaped = one.place().plan().grounds().isPresent();
+            // The land over a place with a stair down stays as well.
+            boolean shaped =
+                    one.place().plan().grounds().isPresent()
+                            || one.place().setting().flatMap(Setting::up).isPresent();
             BlockState air = Blocks.AIR.defaultBlockState();
             // Above the floor only: the ground stays, and the builder draws its own floors.
             forColumns(

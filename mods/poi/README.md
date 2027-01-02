@@ -17,9 +17,12 @@ them, and for a style that says so, supports, windows and roofs. The mod ships 2
 |---|---|---|
 | `enabled` | `true` | Generate places at all |
 | `distance` | `24` | Average distance between places, in chunks |
+| `scene_distance` | `12` | The same for scenes: small things without rooms, met often |
+| `landmark_distance` | `72` | The same for landmarks: large and rare |
 | `left_out` | `[]` | Ids of `poi` files that are never built |
 
-They only affect what is generated from then on. Changing `distance` moves the spots of places that
+They only affect what is generated from then on. Many spots stay empty, because the land or the biome doesn't suit
+anything. Changing a distance moves the spots of places that
 don't exist yet.
 
 ## Data pack files
@@ -47,6 +50,11 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `floors` | Storeys besides the entrance's: `{ "up": {min, max}, "down": {min, max} }`, 0 to 16. A half left out is none. Without `floors`: up to 8 up, none down |
 | `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
 | `max_mobs` | Most mobs placed in one place, 12 by default |
+| `key` | The [key](#keys-and-vaults) of its locked doors and vaults |
+| `snug` | `true` lets rooms grow into the space of the house that none has, and draws a layout again that still walls some off. Off by default, so that older places keep their plans |
+| `storey` | Blocks from every floor to the next, 4 to 12, for a place whose rooms may reach through several floors: a room higher than that takes the floors above it too. Such a place may be 127 wide and long; wider than 48 it is a landmark and only comes if a structure names it. Without it every floor is as high as its rooms, 7 at most |
+| `galleries` | `true` makes the corridors of a place below the ground three blocks wide, with a lantern now and then, where the rock has room for it |
+| `way_out` | `true` gives a place below the ground a ladder from a room near the goal up to the land. Its iron hatch has the lever below, so it is a way back and no way in |
 | `parts` | A [`parts` file](#partsnamejson-a-large-place-of-several-buildings), for a large place of several buildings. `purpose` is then only a name and `floors` isn't read: every part has its own |
 
 #### `site`
@@ -66,8 +74,8 @@ The kinds say what the land has to be like, not which dimension it is:
 
 | Kind | Stands | Settings (default) |
 |---|---|---|
-| `slop_poi:surface` | on flat enough ground, not by a cliff, not in deep water or lava; never where the dimension has a ceiling | `max_slope` (3): most blocks between the highest and lowest ground. `max_water` (1) |
-| `slop_poi:underground` | in the rock, without fluid, its ground being the land above | `min_depth` (8), `max_depth` (32): rock above it. `max_open` (0.1): share that may already be cave. `shaft` (false): the land above the way in has to be dry |
+| `slop_poi:surface` | on flat enough ground, not by a cliff, not in deep water or lava; never where the dimension has a ceiling | `max_slope` (3): most blocks between the highest and lowest ground. `max_water` (1). `apron` (0): how many blocks around the walls the land has to be as good as under them, and no other structure may stand under it |
+| `slop_poi:underground` | in the rock, without fluid, its ground being the land above | `min_depth` (8), `max_depth` (32): rock above it. `max_open` (0.1): share that may already be cave. `max_fluid` (0): share that may be water or lava, which the walls then keep out. `shaft` (false): the land above the way in has to be dry on one side. `below` (0): how many blocks of the place's height lie under the floor one comes in on, so that cellars are in rock too and the way down stays short |
 | `slop_poi:below_ceiling` | on solid ground above the sea, with room below the ceiling, as in the Nether | `max_slope` (4). `roof_margin` (8): distance to the highest block of the ceiling |
 | `slop_poi:floating_island` | on an island over the void, with ground all around | `max_slope` (4). `margin` (4): island around it. `thickness` (3) |
 
@@ -168,7 +176,9 @@ except by a hidden way, and its key is always to be had before it.
 | `category` | Required: `entrance`, `passage`, `living`, `service`, `storage`, `defense`, `sacred`, `ceremonial`, `treasure`, `prison` or `secret` |
 | `size` | Inside the walls; 3 to 7 wide and long and 3 to 5 high by default |
 | `pieces` | [Pieces](#piecenamejson-a-piece-of-furniture) by style, or `slop_poi:any` for all others: `{ "slop_poi:any": ["<piece>"] }`, the most important first |
+| `needs` | Those of its pieces without which the room makes no sense. If one doesn't fit, the place is drawn again. With `keep` on the piece too it is in every plan |
 | `inside` | [Loot, mobs, carpet and boss](#inside-a-room) |
+| `form` | How a room of at least 7 by 7 is cut out of its box: `box` (default), `round`, `eight_sided`, `cross`, `nave` (a high middle between two rows of pillars) or `cave`. Doors and stairs always stay open, and every part of the floor hangs together. Left and burned places keep boxes |
 | `count` | Fewest and most per place, either may be left out |
 | `max_doors` | Most connections its spot may have, 3 by default. A hall has more |
 | `requires` | List of conditions that are never broken |
@@ -247,13 +257,15 @@ Every category brings rules, so that a room with nothing but a category ends up 
 
 | Field | |
 |---|---|
-| `at` | Required: `wall`, `corner`, `middle`, `ceiling` or `floor` (anywhere; what a player steps over may lie before a door) |
+| `at` | Required: `wall`, `corner`, `middle`, `ceiling` or `floor` (anywhere; what a player steps over may lie before a door). `outside` is for the land [around a house](#around-the-house) |
 | `structures` | Required: structure files, the best one first; the first that fits is used |
-| `count` | Fewest and most of it in a room, one by default. Large rooms get more of a piece that allows more than one |
+| `count` | Fewest and most of it in a room, one by default. Large rooms get more of a piece that allows more than one; in a place with a `storey` only a few more, up to double `max` at about 150 square blocks, so that halls stay open |
 | `light` | `true` for a piece that is only there for the light; it is missing where the room is dark |
+| `keep` | `true` for a piece that is there whatever happened to the place, such as a clue. Nothing takes it out of the way either |
+| `fill` | Which of its containers hold something, see [Filled containers](#filled-containers) |
 
 To make one, build it in the game and save it with a structure block, no wider, longer or higher
-than 7 blocks:
+than 11 blocks:
 
 - Build it **with its back to the north**: a `wall` piece has the wall on its north side, a
   `corner` piece walls to the north and west. It is turned to the wall it ends up at.
@@ -263,7 +275,10 @@ than 7 blocks:
   of it. A **campfire** on the lowest layer is a fireplace.
 - Build with oak, stone bricks, red wool (and red carpet, banners, beds) and lanterns. The red is
   built brown, and a style swaps all of them for its own, see below. Everything else stays as built.
-- Other block entities keep no contents. Entities are not saved.
+- Other block entities keep no contents unless `fill` names them. Entities are not saved.
+- A **structure block in data mode** says where somebody stands. Its text is `guard` or `captive`, then, if you like, the side it
+  looks to (`north`, `east`, `west`; the front is the default) and a mob: `guard east minecraft:vindicator`.
+- With the text `key` it is where the place's [key](#keys-and-vaults) may hang, in a frame: an empty block before the wall.
 
 A structure block saves to `<world>/generated/<namespace>/structures/<name>.nbt`, which works in
 that world right away (after a restart). For a data pack, copy it to
@@ -281,16 +296,76 @@ The `inside` of a room file, all optional:
 | `mobs` | `[{ "id": ..., "weight": 1, "dimensions": [...] }]`, instead of the history's mobs |
 | `carpet` | A block laid from the door to the first piece |
 | `clear` | How many blocks inside each door nothing stands on, 1 to 3; one by default. More lets a small room be seen before one is in it |
-| `boss` | `{ "id": ..., "width": 3, "length": 3, "height": 4 }`, see below |
+| `boss` | `{ "id": ..., "width": 3, "length": 3, "height": 4, "anywhere": false }`, up to 15 each way, see below |
+| `theme` | A [loot theme](#filled-containers), instead of `loot` and `small` |
+| `small` | The loot table of filled barrels that name none |
+| `captives` | Who is held where a piece has a place for a captive, written as `mobs` |
 
-The entrance gets no mobs. Deeper rooms get theirs first, up to the place's `max_mobs`.
+Guards fill the posts of the room's pieces first, and every post is manned as long as `max_mobs` allows. They stay there, come
+back after a fight and look where the post looks. The others walk about, never over the furniture. The entrance gets no mobs but
+those at its posts. Deeper rooms get theirs first, up to the place's `max_mobs`.
+
+The first place for a captive always has somebody, each further one more often than not, and none where the place was left or burned.
+Guards never go for a captive, nor a captive for them; players are free to open the bars.
+
 The [history](#historynamejson-what-happened-since) can change the guards and loot.
 
 Ways to doors, chests and stairs always stay free, and nothing shuts off a part of the floor.
 
+### Filled containers
+
+A chest on the floor always has loot. Everything else that holds items, such as a barrel, is empty unless its piece says more:
+
+`"fill": [{ "block": "minecraft:barrel", "theme": "slop_poi:kitchen", "chance": 0.5, "most": 2 }]`
+
+`chance` is for each of them (1 by default), `most` for one piece. With `table` it is a loot table instead of a theme. With neither
+it is what the room has: its `small`, else what its chests have near the entrance, else the history's. At most three barrels of a room are
+filled, only such as can be opened from the floor, and none of them takes the place of the room's one good chest. For a chest
+`fill` says what is in it instead of the room's loot.
+
+A theme is a file `loot_theme/<name>.json`: `{ "table": "<for a chest>", "small": "<for a barrel>" }`. The mod has `kitchen`, `armory`,
+`barracks`, `study`, `chapel`, `prison`, `storeroom`, `toll`, `stable` and `workshop`, written by
+[`tools/loot_themes.py`](tools/loot_themes.py). A pack may bring more or replace any of them.
+
+The loot function `slop_poi:fitting` asks another mod for gear: `from` is its loot function, `registry` where its types are and
+`types` which of them fit. Types that don't exist are passed over, and without the mod there is nothing, so our tables name weapons of
+Slop Weapons and work without it. A name without a type counts too if there is a plain item of that name.
+
+### Trial spawners
+
+A `minecraft:trial_spawner` in a piece needs a `fill` that names a file `trial/<name>.json`:
+`"fill": [{ "block": "minecraft:trial_spawner", "trial": "mypack:crypt/restless" }]`.
+
+| Field | |
+|---|---|
+| `mobs` | `[{ "id": "minecraft:skeleton", "weight": 2 }]`, drawn anew for each |
+| `total`, `more` | How many for one player (6), and for each further one (2) |
+| `at_once` | How many of them at the same time (2) |
+| `rewards` | Loot tables with weights. Each player who fought gets one of them, once |
+| `pause` | Minutes until it can be fought again (30) |
+
+An unknown mob or table is an error when the pack is read, and so is a spawner with full blocks on all four sides: it only brings
+mobs to where it can see. Nobody has to touch one, so it may stand on a dais. In a place
+that was left or burned there is none.
+
+For a key as the reward use the loot function `slop_poi:key` with `"place": "<poi>"` on any item: it becomes the key of that place.
+
+### Keys and vaults
+
+`"key": { "name": "Toll Key", "lore": "Paid in full.", "item": "minecraft:trial_key", "held": [{ "id": "slop_poi:guard", "weight": 2 }] }`
+
+Only `name` is required. The map of a place says in which room the key is; `held` says how: `slop_poi:chest` (in any of its containers),
+`guard` (who carries and always drops it), `captive` (a villager sells it for emeralds, and buys bread) or `frame`. All four are possible without
+`held`, and where a room has no place for one of them it is another. Places of the same file share their key.
+
+The key opens and shuts the place's locked doors as often as one likes. It also fits a `minecraft:vault` in a piece whose
+`fill` names a table: each player gets that loot once, for one key. `slop_poi:themes/vault` is such a table. A place with a vault or a locked
+door but without a key, or whose key can't be reached, gets no plan.
+
 ### Boss slots
 
-A room with a `boss` that is the goal of a place keeps that much floor free. If it is too small,
+A room with a `boss` that is the goal of a place keeps that much floor free, and with `anywhere` every room of its kind
+does, so a large place may have several. A room that can never be that large is an error. If it is too small,
 it gets ordinary guards (at least two) and no slot. Nothing is spawned when the world is made. When
 a player (not a spectator, not on peaceful) comes within 24 blocks, the mod asks who has that id
 (another mod, through the Slop core's `BossSlots`):
@@ -321,6 +396,11 @@ so that what other mods add to vanilla chests turns up too.
 | `blocks` | Choices of blocks for each of `wall`, `base`, `trim`, `floor` and `roof`; more roles are allowed. For furniture: `wood` (planks, swaps all oak), `stone` (bricks, swaps stone bricks, stairs, slabs and walls), `cloth` (wool, swaps the red) and `light` (swaps lanterns); the first block of each counts |
 | `roof_shapes`, `window_shapes` | Choices of shape names |
 | `outside` | Optional, see below. Without it a place is a plain shell |
+| `doors` | What is built where the plan has a locked, hidden or one-way door. Without it all of them are open doorways |
+
+With `doors` a locked door is an iron one (`door` names another) that opens to the key and has a button inside; a one-way door has a
+lever on its inner side, and a hidden one is behind one of the `paintings`, each one wide and two high. Without `paintings` the wall goes on there,
+of the role `hidden` if the style has it, and is to be broken through. Players who break blocks get in anywhere; that is fine.
 
 Roof shapes are `slop_poi:steep` (a gable), `cone` (a spire, only on a volume that is close to
 square, else a gable), `parapet` (flat, with battlements) and `ruined` (fallen in from the ridge).
@@ -345,11 +425,27 @@ Everything in it is optional.
 | `roof.crest` | false | Spikes along the ridges |
 | `roof.belfry` | true | A bell tower on the front of a low, wide hall, where nothing else stands up |
 | `features` | none | `[{ "id": ..., "chance": 0.1, "purposes": [] }]` with `slop_poi:leaning_spire`, `broken_bridge` or `gibbet`. A place has at most one |
+| `sod` | false | Covers cellars that reach out from under the house with the land's top block. Without it their ceiling lies bare |
+| `around` | nothing | The road, fence and things [around the house](#around-the-house) |
 
 Besides the roles above the outside knows `roof_stair`, `roof_slab`, `support`, `accent`,
 `foundation`, `path`, `wall_stair`, `path_stair`, `rail`, `window`, `shutter`, `glow` (a block behind the
 slots of turrets and bell towers; without it they stay dark), `chimney`, `smoke`,
 `chain` and `light`. Each has a default.
+
+#### Around the house
+
+`outside.around`, every part optional. What is chosen is saved with the place, and everything follows the land.
+
+| Field | |
+|---|---|
+| `road` | `{ "out": 6, "width": 3, "length": 24, "worn": 0.2, "blocks": [...] }`: crosses the path from the door, so many blocks before the house, fades out at both ends; `worn` is the share that is gone |
+| `fence` | `{ "out": 5, "column": [...], "post": [...], "every": 4, "gaps": 0.1, "sides": ["front", "left", "right", "back"] }`: blocks from the ground up, a post at each corner and beside the way in |
+| `things` | `[{ "piece": ..., "from": "front", "out": {min, max}, "along": {min, max}, "chance": 1, "turn": 0, "sink": 0, "drape": false }]`. `from` is a side of the house or `road`, or `over` for what stands over the stair down to a place below the ground: its middle five by five and the way out to its front stay free; `along` counts from the middle, to the right as one looks out. `drape` lets each column lie on its own ground, else the land is levelled under it |
+
+A thing is a piece with `"at": "outside"`, up to 32 blocks in each direction, its front to the south. All its blocks stay as they are, apart from
+the style's wood, stone, cloth and light. Posts and `fill` work in it too; both have to name the mob and the loot, as there is no room
+to ask. Things that find no free, level and dry spot are missing.
 
 Two roofs that meet: the taller part's walls win, and a lower roof stops against them. A side
 building's ridge runs towards the wall it leans on. A chimney rises above every furniture marker
@@ -428,7 +524,21 @@ needs its own structure set for them:
 ```
 
 The set's `placement` can be `{ "type": "slop_poi:spread", "salt": <number> }`, which takes the
-distance from the settings, or any of the game's.
+distance from the settings, or any of the game's. With `"tier": "scene"` or `"landmark"` it takes the distance of those.
+
+Something without rooms is a scene, a structure of its own type. Its pieces come from a `template_pool` as in the game's
+`minecraft:jigsaw`, but the land under and around all of it is looked at first, at ten spots near the middle of the
+chunk, and nothing is built where it would hang over water or a slope or stand in a hillside:
+
+```json
+{
+  "type": "slop_poi:scene",
+  "start_pool": "mypack:last_table",
+  "size": 1, "max_slope": 3, "max_water": 0, "apron": 4,
+  "biomes": "#mypack:open_land",
+  "step": "surface_structures", "terrain_adaptation": "beard_thin", "spawn_overrides": {}
+}
+```
 
 The whole plan is made when a structure starts and is saved with the world, together with a copy of
 its style and history. Each chunk then builds its own part. A place that was started is finished
@@ -532,6 +642,7 @@ the side of the way in too.
 | `/slop_poi explain <poi> <seed> [style] [history]` | The same for every room of a seed's plan, or what each attempt ran into if there is none |
 | `/slop_poi check [plans]` | Every place with 200 seeds, or as many as said: broken files, rules that can't be met, rooms that never appear, places without a plan for more than one seed in ten |
 | `/slop_poi confirm` | Builds over ground that looks built up |
+| `/slop_poi sites` | For each kind of place, how many spots of the land made since the start would do, and why the others were turned down |
 | `/slop_poi cancel` | Stops placing; what was built stays |
 
 A place of parts shapes the land around it as in a generated world, and only that is cleared. It is
@@ -669,6 +780,10 @@ are boxes of air; walls, floors and ceilings are what is left between them.
 `LayoutText.draw` shows a plan's floors as text. `:mods:poi:test -PlayoutPictures=<folder>` draws
 pictures of a few sample places.
 
+A place of very many rooms (48 or more) gets looser rules: corridors up to 24 blocks, no reward for packing rooms tightly, loops
+only between rooms that are near each other on the map and fewer of them with each try, and 128 tries. 72 to 88 rooms on five
+floors plan in about a second; see `docs/performance.md`.
+
 ### Pictures without the game
 
 `./gradlew :mods:poi:poiPictures` draws the room map and floor plans of a few seeds of every place,
@@ -677,6 +792,51 @@ the rooms in the colors of their zones. It takes `-Pout=<folder>` (default
 `-Ppoi=<id>` and `-Pseeds=<how many>` (default 3). Without the game every block, mob and loot table
 of a data pack is taken to exist, and only the mod's own steps, conditions and kinds of site are
 known.
+
+### Checking a pack without the game
+
+```
+./gradlew :mods:poi:poiCheck -Pdata=<data pack folder> -Pseeds=1000
+```
+
+reads the pack over the mod's own files, with furniture and with the blocks and mobs that exist, plans every place of the
+pack and says how it went: plans and time, and for each room's furniture how often it was placed and was still there
+after the history. `-Ppoi=<id>` takes one place, `-Pseed=<n>` one seed with all its attempts and what `explain` says,
+`-Ppictures=<n>` draws the first plans: map, floors, and the built blocks from outside and cut open, in map colors without
+light. Each finding is a line of JSON, also in `findings.jsonl` beside `numbers.json` in `-Pout` (default
+`mods/poi/build/poi-check`). It ends with 0 if there is no error, 1 if there is, and 2 if the tool itself failed.
+
+| Code | |
+|---|---|
+| `R-101` | A file names something that doesn't exist |
+| `R-102` | A place can't be built at all |
+| `R-103` | A piece or its structure can't be read |
+| `R-104` | A file can't be read |
+| `P-101` | Seeds without a plan, with the reason that came most often. An error above 1 in 10, else a warning |
+| `D-101` | A clue of the brief is missing from some plans, and the step that lost it |
+| `L-101` | Floor inside the house that belongs to no room and is walled off |
+| `D-201` | Warning: the plan has hidden, locked or one way doors, and its style has no `doors`: they are built as open doorways |
+
+What it can't see: the land, other mods' blocks, and whether a room looks like anything.
+
+### Families of places from a source
+
+A family is a folder with `brief.json` (what it is meant to be), `family.py` (its source), and the data pack `pack` with
+`manifest.json` that `python3 tools/poi/build.py <name>` writes from it. `tools/poi/poi_kit.py` has one call for each kind of file,
+`tools/poi/illagers.py` rooms that any family may use. The families are in
+[Slop Places](../places/README.md). `poiCheck` holds a pack against the `brief.json` beside it. `testbed/film/atlas.py` takes pictures in the game.
+
+| Code of the kit | |
+|---|---|
+| `K-201` | The brief has a newer `schema` than the kit knows |
+| `K-202` | Two calls write the same file |
+| `K-203` | A piece is larger than 11 blocks in a direction |
+| `K-204` | A file of the pack was changed by hand. Move the change to the source, or delete the file |
+| `K-205` | A scene of `size` 0 would build nothing and say nothing |
+| `K-206` | A scene's biomes hold rivers, where it would stand on water |
+| `K-208` | A style has gravel or sand, which falls into a cellar that the path crosses |
+| `K-209` | A thing is closer to its house than 2 blocks, where nothing is ever put |
+| `K-207` | `--check`: the pack isn't what the source gives |
 
 ### The walk
 

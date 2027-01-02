@@ -1,0 +1,40 @@
+{
+  "category": "defense",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 1
+    },
+    "theme": "slop_poi:armory"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:ravager_kennel/war_rack",
+      "slop_places:ravager_kennel/war_chest",
+      "slop_places:ravager_kennel/grinding",
+      "slop_places:ravager_kennel/bolt_casks",
+      "slop_places:ravager_kennel/bare_rack",
+      "slop_places:ravager_kennel/lamp"
+    ]
+  },
+  "prefers": [
+    {
+      "behind_lock": true,
+      "weight": 8
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 5
+    },
+    "width": {
+      "max": 6,
+      "min": 5
+    }
+  }
+}

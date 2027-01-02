@@ -1,0 +1,61 @@
+{
+  "branches": {
+    "max": 3,
+    "min": 1
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 6,
+    "min": 4
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_places:captains_hold/casks"
+      },
+      {
+        "id": "slop_places:captains_hold/cell_block"
+      }
+    ],
+    "required": [
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/cellar_stair"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/giants_cell"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/cell_block"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:captains_hold/casks"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 3,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "rooms_from_entrance": {
+            "max": 0
+          }
+        }
+      ],
+      "rooms": [
+        "slop_places:captains_hold/cellar_stair"
+      ]
+    }
+  ],
+  "shape": "slop_places:captains_hold/cellar"
+}

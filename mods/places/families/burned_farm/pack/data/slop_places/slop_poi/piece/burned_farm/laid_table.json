@@ -1,0 +1,8 @@
+{
+  "at": "middle",
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/burned_farm/laid_table_0",
+    "slop_places:furniture/burned_farm/laid_table_1"
+  ]
+}

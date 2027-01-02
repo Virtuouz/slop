@@ -1,0 +1,274 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:polished_blackstone_bricks",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:blackstone",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:bricks",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:gray_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:blackstone",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:blackstone",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:dirt_path",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:blackstone_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:deepslate_tiles",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:deepslate_tile_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:deepslate_tile_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:polished_blackstone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:polished_blackstone_bricks",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:polished_blackstone",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:bricks",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:blackstone_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:coarse_dirt",
+            "weight": 2
+          },
+          {
+            "id": "minecraft:dirt_path",
+            "weight": 2
+          }
+        ],
+        "length": 26,
+        "out": 9,
+        "width": 3,
+        "worn": 0.1
+      },
+      "things": [
+        {
+          "along": {
+            "max": 0,
+            "min": -3
+          },
+          "from": "left",
+          "out": {
+            "max": 2,
+            "min": 2
+          },
+          "piece": "slop_places:red_forge/chimney_left"
+        },
+        {
+          "along": {
+            "max": 6,
+            "min": 5
+          },
+          "from": "left",
+          "out": {
+            "max": 2,
+            "min": 2
+          },
+          "piece": "slop_places:red_forge/chimney_right"
+        },
+        {
+          "along": {
+            "max": 6,
+            "min": -6
+          },
+          "from": "back",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:red_forge/slag"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "from": "left",
+          "out": {
+            "max": 11,
+            "min": 9
+          },
+          "piece": "slop_places:red_forge/slag_2"
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": 5
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:red_forge/coal_cart"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "from": "right",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:red_forge/log_pile"
+        },
+        {
+          "along": {
+            "max": -6,
+            "min": -9
+          },
+          "from": "front",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:red_forge/test_post"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "drape": true,
+          "from": "right",
+          "out": {
+            "max": 12,
+            "min": 7
+          },
+          "piece": "slop_places:red_forge/stump"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "drape": true,
+          "from": "back",
+          "out": {
+            "max": 13,
+            "min": 9
+          },
+          "piece": "slop_places:red_forge/stump_2"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false
+    },
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:corbels",
+      "spacing": 4,
+      "support": "slop_poi:pilaster"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:grate"
+    }
+  ]
+}

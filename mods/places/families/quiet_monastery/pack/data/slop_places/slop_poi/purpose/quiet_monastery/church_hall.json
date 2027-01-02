@@ -1,0 +1,59 @@
+{
+  "branches": {
+    "max": 1,
+    "min": 1
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 3,
+    "min": 3
+  },
+  "rooms": {
+    "required": [
+      {
+        "count": 1,
+        "id": "slop_places:quiet_monastery/narthex"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:quiet_monastery/church"
+      },
+      {
+        "count": 1,
+        "id": "slop_places:quiet_monastery/watching_room"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 2,
+    "min": 2
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "rooms_from_entrance": {
+            "max": 0
+          }
+        }
+      ],
+      "rooms": [
+        "slop_places:quiet_monastery/narthex"
+      ]
+    },
+    {
+      "requires": [
+        {
+          "main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:quiet_monastery/church"
+      ]
+    }
+  ],
+  "shape": "slop_places:quiet_monastery/church_hall"
+}

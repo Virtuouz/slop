@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.world.outside;
 import io.github.virtuouz.slop.poi.planner.data.Style;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Grounds;
+import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.site.Relief;
 import io.github.virtuouz.slop.poi.world.Builder;
 import io.github.virtuouz.slop.poi.world.Canvas;
@@ -11,6 +12,7 @@ import io.github.virtuouz.slop.poi.world.SavedPlace;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -113,6 +115,11 @@ public final class OutsideBuilder implements Builder {
                             origin.offset(way.x(1, -2), low - Ground.TAIL - 1, way.z(1, -2)),
                             origin.offset(way.x(end, 2), high + 4, way.z(end, 2))));
         }
+        Surroundings beside = setting.around();
+        Stream.of(beside.road(), beside.fence())
+                .flatMap(Optional::stream)
+                .forEach(box -> boxes.add(box(origin, box, 8)));
+        beside.stands().forEach(stand -> boxes.add(box(origin, stand.box(), 4)));
         setting.up()
                 .ifPresent(up -> {
                     // The shaft, and the way out of its head on any side.
@@ -124,7 +131,24 @@ public final class OutsideBuilder implements Builder {
                                     origin.offset(x - around, way.y() - 1, z - around),
                                     origin.offset(x + around, up + 6, z + around)));
                 });
+        Pos hatch = Ground.hatch(saved.plan()).orElse(null);
+        if (hatch != null && setting.out().isPresent()) {
+            boxes.add(
+                    BoundingBox.fromCorners(
+                            origin.offset(hatch.x() - 2, hatch.y(), hatch.z() - 2),
+                            origin.offset(hatch.x() + 2, setting.out().get() + 2, hatch.z() + 2)));
+        }
         return boxes;
+    }
+
+    private static BoundingBox box(BlockPos origin, Box box, int higher) {
+        Pos from = box.from();
+        return BoundingBox.fromCorners(
+                origin.offset(from.x(), from.y() - 4, from.z()),
+                origin.offset(
+                        from.x() + box.width() - 1,
+                        from.y() + box.height() + higher,
+                        from.z() + box.length() - 1));
     }
 
     @Override
@@ -165,13 +189,19 @@ public final class OutsideBuilder implements Builder {
             openings.balcony();
             openings.chimneys();
             Features.draw(job, feature, openings);
+            Ground.sod(job);
             Ground.path(job);
+            Outskirts.draw(job);
             // After the path, which would cut the frame away again.
             openings.entrance();
         } else {
             Ground.path(job);
         }
+        if (job.setting().up().isPresent()) {
+            Outskirts.draw(job);
+        }
         Ground.wayDown(job);
+        Ground.wayOut(job);
         place.changes()
                 .forEach((pos, state) -> canvas.set(pos.getX(), pos.getY(), pos.getZ(), state));
     }

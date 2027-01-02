@@ -1,0 +1,69 @@
+{
+  "branches": {
+    "max": 2,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 6,
+    "min": 4
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:storeroom"
+      },
+      {
+        "id": "slop_places:ninth_tollhouse/kitchen"
+      },
+      {
+        "id": "slop_places:ninth_tollhouse/holding_cell"
+      }
+    ],
+    "rare": [
+      {
+        "id": "slop_poi:treasury",
+        "weight": 1
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:ninth_tollhouse/office"
+      },
+      {
+        "id": "slop_places:ninth_tollhouse/guardroom"
+      },
+      {
+        "id": "slop_places:ninth_tollhouse/confiscated"
+      },
+      {
+        "id": "slop_places:ninth_tollhouse/cellar"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 4
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "main_route": true
+        },
+        {
+          "after": [
+            "slop_places:ninth_tollhouse/guardroom"
+          ]
+        }
+      ],
+      "rooms": [
+        "slop_places:ninth_tollhouse/confiscated"
+      ]
+    }
+  ],
+  "shape": "slop_places:ninth_tollhouse/toll"
+}

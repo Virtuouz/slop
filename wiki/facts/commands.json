@@ -2214,6 +2214,13 @@
             ]
           }
         ]
+      },
+      {
+        "name": "sites",
+        "argument": false,
+        "level": 2,
+        "runs": true,
+        "then": []
       }
     ],
     "mod": "poi"

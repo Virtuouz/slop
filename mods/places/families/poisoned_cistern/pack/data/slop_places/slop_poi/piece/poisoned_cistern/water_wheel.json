@@ -1,0 +1,15 @@
+{
+  "at": "middle",
+  "fill": [
+    {
+      "block": "minecraft:trial_spawner",
+      "trial": "slop_places:poisoned_cistern/risen"
+    }
+  ],
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/poisoned_cistern/water_wheel_0",
+    "slop_places:furniture/poisoned_cistern/water_wheel_1",
+    "slop_places:furniture/poisoned_cistern/water_wheel_2"
+  ]
+}

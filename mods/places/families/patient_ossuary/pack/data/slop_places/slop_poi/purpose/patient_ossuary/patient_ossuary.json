@@ -1,0 +1,44 @@
+{
+  "branches": {
+    "max": 1,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 5,
+    "min": 4
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:burial_chamber"
+      },
+      {
+        "id": "slop_poi:ossuary"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:patient_ossuary/mausoleum"
+      },
+      {
+        "id": "slop_places:patient_ossuary/gallery"
+      },
+      {
+        "id": "slop_places:patient_ossuary/sorting_hall"
+      },
+      {
+        "id": "slop_places:patient_ossuary/abbots_cell"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 4
+  },
+  "rules": [],
+  "shape": "slop_places:patient_ossuary/plan"
+}

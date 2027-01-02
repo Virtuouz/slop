@@ -1,0 +1,54 @@
+{
+  "category": "service",
+  "count": {
+    "max": 3
+  },
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "mobs": [
+      {
+        "id": "minecraft:witch"
+      },
+      {
+        "id": "minecraft:drowned",
+        "weight": 2
+      }
+    ],
+    "theme": "slop_poi:workshop"
+  },
+  "max_doors": 3,
+  "needs": [
+    "slop_places:poisoned_cistern/still_bench"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:poisoned_cistern/still_bench",
+      "slop_places:poisoned_cistern/herb_racks",
+      "slop_places:poisoned_cistern/hanging_lamp"
+    ]
+  },
+  "requires": [
+    {
+      "floor": {
+        "max": -1
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 9,
+      "min": 7
+    },
+    "width": {
+      "max": 8,
+      "min": 6
+    }
+  }
+}

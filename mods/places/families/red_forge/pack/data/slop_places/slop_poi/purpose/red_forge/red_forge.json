@@ -1,0 +1,58 @@
+{
+  "branches": {
+    "max": 2,
+    "min": 1
+  },
+  "loops": {
+    "max": 1,
+    "min": 0
+  },
+  "room_count": {
+    "max": 6,
+    "min": 5
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:storeroom"
+      },
+      {
+        "id": "slop_poi:mess_hall"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:red_forge/front_shop"
+      },
+      {
+        "id": "slop_places:red_forge/forge_floor"
+      },
+      {
+        "id": "slop_places:red_forge/coal_store"
+      },
+      {
+        "id": "slop_places:red_forge/armory"
+      },
+      {
+        "id": "slop_places:red_forge/smiths_bunks"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:red_forge/forge_floor"
+      ]
+    }
+  ],
+  "shape": "slop_places:red_forge/plan"
+}

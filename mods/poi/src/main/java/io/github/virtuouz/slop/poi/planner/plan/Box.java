@@ -5,7 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /** A block of space, from its lowest corner. */
 public record Box(Pos from, int width, int height, int length) {
-    static final Codec<Box> CODEC =
+    public static final Codec<Box> CODEC =
             RecordCodecBuilder.create(instance ->
                     instance.group(
                                     Pos.CODEC.fieldOf("from").forGetter(Box::from),

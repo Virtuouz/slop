@@ -1,0 +1,45 @@
+{
+  "category": "sacred",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 2
+    },
+    "theme": "slop_poi:chapel"
+  },
+  "needs": [
+    "slop_places:plague_chapel/offertory"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:plague_chapel/offertory",
+      "slop_places:plague_chapel/wrapped_dead",
+      "slop_places:plague_chapel/lime_pit",
+      "slop_places:plague_chapel/censer"
+    ]
+  },
+  "requires": [
+    {
+      "floor": {
+        "max": -1
+      }
+    },
+    {
+      "end_of_main_route": true
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 8,
+      "min": 6
+    },
+    "width": {
+      "max": 8,
+      "min": 6
+    }
+  }
+}

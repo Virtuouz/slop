@@ -611,7 +611,14 @@ final class Composition {
                                 exactly(part.box.length()),
                                 exactly(part.box.height())),
                         1,
-                        part.floors);
+                        part.floors,
+                        Poi.USUAL_MOBS,
+                        Optional.empty(),
+                        recipe.poi().snug(),
+                        Optional.empty(),
+                        0,
+                        false,
+                        false);
         return new Recipe(
                 own.id(),
                 poi,

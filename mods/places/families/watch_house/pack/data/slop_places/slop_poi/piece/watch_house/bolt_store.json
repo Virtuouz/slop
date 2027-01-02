@@ -1,0 +1,13 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "theme": "slop_poi:armory"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/watch_house/bolt_store_0",
+    "slop_places:furniture/watch_house/bolt_store_1"
+  ]
+}

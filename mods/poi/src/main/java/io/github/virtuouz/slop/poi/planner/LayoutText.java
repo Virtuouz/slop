@@ -29,6 +29,7 @@ public final class LayoutText {
         plan.volumes().forEach(volume -> all.add(volume.box()));
         plan.rooms().forEach(room -> all.add(room.box()));
         plan.doors().forEach(door -> all.addAll(door.passage()));
+        plan.openings().forEach(opening -> all.add(opening.box()));
         if (all.isEmpty()) {
             return "";
         }

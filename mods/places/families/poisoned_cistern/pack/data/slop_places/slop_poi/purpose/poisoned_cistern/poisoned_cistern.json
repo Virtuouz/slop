@@ -1,0 +1,77 @@
+{
+  "branches": {
+    "max": 8,
+    "min": 4
+  },
+  "loops": {
+    "max": 4,
+    "min": 1
+  },
+  "room_count": {
+    "max": 22,
+    "min": 18
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_places:poisoned_cistern/culvert",
+        "weight": 4
+      },
+      {
+        "id": "slop_places:poisoned_cistern/pump_room",
+        "weight": 1
+      },
+      {
+        "id": "slop_places:poisoned_cistern/still_room",
+        "weight": 1
+      },
+      {
+        "id": "slop_places:poisoned_cistern/keepers_rest",
+        "weight": 1
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:poisoned_cistern/valve_room"
+      },
+      {
+        "id": "slop_places:poisoned_cistern/wheel_hall"
+      },
+      {
+        "id": "slop_places:poisoned_cistern/settling_basin"
+      },
+      {
+        "id": "slop_places:poisoned_cistern/settling_basin"
+      },
+      {
+        "id": "slop_places:poisoned_cistern/pump_room"
+      },
+      {
+        "id": "slop_places:poisoned_cistern/still_room"
+      },
+      {
+        "id": "slop_places:poisoned_cistern/keepers_rest"
+      },
+      {
+        "id": "slop_places:poisoned_cistern/intake"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 11,
+    "min": 8
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "end_of_main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:poisoned_cistern/intake"
+      ]
+    }
+  ],
+  "shape": "slop_places:poisoned_cistern/plan"
+}

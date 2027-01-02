@@ -1,0 +1,70 @@
+{
+  "floors": {
+    "down": {
+      "max": 4,
+      "min": 4
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "galleries": true,
+  "histories": [
+    {
+      "id": "slop_places:choir_below/being_dug_up"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 2
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 1
+      }
+    ],
+    "lore": "He had it buried with him. Somebody had it copied.",
+    "name": "Founder's Key"
+  },
+  "max_mobs": 140,
+  "purpose": "slop_places:choir_below/choir_below",
+  "site": {
+    "biomes": [
+      "#slop_places:dry_land"
+    ],
+    "kind": "slop_poi:underground",
+    "settings": {
+      "below": 24,
+      "max_depth": 24,
+      "max_fluid": 0.1,
+      "max_open": 0.4,
+      "min_depth": 8,
+      "shaft": true
+    }
+  },
+  "size": {
+    "height": {
+      "max": 37,
+      "min": 37
+    },
+    "length": {
+      "max": 127,
+      "min": 111
+    },
+    "width": {
+      "max": 127,
+      "min": 111
+    }
+  },
+  "snug": false,
+  "storey": 6,
+  "styles": [
+    {
+      "id": "slop_places:choir_below/sunken_cathedral"
+    }
+  ],
+  "way_out": true
+}

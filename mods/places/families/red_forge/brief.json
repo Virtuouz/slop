@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "red_forge",
+  "namespace": "slop_places",
+  "title": "The Red Forge",
+  "status": "building",
+  "fantasy": "Every axe that came down the valley last winter has the same mark.",
+  "decision": "Storm the forge floor, or come through the coal store behind the smiths.",
+  "scale": "medium",
+  "site": "surface",
+  "activity": "storm",
+  "occupants": "illagers",
+  "combat": "heavy",
+  "silhouette": "Two brick chimneys that burn day and night over a low dark hall",
+  "principal_room": "The forge floor: a trough of lava between two anvils",
+  "trace_of_use": "The last blade is still in the fire, and its handle lies ready",
+  "must_have": [
+    {
+      "clue": "crucible",
+      "block": "minecraft:lava_cauldron",
+      "where": "forge_floor"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

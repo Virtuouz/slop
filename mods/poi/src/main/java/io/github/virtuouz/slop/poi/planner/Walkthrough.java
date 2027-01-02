@@ -1,5 +1,7 @@
 package io.github.virtuouz.slop.poi.planner;
 
+import io.github.virtuouz.slop.poi.planner.data.Lock;
+import io.github.virtuouz.slop.poi.planner.data.Trial;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
@@ -214,6 +216,7 @@ public final class Walkthrough {
     private void draw() {
         grounds.ifPresent(this::drawGrounds);
         rooms.forEach(room -> grid.fill(room.box(), WalkGrid.AIR));
+        rooms.forEach(this::cut);
         for (Door door : doors) {
             grid.fill(door.box(), WalkGrid.AIR);
             door.passage().forEach(box -> grid.fill(box, WalkGrid.AIR));
@@ -243,6 +246,22 @@ public final class Walkthrough {
         }
     }
 
+    /** What the form of a room leaves shut. */
+    private void cut(Room room) {
+        if (room.open().isEmpty()) {
+            return;
+        }
+        Box box = room.box();
+        Pos from = box.from();
+        for (int x = from.x(); x < from.x() + box.width(); x++) {
+            for (int z = from.z(); z < from.z() + box.length(); z++) {
+                for (int y = from.y() + room.open(x, z); y < from.y() + box.height(); y++) {
+                    grid.set(x, y, z, WalkGrid.SOLID);
+                }
+            }
+        }
+    }
+
     private static int climb(Stairs flight) {
         return flight.box().height() - (flight.kind().equals(Stairs.LADDER) ? 2 : 3);
     }
@@ -259,6 +278,17 @@ public final class Walkthrough {
         };
     }
 
+    /** The whole width of a straight flight, from the block on its first side. */
+    private static List<Pos> across(Stairs flight, Pos first) {
+        boolean alongX = flight.facing() == Facing.WEST || flight.facing() == Facing.EAST;
+        int wide = alongX ? flight.box().length() : flight.box().width();
+        List<Pos> all = new ArrayList<>();
+        for (int i = 0; i < wide; i++) {
+            all.add(new Pos(first.x() + (alongX ? 0 : i), first.y(), first.z() + (alongX ? i : 0)));
+        }
+        return all;
+    }
+
     private void openStairs(Stairs flight) {
         Box box = flight.box();
         Pos from = box.from();
@@ -266,8 +296,10 @@ public final class Walkthrough {
             case Stairs.STRAIGHT -> {
                 for (int n = 0; n < climb(flight); n++) {
                     Pos step = step(flight, n);
-                    for (int above = 1; above <= 3; above++) {
-                        grid.set(step.x(), step.y() + above, step.z(), WalkGrid.AIR);
+                    for (Pos part : across(flight, step)) {
+                        for (int above = 1; above <= 3; above++) {
+                            grid.set(part.x(), part.y() + above, part.z(), WalkGrid.AIR);
+                        }
                     }
                 }
             }
@@ -293,8 +325,9 @@ public final class Walkthrough {
         for (int n = 0; n < climb(flight); n++) {
             switch (flight.kind()) {
                 case Stairs.STRAIGHT -> {
-                    Pos step = step(flight, n);
-                    grid.set(step.x(), step.y(), step.z(), WalkGrid.STEP);
+                    for (Pos step : across(flight, step(flight, n))) {
+                        grid.set(step.x(), step.y(), step.z(), WalkGrid.STEP);
+                    }
                 }
                 case Stairs.SPIRAL ->
                         grid.set(from.x() + 1, from.y() + n, from.z() + 1, WalkGrid.SOLID);
@@ -606,11 +639,28 @@ public final class Walkthrough {
         shut(new BitSet(), true);
         for (Marker marker : markers) {
             Pos pos = marker.pos();
-            if (marker.kind() == Marker.Kind.LOOT) {
-                if (!beside(reached, pos)) {
-                    add("a chest can't be reached", pos);
+            // Nobody has to touch a trial spawner: coming into the room is enough.
+            if (marker.kind() == Marker.Kind.LOOT && marker.id().startsWith(Trial.SPAWNER)) {
+                continue;
+            }
+            if (marker.kind() == Marker.Kind.LOOT
+                    || marker.kind() == Marker.Kind.KEY && marker.id().equals(Lock.FRAME)) {
+                // A barrel in the second row is opened from the floor too.
+                boolean there = beside(reached, pos);
+                for (int down = 1; down <= 2 && !there && !marker.lid(); down++) {
+                    there = beside(reached, new Pos(pos.x(), pos.y() - down, pos.z()));
                 }
-            } else if ((marker.kind() == Marker.Kind.MOB || marker.kind() == Marker.Kind.BOSS)
+                if (!there) {
+                    add(
+                            marker.kind() == Marker.Kind.KEY
+                                    ? "the key can't be reached"
+                                    : "a chest can't be reached",
+                            pos);
+                }
+            } else if ((marker.kind() == Marker.Kind.MOB
+                            || marker.kind() == Marker.Kind.BOSS
+                            || marker.kind() == Marker.Kind.POST
+                            || marker.kind() == Marker.Kind.CAPTIVE)
                     && !grid.fits(pos.x(), pos.y(), pos.z())) {
                 add("no room for " + marker.id(), pos);
             }
@@ -652,17 +702,20 @@ public final class Walkthrough {
             }
             Pos from = flight.box().from();
             if (flight.kind().equals(Stairs.STRAIGHT)) {
-                inTheWay(beside(step(flight, 0), flight.facing(), 1), "furniture before " + where);
-                Pos last = step(flight, climb(flight) - 1);
-                Pos end = beside(last, flight.facing(), -1);
-                inTheWay(new Pos(end.x(), end.y() + 1, end.z()), "furniture after " + where);
+                for (Pos first : across(flight, step(flight, 0))) {
+                    inTheWay(beside(first, flight.facing(), 1), "furniture before " + where);
+                }
+                for (Pos last : across(flight, step(flight, climb(flight) - 1))) {
+                    Pos end = beside(last, flight.facing(), -1);
+                    inTheWay(new Pos(end.x(), end.y() + 1, end.z()), "furniture after " + where);
+                }
             } else if (flight.kind().equals(Stairs.LADDER)) {
                 Pos front = beside(from, flight.facing(), 1);
                 inTheWay(front, "furniture before " + where);
             }
         }
         for (Marker chest : markers) {
-            if (chest.kind() == Marker.Kind.LOOT) {
+            if (chest.lid()) {
                 inTheWay(beside(chest.pos(), chest.facing(), 1), "furniture before a chest");
                 Pos pos = chest.pos();
                 inTheWay(new Pos(pos.x(), pos.y() + 1, pos.z()), "furniture on a chest");
@@ -672,9 +725,10 @@ public final class Walkthrough {
 
     private static boolean above(Stairs flight, Pos pos) {
         for (int n = 0; n < climb(flight); n++) {
-            Pos step = step(flight, n);
-            if (step.x() == pos.x() && step.z() == pos.z()) {
-                return pos.y() >= step.y() && pos.y() <= step.y() + 2;
+            for (Pos step : across(flight, step(flight, n))) {
+                if (step.x() == pos.x() && step.z() == pos.z()) {
+                    return pos.y() >= step.y() && pos.y() <= step.y() + 2;
+                }
             }
         }
         return false;

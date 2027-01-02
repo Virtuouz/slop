@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.properties.Property;
  * {@code wood}, {@code stone}, {@code cloth} or {@code light} swaps the whole family, such as oak
  * stairs for dark oak stairs.
  */
-final class Furnishing {
+public final class Furnishing {
     private Furnishing() {}
 
     static void draw(Prepared place, Canvas canvas, Marker marker) {
@@ -43,7 +43,8 @@ final class Furnishing {
         canvas.set(marker.pos().x(), marker.pos().y(), marker.pos().z(), state);
     }
 
-    private static Optional<BlockState> read(String id) {
+    /** A block state as text, or none if the block is gone. */
+    public static Optional<BlockState> read(String id) {
         try {
             return Optional.of(
                     BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), id, false)
@@ -53,7 +54,8 @@ final class Furnishing {
         }
     }
 
-    private static BlockState swap(Prepared place, BlockState state) {
+    /** The same thing in the wood, stone, cloth and light of the style. */
+    public static BlockState swap(Prepared place, BlockState state) {
         String name = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
         String swapped = null;
         if (name.equals("lantern")) {

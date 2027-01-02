@@ -1,0 +1,17 @@
+{
+  "at": "floor",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "theme": "slop_poi:workshop"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/weavers_prospect/cocoon_0",
+    "slop_places:furniture/weavers_prospect/cocoon_1"
+  ]
+}

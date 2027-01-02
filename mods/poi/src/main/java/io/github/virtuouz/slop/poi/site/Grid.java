@@ -81,6 +81,13 @@ final class Grid {
      * ones.
      */
     Facing entrance(Terrain terrain, int margin, int floorY, Random random) {
+        return entrance(terrain, margin, floorY, random, false);
+    }
+
+    /**
+     * @param dry leaves out the sides where the land is under water, if any isn't
+     */
+    Facing entrance(Terrain terrain, int margin, int floorY, Random random, boolean dry) {
         List<Facing> best = new ArrayList<>();
         long bestCost = Long.MAX_VALUE;
         for (Facing side : Facing.values()) {
@@ -88,6 +95,9 @@ final class Grid {
             Point middle = outside(side, margin).get(0);
             int ground = terrain.column(middle.x(), middle.z()).ground();
             long cost = ground <= terrain.minY() ? Integer.MAX_VALUE : Math.abs(ground - floorY);
+            if (dry && terrain.column(middle.x(), middle.z()).top() > ground) {
+                cost += Integer.MAX_VALUE;
+            }
             if (cost < bestCost) {
                 best.clear();
                 bestCost = cost;

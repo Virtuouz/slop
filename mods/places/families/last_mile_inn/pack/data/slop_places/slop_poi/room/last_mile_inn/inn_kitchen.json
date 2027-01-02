@@ -1,0 +1,41 @@
+{
+  "category": "service",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 0
+    },
+    "theme": "slop_poi:kitchen"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:last_mile_inn/cook_hearth",
+      "slop_places:last_mile_inn/block_and_casks",
+      "slop_places:last_mile_inn/supper",
+      "slop_places:last_mile_inn/hung_herbs",
+      "slop_places:last_mile_inn/lamp"
+    ]
+  },
+  "prefers": [
+    {
+      "floor": {
+        "max": 0
+      },
+      "weight": 6
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 5
+    },
+    "width": {
+      "max": 6,
+      "min": 5
+    }
+  }
+}

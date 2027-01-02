@@ -1,0 +1,11 @@
+{
+  "at": "middle",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/quiet_monastery/one_sided_table_0",
+    "slop_places:furniture/quiet_monastery/one_sided_table_1"
+  ]
+}

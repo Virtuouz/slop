@@ -1,0 +1,36 @@
+{
+  "category": "service",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:workshop"
+  },
+  "needs": [
+    "slop_places:bone_mill/millstones"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:bone_mill/millstones",
+      "slop_places:bone_mill/bone_bin",
+      "slop_places:bone_mill/meal_sacks",
+      "slop_poi:meat_hook",
+      "slop_places:bone_mill/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 6,
+      "min": 5
+    },
+    "length": {
+      "max": 10,
+      "min": 8
+    },
+    "width": {
+      "max": 9,
+      "min": 7
+    }
+  }
+}

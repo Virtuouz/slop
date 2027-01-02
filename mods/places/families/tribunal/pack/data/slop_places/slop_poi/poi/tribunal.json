@@ -1,0 +1,67 @@
+{
+  "floors": {
+    "down": {
+      "max": 1,
+      "min": 0
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_poi:occupied"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:captive",
+        "weight": 2
+      },
+      {
+        "id": "slop_poi:frame",
+        "weight": 1
+      }
+    ],
+    "lore": "Evidence, item nine.",
+    "name": "Bailiff's Key"
+  },
+  "max_mobs": 12,
+  "purpose": "slop_places:tribunal/tribunal",
+  "site": {
+    "biomes": [
+      "#slop_places:dry_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 6
+    }
+  },
+  "size": {
+    "height": {
+      "max": 26,
+      "min": 12
+    },
+    "length": {
+      "max": 31,
+      "min": 23
+    },
+    "width": {
+      "max": 31,
+      "min": 23
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:tribunal/law_stone"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "biomes": "#slop_places:dry_land",
+  "pois": [
+    "slop_places:choir_below"
+  ],
+  "site": "slop_poi:underground",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "bury",
+  "type": "slop_poi:place"
+}

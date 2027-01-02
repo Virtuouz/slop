@@ -1,0 +1,9 @@
+{
+  "at": "wall",
+  "keep": true,
+  "light": true,
+  "structures": [
+    "slop_places:furniture/choir_below/founder_0",
+    "slop_places:furniture/choir_below/founder_1"
+  ]
+}

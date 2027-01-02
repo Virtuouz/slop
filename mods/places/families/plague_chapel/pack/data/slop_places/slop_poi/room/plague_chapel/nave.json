@@ -1,0 +1,38 @@
+{
+  "category": "sacred",
+  "inside": {
+    "guards": {
+      "max": 4,
+      "min": 3
+    },
+    "theme": "slop_poi:chapel"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 4,
+  "needs": [
+    "slop_places:plague_chapel/sick_row"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:plague_chapel/high_altar",
+      "slop_places:plague_chapel/sick_row",
+      "slop_places:plague_chapel/censer"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 7,
+      "min": 6
+    },
+    "length": {
+      "max": 14,
+      "min": 11
+    },
+    "width": {
+      "max": 9,
+      "min": 7
+    }
+  }
+}

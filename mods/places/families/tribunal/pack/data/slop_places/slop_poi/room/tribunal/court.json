@@ -1,0 +1,50 @@
+{
+  "category": "ceremonial",
+  "inside": {
+    "captives": [
+      {
+        "id": "minecraft:villager",
+        "weight": 6
+      },
+      {
+        "id": "minecraft:wandering_trader",
+        "weight": 1
+      }
+    ],
+    "guards": {
+      "max": 3,
+      "min": 2
+    },
+    "theme": "slop_poi:study"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 4,
+  "needs": [
+    "slop_places:tribunal/dock",
+    "slop_places:tribunal/high_bench"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:tribunal/high_bench",
+      "slop_places:tribunal/dock",
+      "slop_places:tribunal/benches",
+      "slop_places:tribunal/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 6,
+      "min": 5
+    },
+    "length": {
+      "max": 13,
+      "min": 11
+    },
+    "width": {
+      "max": 11,
+      "min": 9
+    }
+  }
+}

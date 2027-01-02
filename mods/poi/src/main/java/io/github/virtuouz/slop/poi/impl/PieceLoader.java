@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,7 +25,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Turns a structure as a structure block saves it into a variant of a piece. */
 public final class PieceLoader {
     /** The most a piece is wide, high and long: it has to fit into a room. */
-    private static final int MOST = 7;
+    private static final int MOST = 11;
+
+    /** The same for what stands on the land around a house. */
+    private static final int MOST_OUTSIDE = 32;
 
     private static final Rotation[] TURNS = {
         Rotation.NONE, Rotation.CLOCKWISE_90, Rotation.CLOCKWISE_180, Rotation.COUNTERCLOCKWISE_90
@@ -36,11 +40,16 @@ public final class PieceLoader {
 
     /**
      * Air, structure voids, structure blocks and jigsaws are nothing. A chest is filled with the
-     * loot of the room, a campfire is a fireplace.
+     * loot of the room, a campfire is a fireplace. A structure block in data mode whose text is
+     * {@code guard} or {@code captive} is where one stands, {@code key} where the key hangs, with a
+     * mob's id behind it if it has to be that one, and {@code north}, {@code east} or {@code west}
+     * if it doesn't look to the front.
      *
      * @throws IllegalArgumentException with what is wrong
      */
-    public static Piece.Variant read(CompoundTag structure) {
+    public static Piece.Variant read(CompoundTag structure, Piece.At at) {
+        boolean outside = at == Piece.At.OUTSIDE;
+        int most = outside ? MOST_OUTSIDE : MOST;
         ListTag size = structure.getList("size", Tag.TAG_INT);
         if (size.size() != 3) {
             throw new IllegalArgumentException("it is no structure file");
@@ -49,12 +58,12 @@ public final class PieceLoader {
         int height = size.getInt(1);
         int length = size.getInt(2);
         if (width < 1
-                || width > MOST
+                || width > most
                 || height < 1
-                || height > MOST
+                || height > most
                 || length < 1
-                || length > MOST) {
-            throw new IllegalArgumentException("it is larger than " + MOST + " blocks");
+                || length > most) {
+            throw new IllegalArgumentException("it is larger than " + most + " blocks");
         }
         ListTag palette =
                 structure.contains("palettes", Tag.TAG_LIST)
@@ -70,10 +79,16 @@ public final class PieceLoader {
             states.add(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), entry));
         }
         List<Block> blocks = new ArrayList<>();
+        List<Piece.Post> posts = new ArrayList<>();
         ListTag list = structure.getList("blocks", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
             BlockState state = states.get(entry.getInt("state"));
+            if (state.is(Blocks.STRUCTURE_BLOCK)) {
+                ListTag spot = entry.getList("pos", Tag.TAG_INT);
+                String text = entry.getCompound("nbt").getString("metadata");
+                post(spot.getInt(0), spot.getInt(1), spot.getInt(2), text).ifPresent(posts::add);
+            }
             if (state.isAir()
                     || state.is(Blocks.STRUCTURE_VOID)
                     || state.is(Blocks.STRUCTURE_BLOCK)
@@ -86,32 +101,107 @@ public final class PieceLoader {
         if (blocks.isEmpty()) {
             throw new IllegalArgumentException("it has no blocks");
         }
+        for (Block block : blocks) {
+            if (block.state.is(Blocks.TRIAL_SPAWNER) && walledIn(block, blocks)) {
+                throw new IllegalArgumentException(
+                        "the trial spawner has a full block on all four sides, and only brings"
+                                + " mobs to where it can see");
+            }
+        }
         List<List<Piece.Cell>> turns = new ArrayList<>();
         for (int turn = 0; turn < TURNS.length; turn++) {
             List<Piece.Cell> cells = new ArrayList<>();
             for (Block block : blocks) {
-                int x = block.x;
-                int z = block.z;
-                switch (turn) {
-                    case 1 -> {
-                        x = length - 1 - block.z;
-                        z = block.x;
-                    }
-                    case 2 -> {
-                        x = width - 1 - block.x;
-                        z = length - 1 - block.z;
-                    }
-                    case 3 -> {
-                        x = block.z;
-                        z = width - 1 - block.x;
-                    }
-                    default -> {}
-                }
-                cells.add(cell(x, block.y, z, block.state.rotate(TURNS[turn])));
+                int x = turnedX(block.x, block.z, turn, width, length);
+                int z = turnedZ(block.x, block.z, turn, width, length);
+                BlockState state = block.state.rotate(TURNS[turn]);
+                cells.add(outside ? plain(x, block.y, z, state) : cell(x, block.y, z, state));
             }
             turns.add(List.copyOf(cells));
         }
-        return new Piece.Variant(width, height, length, turns);
+        List<List<Piece.Post>> standing = new ArrayList<>();
+        for (int turn = 0; turn < TURNS.length; turn++) {
+            List<Piece.Post> turned = new ArrayList<>();
+            for (Piece.Post post : posts) {
+                turned.add(
+                        new Piece.Post(
+                                turnedX(post.x(), post.z(), turn, width, length),
+                                post.y(),
+                                turnedZ(post.x(), post.z(), turn, width, length),
+                                Facing.values()[(post.facing().ordinal() + turn) % 4],
+                                post.who(),
+                                post.role()));
+            }
+            standing.add(List.copyOf(turned));
+        }
+        return new Piece.Variant(width, height, length, turns, standing);
+    }
+
+    private static boolean walledIn(Block spawner, List<Block> blocks) {
+        return blocks.stream()
+                        .filter(other ->
+                                other.y == spawner.y
+                                        && Math.abs(other.x - spawner.x)
+                                                        + Math.abs(other.z - spawner.z)
+                                                == 1
+                                        && other.state.isCollisionShapeFullBlock(
+                                                EmptyBlockGetter.INSTANCE, BlockPos.ZERO))
+                        .count()
+                == 4;
+    }
+
+    private static int turnedX(int x, int z, int turn, int width, int length) {
+        return switch (turn) {
+            case 1 -> length - 1 - z;
+            case 2 -> width - 1 - x;
+            case 3 -> z;
+            default -> x;
+        };
+    }
+
+    private static int turnedZ(int x, int z, int turn, int width, int length) {
+        return switch (turn) {
+            case 1 -> x;
+            case 2 -> length - 1 - z;
+            case 3 -> width - 1 - x;
+            default -> z;
+        };
+    }
+
+    private static Optional<Piece.Post> post(int x, int y, int z, String text) {
+        String[] words = text.trim().split(" +");
+        Piece.Post.Role role;
+        switch (words[0]) {
+            case "guard" -> role = Piece.Post.Role.GUARD;
+            case "captive" -> role = Piece.Post.Role.CAPTIVE;
+            case "key" -> role = Piece.Post.Role.KEY;
+            default -> {
+                return Optional.empty();
+            }
+        }
+        Facing facing = Facing.SOUTH;
+        Optional<String> who = Optional.empty();
+        for (int i = 1; i < words.length; i++) {
+            switch (words[i]) {
+                case "north" -> facing = Facing.NORTH;
+                case "east" -> facing = Facing.EAST;
+                case "south" -> facing = Facing.SOUTH;
+                case "west" -> facing = Facing.WEST;
+                default -> {
+                    ResourceLocation id = ResourceLocation.tryParse(words[i]);
+                    if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
+                        throw new IllegalArgumentException("there is no mob " + words[i]);
+                    }
+                    who = Optional.of(id.toString());
+                }
+            }
+        }
+        return Optional.of(new Piece.Post(x, y, z, facing, who, role));
+    }
+
+    private static Piece.Cell plain(int x, int y, int z, BlockState state) {
+        return new Piece.Cell(
+                x, y, z, BlockStateParser.serialize(state), facing(state), Marker.Kind.FURNITURE);
     }
 
     private static Piece.Cell cell(int x, int y, int z, BlockState state) {

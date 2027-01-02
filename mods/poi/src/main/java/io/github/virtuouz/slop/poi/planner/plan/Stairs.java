@@ -9,8 +9,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * ground plan on every floor.
  *
  * <ul>
- *   <li>{@code straight}: one block wide, one step up per block, as many steps as the floors are
- *       apart. There is a free block before the first step and after the last.
+ *   <li>{@code straight}: one or three blocks wide, one step up per block, as many steps as the
+ *       floors are apart. There is a free block before the first step and after the last.
  *   <li>{@code spiral}: 3 by 3, around a post in the middle.
  *   <li>{@code ladder}: 1 by 1. It may pass floors on the way, in a shaft that opens onto none of
  *       them. It hangs on the block behind it, opposite {@code facing}. Where a room is around it

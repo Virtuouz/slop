@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "signal_pyre",
+  "namespace": "slop_places",
+  "title": "The Unlit Pyre",
+  "status": "building",
+  "fantasy": "A stack of oil and timber that was to be lit when they came. They came.",
+  "decision": "Climb up and light it, or leave it dark.",
+  "scale": "scene",
+  "site": "surface",
+  "activity": "climb",
+  "occupants": "nobody",
+  "combat": "none",
+  "silhouette": "A square tower of crossed beams with a pyre on top, taller than the trees",
+  "principal_room": "The platform on top, stacked ready to burn",
+  "trace_of_use": "The watchman's chair is turned to face the ladder",
+  "must_have": [],
+  "may_have": [],
+  "never": [
+    "resident",
+    "loot_chest"
+  ]
+}

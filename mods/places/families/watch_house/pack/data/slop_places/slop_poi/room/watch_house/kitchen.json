@@ -1,0 +1,33 @@
+{
+  "category": "service",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 0
+    },
+    "theme": "slop_poi:kitchen"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:watch_house/cook_hearth",
+      "slop_places:watch_house/block_and_casks",
+      "slop_places:watch_house/supper",
+      "slop_places:watch_house/hung_herbs",
+      "slop_places:watch_house/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 4
+    },
+    "width": {
+      "max": 6,
+      "min": 4
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "at": "corner",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/deep_mine/powder_0",
+    "slop_places:furniture/deep_mine/powder_1"
+  ]
+}

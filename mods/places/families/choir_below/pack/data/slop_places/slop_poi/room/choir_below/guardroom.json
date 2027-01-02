@@ -1,0 +1,33 @@
+{
+  "category": "defense",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:barracks"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:choir_below/duty_table",
+      "slop_places:choir_below/arms_rack",
+      "slop_places:choir_below/watch_fire",
+      "slop_places:choir_below/bunk",
+      "slop_places:choir_below/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 5
+    },
+    "width": {
+      "max": 7,
+      "min": 5
+    }
+  }
+}

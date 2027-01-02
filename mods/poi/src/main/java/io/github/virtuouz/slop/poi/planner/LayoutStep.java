@@ -64,8 +64,11 @@ public final class LayoutStep implements Step {
     /** The most a building of a place of parts is wide and long. */
     static final int MOST_WIDE_PART = 127;
 
+    /** How wide the stairs between large rooms of a dungeon are. */
+    private static final int GREAT = 3;
+
     /** How often the storeys of a building with tall rooms are drawn, as fewer of them will do. */
-    private static final int TALL_DRAWS = 60;
+    private static final int TALL_DRAWS = 400;
 
     /** Blocks from floor to floor for a building that fills its ground plan, or 0. */
     private final int storey;
@@ -89,7 +92,7 @@ public final class LayoutStep implements Step {
 
     @Override
     public Set<Key<?>> inputs() {
-        return Set.of(Key.ROOM_MAP, Key.SPOT_FACTS);
+        return Set.of(Key.THEME, Key.ROOM_MAP, Key.SPOT_FACTS);
     }
 
     @Override
@@ -103,6 +106,7 @@ public final class LayoutStep implements Step {
         Recipe recipe = context.recipe();
         Site site = context.site();
         Size allowed = recipe.poi().size();
+        int storey = this.storey > 0 ? this.storey : recipe.poi().storey();
         int most = storey > 0 ? MOST_WIDE_PART : MOST_WIDE;
         int width = (Math.min(most, Math.min(site.width(), allowed.width().max())) - 1) / 2;
         int length = (Math.min(most, Math.min(site.length(), allowed.length().max())) - 1) / 2;
@@ -315,6 +319,9 @@ public final class LayoutStep implements Step {
                     failure = result.failure();
                     continue;
                 }
+                if (storey > 0) {
+                    result = new Levels.Result(lofts(result.levels(), allowed), "");
+                }
                 String tall = tall(result.levels());
                 if (tall != null) {
                     failure = tall;
@@ -408,6 +415,41 @@ public final class LayoutStep implements Step {
                     floors.down());
         }
 
+        /**
+         * Beside a tall goal there is room on the storeys it reaches into, which the route never
+         * climbs to. A room at the end of a side branch that has to be up there moves up.
+         */
+        private Levels lofts(Levels levels, Floors reached) {
+            int up = context.recipe().poi().floors().up().max();
+            if (reached.up().max() >= up) {
+                return levels;
+            }
+            int[] level = levels.of().clone();
+            for (int spot = 0; spot < spots; spot++) {
+                int at = spot;
+                List<RoomMap.Connection> ways =
+                        map.connections().stream()
+                                .filter(way -> way.from() == at || way.to() == at)
+                                .toList();
+                if (map.route().contains(spot) || ways.size() != 1) {
+                    continue;
+                }
+                RoomMap.Connection way = ways.get(0);
+                int below = way.from() == spot ? way.to() : way.from();
+                int above = level[below] + 1;
+                if (span[below] == 1
+                        && above <= up
+                        && !rules.onFloor(spot, level[spot], false, false)
+                        && rules.onFloor(spot, above, above == up, false)) {
+                    level[spot] = above;
+                }
+            }
+            return new Levels(
+                    level,
+                    Arrays.stream(level).min().orElse(0),
+                    Arrays.stream(level).max().orElse(0));
+        }
+
         private boolean top(int[] level, int spot) {
             for (int other : level) {
                 if (other >= level[spot] + span[spot]) {
@@ -423,6 +465,10 @@ public final class LayoutStep implements Step {
          */
         private String tall(Levels levels) {
             int up = context.recipe().poi().floors().up().max();
+            if (underground && storey > 0) {
+                // Nothing shows above the entrance: a hall may reach as far up as the site does.
+                up = Math.max(up, (height - 1) / storey - 1 + levels.lowest());
+            }
             for (int spot = 0; spot < spots; spot++) {
                 if (span[spot] > 1 && levels.of()[spot] + span[spot] - 1 > up) {
                     return name(spot) + " is higher than the storeys above its floor";
@@ -483,6 +529,7 @@ public final class LayoutStep implements Step {
                     floors,
                     ground,
                     underground,
+                    context.recipe().poi().storey() > 0,
                     wells,
                     claims,
                     front,
@@ -558,9 +605,23 @@ public final class LayoutStep implements Step {
             }
             if (straight && (!spiral || random.nextBoolean())) {
                 well.kind = Stairs.STRAIGHT;
+                well.across = great(well) ? GREAT : 1;
             } else if (spiral) {
                 well.kind = Stairs.SPIRAL;
             }
+        }
+
+        /** In a dungeon, stairs between two large rooms are mostly wide ones. */
+        private boolean great(Stairwell well) {
+            if (storey == 0) {
+                return false;
+            }
+            for (int spot : well.holder.values()) {
+                if (Math.min(widest(sidesX.get(spot)), widest(sidesZ.get(spot))) < 3 * GREAT) {
+                    return false;
+                }
+            }
+            return random.nextInt(3) > 0;
         }
 
         /** One large part of the building and, if the ground floor is wide, side buildings. */
@@ -788,8 +849,8 @@ public final class LayoutStep implements Step {
                 sizeZ = 3;
             } else if (well.kind.equals(Stairs.STRAIGHT)) {
                 alongX = random.nextBoolean();
-                sizeX = alongX ? climb(well) + 2 : 1;
-                sizeZ = alongX ? 1 : climb(well) + 2;
+                sizeX = alongX ? climb(well) + 2 : well.across;
+                sizeZ = alongX ? well.across : climb(well) + 2;
             }
             record At(int x, int z, double cost) {}
             List<At> places = new ArrayList<>();

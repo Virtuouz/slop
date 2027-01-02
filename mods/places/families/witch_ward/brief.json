@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "witch_ward",
+  "namespace": "slop_places",
+  "title": "The Kind House",
+  "status": "building",
+  "fantasy": "They take in whoever is hurt. Nobody has asked to leave.",
+  "decision": "Slip past the healers to the one who is strapped down, or break the great kettle first.",
+  "scale": "medium",
+  "site": "surface",
+  "activity": "sneak",
+  "occupants": "witches",
+  "combat": "medium",
+  "silhouette": "A kettle as big as a cart on three legs, steaming, before a house with a crooked purple roof",
+  "principal_room": "The ward: beds with straps, and a shelf of bottles at the foot of each",
+  "trace_of_use": "The chart by the last bed has only one line left",
+  "must_have": [
+    {
+      "clue": "strapped_bed",
+      "block": "minecraft:chain",
+      "where": "ward"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

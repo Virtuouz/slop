@@ -1,0 +1,20 @@
+{
+  "category": "sacred",
+  "pieces": {
+    "slop_poi:any": []
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 200,
+      "min": 3
+    },
+    "width": {
+      "max": 200,
+      "min": 3
+    }
+  }
+}

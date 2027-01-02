@@ -1,0 +1,258 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:chiseled_polished_blackstone",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:polished_blackstone_bricks",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:polished_blackstone_bricks",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:red_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:polished_andesite",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:polished_blackstone_bricks",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:cracked_stone_bricks",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:polished_blackstone_brick_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:blackstone",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:polished_blackstone_brick_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:polished_blackstone_brick_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:polished_blackstone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:polished_blackstone_bricks",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:polished_blackstone",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:polished_andesite",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:polished_blackstone_brick_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {
+    "paintings": [
+      "minecraft:wanderer",
+      "minecraft:prairie_ride"
+    ]
+  },
+  "outside": {
+    "around": {
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:stone_bricks",
+            "weight": 2
+          },
+          {
+            "id": "minecraft:cracked_stone_bricks",
+            "weight": 1
+          }
+        ],
+        "length": 26,
+        "out": 14,
+        "width": 3,
+        "worn": 0.1
+      },
+      "things": [
+        {
+          "along": {
+            "max": -8,
+            "min": -10
+          },
+          "from": "front",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:tribunal/scales"
+        },
+        {
+          "along": {
+            "max": 10,
+            "min": 8
+          },
+          "from": "front",
+          "out": {
+            "max": 5,
+            "min": 4
+          },
+          "piece": "slop_places:tribunal/pillory"
+        },
+        {
+          "along": {
+            "max": -4,
+            "min": -4
+          },
+          "drape": true,
+          "from": "road",
+          "out": {
+            "max": -3,
+            "min": -3
+          },
+          "piece": "slop_places:tribunal/lamp_left"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": 4
+          },
+          "drape": true,
+          "from": "road",
+          "out": {
+            "max": -3,
+            "min": -3
+          },
+          "piece": "slop_places:tribunal/lamp_right"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "from": "right",
+          "out": {
+            "max": 4,
+            "min": 2
+          },
+          "piece": "slop_places:tribunal/cage"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "drape": true,
+          "from": "left",
+          "out": {
+            "max": 3,
+            "min": 3
+          },
+          "piece": "slop_places:tribunal/hedge"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "from": "back",
+          "out": {
+            "max": 9,
+            "min": 5
+          },
+          "piece": "slop_places:tribunal/dead_tree"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false,
+      "turrets": false
+    },
+    "sod": true,
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:corbels",
+      "spacing": 3,
+      "support": "slop_poi:pilaster"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:parapet"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:lancet"
+    }
+  ]
+}

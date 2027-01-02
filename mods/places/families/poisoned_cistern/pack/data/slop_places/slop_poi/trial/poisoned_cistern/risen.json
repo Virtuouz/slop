@@ -1,0 +1,23 @@
+{
+  "at_once": 3,
+  "mobs": [
+    {
+      "id": "minecraft:drowned",
+      "weight": 3
+    },
+    {
+      "id": "minecraft:zombie"
+    }
+  ],
+  "rewards": [
+    {
+      "id": "slop_poi:themes/storeroom",
+      "weight": 3
+    },
+    {
+      "id": "slop_places:poisoned_cistern/key",
+      "weight": 1
+    }
+  ],
+  "total": 6
+}

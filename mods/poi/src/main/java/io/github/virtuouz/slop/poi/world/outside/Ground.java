@@ -1,8 +1,19 @@
 package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.plan.Box;
+import io.github.virtuouz.slop.poi.planner.plan.Door;
+import io.github.virtuouz.slop.poi.planner.plan.Opening;
+import io.github.virtuouz.slop.poi.planner.plan.Plan;
+import io.github.virtuouz.slop.poi.planner.plan.Pos;
+import io.github.virtuouz.slop.poi.planner.plan.Room;
 import io.github.virtuouz.slop.poi.planner.plan.Volume;
+import java.util.Optional;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Half;
 
 /** How a place meets the land: what it stands on, the path to its door and a way down to it. */
 final class Ground {
@@ -19,6 +30,9 @@ final class Ground {
 
     /** Steps from the door to the post of the way down. */
     static final int SHAFT_AT = 4;
+
+    /** From this height on a cellar can spare a block for its ceiling. */
+    private static final int CEILING = 4;
 
     private Ground() {}
 
@@ -70,6 +84,54 @@ final class Ground {
                             job.pen().cut(x, y, z);
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Earth over cellars right below the land that reach out from under the house, where their
+     * ceiling would lie bare. Only for styles that ask for it, as older places stay as they are.
+     */
+    static void sod(Job job) {
+        if (!job.look().sod()) {
+            return;
+        }
+        BlockState earth = job.setting().edge().orElse(Blocks.GRASS_BLOCK.defaultBlockState());
+        for (Room room : job.plan().rooms()) {
+            sod(job, room.box(), earth);
+        }
+        for (Door door : job.plan().doors()) {
+            sod(job, door.box(), earth);
+            door.passage().forEach(box -> sod(job, box, earth));
+        }
+    }
+
+    private static void sod(Job job, Box box, BlockState earth) {
+        // Lower ways than the rooms beside them have their own ceiling deeper in the earth.
+        if (box.from().y() >= 0 || box.from().y() + box.height() > 0) {
+            return;
+        }
+        for (int x = box.from().x() - 1; x <= box.from().x() + box.width(); x++) {
+            for (int z = box.from().z() - 1; z <= box.from().z() + box.length(); z++) {
+                if (!job.pen().reaches(x, z) || job.taken(x, 0, z, null)) {
+                    continue;
+                }
+                job.pen().set(x, 0, z, earth);
+                if (Job.covers(box, x, z)) {
+                    // Nobody lives under bare earth: a ceiling of its own, if it stays high enough.
+                    if (box.from().y() + box.height() == 0 && box.height() >= CEILING) {
+                        job.pen()
+                                .canvas()
+                                .fill(x, -1, z, job.paint().state(x, -1, z, Palette.FLOOR));
+                    }
+                    continue;
+                }
+                // On a slope the walls would stand out of the hillside too.
+                for (int y = Math.max(box.from().y(), job.setting().groundAt(x, z) - 1);
+                        y < 0;
+                        y++) {
+                    job.pen().set(x, y, z, Blocks.DIRT.defaultBlockState());
                 }
             }
         }
@@ -263,16 +325,21 @@ final class Ground {
         for (int y = base; y < base + 2; y++) {
             pen.air(way.x(2, 0), y, way.z(2, 0));
         }
-        head(job, cx, cz, up);
+        if (job.setting().around().covered(head(way, up))) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int y = up; y <= up + 2; y++) {
+                        pen.air(cx + dx, y, cz + dz);
+                    }
+                }
+            }
+        } else {
+            head(job, cx, cz, up);
+        }
         for (int y = base; y <= up; y++) {
             pen.set(cx, y, cz, paint.state(cx, y, cz, Palette.SUPPORT));
         }
-        int start = 0;
-        for (int i = 0; i < 8; i += 2) {
-            if (RING[i][0] == -way.front().getStepX() && RING[i][1] == -way.front().getStepZ()) {
-                start = i;
-            }
-        }
+        int start = start(way);
         int steps = 2 * (up - base);
         for (int n = 1; n <= steps; n++) {
             int x = cx + RING[(start + n) % 8][0];
@@ -280,15 +347,7 @@ final class Ground {
             int y = base + (n - 1) / 2;
             pen.set(x, y, z, paint.slab(x, y, z, Palette.ROOF_SLAB, n % 2 == 0));
         }
-        // Out at the top, on the side where the stair ends.
-        int[] last = RING[(start + steps) % 8];
-        Direction out =
-                last[0] > 0
-                        ? Direction.EAST
-                        : last[0] < 0
-                                ? Direction.WEST
-                                : last[1] > 0 ? Direction.SOUTH : Direction.NORTH;
-        Way exit = new Way(cx + 2 * out.getStepX(), up, cz + 2 * out.getStepZ(), out, 1, 2);
+        Way exit = exit(way, up);
         for (int y = up; y <= up + 2; y++) {
             pen.air(exit.x(), y, exit.z());
         }
@@ -298,6 +357,122 @@ final class Ground {
             }
         }
         tail(job, exit, 2, up);
+    }
+
+    /**
+     * The first block over the ladder of the way out as far as the plan has it, if there is one.
+     */
+    static Optional<Pos> hatch(Plan plan) {
+        return plan.openings().stream()
+                .filter(opening -> opening.kind().equals(Opening.WAY_OUT))
+                .findFirst()
+                .map(Opening::box)
+                .map(box -> new Pos(box.from().x(), box.from().y() + box.height(), box.from().z()));
+    }
+
+    /**
+     * The ladder of the way out, on from where the plan ends, and an iron hatch in the land over
+     * it. Its lever is below, where only those who come up can reach it.
+     */
+    static void wayOut(Job job) {
+        Pos from = hatch(job.plan()).orElse(null);
+        if (from == null || job.setting().out().isEmpty()) {
+            return;
+        }
+        Direction facing =
+                job.plan().openings().stream()
+                        .filter(opening -> opening.kind().equals(Opening.WAY_OUT))
+                        .map(opening -> Palette.direction(opening.facing()))
+                        .findFirst()
+                        .orElseThrow();
+        Palette paint = job.paint();
+        Pen pen = job.pen();
+        int x = from.x();
+        int z = from.z();
+        int up = job.setting().out().get();
+        for (int y = from.y(); y < up; y++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    // The land stays as it is around the hatch.
+                    if ((dx != 0 || dz != 0) && y < up - 1) {
+                        pen.set(
+                                x + dx,
+                                y,
+                                z + dz,
+                                paint.state(x + dx, y, z + dz, Palette.FOUNDATION));
+                    }
+                }
+            }
+            pen.set(
+                    x,
+                    y,
+                    z,
+                    Blocks.LADDER
+                            .defaultBlockState()
+                            .setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
+        }
+        pen.set(
+                x,
+                up - 1,
+                z,
+                Blocks.IRON_TRAPDOOR
+                        .defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, facing)
+                        .setValue(BlockStateProperties.HALF, Half.TOP));
+        // The lever hangs under a stone beside the hatch, in a niche one reaches from the ladder.
+        int lx = x + facing.getStepX();
+        int lz = z + facing.getStepZ();
+        if (up - 3 > from.y()) {
+            pen.set(lx, up - 1, lz, paint.state(lx, up - 1, lz, Palette.FOUNDATION));
+            pen.set(
+                    lx,
+                    up - 2,
+                    lz,
+                    Blocks.LEVER
+                            .defaultBlockState()
+                            .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.CEILING)
+                            .setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
+        }
+        // Two stones, for who looks for it from above.
+        Direction side = facing.getClockWise();
+        for (int i = 0; i < 2; i++) {
+            int sx = x - facing.getStepX() * (1 + i) + side.getStepX() * (1 - i);
+            int sz = z - facing.getStepZ() * (1 + i) + side.getStepZ() * (1 - i);
+            pen.set(sx, up, sz, Blocks.MOSSY_COBBLESTONE.defaultBlockState());
+        }
+        for (int y = up; y <= up + 2; y++) {
+            pen.cut(x, y, z);
+        }
+    }
+
+    /** Which of the steps around the post is the first, before the gallery from the door. */
+    private static int start(Way way) {
+        int start = 0;
+        for (int i = 0; i < 8; i += 2) {
+            if (RING[i][0] == -way.front().getStepX() && RING[i][1] == -way.front().getStepZ()) {
+                start = i;
+            }
+        }
+        return start;
+    }
+
+    /** Out at the top of the stair, on the side where it ends. */
+    static Way exit(Way way, int up) {
+        int cx = way.x(SHAFT_AT, 0);
+        int cz = way.z(SHAFT_AT, 0);
+        int[] last = RING[(start(way) + 2 * (up - way.y())) % 8];
+        Direction out =
+                last[0] > 0
+                        ? Direction.EAST
+                        : last[0] < 0
+                                ? Direction.WEST
+                                : last[1] > 0 ? Direction.SOUTH : Direction.NORTH;
+        return new Way(cx + 2 * out.getStepX(), up, cz + 2 * out.getStepZ(), out, 1, 2);
+    }
+
+    /** The five by five blocks over the stair. */
+    static Box head(Way way, int up) {
+        return new Box(new Pos(way.x(SHAFT_AT, 0) - 2, up, way.z(SHAFT_AT, 0) - 2), 5, 1, 5);
     }
 
     /** Broken walls and corner posts with lanterns over the shaft. */

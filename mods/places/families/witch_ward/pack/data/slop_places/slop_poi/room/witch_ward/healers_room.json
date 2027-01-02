@@ -1,0 +1,31 @@
+{
+  "category": "living",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 0
+    },
+    "theme": "slop_poi:storeroom"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:witch_ward/four_cots",
+      "slop_poi:wardrobe",
+      "slop_places:witch_ward/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 6,
+      "min": 4
+    },
+    "width": {
+      "max": 6,
+      "min": 4
+    }
+  }
+}

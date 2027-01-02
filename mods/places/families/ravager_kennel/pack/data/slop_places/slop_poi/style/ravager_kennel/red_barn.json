@@ -1,0 +1,272 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:birch_planks",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:red_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:packed_mud",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:dirt_path",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:dark_oak_fence",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:dark_oak_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:dark_oak_stairs",
+        "weight": 1
+      }
+    ],
+    "shutter": [
+      {
+        "id": "minecraft:birch_trapdoor",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:deepslate_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:mangrove_planks",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:cobbled_deepslate_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:dirt_path",
+            "weight": 6
+          },
+          {
+            "id": "minecraft:coarse_dirt",
+            "weight": 2
+          },
+          {
+            "id": "minecraft:rooted_dirt",
+            "weight": 1
+          }
+        ],
+        "length": 26,
+        "out": 8,
+        "width": 3,
+        "worn": 0.15
+      },
+      "things": [
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "right",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:ravager_kennel/ring"
+        },
+        {
+          "along": {
+            "max": 12,
+            "min": 10
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:ravager_kennel/hoist"
+        },
+        {
+          "along": {
+            "max": -5,
+            "min": -8
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:ravager_kennel/trough"
+        },
+        {
+          "along": {
+            "max": 0,
+            "min": -6
+          },
+          "from": "left",
+          "out": {
+            "max": 4,
+            "min": 2
+          },
+          "piece": "slop_places:ravager_kennel/rick"
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": 3
+          },
+          "from": "left",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:ravager_kennel/rick_2"
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": 5
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:ravager_kennel/feed_cart"
+        },
+        {
+          "along": {
+            "max": -4,
+            "min": -4
+          },
+          "drape": true,
+          "from": "road",
+          "out": {
+            "max": -4,
+            "min": -4
+          },
+          "piece": "slop_places:ravager_kennel/banner_left"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "from": "back",
+          "out": {
+            "max": 12,
+            "min": 8
+          },
+          "piece": "slop_places:ravager_kennel/dead_tree"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false,
+      "overhang": 1
+    },
+    "walls": {
+      "base": 1,
+      "cornice": "slop_poi:none",
+      "spacing": 5,
+      "support": "slop_poi:timber"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:shutter"
+    }
+  ]
+}

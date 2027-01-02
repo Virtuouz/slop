@@ -1,0 +1,42 @@
+{
+  "category": "ceremonial",
+  "form": "nave",
+  "inside": {
+    "guards": {
+      "max": 4,
+      "min": 2
+    },
+    "theme": "slop_poi:chapel"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 6,
+  "needs": [
+    "slop_places:choir_below/organ",
+    "slop_places:choir_below/restless_bier"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:choir_below/organ",
+      "slop_places:choir_below/restless_bier",
+      "slop_places:choir_below/crown",
+      "slop_places:choir_below/taper",
+      "slop_places:choir_below/pews"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 10
+    },
+    "length": {
+      "max": 27,
+      "min": 21
+    },
+    "width": {
+      "max": 19,
+      "min": 15
+    }
+  }
+}

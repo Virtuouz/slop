@@ -31,6 +31,9 @@ final class Draft {
     /** How far apart two rooms may be that no corridor has to bend for. */
     private static final int REACH = 2;
 
+    /** The same in a place with storeys of its own height, where many rooms share a floor. */
+    private static final int FAR_REACH = 6;
+
     /** Modules, the far ends not included. */
     record Rect(int x0, int z0, int x1, int z1) {
         boolean covers(Rect other) {
@@ -111,6 +114,8 @@ final class Draft {
     private final int[][] reserved;
     private final int[][] besides;
     private final int entrance;
+    private final boolean wide;
+    private final int reach;
     private final Facing front;
     private final Random random;
 
@@ -135,6 +140,7 @@ final class Draft {
     private int furthest = -1;
 
     /**
+     * @param wide whether corridors may be long, for a place with many rooms on a floor
      * @param ground what every floor above ground may use; a floor without frames may use it all
      */
     @SuppressWarnings("unchecked") // an array of lists
@@ -150,6 +156,7 @@ final class Draft {
             int floors,
             List<Frame>[] ground,
             boolean underground,
+            boolean wide,
             List<Stairwell> stairwells,
             Map<Integer, Map<Integer, Rect>> claims,
             Facing front,
@@ -164,6 +171,8 @@ final class Draft {
         this.length = length;
         this.frames = ground;
         this.underground = underground;
+        this.wide = wide;
+        reach = wide ? FAR_REACH : REACH;
         this.stairwells = stairwells;
         this.front = front;
         this.random = random;
@@ -455,6 +464,19 @@ final class Draft {
         return false;
     }
 
+    /** Takes a module that nobody has and that is no room's wall, for a wider corridor. */
+    boolean widen(int floor, int x, int z) {
+        if (!open(floor, x, z)) {
+            return false;
+        }
+        taken[floor][z * width + x] = CORRIDOR;
+        return true;
+    }
+
+    boolean isFree(int floor, int x, int z) {
+        return open(floor, x, z);
+    }
+
     /** Whether the whole rect is free for the spot, inside one part of the building. */
     private boolean fits(int spot, Rect rect) {
         int floor = want[spot].floor();
@@ -550,7 +572,7 @@ final class Draft {
             List<Stairwell> own,
             double[] bounds,
             List<Choice> choices) {
-        for (int gap = 0; gap <= REACH; gap++) {
+        for (int gap = 0; gap <= reach; gap++) {
             int before = choices.size();
             for (int z0 = by.z0 - z.modules() + 1; z0 < by.z1; z0++) {
                 consider(spot, x, z, by.x1 + gap, z0, own, bounds, choices);
@@ -667,7 +689,8 @@ final class Draft {
                     || room.bz1() < well.z1
                     // A room that is nothing but its stairs is no room.
                     || well.kind.equals(Stairs.SPIRAL) && (room.width < 5 || room.length < 5)
-                    || well.kind.equals(Stairs.STRAIGHT) && Math.min(room.width, room.length) < 3) {
+                    || well.kind.equals(Stairs.STRAIGHT)
+                            && Math.min(room.width, room.length) < 2 + well.across) {
                 return;
             }
         }
@@ -691,7 +714,7 @@ final class Draft {
         for (int other : besides[spot]) {
             if (placed[other] != null && door(spot, other) == null) {
                 int apart = apart(rect, placed[other].rect);
-                if (apart > 2 * REACH + 2) {
+                if (apart > 2 * reach + 2) {
                     placed[spot] = null;
                     return;
                 }
@@ -712,11 +735,12 @@ final class Draft {
             shut += open(floor, rect.x0 - 1, i) ? 0 : 1;
             shut += open(floor, rect.x1, i) ? 0 : 1;
         }
-        cost -= 0.6 * shut;
+        // Packed tight, but not where many rooms share a floor: their corridors need a way between.
+        cost -= wide ? 0 : 0.6 * shut;
         if (bounds != null) {
-            double wide = Math.max(bounds[2], rect.x1) - Math.min(bounds[0], rect.x0);
+            double broad = Math.max(bounds[2], rect.x1) - Math.min(bounds[0], rect.x0);
             double deep = Math.max(bounds[3], rect.z1) - Math.min(bounds[1], rect.z0);
-            cost += 0.25 * (wide * deep - (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]));
+            cost += 0.25 * (broad * deep - (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]));
         }
         // Floors on top of each other make a tower; those beside each other a heap.
         if (taken.length > 1) {
@@ -906,7 +930,7 @@ final class Draft {
     private int[] corridor(int from, int to) {
         int floor = want[from].floor();
         // Below ground a corridor may wind a little further.
-        int longest = underground || frames[floor] == null ? 9 : 6;
+        int longest = wide ? 24 : underground || frames[floor] == null ? 9 : 6;
         int[] before = new int[width * length];
         int[] steps = new int[width * length];
         Arrays.fill(before, -1);

@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.poi.planner.data.Fields;
@@ -13,6 +14,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,10 +23,40 @@ import org.slf4j.LoggerFactory;
  *
  * @param enabled whether places are generated at all
  * @param distance the average distance between places, in chunks
+ * @param sceneDistance the same for scenes: small things without rooms, which are met often
+ * @param landmarkDistance the same for landmarks: large and rare
  * @param leftOut ids of {@code poi} files that are never built
  */
-public record Settings(boolean enabled, int distance, List<String> leftOut) {
-    public static final Settings DEFAULTS = new Settings(true, 24, List.of());
+public record Settings(
+        boolean enabled,
+        int distance,
+        int sceneDistance,
+        int landmarkDistance,
+        List<String> leftOut) {
+    /** How often something comes. Each has its own distance. */
+    public enum Tier {
+        SCENE,
+        PLACE,
+        LANDMARK;
+
+        public static final Codec<Tier> CODEC =
+                Codec.STRING.comapFlatMap(
+                        name -> {
+                            for (Tier tier : values()) {
+                                if (tier.id().equals(name)) {
+                                    return DataResult.success(tier);
+                                }
+                            }
+                            return DataResult.error(() -> "no tier of places: " + name);
+                        },
+                        Tier::id);
+
+        private String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    public static final Settings DEFAULTS = new Settings(true, 24, 12, 72, List.of());
 
     private static final Logger LOGGER = LoggerFactory.getLogger("slop_poi");
 
@@ -37,11 +69,32 @@ public record Settings(boolean enabled, int distance, List<String> leftOut) {
                                     Codec.intRange(2, 4096)
                                             .optionalFieldOf("distance", DEFAULTS.distance)
                                             .forGetter(Settings::distance),
+                                    Codec.intRange(2, 4096)
+                                            .optionalFieldOf(
+                                                    "scene_distance", DEFAULTS.sceneDistance)
+                                            .forGetter(Settings::sceneDistance),
+                                    Codec.intRange(2, 4096)
+                                            .optionalFieldOf(
+                                                    "landmark_distance", DEFAULTS.landmarkDistance)
+                                            .forGetter(Settings::landmarkDistance),
                                     Fields.ID
                                             .listOf()
                                             .optionalFieldOf("left_out", DEFAULTS.leftOut)
                                             .forGetter(Settings::leftOut))
                             .apply(instance, Settings::new));
+
+    public Settings(boolean enabled, int distance, List<String> leftOut) {
+        this(enabled, distance, DEFAULTS.sceneDistance, DEFAULTS.landmarkDistance, leftOut);
+    }
+
+    /** The average distance between two of a tier, in chunks. */
+    public int distance(Tier tier) {
+        return switch (tier) {
+            case SCENE -> sceneDistance;
+            case PLACE -> distance;
+            case LANDMARK -> landmarkDistance;
+        };
+    }
 
     public boolean allows(String poi) {
         return enabled && !leftOut.contains(poi);
@@ -64,6 +117,8 @@ public record Settings(boolean enabled, int distance, List<String> leftOut) {
             JsonObject all = new JsonObject();
             all.addProperty("enabled", settings.enabled);
             all.addProperty("distance", settings.distance);
+            all.addProperty("scene_distance", settings.sceneDistance);
+            all.addProperty("landmark_distance", settings.landmarkDistance);
             all.add(
                     "left_out",
                     Fields.ID

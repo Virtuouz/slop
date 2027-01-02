@@ -1,0 +1,50 @@
+{
+  "category": "service",
+  "count": {
+    "max": 3
+  },
+  "form": "cave",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 0
+    },
+    "mobs": [
+      {
+        "id": "minecraft:spider",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:cave_spider",
+        "weight": 2
+      }
+    ],
+    "theme": "slop_poi:workshop"
+  },
+  "max_doors": 3,
+  "needs": [
+    "slop_places:weavers_prospect/gold_seam"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:weavers_prospect/gold_seam",
+      "slop_places:weavers_prospect/timber",
+      "slop_places:weavers_prospect/old_bones",
+      "slop_places:weavers_prospect/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 10,
+      "min": 7
+    },
+    "width": {
+      "max": 9,
+      "min": 7
+    }
+  }
+}

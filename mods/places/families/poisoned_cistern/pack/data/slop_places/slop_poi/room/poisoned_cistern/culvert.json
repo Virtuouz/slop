@@ -1,0 +1,42 @@
+{
+  "category": "passage",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 0
+    },
+    "mobs": [
+      {
+        "id": "minecraft:drowned",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:zombie",
+        "weight": 1
+      }
+    ]
+  },
+  "max_doors": 5,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:poisoned_cistern/trough",
+      "slop_places:poisoned_cistern/pipes",
+      "slop_places:poisoned_cistern/wall_lamp",
+      "slop_places:poisoned_cistern/slime_growth"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 15,
+      "min": 10
+    },
+    "width": {
+      "max": 6,
+      "min": 5
+    }
+  }
+}

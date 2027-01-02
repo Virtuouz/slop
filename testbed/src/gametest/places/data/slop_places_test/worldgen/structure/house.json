@@ -1,0 +1,9 @@
+{
+  "type": "slop_poi:place",
+  "site": "slop_poi:surface",
+  "pois": ["slop_places_test:house"],
+  "biomes": "#slop_poi:has_place/surface",
+  "step": "top_layer_modification",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {}
+}

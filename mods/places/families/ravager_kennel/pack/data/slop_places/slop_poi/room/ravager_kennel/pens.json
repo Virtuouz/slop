@@ -1,0 +1,39 @@
+{
+  "category": "prison",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 1
+    },
+    "theme": "slop_poi:stable"
+  },
+  "lifts": [
+    "not_a_way_to_public"
+  ],
+  "max_doors": 4,
+  "needs": [
+    "slop_places:ravager_kennel/pen"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:ravager_kennel/pen",
+      "slop_places:ravager_kennel/goads",
+      "slop_poi:buckets",
+      "slop_places:ravager_kennel/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 6,
+      "min": 5
+    },
+    "length": {
+      "max": 13,
+      "min": 11
+    },
+    "width": {
+      "max": 11,
+      "min": 9
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "category": "storage",
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 1
+    },
+    "theme": "slop_poi:study"
+  },
+  "needs": [
+    "slop_places:tribunal/sealed_shelf"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:tribunal/sealed_shelf",
+      "slop_places:tribunal/verdicts",
+      "slop_places:tribunal/scribe",
+      "slop_places:tribunal/lamp"
+    ]
+  },
+  "prefers": [
+    {
+      "behind_lock": true,
+      "weight": 8
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 5
+    },
+    "width": {
+      "max": 7,
+      "min": 5
+    }
+  }
+}

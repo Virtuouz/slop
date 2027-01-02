@@ -1,0 +1,44 @@
+{
+  "branches": {
+    "max": 1,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 5,
+    "min": 4
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_poi:storeroom"
+      },
+      {
+        "id": "slop_poi:ossuary"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:bone_mill/yard_door"
+      },
+      {
+        "id": "slop_places:bone_mill/grinding_floor"
+      },
+      {
+        "id": "slop_places:bone_mill/millers_bunks"
+      },
+      {
+        "id": "slop_places:bone_mill/bone_cellar"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 4,
+    "min": 3
+  },
+  "rules": [],
+  "shape": "slop_places:bone_mill/plan"
+}

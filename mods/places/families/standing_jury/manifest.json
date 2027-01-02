@@ -1,0 +1,11 @@
+{
+  "kit": 1,
+  "source": "a98a4f7536676435f1904731e5aeab358913ceca0b1b1feffdbfae08bfb31af2",
+  "files": {
+    "data/slop_places/structure/standing_jury.nbt": "ad07f1ec290a2a8ecead6c202052b290f3bdf510383f066e66552639a4b819bc",
+    "data/slop_places/tags/worldgen/biome/open_land.json": "3b519c38507ce4107be613754875760b5a8eeb690239c32680b1bafe32e100af",
+    "data/slop_places/worldgen/structure/standing_jury.json": "7317b6a69c39e414c5fd4f26674b3d59ec64dbeb32466e995ade5633c0a2059b",
+    "data/slop_places/worldgen/template_pool/standing_jury.json": "70394fbd72d124ebdb7f10f944fbabe2e2d9507d1087ad1505e8bf27e28a7a20",
+    "pack.mcmeta": "44c352193c582ccf7819cfd313a6f82b907d457ad7f1812be7091c339e0c4e2a"
+  }
+}

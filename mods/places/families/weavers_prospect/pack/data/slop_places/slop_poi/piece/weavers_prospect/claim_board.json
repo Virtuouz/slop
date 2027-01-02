@@ -1,0 +1,13 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "theme": "slop_poi:storeroom"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/weavers_prospect/claim_board_0",
+    "slop_places:furniture/weavers_prospect/claim_board_1"
+  ]
+}

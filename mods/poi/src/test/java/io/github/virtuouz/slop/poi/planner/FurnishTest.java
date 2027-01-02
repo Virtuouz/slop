@@ -92,20 +92,19 @@ class FurnishTest {
                 .forEach((name, file) -> {
                     List<Piece.Variant> variants = new ArrayList<>();
                     for (String structure : file.structures()) {
-                        variants.add(structure(structure.substring("slop_poi:".length())));
+                        variants.add(
+                                structure(structure.substring("slop_poi:".length()), file.at()));
                     }
-                    found.put(
-                            "slop_poi:" + name,
-                            new Piece(file.at(), file.count(), file.light(), variants));
+                    found.put("slop_poi:" + name, Piece.of(file, variants));
                 });
         return found;
     }
 
-    private static Piece.Variant structure(String path) {
+    private static Piece.Variant structure(String path, Piece.At at) {
         try (var in =
                 FurnishTest.class.getResourceAsStream(
                         "/data/slop_poi/structure/" + path + ".nbt")) {
-            return PieceLoader.read(NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap()));
+            return PieceLoader.read(NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap()), at);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

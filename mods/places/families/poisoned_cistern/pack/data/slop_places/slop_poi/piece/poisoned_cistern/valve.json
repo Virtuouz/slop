@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "light": true,
+  "structures": [
+    "slop_places:furniture/poisoned_cistern/valve_0",
+    "slop_places:furniture/poisoned_cistern/valve_1"
+  ]
+}

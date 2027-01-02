@@ -1,0 +1,12 @@
+{
+  "at": "ceiling",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "light": true,
+  "structures": [
+    "slop_places:furniture/poisoned_cistern/hanging_lamp_0",
+    "slop_places:furniture/poisoned_cistern/hanging_lamp_1"
+  ]
+}

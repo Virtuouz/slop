@@ -5,11 +5,13 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.impl.Settings;
+import io.github.virtuouz.slop.poi.impl.Timing;
 import io.github.virtuouz.slop.poi.locate.ServerWait;
 import io.github.virtuouz.slop.poi.planner.Planner;
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
+import io.github.virtuouz.slop.poi.site.Refusals;
 import io.github.virtuouz.slop.poi.site.SiteFinder;
 import io.github.virtuouz.slop.poi.world.outside.Setting;
 import io.github.virtuouz.slop.poi.world.outside.Surveyor;
@@ -60,6 +62,9 @@ public final class PoiStructure extends Structure {
     /** How many places are searched for before a spot is given up. */
     private static final int TRIES = 3;
 
+    /** Wider ones are landmarks, which aren't drawn among ordinary places. */
+    private static final int ORDINARY = 48;
+
     /** How many chunks from its start the game still looks for a structure. */
     private static final int REACH = 8;
 
@@ -85,13 +90,15 @@ public final class PoiStructure extends Structure {
 
     /**
      * Whether any {@code poi} file can ever be built here. A place of parts needs far more room
-     * than others, so it isn't thrown in with them: a structure has to name it, and its own set
-     * then says how often it comes.
+     * than others, so it isn't thrown in with them, and neither is a dungeon of that size: a
+     * structure has to name it, and its own set then says how often it comes.
      */
     private boolean wanted(Recipe recipe) {
         return recipe.poi().site().kind().equals(site)
                 && (pois.contains(ResourceLocation.parse(recipe.id()))
-                        || pois.isEmpty() && recipe.assembly().isEmpty());
+                        || pois.isEmpty()
+                                && recipe.assembly().isEmpty()
+                                && recipe.poi().size().width().max() <= ORDINARY);
     }
 
     /**
@@ -133,16 +140,32 @@ public final class PoiStructure extends Structure {
         if (left.isEmpty()) {
             return Optional.empty();
         }
+        OtherStructures others = new OtherStructures(context);
         SiteFinder.Request request =
-                SiteFinder.Request.of(context, others(context))
-                        .besides(new OtherStructures(context)::in);
+                SiteFinder.Request.of(context, others(context)).besides(others::in);
         for (int tried = 0; tried < TRIES && !left.isEmpty(); tried++) {
             Recipe recipe = region.draw(left, context.random());
-            Optional<SiteFinder.Found> found = SiteFinder.find(request, recipe).found();
+            SiteFinder.Result result = SiteFinder.find(request, recipe);
+            Refusals.count(recipe.id(), result);
+            Optional<SiteFinder.Found> found = result.found();
             if (found.isPresent()) {
                 SiteFinder.Found spot = found.get();
                 BlockPos middle =
                         spot.origin().offset(spot.site().width() / 2, 0, spot.site().length() / 2);
+                // Places of parts have looked already. Older files without an apron stay as they
+                // were.
+                if (recipe.assembly().isEmpty()
+                        && recipe.poi().site().settings().has("apron")
+                        && others.in(
+                                BoundingBox.fromCorners(
+                                        spot.origin(),
+                                        spot.origin()
+                                                .offset(
+                                                        spot.site().width(),
+                                                        spot.site().height(),
+                                                        spot.site().length())))) {
+                    continue;
+                }
                 PlaceRules rules =
                         PlaceRules.at(context.biomeSource(), context.randomState(), middle);
                 if (!rules.allows(recipe)) {
@@ -205,7 +228,14 @@ public final class PoiStructure extends Structure {
         long seed = context.random().nextLong();
         try {
             Planner.Result result =
-                    PoiWorld.planner().plan(recipe, spot.site().withStyles(rules.styles()), seed);
+                    Timing.timed(
+                            "plan",
+                            () ->
+                                    PoiWorld.planner()
+                                            .plan(
+                                                    recipe,
+                                                    spot.site().withStyles(rules.styles()),
+                                                    seed));
             if (result.plan().isEmpty()) {
                 SlopPoi.LOGGER.warn(
                         "No plan for {} at {}: {}", recipe.id(), spot.origin(), result.reason());
@@ -276,6 +306,13 @@ public final class PoiStructure extends Structure {
                 .map(box -> bounds(place.origin(), box, 1))
                 .filter(box -> volumes.stream().noneMatch(volume -> contains(volume, box)))
                 .forEach(all::add);
+
+        // The game levels the land for what is built level around the house, as for a house of a
+        // village.
+        place.setting().stream()
+                .flatMap(setting -> setting.around().stands().stream())
+                .filter(stand -> !stand.drape())
+                .forEach(stand -> all.add(bounds(place.origin(), stand.box(), 0)));
 
         List<BoundingBox> boxes = new ArrayList<>();
         for (BoundingBox bounds : all) {

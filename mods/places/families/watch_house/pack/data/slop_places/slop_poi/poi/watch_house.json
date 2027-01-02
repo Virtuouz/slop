@@ -1,0 +1,68 @@
+{
+  "floors": {
+    "down": {
+      "max": 1,
+      "min": 0
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_poi:occupied"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:frame",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:guard",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:captive"
+      },
+      {
+        "id": "slop_poi:chest"
+      }
+    ],
+    "lore": "Three hooks, and never three keys.",
+    "name": "Watch House Key"
+  },
+  "purpose": "slop_places:watch_house/watch_house",
+  "site": {
+    "biomes": [
+      "#slop_places:dry_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 6
+    }
+  },
+  "size": {
+    "height": {
+      "max": 24,
+      "min": 14
+    },
+    "length": {
+      "max": 27,
+      "min": 19
+    },
+    "width": {
+      "max": 27,
+      "min": 19
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:watch_house/watch_timber"
+    }
+  ]
+}

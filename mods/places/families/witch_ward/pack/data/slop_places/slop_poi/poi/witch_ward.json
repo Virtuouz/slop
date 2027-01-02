@@ -1,0 +1,67 @@
+{
+  "floors": {
+    "down": {
+      "max": 1,
+      "min": 1
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_places:witch_ward/open_ward"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:captive",
+        "weight": 1
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 1
+      }
+    ],
+    "lore": "For your own good.",
+    "name": "Matron's Key"
+  },
+  "max_mobs": 8,
+  "purpose": "slop_places:witch_ward/witch_ward",
+  "site": {
+    "biomes": [
+      "#slop_places:woodland"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 6
+    }
+  },
+  "size": {
+    "height": {
+      "max": 28,
+      "min": 16
+    },
+    "length": {
+      "max": 29,
+      "min": 21
+    },
+    "width": {
+      "max": 29,
+      "min": 21
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:witch_ward/kind_house"
+    }
+  ]
+}

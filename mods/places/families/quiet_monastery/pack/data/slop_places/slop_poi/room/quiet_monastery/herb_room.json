@@ -1,0 +1,32 @@
+{
+  "category": "service",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:study"
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:quiet_monastery/simples_bench",
+      "slop_poi:drying_herbs",
+      "slop_poi:sacks",
+      "slop_places:quiet_monastery/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 21,
+      "min": 7
+    },
+    "width": {
+      "max": 21,
+      "min": 7
+    }
+  }
+}

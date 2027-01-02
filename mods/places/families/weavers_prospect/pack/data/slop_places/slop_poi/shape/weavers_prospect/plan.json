@@ -1,0 +1,13 @@
+{
+  "branch_from": "anywhere",
+  "branch_length": {
+    "max": 3,
+    "min": 1
+  },
+  "doors": 4,
+  "loop_kinds": {
+    "open": 1,
+    "secret": 0,
+    "shortcut": 0
+  }
+}

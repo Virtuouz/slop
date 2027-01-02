@@ -22,6 +22,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -562,7 +563,8 @@ public final class CommandGameTest implements FabricGameTest {
                 .thenExecute(() -> {
                     built[0] = built(sender).size();
                     helper.assertTrue(built[0] < 25, "Done already");
-                    sender.level.getServer().getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new DisconnectionDetails(Component.literal("gone")));
                 })
                 .thenIdle(20)
                 .thenExecute(() -> {

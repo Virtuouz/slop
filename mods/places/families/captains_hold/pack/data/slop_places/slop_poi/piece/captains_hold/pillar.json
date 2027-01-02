@@ -1,0 +1,10 @@
+{
+  "at": "floor",
+  "count": {
+    "max": 6,
+    "min": 2
+  },
+  "structures": [
+    "slop_places:furniture/captains_hold/pillar_0"
+  ]
+}

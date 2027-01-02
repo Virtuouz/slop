@@ -68,9 +68,19 @@ public final class OtherStructures {
     private final ChunkPos own;
     private final Map<Key, List<BoundingBox>> known = new HashMap<>();
 
+    /**
+     * Whether it is a scene that looks. A place of rooms doesn't look for scenes: they give way.
+     */
+    private final boolean scene;
+
     OtherStructures(Structure.GenerationContext context) {
+        this(context, false);
+    }
+
+    OtherStructures(Structure.GenerationContext context, boolean scene) {
         this.world = World.of(context);
         this.own = context.chunkPos();
+        this.scene = scene;
     }
 
     /**
@@ -135,6 +145,7 @@ public final class OtherStructures {
             for (StructureSet set : world.registries().registryOrThrow(Registries.STRUCTURE_SET)) {
                 if (set.placement() instanceof RandomSpreadStructurePlacement placement
                         && set.structures().stream().anyMatch(entry -> matters(entry, here))
+                        && (scene || !holds(set, SceneStructure.class))
                         && in(box, set, placement, here)) {
                     return true;
                 }
@@ -187,13 +198,15 @@ public final class OtherStructures {
         return false;
     }
 
+    private static boolean holds(StructureSet set, Class<? extends Structure> kind) {
+        return set.structures().stream()
+                .anyMatch(entry -> kind.isInstance(entry.structure().value()));
+    }
+
     private List<BoundingBox> pieces(StructureSet set, ChunkPos chunk, Set<Holder<Biome>> here) {
         if (chunk.equals(own)) {
             // The place itself is this chunk's structure of its set. Another set's would be new.
-            boolean ours =
-                    set.structures().stream()
-                            .anyMatch(entry -> entry.structure().value() instanceof PoiStructure);
-            if (ours) {
+            if (holds(set, scene ? SceneStructure.class : PoiStructure.class)) {
                 return List.of();
             }
         }

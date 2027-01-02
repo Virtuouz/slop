@@ -1,0 +1,11 @@
+{
+  "biomes": "#slop_places:dry_land",
+  "pois": [
+    "slop_places:plague_chapel"
+  ],
+  "site": "slop_poi:surface",
+  "spawn_overrides": {},
+  "step": "top_layer_modification",
+  "terrain_adaptation": "beard_thin",
+  "type": "slop_poi:place"
+}

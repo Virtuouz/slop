@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "charcoal_mounds",
+  "namespace": "slop_places",
+  "title": "The Charcoal Burners' Clearing",
+  "status": "building",
+  "fantasy": "Three mounds smoke day and night. Nobody asks what the third one burns.",
+  "decision": "Dig into the mounds, or leave them covered.",
+  "scale": "scene",
+  "site": "surface",
+  "activity": "look",
+  "occupants": "nobody",
+  "combat": "none",
+  "silhouette": "Three smoking domes of earth in a ring of stumps",
+  "principal_room": "The third mound, which has been opened",
+  "trace_of_use": "Between the black logs in the open mound lie bones",
+  "must_have": [],
+  "may_have": [],
+  "never": [
+    "resident",
+    "loot_chest"
+  ]
+}

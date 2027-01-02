@@ -1,0 +1,52 @@
+{
+  "branches": {
+    "max": 1,
+    "min": 0
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 5,
+    "min": 4
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_places:burned_farm/behind_the_wall"
+      },
+      {
+        "id": "slop_poi:pantry"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:burned_farm/kitchen"
+      },
+      {
+        "id": "slop_places:burned_farm/sleeping_room"
+      },
+      {
+        "id": "slop_places:burned_farm/cellar"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 3,
+    "min": 3
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:burned_farm/cellar"
+      ]
+    }
+  ],
+  "shape": "slop_places:burned_farm/plan"
+}

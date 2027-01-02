@@ -1,0 +1,40 @@
+{
+  "category": "treasure",
+  "form": "round",
+  "inside": {
+    "theme": "slop_poi:workshop"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "max_doors": 2,
+  "needs": [
+    "slop_places:weavers_prospect/brood",
+    "slop_places:weavers_prospect/assay_chest"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:weavers_prospect/assay_chest",
+      "slop_places:weavers_prospect/brood",
+      "slop_places:weavers_prospect/cocoon",
+      "slop_places:weavers_prospect/glow_roots",
+      "slop_places:weavers_prospect/ceiling_webs",
+      "slop_places:weavers_prospect/old_bones",
+      "slop_places:weavers_prospect/drip_above"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 11,
+      "min": 9
+    },
+    "length": {
+      "max": 17,
+      "min": 15
+    },
+    "width": {
+      "max": 17,
+      "min": 15
+    }
+  }
+}

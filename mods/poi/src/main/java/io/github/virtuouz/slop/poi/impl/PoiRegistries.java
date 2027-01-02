@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.impl;
 import io.github.virtuouz.slop.poi.SlopPoi;
 import io.github.virtuouz.slop.poi.planner.Catalog;
 import io.github.virtuouz.slop.poi.planner.data.History;
+import io.github.virtuouz.slop.poi.planner.data.LootTheme;
 import io.github.virtuouz.slop.poi.planner.data.Parts;
 import io.github.virtuouz.slop.poi.planner.data.Piece;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
@@ -10,6 +11,7 @@ import io.github.virtuouz.slop.poi.planner.data.Purpose;
 import io.github.virtuouz.slop.poi.planner.data.RoomType;
 import io.github.virtuouz.slop.poi.planner.data.Shape;
 import io.github.virtuouz.slop.poi.planner.data.Style;
+import io.github.virtuouz.slop.poi.planner.data.Trial;
 import io.github.virtuouz.slop.poi.site.SiteKinds;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -43,6 +45,11 @@ public final class PoiRegistries {
 
     public static final ResourceKey<Registry<Loaded<Parts>>> PARTS = key(Catalog.PARTS);
 
+    public static final ResourceKey<Registry<Loaded<LootTheme>>> LOOT_THEMES =
+            key(Catalog.LOOT_THEME);
+
+    public static final ResourceKey<Registry<Loaded<Trial>>> TRIALS = key(Catalog.TRIAL);
+
     private PoiRegistries() {}
 
     public static void register() {
@@ -54,6 +61,8 @@ public final class PoiRegistries {
         DynamicRegistries.register(SHAPES, Loaded.codec(Shape.CODEC));
         DynamicRegistries.register(PIECES, Loaded.codec(Piece.File.CODEC));
         DynamicRegistries.register(PARTS, Loaded.codec(Parts.CODEC));
+        DynamicRegistries.register(LOOT_THEMES, Loaded.codec(LootTheme.CODEC));
+        DynamicRegistries.register(TRIALS, Loaded.codec(Trial.CODEC));
     }
 
     private static <T> ResourceKey<Registry<T>> key(String name) {
@@ -76,7 +85,9 @@ public final class PoiRegistries {
                         entries(server, SHAPES, problems),
                         roomTags(server),
                         pieces(server, problems),
-                        entries(server, PARTS, problems));
+                        entries(server, PARTS, problems),
+                        entries(server, LOOT_THEMES, problems),
+                        entries(server, TRIALS, problems));
         Set<String> lootTables = new TreeSet<>();
         server.reloadableRegistries()
                 .getKeys(Registries.LOOT_TABLE)
@@ -132,7 +143,7 @@ public final class PoiRegistries {
                     List<Piece.Variant> variants = new ArrayList<>();
                     for (String structure : file.structures()) {
                         try {
-                            variants.add(variant(server, structure));
+                            variants.add(variant(server, structure, file.at()));
                         } catch (RuntimeException e) {
                             problems.add(
                                     new Catalog.Problem(
@@ -143,18 +154,19 @@ public final class PoiRegistries {
                         }
                     }
                     if (!variants.isEmpty()) {
-                        pieces.put(id, new Piece(file.at(), file.count(), file.light(), variants));
+                        pieces.put(id, Piece.of(file, variants));
                     }
                 });
         return pieces;
     }
 
-    private static Piece.Variant variant(MinecraftServer server, String structure) {
+    private static Piece.Variant variant(MinecraftServer server, String structure, Piece.At at) {
         return PieceLoader.read(
                 server.getStructureManager()
                         .get(ResourceLocation.parse(structure))
                         .orElseThrow(() -> new IllegalArgumentException("there is no such file"))
-                        .save(new CompoundTag()));
+                        .save(new CompoundTag()),
+                at);
     }
 
     private static Map<String, Set<String>> roomTags(MinecraftServer server) {

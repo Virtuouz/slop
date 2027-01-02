@@ -2,6 +2,8 @@ package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.Recipe;
 import io.github.virtuouz.slop.poi.planner.Site;
+import io.github.virtuouz.slop.poi.planner.data.Around;
+import io.github.virtuouz.slop.poi.planner.data.Exterior;
 import io.github.virtuouz.slop.poi.planner.plan.Plan;
 import io.github.virtuouz.slop.poi.site.Relief;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -11,6 +13,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.block.state.BlockState;
@@ -135,12 +138,40 @@ public final class Surveyor {
         List<Integer> path = new ArrayList<>();
         List<Integer> lined = new ArrayList<>();
         Optional<Integer> up = Optional.empty();
+        Surroundings surroundings = Surroundings.NONE;
         Way way = Way.of(plan);
         if (way != null && !site.kind().equals(UNDERGROUND)) {
             int longest = plan.grounds().isPresent() ? LONGEST_OF_LARGE : LONGEST;
-            path(way, site.kind().equals(BELOW_CEILING), longest, reach, path, lined);
+            boolean ceiling = site.kind().equals(BELOW_CEILING);
+            Around around = plan.grounds().isPresent() ? null : around(recipe, plan);
+            // A road in front is what the path leads to, however soon it meets the land.
+            int road = around == null ? 0 : Surroundings.roadAt(plan, way, around);
+            path(way, ceiling, longest, Math.min(road, longest), reach, path, lined);
+            if (around != null && !ceiling) {
+                surroundings =
+                        Surroundings.plan(
+                                around,
+                                recipe.pieces(),
+                                plan,
+                                way,
+                                path.size(),
+                                (x, z) -> surface(x, z).filter(y -> !fluid(x, y - 1, z)),
+                                reach);
+            }
         } else if (way != null && shaft(recipe)) {
             up = up(way, reach);
+            Around around = around(recipe, plan);
+            if (up.isPresent() && around != null) {
+                surroundings =
+                        Surroundings.over(
+                                around,
+                                recipe.pieces(),
+                                plan,
+                                Ground.exit(way, up.get()),
+                                Ground.head(way, up.get()),
+                                (x, z) -> surface(x, z).filter(y -> !fluid(x, y - 1, z)),
+                                reach);
+            }
         }
         return new Setting(
                 recipe.poi().purpose(),
@@ -152,7 +183,31 @@ public final class Surveyor {
                 lined,
                 up,
                 Optional.empty(),
-                Optional.empty());
+                Optional.empty(),
+                surroundings,
+                Ground.hatch(plan)
+                        .flatMap(from ->
+                                surface(from.x(), from.z())
+                                        .filter(top ->
+                                                top > from.y() && reach.test(from.x(), from.z()))
+                                        .flatMap(top -> dry(from.x(), top, from.z()))));
+    }
+
+    /** In a lake the way out ends one block over the water, in lava nowhere. */
+    private Optional<Integer> dry(int x, int top, int z) {
+        var fluid = land.at(x, top - 1, z).getFluidState();
+        if (fluid.isEmpty()) {
+            return Optional.of(top);
+        }
+        return fluid.is(FluidTags.WATER) ? Optional.of(top + 1) : Optional.empty();
+    }
+
+    private static Around around(Recipe recipe, Plan plan) {
+        return recipe.styles()
+                .get(plan.theme().style())
+                .outside()
+                .flatMap(Exterior::around)
+                .orElse(null);
     }
 
     private static boolean shaft(Recipe recipe) {
@@ -165,6 +220,7 @@ public final class Surveyor {
             Way way,
             boolean ceiling,
             int longest,
+            int least,
             BiPredicate<Integer, Integer> reach,
             List<Integer> path,
             List<Integer> lined) {
@@ -202,6 +258,9 @@ public final class Surveyor {
                 lined.add(away - 1);
             }
             met = away >= SHORTEST && ground.get() == feet ? met + 1 : 0;
+            if (away < least) {
+                met = 0;
+            }
         }
     }
 

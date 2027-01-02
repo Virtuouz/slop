@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "burned_farm",
+  "namespace": "slop_places",
+  "title": "The Farm That Burned Twice",
+  "status": "building",
+  "fantasy": "The first fire was an accident. The second was to make sure.",
+  "decision": "Look behind the cellar wall for what the fire was to hide, or take what is left and go.",
+  "scale": "small",
+  "site": "surface",
+  "activity": "search",
+  "occupants": "undead",
+  "combat": "light",
+  "silhouette": "One chimney and black rafters in a field that still has its scarecrow",
+  "principal_room": "The kitchen: the table still laid, under open sky",
+  "trace_of_use": "The cellar's shelves end a step before its wall does",
+  "must_have": [
+    {
+      "route": "kitchen -> cellar"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

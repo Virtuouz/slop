@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/star_tower/great_glass_0",
+    "slop_places:furniture/star_tower/great_glass_1"
+  ]
+}

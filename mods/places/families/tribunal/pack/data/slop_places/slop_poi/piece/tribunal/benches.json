@@ -1,0 +1,11 @@
+{
+  "at": "floor",
+  "count": {
+    "max": 2,
+    "min": 1
+  },
+  "structures": [
+    "slop_places:furniture/tribunal/benches_0",
+    "slop_places:furniture/tribunal/benches_1"
+  ]
+}

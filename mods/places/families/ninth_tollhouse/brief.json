@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "ninth_tollhouse",
+  "namespace": "slop_places",
+  "title": "The Ninth Tollhouse",
+  "status": "building",
+  "fantasy": "The guards still take the toll. What they keep back is under the floor.",
+  "decision": "Pay and pass, or find out where the goods go.",
+  "scale": "small",
+  "site": "surface",
+  "activity": "search",
+  "occupants": "illagers",
+  "combat": "light",
+  "silhouette": "A striped toll bar standing up over the path, before a low house with a steep slate roof",
+  "principal_room": "The office: a grille with one hole to pay through",
+  "trace_of_use": "A cart in the cellar, loaded with what was held back upstairs",
+  "must_have": [
+    {"clue": "delivery_mark", "block": "minecraft:target", "where": "confiscated"},
+    {"route": "office -> guardroom -> confiscated -> cellar"}
+  ],
+  "may_have": ["hidden_bypass"],
+  "never": ["boss"]
+}

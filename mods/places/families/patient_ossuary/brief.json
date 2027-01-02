@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "patient_ossuary",
+  "namespace": "slop_places",
+  "title": "The Patient Ossuary",
+  "status": "building",
+  "fantasy": "The monks sorted their dead by size. They had begun on the living when the wall fell in.",
+  "decision": "Go down past the sorted ones, or dig in where the wall fell.",
+  "scale": "medium",
+  "site": "surface",
+  "activity": "search",
+  "occupants": "undead",
+  "combat": "medium",
+  "silhouette": "A mausoleum with a dome of bone and two rows of skulls on pillars before it",
+  "principal_room": "The sorting hall: bones in bays, from the longest to the shortest",
+  "trace_of_use": "The last bay is empty and has a name over it",
+  "must_have": [
+    {
+      "clue": "sorted_bays",
+      "block": "minecraft:bone_block",
+      "where": "sorting_hall"
+    }
+  ],
+  "may_have": [],
+  "never": [
+    "boss"
+  ]
+}

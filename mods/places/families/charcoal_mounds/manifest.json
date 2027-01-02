@@ -1,0 +1,11 @@
+{
+  "kit": 1,
+  "source": "91e0fdc5de232754b24acd289b0e58011e2a46d75698f30543f2f2acee399313",
+  "files": {
+    "data/slop_places/structure/charcoal_mounds.nbt": "592afa1b7a887a08fa55218976f5e5c64a83bda4911932607ffea3043de6b811",
+    "data/slop_places/tags/worldgen/biome/woodland.json": "f5484634b76cb0a856ac565737066062ecdaf4ca17681872c52574097d9c5fbd",
+    "data/slop_places/worldgen/structure/charcoal_mounds.json": "400d9cf9ea7a7c6f9a8004a2692148b6a9b960cfe428ad8ba536a20a8b4c8617",
+    "data/slop_places/worldgen/template_pool/charcoal_mounds.json": "8fff9c82be52a8e71558064e1f5472cd7ac787932e96346c929428845b0ae7aa",
+    "pack.mcmeta": "98c6ad09e58e7d2993e8d4ad8f1d21a3698faca898148c235e622463c23d31df"
+  }
+}

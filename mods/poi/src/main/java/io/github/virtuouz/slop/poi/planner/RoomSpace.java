@@ -54,9 +54,22 @@ final class RoomSpace {
             door.passage().forEach(way -> front(way, clear));
         }
         openings.stream()
-                .filter(o -> !o.kind().equals("window"))
+                .filter(o -> !o.kind().equals("window") && !o.kind().equals(Opening.WAY_OUT))
                 .forEach(o -> front(o.box(), clear));
+        openings.stream().filter(o -> o.kind().equals(Opening.WAY_OUT)).forEach(this::wayOut);
         flights.forEach(this::flight);
+    }
+
+    /** The ladder up to the land: nothing in its column up to the ceiling, and a way to it. */
+    private void wayOut(Opening out) {
+        Pos at = out.box().from();
+        int x = at.x() - box.from().x();
+        int z = at.z() - box.from().z();
+        int y = at.y() - box.from().y();
+        if (inside(x, z) && y >= 0 && y < height) {
+            stairs[x][z] = true;
+            way(x + dx(out.facing()), z + dz(out.facing()));
+        }
     }
 
     /** Keeps the cells of the room that touch a doorway or a corridor. */
@@ -167,6 +180,19 @@ final class RoomSpace {
     /** Floor that nothing stands on. */
     boolean free(int x, int z) {
         return inside(x, z) && !solid[x][z] && !stairs[x][z];
+    }
+
+    /** Whether stairs stand there or the floor is open. */
+    boolean stairs(int x, int z) {
+        return stairs[x][z];
+    }
+
+    /** Leaves only so many blocks open over the floor there, or none. */
+    void shut(int x, int z, int open) {
+        solid[x][z] |= open == 0;
+        for (int y = open; y < height; y++) {
+            taken[x][y][z] = true;
+        }
     }
 
     void take(int x, int y, int z) {

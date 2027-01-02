@@ -1,0 +1,352 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:stripped_dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:bricks",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:gray_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:dirt_path",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:dark_oak_fence",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:deepslate_tiles",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:deepslate_tile_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:deepslate_tile_stairs",
+        "weight": 1
+      }
+    ],
+    "shutter": [
+      {
+        "id": "minecraft:dark_oak_trapdoor",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:calcite",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:cobblestone_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {
+    "paintings": [
+      "minecraft:wanderer",
+      "minecraft:graham"
+    ]
+  },
+  "outside": {
+    "around": {
+      "fence": {
+        "column": [
+          "minecraft:cobblestone_wall"
+        ],
+        "every": 7,
+        "gaps": 0.12,
+        "out": 4,
+        "post": [
+          "minecraft:cobblestone",
+          "minecraft:cobblestone_wall"
+        ],
+        "sides": [
+          "left",
+          "right",
+          "back"
+        ]
+      },
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:dirt_path",
+            "weight": 6
+          },
+          {
+            "id": "minecraft:coarse_dirt",
+            "weight": 2
+          },
+          {
+            "id": "minecraft:rooted_dirt",
+            "weight": 1
+          }
+        ],
+        "length": 25,
+        "out": 6,
+        "width": 3,
+        "worn": 0.12
+      },
+      "things": [
+        {
+          "along": {
+            "max": -7,
+            "min": -9
+          },
+          "from": "road",
+          "out": {
+            "max": 1,
+            "min": 1
+          },
+          "piece": "slop_places:ninth_tollhouse/bar"
+        },
+        {
+          "along": {
+            "max": 10,
+            "min": 7
+          },
+          "from": "front",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:ninth_tollhouse/coin"
+        },
+        {
+          "along": {
+            "max": -13,
+            "min": -16
+          },
+          "from": "road",
+          "out": {
+            "max": 0,
+            "min": 0
+          },
+          "piece": "slop_places:ninth_tollhouse/waiting_cart",
+          "turn": 1
+        },
+        {
+          "along": {
+            "max": -6,
+            "min": -9
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 3
+          },
+          "piece": "slop_places:ninth_tollhouse/trough"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": 3
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 3
+          },
+          "piece": "slop_places:ninth_tollhouse/road_lamp"
+        },
+        {
+          "along": {
+            "max": -4,
+            "min": -8
+          },
+          "from": "back",
+          "out": {
+            "max": 6,
+            "min": 4
+          },
+          "piece": "slop_places:ninth_tollhouse/kept_cart",
+          "turn": 1
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": 0
+          },
+          "from": "back",
+          "out": {
+            "max": 9,
+            "min": 5
+          },
+          "piece": "slop_places:ninth_tollhouse/kept_cart_2"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "from": "left",
+          "out": {
+            "max": 3,
+            "min": 3
+          },
+          "piece": "slop_places:ninth_tollhouse/wood_pile"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "drape": true,
+          "from": "right",
+          "out": {
+            "max": 7,
+            "min": 5
+          },
+          "piece": "slop_places:ninth_tollhouse/plot",
+          "sink": 1
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "from": "left",
+          "out": {
+            "max": 9,
+            "min": 5
+          },
+          "piece": "slop_places:ninth_tollhouse/tree"
+        },
+        {
+          "along": {
+            "max": 12,
+            "min": -12
+          },
+          "from": "back",
+          "out": {
+            "max": 10,
+            "min": 6
+          },
+          "piece": "slop_places:ninth_tollhouse/tree_2"
+        },
+        {
+          "along": {
+            "max": 21,
+            "min": 17
+          },
+          "drape": true,
+          "from": "road",
+          "out": {
+            "max": -3,
+            "min": -3
+          },
+          "piece": "slop_places:ninth_tollhouse/milestone"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false,
+      "overhang": 1,
+      "pitch": 2
+    },
+    "sod": true,
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:none",
+      "spacing": 3,
+      "support": "slop_poi:timber"
+    },
+    "windows": {
+      "defense": "slop_poi:slit"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:shutter"
+    }
+  ]
+}

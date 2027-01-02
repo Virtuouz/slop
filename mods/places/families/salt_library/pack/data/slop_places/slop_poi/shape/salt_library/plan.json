@@ -1,0 +1,20 @@
+{
+  "branch_from": "hubs",
+  "branch_length": {
+    "max": 2,
+    "min": 1
+  },
+  "hubs": {
+    "max": 2,
+    "min": 1
+  },
+  "locks": {
+    "max": 1,
+    "min": 1
+  },
+  "loop_kinds": {
+    "open": 1,
+    "secret": 0,
+    "shortcut": 0
+  }
+}

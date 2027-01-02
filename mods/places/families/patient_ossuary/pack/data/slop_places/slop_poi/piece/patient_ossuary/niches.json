@@ -1,0 +1,11 @@
+{
+  "at": "wall",
+  "count": {
+    "max": 3,
+    "min": 2
+  },
+  "structures": [
+    "slop_places:furniture/patient_ossuary/niches_0",
+    "slop_places:furniture/patient_ossuary/niches_1"
+  ]
+}

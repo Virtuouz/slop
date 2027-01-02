@@ -1,0 +1,20 @@
+{
+  "kind": "occupied",
+  "light": 0.6,
+  "loot": [
+    {
+      "id": "slop_poi:themes/chapel"
+    }
+  ],
+  "mobs": [
+    {
+      "id": "minecraft:skeleton"
+    },
+    {
+      "id": "minecraft:skeleton"
+    },
+    {
+      "id": "minecraft:stray"
+    }
+  ]
+}

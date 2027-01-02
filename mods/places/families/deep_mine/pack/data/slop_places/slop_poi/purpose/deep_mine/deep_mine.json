@@ -1,0 +1,55 @@
+{
+  "branches": {
+    "max": 3,
+    "min": 1
+  },
+  "loops": {
+    "max": 0,
+    "min": 0
+  },
+  "room_count": {
+    "max": 7,
+    "min": 5
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_places:deep_mine/gallery"
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:deep_mine/shaft_house"
+      },
+      {
+        "id": "slop_places:deep_mine/gallery"
+      },
+      {
+        "id": "slop_places:deep_mine/the_face"
+      },
+      {
+        "id": "slop_places:deep_mine/pens"
+      },
+      {
+        "id": "slop_places:deep_mine/powder_store"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 5,
+    "min": 4
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "end_of_main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:deep_mine/the_face"
+      ]
+    }
+  ],
+  "shape": "slop_places:deep_mine/plan"
+}

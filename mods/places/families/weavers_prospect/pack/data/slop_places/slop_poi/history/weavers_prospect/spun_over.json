@@ -1,0 +1,17 @@
+{
+  "kind": "occupied",
+  "light": 0.9,
+  "loot": [
+    {
+      "id": "slop_poi:themes/workshop"
+    }
+  ],
+  "mobs": [
+    {
+      "id": "minecraft:spider"
+    },
+    {
+      "id": "minecraft:cave_spider"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "at": "wall",
+  "count": {
+    "max": 6,
+    "min": 2
+  },
+  "structures": [
+    "slop_places:furniture/quiet_monastery/tall_window_0"
+  ]
+}

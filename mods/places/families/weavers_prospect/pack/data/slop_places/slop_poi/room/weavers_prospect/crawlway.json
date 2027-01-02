@@ -1,0 +1,43 @@
+{
+  "category": "passage",
+  "count": {
+    "max": 5
+  },
+  "inside": {
+    "guards": {
+      "max": 1,
+      "min": 0
+    },
+    "mobs": [
+      {
+        "id": "minecraft:spider",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:cave_spider",
+        "weight": 2
+      }
+    ]
+  },
+  "max_doors": 4,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:weavers_prospect/ceiling_webs",
+      "slop_places:weavers_prospect/glow_roots"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 4,
+      "min": 4
+    },
+    "length": {
+      "max": 13,
+      "min": 7
+    },
+    "width": {
+      "max": 4,
+      "min": 3
+    }
+  }
+}

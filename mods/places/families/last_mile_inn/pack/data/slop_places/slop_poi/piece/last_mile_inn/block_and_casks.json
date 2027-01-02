@@ -1,0 +1,15 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "most": 2,
+      "theme": "slop_poi:kitchen"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/last_mile_inn/block_and_casks_0",
+    "slop_places:furniture/last_mile_inn/block_and_casks_1",
+    "slop_places:furniture/last_mile_inn/block_and_casks_2"
+  ]
+}

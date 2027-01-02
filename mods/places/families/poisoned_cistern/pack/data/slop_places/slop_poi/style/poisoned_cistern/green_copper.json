@@ -1,0 +1,243 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:waxed_oxidized_cut_copper",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:prismarine_bricks",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:prismarine",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:bricks",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:cyan_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:dark_prismarine",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:prismarine_bricks",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:moss_block",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:bricks",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:mud_bricks",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:brick_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:bricks",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:brick_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:brick_stairs",
+        "weight": 1
+      }
+    ],
+    "stair": [
+      {
+        "id": "minecraft:dark_prismarine_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:waxed_oxidized_copper",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:waxed_oxidized_cut_copper",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:bricks",
+        "weight": 5
+      },
+      {
+        "id": "minecraft:mud_bricks",
+        "weight": 2
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:brick_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:dirt_path",
+            "weight": 4
+          },
+          {
+            "id": "minecraft:mud_bricks",
+            "weight": 2
+          },
+          {
+            "id": "minecraft:coarse_dirt"
+          }
+        ],
+        "length": 20,
+        "out": 9,
+        "width": 3,
+        "worn": 0.35
+      },
+      "things": [
+        {
+          "along": {
+            "max": 0,
+            "min": 0
+          },
+          "from": "over",
+          "out": {
+            "max": 0,
+            "min": 0
+          },
+          "piece": "slop_places:poisoned_cistern/pump_tower"
+        },
+        {
+          "along": {
+            "max": -7,
+            "min": -9
+          },
+          "from": "front",
+          "out": {
+            "max": 6,
+            "min": 4
+          },
+          "piece": "slop_places:poisoned_cistern/city_well"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": 7
+          },
+          "from": "front",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:poisoned_cistern/pipe_heap"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "from": "back",
+          "out": {
+            "max": 9,
+            "min": 6
+          },
+          "piece": "slop_places:poisoned_cistern/dead_tree"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": 6
+          },
+          "from": "left",
+          "out": {
+            "max": 11,
+            "min": 9
+          },
+          "piece": "slop_places:poisoned_cistern/cart"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:parapet"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:none"
+    }
+  ]
+}

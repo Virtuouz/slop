@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/captains_hold/throne_of_doors_0",
+    "slop_places:furniture/captains_hold/throne_of_doors_1"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "floors": {
+    "down": {
+      "max": 3,
+      "min": 3
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "galleries": true,
+  "histories": [
+    {
+      "id": "slop_places:poisoned_cistern/still_poisoned"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:chest",
+        "weight": 2
+      },
+      {
+        "id": "slop_poi:guard",
+        "weight": 1
+      }
+    ],
+    "lore": "Green with age. It smells of almonds.",
+    "name": "Water Warden's Key"
+  },
+  "max_mobs": 45,
+  "purpose": "slop_places:poisoned_cistern/poisoned_cistern",
+  "site": {
+    "biomes": [
+      "#slop_places:open_land"
+    ],
+    "kind": "slop_poi:underground",
+    "settings": {
+      "below": 18,
+      "max_depth": 18,
+      "max_fluid": 0.1,
+      "max_open": 0.45,
+      "min_depth": 6,
+      "shaft": true
+    }
+  },
+  "size": {
+    "height": {
+      "max": 31,
+      "min": 31
+    },
+    "length": {
+      "max": 63,
+      "min": 61
+    },
+    "width": {
+      "max": 63,
+      "min": 61
+    }
+  },
+  "snug": true,
+  "storey": 6,
+  "styles": [
+    {
+      "id": "slop_places:poisoned_cistern/green_copper"
+    }
+  ],
+  "way_out": true
+}

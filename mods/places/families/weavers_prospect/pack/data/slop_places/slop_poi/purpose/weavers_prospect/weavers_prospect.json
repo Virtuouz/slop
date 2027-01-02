@@ -1,0 +1,71 @@
+{
+  "branches": {
+    "max": 6,
+    "min": 3
+  },
+  "loops": {
+    "max": 3,
+    "min": 1
+  },
+  "room_count": {
+    "max": 17,
+    "min": 13
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_places:weavers_prospect/crawlway",
+        "weight": 4
+      },
+      {
+        "id": "slop_places:weavers_prospect/hanging_larder",
+        "weight": 2
+      },
+      {
+        "id": "slop_places:weavers_prospect/mushroom_cave",
+        "weight": 2
+      },
+      {
+        "id": "slop_places:weavers_prospect/seam",
+        "weight": 2
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:weavers_prospect/dig_mouth"
+      },
+      {
+        "id": "slop_places:weavers_prospect/prospectors_camp"
+      },
+      {
+        "id": "slop_places:weavers_prospect/drip_hall"
+      },
+      {
+        "id": "slop_places:weavers_prospect/web_den"
+      },
+      {
+        "id": "slop_places:weavers_prospect/web_den"
+      },
+      {
+        "id": "slop_places:weavers_prospect/brood_pit"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 8,
+    "min": 6
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "end_of_main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:weavers_prospect/brood_pit"
+      ]
+    }
+  ],
+  "shape": "slop_places:weavers_prospect/plan"
+}

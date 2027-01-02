@@ -18,7 +18,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * @param path the height a player walks at, block by block away from the way in
  * @param lined the blocks of the path, counted from 0, that are closed against water or lava
  * @param up the height of the land where a way down starts, for a place below ground
+ * @param out the height of the land where the way out of a place below ground ends
  * @param edge the biome's top block for the cleared ground
+ * @param around the road, the fence and the things around it
  * @param relief the land that is shaped around a place of parts
  */
 public record Setting(
@@ -31,7 +33,9 @@ public record Setting(
         List<Integer> lined,
         Optional<Integer> up,
         Optional<BlockState> edge,
-        Optional<Relief> relief) {
+        Optional<Relief> relief,
+        Surroundings around,
+        Optional<Integer> out) {
     public Setting(
             String purpose,
             List<String> categories,
@@ -42,7 +46,19 @@ public record Setting(
             List<Integer> lined,
             Optional<Integer> up,
             Optional<BlockState> edge) {
-        this(purpose, categories, width, length, ground, path, lined, up, edge, Optional.empty());
+        this(
+                purpose,
+                categories,
+                width,
+                length,
+                ground,
+                path,
+                lined,
+                up,
+                edge,
+                Optional.empty(),
+                Surroundings.NONE,
+                Optional.empty());
     }
 
     static final Setting NONE =
@@ -56,6 +72,8 @@ public record Setting(
                     List.of(),
                     Optional.empty(),
                     Optional.empty(),
+                    Optional.empty(),
+                    Surroundings.NONE,
                     Optional.empty());
 
     public static final Codec<Setting> CODEC =
@@ -77,16 +95,43 @@ public record Setting(
                                             .forGetter(Setting::edge),
                                     Relief.CODEC
                                             .optionalFieldOf("relief")
-                                            .forGetter(Setting::relief))
+                                            .forGetter(Setting::relief),
+                                    Surroundings.CODEC
+                                            .optionalFieldOf("around", Surroundings.NONE)
+                                            .forGetter(Setting::around),
+                                    Codec.INT.optionalFieldOf("out").forGetter(Setting::out))
                             .apply(instance, Setting::new));
 
     public Setting withEdge(Optional<BlockState> top) {
         return new Setting(
-                purpose, categories, width, length, ground, path, lined, up, top, relief);
+                purpose,
+                categories,
+                width,
+                length,
+                ground,
+                path,
+                lined,
+                up,
+                top,
+                relief,
+                around,
+                out);
     }
 
     Setting withRelief(Optional<Relief> land) {
-        return new Setting(purpose, categories, width, length, ground, path, lined, up, edge, land);
+        return new Setting(
+                purpose,
+                categories,
+                width,
+                length,
+                ground,
+                path,
+                lined,
+                up,
+                edge,
+                land,
+                around,
+                out);
     }
 
     /** Of the column, or the nearest one of the site. */

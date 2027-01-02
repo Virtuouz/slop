@@ -1,0 +1,23 @@
+{
+  "category": "entrance",
+  "pieces": {
+    "slop_poi:any": [
+      "slop_poi:waiting_bench",
+      "slop_places:watch_house/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 5,
+      "min": 3
+    },
+    "width": {
+      "max": 5,
+      "min": 3
+    }
+  }
+}

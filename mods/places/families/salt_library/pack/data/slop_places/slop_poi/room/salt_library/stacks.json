@@ -1,0 +1,35 @@
+{
+  "category": "storage",
+  "count": {
+    "max": 3
+  },
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "theme": "slop_poi:study"
+  },
+  "max_doors": 4,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:salt_library/rows",
+      "slop_places:salt_library/high_shelves",
+      "slop_places:salt_library/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 11,
+      "min": 8
+    },
+    "width": {
+      "max": 8,
+      "min": 6
+    }
+  }
+}

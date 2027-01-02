@@ -1,0 +1,255 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:crimson_planks",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:mossy_cobblestone",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:mossy_cobblestone",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:purple_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:mossy_cobblestone",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:soul_lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:podzol",
+        "weight": 1
+      },
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 2
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:mossy_cobblestone_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:crimson_planks",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:crimson_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:crimson_stairs",
+        "weight": 1
+      }
+    ],
+    "shutter": [
+      {
+        "id": "minecraft:dark_oak_trapdoor",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:mossy_stone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:stripped_dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:stripped_dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:mud_bricks",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:mossy_cobblestone_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:purple_stained_glass_pane",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "fence": {
+        "column": [
+          "minecraft:warped_fence"
+        ],
+        "every": 4,
+        "gaps": 0.2,
+        "out": 8,
+        "post": [
+          "minecraft:crimson_stem[axis=y]",
+          "minecraft:purple_candle[candles=3,lit=true]"
+        ]
+      },
+      "things": [
+        {
+          "along": {
+            "max": -7,
+            "min": -9
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 2
+          },
+          "piece": "slop_places:witch_ward/kettle"
+        },
+        {
+          "along": {
+            "max": 2,
+            "min": -4
+          },
+          "from": "right",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:witch_ward/toadstool"
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": -4
+          },
+          "from": "left",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:witch_ward/toadstool_2"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": 7
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 3
+          },
+          "piece": "slop_places:witch_ward/simples"
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": 3
+          },
+          "from": "front",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:witch_ward/stretcher"
+        },
+        {
+          "along": {
+            "max": 6,
+            "min": -6
+          },
+          "drape": true,
+          "from": "back",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:witch_ward/patients"
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": -8
+          },
+          "from": "back",
+          "out": {
+            "max": 12,
+            "min": 9
+          },
+          "piece": "slop_places:witch_ward/tree"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false,
+      "pitch": 3,
+      "turrets": true
+    },
+    "sod": true,
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:none",
+      "spacing": 3,
+      "support": "slop_poi:timber"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:lancet"
+    }
+  ]
+}

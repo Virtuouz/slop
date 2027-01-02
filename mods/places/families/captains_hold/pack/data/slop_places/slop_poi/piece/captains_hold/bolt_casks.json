@@ -1,0 +1,14 @@
+{
+  "at": "corner",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "most": 2,
+      "theme": "slop_poi:armory"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/captains_hold/bolt_casks_0",
+    "slop_places:furniture/captains_hold/bolt_casks_1"
+  ]
+}

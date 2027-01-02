@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.poi.world;
 
 import com.mojang.serialization.DataResult;
 import io.github.virtuouz.slop.poi.SlopPoi;
+import io.github.virtuouz.slop.poi.impl.Timing;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -120,7 +121,12 @@ public final class PlanPiece extends StructurePiece {
                         ? WorldCanvas.withMargin(level, chunk, place.saved(), SPILLED)
                         : new WorldCanvas(level, chunk, place.saved());
         try {
-            PoiWorld.BUILDER.build(place, canvas);
+            Timing.timed(
+                    "build",
+                    () -> {
+                        PoiWorld.BUILDER.build(place, canvas);
+                        return null;
+                    });
         } catch (RuntimeException e) {
             SlopPoi.LOGGER.error(
                     "Could not build {} at {}", place.saved().plan().poi(), chunk.getCenter(), e);

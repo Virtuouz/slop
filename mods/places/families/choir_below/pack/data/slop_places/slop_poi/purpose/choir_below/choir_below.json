@@ -1,0 +1,105 @@
+{
+  "branches": {
+    "max": 26,
+    "min": 14
+  },
+  "loops": {
+    "max": 6,
+    "min": 0
+  },
+  "room_count": {
+    "max": 88,
+    "min": 72
+  },
+  "rooms": {
+    "optional": [
+      {
+        "id": "slop_places:choir_below/ambulatory",
+        "weight": 3
+      },
+      {
+        "id": "slop_places:choir_below/ossuary",
+        "weight": 4
+      },
+      {
+        "id": "slop_places:choir_below/crossing",
+        "weight": 2
+      },
+      {
+        "id": "slop_places:choir_below/dig",
+        "weight": 2
+      },
+      {
+        "id": "slop_places:choir_below/bunk_vault",
+        "weight": 1
+      }
+    ],
+    "required": [
+      {
+        "id": "slop_places:choir_below/last_step"
+      },
+      {
+        "id": "slop_places:choir_below/buried_nave"
+      },
+      {
+        "id": "slop_places:choir_below/buried_nave"
+      },
+      {
+        "id": "slop_places:choir_below/buried_nave"
+      },
+      {
+        "id": "slop_places:choir_below/rotunda"
+      },
+      {
+        "id": "slop_places:choir_below/rotunda"
+      },
+      {
+        "id": "slop_places:choir_below/rotunda"
+      },
+      {
+        "id": "slop_places:choir_below/rotunda"
+      },
+      {
+        "id": "slop_places:choir_below/beast_cage"
+      },
+      {
+        "id": "slop_places:choir_below/foremans_hall"
+      },
+      {
+        "id": "slop_places:choir_below/founders_crypt"
+      },
+      {
+        "id": "slop_places:choir_below/kitchen"
+      },
+      {
+        "id": "slop_places:choir_below/cell_block"
+      },
+      {
+        "id": "slop_places:choir_below/cell_block"
+      },
+      {
+        "id": "slop_places:choir_below/guardroom"
+      },
+      {
+        "id": "slop_places:choir_below/guardroom"
+      }
+    ]
+  },
+  "route_length": {
+    "max": 22,
+    "min": 18
+  },
+  "rules": [
+    {
+      "requires": [
+        {
+          "end_of_main_route": true
+        }
+      ],
+      "rooms": [
+        "slop_places:choir_below/founders_crypt"
+      ]
+    }
+  ],
+  "shape": "slop_places:choir_below/plan"
+}

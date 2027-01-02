@@ -1,0 +1,73 @@
+{
+  "floors": {
+    "down": {
+      "max": 1,
+      "min": 1
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_poi:occupied",
+      "weight": 2
+    },
+    {
+      "id": "slop_poi:abandoned"
+    }
+  ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 2
+      },
+      {
+        "id": "slop_poi:frame",
+        "weight": 2
+      },
+      {
+        "id": "slop_poi:captive"
+      }
+    ],
+    "lore": "Paid in full, it says. By whom it doesn't.",
+    "name": "Toll Key"
+  },
+  "purpose": "slop_places:ninth_tollhouse/tollhouse",
+  "site": {
+    "biomes": [
+      "#slop_places:dry_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 6
+    }
+  },
+  "size": {
+    "height": {
+      "max": 24,
+      "min": 14
+    },
+    "length": {
+      "max": 23,
+      "min": 17
+    },
+    "width": {
+      "max": 23,
+      "min": 17
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:ninth_tollhouse/toll_timber"
+    }
+  ]
+}

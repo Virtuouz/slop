@@ -1,0 +1,81 @@
+plugins { id 'slop.publish' }
+
+evaluationDependsOn(':core')
+evaluationDependsOn(':mods:poi')
+evaluationDependsOn(':mods:weapons')
+
+dependencies {
+    gametestImplementation project(path: ':mods:poi', configuration: 'namedElements')
+    // For the weapons in chests. The mod runs without both.
+    gametestImplementation project(path: ':core', configuration: 'namedElements')
+    gametestImplementation project(path: ':mods:weapons', configuration: 'namedElements')
+}
+
+// Every folder in families/ is one family of places with a data pack of its own, which is all there
+// is to adding one: files that name many families are made here, so that no two authors edit the
+// same line. Two families may bring the same file, such as a shared lamp, but not two versions of it.
+def families = fileTree('families') { include '*/brief.json' }
+def packs = fileTree('families') { include '*/pack/data/**' }
+def lists = layout.buildDirectory.dir('generated/families')
+
+def familyLists = tasks.register('familyLists') {
+    description = 'Writes the structure sets of all families and looks for two versions of one file.'
+    inputs.files(families, packs)
+    outputs.dir(lists)
+    def root = file('families')
+    doLast {
+        def seen = [:]
+        packs.files.sort().each { file ->
+            def path = root.toPath().relativize(file.toPath()).toString().replace('\\', '/')
+            def (family, name) = [path.tokenize('/')[0], path.substring(path.indexOf('/pack/') + 6)]
+            def old = seen.putIfAbsent(name, [family, file])
+            if (old && old[1].bytes != file.bytes) {
+                throw new GradleException("$name is not the same in ${old[0]} and $family")
+            }
+        }
+        def briefs = families.files.sort().collect { new groovy.json.JsonSlurper().parse(it) }
+        // Ordinary places need no set: Slop POI draws them itself from all poi files.
+        def salts = [scene: 91224411, landmark: 440917236]
+        def out = new File(lists.get().asFile, 'data/slop_places/worldgen/structure_set')
+        out.deleteDir()
+        out.mkdirs()
+        salts.each { tier, salt ->
+            def own = briefs.findAll { it.scale == tier }
+            if (own) {
+                new File(out, "${tier}s.json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+                    placement : [type: 'slop_poi:spread', salt: salt, tier: tier],
+                    structures: own.collect { [structure: "${it.namespace}:${it.id}", weight: it.weight ?: 1] },
+                ])) + '\n'
+            }
+        }
+    }
+}
+
+tasks.named('processResources') {
+    dependsOn familyLists
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(lists)
+    families.files.each { brief -> from(new File(brief.parentFile, 'pack')) { include 'data/**' } }
+}
+
+// -PplaceSpots=800 looks at that many natural spots of each tier. See FamilyGameTest.
+tasks.withType(net.fabricmc.loom.task.RunGameTask).configureEach {
+    systemProperty 'slop.places.spots', project.findProperty('placeSpots') ?: '160'
+    // -PplaceShare=40 -PplaceShareOf=deep_mine: see SiteShareTest.
+    systemProperty 'slop.places.share', project.findProperty('placeShare') ?: '0'
+    systemProperty 'slop.places.shareOf', project.findProperty('placeShareOf') ?: ''
+}
+
+// -PplaceTests=Dungeon,Share runs only the test classes with one of these in their name.
+tasks.named('processGametestResources') {
+    def only = (project.findProperty('placeTests') ?: '').tokenize(',')
+    inputs.property('only', only)
+    doLast {
+        if (only) {
+            def file = new File(destinationDir, 'fabric.mod.json')
+            def mod = new groovy.json.JsonSlurper().parse(file)
+            mod.entrypoints['fabric-gametest'] = mod.entrypoints['fabric-gametest'].findAll { name -> only.any { name.contains(it) } }
+            file.text = groovy.json.JsonOutput.toJson(mod)
+        }
+    }
+}

@@ -1,0 +1,44 @@
+{
+  "category": "service",
+  "inside": {
+    "guards": {
+      "max": 3,
+      "min": 2
+    },
+    "mobs": [
+      {
+        "id": "minecraft:vindicator"
+      }
+    ],
+    "theme": "slop_poi:workshop"
+  },
+  "max_doors": 4,
+  "needs": [
+    "slop_places:red_forge/crucible",
+    "slop_places:red_forge/anvils"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:red_forge/crucible",
+      "slop_places:red_forge/anvils",
+      "slop_places:red_forge/finished_blades",
+      "slop_places:red_forge/casting_bed",
+      "slop_poi:buckets",
+      "slop_places:red_forge/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 7,
+      "min": 6
+    },
+    "length": {
+      "max": 12,
+      "min": 9
+    },
+    "width": {
+      "max": 11,
+      "min": 9
+    }
+  }
+}

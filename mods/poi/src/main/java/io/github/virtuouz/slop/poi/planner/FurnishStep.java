@@ -19,7 +19,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
@@ -32,9 +35,12 @@ final class FurnishStep implements Step {
     static final String NAME = "furnish";
 
     /** Until the history step, keep track of which blocks belong together. */
-    record Group(List<Marker> blocks, boolean dark) {}
+    record Group(List<Marker> blocks, boolean dark, boolean keep) {}
 
     static final Key<List<Group>> GROUPS = new Key<>("groups");
+
+    /** What nobody takes away again: pieces that are to be kept, the key and the vaults. */
+    static final Key<Set<Marker>> KEPT = new Key<>("kept");
 
     @Override
     public String name() {
@@ -56,11 +62,14 @@ final class FurnishStep implements Step {
 
     @Override
     public Set<Key<?>> outputs() {
-        return Set.of(Key.MARKERS, GROUPS);
+        return Set.of(Key.MARKERS, Key.ROOMS, GROUPS, KEPT);
     }
 
     /** Blocks of floor from which on a room counts as a hall. */
     private static final int WIDE = 65;
+
+    /** How many containers besides chests have something in them in one room. */
+    private static final int MOST_FILLED = 3;
 
     /** A room being filled. */
     private static final class Filling {
@@ -71,6 +80,11 @@ final class FurnishStep implements Step {
         final RoomSpace space;
         final Random random;
         final List<Group> groups = new ArrayList<>();
+
+        /** The pieces that stand, and the blocks of those that are to be kept. */
+        final Set<String> placed = new HashSet<>();
+
+        final List<Marker> kept = new ArrayList<>();
 
         /** The cell before the door that is come through, from the room's corner. */
         int[] door;
@@ -86,8 +100,17 @@ final class FurnishStep implements Step {
         /** Whether it is in a place of parts. */
         boolean large;
 
+        /** Its floors are all the same height, as in a dungeon: halls stay halls. */
+        boolean halls;
+
         boolean boss;
         int chests;
+
+        /** Barrels and the like that have something in them. */
+        int filled;
+
+        /** Where pieces want somebody to stand, in the plan's coordinates. */
+        final List<Piece.Post> posts = new ArrayList<>();
 
         Filling(
                 Room room,
@@ -119,7 +142,9 @@ final class FurnishStep implements Step {
         List<Opening> openings = context.get(Key.OPENINGS);
         List<Marker> markers = new ArrayList<>(context.get(Key.MARKERS));
         Random random = context.random();
+        long forms = context.steadyRandom().nextLong();
         List<Filling> filled = new ArrayList<>();
+        List<Room> rooms = new ArrayList<>();
         for (Room room : context.get(Key.ROOMS)) {
             int spot = room.spot();
             Optional<String> name = map.spots().get(spot).room();
@@ -141,15 +166,69 @@ final class FurnishStep implements Step {
                             new Random(random.nextLong()));
             filling.dry = context.site().climate() == Damage.Climate.NETHER;
             filling.large = context.grounds().isPresent();
+            filling.halls = context.recipe().poi().storey() > 0;
             filling.door = door(filling, doors);
             filling.doorWall = wall(filling, doors);
+            rooms.add(
+                    filling.type
+                            .filter(type -> !history.damaged())
+                            .map(type ->
+                                    Form.cut(
+                                            type.form(),
+                                            filling.space,
+                                            new Random(forms + seed(room))))
+                            .map(room::cut)
+                            .orElse(room));
             fill(recipe, context.get(Key.THEME).style(), history, map, filling, markers);
             filled.add(filling);
         }
         mobs(recipe, context.site(), history, map, filled, markers, random);
+        boolean shuts = recipe.styles().get(context.get(Key.THEME).style()).doors().isPresent();
+        Optional<String> noKey =
+                new Keys(recipe, map, history, markers, random, shuts).put(hooks(filled));
+        if (noKey.isPresent()) {
+            return noKey;
+        }
+        for (Filling filling : filled) {
+            for (String need : filling.type.map(RoomType::needs).orElse(List.of())) {
+                if (!filling.placed.contains(need)) {
+                    return Optional.of(filling.name.orElse("a room") + " has no room for " + need);
+                }
+            }
+        }
+        Set<Marker> kept = new HashSet<>();
+        filled.forEach(filling -> kept.addAll(filling.kept));
+        for (Marker marker : markers) {
+            if (marker.kind() == Marker.Kind.KEY) {
+                markers.stream().filter(m -> m.pos().equals(marker.pos())).forEach(kept::add);
+            } else if (Keys.vault(marker)) {
+                kept.add(marker);
+            }
+        }
+        context.put(Key.ROOMS, List.copyOf(rooms));
+        context.put(KEPT, kept);
         context.put(GROUPS, filled.stream().flatMap(f -> f.groups.stream()).toList());
         context.put(Key.MARKERS, List.copyOf(markers));
         return Optional.empty();
+    }
+
+    /** A form has random numbers of its own, so that giving a room one changes no other room. */
+    private static long seed(Room room) {
+        Pos from = room.box().from();
+        return 31L * (31L * from.x() + from.z()) + 7L * from.y() + room.spot();
+    }
+
+    /** Where a key may hang, by spot. */
+    private static Map<Integer, List<Piece.Post>> hooks(List<Filling> filled) {
+        Map<Integer, List<Piece.Post>> hooks = new HashMap<>();
+        for (Filling filling : filled) {
+            hooks.put(
+                    filling.room.spot(),
+                    filling.posts.stream()
+                            .filter(post -> post.role() == Piece.Post.Role.KEY)
+                            .toList());
+        }
+        return hooks;
     }
 
     /** Where the room is entered: from the neighbor nearest the entrance. */
@@ -216,9 +295,10 @@ final class FurnishStep implements Step {
             List<Marker> markers) {
         boolean dark = filling.random.nextDouble() >= history.light();
         boolean goal = filling.room.spot() == map.goal();
-        if (goal) {
-            filling.inside().boss().ifPresent(boss -> reserve(boss, filling, markers));
-        }
+        filling.inside()
+                .boss()
+                .filter(boss -> goal || boss.anywhere())
+                .ifPresent(boss -> reserve(boss, filling, markers));
         List<String> pieces =
                 filling.type
                         .map(type ->
@@ -242,14 +322,23 @@ final class FurnishStep implements Step {
             if (piece.count().max() > 1 && count > 0) {
                 int area = filling.space.width * filling.space.length;
                 // Halls of a place of parts are meant to look wide, not to be full.
-                count +=
-                        filling.large && area > WIDE
-                                ? (WIDE - 25) / 8 + (area - WIDE) / 50
-                                : Math.max(0, area - 25) / 8;
+                if (filling.halls) {
+                    count += Math.max(0, area - 49) * piece.count().max() / 100;
+                } else {
+                    count +=
+                            filling.large && area > WIDE
+                                    ? (WIDE - 25) / 8 + (area - WIDE) / 50
+                                    : Math.max(0, area - 25) / 8;
+                }
             }
             for (int i = count; i > 0; i--) {
+                int start = markers.size();
                 if (!place(piece, filling, first, dark, history, markers)) {
                     break;
+                }
+                filling.placed.add(id);
+                if (piece.keep()) {
+                    filling.kept.addAll(markers.subList(start, markers.size()));
                 }
                 first = false;
             }
@@ -259,6 +348,7 @@ final class FurnishStep implements Step {
                         || history.kind() == History.Kind.OCCUPIED
                                 && filling.room.spot() != map.entrance())
                 && filling.chests == 0
+                && (goal || filling.filled == 0)
                 && chest != null) {
             place(chest, filling, false, dark, history, markers);
         }
@@ -302,12 +392,13 @@ final class FurnishStep implements Step {
             spots.sort(Comparator.comparingDouble(Spot::order));
             for (Spot spot : spots) {
                 int start = markers.size();
-                if (put(variant, at, spot, filling, first, dark, history, markers)) {
+                if (put(piece, variant, at, spot, filling, first, dark, history, markers)) {
                     if (history.damaged()) {
                         filling.groups.add(
                                 new Group(
                                         List.copyOf(markers.subList(start, markers.size())),
-                                        piece.light() && dark));
+                                        piece.light() && dark,
+                                        piece.keep()));
                     }
                     return true;
                 }
@@ -349,6 +440,7 @@ final class FurnishStep implements Step {
                                 // With a way all around.
                                 case MIDDLE -> x > 0 && x < lastX && z > 0 && z < lastZ;
                                 case CEILING, FLOOR -> true;
+                                case OUTSIDE -> false;
                             };
                     if (!fits) {
                         continue;
@@ -385,6 +477,7 @@ final class FurnishStep implements Step {
     }
 
     private static boolean put(
+            Piece piece,
             Piece.Variant variant,
             Piece.At at,
             Spot spot,
@@ -409,7 +502,9 @@ final class FurnishStep implements Step {
                 return false;
             }
             // Head height and below is where a player walks.
-            if (cell.kind() != Marker.Kind.DECOR && y < 2) {
+            // A basin is one piece: the water within its rim isn't floor that was cut off.
+            boolean basin = filling.halls && cell.id().startsWith("minecraft:water");
+            if ((cell.kind() != Marker.Kind.DECOR || basin) && y < 2) {
                 standing.add(new int[] {x, z});
             } else if (at == Piece.At.CEILING && y < 2) {
                 return false;
@@ -437,11 +532,31 @@ final class FurnishStep implements Step {
                 return false;
             }
         }
+        List<Piece.Post> posts = variant.posts().get(spot.turn());
+        for (Piece.Post post : posts) {
+            int x = spot.x() + post.x();
+            int y = spot.y() + post.y();
+            int z = spot.z() + post.z();
+            if (space.taken(x, y, z)) {
+                return false;
+            }
+            if (post.role() == Piece.Post.Role.KEY) {
+                continue;
+            }
+            if (space.taken(x, y + 1, z) || y == 0 && !space.free(x, z)) {
+                return false;
+            }
+            // Nobody has to get into a cell.
+            if (post.captive() && y < 2) {
+                standing.add(new int[] {x, z});
+            }
+        }
         if (!standing.isEmpty() && space.cuts(standing)) {
             return false;
         }
         Pos corner = space.box.from();
         Optional<String> table = Optional.empty();
+        Map<Piece.Fill, Integer> fills = new HashMap<>();
         for (Piece.Cell cell : cells) {
             int x = spot.x() + cell.x();
             int y = spot.y() + cell.y();
@@ -465,16 +580,68 @@ final class FurnishStep implements Step {
                     id = id.replace("waterlogged=true", "waterlogged=false");
                 }
             }
-            if (cell.kind() == Marker.Kind.LOOT) {
-                table = loot(filling, history);
+            Marker.Kind kind = cell.kind();
+            Optional<Piece.Fill> fill =
+                    piece.fill().stream().filter(of -> of.of(cell.id())).findFirst();
+            if (kind == Marker.Kind.LOOT) {
+                table = fill.flatMap(Piece.Fill::table);
+                if (table.isPresent()) {
+                    filling.filled++;
+                } else {
+                    table = loot(filling, history);
+                    filling.chests++;
+                }
                 if (table.isEmpty()) {
+                    filling.chests--;
                     continue;
                 }
                 id = table.get();
-                filling.chests++;
+                space.take(x, y + 1, z);
+            } else if (fill.isPresent() && cell.id().startsWith(Keys.VAULT)) {
+                // The key is for it, so it is never an empty one. The walk sees whether one gets
+                // there.
+                Optional<String> has = fill.get().table().or(() -> small(filling, history));
+                if (has.isPresent()) {
+                    kind = Marker.Kind.LOOT;
+                    id = Marker.filled(id, has.get());
+                }
+            } else if (fill.flatMap(Piece.Fill::trial).isPresent()) {
+                // A ruin is a ruin because nobody fights there any more.
+                if (!history.damaged() && history.kind() != History.Kind.ABANDONED) {
+                    kind = Marker.Kind.LOOT;
+                    id = Marker.filled(id, fill.get().trial().get());
+                }
+            } else if (fill.isPresent()
+                    && filling.filled < MOST_FILLED
+                    && open(space, x, y, z, standing)
+                    && fills.getOrDefault(fill.get(), 0) < fill.get().most()
+                    && filling.random.nextDouble() < fill.get().chance()) {
+                Optional<String> has = fill.get().table().or(() -> small(filling, history));
+                if (has.isPresent()) {
+                    fills.merge(fill.get(), 1, Integer::sum);
+                    filling.filled++;
+                    kind = Marker.Kind.LOOT;
+                    id = Marker.filled(id, has.get());
+                }
+            }
+            markers.add(new Marker(kind, id, pos, cell.facing(), filling.room.spot()));
+        }
+        for (Piece.Post post : posts) {
+            int x = spot.x() + post.x();
+            int y = spot.y() + post.y();
+            int z = spot.z() + post.z();
+            space.take(x, y, z);
+            if (post.role() != Piece.Post.Role.KEY) {
                 space.take(x, y + 1, z);
             }
-            markers.add(new Marker(cell.kind(), id, pos, cell.facing(), filling.room.spot()));
+            filling.posts.add(
+                    new Piece.Post(
+                            corner.x() + x,
+                            corner.y() + y,
+                            corner.z() + z,
+                            post.facing(),
+                            post.who(),
+                            post.role()));
         }
         standing.forEach(column -> space.stand(column[0], column[1]));
         fronts.forEach(front -> space.keep(front[0], front[1]));
@@ -482,6 +649,40 @@ final class FurnishStep implements Step {
             filling.first = standing;
         }
         return true;
+    }
+
+    /** Whether somebody on the floor beside it can open it. */
+    private static boolean open(RoomSpace space, int x, int y, int z, List<int[]> standing) {
+        for (Facing side : Facing.values()) {
+            int i = x + RoomSpace.dx(side);
+            int j = z + RoomSpace.dz(side);
+            if (y <= 2
+                    && space.free(i, j)
+                    && standing.stream().noneMatch(c -> c[0] == i && c[1] == j)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** What is in a filled barrel that names nothing itself: never the room's good things. */
+    private static Optional<String> small(Filling filling, History history) {
+        Inside inside = filling.inside();
+        if (inside.small().isPresent() && !(history.damaged() && !history.loot().isEmpty())) {
+            return inside.small();
+        }
+        double least = inside.loot().stream().mapToDouble(Inside.Loot::minDepth).min().orElse(0);
+        List<Weighted> choices =
+                inside.loot().stream()
+                        .filter(loot -> loot.minDepth() == least)
+                        .map(loot -> new Weighted(loot.id(), loot.weight()))
+                        .toList();
+        if (choices.isEmpty() || history.damaged() && !history.loot().isEmpty()) {
+            choices = history.loot();
+        }
+        return choices.isEmpty()
+                ? Optional.empty()
+                : Optional.of(Weighted.pick(choices, filling.random));
     }
 
     /**
@@ -636,10 +837,18 @@ final class FurnishStep implements Step {
         int left = recipe.poi().maxMobs();
         for (Filling filling : rooms) {
             int spot = filling.room.spot();
-            if (spot == map.entrance() || filling.boss) {
+            Inside inside = filling.inside();
+            List<Piece.Post> posts =
+                    filling.posts.stream()
+                            .filter(post -> post.role() == Piece.Post.Role.GUARD)
+                            // What it stood on may be gone.
+                            .filter(post ->
+                                    !history.damaged() || post.y() == filling.room.box().from().y())
+                            .toList();
+            captives(inside, site, history, filling, markers);
+            if (spot == map.entrance() && posts.isEmpty() || filling.boss) {
                 continue;
             }
-            Inside inside = filling.inside();
             List<Weighted> who =
                     inside.mobs().stream()
                             .filter(mob ->
@@ -661,11 +870,30 @@ final class FurnishStep implements Step {
                 count = Math.min(count, 1);
             }
             // A goal too small for its boss is guarded instead.
-            if (spot == map.goal() && inside.boss().isPresent()) {
+            if (inside.boss().filter(boss -> spot == map.goal() || boss.anywhere()).isPresent()) {
                 count = Math.max(count, 2);
             }
+            if (!posts.isEmpty() && history.kind() != History.Kind.ABANDONED) {
+                // Nobody waits at the door who doesn't have to.
+                count = spot == map.entrance() ? posts.size() : Math.max(count, posts.size());
+            }
             count = Math.min(count, left);
-            if (count == 0 || who.isEmpty()) {
+            for (Piece.Post post : posts) {
+                if (count == 0 || post.who().isEmpty() && who.isEmpty()) {
+                    break;
+                }
+                List<Weighted> choices = who;
+                markers.add(
+                        new Marker(
+                                Marker.Kind.POST,
+                                post.who().orElseGet(() -> Weighted.pick(choices, filling.random)),
+                                new Pos(post.x(), post.y(), post.z()),
+                                post.facing(),
+                                spot));
+                count--;
+                left--;
+            }
+            if (count == 0 || who.isEmpty() || spot == map.entrance()) {
                 continue;
             }
             RoomSpace space = filling.space;
@@ -691,6 +919,40 @@ final class FurnishStep implements Step {
                                 spot));
                 left--;
             }
+        }
+    }
+
+    /** How likely each cell after the first has somebody in it. */
+    private static final double HELD = 0.6;
+
+    /** Who is held in the room. In a ruin they are long gone. */
+    private static void captives(
+            Inside inside, Site site, History history, Filling filling, List<Marker> markers) {
+        List<Piece.Post> cells = filling.posts.stream().filter(Piece.Post::captive).toList();
+        if (cells.isEmpty() || history.damaged()) {
+            return;
+        }
+        List<Weighted> who =
+                inside.captives().stream()
+                        .filter(mob ->
+                                mob.dimensions().isEmpty()
+                                        || mob.dimensions().contains(site.dimension()))
+                        .map(mob -> new Weighted(mob.id(), mob.weight()))
+                        .toList();
+        boolean first = true;
+        for (Piece.Post cell : cells) {
+            if (cell.who().isEmpty() && who.isEmpty()
+                    || !first && filling.random.nextDouble() >= HELD) {
+                continue;
+            }
+            first = false;
+            markers.add(
+                    new Marker(
+                            Marker.Kind.CAPTIVE,
+                            cell.who().orElseGet(() -> Weighted.pick(who, filling.random)),
+                            new Pos(cell.x(), cell.y(), cell.z()),
+                            cell.facing(),
+                            filling.room.spot()));
         }
     }
 }

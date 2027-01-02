@@ -1,0 +1,13 @@
+{
+  "at": "middle",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "theme": "slop_poi:barracks"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/bone_mill/sorting_table_0",
+    "slop_places:furniture/bone_mill/sorting_table_1"
+  ]
+}

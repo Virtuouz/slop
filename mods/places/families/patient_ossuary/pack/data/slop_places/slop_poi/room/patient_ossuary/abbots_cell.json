@@ -1,0 +1,45 @@
+{
+  "category": "treasure",
+  "inside": {
+    "guards": {
+      "max": 3,
+      "min": 2
+    },
+    "theme": "slop_poi:chapel"
+  },
+  "needs": [
+    "slop_places:patient_ossuary/reliquary"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:patient_ossuary/reliquary",
+      "slop_places:patient_ossuary/abbot",
+      "slop_poi:candle_stand",
+      "slop_places:patient_ossuary/lamp"
+    ]
+  },
+  "requires": [
+    {
+      "end_of_main_route": true
+    },
+    {
+      "floor": {
+        "max": -1
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 8,
+      "min": 6
+    },
+    "width": {
+      "max": 8,
+      "min": 6
+    }
+  }
+}

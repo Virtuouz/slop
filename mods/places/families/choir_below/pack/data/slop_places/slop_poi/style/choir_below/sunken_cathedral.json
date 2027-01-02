@@ -1,0 +1,270 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:chiseled_deepslate",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:polished_deepslate",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:deepslate_bricks",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:gray_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:polished_tuff",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:deepslate_tiles",
+        "weight": 4
+      },
+      {
+        "id": "minecraft:cracked_deepslate_tiles",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:deepslate_bricks",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 2
+      },
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:deepslate_brick_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:deepslate_tiles",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:deepslate_tile_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:deepslate_tile_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:deepslate_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:polished_basalt",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:polished_basalt",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:tuff_bricks",
+        "weight": 8
+      },
+      {
+        "id": "minecraft:polished_tuff",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:deepslate_brick_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:dirt_path",
+            "weight": 6
+          },
+          {
+            "id": "minecraft:coarse_dirt",
+            "weight": 2
+          },
+          {
+            "id": "minecraft:rooted_dirt",
+            "weight": 1
+          }
+        ],
+        "length": 24,
+        "out": 8,
+        "width": 3,
+        "worn": 0.35
+      },
+      "things": [
+        {
+          "along": {
+            "max": 0,
+            "min": 0
+          },
+          "from": "over",
+          "out": {
+            "max": 0,
+            "min": 0
+          },
+          "piece": "slop_places:choir_below/ruin"
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": -5
+          },
+          "from": "left",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:choir_below/graves"
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": -5
+          },
+          "from": "right",
+          "out": {
+            "max": 5,
+            "min": 3
+          },
+          "piece": "slop_places:choir_below/graves_2"
+        },
+        {
+          "along": {
+            "max": 6,
+            "min": -6
+          },
+          "from": "left",
+          "out": {
+            "max": 15,
+            "min": 13
+          },
+          "piece": "slop_places:choir_below/graves_3"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "from": "right",
+          "out": {
+            "max": 15,
+            "min": 13
+          },
+          "piece": "slop_places:choir_below/spoil"
+        },
+        {
+          "along": {
+            "max": 8,
+            "min": 6
+          },
+          "from": "front",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:choir_below/bone_cart"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "from": "back",
+          "out": {
+            "max": 7,
+            "min": 4
+          },
+          "piece": "slop_places:choir_below/dead_tree"
+        },
+        {
+          "along": {
+            "max": -8,
+            "min": -10
+          },
+          "from": "front",
+          "out": {
+            "max": 5,
+            "min": 4
+          },
+          "piece": "slop_places:choir_below/cook_fire"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:parapet"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:none"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import io.github.virtuouz.slop.poi.planner.data.Size;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
+import io.github.virtuouz.slop.poi.planner.plan.Marker;
 import io.github.virtuouz.slop.poi.planner.plan.Opening;
 import io.github.virtuouz.slop.poi.planner.plan.Pos;
 import io.github.virtuouz.slop.poi.planner.plan.Room;
@@ -80,16 +81,48 @@ final class Writer {
         shift();
         heights();
         List<Room> rooms = rooms();
+        List<Volume> volumes = volumes();
+        List<Door> doors = doors();
+        List<Marker> lamps = new ArrayList<>();
+        if (draft.underground && context.recipe().poi().galleries()) {
+            doors = galleries(doors, lamps);
+        }
+        List<Stairs> stairs = stairs();
+        // A door can be shut, a flight of stairs can't.
+        boolean shut =
+                context.recipe().styles().get(context.get(Key.THEME).style()).doors().isPresent();
+        if (shut && stairs.stream().anyMatch(flight -> flight.mark() != RoomMap.Mark.OPEN)) {
+            return false;
+        }
+        if (context.recipe().poi().snug()) {
+            List<Integer> widest = new ArrayList<>();
+            for (Room room : rooms) {
+                Size of = size[room.spot()];
+                widest.add(Math.min(of.width().max(), of.length().max()));
+            }
+            rooms = Snug.of(volumes, rooms, widest, doors, stairs, List.of(entrance()));
+            if (Hollow.largest(volumes, rooms, doors, stairs) >= Hollow.SEEN) {
+                return false;
+            }
+        }
         if (!keepsRules(rooms)) {
             return false;
         }
-        context.put(Key.VOLUMES, volumes());
+        context.put(Key.VOLUMES, volumes);
         context.put(Key.ROOMS, rooms);
-        context.put(Key.DOORS, doors());
-        context.put(Key.STAIRS, stairs());
-        context.put(Key.OPENINGS, List.of(entrance()));
+        context.put(Key.DOORS, doors);
+        context.put(Key.STAIRS, stairs);
+        List<Opening> openings = new ArrayList<>(List.of(entrance()));
+        if (draft.underground && context.recipe().poi().wayOut()) {
+            Opening out = wayOut(rooms, doors, stairs, openings.get(0));
+            if (out == null) {
+                return false;
+            }
+            openings.add(out);
+        }
+        context.put(Key.OPENINGS, List.copyOf(openings));
         // Nothing is put into the rooms yet; steps that do come after the layout.
-        context.put(Key.MARKERS, List.of());
+        context.put(Key.MARKERS, List.copyOf(lamps));
         return true;
     }
 
@@ -522,6 +555,111 @@ final class Writer {
         return new Door(way.from(), way.to(), way.mark(), doorway, passage, facing);
     }
 
+    /** From how many modules on a straight piece of a corridor can be a gallery. */
+    private static final int LONG = 2;
+
+    /** How many modules there are between two lamps. */
+    private static final int LAMPS = 4;
+
+    private static final String LAMP = "minecraft:lantern[hanging=true]";
+
+    /**
+     * Widens the straight pieces of corridors by the module beside them, where that is free all
+     * along. The ends stay narrow, as the walls there are those of the rooms.
+     */
+    private List<Door> galleries(List<Door> doors, List<Marker> lamps) {
+        List<Door> wider = new ArrayList<>();
+        int next = 0;
+        for (int i = 0; i < map.connections().size(); i++) {
+            RoomMap.Connection way = map.connections().get(i);
+            if (floor(way.from()) != floor(way.to())) {
+                continue;
+            }
+            Door door = doors.get(next++);
+            int[] path = draft.corridors.get(i);
+            List<Box> passage = new ArrayList<>();
+            int y = base[floor(way.from())] + 1;
+            for (int first = 0; first < path.length - 1; ) {
+                int step = path[first + 1] - path[first];
+                int last = first + 1;
+                while (last + 1 < path.length && path[last + 1] - path[last] == step) {
+                    last++;
+                }
+                if (last - first + 1 >= LONG) {
+                    gallery(path, first, last, floor(way.from()), y, way.from(), passage, lamps);
+                }
+                first = last;
+            }
+            passage.addAll(door.passage());
+            wider.add(
+                    door.passage().isEmpty()
+                            ? door
+                            : new Door(
+                                    door.from(),
+                                    door.to(),
+                                    door.mark(),
+                                    door.box(),
+                                    passage,
+                                    door.facing()));
+        }
+        return List.copyOf(wider);
+    }
+
+    private void gallery(
+            int[] path,
+            int first,
+            int last,
+            int floor,
+            int y,
+            int spot,
+            List<Box> passage,
+            List<Marker> lamps) {
+        boolean alongX = Math.abs(path[first + 1] - path[first]) == 1;
+        for (int side : new int[] {1, -1}) {
+            boolean free = true;
+            for (int i = first; i <= last; i++) {
+                int x = path[i] % draft.width + (alongX ? 0 : side);
+                int z = path[i] / draft.width + (alongX ? side : 0);
+                free &= draft.isFree(floor, x, z);
+            }
+            if (!free) {
+                continue;
+            }
+            for (int i = first; i <= last; i++) {
+                draft.widen(
+                        floor,
+                        path[i] % draft.width + (alongX ? 0 : side),
+                        path[i] / draft.width + (alongX ? side : 0));
+            }
+            int x0 = 2 * Math.min(path[first] % draft.width, path[last] % draft.width) + 1;
+            int z0 = 2 * Math.min(path[first] / draft.width, path[last] / draft.width) + 1;
+            int size = 2 * (last - first) + 1;
+            if (side < 0) {
+                x0 -= alongX ? 0 : 2;
+                z0 -= alongX ? 2 : 0;
+            }
+            int high = Math.min(3, headroom[floor]);
+            passage.add(box(x0, y, z0, alongX ? size : 3, high, alongX ? 3 : size));
+            for (int at = LAMPS / 2; high == 3 && at < size - 1; at += 2 * LAMPS) {
+                lamps.add(
+                        new Marker(
+                                Marker.Kind.DECOR,
+                                LAMP,
+                                box(
+                                                x0 + (alongX ? at : 1),
+                                                y + high - 1,
+                                                z0 + (alongX ? 1 : at),
+                                                1,
+                                                1,
+                                                1)
+                                        .from(),
+                                Facing.NORTH,
+                                spot));
+            }
+            return;
+        }
+    }
+
     /** The block inside the room in line with a module beside it. */
     private int[] edge(Draft.Placed room, int module) {
         int x = 2 * (module % draft.width) + 1;
@@ -596,6 +734,73 @@ final class Writer {
     }
 
     /** The way in, through the front wall of the entrance. */
+    private Opening wayOut(
+            List<Room> rooms, List<Door> doors, List<Stairs> stairs, Opening entrance) {
+        int[] away = MapFacts.distances(map.spots().size(), map.connections(), map.goal(), -1);
+        List<Box> others = new ArrayList<>();
+        doors.forEach(door -> {
+            others.add(door.box());
+            others.addAll(door.passage());
+        });
+        stairs.forEach(flight -> others.add(flight.box()));
+        others.add(entrance.box());
+        int top =
+                1
+                        + rooms.stream()
+                                .mapToInt(room -> room.box().from().y() + room.box().height())
+                                .max()
+                                .orElseThrow();
+        List<Room> near = new ArrayList<>(rooms);
+        near.sort(java.util.Comparator.comparingInt(room -> away[room.spot()]));
+        for (Room room : near) {
+            String form =
+                    map.spots()
+                            .get(room.spot())
+                            .room()
+                            .map(id -> context.recipe().rooms().get(id).form())
+                            .orElse(Form.BOX);
+            Box box = room.box();
+            // In rooms of another form the walls aren't where the box has them.
+            if (!form.equals(Form.BOX) || 2 * away[room.spot()] > away[map.entrance()]) {
+                continue;
+            }
+            for (Facing side : Facing.values()) {
+                boolean alongX = side == Facing.NORTH || side == Facing.SOUTH;
+                int wide = alongX ? box.width() : box.length();
+                for (int i = 1; i < wide - 1; i++) {
+                    int x =
+                            alongX
+                                    ? box.from().x() + i
+                                    : box.from().x() + (side == Facing.WEST ? box.width() - 1 : 0);
+                    int z =
+                            alongX
+                                    ? box.from().z() + (side == Facing.NORTH ? box.length() - 1 : 0)
+                                    : box.from().z() + i;
+                    Box column = new Box(new Pos(x, box.from().y(), z), 1, top - box.from().y(), 1);
+                    if (others.stream().noneMatch(other -> meets(column, other))
+                            && rooms.stream()
+                                    .noneMatch(
+                                            other -> other != room && meets(column, other.box()))) {
+                        return new Opening(Opening.WAY_OUT, column, side);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether there is less than a wall between the column and the box. */
+    private static boolean meets(Box column, Box box) {
+        int x = column.from().x() - box.from().x();
+        int z = column.from().z() - box.from().z();
+        return x >= -1
+                && x <= box.width()
+                && z >= -1
+                && z <= box.length()
+                && column.from().y() < box.from().y() + box.height()
+                && box.from().y() < column.from().y() + column.height();
+    }
+
     private Opening entrance() {
         int spot = map.entrance();
         Draft.Placed room = draft.placed[spot];

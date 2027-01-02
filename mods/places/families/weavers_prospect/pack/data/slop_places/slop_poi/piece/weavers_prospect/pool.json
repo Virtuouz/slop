@@ -1,0 +1,9 @@
+{
+  "at": "middle",
+  "keep": true,
+  "light": true,
+  "structures": [
+    "slop_places:furniture/weavers_prospect/pool_0",
+    "slop_places:furniture/weavers_prospect/pool_1"
+  ]
+}

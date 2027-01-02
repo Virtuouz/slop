@@ -1,0 +1,30 @@
+{
+  "category": "storage",
+  "inside": {
+    "theme": "slop_poi:toll"
+  },
+  "needs": [
+    "slop_places:ninth_tollhouse/delivery_mark"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:ninth_tollhouse/delivery_mark",
+      "slop_places:ninth_tollhouse/held_goods",
+      "slop_poi:crates"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 4
+    },
+    "width": {
+      "max": 7,
+      "min": 4
+    }
+  }
+}

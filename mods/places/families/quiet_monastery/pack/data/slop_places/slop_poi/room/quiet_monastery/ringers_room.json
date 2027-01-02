@@ -1,0 +1,29 @@
+{
+  "category": "service",
+  "inside": {
+    "theme": "slop_poi:storeroom"
+  },
+  "max_doors": 4,
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:quiet_monastery/bell_rope",
+      "slop_poi:drying_herbs",
+      "slop_poi:crates",
+      "slop_places:quiet_monastery/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 5
+    },
+    "length": {
+      "max": 21,
+      "min": 7
+    },
+    "width": {
+      "max": 21,
+      "min": 7
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:vault",
+      "table": "slop_poi:themes/vault"
+    }
+  ],
+  "structures": [
+    "slop_places:furniture/ravager_kennel/war_chest_0",
+    "slop_places:furniture/ravager_kennel/war_chest_1"
+  ]
+}

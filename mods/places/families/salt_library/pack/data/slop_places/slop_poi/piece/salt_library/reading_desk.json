@@ -1,0 +1,8 @@
+{
+  "at": "middle",
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/salt_library/reading_desk_0",
+    "slop_places:furniture/salt_library/reading_desk_1"
+  ]
+}

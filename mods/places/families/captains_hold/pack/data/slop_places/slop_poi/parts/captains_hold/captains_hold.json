@@ -1,0 +1,165 @@
+{
+  "storey": 6,
+  "yard": {
+    "room": "slop_places:captains_hold/yard",
+    "margin": 4
+  },
+  "wall": {
+    "walk": "slop_places:captains_hold/wall_walk",
+    "storey": 1,
+    "thick": 5
+  },
+  "parts": {
+    "gate": {
+      "purpose": "slop_places:captains_hold/gatehouse",
+      "size": {
+        "width": {
+          "min": 13,
+          "max": 13
+        },
+        "length": {
+          "min": 11,
+          "max": 11
+        }
+      },
+      "floors": {
+        "up": {
+          "min": 1,
+          "max": 1
+        },
+        "down": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "place": {
+        "at": "wall",
+        "side": "front"
+      },
+      "look": "gate"
+    },
+    "tower": {
+      "purpose": "slop_places:captains_hold/tower",
+      "size": {
+        "width": {
+          "min": 11,
+          "max": 11
+        },
+        "length": {
+          "min": 11,
+          "max": 11
+        }
+      },
+      "floors": {
+        "up": {
+          "min": 2,
+          "max": 2
+        },
+        "down": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "place": {
+        "at": "corners"
+      },
+      "top": "slop_places:captains_hold/tower_top",
+      "look": "tower"
+    },
+    "hall": {
+      "purpose": "slop_places:captains_hold/hall",
+      "size": {
+        "width": {
+          "min": 19,
+          "max": 23
+        },
+        "length": {
+          "min": 31,
+          "max": 35
+        }
+      },
+      "floors": {
+        "up": {
+          "min": 1,
+          "max": 1
+        },
+        "down": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "place": {
+        "at": "yard",
+        "across": 0.35,
+        "deep": 1.0
+      }
+    },
+    "range": {
+      "purpose": "slop_places:captains_hold/range",
+      "size": {
+        "width": {
+          "min": 17,
+          "max": 19
+        },
+        "length": {
+          "min": 21,
+          "max": 25
+        }
+      },
+      "floors": {
+        "up": {
+          "min": 1,
+          "max": 1
+        },
+        "down": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      "place": {
+        "at": "beside",
+        "of": "hall",
+        "side": "right",
+        "deep": 0.6
+      }
+    },
+    "cellar": {
+      "purpose": "slop_places:captains_hold/cellar",
+      "size": {
+        "width": {
+          "min": 17,
+          "max": 21
+        },
+        "length": {
+          "min": 27,
+          "max": 31
+        }
+      },
+      "floors": {
+        "up": {
+          "min": 0,
+          "max": 0
+        },
+        "down": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "place": {
+        "at": "below",
+        "of": "hall"
+      }
+    }
+  },
+  "joins": [
+    {
+      "from": "range",
+      "to": "hall"
+    }
+  ],
+  "land": {
+    "most_moved": 150000
+  },
+  "entrance": "gate",
+  "goal": "hall"
+}

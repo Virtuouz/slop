@@ -1,0 +1,49 @@
+{
+  "floors": {
+    "down": {
+      "max": 0,
+      "min": 0
+    },
+    "up": {
+      "max": 4,
+      "min": 3
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_poi:occupied"
+    }
+  ],
+  "max_mobs": 9,
+  "purpose": "slop_places:star_tower/star_tower",
+  "site": {
+    "biomes": [
+      "#slop_places:high_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 6
+    }
+  },
+  "size": {
+    "height": {
+      "max": 48,
+      "min": 30
+    },
+    "length": {
+      "max": 15,
+      "min": 13
+    },
+    "width": {
+      "max": 15,
+      "min": 13
+    }
+  },
+  "snug": true,
+  "styles": [
+    {
+      "id": "slop_places:star_tower/star_stone"
+    }
+  ]
+}

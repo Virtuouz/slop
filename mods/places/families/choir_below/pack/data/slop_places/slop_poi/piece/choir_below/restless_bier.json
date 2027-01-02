@@ -1,0 +1,15 @@
+{
+  "at": "middle",
+  "fill": [
+    {
+      "block": "minecraft:trial_spawner",
+      "trial": "slop_places:choir_below/restless"
+    }
+  ],
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/choir_below/restless_bier_0",
+    "slop_places:furniture/choir_below/restless_bier_1",
+    "slop_places:furniture/choir_below/restless_bier_2"
+  ]
+}

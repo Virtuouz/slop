@@ -1,0 +1,49 @@
+{
+  "category": "ceremonial",
+  "inside": {
+    "guards": {
+      "max": 3,
+      "min": 2
+    },
+    "mobs": [
+      {
+        "id": "minecraft:evoker"
+      },
+      {
+        "id": "minecraft:vindicator",
+        "weight": 3
+      }
+    ],
+    "theme": "slop_poi:study"
+  },
+  "needs": [
+    "slop_places:star_tower/orrery"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:star_tower/orrery",
+      "slop_places:star_tower/great_glass",
+      "slop_places:star_tower/sky_chart",
+      "slop_places:star_tower/star_shelves"
+    ]
+  },
+  "requires": [
+    {
+      "top_floor": true
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 7,
+      "min": 6
+    },
+    "length": {
+      "max": 9,
+      "min": 7
+    },
+    "width": {
+      "max": 9,
+      "min": 7
+    }
+  }
+}

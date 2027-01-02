@@ -1,0 +1,17 @@
+{
+  "kind": "occupied",
+  "light": 0.8,
+  "loot": [
+    {
+      "id": "slop_poi:themes/study"
+    }
+  ],
+  "mobs": [
+    {
+      "id": "minecraft:stray"
+    },
+    {
+      "id": "minecraft:skeleton"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/quiet_monastery/watchers_chair_0",
+    "slop_places:furniture/quiet_monastery/watchers_chair_1"
+  ]
+}

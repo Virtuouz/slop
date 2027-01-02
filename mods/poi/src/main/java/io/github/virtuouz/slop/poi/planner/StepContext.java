@@ -44,6 +44,11 @@ public final class StepContext {
         return (Optional<Grounds>) values.getOrDefault(Key.GROUNDS, Optional.empty());
     }
 
+    /** How often this place was tried before. */
+    public int attempt() {
+        return attempt;
+    }
+
     /** New random numbers for this step and attempt. Ask once and keep it. */
     public Random random() {
         return new Random(mix(mix(mix(seed) ^ step.name().hashCode()) ^ attempt));

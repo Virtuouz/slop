@@ -152,6 +152,62 @@ A keep only in deserts took 22.7 and 36.7 s before, 1.6 and 3.3 s after.
 These are one run each on a busy machine, and the runs after were 10 to 40% slower for the same
 work.
 
+## Planning a large dungeon
+
+How long the planner of Slop POI takes for one place below the ground, by size. Plain rooms, one to six halls of two floors'
+height, 200 seeds each, on a busy machine:
+
+| Wide and long | Rooms | Floors down | Seeds with a plan | On average | Slowest |
+|---|---|---|---|---|---|
+| 31 | 12 | 1 | 200 of 200 | 30 ms | 0.4 s |
+| 47 | 24 | 2 | 200 of 200 | 43 ms | 0.7 s |
+| 79 | 40 | 3 | 200 of 200 | 87 ms | 0.8 s |
+| 79 | 60 | 3 | 200 of 200 | 139 ms | 1.9 s |
+| 127 | 80 | 4 | 200 of 200 | 325 ms | 1.4 s |
+| 127 | 100 | 4 | 200 of 200 | 572 ms | 3.2 s |
+| 127 | 127 | 5 | 200 of 200 | 781 ms | 4.1 s |
+
+The limits are 127 blocks, which is as far as the game builds a structure from its first chunk, and 128 rooms, which is ours:
+a file that asks for more is an error when the pack is read. With that limit taken out for a test (40 seeds):
+
+| Wide and long | Rooms | Floors down | Seeds with a plan | On average | Slowest |
+|---|---|---|---|---|---|
+| 127 | 160 | 6 | 40 of 40 | 3.7 s | 11.8 s |
+| 127 | 200 | 7 | 40 of 40 | 6.3 s | 22 s |
+
+So more rooms still fit, but the thread that makes the chunk waits too long. What breaks first is the room for them: 128 rooms on
+5 floors down have a plan for 20 of 20 seeds if the place is 79 wide, and for 3 of 20 if it is 63 wide. Leave about 250
+square blocks of every floor for each room that is on it.
+
+### The same dungeons in the world
+
+Three natural spots of each on a busy machine, chunks made one after the other. Searching and planning happen on the
+threads that make the world, not in a tick.
+
+| | `weavers_prospect` | `poisoned_cistern` | `choir_below` |
+|---|---|---|---|
+| Wide, rooms | 47 to 55, 13 to 17 | 61 to 63, 18 to 22 | 111 to 127, 72 to 88 |
+| Plan, 1,000 seeds | all, 69 ms on average, 0.7 s at most | all, 77 ms, 1.3 s | all, 0.75 s, 5 s (1.1 s, 16 s on a busier machine) |
+| Chunks with a part of it | 56 to 72 | 72 to 90 | 132 to 143 |
+| Building in a chunk | 1 ms in the middle, 29 ms at most | 2 ms, 205 ms | 8 ms, 218 ms |
+| In the save | 130 to 150 KB | 190 to 200 KB | 540 to 650 KB |
+
+A finished plan keeps 66 KB, 104 KB and 527 KB of memory. Planning `choir_below` makes about 550 MB of short-lived objects
+(24 MB for `weavers_prospect`), because it takes about 18 tries until a plan fits.
+
+Four players over the corners of `choir_below` while it is made, and then in its four corners, 45 seconds each at 20 ticks a
+second, with a view of 10 chunks:
+
+| | Chunks there | Mobs | A tick in the middle | 95 of 100 | Worst |
+|---|---|---|---|---|---|
+| Land without a place | | 0 | 2.1 ms | 8.7 ms | 127 ms |
+| The dungeon, being made | 132 of 132 | 136 | 2.1 ms | 10.4 ms | 309 ms |
+| In its corners | 132 of 132 | 138 | 6.3 ms | 11.1 ms | 29 ms |
+
+The worst ticks of the first two rows are those in which the players arrive. Before the repair one tick took 4.8 to 6.6
+seconds: a vault at the edge of a chunk tells the blocks next to it that it changed, and the game then waits until the next
+chunk is made. Vaults and trial spawners now wait for their neighbors instead (`Neighbors` in Slop POI).
+
 ## Frame time of a player's game
 
 This needs a real graphics card, so it is done by hand. On Windows, with the jars built in WSL:

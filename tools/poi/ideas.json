@@ -1,0 +1,69 @@
+{
+  "axes": {
+    "site": {"roadside": 4, "farmland": 3, "hilltop": 3, "woodland": 3, "dark woods": 2, "snow": 2, "waste": 2, "below a ruin": 2, "in the rock": 1},
+    "scale": {"scene": 3, "small": 4, "medium": 4, "landmark": 1},
+    "purpose": {
+      "tollhouse": 1, "mill": 1, "chapel": 1, "court": 1, "inn": 1, "forge": 1, "brewery": 1, "school": 1, "library": 1, "observatory": 1, "hospital": 1, "prison": 1,
+      "kennel": 1, "mine": 1, "ossuary": 1, "bathhouse": 1, "tannery": 1, "bell foundry": 1, "theatre": 1, "glasshouse": 1, "post house": 1, "quarantine gate": 1, "ferry house": 1,
+      "gallows": 1, "stone circle": 1, "signal fire": 1, "camp": 1, "orchard": 1, "shrine": 1, "market": 1, "monastery": 1, "fortress": 1, "storehouse": 1
+    },
+    "civilization": {"illagers": 4, "villagers": 2, "a silent order": 1, "witches": 1, "miners": 1, "traders": 1, "scholars": 1, "nobody knows": 1},
+    "architecture": {"logs": 2, "timber frame": 3, "white stone": 2, "black stone": 2, "brick": 2, "bone and stone": 1, "copper and stone": 1, "mud and thatch": 1, "canvas and poles": 1},
+    "history": {"in service": 4, "in service, corrupt": 3, "left in haste": 2, "left in good order": 1, "burned": 1, "taken over": 2, "shut from outside": 1, "kept by the last one": 2},
+    "occupants": {"illagers": 5, "undead": 3, "villagers": 2, "witches": 1, "beasts": 1, "spiders": 1, "nobody": 2},
+    "activity": {"look": 2, "search": 3, "sneak": 2, "storm": 2, "free": 2, "climb": 1, "descend": 2, "trade": 1},
+    "emotion": {"unease": 4, "pity": 2, "dry humor": 2, "dread": 3, "calm": 1, "greed": 1, "awe": 1, "guilt": 1},
+    "rarity": {"common": 5, "uncommon": 3, "rare": 1},
+    "freedom": {"strict": 2, "usual": 5, "wild": 1}
+  },
+  "rooms": {
+    "gallows": 0, "stone circle": 0, "signal fire": 0, "camp": 0, "orchard": 0,
+    "shrine": 1, "market": 0,
+    "tollhouse": 4, "mill": 3, "chapel": 3, "court": 5, "inn": 5, "forge": 4, "brewery": 4, "school": 4, "library": 5, "observatory": 4, "hospital": 4, "prison": 4, "kennel": 4,
+    "mine": 5, "ossuary": 4, "bathhouse": 4, "tannery": 4, "bell foundry": 4, "theatre": 4, "glasshouse": 3, "post house": 4, "quarantine gate": 4, "ferry house": 3, "storehouse": 3,
+    "monastery": 10, "fortress": 12
+  },
+  "rules": [
+    {"id": "R-001", "when": {"scale": ["scene"]}, "rooms": {"max": 1}, "why": "a scene has no rooms: it is one drawing", "see": "mods/poi/README.md, slop_poi:scene"},
+    {"id": "R-002", "when": {"scale": ["small", "medium"]}, "rooms": {"min": 1, "max": 9}, "why": "a single building is planned from rooms and holds about nine", "see": "mods/poi/README.md, purpose"},
+    {"id": "R-003", "when": {"scale": ["landmark"]}, "rooms": {"min": 10}, "why": "a landmark is put together from several buildings", "see": "mods/poi/README.md, parts"},
+    {"id": "R-004", "when": {"scale": ["landmark"]}, "only": {"site": ["farmland", "hilltop", "woodland", "waste", "snow"]}, "why": "the land is shaped around a landmark, above the ground only", "see": "mods/poi/README.md, Large places"},
+    {"id": "R-005", "when": {"scale": ["scene"]}, "only": {"site": ["roadside", "farmland", "hilltop", "woodland", "dark woods", "snow", "waste"], "activity": ["look", "search"]}, "why": "a scene stands on the land and has nothing to climb or open", "see": "mods/poi/README.md, slop_poi:scene"},
+    {"id": "R-006", "when": {"site": ["below a ruin", "in the rock"]}, "only": {"activity": ["descend", "search", "sneak", "free"]}, "why": "the way in leads down", "see": "mods/poi/README.md, slop_poi:underground"},
+    {"id": "R-007", "when": {"activity": ["trade"]}, "only": {"occupants": ["villagers"], "history": ["in service", "in service, corrupt", "kept by the last one"]}, "why": "only villagers trade, and nobody does in a ruin", "see": "mods/poi/README.md, Keys and vaults"},
+    {"id": "R-008", "when": {"activity": ["storm", "free", "sneak"]}, "only": {"occupants": ["illagers", "undead", "witches", "spiders"]}, "why": "there has to be somebody to get past", "see": "mods/places/README.md"},
+    {"id": "R-009", "when": {"history": ["burned"]}, "only": {"occupants": ["nobody", "undead", "spiders", "beasts"], "activity": ["look", "search", "descend"]}, "why": "a burned place keeps no guards and no captives", "see": "mods/poi/README.md, history"},
+    {"id": "R-010", "when": {"history": ["left in haste", "left in good order"]}, "only": {"occupants": ["nobody", "undead", "spiders", "beasts"]}, "why": "who left isn't there", "see": "mods/poi/README.md, history"},
+    {"id": "R-011", "when": {"activity": ["free"]}, "only": {"history": ["in service", "in service, corrupt", "taken over"]}, "why": "captives need somebody who feeds them", "see": "mods/poi/README.md, Inside a room"},
+    {"id": "R-012", "when": {"activity": ["climb"]}, "only": {"purpose": ["observatory", "prison", "mill", "signal fire", "monastery", "fortress", "chapel"]}, "why": "only a tower has a reason to go up", "see": "mods/poi/README.md, floors"},
+    {"id": "R-013", "when": {"architecture": ["canvas and poles"]}, "only": {"purpose": ["camp", "market", "hospital", "theatre", "post house"]}, "why": "nobody builds the rest of canvas", "see": ""},
+    {"id": "R-014", "when": {"purpose": ["mine"]}, "only": {"site": ["hilltop", "waste", "snow", "in the rock"]}, "why": "one digs where rock is near", "see": ""},
+    {"id": "R-015", "when": {"civilization": ["illagers"]}, "only": {"occupants": ["illagers", "nobody", "undead", "beasts"]}, "why": "others would only be there as captives", "see": ""},
+    {"id": "R-016", "when": {"activity": ["look"]}, "only": {"occupants": ["nobody", "villagers", "beasts"]}, "why": "one looks where nobody is in the way", "see": ""}
+  ],
+  "derived": [
+    {"id": "D-001", "what": "combat", "when": {"occupants": ["nobody", "villagers"]}, "is": "none"},
+    {"id": "D-002", "what": "combat", "when": {"activity": ["storm"], "scale": ["landmark"]}, "is": "heavy"},
+    {"id": "D-003", "what": "combat", "when": {"activity": ["look", "search"]}, "is": "light"},
+    {"id": "D-004", "what": "combat", "when": {}, "is": "medium"},
+    {"id": "D-010", "what": "floors", "when": {"activity": ["descend"]}, "is": "1 to 3 down, none up", "why": "a place that may go both ways keeps its goal above the ground"},
+    {"id": "D-011", "what": "floors", "when": {"activity": ["climb"]}, "is": "2 to 4 up, none down"},
+    {"id": "D-012", "what": "floors", "when": {"scale": ["scene"]}, "is": "none"},
+    {"id": "D-013", "what": "floors", "when": {}, "is": "1, perhaps a cellar"},
+    {"id": "D-020", "what": "key", "when": {"scale": ["scene"]}, "is": "none"},
+    {"id": "D-021", "what": "key", "when": {"activity": ["trade"]}, "is": "sold by who lives there"},
+    {"id": "D-022", "what": "key", "when": {"activity": ["free"]}, "is": "on a guard, or known to the captive"},
+    {"id": "D-023", "what": "key", "when": {"activity": ["storm", "sneak", "descend", "climb"]}, "is": "on a guard or on its hook"},
+    {"id": "D-024", "what": "key", "when": {}, "is": "none"}
+  ],
+  "wrong": {
+    "unease": ["One thing is counted every day, and the number is always one too high.", "Everything is ready for a guest whose name nobody will say.", "All doors open outwards but one."],
+    "pity": ["Whoever lived here went on working for somebody who had long stopped coming.", "A child's height is marked on a post, and the marks go on after it stopped growing.", "They shared the last of everything into equal parts, and nobody took theirs."],
+    "dry humor": ["The rules on the wall were kept to the letter, and that is what went wrong.", "Somebody was paid to guard an empty room and did it well.", "The complaint is still waiting for an answer."],
+    "dread": ["It was shut from the outside, in a hurry, with whatever was at hand.", "The marks of use stop at one line, and nobody crosses it.", "They feed something, and the bowls get larger."],
+    "calm": ["Somebody still sweeps.", "Nothing happened here, and it took all their care.", "The water is fresh."],
+    "greed": ["What is worth most lies in plain sight, and everybody walks around it.", "They dug for it under their own beds.", "The scales are honest. The weights aren't."],
+    "awe": ["It is far too large for what it was for.", "They began something that four lives couldn't finish, and went on.", "The light falls on one spot on one day, and somebody waits there."],
+    "guilt": ["The list of names is complete, and the last is the writer's.", "They built it to make up for something next door.", "The best room is for whoever they wronged. It has never been used."]
+  }
+}

@@ -35,7 +35,10 @@ public final class Review {
 
     /** The most blocks of either side that a place of this recipe can use. */
     public static int widest(Recipe recipe) {
-        return recipe.assembly().isPresent() ? ComposeStep.MOST_WIDE : WIDEST;
+        if (recipe.assembly().isPresent()) {
+            return ComposeStep.MOST_WIDE;
+        }
+        return recipe.poi().storey() > 0 ? LayoutStep.MOST_WIDE_PART : WIDEST;
     }
 
     /**

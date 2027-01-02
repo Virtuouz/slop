@@ -1,0 +1,8 @@
+{
+  "at": "wall",
+  "keep": true,
+  "structures": [
+    "slop_places:furniture/bee_warden/bed_comb_0",
+    "slop_places:furniture/bee_warden/bed_comb_1"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "category": "living",
+  "form": "round",
+  "inside": {
+    "theme": "slop_poi:storeroom"
+  },
+  "needs": [
+    "slop_places:weavers_prospect/tents"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:weavers_prospect/tents",
+      "slop_places:weavers_prospect/dead_fire",
+      "slop_poi:crates",
+      "slop_places:weavers_prospect/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 11,
+      "min": 8
+    },
+    "width": {
+      "max": 10,
+      "min": 8
+    }
+  }
+}

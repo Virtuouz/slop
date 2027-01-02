@@ -1,0 +1,36 @@
+{
+  "category": "ceremonial",
+  "inside": {
+    "theme": "slop_poi:barracks"
+  },
+  "lifts": [
+    "not_at_entrance"
+  ],
+  "needs": [
+    "slop_places:hunters_lodge/empty_mount",
+    "slop_places:hunters_lodge/turned_heads"
+  ],
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:hunters_lodge/empty_mount",
+      "slop_places:hunters_lodge/long_fire",
+      "slop_places:hunters_lodge/turned_heads",
+      "slop_places:hunters_lodge/his_chair",
+      "slop_places:hunters_lodge/lamp"
+    ]
+  },
+  "size": {
+    "height": {
+      "max": 7,
+      "min": 6
+    },
+    "length": {
+      "max": 11,
+      "min": 9
+    },
+    "width": {
+      "max": 9,
+      "min": 7
+    }
+  }
+}

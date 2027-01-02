@@ -1,0 +1,280 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:chiseled_stone_bricks",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:polished_andesite",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:gray_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:polished_andesite",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:soul_lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:cobblestone",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:stone_brick_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:bone_block",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:quartz_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:quartz_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:bone_block",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:bone_block",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:stone_bricks",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:stone_brick_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "fence": {
+        "column": [
+          "minecraft:stone_bricks",
+          "minecraft:iron_bars"
+        ],
+        "every": 5,
+        "gaps": 0.25,
+        "out": 8,
+        "post": [
+          "minecraft:stone_bricks",
+          "minecraft:stone_bricks",
+          "minecraft:skeleton_skull[rotation=0]"
+        ]
+      },
+      "things": [
+        {
+          "along": {
+            "max": -3,
+            "min": -3
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 2,
+            "min": 2
+          },
+          "piece": "slop_places:patient_ossuary/skull_l0"
+        },
+        {
+          "along": {
+            "max": -3,
+            "min": -3
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 5,
+            "min": 5
+          },
+          "piece": "slop_places:patient_ossuary/skull_l1"
+        },
+        {
+          "along": {
+            "max": -3,
+            "min": -3
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 8,
+            "min": 8
+          },
+          "piece": "slop_places:patient_ossuary/skull_l2"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": 3
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 2,
+            "min": 2
+          },
+          "piece": "slop_places:patient_ossuary/skull_r0"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": 3
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 5,
+            "min": 5
+          },
+          "piece": "slop_places:patient_ossuary/skull_r1"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": 3
+          },
+          "drape": true,
+          "from": "front",
+          "out": {
+            "max": 8,
+            "min": 8
+          },
+          "piece": "slop_places:patient_ossuary/skull_r2"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": -3
+          },
+          "from": "left",
+          "out": {
+            "max": 4,
+            "min": 2
+          },
+          "piece": "slop_places:patient_ossuary/ribs"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "drape": true,
+          "from": "right",
+          "out": {
+            "max": 4,
+            "min": 2
+          },
+          "piece": "slop_places:patient_ossuary/dug_grave"
+        },
+        {
+          "along": {
+            "max": 7,
+            "min": -7
+          },
+          "from": "right",
+          "out": {
+            "max": 7,
+            "min": 5
+          },
+          "piece": "slop_places:patient_ossuary/tree"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false,
+      "pitch": 2,
+      "tower": [
+        {
+          "id": "slop_poi:cone"
+        }
+      ]
+    },
+    "sod": true,
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:ledge",
+      "spacing": 3,
+      "support": "slop_poi:buttress"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:cone"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:slit"
+    }
+  ]
+}
