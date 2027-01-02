@@ -1,0 +1,15 @@
+{
+ "item":"hatchet", "parts":["axe_head","short_grip"], "both":false,
+ "damage":9.35,"speed":1.4,"swings":["right","left"],
+ "on_hit":true,"buffer":1,"variants":["chops","signature","main_shield"],
+ "prefix":13,"branches":{"air":"into-jump","crouch":"into-crouch","sprint":"into-sprint","back":"into-back","left":"into-left","right":"into-right"},
+ "hold":[20,20],
+ "graphs":{
+   "main":[["air","jump"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],[null,"main"]],
+   "plain":[["air","jump"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],[null,"chops"]],
+   "high":[[null,"signature"]],
+   "shield":[[null,"main-shield"]],
+   "special":[[null,"special"]]
+ },
+ "lang":{"item.slop_weapons.hatchet":"Iron Hatchet"}
+}
