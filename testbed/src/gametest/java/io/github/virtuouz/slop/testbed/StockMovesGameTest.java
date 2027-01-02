@@ -183,6 +183,8 @@ public final class StockMovesGameTest implements FabricGameTest {
             try (var in = getClass().getResourceAsStream(path)) {
                 if (in == null) throw new IOException("missing clip");
                 clip = Clip.read(in.readAllBytes());
+                // Every weapon at once would fill the test server's memory.
+                if (clips.size() >= 32) clips.clear();
                 clips.put(id, clip);
             }
         }
