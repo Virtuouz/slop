@@ -1,0 +1,8 @@
+{
+  "scratch": "slop_combat:hammer/scratch",
+  "stone": "slop_combat:hammer/stone",
+  "blow": "slop_combat:hammer/blow",
+  "water": "slop_combat:hammer/water",
+  "hit": "slop_combat:hammer/hit",
+  "quake": "slop_combat:hammer/slam"
+}

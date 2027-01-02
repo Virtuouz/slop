@@ -42,6 +42,7 @@ import io.github.virtuouz.slop.bosses.scene.step.BossSteps;
 import io.github.virtuouz.slop.bosses.shatter.IslandBreaks;
 import io.github.virtuouz.slop.bosses.sky.SkyBreaks;
 import io.github.virtuouz.slop.bosses.wound.Wounds;
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.combat.WeakStates;
@@ -62,6 +63,8 @@ public final class SlopBosses implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        BossBlows.fighters((mob, player) ->
+                mob instanceof Boss boss && boss.fight().fighters().contains(player.getUUID()));
         BossConfig.register();
         Bosses.register();
         AvelineParticles.register();

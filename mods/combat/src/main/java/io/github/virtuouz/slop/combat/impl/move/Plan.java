@@ -335,7 +335,8 @@ public record Plan(
                             if (Dodge.outside(dodge.ticks(), base.ticks())
                                     || Dodge.outside(distance, base.distance()))
                                 SlopCombat.LOGGER.warn(
-                                        "{}roll differs by more than 25%: {} ticks / {} blocks, base {} ticks / {} blocks",
+                                        "{}roll differs by more than 25%: {} ticks / {} blocks,"
+                                                + " base {} ticks / {} blocks",
                                         where,
                                         dodge.ticks(),
                                         distance,
@@ -371,6 +372,10 @@ public record Plan(
                         require(!automatic || exit.late() == 0, where + "auto late must be zero");
                         var prior = variants.computeIfAbsent(exit.on(), k -> new ArrayList<>());
                         for (var other : prior) {
+                            // Press snapshots choose the first still reachable handoff.
+                            if (exit.on() == Profile.Request.LIGHT
+                                    && other.when().contains(Profile.Condition.PRESS)
+                                    && exit.yieldAt() > other.yieldAt() + other.late()) continue;
                             require(
                                     exit.open() == other.open()
                                             && exit.yieldAt() == other.yieldAt()
@@ -465,7 +470,8 @@ public record Plan(
             if (Math.abs(damage - blow.damage()) > 1e-6
                     || Math.abs(stagger - blow.stagger()) > 1e-6)
                 SlopCombat.LOGGER.warn(
-                        "{}blow {} uses profile damage {} and stagger {} instead of graph {} and {}",
+                        "{}blow {} uses profile damage {} and stagger {} instead of graph {} and"
+                                + " {}",
                         where,
                         blow.id(),
                         damage,

@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.Vec3;
 
 /** A dark split between banks of displaced floor. Bake the clipped faces on first sight. */
-final class MarkLayer implements FxLayer {
+final class MarkLayer implements GroundMark {
     private final MarkPlan plan;
     private final Ground ground = new Ground();
     private final List<Patch> patches = new ArrayList<>();
@@ -25,12 +25,23 @@ final class MarkLayer implements FxLayer {
     private record Patch(int until, int light, Corner a, Corner b, Corner c, Corner d) {}
 
     private record Corner(double x, double y, double z, float rise, int rgb, float u, float v) {
-        void draw(FxDraw d, VertexConsumer out, int light, float alpha, float lift) {
+        void draw(
+                FxDraw d,
+                VertexConsumer out,
+                int light,
+                float alpha,
+                float lift,
+                float emission,
+                int glowColor) {
+            int color =
+                    emission > 0
+                            ? net.minecraft.util.FastColor.ARGB32.lerp(emission, rgb, glowColor)
+                            : rgb;
             out.addVertex(
                             (float) (x - d.eye.x),
                             (float) (y - d.eye.y + rise * lift),
                             (float) (z - d.eye.z))
-                    .setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, (int) (255 * alpha))
+                    .setColor(color >> 16 & 255, color >> 8 & 255, color & 255, (int) (255 * alpha))
                     .setUv(u, v)
                     .setOverlay(OverlayTexture.NO_OVERLAY)
                     .setLight(light)
@@ -42,11 +53,11 @@ final class MarkLayer implements FxLayer {
         this.plan = plan;
     }
 
-    void retire(FxDraw d, boolean now) {
+    public void retire(FxDraw d, boolean now) {
         retireAt = Math.min(retireAt, d.in.get("age") + (now ? 0 : 6));
     }
 
-    boolean active(FxDraw d) {
+    public boolean active(FxDraw d) {
         return Math.min(retireAt, plan.duration().at(d.in)) > d.in.get("age");
     }
 
@@ -75,12 +86,19 @@ final class MarkLayer implements FxLayer {
         VertexConsumer out =
                 d.buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
         float lift = plan.lift() * alpha;
+        float glow = Math.clamp(plan.glow().at(d.in) * d.added, 0, 1);
+        int glowColor = plan.glowColor().colorAt(d.in);
         for (Patch patch : patches) {
             if (d.level > patch.until) continue;
-            patch.a.draw(d, out, patch.light, alpha, lift);
-            patch.b.draw(d, out, patch.light, alpha, lift);
-            patch.c.draw(d, out, patch.light, alpha, lift);
-            patch.d.draw(d, out, patch.light, alpha, lift);
+            float emission = patch.a.rgb == 0x271e21 ? glow : 0;
+            int light =
+                    emission > 0
+                            ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT
+                            : patch.light;
+            patch.a.draw(d, out, light, alpha, lift, emission, glowColor);
+            patch.b.draw(d, out, light, alpha, lift, emission, glowColor);
+            patch.c.draw(d, out, light, alpha, lift, emission, glowColor);
+            patch.d.draw(d, out, light, alpha, lift, emission, glowColor);
             d.vertices += 4;
         }
     }
@@ -142,13 +160,16 @@ final class MarkLayer implements FxLayer {
         Point k = b.point(-1, false), j = b.point(1, false);
         strip(d, until, 0x271e21, l, k, j, m);
         if (plan.lift() <= 0) return;
+        // A long score consists of many small marks. Keep its banks through the
+        // count-based detail change while the viewer is still close to the cut.
+        int banks = Math.min(until, plan.bankUntil());
         for (int side = -1; side <= 1; side += 2) {
             Point p = a.point(side * 1.4F, true);
             Point q = b.point(side * 1.4F, true);
-            strip(d, 0, 0x63514b, side < 0 ? l : m, side < 0 ? k : j, q, p);
+            strip(d, banks, 0x63514b, side < 0 ? l : m, side < 0 ? k : j, q, p);
             strip(
                     d,
-                    0,
+                    banks,
                     side < 0 ? 0xfff8ed : 0xb0a59d,
                     p,
                     q,
@@ -167,20 +188,43 @@ final class MarkLayer implements FxLayer {
                             && !d.surface.isAir()
                             && face.bounds().contains(frame.at().x, frame.at().z))
                         state = d.surface;
-                    var sprite =
-                            Minecraft.getInstance()
-                                    .getBlockRenderer()
-                                    .getBlockModelShaper()
-                                    .getParticleIcon(state);
+                    var game = Minecraft.getInstance();
+                    var model = game.getBlockRenderer().getBlockModel(state);
+                    var sprite = model.getParticleIcon();
+                    int color = rgb;
+                    if (plan.bankUntil() > 0 && rgb != 0x271e21) {
+                        var top =
+                                model.getQuads(
+                                        state,
+                                        net.minecraft.core.Direction.UP,
+                                        net.minecraft.util.RandomSource.create(
+                                                face.pos().asLong()));
+                        if (!top.isEmpty()) {
+                            var quad = top.getFirst();
+                            sprite = quad.getSprite();
+                            if (quad.isTinted()) {
+                                int tint =
+                                        game.getBlockColors()
+                                                .getColor(
+                                                        state,
+                                                        d.world,
+                                                        face.pos(),
+                                                        quad.getTintIndex());
+                                color =
+                                        net.minecraft.util.FastColor.ARGB32.multiply(
+                                                rgb | 0xff000000, tint);
+                            }
+                        }
+                    }
                     int light = LevelRenderer.getLightColor(d.world, face.pos().above());
                     patches.add(
                             new Patch(
                                     until,
                                     light,
-                                    corner(face, w, sprite, rgb),
-                                    corner(face, x, sprite, rgb),
-                                    corner(face, y, sprite, rgb),
-                                    corner(face, z, sprite, rgb)));
+                                    corner(face, w, sprite, color),
+                                    corner(face, x, sprite, color),
+                                    corner(face, y, sprite, color),
+                                    corner(face, z, sprite, color)));
                 });
     }
 

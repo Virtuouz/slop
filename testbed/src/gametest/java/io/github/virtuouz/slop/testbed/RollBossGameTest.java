@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.testbed;
 
 import com.mojang.authlib.GameProfile;
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.mobaffixes.behavior.Behaviors;
 import io.github.virtuouz.slop.mobaffixes.keyword.Keywords;
@@ -206,7 +207,18 @@ public final class RollBossGameTest implements FabricGameTest {
                         worn |= chestplate.getDamageValue() > 0;
                         int since = age - (arrives - rolls[run]);
                         if (run > 0 && (since == 0 || since == 8 && rolls == BEFORE_TWO)) {
-                            helper.assertTrue(Rolls.roll(player, ++number, 1, 0), "Roll refused");
+                            boolean rolled = Rolls.roll(player, ++number, 1, 0);
+                            if (since == 8 && rolls[run] == 7) {
+                                // The gap lets Cleave land one tick before the second input.
+                                // The player must still take the hit and cannot cancel the fall.
+                                helper.assertTrue(
+                                        hurts.contains(arrives)
+                                                && Knockdown.active(player)
+                                                && !rolled,
+                                        "second roll escaped cleave");
+                            } else
+                                helper.assertTrue(
+                                        rolled, "Roll refused at " + age + " before " + rolls[run]);
                         }
                         // Long enough to see the hit and what comes with it, too short for a next
                         // move.

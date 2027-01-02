@@ -14,6 +14,7 @@ import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.Support;
 import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
+import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.resources.ResourceLocation;
@@ -24,6 +25,17 @@ import org.junit.jupiter.api.Test;
 
 class PlantedTest {
     private static final Path MOD = Path.of(System.getProperty("slop.combat.folder"));
+
+    @Test
+    void distantPivotLoadsAndReleasesWithoutMovingNearbyPlants() {
+        var free = new Stance.Foot(new Vector3f(), new Vector3f(0, 0, -1));
+        var far = free.moved(8, 0, 0);
+        var close = free.moved(2, 0, 0);
+        assertEquals(free.sole(), Drawing.Plant.pivot(free, far, 0).sole());
+        assertEquals(4, Drawing.Plant.pivot(free, far, .375).sole().x, 1e-5);
+        assertEquals(far.sole(), Drawing.Plant.pivot(free, far, 1).sole());
+        assertEquals(close.sole(), Drawing.Plant.pivot(free, close, 0).sole());
+    }
 
     @Test
     void sword() throws Exception {

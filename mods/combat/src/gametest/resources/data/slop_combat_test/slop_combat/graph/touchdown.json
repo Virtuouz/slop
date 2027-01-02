@@ -1,0 +1,10 @@
+{
+  "ways": [{"to": "jump"}],
+  "nodes": {
+    "jump": {
+      "ticks": 47,
+      "clip": "slop_combat_test:flight",
+      "air_phase": {"fall": 12, "landing": 14}
+    }
+  }
+}

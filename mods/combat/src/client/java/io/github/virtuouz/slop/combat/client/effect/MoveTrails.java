@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.client.effect;
 
 import io.github.virtuouz.slop.combat.client.ClientSettings;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
+import io.github.virtuouz.slop.combat.client.pose.DrawnEdge;
 import io.github.virtuouz.slop.combat.client.pose.ItemGrip;
 import io.github.virtuouz.slop.combat.client.pose.Trail;
 import io.github.virtuouz.slop.combat.client.pose.TrailFiles;
@@ -11,6 +12,7 @@ import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Seen;
 import io.github.virtuouz.slop.combat.impl.pose.TrailPath.Cut;
+import io.github.virtuouz.slop.combat.impl.pose.TrailStyles.Profile;
 import io.github.virtuouz.slop.combat.impl.pose.TrailStyles.Style;
 import io.github.virtuouz.slop.core.api.combat.BladeModel;
 import io.github.virtuouz.slop.core.api.gear.Gear;
@@ -70,6 +72,7 @@ public final class MoveTrails {
         final Wake world = new Wake();
         final Wake own = new Wake();
         int action = -1;
+        boolean hammer;
         ItemStack stack = ItemStack.EMPTY;
         @Nullable Style style;
         @Nullable BladeModel.Edge edge;
@@ -120,8 +123,63 @@ public final class MoveTrails {
         }
     }
 
-    private record Light(Wake wake, Style style, String family, double now, boolean near) {
-        void paint(MultiBufferSource buffers) {
+    private record Light(
+            Wake wake,
+            Style style,
+            String family,
+            double now,
+            boolean near,
+            boolean hammer,
+            @Nullable Run run) {
+        private boolean contact(double time) {
+            if (run == null || style.profile() != Profile.CROWN) return false;
+            for (var blow : run.part().blows()) {
+                if (!blow.edge().equals("head")) continue;
+                double hit = blow.contact().orElse((blow.at().first() + blow.at().end()) * .5);
+                if (Math.abs(time - run.time(hit)) <= .05) return true;
+            }
+            return false;
+        }
+
+        void paint(WorldRenderContext context) {
+            var buffers = context.consumers();
+            if (hammer && style.profile() != Profile.THREAD && context.matrixStack() != null) {
+                var sweep =
+                        new SweptEdge(
+                                buffers.getBuffer(RenderType.debugQuads()),
+                                context.matrixStack().last(),
+                                context.camera().getPosition(),
+                                style,
+                                ClientSettings.get().trail());
+                wake.draw(
+                        now,
+                        style.sweepTicks(),
+                        (a, ageA, b, ageB) -> {
+                            var start = a.cut();
+                            var end = b.cut();
+                            if (end.time() <= start.time()) return;
+                            double speed =
+                                    start.tip().distanceTo(end.tip()) / (end.time() - start.time());
+                            double light = Math.clamp((speed - .17) / 1.55, 0, 1);
+                            sweep.section(
+                                    start.tip(),
+                                    start.inside(),
+                                    start.time(),
+                                    ageA,
+                                    a.lit() * light,
+                                    false,
+                                    contact(start.time()));
+                            sweep.section(
+                                    end.tip(),
+                                    end.inside(),
+                                    end.time(),
+                                    ageB,
+                                    b.lit() * light,
+                                    true,
+                                    contact(end.time()));
+                        });
+                return;
+            }
             Ribbon ribbon =
                     new Ribbon(
                             buffers.getBuffer(
@@ -135,7 +193,7 @@ public final class MoveTrails {
                             false,
                             style.profile(),
                             near);
-            wake.draw(now, style.ticks(), ribbon::move);
+            wake.draw(now, style.ticks(), hammer ? ribbon::drum : ribbon::move);
         }
     }
 
@@ -151,6 +209,7 @@ public final class MoveTrails {
 
     public static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(MoveTrails::world);
+        WorldRenderEvents.AFTER_ENTITIES.register(Chains::draw);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> BODIES.clear());
     }
 
@@ -187,7 +246,7 @@ public final class MoveTrails {
         BODIES.keySet().removeIf(id -> context.world().getEntity(id) == null);
         // Those of one texture are drawn together.
         LIGHTS.sort(Comparator.comparing(light -> light.style.texture(light.family)));
-        LIGHTS.forEach(light -> light.paint(context.consumers()));
+        LIGHTS.forEach(light -> light.paint(context));
         LIGHTS.clear();
     }
 
@@ -203,10 +262,17 @@ public final class MoveTrails {
             boolean inside,
             boolean near) {
         begin(player, hand, seen);
-        if (hand.style == null || hand.edge == null) {
+        if (hand.style == null || hand.edge == null && !hand.hammer) {
             return;
         }
-        double life = hand.style.ticks();
+        if (hand.hammer
+                && (ClientSettings.get().sparks() == 0
+                        || player != net.minecraft.client.Minecraft.getInstance().player
+                                && !ClientSettings.get().otherEffects())) {
+            hand.world.clear();
+            return;
+        }
+        double life = hand.hammer ? hand.style.sweepTicks() : hand.style.ticks();
         Strokes strokes = hand.strokes;
         if (seen == null) {
             hand.world.rest(now, life);
@@ -216,6 +282,13 @@ public final class MoveTrails {
                     strokes.start(),
                     life,
                     time -> {
+                        if (hand.hammer) {
+                            var run = seen.run();
+                            double scale = run.ask().length(hand.side);
+                            Vec3 a = seen.at("main", rim(run, true).scale(scale), time);
+                            Vec3 b = seen.at("main", rim(run, false).scale(scale), time);
+                            return a == null || b == null ? null : new Cut(time, a, b);
+                        }
                         String track = strokes.track(time);
                         Vec3 from = seen.at(track, hand.inside, time);
                         Vec3 to = seen.at(track, hand.tip, time);
@@ -224,8 +297,23 @@ public final class MoveTrails {
                     time -> inside && !strokes.loose(time) ? 0 : strokes.glow(time));
         }
         if (!hand.world.isEmpty()) {
-            LIGHTS.add(new Light(hand.world, hand.style, hand.edge.family(), now, near));
+            LIGHTS.add(
+                    new Light(
+                            hand.world,
+                            hand.style,
+                            hand.hammer ? "metal" : hand.edge.family(),
+                            now,
+                            near,
+                            hand.hammer,
+                            seen == null ? null : seen.run()));
         }
+    }
+
+    // Cross the drum diagonally so a stroke along its axis still has visible width.
+    private static Vec3 rim(Run run, boolean first) {
+        var edge = run.plan().graph().edges().get("head");
+        double radius = edge.getFirst().distanceTo(edge.getLast()) * 2 / 7;
+        return (first ? edge.getFirst() : edge.getLast()).add(0, 0, first ? -radius : radius);
     }
 
     private static void begin(Player player, Hand hand, @Nullable Seen seen) {
@@ -236,6 +324,7 @@ public final class MoveTrails {
         Run run = seen.run();
         hand.strokes.follow(run);
         hand.weapon(player, run.action());
+        hand.hammer = hand.side == Graph.Side.MAIN && HeadCues.active(run);
     }
 
     /**
@@ -258,6 +347,10 @@ public final class MoveTrails {
         }
         Hand hand = BODIES.computeIfAbsent(player.getId(), id -> new Body()).hand(side);
         begin(player, hand, seen);
+        if (hand.hammer && ClientSettings.get().sparks() == 0) {
+            hand.own.clear();
+            return;
+        }
         if (hand.style == null || hand.edge == null) {
             return;
         }
@@ -274,7 +367,14 @@ public final class MoveTrails {
                     life,
                     time -> {
                         // The drawing knows only the node that runs.
-                        BossTrails.Edge at = edge.apply(Math.max(time, start));
+                        double sample = Math.max(time, start);
+                        BossTrails.Edge at =
+                                hand.hammer && edge instanceof DrawnEdge drawn
+                                        ? drawn.drum(
+                                                sample,
+                                                rim(seen.run(), true),
+                                                rim(seen.run(), false))
+                                        : edge.apply(sample);
                         return new Cut(time, at.inside(), at.tip());
                     },
                     time -> strokes.loose(time) ? 0 : strokes.glow(time));
@@ -295,6 +395,6 @@ public final class MoveTrails {
                         true,
                         style.profile(),
                         true);
-        hand.own.draw(now, life, ribbon::move);
+        hand.own.draw(now, life, hand.hammer ? ribbon::drum : ribbon::move);
     }
 }

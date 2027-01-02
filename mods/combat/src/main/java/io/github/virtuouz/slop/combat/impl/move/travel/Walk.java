@@ -283,6 +283,7 @@ public final class Walk {
 
     Vec3 go(Run now, Stand before, long tick, double start, double end, boolean split) {
         runs(now);
+        HammerStep.enter(player, now);
         yaw = before.yaw();
         if (!split || start == tick - 1 || start == now.start()) Past.look(player, tick);
         boolean hitInAir = player.hurtTime > 0 && !Rules.Movement.floor(player);

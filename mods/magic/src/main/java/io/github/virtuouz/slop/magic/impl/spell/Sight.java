@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** The first body along a ray, including one the caster is standing in. */
-record Sight(Vec3 end, @Nullable Entity hit) {
+public record Sight(Vec3 end, @Nullable Entity hit) {
     @Nullable
     static LivingEntity body(@Nullable Entity entity) {
         return entity instanceof LivingEntity living
@@ -43,7 +43,17 @@ record Sight(Vec3 end, @Nullable Entity hit) {
         return mayHit(cast, entity);
     }
 
-    static Sight along(Cast cast, Vec3 from, Vec3 look, double range) {
+    public static Sight along(Cast cast, Vec3 from, Vec3 look, double range) {
+        return trace(cast, from, look, range, 0, false);
+    }
+
+    /** A physical body stops the line even if the caster may not harm it. */
+    public static Sight firstBody(Cast cast, double range, double radius) {
+        return trace(cast, cast.from(), cast.look(), range, radius, true);
+    }
+
+    private static Sight trace(
+            Cast cast, Vec3 from, Vec3 look, double range, double radius, boolean bodies) {
         Vec3 to = from.add(look.scale(range));
         if (!cast.level().isLoaded(BlockPos.containing(to))) return new Sight(from, null);
         Vec3 end =
@@ -64,8 +74,12 @@ record Sight(Vec3 end, @Nullable Entity hit) {
                                 new AABB(from, end).inflate(1),
                                 e ->
                                         e.getRootVehicle() != cast.caster().getRootVehicle()
-                                                && inSight(cast, e))) {
-            AABB box = entity.getBoundingBox();
+                                                && (!bodies
+                                                        ? inSight(cast, e)
+                                                        : body(e) != null
+                                                                && e.isAlive()
+                                                                && e.canBeHitByProjectile()))) {
+            AABB box = entity.getBoundingBox().inflate(radius);
             if (box.contains(from)) return new Sight(from, entity);
             var hit = box.clip(from, end);
             if (hit.isPresent()) {

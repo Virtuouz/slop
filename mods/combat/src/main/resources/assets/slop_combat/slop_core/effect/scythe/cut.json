@@ -1,0 +1,66 @@
+{
+  "life": {
+    "hold": 80,
+    "end": 0
+  },
+  "detail": [
+    9,
+    21
+  ],
+  "values": {
+    "speed_cut": {},
+    "distance_cut": {}
+  },
+  "layers": [
+    {
+      "kind": "slop_core:mark",
+      "lift": 0.185,
+      "bank_until": 2,
+      "size": {
+        "by": "speed_cut",
+        "points": [
+          [
+            0,
+            0.14
+          ],
+          [
+            1.4,
+            0.285
+          ]
+        ]
+      },
+      "duration": 80,
+      "fade": 15,
+      "length": {
+        "by": "distance_cut",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "strokes": [
+        {
+          "until": 2,
+          "points": [
+            {
+              "left": 0,
+              "forward": 0,
+              "width": 1
+            },
+            {
+              "left": 0,
+              "forward": 1,
+              "width": 0.85
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

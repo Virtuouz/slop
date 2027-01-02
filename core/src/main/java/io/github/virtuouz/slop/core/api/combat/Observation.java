@@ -179,6 +179,7 @@ public record Observation(Id id, Sample sample, String reason, Detail detail) {
             double staggerAfter,
             boolean interrupt,
             Point impulse,
+            double speed,
             String reaction,
             Optional<String> cue)
             implements Detail {}

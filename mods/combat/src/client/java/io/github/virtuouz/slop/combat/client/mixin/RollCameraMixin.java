@@ -21,6 +21,28 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Camera.class)
 abstract class RollCameraMixin {
     @Shadow private Vec3 position;
+
+    @Inject(
+            method = "setup",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/client/Camera;setPosition(DDD)V",
+                            ordinal = 0,
+                            shift = At.Shift.AFTER))
+    private void slop_combat$drive(
+            BlockGetter level,
+            Entity entity,
+            boolean detached,
+            boolean mirrored,
+            float partial,
+            CallbackInfo info) {
+        setPosition(
+                position.add(
+                        io.github.virtuouz.slop.combat.client.ShieldFrames.offset(
+                                entity, partial)));
+    }
+
     @Unique private final Shoulder slop_combat$shoulder = new Shoulder();
 
     // Leave the rest of setup (including other camera hooks) in place.

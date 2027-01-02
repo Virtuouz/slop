@@ -20,7 +20,18 @@ public record Bend(
         float twist,
         @Nullable Quaternionf wrist,
         float aside,
-        @Nullable Spine spine) {
+        @Nullable Spine spine,
+        @Nullable Sections sections) {
+    public Bend(
+            float angle,
+            float joint,
+            float twist,
+            @Nullable Quaternionf wrist,
+            float aside,
+            @Nullable Spine spine) {
+        this(angle, joint, twist, wrist, aside, spine, null);
+    }
+
     public Bend(float angle, float joint, float twist, @Nullable Quaternionf wrist, float aside) {
         this(angle, joint, twist, wrist, aside, null);
     }
@@ -41,6 +52,7 @@ public record Bend(
     }
 
     public Quaternionf rotation(float y) {
+        if (sections != null) return sections.rotation(y);
         if (spine != null) return spine.rotation(y);
         float how = part(y);
         return new Quaternionf().rotationX(angle * how).rotateY(twist * how);
@@ -49,11 +61,16 @@ public record Bend(
     public static final int MAX_PIECES = 10;
 
     public int pieces() {
+        if (sections != null) return 10;
         if (spine != null) return 8;
         return wrist == null ? 5 : MAX_PIECES;
     }
 
     public float cut(int i) {
+        if (sections != null)
+            return i <= 5
+                    ? sections.joint() * i / 5
+                    : sections.joint() + (sections.end() - sections.joint()) * (i - 5) / 5;
         if (spine != null) return 2 + i;
         if (i > 5) return CUFF + (PALM - CUFF) * (i - 5) / 5;
         return joint + HALF * (2F * i / 5 - 1);
@@ -73,6 +90,7 @@ public record Bend(
     }
 
     public Quaternionf end(Quaternionf turn) {
+        if (sections != null) return turn.mul(sections.last());
         if (spine != null) return turn.mul(spine.belt());
         turn.rotateX(angle).rotateY(twist);
         return wrist == null ? turn : turn.mul(wrist);
@@ -88,7 +106,8 @@ public record Bend(
     public static final Bend NONE = new Bend(0, 0, 0);
 
     public boolean straight() {
-        return spine == null
+        return sections == null
+                && spine == null
                 && wrist == null
                 && Math.abs(angle) < 1.0E-3F
                 && Math.abs(twist) < 1.0E-3F;
@@ -101,6 +120,7 @@ public record Bend(
 
     /** Moves a point of the straight box to where the bent one has it. */
     public Vector3f move(Vector3f p) {
+        if (sections != null) return sections.move(p);
         if (spine != null) return spine.move(p);
         if (wrist != null && p.y > CUFF) {
             if (p.y < PALM) {
@@ -147,6 +167,7 @@ public record Bend(
 
     /** Turns a direction as the box is turned {@code y} down. */
     public Vector3f turn(Vector3f direction, float y) {
+        if (sections != null) return rotation(y).transform(direction);
         if (spine != null) return rotation(y).transform(direction);
         if (wrist != null && y > CUFF) palm(y).transform(direction);
         float part = part(y);
@@ -154,12 +175,15 @@ public record Bend(
     }
 
     public Bend times(float how) {
+        if (sections != null) return how == 1 ? this : NONE.mix(this, how);
         if (spine != null) return NONE.mix(this, how);
         return new Bend(angle * how, joint, twist * how, mixWrist(null, wrist, how), aside);
     }
 
     /** Part of the way from this bend to another. */
     public Bend mix(Bend to, float how) {
+        if (sections != null || to.sections != null)
+            return how == 1 ? to : how == 0 ? this : Sections.shift(this, to, this, how);
         if (spine != null || to.spine != null) {
             if (how == 0) return this;
             if (how == 1) return to;

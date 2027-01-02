@@ -11,7 +11,7 @@
       "tilt": 40,
       "turn": [[0, 3, 20]],
       "step": [[0, 0, 0, 0], [0.5, 0, 0, 0.04], [3, 0, 0, 0.9], [18.75, 0, 0, 0.9]],
-      "blows": [{"id": "shoulder", "at": [3.2, 5], "track": "main", "edge": "blade", "radius": 0.05, "damage": 1.7, "stagger": 15}]
+      "blows": [{"id": "shoulder", "at": [3.2, 5], "track": "main", "edge": "blade", "radius": 0.05, "damage": 1.7, "stagger": 15, "knock_points": 20}]
     }
   }
 }

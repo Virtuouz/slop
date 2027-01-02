@@ -16,6 +16,7 @@ public record BurstPlan(
         float[] direction,
         float speed,
         float gravity,
+        float vertical,
         Curve size,
         int lifetime,
         float spin,
@@ -34,8 +35,10 @@ public record BurstPlan(
 
     static BurstPlan read(FxParams p) throws FxMistake {
         String texture = p.text("texture", "surface");
-        if (!texture.equals("surface") && !texture.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
-            throw p.mistake("texture", "surface or a picture like my_pack:effect/dust");
+        if (!texture.equals("splash")
+                && !texture.equals("surface")
+                && !texture.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
+            throw p.mistake("texture", "surface, splash or a picture like my_pack:effect/dust");
         }
         float[] direction = p.numbers("direction", 0, 1, 0);
         float length = new Vector3f(direction).length();
@@ -49,6 +52,7 @@ public record BurstPlan(
                 direction,
                 p.number("speed", .3F, 0, 4),
                 p.number("gravity", .04F, -1, 1),
+                p.number("vertical", 1, 0, 2),
                 p.curve("size", .14F),
                 p.whole("lifetime", 16, 1, 200),
                 p.number("spin", 18, -360, 360),
@@ -89,6 +93,7 @@ public record BurstPlan(
                                     (float) (r * Math.cos(angle)),
                                     (float) y,
                                     (float) (r * Math.sin(angle))));
+            velocity.y *= vertical;
             velocity.mul(speed * (.55F + .45F * random.nextFloat()) * Math.clamp(strength, 0, 4));
             pieces[i] =
                     new Piece(

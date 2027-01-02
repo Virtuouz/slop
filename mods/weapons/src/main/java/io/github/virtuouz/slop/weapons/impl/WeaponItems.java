@@ -44,6 +44,7 @@ public final class WeaponItems {
         register(id("ultra_greatsword"), ULTRA_GREATSWORD);
         register(id("short_bow"), SHORT_BOW);
         register(id("long_bow"), LONG_BOW);
+        WeaponEntries.ITEMS.forEach((name, entry) -> register(id(name), new MeleeWeapon(entry)));
         Registry.register(BuiltInRegistries.ITEM, LooseBlade.id(), LooseBlade.ITEM);
         Bones.register();
         Arrows.register();
@@ -75,7 +76,14 @@ public final class WeaponItems {
                                 .toList());
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries ->
-                        ALL.stream().filter(item -> item != GREAT_HAMMER).forEach(entries::accept));
+                        ALL.stream()
+                                .filter(item -> item != GREAT_HAMMER)
+                                .filter(item -> {
+                                    var id = BuiltInRegistries.ITEM.getKey(item);
+                                    return !id.getNamespace().equals(SlopWeapons.MOD_ID)
+                                            || !WeaponEntries.ITEMS.containsKey(id.getPath());
+                                })
+                                .forEach(entries::accept));
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             WeaponRegistries.problems(server.registryAccess()).forEach(SlopWeapons.LOGGER::warn);
             NamedWeapons.problems(server.registryAccess()).forEach(SlopWeapons.LOGGER::warn);

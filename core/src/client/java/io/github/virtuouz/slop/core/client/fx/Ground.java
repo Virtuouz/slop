@@ -50,6 +50,37 @@ final class Ground {
         return null;
     }
 
+    private List<Face> column(int x, int z) {
+        long key = ChunkPos.asLong(x, z);
+        List<Face> faces = columns.get(key);
+        if (faces == null) {
+            faces = sample(world, x, z, origin.y, 1.01);
+            columns.put(key, faces);
+        }
+        return faces;
+    }
+
+    /** A band on an unbroken plane can be drawn without clipping each sector per frame. */
+    @Nullable
+    Face plane(float radius) {
+        Face plane = null;
+        for (int x = Mth.floor(origin.x - radius); x < origin.x + radius; x++) {
+            for (int z = Mth.floor(origin.z - radius); z < origin.z + radius; z++) {
+                var faces = column(x, z);
+                if (faces.size() != 1) return null;
+                Face face = faces.getFirst();
+                var b = face.bounds;
+                if (b.x() != x
+                        || b.z() != z
+                        || b.endX() != x + 1
+                        || b.endZ() != z + 1
+                        || plane != null && plane.y != face.y) return null;
+                plane = face;
+            }
+        }
+        return plane;
+    }
+
     void project(List<Point> polygon, Painter painter) {
         double minX = Double.POSITIVE_INFINITY, minZ = minX;
         double maxX = Double.NEGATIVE_INFINITY, maxZ = maxX;
@@ -65,13 +96,7 @@ final class Ground {
                 && maxZ <= origin.z + 16)) return;
         for (int x = Mth.floor(minX); x < maxX; x++) {
             for (int z = Mth.floor(minZ); z < maxZ; z++) {
-                long key = ChunkPos.asLong(x, z);
-                List<Face> faces = columns.get(key);
-                if (faces == null) {
-                    faces = sample(world, x, z, origin.y, 1.01);
-                    columns.put(key, faces);
-                }
-                for (Face face : faces) {
+                for (Face face : column(x, z)) {
                     List<Point> clipped = face.bounds.clip(polygon);
                     for (int j = 1; j + 1 < clipped.size(); j += 2) {
                         painter.paint(

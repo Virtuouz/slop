@@ -57,7 +57,13 @@ public record Charge(double walk, List<Level> levels) {
 
     public Run advance(Run run, double at, boolean release) {
         String next = release ? level(run.before() + (at - run.start())).node : run.node();
-        return run.linked(run.plan(), run.ask(), next, at, run.plan().node(next).from(), true);
+        var part = run.plan().node(next);
+        // A package has one lowering take. Stay at its loaded end for longer holds.
+        double offset =
+                !release && run.plan().graph().charges().containsKey(next)
+                        ? Math.max(0, part.ticks() - 1)
+                        : 0;
+        return run.linked(run.plan(), run.ask(), next, at, part.from() + offset, true);
     }
 
     /** Authored velocity stored by the spin, independent of the phase where the key went up. */

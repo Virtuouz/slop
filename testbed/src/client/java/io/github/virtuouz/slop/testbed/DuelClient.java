@@ -26,7 +26,10 @@ import net.minecraft.world.phys.Vec3;
 
 public final class DuelClient implements ClientModInitializer {
     private static final boolean CLOCK = Boolean.getBoolean("slop.duel.clock");
-    private static boolean filming;
+    static final boolean MOTION = Boolean.getBoolean("slop.duel.motion");
+    private static boolean filming, nativeSpeed, rush;
+    private static int frame;
+    private static long first;
     private static long next;
     private static long roll = -1000;
 
@@ -69,15 +72,25 @@ public final class DuelClient implements ClientModInitializer {
         String start = Duel.read((Duel.row + 1) + ".start");
         if (!start.isEmpty()) {
             Duel.row++;
+            rush = Set.of("carry", "charge").contains(Duel.read(Duel.row + ".case"));
+            if (rush) game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             Duel.start = Long.parseLong(start);
             keys = Duel.read(Duel.row + "." + Duel.SIDE).split("\n");
             touched.clear();
             elapsed = 0;
+            if (MOTION) {
+                nativeSpeed = Duel.read(Duel.row + ".commands").startsWith("tick rate 20");
+                filming = false;
+                frame = 0;
+                game.options.hideGui = true;
+                game.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
             last = null;
         }
         if (Duel.row == 0) return;
         long ms = System.currentTimeMillis() - Duel.start;
         if (ms < 0) return;
+        Duel.pace(game.player);
         for (String command : keys) {
             if (command.startsWith(elapsed + " ")) {
                 String key = command.substring(command.indexOf(' ') + 1);
@@ -86,12 +99,17 @@ public final class DuelClient implements ClientModInitializer {
             }
         }
         elapsed++;
+        if (game.player.isBlocking()) Duel.event("braced", game.player.position());
         if (RollCurve.protects(
                 Duel.tick - roll, (int) Math.round(RollConfig.DEFAULT.protectionSeconds() * 20)))
             Duel.event("inferred", roll);
-        filming = ms < (CLOCK ? 3300 : 2000);
+        filming =
+                MOTION
+                        ? ms < (nativeSpeed ? 8875 : 35500)
+                        : ms < (CLOCK || DartTrial.ENABLED ? 3300 : 2000);
         if (ClientRolls.perfectDodge() != null) Duel.event("dodge", game.player.getId());
         for (var player : game.level.players()) {
+            if (player.getScoreboardName().equals("Blue")) Duel.event("travel", player.position());
             Duel.span(player, ClientRuns.protection(player));
             var seen = ClientRuns.of(player.getId());
             Duel.move(player, seen == null ? null : seen.run());
@@ -155,9 +173,66 @@ public final class DuelClient implements ClientModInitializer {
         }
     }
 
+    static void sampleRush(java.util.function.Consumer<String> log) {
+        var game = Minecraft.getInstance();
+        var player = game.player;
+        if (player == null) return;
+        float partial = game.gameRenderer.getMainCamera().getPartialTickTime();
+        for (var mob :
+                game.level.getEntitiesOfClass(
+                        net.minecraft.world.entity.monster.Zombie.class,
+                        player.getBoundingBox().inflate(12))) {
+            if (!mob.isAlive()) continue;
+            var p =
+                    new Vec3(player.xOld, player.yOld, player.zOld)
+                            .lerp(player.position(), partial);
+            var q = new Vec3(mob.xOld, mob.yOld, mob.zOld).lerp(mob.position(), partial);
+            var a =
+                    p.add(
+                            io.github.virtuouz.slop.combat.client.ShieldFrames.offset(
+                                    player, partial));
+            var b = q.add(io.github.virtuouz.slop.combat.client.ShieldFrames.offset(mob, partial));
+            log.accept(
+                    p.z
+                            + "/"
+                            + q.z
+                            + "/"
+                            + a.z
+                            + "/"
+                            + b.z
+                            + "/"
+                            + b.x
+                            + "/"
+                            + a.x
+                            + "/"
+                            + mob.getId());
+        }
+    }
+
     public static void drawn() {
+        if (rush) {
+            if (Duel.SIDE.equals("Blue")) sampleRush(data -> Duel.event("frame", data));
+            return;
+        }
         if (!filming) return;
         long time = System.currentTimeMillis();
+        if (MOTION) {
+            var game = Minecraft.getInstance();
+            long now =
+                    3L * game.player.tickCount
+                            + Math.round(game.getTimer().getGameTimeDeltaPartialTick(false) * 3);
+            if (frame == 0) first = now;
+            if (now - first < frame) return;
+            int i = (int) (now - first);
+            frame = i + 1;
+            Duel.event("sample", i + "\t" + Trace.motion());
+            if (!nativeSpeed)
+                Film.save(
+                        game,
+                        Duel.DIR.resolve(Duel.SIDE + "-" + Duel.row + "-" + i + ".png").toFile(),
+                        false);
+            return;
+        }
         if (time < next) return;
         next = time + (CLOCK ? 1 : 200);
         try (var image = Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget())) {

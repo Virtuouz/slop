@@ -489,6 +489,12 @@ public final class Sync {
         tell(body, snapshot(body, run, footing));
     }
 
+    // Send the first step and alternate thereafter. World tick parity used to shift
+    // the first prediction correction by one full step on otherwise identical swings.
+    static boolean turnSample(long tick, double start) {
+        return (tick - (long) Math.floor(start)) % 2 == 1;
+    }
+
     /**
      * The engine moved a body in a move for a tick. Players' games move a creature by its file, so
      * they only hear of what the file doesn't say: a wall, a fall or a push, and while it turns
@@ -505,7 +511,7 @@ public final class Sync {
                         .add(Travel.wanted(run, footing.from(), footing.tick()));
         double at = run.tick(footing.tick());
         boolean turns =
-                footing.tick() % 2 == 0
+                turnSample(footing.tick(), run.start())
                         && !run.step().isEmpty()
                         && run.part().turn().stream()
                                 .anyMatch(turn -> at >= turn.first() && at <= turn.end() + 2);

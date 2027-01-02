@@ -10,6 +10,7 @@ import io.github.virtuouz.slop.combat.impl.move.Track;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.OwnHold;
+import io.github.virtuouz.slop.combat.impl.pose.Spine;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import java.util.function.Predicate;
 import net.minecraft.world.phys.Vec3;
@@ -48,6 +49,19 @@ public final class Drawing {
 
         public int edge() {
             return loaded == null ? 0 : loaded.point().endsWith("_toe") ? -2 : 2;
+        }
+
+        /** Step onto a distant pivot and unload it before it can pull the torso off the hands. */
+        public Stance.Foot approach(Stance.Foot free, Stance.Foot planted, double tick) {
+            if (loaded == null) return planted;
+            double margin = Math.min(tick - loaded.from(), loaded.to() - tick);
+            return pivot(free, planted, margin);
+        }
+
+        static Stance.Foot pivot(Stance.Foot free, Stance.Foot planted, double margin) {
+            float end = (float) Math.clamp(1 - margin / .75, 0, 1);
+            float excess = Math.clamp((free.sole().distance(planted.sole()) - 3) / 4, 0, 1);
+            return planted.mix(free, excess * end * end * (3 - 2 * end));
         }
 
         public void clear() {
@@ -113,14 +127,28 @@ public final class Drawing {
                                                 .lerp(local, (float) (1 - until / 1.5)),
                                         free.knee());
                     }
+                    // A shortened stride can leave the released toe grazing the floor
+                    // as the foot comes off its old world anchor. Clear the edge first.
+                    float lift =
+                            support.art().strike().containsKey("haft")
+                                    ? (float) Math.min(.65, Math.min(tick - span.from(), until))
+                                    : 0;
                     return free.moved(
-                            correction.x * left, correction.y * left, correction.z * left);
+                            correction.x * left, correction.y * left - lift, correction.z * left);
                 }
                 var point = support.feet().get(span.point()).at(tick);
                 Vector3d p = point.place();
                 if (mirror) p.x = -p.x;
                 Vec3 at = accepted.world(p, 0, 0);
-                if (loaded != span || span.mode() == Support.Mode.SLIDE) {
+                // A new step direction can replace the clip underneath a loaded toe.
+                boolean continuing =
+                        loaded != null
+                                && (support.art().strike().containsKey("haft")
+                                        || loaded.to() == span.from()
+                                                && span.mode() == Support.Mode.PIVOT)
+                                && loaded.mode() == Support.Mode.PIVOT
+                                && loaded.point().equals(span.point());
+                if ((!continuing && loaded != span) || span.mode() == Support.Mode.SLIDE) {
                     anchor = new Vec3(at.x, accepted.feet().y, at.z);
                 }
                 boolean drawn = support.art().cosmetic().containsKey("world_feet");
@@ -244,6 +272,40 @@ public final class Drawing {
         Limb otherLeg = limb(clip, "leg_l", "knee_l", 6, tick, mirrored);
         mainLeg = at(mainLeg, pelvis.transform(new Vector3f(-1.9F * side, 0, 0)).add(hips));
         otherLeg = at(otherLeg, pelvis.transform(new Vector3f(1.9F * side, 0, 0)).add(hips));
+        // Legs keep the authored pivots and feet. Fit the intervening torso
+        // within the reach of both unchanged hand targets.
+        if (clip.turns().offsets() != null) {
+            var middle =
+                    clip.body().containsKey("waist")
+                            ? turn(clip, "waist", tick, mirrored)
+                            : new Quaternionf(chest).slerp(pelvis, .5f);
+            clip.turns().apply(tick, mirrored, pelvis, middle);
+            var angles = clip.turns().angles().at(tick).place();
+            var inv = new Quaternionf(chest).conjugate();
+            curve =
+                    new Bend(
+                            0,
+                            6,
+                            0,
+                            null,
+                            0,
+                            new Spine(
+                                    new Quaternionf(inv).mul(middle),
+                                    inv.mul(pelvis),
+                                    side * (float) angles.y,
+                                    side * (float) angles.x));
+            Vector3f shift = Stance.neck(hips, chest, curve).sub(neck);
+            if (shift.lengthSquared() > 1e-9f) {
+                for (int pass = 0; pass < 5; pass++) {
+                    reachable(main, -side, shift);
+                    reachable(other, side, shift);
+                }
+                neck.add(shift);
+                main = redirect(main, -side, shift);
+                other = redirect(other, side, shift);
+                hips = chest.transform(curve.move(new Vector3f(0, 12, 0))).add(neck);
+            }
+        }
         return new Stance.Solved(
                 neck,
                 chest,
@@ -255,6 +317,35 @@ public final class Drawing {
                 otherLeg,
                 hips,
                 0);
+    }
+
+    private static Vector3f chord(float angle, int side) {
+        return new Bend(angle, 4, 0).move(new Vector3f(side, 9, 0));
+    }
+
+    private static void reachable(Limb arm, int side, Vector3f shift) {
+        var reach = arm.point(new Vector3f(side, 9, 0)).sub(arm.at()).sub(shift);
+        float length = reach.length();
+        if (length > 9.05f) shift.fma((length - 9.05f) / length, reach);
+    }
+
+    private static Limb redirect(Limb arm, int side, Vector3f shift) {
+        var target = arm.point(new Vector3f(side, 9, 0)).sub(arm.at()).sub(shift);
+        float low = 0, high = 3.14f;
+        for (int i = 0; i < 15; i++) {
+            float mid = (low + high) / 2;
+            if (chord(mid, side).lengthSquared() > target.lengthSquared()) low = mid;
+            else high = mid;
+        }
+        float angle = Math.copySign((low + high) / 2, arm.bend().angle());
+        var turn =
+                new Quaternionf()
+                        .rotationTo(arm.turn().transform(chord(angle, side)), target)
+                        .mul(arm.turn());
+        var result = new Limb(new Vector3f(arm.at()).add(shift), turn, new Bend(angle, 4, 0));
+        return arm.bend().wrist() == null
+                ? result
+                : result.wrist(result.end().conjugate().mul(arm.end()), side);
     }
 
     public static Stance body(Clip clip, Plan plan, String node, double tick, boolean mirrored) {

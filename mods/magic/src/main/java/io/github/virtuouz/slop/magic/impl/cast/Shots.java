@@ -30,6 +30,11 @@ final class Shots {
     private Shots() {}
 
     static void shoot(ServerPlayer player, MagicConfig config) {
+        shoot(player, config, new TrialOrnament.Release(1, 1), 0);
+    }
+
+    static void shoot(
+            ServerPlayer player, MagicConfig config, TrialOrnament.Release release, double push) {
         player.serverLevel()
                 .playSound(
                         null,
@@ -38,15 +43,17 @@ final class Shots {
                         SoundSource.PLAYERS,
                         0.7F,
                         1.5F);
-        Optional<SpellStates.Given> split = SpellStates.get(player, BuiltIn.SPLIT_SHOTS);
+        boolean trial = StaffTrial.marked(player.getMainHandItem());
+        Optional<SpellStates.Given> split =
+                trial ? Optional.empty() : SpellStates.get(player, BuiltIn.SPLIT_SHOTS);
         Optional<Basic> basic =
                 player.getMainHandItem().getItem() instanceof Focus
-                        ? Optional.of(Basic.of(player))
+                        ? Optional.of(Basic.of(player, push, release.scale()))
                         : Optional.empty();
         if (basic.isPresent())
             player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         if (split.isEmpty()) {
-            shoot(player, config, basic, 1, 0, COLOR, Map.of(), Optional.empty());
+            shoot(player, config, basic, release.power(), 0, COLOR, Map.of(), Optional.empty());
             return;
         }
         for (int side = -1; side <= 1; side++) {

@@ -26,6 +26,11 @@ class CutTest {
 
     /** A blade that goes from one place to another in a tick, held by a body that looks so. */
     private static Impacts.Aim aim(Vec3 from, Vec3 to, Vec3 step, float yaw, boolean mirrored) {
+        return aim(from, to, step, yaw, mirrored, Optional.empty());
+    }
+
+    private static Impacts.Aim aim(
+            Vec3 from, Vec3 to, Vec3 step, float yaw, boolean mirrored, Optional<Vec3> direction) {
         Graph.Blow blow =
                 new Graph.Blow(
                         "a",
@@ -36,6 +41,9 @@ class CutTest {
                         1,
                         0,
                         false,
+                        Optional.empty(),
+                        Optional.empty(),
+                        new Graph.Impact(Optional.empty(), direction, 1, Optional.empty()),
                         Optional.empty());
         List<Graph.Place> steps = List.of(new Graph.Place(0, Vec3.ZERO), new Graph.Place(1, step));
         Graph.Node node =
@@ -88,6 +96,19 @@ class CutTest {
             assertEquals(x / flat, -Math.sin(aim.angle()), 0.01);
             assertEquals(z / flat, Math.cos(aim.angle()), 0.01);
         }
+    }
+
+    @Test
+    void theReactionFollowsTheAuthoredPushIncludingMirroring() {
+        var left = Optional.of(new Vec3(2, 0, 0));
+        expect(1, 0, 0, aim(Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, 0, false, left));
+        expect(0, 1, 0, aim(Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, 90, false, left));
+        expect(-1, 0, 0, aim(Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, 0, true, left));
+        expect(
+                0,
+                0,
+                1,
+                aim(Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, 90, false, Optional.of(new Vec3(0, -1, 0))));
     }
 
     @Test

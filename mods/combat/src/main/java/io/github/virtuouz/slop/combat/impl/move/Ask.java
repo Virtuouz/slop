@@ -25,7 +25,20 @@ public record Ask(
         boolean mirrored,
         Set<Graph.From> from,
         Steering held,
-        Entry entry) {
+        Entry entry,
+        double tempo) {
+    public Ask(
+            ResourceLocation move,
+            double speed,
+            double mainLength,
+            double offLength,
+            boolean mirrored,
+            Set<Graph.From> from,
+            Steering held,
+            Entry entry) {
+        this(move, speed, mainLength, offLength, mirrored, from, held, entry, 1);
+    }
+
     public Ask(
             ResourceLocation move,
             double speed,

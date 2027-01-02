@@ -1,0 +1,8 @@
+{
+  "life": {"hold": 19, "end": 1},
+  "at": {"ground":true},
+  "layers": [
+    {"kind":"slop_core:mark","arms":8,"scatter":0.5,"size":0.093,"length":2.6,"duration":19,"fade":8,"strokes":[{"points":[{},{"left":0.06,"forward":0.31},{"left":-0.04,"forward":0.48},{"left":0.09,"forward":0.73},{"left":0.04,"forward":1,"width":0}]},{"points":[{"left":-0.04,"forward":0.48},{"left":-0.18,"forward":0.52},{"left":-0.25,"forward":0.74,"width":0}]}]},
+    {"kind":"slop_core:ring","blend":"cover","texture":"slop_core:effect/dust","repeat":12,"inner":{"by":"age","points":[[0,0.15],[8,3.8]],"ease":"smooth"},"outer":{"by":"age","points":[[0,0.55],[8,4.1]],"ease":"smooth"},"color":"slop_magic:edge","alpha":{"by":"age","points":[[0,0.95],[4,0.68],[8,0]],"ease":"smooth"}}
+  ]
+}

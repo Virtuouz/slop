@@ -1,5 +1,7 @@
 # Unreleased
 
+- The ultra greatsword adds 20 knockdown points per main hit and 40 on a smash.
+
 - New weapons and anvil re-rolls no longer get Featherweight, and chests no longer roll Giant's Grip. With Slop Combat, both still let you hold a two-handed weapon in one hand. You can still set gems you already own.
 - Resource packs can give melee weapons textured box models with glowing details. Slots keep their pictures. Both parts need a model. The Coulter on a Long Handle now uses these models in all five forms.
 - Try the large hammer with `/give @s slop_weapons:great_hammer`. The metal head grows pointed leaves in forms II–V and a floating gold ring in V. It borrows the regular hammer swings and has no recipe or loot rolls.

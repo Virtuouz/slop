@@ -139,6 +139,7 @@ public final class Prediction {
         return run != null && run.action() == chargeAction;
     }
 
+    private Rules.Order captured;
     private double pressedDown;
     private double buffer;
 
@@ -213,6 +214,7 @@ public final class Prediction {
 
     public void steer(Steering keys) {
         movement.steer(keys);
+        HammerStep.steer(body, keys);
     }
 
     public Stand stand() {
@@ -239,6 +241,7 @@ public final class Prediction {
             return;
         }
         movement.steer(keys);
+        HammerStep.steer(body, keys);
         double at = Double.isNaN(down) ? now : down;
         down = Double.NaN;
         boolean waits = run == null && now < free - 1.0E-6;
@@ -246,6 +249,8 @@ public final class Prediction {
             double window = waits ? 0 : Presses.buffer(body, run);
             if (pressed == null && (waits || at >= Rules.open(run) - window - 1.0E-6)) {
                 pressedDown = at;
+                captured = Rules.Order.attack(kind, keys, at, now);
+                if (run != null) captured = captured.capture(body, movement, run);
                 buffer = window;
                 pressed = kind;
                 pressedInput = input;
@@ -319,7 +324,8 @@ public final class Prediction {
                         .flatMap(wish ->
                                 plans.apply(wish.move())
                                         .flatMap(plan ->
-                                                Run.begin(
+                                                Rules.beginAbility(
+                                                        body,
                                                         action + 1,
                                                         plan,
                                                         wish,
@@ -529,6 +535,7 @@ public final class Prediction {
         }
         long tick = now + 1;
         look(tick);
+        HammerStep.enter(body, run);
         if (!carries()) {
             return false;
         }
@@ -642,6 +649,17 @@ public final class Prediction {
             Footing footing = new Footing(tick, stand, turned(tick), body.onGround());
             stand = footing.to();
             if (facts != null && body.horizontalCollision) facts.record(Profile.Condition.WALL);
+            var air = run.airPhase();
+            if (air != null && air.waiting(run)) {
+                Run next =
+                        air.advance(
+                                run, Math.max(run.start(), tick - 1), tick, Travel.supported(body));
+                if (next == null) {
+                    end(End.FELL);
+                    return;
+                }
+                run = next;
+            }
             goOn(footing);
         } else {
             stand = Travel.stand(body);
@@ -672,7 +690,7 @@ public final class Prediction {
                         Travel.stand(body),
                         tick,
                         faces ? Travel.mark(run, body, crowd) : null);
-        faced = faces ? Mth.wrapDegrees(to.yaw() - stand.yaw()) : 0;
+        faced = faces && !StrikeFacing.active(run) ? Mth.wrapDegrees(to.yaw() - stand.yaw()) : 0;
         return to;
     }
 
@@ -686,7 +704,7 @@ public final class Prediction {
 
     /** Whether the tick to come turns the move to whom it passed. */
     public boolean faces() {
-        return run != null && Travel.faces(run, now + 1);
+        return run != null && !StrikeFacing.active(run) && Travel.faces(run, now + 1);
     }
 
     private void goOn(Footing footing) {
@@ -745,8 +763,7 @@ public final class Prediction {
     private boolean profileFollow() {
         if (ability != null && profileAbility(ability, run, now)) return true;
         if (pressed != null) {
-            var order =
-                    Rules.Order.attack(pressed, held, pressedDown, pressedAt).buffered(run, buffer);
+            var order = captured.buffered(run, buffer);
             double due = order.due(run);
             if (due <= now) {
                 pressed = null;
@@ -959,7 +976,8 @@ public final class Prediction {
             // A late confirmation still describes our original step. Rewinding it both
             // repeats travel and shuts an input window that has already opened.
             // A takeoff snapshot can arrive before travel. Skipping a sample here loses its lift.
-            if (!run.airStep()) start = Math.min(start, now - message.age());
+            if (!run.airStep() && run.airPhase() == null)
+                start = Math.min(start, now - message.age());
             // A new server visit can confirm the return we already took. Keep
             // its collision history instead of replaying the full drawn step.
             boolean correction = changed && (repeat || current.confirmed || Rules.trial(run));
@@ -1082,6 +1100,16 @@ public final class Prediction {
             same.start = start;
             if (Rules.trial(next) && (facts == null || changed)) facts = new Rules.Facts(movement);
             movement.rememberSide(next);
+            // The server may see the same contact a tick later, after processing
+            // movement packets. Neither snapshot may replay the landing on the owner.
+            var air = run.airPhase();
+            if (air != null
+                    && next.airPhase() != null
+                    && run.sameVisit(next)
+                    && run.start() == next.start()
+                    && !air.waiting(run)
+                    && next.time(air.landing()) >= run.time(air.landing()))
+                next = next.retimed(run.timing());
             run = next;
             passLooked = next.passed() != null;
             looked =

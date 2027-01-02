@@ -28,6 +28,7 @@ final class RoundLayer implements FxLayer {
 
     private final List<Patch> disc = new ArrayList<>();
     private Vec3 center;
+    private Ground.Face plane;
     private float extent;
     private int sectors;
 
@@ -56,6 +57,11 @@ final class RoundLayer implements FxLayer {
         ground.begin(d);
         var painter = painter(d, d.cover(White.ID), plan.color().colorAt(d.in), false, alpha);
         if (wave) {
+            if (!d.at.at().equals(center) || radius != extent) {
+                center = d.at.at();
+                extent = radius;
+                plane = ground.plane(radius);
+            }
             circle(d, inner, outer, pieces, painter);
             return;
         }
@@ -80,14 +86,31 @@ final class RoundLayer implements FxLayer {
             double angle = 2 * Math.PI * i / pieces;
             double x = Math.sin(angle), z = Math.cos(angle);
             Vec3 at = d.at.at();
+            double noise =
+                    plan.ragged() == 0
+                            ? 0
+                            : .5 + .5 * Math.sin((i % pieces) * 47.63 + d.number * 12.1);
+            double fringe = plan.ragged() * noise;
+            double leading = outer * (1 - .18 * fringe);
+            double trailing = inner * (1 - .23 * fringe);
+            float opacity = (float) (plan.rim() * Math.max(0, 1 - 1.7 * fringe));
             Point a =
                     new Point(
-                            at.x + x * inner, at.z + z * inner, 0, 0, 0, plan.speed() > 0 ? 0 : 1);
-            Point b = new Point(at.x + x * outer, at.z + z * outer, 0, 0, 0, plan.rim());
-            if (i > 0)
-                ground.project(
-                        inner == 0 ? List.of(a, lastOut, b) : List.of(lastIn, lastOut, b, a),
-                        painter);
+                            at.x + x * trailing,
+                            at.z + z * trailing,
+                            0,
+                            0,
+                            0,
+                            plan.speed() > 0 ? 0 : 1);
+            Point b = new Point(at.x + x * leading, at.z + z * leading, 0, 0, 0, opacity);
+            if (i > 0 && (lastOut.alpha() > 0 || opacity > 0 || plan.speed() == 0)) {
+                if (plane != null)
+                    painter.paint(plane, inner == 0 ? a : lastIn, lastOut, b, inner == 0 ? b : a);
+                else
+                    ground.project(
+                            inner == 0 ? List.of(a, lastOut, b) : List.of(lastIn, lastOut, b, a),
+                            painter);
+            }
             lastIn = a;
             lastOut = b;
         }

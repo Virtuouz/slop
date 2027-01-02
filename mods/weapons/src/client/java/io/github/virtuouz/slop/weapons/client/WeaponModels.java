@@ -298,8 +298,13 @@ public final class WeaponModels {
                                 .map(whole ->
                                         WeaponBoxes.of(
                                                 whole.calibrated(look),
-                                                blade.colors(),
-                                                handle.colors()));
+                                                modelColors(
+                                                        files, key.request(), key.blade(), blade),
+                                                modelColors(
+                                                        files,
+                                                        key.request(),
+                                                        key.handle(),
+                                                        handle)));
         var outline = boxes.map(b -> b.whole().outline()).or(look::outline);
         OptionalDouble size = key.size();
         float first = key.first();
@@ -310,14 +315,14 @@ public final class WeaponModels {
                 double scale = key.length().getAsDouble() / shape.get().length();
                 var transforms = base.getTransforms();
                 size = OptionalDouble.of(scale / transforms.thirdPersonRightHand.scale.x);
+                float calibrated = (float) (scale / transforms.firstPersonRightHand.scale.x);
                 first =
                         boxes.isPresent()
-                                ? Math.min(
-                                        first,
-                                        (float) (scale / transforms.firstPersonRightHand.scale.x))
-                                : look.firstPerson(
-                                        first,
-                                        (float) (scale / transforms.firstPersonRightHand.scale.x));
+                                ? io.github.virtuouz.slop.weapons.impl.WeaponEntries.ITEMS
+                                                .containsKey(key.request().item())
+                                        ? boxes.get().whole().firstPerson(look, first, calibrated)
+                                        : Math.min(first, calibrated)
+                                : look.firstPerson(first, calibrated);
             }
         }
         return WeaponModel.of(
@@ -334,6 +339,24 @@ public final class WeaponModels {
                         .apply(
                                 ResourceLocation.fromNamespaceAndPath(
                                         SlopWeapons.MOD_ID, "item/weapon_pixel")));
+    }
+
+    // A five-swatch row overrides only the metal planes of this kind's box texture.
+    private static MaterialColors modelColors(
+            WeaponLook.Files files, WeaponLook.Request request, Stuff stuff, WeaponLook.Made made) {
+        if (!io.github.virtuouz.slop.weapons.impl.WeaponEntries.ITEMS.containsKey(request.item()))
+            return made.colors();
+        var id =
+                stuff.material()
+                        .orElse(ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "iron"));
+        var file =
+                id.withPath(
+                        "weapon_models/" + request.item() + "/material/" + id.getPath() + ".png");
+        var colors = made.colors();
+        return files.image(file)
+                .filter(row -> row.width() == 5 && row.argb().length == 5)
+                .map(row -> new MaterialColors(row.argb(), colors.fleck(), colors.light()))
+                .orElse(colors);
     }
 
     private static WeaponLook.Made made(WeaponLook.Files files, Stuff stuff) {

@@ -7,6 +7,7 @@ import io.github.virtuouz.slop.combat.impl.move.Stand;
 import java.util.HashSet;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,6 +29,41 @@ public final class Travel {
 
     /** Predict touchdown over the landing column. Collision still decides every actual step. */
     public static Run forecast(Run run, LivingEntity body) {
+        run = forecastThrow(run, body);
+        var air = run.airPhase();
+        if (air == null) return run;
+        double estimate = run.timing().real(air.landing());
+        if (run.ballistic() == null) {
+            // Pace a late press from the current column. A ledge can only delay the contact.
+            double depth =
+                    -Entity.collideBoundingBox(
+                                    body,
+                                    new Vec3(0, -8, 0),
+                                    body.getBoundingBox(),
+                                    body.level(),
+                                    List.of())
+                            .y;
+            double v =
+                    body instanceof ServerPlayer
+                            ? body.getKnownMovement().y
+                            : body.getDeltaMovement().y;
+            estimate = Math.clamp((v + Math.sqrt(v * v + .16 * depth)) / .08 + .5, 1, 14);
+        }
+        return air.waitForGround(run, estimate);
+    }
+
+    public static boolean supported(LivingEntity body) {
+        if (body.isInWater()
+                || !body.level().noBlockCollision(body, body.getBoundingBox().move(0, -1e-4, 0)))
+            return true;
+        // Vanilla can refresh the swimming flag before this tick's movement.
+        var feet = body.blockPosition();
+        var fluid = body.level().getFluidState(feet);
+        return fluid.is(FluidTags.WATER)
+                && body.getY() < feet.getY() + fluid.getHeight(body.level(), feet);
+    }
+
+    private static Run forecastThrow(Run run, LivingEntity body) {
         var arc = run.ballistic();
         if (arc == null) return run;
         double top = arc.position(arc.peak()).y;
@@ -110,7 +146,10 @@ public final class Travel {
         Stand look = stand(body);
         Graph.Turn face = run.part().face().orElse(null);
         Stand accepted;
-        if (run.passes() && face != null && at >= face.first() && at < face.end()) {
+        if (StrikeFacing.active(run)) {
+            accepted =
+                    StrikeFacing.face(run, before, look, from, to, mark(run, body, Crowd.of(body)));
+        } else if (run.passes() && face != null && at >= face.first() && at < face.end()) {
             Stand full = turned(run, before, look, tick, mark(run, body, Crowd.of(body)));
             accepted = before.toward(full, to - from).at(look.feet());
         } else {
@@ -213,6 +252,7 @@ public final class Travel {
     /** Whether a tick of the run turns it to whom it passed, and not toward the look. */
     public static boolean faces(Run run, long tick) {
         double at = run.tick(tick - 1);
+        if (StrikeFacing.active(run)) return true;
         return run.passes()
                 && run.part().face().filter(f -> at >= f.first() && at < f.end()).isPresent();
     }
@@ -220,6 +260,10 @@ public final class Travel {
     /** Where the one it passed is now, or null if they are gone. */
     @Nullable
     public static Vec3 mark(Run run, LivingEntity body, Crowd crowd) {
+        if (StrikeFacing.active(run)) {
+            var enemy = StrikeFacing.target(run, body, crowd);
+            return enemy == null ? null : enemy.box().getCenter();
+        }
         int id = run.passed().body();
         for (Crowd.Body other : crowd.bodies(body.getBoundingBox().inflate(SIGHT))) {
             if (other.id() == id) {
@@ -243,6 +287,9 @@ public final class Travel {
      */
     public static Stand turned(
             Run run, Stand before, Stand wanted, long tick, @Nullable Vec3 mark) {
+        if (StrikeFacing.active(run))
+            return StrikeFacing.face(
+                    run, before, wanted, Math.max(tick - 1, run.start()), tick, mark);
         if (faces(run, tick)) {
             Vec3 to = mark == null ? Vec3.ZERO : mark.subtract(wanted.feet()).multiply(1, 0, 1);
             if (to.lengthSqr() < 0.01) {

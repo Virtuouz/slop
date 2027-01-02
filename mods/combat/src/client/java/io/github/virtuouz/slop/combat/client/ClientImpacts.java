@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.combat.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.virtuouz.slop.combat.client.effect.HeadCues;
 import io.github.virtuouz.slop.combat.client.effect.MoveTrails;
 import io.github.virtuouz.slop.combat.client.effect.Pain;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
@@ -104,17 +105,28 @@ public final class ClientImpacts {
         double at = ticks + part + wait;
         MOVES.hurt(contact, Meetings.place(run, contact.blow()), ticks, at);
         Pain.met(contact.attacker(), contact.victim(), at);
-        if (contact.attacker() == game.player.getId() && MOVES.holds(contact, run)) {
-            MoveTrails.hold(game.player, contact.time(), ClientSettings.get().stop());
+        if (contact.attacker() == game.player.getId()) {
+            var duration = MOVES.hold(contact, run);
+            if (duration.isEmpty()) return;
+            MoveTrails.hold(
+                    game.player,
+                    contact.time(),
+                    duration.getAsDouble() * ClientSettings.get().stop());
             shook = at;
             strength = PLAIN;
         }
+    }
+
+    private static boolean blade(int attacker) {
+        Seen seen = ClientRuns.of(attacker);
+        return seen != null && HeadCues.scythe(seen.run());
     }
 
     /** Blows of which nobody said how hard they were, such as a creature's. */
     private static void plain(Minecraft game, Meetings.Plain blow) {
         if (ClientSettings.get().sparks() <= 0) return;
         Contact contact = blow.contact();
+        if (blade(contact.attacker())) return;
         var camera = game.gameRenderer.getMainCamera();
         if (contact.victim() == camera.getEntity().getId() && !camera.isDetached()) return;
         var source = game.level.getEntity(contact.attacker());
@@ -164,7 +176,9 @@ public final class ClientImpacts {
             HURT.computeIfAbsent(target, mob -> new ArrayList<>()).add(struck);
             steady(target, struck);
         }
-        if (ClientSettings.get().sparks() > 0 && answer.kind() != Meetings.Kind.LATE) {
+        if (ClientSettings.get().sparks() > 0
+                && !blade(hit.attacker())
+                && answer.kind() != Meetings.Kind.LATE) {
             Vec3 point =
                     answer.place() != null
                             ? seen(game, hit.attacker(), hit.target(), answer.place())
@@ -196,6 +210,11 @@ public final class ClientImpacts {
             // Also for the picture between this tick and the last.
             legs.update(STRIDE, 1);
         }
+    }
+
+    public static void slam(float partial) {
+        shook = ticks + partial;
+        strength = .85F;
     }
 
     /** A vertical displacement of the eye, in blocks. */

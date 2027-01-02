@@ -2,12 +2,12 @@ title: Slop Combat
 state: done
 label: mod:combat
 
-Fighting with a rhythm: combos, heavy attacks, rolls, blocks, stamina and a stagger bar for bosses. Holding a weapon is enough, there is no combat mode.
+Fighting with a rhythm: combos, special attacks, rolls, blocks, stamina and a stagger bar for bosses. Holding a weapon is enough, there is no combat mode.
 
 ### Attacking
-Each tap plays the next attack of the weapon's combo and hits everything in its path. Hold the key for a heavy attack, which costs stamina. Clicking faster than the weapon swings gains nothing. Keep the rhythm and one attack flows into the next. A heavy weapon needs a moment to wind up, but its strike is as fast as any.
+Each tap plays the next attack of the weapon's combo and hits everything in its path. Hold the key for a special attack, which costs stamina. Clicking faster than the weapon swings gains nothing. Keep the rhythm and one attack flows into the next. A large weapon needs a moment to wind up, but its strike is as fast as any.
 
-With a melee weapon from [Slop Weapons](/mods/weapons/), you can aim straight at a block and still swing. Hold attack for a heavy blow. Switch to a pickaxe to mine.
+With a melee weapon from [Slop Weapons](/mods/weapons/), you can aim straight at a block and still swing. Hold attack for a special attack. Switch to a pickaxe to mine.
 
 ### Combat camera
 An optional view over the shoulder. With the camera on, Z follows an enemy even in first person. M changes targets, including the hands of a boss. Hold a movement key with M to choose a direction. Flick the mouse or press Z again to let go.
@@ -29,7 +29,9 @@ A roll keeps every hit off you for a moment. You can block at once during a swin
 Whoever is held, possessed or in [Coffin Sleep](/gear/gems/#coffin_sleep), neither swings, blocks nor rolls.
 
 ### Stagger
-Light attacks, heavy attacks and perfect blocks fill a boss's stagger bar. Finish a combo for extra stagger. Hammers add the most per hit. Stripes mean the bar is locked. Some bosses finish their attack before they stagger.
+Repeated hits can [knock you or an ordinary creature down](/combat/). Watch for the amber warning by your stamina and save a roll for the fall.
+
+Main attacks, special attacks and perfect blocks fill a boss's stagger bar. Finish a combo for extra stagger. Hammers add the most per hit. Stripes mean the bar is locked. Some bosses finish their attack before they stagger.
 
 ### More
 [Combat](/combat/) explains all of it with drawings, and here are the [settings](/settings/combat/).

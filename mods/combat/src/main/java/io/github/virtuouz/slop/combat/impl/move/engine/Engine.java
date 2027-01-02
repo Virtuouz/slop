@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.impl.move.engine;
 
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.move.Ask;
 import io.github.virtuouz.slop.combat.impl.move.Beat;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
@@ -83,6 +84,13 @@ public final class Engine {
         }
 
         @Override
+        public Footing sweepFrame(Run run, Footing original) {
+            if (!run.plan().id().getPath().startsWith("battle_axe/")) return original;
+            return io.github.virtuouz.slop.combat.impl.weapon.Wounds.sweep(
+                    fighter.body(), original);
+        }
+
+        @Override
         public boolean attacking() {
             return fighter instanceof PlayerMoves.Body player && player.cutting();
         }
@@ -149,7 +157,7 @@ public final class Engine {
 
     private static boolean able(Fighter fighter, Run run) {
         LivingEntity body = fighter.body();
-        return body.isAlive() && !body.isRemoved() && fighter.able(run);
+        return body.isAlive() && !body.isRemoved() && !Knockdown.active(body) && fighter.able(run);
     }
 
     /** Where this body's last move ended just now, or null. */
@@ -243,15 +251,40 @@ public final class Engine {
     /** Returns whether the press counted. */
     public static boolean press(LivingEntity body, Graph.Input input, Steering held) {
         Active active = ACTIVE.get(body.getUUID());
-        return active != null && active.course.press(input, held, now(body));
+        return active != null && active.course.press(input, held, now(body), directions(body));
+    }
+
+    private static java.util.Set<Graph.From> directions(LivingEntity body) {
+        return body instanceof ServerPlayer player
+                ? Wish.from(player, false, false)
+                : java.util.Set.of();
     }
 
     /** PlayerMoves already checked the down against the buffer. Reserve the opening. */
+    static boolean redirect(ServerPlayer player, Run expected, String node) {
+        Active active = ACTIVE.get(player.getUUID());
+        if (active == null
+                || active.course.run() != expected
+                || expected.node().equals(node)
+                || active.course.end() != null
+                || !expected.plan().graph().nodes().containsKey(node)) return false;
+        active.course.enter(active, expected.linked(node, expected.ask().held(), now(player)));
+        Sync.changed(
+                active.fighter,
+                active.course.run(),
+                new Footing(now(player), active.stand, Travel.stand(player), player.onGround()),
+                false);
+        return true;
+    }
+
     static boolean queue(LivingEntity body, Graph.Input input, Steering held) {
         Active active = ACTIVE.get(body.getUUID());
         return active != null
                 && active.course.press(
-                        input, held, Math.max(now(body), Rules.open(active.course.run())));
+                        input,
+                        held,
+                        Math.max(now(body), Rules.open(active.course.run())),
+                        directions(body));
     }
 
     /** Forgets a press that counted, so that the node ends without following a link. */
@@ -443,6 +476,7 @@ public final class Engine {
             Travel.moved(body, after, footing);
             finish(active);
         } else if (after.start() != before.start()
+                || after.timing() != before.timing()
                 || after.lock() != before.lock()
                 || after.far() != before.far()
                 || after.passed() != before.passed()
@@ -465,6 +499,7 @@ public final class Engine {
         if (active.course.end() != null) {
             finish(active);
         } else if (after.start() != before.start()
+                || after.timing() != before.timing()
                 || after.lock() != before.lock()
                 || after.far() != before.far()
                 || after.passed() != before.passed()

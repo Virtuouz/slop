@@ -27,7 +27,7 @@ final class FireLayer implements FxLayer {
     private int ticks;
     private int requested;
     private int last = -100;
-    private int sample = -1;
+    private float sample = -1;
 
     FireLayer(FirePlan plan) {
         this.plan = plan;
@@ -53,6 +53,7 @@ final class FireLayer implements FxLayer {
             texture = FlamePictures.lend(image.size, image.size);
             visible = false;
             last = -100;
+            sample = -1;
         }
         field.tick(d.at.at(), d.to == null ? d.at.at() : d.to.at(), d.level, d.in.get("end") == 0);
     }
@@ -70,12 +71,10 @@ final class FireLayer implements FxLayer {
         if (texture == null) return;
         float alpha = Math.clamp(d.alpha * plan.alpha().at(d.in), 0, 1);
         if (alpha <= 0) return;
-        // No more than three samples a tick, even on a fast display.
-        int samples = level == 0 ? 3 : 1;
-        int phase = Math.min(samples - 1, (int) (d.partialTick * samples));
-        int now = ticks * 3 + phase;
-        if (level == 0 ? sample != now : ticks - last >= level) {
-            float partial = (phase + .5F) / samples;
+        // The simulation already keeps both fields. Project at the actual exposure.
+        // Keep the shared upload budget and avoid duplicate passes at a paused clock.
+        float partial = d.partialTick;
+        if (last != ticks || sample != partial) {
             long began = System.nanoTime();
             Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
             if (!image.project(
@@ -91,7 +90,7 @@ final class FireLayer implements FxLayer {
                 return;
             }
             if (requests++ >= first && FlamePictures.mayPaint()) {
-                sample = now;
+                sample = partial;
                 last = ticks;
                 side.set(camera.getLeftVector());
                 up.set(camera.getUpVector());

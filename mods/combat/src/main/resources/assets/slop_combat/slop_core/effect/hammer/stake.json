@@ -1,0 +1,54 @@
+{
+  "life": {"hold": 120, "end": 0},
+  "detail": [10, 22],
+  "values": {"weapon": {"from": 1}},
+  "layers": [
+    {
+      "kind": "slop_core:disc",
+      "pieces": 18,
+      "color": "#211b1b",
+      "radius": {"by": "weapon", "points": [[0.5, 0.18], [1, 0.34], [2, 0.44]]},
+      "rim": 0,
+      "fill": {"by": "age", "points": [[0, 0.86], [90, 0.48], [120, 0]]}
+    },
+    {
+      "kind": "slop_core:mark",
+      "duration": 120,
+      "fade": 24,
+      "arms": 2,
+      "size": 0.104,
+      "length": {"by": "weapon", "points": [[0.5, 1.4], [1, 2.32], [2, 2.78]]},
+      "scatter": 0.2,
+      "lift": 0.104,
+      "strokes": [{"until": 2, "points": [{"left": 0, "forward": 0, "width": 1.7}, {"left": -0.042, "forward": 0.19, "width": 1.15}, {"left": 0.039, "forward": 0.36, "width": 0.88}, {"left": 0.005, "forward": 0.54, "width": 0.7}, {"left": 0.089, "forward": 0.72, "width": 0.45}, {"left": 0.052, "forward": 0.79, "width": 0.36}, {"left": 0.13, "forward": 1, "width": 0}]}, {"until": 1, "points": [{"left": 0.039, "forward": 0.36, "width": 0.78}, {"left": 0.185, "forward": 0.43, "width": 0.36}, {"left": 0.28, "forward": 0.61, "width": 0}]}, {"until": 0, "points": [{"left": 0.005, "forward": 0.54, "width": 0.55}, {"left": -0.14, "forward": 0.71, "width": 0}]}]
+    },
+    {
+      "kind": "slop_core:burst",
+      "texture": "surface",
+      "count": 9,
+      "cone": 70,
+      "speed": 0.24,
+      "gravity": 0.05,
+      "size": {"by": "weapon", "points": [[0.5, 0.09], [1, 0.15], [2, 0.18]]},
+      "aspect": 0.68,
+      "depth": 0.54,
+      "spin": 31,
+      "lifetime": 14
+    },
+    {
+      "kind": "slop_core:burst",
+      "texture": "slop_core:effect/dust",
+      "count": 15,
+      "cone": 85,
+      "speed": 0.14,
+      "gravity": 0.002,
+      "spin": 5,
+      "lifetime": 17,
+      "color": "#cebfa8",
+      "size": {"by": "age", "points": [[0, 0.1], [4, 0.496], [17, 0.8]]},
+      "alpha": {"by": "age", "points": [[0, 0.8], [6.800000000000001, 0.55], [17, 0]]},
+      "vertical": 0.19,
+      "aspect": 0.68
+    }
+  ]
+}

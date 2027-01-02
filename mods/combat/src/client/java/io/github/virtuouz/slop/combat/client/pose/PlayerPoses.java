@@ -727,6 +727,7 @@ public final class PlayerPoses {
 
     /** A roll begins now, toward {@code x, z}. */
     public static void roll(Player player, double x, double z, double length) {
+        Falls.roll(player, x, z, length);
         State state = state(player);
         state.main.stop(ticks);
         state.off.stop(ticks);

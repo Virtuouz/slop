@@ -1,0 +1,29 @@
+{
+  "life": {
+    "hold": 10,
+    "end": 0
+  },
+  "detail": [
+    9,
+    21
+  ],
+  "values": {},
+  "layers": [
+    {
+      "kind": "slop_core:burst",
+      "texture": "surface",
+      "count": 1,
+      "direction": [
+        0,
+        0.7,
+        1
+      ],
+      "cone": 22,
+      "speed": 0.18,
+      "gravity": 0.036,
+      "size": 0.095,
+      "aspect": 0.55,
+      "lifetime": 7
+    }
+  ]
+}

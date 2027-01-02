@@ -7,13 +7,14 @@ for: server
 - `stamina_max`: The most stamina a player has.
 - `stamina_per_second`: How much comes back each second.
 - `stamina_delay_seconds`: How long after using some nothing comes back.
-- `heavy_cost`: What a heavy attack costs.
-- `heavy_hold_seconds`: How long the attack key is held for a heavy attack.
+- `heavy_cost`: What a special attack costs.
+- `heavy_hold_seconds`: How long the attack key is held for a special attack.
 - `roll_cost`: What a roll costs.
 - `roll_protection_seconds`: How long nothing hits you in a roll.
 - `roll_seconds`: How long a roll takes.
 - `roll_distance`: How far it goes, in blocks.
 - `roll_rest_seconds`: Cooldown between dodge rolls.
+- `early_mob_movement`: Show pushes and pulls sooner by sending each viewer up to six extra position messages per struck mob per blow.
 - `lock_abilities_on_swap`: Turn this on to make other kinds of weapon wait after an ability ends. Off by default.
 - `ability_swap_lock`: How many seconds that wait lasts when enabled, from 0 to 60.
 - `block.cost_base`: What every block costs.
@@ -29,6 +30,35 @@ for: server
 - `block.guard_break_seconds`: How long you can't block after running out of stamina in a block.
 - `block.move_speed`: How fast you walk while blocking, as a part of the usual speed.
 - `block.perfect_stagger`: How much a perfect block adds to the attacker's stagger bar.
+- `stagger.knockdown.player_bar`: Points to knock down an unarmored player.
+- `stagger.knockdown.armored_bar`: Points to knock down a player with twenty armor.
+- `stagger.knockdown.mob_bar`: Base bar size for an ordinary creature.
+- `stagger.knockdown.largest_bar`: Maximum bar size for an ordinary creature.
+- `stagger.knockdown.drain_delay`: Ticks without a hit before the bar drains.
+- `stagger.knockdown.drain_per_second`: Points lost per second while draining.
+- `stagger.knockdown.player_protection`: Ticks of protection after a player gets up.
+- `stagger.knockdown.mob_protection`: Ticks of protection after a creature gets up.
+- `stagger.knockdown.fall_ticks`: Ticks to land after a short throw.
+- `stagger.knockdown.lie_ticks`: Ticks on the ground after landing.
+- `stagger.knockdown.rise_ticks`: Ticks to stand up without rolling.
+- `stagger.knockdown.roll_through_ticks`: Ticks before landing in which a roll carries you through the fall.
+- `stagger.knockdown.roll_from_ticks`: First tick you can roll up after a short throw. Longer flights delay this.
+- `stagger.knockdown.push_base`: Blocks thrown when the hit fills the bar exactly.
+- `stagger.knockdown.push_per_point`: Extra blocks thrown for each point over the bar.
+- `stagger.knockdown.push_cap`: Longest throw in blocks.
+- `stagger.knockdown.players_thrown_over_edges`: Players can be thrown over ledges by default. Turn off to stop them at the edge.
+- `stagger.knockdown.sources.melee`: Points for a creature’s melee hit before size scaling.
+- `stagger.knockdown.sources.tier_max`: Points for a melee hit from the highest ordinary tier.
+- `stagger.knockdown.sources.arrow`: Points for an arrow hit.
+- `stagger.knockdown.sources.explosion_cap`: Most points a blast can add.
+- `stagger.knockdown.sources.bosses_give_points`: Enable boss knockdowns, protection and follow-up limits.
+- `stagger.knockdown.sources.bosses.quick`: Points for a quick boss attack.
+- `stagger.knockdown.sources.bosses.strong`: Points for a strong boss attack.
+- `stagger.knockdown.sources.bosses.ceiling`: Most of the bar quick and strong attacks can fill, as a fraction.
+- `stagger.knockdown.sources.bosses.attacks.*`: Class of this boss attack. An unlisted attack counts as quick.
+- `stagger.knockdown.sources.bosses.minimum_warning_ticks`: Shortest warning in ticks for a named blow to cause a knockdown.
+- `stagger.knockdown.sources.bosses.protection_ticks`: Ticks between knockdowns in a boss fight, whoever caused the first.
+- `stagger.knockdown.sources.bosses.follow_delay_ticks`: Earliest tick a boss can follow up after a knockdown. The first chance to roll always comes first.
 - `stagger.vanilla_bar`: The size of a stagger bar for the game's own bosses, against one player.
 - `stagger.per_extra_player`: How much of that each further player adds.
 - `stagger.max_extra_players`: No more than these are counted.
@@ -38,8 +68,9 @@ for: server
 - `stagger.stun_seconds`: How long a full bar stops one of the game's own bosses.
 - `stagger.stun_damage`: How much more damage it takes meanwhile, as a factor.
 - `stagger.full_hold_seconds`: How long another mod’s boss keeps a full stagger bar while waiting to stagger.
-- `stagger.interrupt_seconds`: How long a heavy attack that interrupts keeps an ordinary creature from acting, never a boss. No weapon has such a blow yet.
+- `stagger.interrupt_seconds`: How long a special attack that interrupts keeps an ordinary creature from acting, never a boss. No weapon has such a blow yet.
 - `dual.damage_bonus`: The damage over time of two weapons, where one weapon's is 1.
 - `dual.block_reduction`: The part of a hit that a block with two weapons stops.
 - `dual.items`: Changes single items: their moveset, whether they need both hands, and whether they can be one of a pair.
 - `dual.pairs`: Gives certain pairs of weapons a combo of their own.
+- `knight_tempo`: Playback speed for the marked sword and shield trial. The default is 80% of the drawn speed. Ordinary shields ignore it.

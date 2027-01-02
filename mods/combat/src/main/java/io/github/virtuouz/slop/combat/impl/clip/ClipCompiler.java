@@ -112,6 +112,15 @@ public final class ClipCompiler {
                                         new IllegalArgumentException("support needs a player"))
                                 .write());
         Support support = SupportBake.bake(art, packed, path);
+        var dense = extras.getAsJsonObject().get("slop_joints");
+        if (dense != null)
+            clip =
+                    clip.map(c ->
+                            new Clip(
+                                    c.body(),
+                                    c.own(),
+                                    null,
+                                    JointTake.source(dense.getAsString(), c.ticks())));
         if (!extras.getAsJsonObject().has("slop_hurt")
                 || !extras.getAsJsonObject().get("slop_hurt").getAsBoolean()) {
             return new Compiled(clip, path, Optional.of(support));

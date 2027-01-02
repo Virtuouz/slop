@@ -1,5 +1,8 @@
 # Slop Bosses
 
+With Slop Combat, [warned attacks](../combat/bosses.md) can knock a player down.
+After one follow-up, the boss changes targets or waits for them to stand.
+
 Six bosses with stories of their own: Aveline, Morwenna, Celophane, Ondine, Frater 474 and Bula. **In
 preparation.** Bula comes into the world by himself, Celophane after the first dragon. Morwenna and
 [her last form](#the-eclipses-beast) have separate fights, and only a command brings her last form.

@@ -1,0 +1,93 @@
+{
+  "item": "battle_axe",
+  "parts": [
+    "axe_head",
+    "long_handle"
+  ],
+  "both": true,
+  "damage": 7,
+  "speed": 1.0,
+  "on_hit": true,
+  "hit_stop": {"orbit": 0, "main": 0},
+  "variants": [
+    "orbit"
+  ],
+  "prefix": 14,
+  "branches": {
+    "air": "to-jump",
+    "crouch": "to-crouch",
+    "sprint": "to-sprint",
+    "back": "to-back",
+    "left": "to-left",
+    "right": "to-right"
+  },
+  "hold": [
+    14,
+    14
+  ],
+  "swings": [
+    "right",
+    "left"
+  ],
+  "graphs": {
+    "main": [
+      [
+        "air",
+        "jump"
+      ],
+      [
+        "crouch",
+        "crouch"
+      ],
+      [
+        "sprint",
+        "sprint"
+      ],
+      [
+        "back",
+        "back"
+      ],
+      [
+        "left",
+        "left"
+      ],
+      [
+        "right",
+        "right"
+      ],
+      [
+        "boss",
+        "orbit"
+      ],
+      [
+        null,
+        "main"
+      ]
+    ],
+    "special": [
+      [
+        null,
+        "special"
+      ]
+    ]
+  },
+  "lang": {
+    "item.slop_weapons.battle_axe": "Battle Axe"
+  },
+  "repeat": {
+    "main": "signature",
+    "orbit": "orbit-link"
+  },
+  "settings": {
+    "duration": 40,
+    "portion": 0.5,
+    "main_payment": 2,
+    "special_payment": 6
+  },
+  "face_origin": [
+    "orbit",
+    "orbit-link",
+    "wounded-orbit"
+  ],
+  "buffer": 14
+}

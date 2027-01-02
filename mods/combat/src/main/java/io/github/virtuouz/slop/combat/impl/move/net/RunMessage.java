@@ -49,6 +49,7 @@ public record RunMessage(
         float before,
         double behind,
         double speed,
+        double tempo,
         float mainLength,
         float offLength,
         boolean mirrored,
@@ -97,6 +98,7 @@ public record RunMessage(
                 before,
                 behind,
                 speed,
+                1,
                 mainLength,
                 offLength,
                 mirrored,
@@ -139,6 +141,7 @@ public record RunMessage(
                 (float) run.before(),
                 run.behind(),
                 ask.speed(),
+                ask.tempo(),
                 (float) ask.mainLength(),
                 (float) ask.offLength(),
                 ask.mirrored(),
@@ -167,7 +170,8 @@ public record RunMessage(
                         mirrored,
                         Set.of(),
                         Steering.NONE,
-                        entry);
+                        entry,
+                        tempo);
         return plans.apply(move)
                 .filter(plan -> plan.node(node) != null && way < plan.graph().ways().size())
                 .filter(plan ->
@@ -195,6 +199,7 @@ public record RunMessage(
         to.writeFloat(message.before);
         to.writeDouble(message.behind);
         to.writeDouble(message.speed);
+        to.writeDouble(message.tempo);
         to.writeFloat(message.mainLength);
         to.writeFloat(message.offLength);
         to.writeBoolean(message.mirrored);
@@ -239,6 +244,8 @@ public record RunMessage(
         float before = from.readFloat();
         double behind = from.readDouble();
         double speed = from.readDouble();
+        double tempo = from.readDouble();
+        if (!(tempo >= .6 && tempo <= 1)) tempo = 1;
         float mainLength = from.readFloat();
         float offLength = from.readFloat();
         boolean mirrored = from.readBoolean();
@@ -277,6 +284,7 @@ public record RunMessage(
                 before,
                 behind,
                 speed,
+                tempo,
                 mainLength,
                 offLength,
                 mirrored,

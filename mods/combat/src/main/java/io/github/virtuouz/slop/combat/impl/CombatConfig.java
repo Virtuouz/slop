@@ -29,7 +29,9 @@ public record CombatConfig(
         StaggerSettings stagger,
         DualSettings dual,
         double abilitySwapLock,
-        boolean lockAbilitiesOnSwap) {
+        boolean lockAbilitiesOnSwap,
+        boolean earlyMobMovement,
+        double knightTempo) {
     /** Version 2 made the roll faster. A roll the owner set up otherwise stays as it is. */
     static final ConfigFile.Upgrade UPGRADE =
             new ConfigFile.Upgrade(
@@ -54,7 +56,9 @@ public record CombatConfig(
                     StaggerSettings.DEFAULT,
                     DualSettings.DEFAULT,
                     3,
-                    false);
+                    false,
+                    false,
+                    .8);
 
     public static final Codec<CombatConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -105,7 +109,17 @@ public record CombatConfig(
                                                     "lock_abilities_on_swap",
                                                     Codec.BOOL,
                                                     DEFAULT.lockAbilitiesOnSwap())
-                                            .forGetter(CombatConfig::lockAbilitiesOnSwap))
+                                            .forGetter(CombatConfig::lockAbilitiesOnSwap),
+                                    Settings.setting(
+                                                    "early_mob_movement",
+                                                    Codec.BOOL,
+                                                    DEFAULT.earlyMobMovement())
+                                            .forGetter(CombatConfig::earlyMobMovement),
+                                    Settings.setting(
+                                                    "knight_tempo",
+                                                    number("knight_tempo", .6, 1),
+                                                    DEFAULT.knightTempo())
+                                            .forGetter(CombatConfig::knightTempo))
                             .apply(i, CombatConfig::new));
 
     static ConfigFile<CombatConfig> file;

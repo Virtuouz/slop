@@ -17,7 +17,8 @@ import java.util.Optional;
  * @param hitAt when it hits, as a part of the duration
  * @param duration how long it takes, where 1 is {@code 20 / attack speed} ticks
  * @param damage a factor on the weapon's damage
- * @param stagger points it adds to a stagger bar
+ * @param stagger points for a dedicated bar
+ * @param knockPoints ordinary knockdown points, or -1 for the weapon family default
  * @param pose how it looks, where that should differ from what its shape says
  * @param hitTicks the hit comes no later than this many ticks into the swing, however slow the
  *     weapon; 0 for no such limit
@@ -33,7 +34,21 @@ public record Attack(
         PoseHint pose,
         int hitTicks,
         Optional<Step> step,
-        Optional<Choices> choices) {
+        Optional<Choices> choices,
+        double knockPoints) {
+    public Attack(
+            HitShape shape,
+            double hitAt,
+            double duration,
+            double damage,
+            double stagger,
+            PoseHint pose,
+            int hitTicks,
+            Optional<Step> step,
+            Optional<Choices> choices) {
+        this(shape, hitAt, duration, damage, stagger, pose, hitTicks, step, choices, -1);
+    }
+
     public static final Codec<Attack> CODEC =
             DataCodecs.strict(
                             RecordCodecBuilder.<Attack>mapCodec(i ->
@@ -64,7 +79,10 @@ public record Attack(
                                                             .forGetter(Attack::step),
                                                     named("choices", Choices.CODEC)
                                                             .optionalFieldOf("choices")
-                                                            .forGetter(Attack::choices))
+                                                            .forGetter(Attack::choices),
+                                                    number("knock_points", 0, 1000)
+                                                            .optionalFieldOf("knock_points", -1.0)
+                                                            .forGetter(Attack::knockPoints))
                                             .apply(
                                                     i,
                                                     (shape,
@@ -75,7 +93,8 @@ public record Attack(
                                                             pose,
                                                             ticks,
                                                             step,
-                                                            choices) ->
+                                                            choices,
+                                                            knock) ->
                                                             new Attack(
                                                                     shape,
                                                                     at,
@@ -85,7 +104,8 @@ public record Attack(
                                                                     pose,
                                                                     (int) Math.round(ticks),
                                                                     step,
-                                                                    choices))))
+                                                                    choices,
+                                                                    knock))))
                     .codec();
 
     public Attack(HitShape shape, double hitAt, double duration, double damage, double stagger) {
@@ -148,7 +168,8 @@ public record Attack(
                     pose,
                     hitTicks,
                     step.map(s -> s.toward(way)),
-                    Optional.empty());
+                    Optional.empty(),
+                    knockPoints);
         }
         return new Attack(
                 choice.shape().orElse(shape),
@@ -159,7 +180,8 @@ public record Attack(
                 choice.pose().orElse(pose),
                 choice.hitTicks().map(ticks -> (int) Math.round(ticks)).orElse(hitTicks),
                 choice.step().or(() -> step).map(s -> s.toward(way)),
-                Optional.empty());
+                Optional.empty(),
+                knockPoints);
     }
 
     /** The attack of whoever holds no movement key. */

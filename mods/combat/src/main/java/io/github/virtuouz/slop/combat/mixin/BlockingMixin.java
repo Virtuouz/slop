@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import io.github.virtuouz.slop.combat.impl.Blocks;
+import io.github.virtuouz.slop.combat.impl.ShieldCover;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import java.util.List;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -46,6 +47,16 @@ abstract class BlockingMixin {
         boolean shield = original.call(self, source);
         if (!(self instanceof ServerPlayer player)) {
             return shield;
+        }
+        if (Blocks.wall(player) && ShieldCover.leaks(source)) shield = false;
+        if (!shield) {
+            float reduced = ShieldCover.protect(player, source, amount.get());
+            if (reduced == 0 && amount.get() > 0) {
+                caught.set(true);
+                amount.set(0);
+                return true;
+            }
+            amount.set(reduced);
         }
         boolean stopped =
                 Blocks.hit(

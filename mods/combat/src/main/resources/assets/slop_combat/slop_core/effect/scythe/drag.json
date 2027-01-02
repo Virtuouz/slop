@@ -1,0 +1,23 @@
+{
+  "life": {
+    "hold": 10,
+    "end": 0
+  },
+  "detail": [
+    9,
+    21
+  ],
+  "values": {},
+  "layers": [
+    {
+      "kind": "slop_core:sparks",
+      "emit": 0,
+      "count": 2,
+      "lifetime": 4,
+      "speed": 0.18,
+      "size": 0.05,
+      "color": "#fffced",
+      "ember": "#dfb581"
+    }
+  ]
+}

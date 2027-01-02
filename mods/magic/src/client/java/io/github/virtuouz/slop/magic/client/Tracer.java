@@ -12,6 +12,7 @@ import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
 import io.github.virtuouz.slop.magic.impl.cast.Channel;
 import io.github.virtuouz.slop.magic.impl.cast.GroundAim;
+import io.github.virtuouz.slop.magic.impl.cast.StaffTrial;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.data.Spell;
 import io.github.virtuouz.slop.magic.impl.trace.Course;
@@ -116,6 +117,8 @@ public final class Tracer {
         Tracer tracer = new Tracer();
         instance = tracer;
         ClientPreAttackCallback.EVENT.register(tracer::attackKey);
+        ClientTickEvents.START_CLIENT_TICK.register(TrialView::walk);
+        ClientTickEvents.END_CLIENT_TICK.register(StaffBody::tick);
         ClientTickEvents.END_CLIENT_TICK.register(tracer::tick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             tracer.cooldowns.clear();
@@ -273,7 +276,10 @@ public final class Tracer {
     }
 
     private void bolt(LocalPlayer player) {
-        if (ticks < boltAt || ticks - clickedAt > REMEMBERED || phase != Phase.IDLE) {
+        if (ticks < boltAt
+                || ticks - clickedAt
+                        > (StaffTrial.marked(player.getMainHandItem()) ? 6 : REMEMBERED)
+                || phase != Phase.IDLE) {
             return;
         }
         clickedAt = -1000;
@@ -312,7 +318,7 @@ public final class Tracer {
 
     private static void attack(LocalPlayer player) {
         ClientPlayNetworking.send(new Messages.Attack());
-        player.swing(InteractionHand.MAIN_HAND);
+        if (!StaffTrial.marked(player.getMainHandItem())) player.swing(InteractionHand.MAIN_HAND);
     }
 
     private void tick(Minecraft client) {
@@ -326,6 +332,7 @@ public final class Tracer {
             return;
         }
         ticks++;
+        if (TrialView.casting()) player.setSprinting(false);
         if (!client.options.keyUse.isDown()) {
             fresh = true;
         }
@@ -351,6 +358,11 @@ public final class Tracer {
             // The server says so before, unless its message is late.
             phase = Phase.IDLE;
         }
+        if (client.screen == null
+                && client.options.keyAttack.isDown()
+                && !player.isSpectator()
+                && !player.isUsingItem()
+                && StaffTrial.marked(player.getMainHandItem())) clickedAt = ticks;
         if (clickedAt >= 0 && MagicItems.holdsWand(player) && !Rolling.is(player)) {
             bolt(player);
         }

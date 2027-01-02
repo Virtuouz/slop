@@ -14,6 +14,7 @@ import io.github.virtuouz.slop.combat.impl.pose.TrailPath.Cut;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.DoubleFunction;
 import java.util.function.IntFunction;
@@ -294,26 +295,38 @@ class EffectsTest {
     void theFirstHitHoldsAndOneThatInterruptsDoesAgain() {
         Meetings meetings = new Meetings();
         Run run = run("pair");
-        assertTrue(meetings.holds(contact(7, "a", 5, 0), run));
-        assertFalse(meetings.holds(contact(7, "a", 6, 0), run));
-        assertFalse(meetings.holds(contact(7, "b", 5, 0), run));
+        assertEquals(0.58, meetings.hold(contact(7, "a", 5, 0), run).orElseThrow());
+        assertTrue(meetings.hold(contact(7, "a", 6, 0), run).isEmpty());
+        assertTrue(meetings.hold(contact(7, "b", 5, 0), run).isEmpty());
         // Another action.
         Run next = run.linked("lift", Steering.NONE, 110);
-        assertFalse(meetings.holds(contact(7, "b", 5, 0), next));
-        assertTrue(meetings.holds(contact(8, "c", 5, 0), next));
-        assertFalse(meetings.holds(contact(8, "c", 5, 0), null));
+        assertTrue(meetings.hold(contact(7, "b", 5, 0), next).isEmpty());
+        assertEquals(0.58, meetings.hold(contact(8, "c", 5, 0), next).orElseThrow());
+        assertTrue(meetings.hold(contact(8, "c", 5, 0), null).isEmpty());
         assertEquals(1, Meetings.place(run, "b"));
 
-        Run last = interrupting();
+        Run last = second(true, Optional.empty());
         String first = last.part().blows().getFirst().id();
         String end = last.part().blows().getLast().id();
-        assertTrue(meetings.holds(contact(9, first, 5, 0), last));
-        assertTrue(meetings.holds(contact(9, end, 5, 0), last));
-        assertFalse(meetings.holds(contact(9, end, 6, 0), last));
+        assertEquals(0.58, meetings.hold(contact(9, first, 5, 0), last).orElseThrow());
+        assertEquals(0.58, meetings.hold(contact(9, end, 5, 0), last).orElseThrow());
+        assertTrue(meetings.hold(contact(9, end, 6, 0), last).isEmpty());
     }
 
-    /** The pair's first node, with a second blow that interrupts. */
-    private static Run interrupting() {
+    @Test
+    void anExplicitStopWorksOnceOnANonInterruptingSecondBlow() {
+        for (double ticks : List.of(0.0, .2, 1.2)) {
+            Meetings meetings = new Meetings();
+            Run run = second(false, Optional.of(ticks));
+            String first = run.part().blows().getFirst().id();
+            String end = run.part().blows().getLast().id();
+            assertEquals(.58, meetings.hold(contact(9, first, 5, 0), run).orElseThrow());
+            assertEquals(ticks, meetings.hold(contact(9, end, 5, 0), run).orElseThrow());
+            assertTrue(meetings.hold(contact(9, end, 6, 0), run).isEmpty());
+        }
+    }
+
+    private static Run second(boolean interrupts, Optional<Double> stop) {
         Run run =
                 run("pair").linked("cross", Steering.NONE, 120).linked("cross", Steering.NONE, 140);
         Graph graph = run.plan().graph();
@@ -328,8 +341,15 @@ class EffectsTest {
                         b.radius(),
                         b.damage(),
                         b.stagger(),
-                        true,
-                        b.cue());
+                        interrupts,
+                        b.cue(),
+                        b.contact(),
+                        new Graph.Impact(
+                                b.sound(),
+                                b.impact().pushDirection(),
+                                b.impact().pushStrength(),
+                                stop),
+                        b.swing());
         Graph.Node other =
                 new Graph.Node(
                         node.ticks(),

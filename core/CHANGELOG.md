@@ -1,5 +1,7 @@
 # Unreleased
 
+- Accept player stagger points, let a force shield fill the bar with explicit excess and let mob mods report combat tiers and holds.
+
 - In 0.100.0, add `slop_core:sparks`: a shower of glowing sparks that stays where it was shed,
   the same for every viewer. It is the first kind taken over from the film stand
   ([plan](../docs/effects/promotion.md)).

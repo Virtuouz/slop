@@ -21,6 +21,7 @@ public final class ChoiceShots implements ModInitializer, Choices.Provider {
 
     @Override
     public void onInitialize() {
+        ReactionShots.register();
         if (!System.getProperty("slop.shots", "").isBlank()) {
             Choices.register(ResourceLocation.parse("slop_testbed:trinkets"), this);
         }

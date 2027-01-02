@@ -1,7 +1,9 @@
 package io.github.virtuouz.slop.testbed.mixin;
 
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
+import io.github.virtuouz.slop.combat.impl.net.ActionMessage;
 import io.github.virtuouz.slop.testbed.Duel;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,6 +12,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = PlayerPoses.class, remap = false)
 abstract class DuelPoseMixin {
+    @Inject(method = "seen", at = @At("HEAD"))
+    private static void shield(Minecraft client, ActionMessage message, CallbackInfo info) {
+        if (message.kind() == ActionMessage.SHIELD_PERFECT)
+            Duel.event("shield_flash", message.entity());
+    }
+
     @Inject(
             method =
                     "swing(Lnet/minecraft/world/entity/player/Player;Lio/github/virtuouz/slop/combat/client/pose/PlayerPoses$Swing;Lio/github/virtuouz/slop/combat/client/pose/PlayerPoses$Swing;Z)V",

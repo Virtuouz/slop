@@ -19,12 +19,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * The server's side of casting: a sigil is begun, its trace judged, the spell waits in the hand and
@@ -69,10 +71,23 @@ public final class Casting {
         boolean released;
         int boltAt;
         Channel channel;
+        StaffTrial trial;
+
+        StaffTrial trial() {
+            if (trial == null) trial = new StaffTrial();
+            return trial;
+        }
 
         State(ServerPlayer player) {
             this.player = player;
         }
+    }
+
+    public static boolean reflect(
+            ServerPlayer p, net.minecraft.world.entity.projectile.AbstractArrow arrow) {
+        return StaffTrial.marked(p.getUseItem())
+                && state(p).trial()
+                        .block(p, p.damageSources().arrow(arrow, arrow.getOwner()), now(p));
     }
 
     public static void register() {
@@ -82,6 +97,23 @@ public final class Casting {
                     States.tick(server);
                 }));
         Cooldowns.register();
+        Rolling.replaceWhen(player -> StaffTrial.marked(player.getMainHandItem()));
+        Prison.register();
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(amount > 0
+                        && entity instanceof ServerPlayer player
+                        && StaffTrial.marked(player.getUseItem())
+                        && state(player).trial().block(player, source, now(player))));
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
+            if (entity instanceof ServerPlayer p
+                    && !blocked
+                    && taken > 0
+                    && source.getEntity() instanceof LivingEntity attacker
+                    && attacker != p) {
+                var trial = state(p).trial;
+                if (trial != null && trial.gathering(now(p))) trial.interrupt();
+            }
+        });
         CombatSignals.ROLL.register((player, start, direction) -> rolled(player));
         ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> Cooldowns.send(handler.player));
@@ -238,12 +270,42 @@ public final class Casting {
             }
             return true;
         }
+        if (StaffTrial.marked(player.getMainHandItem())) {
+            int wait =
+                    Math.max(state.boltAt - now(player), Cooldowns.left(player, StaffTrial.BURST));
+            if (wait > 6) return false;
+            state.boltAt = now(player) + Math.max(0, wait) + StaffTrial.INTERVAL;
+            state.trial().begin(player, state.boltAt - StaffTrial.INTERVAL);
+            return true;
+        }
         // A tick early is the connection's doing.
         if (now(player) < state.boltAt - 1) {
             return false;
         }
         state.boltAt = Math.max(now(player), state.boltAt) + Focus.interval(player, config);
         Shots.shoot(player, config);
+        return true;
+    }
+
+    public static boolean canDefend(ServerPlayer player) {
+        var trial = state(player).trial;
+        return !StaffPowers.channeling(player) && (trial == null || trial.canCancel(now(player)));
+    }
+
+    public static boolean skill(ServerPlayer player, int key) {
+        if (!free(player)
+                || player.isPassenger()
+                || player.isFallFlying()
+                || player.containerMenu != player.inventoryMenu
+                || !MagicItems.holdsWand(player)
+                || !StaffTrial.marked(player.getMainHandItem())
+                || state(player).phase != Phase.IDLE) return false;
+        if (key < 0 || key > 11) return false;
+        var trial = state(player).trial();
+        if (key >= 10) return !trial.active() && StaffPowers.start(player, key == 10);
+        if (key == 9) return !trial.gathering(now(player)) && Prison.cast(player);
+        if (!Blink.cast(player, key)) return false;
+        trial.interrupt();
         return true;
     }
 
@@ -259,6 +321,7 @@ public final class Casting {
     /** A roll calls the sigil off. A spell in the hand stays there. */
     private static void rolled(ServerPlayer player) {
         State state = state(player);
+        if (state.trial != null) state.trial.interrupt();
         if (state.channel != null) state.channel.interrupt();
         if (state.phase == Phase.TRACING) {
             end(state);
@@ -267,6 +330,12 @@ public final class Casting {
 
     private static void tick(ServerPlayer player) {
         State state = PLAYERS.get(player.getUUID());
+        if (StaffTrial.marked(player.getUseItem())) {
+            state = state(player);
+            state.trial().tick(player, now(player));
+        } else if (state != null && state.player == player && state.trial != null) {
+            state.trial.tick(player, now(player));
+        }
         if (state == null || state.phase == Phase.IDLE) {
             return;
         }
@@ -314,7 +383,10 @@ public final class Casting {
     }
 
     private static boolean free(ServerPlayer player) {
-        return Release.mayCast(player) && !player.isUsingItem() && !Rolling.is(player);
+        return !StaffPowers.channeling(player)
+                && Release.mayCast(player)
+                && !player.isUsingItem()
+                && !Rolling.is(player);
     }
 
     private static int now(ServerPlayer player) {

@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes;
 
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.core.api.config.ConfigFile;
 import io.github.virtuouz.slop.core.api.event.EventActions;
 import io.github.virtuouz.slop.mobaffixes.behavior.Aggro;
@@ -30,6 +31,8 @@ public final class SlopMobAffixes implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        BossBlows.fighters(
+                (mob, player) -> Aggro.fight(mob).stream().anyMatch(one -> one.player() == player));
         AffixedMobs.register();
         EventActions.offerLeader(
                 id("netherite"),

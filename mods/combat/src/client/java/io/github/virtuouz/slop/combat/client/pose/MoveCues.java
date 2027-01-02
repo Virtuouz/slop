@@ -1,6 +1,8 @@
 package io.github.virtuouz.slop.combat.client.pose;
 
+import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.client.ClientSettings;
+import io.github.virtuouz.slop.combat.client.effect.HeadCues;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.SupportBake;
@@ -44,6 +46,8 @@ public final class MoveCues {
     private final Support.Art art;
     private final Fx.Local[] attached;
     private long fired;
+    @Nullable private final HammerEffects hammer;
+    @Nullable private final ScytheEffects scythe;
 
     private MoveCues(Player player, Seen seen, Visit visit, Clip clip, Support.Art art) {
         this.player = player;
@@ -56,6 +60,10 @@ public final class MoveCues {
         // A late observer may join a span, but must not see old flashes.
         double first = run.part().from() + run.tick(run.start());
         double recent = run.part().from() + run.tick(ClientRuns.now() - 1);
+        scythe =
+                HeadCues.scythe(run) ? new ScytheEffects(player, seen, ClientRuns.now() - 1) : null;
+        hammer =
+                HeadCues.active(run) ? new HammerEffects(player, seen, ClientRuns.now() - 1) : null;
         for (int i = 0; i < attached.length; i++) {
             Cue cue = art.cues().get(i);
             if (cue.tick() < first
@@ -66,6 +74,7 @@ public final class MoveCues {
     }
 
     static void register() {
+        HeadCues.register();
         ClientRuns.onGround(MoveCues::ground);
         ClientRuns.onContact(MoveCues::contact);
         ClientPlayConnectionEvents.DISCONNECT.register(
@@ -83,6 +92,10 @@ public final class MoveCues {
                         cues.frame(0);
                         return false;
                     });
+        });
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            for (MoveCues cues : ACTIVE.values())
+                if (cues.scythe != null) cues.scythe.draw(context);
         });
         WorldRenderEvents.START.register(context -> {
             if (ACTIVE.isEmpty()) return;
@@ -108,7 +121,10 @@ public final class MoveCues {
         if (profile.rules().isEmpty()) return;
         Clip clip = Clips.get(run.part().clip());
         Support support = clip == null ? null : ThirdPerson.support(run, clip, profile);
-        if (support != null && !support.art().cues().isEmpty())
+        if (support != null
+                && (!support.art().cues().isEmpty()
+                        || HeadCues.active(run)
+                        || HeadCues.scythe(run)))
             ACTIVE.put(id, new MoveCues(player, seen, visit, clip, support.art()));
     }
 
@@ -158,8 +174,13 @@ public final class MoveCues {
             MoveCues cues = ACTIVE.get(hit.attacker());
             if (message.hurt()
                     && cues != null
-                    && message.visit().orElse(cues.visit).equals(cues.visit))
+                    && message.visit().orElse(cues.visit).equals(cues.visit)) {
+                if (cues.scythe != null)
+                    cues.scythe.hit(run.start() + hit.time(), hit.place(), blow, hit.victim());
+                if (cues.hammer != null)
+                    cues.hammer.hit(run.start() + hit.time(), hit.place(), blow);
                 cues.fire(Trigger.HIT, run.start() + hit.time(), null);
+            }
             return;
         }
     }
@@ -191,6 +212,26 @@ public final class MoveCues {
                     seen.run().time(hit.phase()),
                     hit.impact(),
                     message.visit());
+        if (hit.normal() == net.minecraft.core.Direction.UP
+                && world.getEntity(id) instanceof Player wielder
+                && (wielder == Minecraft.getInstance().player
+                        || ClientSettings.get().otherEffects())) {
+            var stack =
+                    hit.side() == Graph.Side.MAIN
+                            ? wielder.getMainHandItem()
+                            : wielder.getOffhandItem();
+            if (Movesets.of(world.registryAccess(), stack)
+                    .filter(kind -> kind.id().getPath().equals("sword"))
+                    .isPresent())
+                play(
+                        world,
+                        ResourceLocation.parse("slop_combat:sword/cut"),
+                        hit.place(),
+                        seen,
+                        true,
+                        ClientSettings.get().sparks(),
+                        hit);
+        }
         for (var blow : seen.run().part().blows()) {
             if (blow.id().equals(hit.blow()) && blow.cue().isPresent()) {
                 play(
@@ -244,6 +285,8 @@ public final class MoveCues {
         double now = MovePoses.time(MovePoses.state(player), partial);
         if (now < run.start()) return;
         fire(Trigger.TIME, now, null);
+        if (scythe != null) scythe.frame(now);
+        if (hammer != null) hammer.frame(now, partial);
         double tick = run.part().from() + run.tick(now);
         for (int i = 0; i < attached.length; i++) {
             var effect = attached[i];

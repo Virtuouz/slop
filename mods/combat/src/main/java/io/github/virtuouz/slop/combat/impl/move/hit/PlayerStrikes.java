@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.impl.move.hit;
 import io.github.virtuouz.slop.combat.api.DualWielding;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.Impacts;
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.Parts;
 import io.github.virtuouz.slop.combat.impl.Rolls;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
@@ -12,7 +13,9 @@ import io.github.virtuouz.slop.combat.impl.dual.Overrides;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Budget;
+import io.github.virtuouz.slop.combat.impl.move.Response;
 import io.github.virtuouz.slop.combat.impl.move.Run;
+import io.github.virtuouz.slop.combat.impl.move.Stand;
 import io.github.virtuouz.slop.combat.impl.move.TraceEvent.Visit;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
@@ -26,6 +29,7 @@ import io.github.virtuouz.slop.core.api.combat.EnemyHitboxes;
 import io.github.virtuouz.slop.core.api.combat.HitShare;
 import io.github.virtuouz.slop.core.api.combat.Immovable;
 import io.github.virtuouz.slop.core.api.combat.OneBlow;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -153,6 +157,7 @@ public final class PlayerStrikes {
     }
 
     public static void register() {
+        MobMovement.register();
         ServerTickEvents.END_SERVER_TICK.register(Parts.STRIKES.server(PlayerStrikes::tick));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             State state = PLAYERS.remove(handler.player.getUUID());
@@ -222,13 +227,24 @@ public final class PlayerStrikes {
         if (away.horizontalDistanceSqr() < 1e-5 || paid.push() <= 0) return;
         var trace =
                 CombatEvents.observed()
-                        ? StrikeTrace.begin(player, run, blow, contact, victim, living)
+                        ? StrikeTrace.begin(player, run, blow, contact, victim, living, 0)
                         : null;
-        double rise = living.getDeltaMovement().y;
-        living.knockback(paid.push(), -away.x, -away.z);
+        if (StaggerBars.usesKnockdown(living)) {
+            double points = blow.impact().knockPoints();
+            if (points < 0) points = 15;
+            if (points > 0) {
+                if (living instanceof Mob mob) Stagger.add(mob, player, points);
+                else if (living instanceof ServerPlayer defender)
+                    Stagger.add(defender, player.damageSources().playerAttack(player), points);
+            }
+        }
+        var beforePush = living.getDeltaMovement();
+        double rise = beforePush.y;
+        if (!Knockdown.active(living)) living.knockback(paid.push(), -away.x, -away.z);
         // Keep existing vertical motion. A face push adds at most a small hop.
         var pushed = living.getDeltaMovement();
         if (pushed.y > rise + 0.10) living.setDeltaMovement(pushed.x, rise + 0.10, pushed.z);
+        if (!beforePush.equals(living.getDeltaMovement())) MobMovement.watch(living);
 
         if (living instanceof ServerPlayer) living.hurtMarked = true;
         boolean opened =
@@ -280,19 +296,54 @@ public final class PlayerStrikes {
             state.stagger.clear();
             state.worn.clear();
         }
+        var stand = Engine.standing(player).orElseGet(() -> Travel.stand(player));
+        double ticks = blow.impact().staggerTicks();
+        double carryPush = 0;
+        var curve = blow.impact().response();
+        boolean traceHead = trial && CombatEvents.observed() && blow.edge().equals("head");
+        Vec3 speed =
+                traceHead || !curve.isEmpty()
+                        ? Cut.velocity(run, blow, stand, contact.time())
+                        : Vec3.ZERO;
         Budget credit = null;
         if (trial) {
             var node = run.plan().profile().rules().orElseThrow().nodes().get(run.node());
+            var share = node.blows().get(blow.id()).share();
+            if (!curve.isEmpty()) {
+                var response = Response.at(curve, speed.length());
+                var cap = node.budget();
+                ticks = Math.min(ticks, response.ticks());
+                carryPush = Math.min(cap.push() * share.push(), response.push());
+                share =
+                        new Budget(
+                                share.damage(),
+                                cap.stagger() == 0
+                                        ? 0
+                                        : Math.min(
+                                                share.stagger(), response.points() / cap.stagger()),
+                                cap.push() == 0
+                                        ? 0
+                                        : Math.min(share.push(), response.push() / cap.push()),
+                                share.exhaustion(),
+                                share.proc(),
+                                share.resource(),
+                                share.wear());
+            }
             credit =
                     ledger.take(
                             owner.getId(),
                             node.budget(),
-                            node.blows().get(blow.id()).share(),
-                            contact.power());
+                            share,
+                            contact.power(),
+                            run.plan().id().toString().equals("sketch:scythe")
+                                    ? contact.power()
+                                    : 1);
         }
         double damage =
                 (trial ? credit.damage() : blow.damage())
                         * action.factor()
+                        * io.github.virtuouz.slop.combat.impl.weapon.WeaponRule.of(run)
+                                .force(player, run, owner)
                         * ofPair(action.pair(), off)
                         * Walk.multiplier(player, run, contact.time());
         Strike strike =
@@ -310,15 +361,27 @@ public final class PlayerStrikes {
                         action.pair().isPresent()
                                 ? Optional.of(hand(player, off))
                                 : Optional.empty(),
-                        Cut.aim(
+                        !curve.isEmpty() && speed.lengthSqr() > 1e-8
+                                ? Impacts.Aim.along(speed, true)
+                                : Cut.aim(
+                                        run,
+                                        blow,
+                                        stand,
+                                        contact.time(),
+                                        contact.place(),
+                                        // A last blow that interrupts comes down as hard.
+                                        action.heavy() || blow.interrupts()),
+                        run.part().blows().indexOf(blow),
+                        carry(
+                                player,
                                 run,
                                 blow,
-                                Engine.standing(player).orElseGet(() -> Travel.stand(player)),
-                                contact.time(),
-                                contact.place(),
-                                // A last blow that interrupts comes down as hard.
-                                action.heavy() || blow.interrupts()),
-                        run.part().blows().indexOf(blow));
+                                stand,
+                                contact,
+                                owner.position().subtract(player.position()),
+                                owner.getDeltaMovement(),
+                                ticks,
+                                carryPush));
         LivingEntityAccessor access = (LivingEntityAccessor) player;
         // Right after switching, the attributes are still the old item's.
         access.slop_combat$updateEquipment();
@@ -344,7 +407,8 @@ public final class PlayerStrikes {
                                                 off ? () -> HandSwap.run(player, attack) : attack));
         StrikeTrace trace =
                 trial && CombatEvents.observed() && owner instanceof LivingEntity living
-                        ? StrikeTrace.begin(player, run, blow, contact, victim, living)
+                        ? StrikeTrace.begin(
+                                player, run, blow, contact, victim, living, speed.length())
                         : null;
         Strike before = now;
         now = strike;
@@ -355,14 +419,90 @@ public final class PlayerStrikes {
             if (trial && !strike.harmed()) ledger.denied(owner.getId(), credit);
         }
         boolean interrupted = false;
-        if (blow.interrupts()
+        if ((blow.interrupts() || blow.impact().staggerTicks() > 0)
                 && strike.dealt() instanceof Mob mob
-                && StaggerBars.interrupt(mob, player)) {
+                && (blow.impact().staggerTicks() > 0
+                        ? StaggerBars.stumble(
+                                mob,
+                                player,
+                                ticks * contact.power(),
+                                curve.isEmpty() ? null : ledger,
+                                blow.impact().carryLimit() > 0)
+                        : StaggerBars.interrupt(mob, player))) {
             interrupted = true;
             Engine.stop(mob);
         }
+        if (trial
+                && strike.harmed()
+                && blow.id().equals("scythe_harvest_1")
+                && run.plan().id().toString().equals("sketch:scythe_harvest")
+                && owner instanceof LivingEntity mob
+                && !(mob instanceof Player)
+                && mob.getBbWidth() < 1.25
+                && mob.getBbHeight() < 3
+                && !Immovable.is(mob)) {
+            var pull = player.position().subtract(mob.position()).multiply(1, 0, 1);
+            mob.setDeltaMovement(
+                    pull.normalize().scale(Math.min(.88, pull.length() * .35)).add(0, .14, 0));
+            mob.hurtMarked = true;
+        }
         if (trace != null) trace.end(strike, interrupted, blow);
         return strike.harmed() ? new Result(trial ? owner : victim, strike.loss(), credit) : null;
+    }
+
+    // Leave room for the next pass as the fighter advances and the victim recovers.
+    // On a normal floor horizontal motion decays by .91 * .6 per tick, so a kick of
+    // (1 - .546) blocks/tick carries a grounded target about one block.
+    private static Vec3 carry(
+            ServerPlayer player,
+            Run run,
+            Graph.Blow blow,
+            Stand stand,
+            Contact contact,
+            Vec3 relative,
+            Vec3 motion,
+            double ticks,
+            double carryPush) {
+        double carryLimit = blow.impact().carryLimit();
+        if (carryLimit <= 0 || carryPush <= 0) return Vec3.ZERO;
+        for (var next : run.part().blows()) {
+            if (next.at().first() < blow.at().end()) continue;
+            double until = run.time(next.contact().orElse(next.at().first()));
+            Vec3 drift = run.stepped(until).subtract(run.stepped(contact.time()));
+            Vec3 forward = Vec3.directionFromRotation(0, (float) stand.yaw());
+            double gap = relative.dot(forward);
+            double chase = Math.clamp(-motion.dot(forward) * 2, 0, .12);
+            double pursuit = chase * Math.max(0, until - contact.time() - ticks);
+            // A straggler inside the spin can stop the final stride. The outside
+            // targets should only ride as far as the fighter can follow.
+            double travel = drift.z;
+            if (next.id().equals("rise") && gap > 1.5) {
+                var lane =
+                        player.getBoundingBox()
+                                .expandTowards(forward.scale(1.2))
+                                .inflate(.08, 0, .08);
+                for (var other :
+                        player.level()
+                                .getEntities(
+                                        player,
+                                        lane,
+                                        e -> e instanceof LivingEntity && e.isAlive())) {
+                    Vec3 delta = other.position().subtract(player.position());
+                    double ahead = delta.dot(forward);
+                    if (ahead > 0
+                            && ahead < 1.35
+                            && delta.subtract(forward.scale(ahead)).horizontalDistance() < .68)
+                        travel = Math.min(travel, Math.max(0, ahead - .7));
+                }
+            }
+            double room = travel + 2.16 - gap + pursuit;
+            // Carry at most the next step and the distance earned by speed. A victim
+            // already inside the ring needs the shortfall to the near rim as well.
+            double shortfall = Math.max(0, 2.08 - gap + pursuit * .45);
+            double allowance = travel + .4 * carryPush / .454 + shortfall;
+            return forward.scale(Math.clamp(Math.min(room, allowance), 0, carryLimit) * .454);
+        }
+        return Vec3.ZERO;
     }
 
     /** What the action is. A move that no key began is one light click with what the hands hold. */

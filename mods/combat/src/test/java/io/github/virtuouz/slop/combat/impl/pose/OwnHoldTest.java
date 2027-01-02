@@ -3,18 +3,70 @@ package io.github.virtuouz.slop.combat.impl.pose;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.Gson;
 import io.github.virtuouz.slop.combat.impl.clip.Clip;
 import io.github.virtuouz.slop.combat.impl.clip.ClipCompiler;
 import io.github.virtuouz.slop.combat.impl.clip.Drawing;
+import io.github.virtuouz.slop.combat.impl.move.Track;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class OwnHoldTest {
     private static final Path MOD = Path.of(System.getProperty("slop.combat.folder"));
+
+    private record Sample(double[] hand_r, double[] hand_l, double[] elbow_r, double[] elbow_l) {}
+
+    private record Eyes(Sample[] main, Sample[] single) {}
+
+    private static Track.Pose joint(double[] v) {
+        return new Track.Pose(
+                new Vector3d(v[0], v[1], v[2]),
+                new Quaterniond(v[3], v[4], v[5], v[6]).normalize());
+    }
+
+    @Test
+    void hammerHandsKeepBothSkinLayersAcrossTheMirror() throws IOException {
+        var samples =
+                new Gson()
+                        .fromJson(
+                                Files.readString(MOD.resolve("art/trial/hammer/main/poses.json")),
+                                Eyes.class);
+        for (var take : new Sample[][] {samples.main, samples.single}) {
+            for (var frame : take) {
+                for (boolean front : new boolean[] {true, false}) {
+                    var grip = joint(front ? frame.hand_r : frame.hand_l);
+                    var elbow = joint(front ? frame.elbow_r : frame.elbow_l);
+                    for (boolean mirror : new boolean[] {false, true}) {
+                        var fist = Drawing.seen(grip.place(), mirror);
+                        var root = Drawing.seen(elbow.place(), mirror);
+                        var hold = OwnHold.of(fist, root, Drawing.seen(grip, mirror));
+                        for (boolean slim : new boolean[] {true, false}) {
+                            var arm =
+                                    OwnArm.grip(
+                                            hold,
+                                            root,
+                                            Drawing.seen(elbow, mirror),
+                                            front == mirror ? -1 : 1,
+                                            slim);
+                            assertTrue(arm.fist().distance(fist) < .0001);
+                            assertTrue(arm.quads().stream().filter(OwnArm.Quad::skin).count() == 9);
+                            assertTrue(arm.quads().size() == 18);
+                            for (var face : arm.quads()) {
+                                assertTrue(face.normal().isFinite());
+                                for (var v : face.corners()) assertTrue(v.isFinite());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     @Test
     void wristCanFollowAWeaponInLineWithTheForearm() {

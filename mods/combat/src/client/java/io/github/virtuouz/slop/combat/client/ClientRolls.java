@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.client.move.ClientTrace;
 import io.github.virtuouz.slop.combat.client.move.OwnMove;
 import io.github.virtuouz.slop.combat.client.pose.PlayerPoses;
 import io.github.virtuouz.slop.combat.impl.EvadeGrant;
+import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.RollCurve;
 import io.github.virtuouz.slop.combat.impl.Swings;
 import io.github.virtuouz.slop.combat.impl.move.Profile.Response;
@@ -256,10 +257,16 @@ public final class ClientRolls {
             halting = false;
             player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
         }
-        if (player.onGround() || player.isInWater() || player.isInLava()) {
+        // Push corrections can clear onGround while the server controls the fall.
+        if (Knockdown.active(player)
+                || player.onGround()
+                || player.isInWater()
+                || player.isInLava()) {
             groundedAt = ticks;
         }
+        if (Rolling.replaced(player)) pressedAt = -1;
         while (key.consumeClick()) {
+            if (Rolling.replaced(player)) continue;
             pressedAt = ticks;
         }
         // A blow that a roll waits for can take longer than a press is remembered.
@@ -300,8 +307,10 @@ public final class ClientRolls {
                         || player.getUseItem().getItem() instanceof DrawnBow
                         || player.getUseItem().getUseAnimation() == UseAnim.BLOCK)
                 // A tick more than the server asks, so that an uneven line doesn't get refusals.
-                && (rested() || settings.second() && !second && ticks - start > duration)
-                && swings.mayRoll();
+                && (Knockdown.active(player)
+                        || rested()
+                        || settings.second() && !second && ticks - start > duration)
+                && (Knockdown.active(player) || swings.mayRoll());
     }
 
     private boolean rested() {
@@ -311,6 +320,11 @@ public final class ClientRolls {
     private Vec3 direction() {
         float forward = player.input.forwardImpulse;
         float left = player.input.leftImpulse;
+        if (Knockdown.active(player)) {
+            var keys = Minecraft.getInstance().options;
+            forward = (keys.keyUp.isDown() ? 1 : 0) - (keys.keyDown.isDown() ? 1 : 0);
+            left = (keys.keyLeft.isDown() ? 1 : 0) - (keys.keyRight.isDown() ? 1 : 0);
+        }
         if (forward == 0 && left == 0) {
             forward = -1;
         }
@@ -323,7 +337,7 @@ public final class ClientRolls {
     }
 
     private void start(Minecraft client, Vec3 vector, @Nullable Evade choice) {
-        second = !rested();
+        second = !Knockdown.active(player) && !rested();
         direction = vector;
         evade = choice;
         var move = choice == null ? null : choice.dodge();

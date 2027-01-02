@@ -23,6 +23,17 @@ class CurveTest {
     }
 
     @Test
+    void namedColor() throws FxMistake {
+        var id = net.minecraft.resources.ResourceLocation.parse("test:ink");
+        Curve.registerColor(id, 0x432109);
+        assertEquals(
+                0x432109, Curve.color(new com.google.gson.JsonPrimitive(id.toString()), "ink"));
+        assertThrows(
+                FxMistake.class,
+                () -> Curve.color(new com.google.gson.JsonPrimitive("other:ink"), "ink"));
+    }
+
+    @Test
     void aPlainNumberStays() throws FxMistake {
         Curve curve = read("2.5");
         assertTrue(curve.isPlain());

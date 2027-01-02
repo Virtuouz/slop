@@ -1,0 +1,1670 @@
+{
+  "ticksPerSecond": 20,
+  "samplesPerTick": 4,
+  "axes": [
+    "left",
+    "back",
+    "up"
+  ],
+  "quaternion": "wxyz",
+  "frenzy": {
+    "timeout": 40,
+    "postpone": 0.5,
+    "capLinks": 4
+  },
+  "moves": [
+    {
+      "name": "left",
+      "input": "left + attack",
+      "file": "left.world.json",
+      "ticks": {
+        "load": 7,
+        "firstHit": 15,
+        "lastHit": 15,
+        "freeToCancel": 25,
+        "end": 29
+      },
+      "windows": [
+        {
+          "start": 14,
+          "contact": 15,
+          "end": 15.75,
+          "reach": 1.7757,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 1.06,
+        "forward": 0.0,
+        "path": 1.06
+      },
+      "hitsPerEnemy": 1,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 11
+        },
+        {
+          "cue": "contact",
+          "tick": 15
+        }
+      ]
+    },
+    {
+      "name": "right",
+      "input": "right + attack",
+      "file": "right.world.json",
+      "ticks": {
+        "load": 10,
+        "firstHit": 16,
+        "lastHit": 16,
+        "freeToCancel": 25,
+        "end": 29
+      },
+      "windows": [
+        {
+          "start": 15,
+          "contact": 16,
+          "end": 16.75,
+          "reach": 1.8702,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.05,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": -1.06,
+        "forward": 0.0,
+        "path": 1.06
+      },
+      "hitsPerEnemy": 1,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 12
+        },
+        {
+          "cue": "contact",
+          "tick": 16
+        }
+      ]
+    },
+    {
+      "name": "back",
+      "input": "back + attack",
+      "file": "back.world.json",
+      "ticks": {
+        "load": 9,
+        "firstHit": 15,
+        "lastHit": 15,
+        "freeToCancel": 23,
+        "end": 27
+      },
+      "windows": [
+        {
+          "start": 14,
+          "contact": 15,
+          "end": 15.75,
+          "reach": 1.912,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "middle",
+          "damage": 0.84,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.0,
+        "forward": -0.91,
+        "path": 0.91
+      },
+      "hitsPerEnemy": 1,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 11
+        },
+        {
+          "cue": "contact",
+          "tick": 15
+        }
+      ]
+    },
+    {
+      "name": "crouch",
+      "input": "crouch + attack",
+      "file": "crouch.world.json",
+      "ticks": {
+        "load": 6,
+        "firstHit": 14,
+        "lastHit": 14,
+        "freeToCancel": 24,
+        "end": 28
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.9407,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 0.88,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.0,
+        "forward": 0.0,
+        "path": 0.22
+      },
+      "hitsPerEnemy": 1,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        }
+      ]
+    },
+    {
+      "name": "jump",
+      "input": "jump + attack",
+      "file": "jump.world.json",
+      "ticks": {
+        "load": 14,
+        "firstHit": 19,
+        "lastHit": 19,
+        "freeToCancel": 28,
+        "end": 32
+      },
+      "windows": [
+        {
+          "start": 18,
+          "contact": 19,
+          "end": 19.75,
+          "reach": 1.9296,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 1.42,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.0,
+        "forward": 0.83,
+        "path": 0.83
+      },
+      "hitsPerEnemy": 1,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 15
+        },
+        {
+          "cue": "contact",
+          "tick": 19
+        }
+      ]
+    },
+    {
+      "name": "sprint",
+      "input": "sprint + attack",
+      "file": "sprint.world.json",
+      "ticks": {
+        "load": 10,
+        "firstHit": 16,
+        "lastHit": 16,
+        "freeToCancel": 26,
+        "end": 30
+      },
+      "windows": [
+        {
+          "start": 15,
+          "contact": 16,
+          "end": 16.75,
+          "reach": 1.8781,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.24,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": -0.0034,
+        "forward": 3.27,
+        "path": 3.2737
+      },
+      "hitsPerEnemy": 1,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 12
+        },
+        {
+          "cue": "contact",
+          "tick": 16
+        }
+      ]
+    },
+    {
+      "name": "to-left",
+      "input": "main1 > left + attack",
+      "file": "to-left.world.json",
+      "ticks": {
+        "load": 7,
+        "firstHit": 14,
+        "lastHit": 29,
+        "freeToCancel": 39,
+        "end": 43
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 28,
+          "contact": 29,
+          "end": 29.75,
+          "reach": 1.7757,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 1.06,
+        "forward": -0.0,
+        "path": 1.1691
+      },
+      "hitsPerEnemy": 2,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 25
+        },
+        {
+          "cue": "contact",
+          "tick": 29
+        }
+      ]
+    },
+    {
+      "name": "to-right",
+      "input": "main1 > right + attack",
+      "file": "to-right.world.json",
+      "ticks": {
+        "load": 10,
+        "firstHit": 14,
+        "lastHit": 30,
+        "freeToCancel": 39,
+        "end": 43
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 29,
+          "contact": 30,
+          "end": 30.75,
+          "reach": 1.8702,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.05,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": -1.06,
+        "forward": -0.0,
+        "path": 1.1691
+      },
+      "hitsPerEnemy": 2,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 26
+        },
+        {
+          "cue": "contact",
+          "tick": 30
+        }
+      ]
+    },
+    {
+      "name": "to-back",
+      "input": "main1 > back + attack",
+      "file": "to-back.world.json",
+      "ticks": {
+        "load": 9,
+        "firstHit": 14,
+        "lastHit": 29,
+        "freeToCancel": 37,
+        "end": 41
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 28,
+          "contact": 29,
+          "end": 29.75,
+          "reach": 1.912,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "middle",
+          "damage": 0.84,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.0,
+        "forward": -0.91,
+        "path": 1.0519
+      },
+      "hitsPerEnemy": 2,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 25
+        },
+        {
+          "cue": "contact",
+          "tick": 29
+        }
+      ]
+    },
+    {
+      "name": "to-crouch",
+      "input": "main1 > crouch + attack",
+      "file": "to-crouch.world.json",
+      "ticks": {
+        "load": 6,
+        "firstHit": 14,
+        "lastHit": 28,
+        "freeToCancel": 38,
+        "end": 42
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 27,
+          "contact": 28,
+          "end": 28.75,
+          "reach": 1.9407,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 0.88,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.0,
+        "forward": 0.0,
+        "path": 0.2919
+      },
+      "hitsPerEnemy": 2,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 24
+        },
+        {
+          "cue": "contact",
+          "tick": 28
+        }
+      ]
+    },
+    {
+      "name": "to-jump",
+      "input": "main1 > jump + attack",
+      "file": "to-jump.world.json",
+      "ticks": {
+        "load": 14,
+        "firstHit": 14,
+        "lastHit": 33,
+        "freeToCancel": 42,
+        "end": 46
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 32,
+          "contact": 33,
+          "end": 33.75,
+          "reach": 1.9296,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 1.42,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.0,
+        "forward": 0.83,
+        "path": 0.9719
+      },
+      "hitsPerEnemy": 2,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 29
+        },
+        {
+          "cue": "contact",
+          "tick": 33
+        }
+      ]
+    },
+    {
+      "name": "to-sprint",
+      "input": "main1 > sprint + attack",
+      "file": "to-sprint.world.json",
+      "ticks": {
+        "load": 10,
+        "firstHit": 14,
+        "lastHit": 30,
+        "freeToCancel": 40,
+        "end": 44
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 29,
+          "contact": 30,
+          "end": 30.75,
+          "reach": 1.8781,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.24,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.0,
+        "forward": 3.27,
+        "path": 3.3451
+      },
+      "hitsPerEnemy": 2,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 26
+        },
+        {
+          "cue": "contact",
+          "tick": 30
+        }
+      ]
+    },
+    {
+      "name": "main",
+      "input": "attack",
+      "file": "main.world.json",
+      "ticks": {
+        "load": 9,
+        "firstHit": 14,
+        "lastHit": 53,
+        "freeToCancel": 63,
+        "end": 67
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 25,
+          "contact": 26,
+          "end": 26.75,
+          "reach": 1.8459,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "middle",
+          "damage": 0.94,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 35,
+          "contact": 36,
+          "end": 36.75,
+          "reach": 1.8228,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.08,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 44,
+          "contact": 45,
+          "end": 45.75,
+          "reach": 1.9288,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 0.96,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 52,
+          "contact": 53,
+          "end": 53.75,
+          "reach": 2.0133,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 1.64,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.0,
+        "forward": 2.33,
+        "path": 3.4018
+      },
+      "hitsPerEnemy": 5,
+      "boss": "orbit fixed leg",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 22
+        },
+        {
+          "cue": "contact",
+          "tick": 26
+        },
+        {
+          "cue": "swing",
+          "tick": 32
+        },
+        {
+          "cue": "contact",
+          "tick": 36
+        },
+        {
+          "cue": "swing",
+          "tick": 41
+        },
+        {
+          "cue": "contact",
+          "tick": 45
+        },
+        {
+          "cue": "swing",
+          "tick": 49
+        },
+        {
+          "cue": "contact",
+          "tick": 53
+        },
+        {
+          "cue": "extract",
+          "tick": 59
+        }
+      ]
+    },
+    {
+      "name": "signature",
+      "input": "buffer next main during split",
+      "file": "signature.world.json",
+      "ticks": {
+        "load": 9,
+        "firstHit": 14,
+        "lastHit": 53,
+        "freeToCancel": 67,
+        "end": 67
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 25,
+          "contact": 26,
+          "end": 26.75,
+          "reach": 1.8459,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "middle",
+          "damage": 0.94,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 35,
+          "contact": 36,
+          "end": 36.75,
+          "reach": 1.8228,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.08,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 44,
+          "contact": 45,
+          "end": 45.75,
+          "reach": 1.9288,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 0.96,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 52,
+          "contact": 53,
+          "end": 53.75,
+          "reach": 2.0133,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 1.64,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.0,
+        "forward": 2.3069,
+        "path": 3.425
+      },
+      "hitsPerEnemy": 5,
+      "boss": "orbit fixed leg",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 22
+        },
+        {
+          "cue": "contact",
+          "tick": 26
+        },
+        {
+          "cue": "swing",
+          "tick": 32
+        },
+        {
+          "cue": "contact",
+          "tick": 36
+        },
+        {
+          "cue": "swing",
+          "tick": 41
+        },
+        {
+          "cue": "contact",
+          "tick": 45
+        },
+        {
+          "cue": "swing",
+          "tick": 49
+        },
+        {
+          "cue": "contact",
+          "tick": 53
+        },
+        {
+          "cue": "extract",
+          "tick": 59
+        }
+      ],
+      "resumeAt": 7
+    },
+    {
+      "name": "orbit",
+      "input": "attack near boss",
+      "file": "orbit.world.json",
+      "ticks": {
+        "load": 9,
+        "firstHit": 14,
+        "lastHit": 53,
+        "freeToCancel": 63,
+        "end": 67
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 25,
+          "contact": 26,
+          "end": 26.75,
+          "reach": 1.8459,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "middle",
+          "damage": 0.94,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 35,
+          "contact": 36,
+          "end": 36.75,
+          "reach": 1.8228,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.08,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 44,
+          "contact": 45,
+          "end": 45.75,
+          "reach": 1.9288,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 0.96,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 52,
+          "contact": 53,
+          "end": 53.75,
+          "reach": 2.0133,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 1.64,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.3863,
+        "forward": -1.3212,
+        "path": 2.3175
+      },
+      "hitsPerEnemy": 5,
+      "boss": "orbit fixed leg",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 22
+        },
+        {
+          "cue": "contact",
+          "tick": 26
+        },
+        {
+          "cue": "swing",
+          "tick": 32
+        },
+        {
+          "cue": "contact",
+          "tick": 36
+        },
+        {
+          "cue": "swing",
+          "tick": 41
+        },
+        {
+          "cue": "contact",
+          "tick": 45
+        },
+        {
+          "cue": "swing",
+          "tick": 49
+        },
+        {
+          "cue": "contact",
+          "tick": 53
+        },
+        {
+          "cue": "extract",
+          "tick": 59
+        }
+      ]
+    },
+    {
+      "name": "orbit-link",
+      "input": "buffer main at fixed leg",
+      "file": "orbit-link.world.json",
+      "ticks": {
+        "load": 9,
+        "firstHit": 14,
+        "lastHit": 53,
+        "freeToCancel": 67,
+        "end": 67
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 25,
+          "contact": 26,
+          "end": 26.75,
+          "reach": 1.8459,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "middle",
+          "damage": 0.94,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 35,
+          "contact": 36,
+          "end": 36.75,
+          "reach": 1.8228,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.08,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 44,
+          "contact": 45,
+          "end": 45.75,
+          "reach": 1.9288,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 0.96,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 52,
+          "contact": 53,
+          "end": 53.75,
+          "reach": 2.0133,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 1.64,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.3774,
+        "forward": -1.3103,
+        "path": 2.3318
+      },
+      "hitsPerEnemy": 5,
+      "boss": "orbit fixed leg",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 22
+        },
+        {
+          "cue": "contact",
+          "tick": 26
+        },
+        {
+          "cue": "swing",
+          "tick": 32
+        },
+        {
+          "cue": "contact",
+          "tick": 36
+        },
+        {
+          "cue": "swing",
+          "tick": 41
+        },
+        {
+          "cue": "contact",
+          "tick": 45
+        },
+        {
+          "cue": "swing",
+          "tick": 49
+        },
+        {
+          "cue": "contact",
+          "tick": 53
+        },
+        {
+          "cue": "extract",
+          "tick": 59
+        }
+      ],
+      "resumeAt": 7
+    },
+    {
+      "name": "wounded",
+      "input": "main feedback reference",
+      "file": "wounded.world.json",
+      "ticks": {
+        "load": 9,
+        "firstHit": 14,
+        "lastHit": 53,
+        "freeToCancel": 63,
+        "end": 67
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 25,
+          "contact": 26,
+          "end": 26.75,
+          "reach": 1.9913,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "middle",
+          "damage": 0.94,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 35,
+          "contact": 36,
+          "end": 36.75,
+          "reach": 1.932,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.08,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 44,
+          "contact": 45,
+          "end": 45.75,
+          "reach": 1.9949,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 0.96,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 52,
+          "contact": 53,
+          "end": 53.75,
+          "reach": 2.0456,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 1.64,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.0,
+        "forward": 2.33,
+        "path": 3.4018
+      },
+      "hitsPerEnemy": 5,
+      "boss": "orbit fixed leg",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 22
+        },
+        {
+          "cue": "contact",
+          "tick": 26
+        },
+        {
+          "cue": "swing",
+          "tick": 32
+        },
+        {
+          "cue": "contact",
+          "tick": 36
+        },
+        {
+          "cue": "swing",
+          "tick": 41
+        },
+        {
+          "cue": "contact",
+          "tick": 45
+        },
+        {
+          "cue": "swing",
+          "tick": 49
+        },
+        {
+          "cue": "contact",
+          "tick": 53
+        },
+        {
+          "cue": "extract",
+          "tick": 59
+        }
+      ],
+      "referenceOnly": true,
+      "debtExample": {
+        "incoming": 20,
+        "owed": 8,
+        "paidAt": [
+          26,
+          36,
+          45,
+          53
+        ]
+      }
+    },
+    {
+      "name": "wounded-orbit",
+      "input": "boss feedback reference",
+      "file": "wounded-orbit.world.json",
+      "ticks": {
+        "load": 9,
+        "firstHit": 14,
+        "lastHit": 53,
+        "freeToCancel": 63,
+        "end": 67
+      },
+      "windows": [
+        {
+          "start": 13,
+          "contact": 14,
+          "end": 14.75,
+          "reach": 1.7831,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 25,
+          "contact": 26,
+          "end": 26.75,
+          "reach": 1.9913,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "middle",
+          "damage": 0.94,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 35,
+          "contact": 36,
+          "end": 36.75,
+          "reach": 1.932,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.08,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 44,
+          "contact": 45,
+          "end": 45.75,
+          "reach": 1.9949,
+          "line": [
+            "blade",
+            "other"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 0.96,
+          "burnOncePerWindow": 2
+        },
+        {
+          "start": 52,
+          "contact": 53,
+          "end": 53.75,
+          "reach": 2.0456,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "knockdown",
+          "damage": 1.64,
+          "burnOncePerWindow": 2
+        }
+      ],
+      "travel": {
+        "left": 0.3863,
+        "forward": -1.3212,
+        "path": 2.3175
+      },
+      "hitsPerEnemy": 5,
+      "boss": "orbit fixed leg",
+      "sounds": [
+        {
+          "cue": "swing",
+          "tick": 10
+        },
+        {
+          "cue": "contact",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 22
+        },
+        {
+          "cue": "contact",
+          "tick": 26
+        },
+        {
+          "cue": "swing",
+          "tick": 32
+        },
+        {
+          "cue": "contact",
+          "tick": 36
+        },
+        {
+          "cue": "swing",
+          "tick": 41
+        },
+        {
+          "cue": "contact",
+          "tick": 45
+        },
+        {
+          "cue": "swing",
+          "tick": 49
+        },
+        {
+          "cue": "contact",
+          "tick": 53
+        },
+        {
+          "cue": "extract",
+          "tick": 59
+        }
+      ],
+      "referenceOnly": true,
+      "debtExample": {
+        "incoming": 20,
+        "owed": 8,
+        "paidAt": [
+          26,
+          36,
+          45,
+          53
+        ]
+      }
+    },
+    {
+      "name": "special",
+      "input": "hold special then release",
+      "file": "special.world.json",
+      "ticks": {
+        "load": 14,
+        "firstHit": 30,
+        "lastHit": 30,
+        "freeToCancel": 40,
+        "end": 44
+      },
+      "windows": [
+        {
+          "start": 29,
+          "contact": 30,
+          "end": 30.75,
+          "reach": 1.777,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.45,
+          "burnOncePerWindow": 6
+        }
+      ],
+      "travel": {
+        "left": -0.0021,
+        "forward": 1.8051,
+        "path": 2.2854
+      },
+      "hitsPerEnemy": 1,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "release",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 26
+        },
+        {
+          "cue": "contact",
+          "tick": 30
+        }
+      ]
+    },
+    {
+      "name": "wounded-special",
+      "input": "special feedback reference",
+      "file": "wounded-special.world.json",
+      "ticks": {
+        "load": 14,
+        "firstHit": 30,
+        "lastHit": 30,
+        "freeToCancel": 40,
+        "end": 44
+      },
+      "windows": [
+        {
+          "start": 29,
+          "contact": 30,
+          "end": 30.75,
+          "reach": 1.8881,
+          "line": [
+            "blade",
+            "tip"
+          ],
+          "hitsPerEnemy": 1,
+          "stagger": "heavy",
+          "damage": 1.45,
+          "burnOncePerWindow": 6
+        }
+      ],
+      "travel": {
+        "left": -0.0021,
+        "forward": 1.8051,
+        "path": 2.2854
+      },
+      "hitsPerEnemy": 1,
+      "boss": "damage only, no displacement",
+      "sounds": [
+        {
+          "cue": "release",
+          "tick": 14
+        },
+        {
+          "cue": "swing",
+          "tick": 26
+        },
+        {
+          "cue": "contact",
+          "tick": 30
+        }
+      ],
+      "referenceOnly": true,
+      "debtExample": {
+        "start": 6,
+        "paidAt": [
+          30
+        ]
+      }
+    },
+    {
+      "name": "collapse",
+      "input": "survived expiry grounded",
+      "file": "collapse.world.json",
+      "ticks": {
+        "load": 0,
+        "firstHit": null,
+        "lastHit": null,
+        "freeToCancel": 12,
+        "end": 12
+      },
+      "windows": [],
+      "travel": {
+        "left": 0,
+        "forward": -0.1259999999999999,
+        "path": 0.1259999999999999
+      },
+      "hitsPerEnemy": 0,
+      "boss": "self only",
+      "sounds": [
+        {
+          "cue": "debt",
+          "tick": 0
+        },
+        {
+          "cue": "knee",
+          "tick": 8
+        }
+      ]
+    }
+  ]
+}

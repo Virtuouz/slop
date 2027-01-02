@@ -14,6 +14,9 @@ import io.github.virtuouz.slop.core.client.fx.FxStats;
 import io.github.virtuouz.slop.graves.api.GraveEvents;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.github.virtuouz.slop.metals.impl.anvil.Smithing;
+import io.netty.channel.ChannelDuplexHandler;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.File;
 import java.io.IOException;
@@ -28,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -131,6 +135,51 @@ import org.slf4j.LoggerFactory;
  * for either; {@code file/<name>} is a folder or zip in {@code run/shots/datapacks}.
  */
 public final class BossShots implements ClientModInitializer {
+    static boolean traceThrows;
+
+    /** One-way delay in wall-clock milliseconds for the integrated client. */
+    private static void delay(Minecraft game, long ms) {
+        try {
+            var field = net.minecraft.network.Connection.class.getDeclaredField("channel");
+            field.setAccessible(true);
+            var pipeline =
+                    ((io.netty.channel.Channel) field.get(game.getConnection().getConnection()))
+                            .pipeline();
+            if (pipeline.get("film_delay") != null) pipeline.remove("film_delay");
+            if (ms <= 0) return;
+            pipeline.addFirst(
+                    "film_delay",
+                    new ChannelDuplexHandler() {
+                        @Override
+                        public void write(
+                                ChannelHandlerContext ctx, Object message, ChannelPromise promise) {
+                            ctx.executor()
+                                    .schedule(
+                                            () -> ctx.writeAndFlush(message, promise),
+                                            ms,
+                                            TimeUnit.MILLISECONDS);
+                        }
+
+                        @Override
+                        public void flush(ChannelHandlerContext ctx) {}
+
+                        @Override
+                        public void channelRead(ChannelHandlerContext ctx, Object message) {
+                            ctx.executor()
+                                    .schedule(
+                                            () -> {
+                                                ctx.fireChannelRead(message);
+                                                ctx.fireChannelReadComplete();
+                                            },
+                                            ms,
+                                            TimeUnit.MILLISECONDS);
+                        }
+                    });
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static final int SETTLE_TICKS = 60;
     private static final int QUIET_TICKS = 40;
     private static final int LONGEST_WAIT = 2400;
@@ -157,6 +206,7 @@ public final class BossShots implements ClientModInitializer {
     private long lastFrame;
     private long cpuBefore;
     private long drawnBefore;
+    private boolean freePlay;
     private int tick = -SETTLE_TICKS;
     // While the script waits for the world: how long already, and since when nothing new came.
     private int waited = -1;
@@ -173,6 +223,7 @@ public final class BossShots implements ClientModInitializer {
         if (script.startsWith("@")) {
             script = read(script.substring(1));
         }
+        traceThrows = script.contains("film toss/");
         for (String step : script.split(";")) {
             if (step.isBlank()) continue;
             String[] parts = step.strip().split(" ", 2);
@@ -198,6 +249,10 @@ public final class BossShots implements ClientModInitializer {
                     ResourcePackActivationType.ALWAYS_ENABLED);
         }
         Trace.register(script);
+        if (script.contains("revision bubble_cost"))
+            WorldRenderEvents.AFTER_ENTITIES.register(BubbleCost::draw);
+        if (script.contains("revision staff_cost"))
+            WorldRenderEvents.AFTER_ENTITIES.register(StaffCost::draw);
         WorldRenderEvents.LAST.register(Film::contacts);
         WorldRenderEvents.AFTER_ENTITIES.register(SetDetails::draw);
         WorldRenderEvents.AFTER_ENTITIES.register(Stage::drawMobs);
@@ -206,6 +261,8 @@ public final class BossShots implements ClientModInitializer {
                 FabricLoader.getInstance().getModContainer("slop_testbed").orElseThrow(),
                 ResourcePackActivationType.NORMAL);
         Trial.register();
+        if (script.contains("trial rope") && !DartTrial.ENABLED)
+            WorldRenderEvents.AFTER_ENTITIES.register(RopeTrial::draw);
         WorldRenderEvents.AFTER_ENTITIES.register(BarrageTake::draw);
         MobActors.register();
         RibbonShots.register();
@@ -218,7 +275,11 @@ public final class BossShots implements ClientModInitializer {
         FigureStand.register();
         PavingStand.register();
         ScreenCues.register();
-        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        // Run scripts after combat has sampled the keys and advanced local prediction.
+        var shots = ResourceLocation.fromNamespaceAndPath("slop_testbed", "shots");
+        ClientTickEvents.END_CLIENT_TICK.addPhaseOrdering(
+                net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, shots);
+        ClientTickEvents.END_CLIENT_TICK.register(shots, this::tick);
         WorldRenderEvents.END.register(context -> {
             frame();
             Guide.frame(Minecraft.getInstance());
@@ -234,7 +295,10 @@ public final class BossShots implements ClientModInitializer {
         }
     }
 
+    private boolean playing;
+
     private void tick(Minecraft game) {
+        if (playing) return;
         if (!opened && game.screen instanceof TitleScreen) {
             opened = true;
             open(game);
@@ -280,7 +344,9 @@ public final class BossShots implements ClientModInitializer {
         if (measuring != null && tick >= measureUntil) {
             report();
         }
-        if (steps.isEmpty()
+        if (!freePlay
+                && !playing
+                && steps.isEmpty()
                 && measuring == null
                 && !Film.busy()
                 && !BiomeShots.busy()
@@ -320,8 +386,8 @@ public final class BossShots implements ClientModInitializer {
         // Processor time of all threads, which other programs on the computer disturb far less.
         double cpu = (processorTime() - cpuBefore) / 1e6 / Math.max(1, frames.size());
         LOGGER.info(
-                "measured {}: {} frames, median {} ms, mean {} ms, processor {} ms a frame, of that {}"
-                        + " ms on the thread that draws",
+                "measured {}: {} frames, median {} ms, mean {} ms, processor {} ms a frame, of that"
+                        + " {} ms on the thread that draws",
                 measuring,
                 frames.size(),
                 frames.isEmpty() ? 0 : frames.get(frames.size() / 2),
@@ -335,8 +401,24 @@ public final class BossShots implements ClientModInitializer {
     }
 
     private void run(Minecraft game, MinecraftServer server, String line) {
+        if (line.startsWith("wire ")) {
+            delay(game, Long.parseLong(line.split(" ")[1]));
+            return;
+        }
+        if (line.equals("freeplay")) {
+            freePlay = true;
+            return;
+        }
         if (line.startsWith("packs ") || line.startsWith("land ") || line.startsWith("reopen ")) {
             return; // read before the world is made
+        }
+        if (line.equals("play dart") && DartTrial.ENABLED) {
+            if (!DartView.is(game.player.getMainHandItem()))
+                throw new IllegalStateException("Missing practice dart");
+            LOGGER.info("Dart practice ready at {}", game.player.position());
+            // A longer verification script can continue from this same checkpoint.
+            playing = steps.isEmpty();
+            return;
         }
         if (Film.run(game, line)
                 || PavingStand.run(line)
@@ -511,31 +593,84 @@ public final class BossShots implements ClientModInitializer {
             String[] parts = line.split(" ", 3);
             server.execute(
                     () -> Vigils.run(friends.get(parts[1]), ("vigil " + parts[2]).split(" ")));
-        } else if (line.equals("steady")) {
+        } else if (line.equals("steady") || line.equals("steady daylight")) {
+            Film.daylight = line.endsWith(" daylight");
+            Film.steady = true;
             game.options.damageTiltStrength().set(0.0);
             game.options.bobView().set(false);
             game.options.fovEffectScale().set(0.0);
             game.options.gamma().set(1.0);
-        } else if (line.equals("zombie_strike")) {
+        } else if (line.startsWith("friend_swing ") || line.startsWith("friend_hits ")) {
+            // Send the same two messages as the owner of a legacy weapon. The
+            // server still checks timing, reach, damage and the held stack.
+            server.execute(() -> {
+                var args = line.split(" ");
+                var friend = friends.get(args[1]);
+                friend.setYRot(0);
+                friend.setYHeadRot(0);
+                friend.setYBodyRot(0);
+                if (args[0].equals("friend_swing")) {
+                    if (!Swings.attack(friend, 1, 0)) LOGGER.warn("Swing refused for {}", args[1]);
+                } else {
+                    var ids =
+                            friend
+                                    .serverLevel()
+                                    .getEntitiesOfClass(
+                                            Zombie.class, friend.getBoundingBox().inflate(3))
+                                    .stream()
+                                    .map(Zombie::getId)
+                                    .toList();
+                    if (!Swings.hits(friend, 1, ids)) LOGGER.warn("Hits refused for {}", args[1]);
+                }
+            });
+        } else if (line.startsWith("boss_trial ")) {
+            server.execute(() -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                String[] args = line.split(" ");
+                if (args[1].equals("cue")) BossTrial.cue(player, args[2]);
+                else BossTrial.strike(player, args[2]);
+            });
+        } else if (line.equals("clear_reach_foes")) {
+            // Remove only staged opponents. Killing one creates a false hurt flash.
+            server.execute(() -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                for (var foe :
+                        player.serverLevel()
+                                .getEntitiesOfClass(
+                                        Zombie.class,
+                                        player.getBoundingBox().inflate(30),
+                                        z -> z.getTags().contains("reach_foe"))) foe.discard();
+            });
+        } else if (line.equals("zombie_strike")
+                || line.equals("mob_strike")
+                || line.equals("golem_strike")) {
+            boolean golem = line.equals("golem_strike");
             // Stage the real melee call on cue, without waiting for a random target choice.
             server.execute(() -> {
                 var player = server.getPlayerList().getPlayers().getFirst();
                 var nearby =
                         player.serverLevel()
                                 .getEntitiesOfClass(
-                                        Zombie.class,
+                                        net.minecraft.world.entity.Mob.class,
                                         player.getBoundingBox().inflate(3),
                                         mob ->
-                                                mob.isAlive()
+                                                (golem
+                                                                ? mob
+                                                                        instanceof
+                                                                        net.minecraft.world.entity
+                                                                                .animal.IronGolem
+                                                                : line.equals("mob_strike")
+                                                                        || mob instanceof Zombie)
+                                                        && mob.isAlive()
                                                         && mob.isWithinMeleeAttackRange(player)
                                                         && mob.hasLineOfSight(player));
                 if (nearby.size() != 1) {
-                    LOGGER.warn("Expected one zombie in melee range, found {}", nearby.size());
+                    LOGGER.warn("Expected one mob in melee range, found {}", nearby.size());
                     return;
                 }
-                var zombie = nearby.getFirst();
-                zombie.swing(InteractionHand.MAIN_HAND);
-                zombie.doHurtTarget(player);
+                var attacker = nearby.getFirst();
+                attacker.swing(InteractionHand.MAIN_HAND);
+                attacker.doHurtTarget(player);
             });
         } else if (line.startsWith("ability ")) {
             // As its key would, which another part of the game reads.

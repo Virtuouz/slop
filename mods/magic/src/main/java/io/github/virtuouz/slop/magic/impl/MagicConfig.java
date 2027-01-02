@@ -33,7 +33,43 @@ public record MagicConfig(
         double flawlessStrength,
         double staffStrength,
         double blow,
-        Bolt bolt) {
+        Bolt bolt,
+        Force force) {
+    public record Force(
+            double first,
+            double second,
+            double third,
+            double beam,
+            double push1,
+            double push2,
+            double push3,
+            double boss) {
+        public static final Force DEFAULT = new Force(.25, .4, .9, 2.5, 2.25, 3.5, 5, .15);
+
+        static Codec<Force> codec() {
+            return RecordCodecBuilder.create(i ->
+                    i.group(
+                                    setting("first", 0, 8, DEFAULT.first).forGetter(Force::first),
+                                    setting("second", 0, 8, DEFAULT.second)
+                                            .forGetter(Force::second),
+                                    setting("third", 0, 8, DEFAULT.third).forGetter(Force::third),
+                                    setting("beam", 0, 8, DEFAULT.beam).forGetter(Force::beam),
+                                    setting("push1", 0, 8, DEFAULT.push1).forGetter(Force::push1),
+                                    setting("push2", 0, 8, DEFAULT.push2).forGetter(Force::push2),
+                                    setting("push3", 0, 8, DEFAULT.push3).forGetter(Force::push3),
+                                    setting("boss", 0, .4, DEFAULT.boss).forGetter(Force::boss))
+                            .apply(i, Force::new));
+        }
+
+        public double recoil(int index) {
+            return index == 0 ? first : index == 1 ? second : third;
+        }
+
+        public double throwDistance(int index) {
+            return index == 0 ? push1 : index == 1 ? push2 : push3;
+        }
+    }
+
     /** What the wand shoots by itself. */
     public record Bolt(double damage, double seconds, double speed, double range) {
         static final Bolt DEFAULT = new Bolt(2.5, 0.6, 40, 24);
@@ -57,7 +93,20 @@ public record MagicConfig(
     }
 
     public static final MagicConfig DEFAULT =
-            new MagicConfig(Rules.DEFAULT, 8, 4, 1.5, 1, 0.4, 0.7, 1, 1.25, 0.75, 6, Bolt.DEFAULT);
+            new MagicConfig(
+                    Rules.DEFAULT,
+                    8,
+                    4,
+                    1.5,
+                    1,
+                    0.4,
+                    0.7,
+                    1,
+                    1.25,
+                    0.75,
+                    6,
+                    Bolt.DEFAULT,
+                    Force.DEFAULT);
 
     public static final Codec<MagicConfig> CODEC =
             RecordCodecBuilder.create(i ->
@@ -85,7 +134,9 @@ public record MagicConfig(
                                     setting("blow", 0, 1000, DEFAULT.blow)
                                             .forGetter(MagicConfig::blow),
                                     Settings.setting("bolt", Bolt.CODEC, DEFAULT.bolt)
-                                            .forGetter(MagicConfig::bolt))
+                                            .forGetter(MagicConfig::bolt),
+                                    Settings.setting("staff_force", Force.codec(), DEFAULT.force)
+                                            .forGetter(MagicConfig::force))
                             .apply(i, MagicConfig::new));
 
     private static ConfigFile<MagicConfig> file;

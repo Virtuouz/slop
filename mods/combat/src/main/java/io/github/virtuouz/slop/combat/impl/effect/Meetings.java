@@ -1,11 +1,13 @@
 package io.github.virtuouz.slop.combat.impl.effect;
 
+import io.github.virtuouz.slop.combat.impl.clip.Halt;
 import io.github.virtuouz.slop.combat.impl.move.Contact;
 import io.github.virtuouz.slop.combat.impl.move.Graph;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.Set;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -172,24 +174,27 @@ public final class Meetings {
     }
 
     /**
-     * Whether the own weapon is held for a moment: at the first blow of an action that hurts, and
-     * at each that interrupts. Not if the picture has gone on to something else meanwhile.
+     * How long to hold the weapon on the first victim of this blow. Without an explicit duration
+     * only the first damaging blow and those that interrupt hold the weapon.
      *
      * @param run what the player does now
      */
-    public boolean holds(Contact contact, @Nullable Run run) {
+    public OptionalDouble hold(Contact contact, @Nullable Run run) {
         if (run == null || run.action() != contact.action()) {
-            return false;
+            return OptionalDouble.empty();
         }
         Graph.Blow blow = blow(contact, run);
         if (blow == null) {
-            return false;
+            return OptionalDouble.empty();
         }
         if (action != run.action()) {
             action = run.action();
             held.clear();
         }
         boolean first = held.isEmpty();
-        return held.add(blow.id()) && (first || blow.interrupts());
+        if (!held.add(blow.id())) return OptionalDouble.empty();
+        if (blow.impact().hitStop().isPresent())
+            return OptionalDouble.of(blow.impact().hitStop().get());
+        return first || blow.interrupts() ? OptionalDouble.of(Halt.STANDS) : OptionalDouble.empty();
     }
 }

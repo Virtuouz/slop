@@ -45,6 +45,8 @@ abstract class ItemInHandRendererMixin {
             MultiBufferSource buffers,
             int light,
             Operation<Void> original) {
+        if (io.github.virtuouz.slop.combat.impl.weapon.Torn.hidden(
+                player, net.minecraft.world.entity.LivingEntity.getSlotForHand(hand))) return;
         FirstPerson.render(
                 player,
                 partialTick,

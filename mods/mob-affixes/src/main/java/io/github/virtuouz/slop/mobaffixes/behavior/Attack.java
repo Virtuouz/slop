@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.mobaffixes.behavior;
 
+import io.github.virtuouz.slop.core.api.combat.BossBlows;
 import io.github.virtuouz.slop.mobaffixes.miniboss.BossPoses;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -161,10 +162,16 @@ final class Attack {
         }
         if (tick < windUp) {
             Fx.warning(() -> move.warn(this, tick));
-        } else if (tick == windUp) {
-            move.strike(this);
         } else {
-            move.follow(this, tick - windUp);
+            BossBlows.strike(
+                    mob,
+                    "affix:" + move.name(),
+                    windUp,
+                    () -> {
+                        if (tick == windUp) move.strike(this);
+                        else move.follow(this, tick - windUp);
+                        return true;
+                    });
         }
         return tick >= windUp + move.recovery(this);
     }

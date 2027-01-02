@@ -62,6 +62,15 @@ public final class TrailStyles {
                     });
         }
 
+        /** Allow the heavier edge and drum to linger through the follow-through. */
+        public double sweepTicks() {
+            return switch (profile) {
+                case THREAD, EDGE -> ticks;
+                case BAND -> Math.min(4, ticks * 1.4);
+                case SPLIT, CROWN -> Math.min(5, ticks * 1.25);
+            };
+        }
+
         private boolean normal() {
             return paint.isEmpty() && width <= .85 && ticks <= 4 && opacity <= .70;
         }

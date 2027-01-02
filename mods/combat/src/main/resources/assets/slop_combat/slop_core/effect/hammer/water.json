@@ -1,0 +1,23 @@
+{
+  "life": {
+    "hold": 17,
+    "end": 0
+  },
+  "detail": [
+    10,
+    22
+  ],
+  "values": {
+    "impact": {}
+  },
+  "layers": [
+    {
+      "kind": "slop_core:burst",
+      "texture": "splash",
+      "count": 30,
+      "cone": 68,
+      "speed": 0.33,
+      "lifetime": 10
+    }
+  ]
+}
