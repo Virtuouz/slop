@@ -157,6 +157,9 @@ abstract class KnockdownMixin {
                 float weight = (float) BodyPose.sample(entity, partial).z;
                 if (DrivenJoin.releasing(entity) && Knockdown.active(entity)) {
                     if (Falls.pose(entity, h, partial)) slop_combat$posed = h;
+                } else if (weight < 0) {
+                    Falls.drag(h, -weight);
+                    slop_combat$posed = h;
                 } else if (weight > 0) {
                     h.head.xRot = Mth.lerp(weight, h.head.xRot, .84F);
                     h.hat.copyFrom(h.head);

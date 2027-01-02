@@ -24,6 +24,10 @@ public final class WaitingPose {
         return state == null ? 0 : state.stride;
     }
 
+    static float advanceStride(float stride, float gait, float step) {
+        return stride + Math.clamp(gait - stride, -step * 1.5f, step * 1.5f);
+    }
+
     private Stance stance;
 
     public static void contact(net.minecraft.world.entity.Entity entity) {
@@ -47,6 +51,14 @@ public final class WaitingPose {
                 && (id.getPath().equals("harpoon") || id.getPath().equals("rope_dart"));
     }
 
+    static boolean blendsStride(Player p) {
+        return carriesTether(p) || io.github.virtuouz.slop.combat.client.effect.Chains.ends(p) != null;
+    }
+
+    static boolean chainGuard(boolean riding, boolean crouching, boolean usingItem) {
+        return !riding && !crouching && !usingItem;
+    }
+
     static Stance sample(Player p, float partial) {
         if (p.isAlive()
                 && !p.isPassenger()
@@ -54,6 +66,18 @@ public final class WaitingPose {
                 && !p.isFallFlying()
                 && io.github.virtuouz.slop.combat.client.effect.DartLine.equipped(p))
             return states.computeIfAbsent(p, k -> new WaitingPose()).pose(p, partial, "rope_dart");
+        // A split grip follows the guide hand during the whole stride, including
+        // the first sample above the ordinary idle speed threshold.
+        if (io.github.virtuouz.slop.combat.client.effect.Chains.ends(p) != null) {
+            if (!chainGuard(p.isPassenger(), p.isCrouching(), p.isUsingItem())
+                    || !p.isAlive()
+                    || p.isSwimming()
+                    || p.isFallFlying()) return null;
+            var item = BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem());
+            return states.computeIfAbsent(p, k -> new WaitingPose())
+                    .pose(p, partial, item.getPath());
+        }
+
         if (!p.isAlive()
                 || p.isPassenger()
                 || p.isSwimming()
@@ -116,7 +140,7 @@ public final class WaitingPose {
         float step = last < 0 ? 1 : (float) Math.max(0, time - last) / 8;
         // A shove moves the boots before the player starts stepping.
         float gait = p.onGround() ? Math.clamp(p.walkAnimation.speed(partial) * 1.8f, 0, 1) : 0;
-        stride += Math.clamp(gait - stride, -step * 1.5f, step * 1.5f);
+        stride = advanceStride(stride, gait, step);
         ready += Math.clamp(target - ready, -step, step);
         last = time;
         return Waiting.sample(stance, side, ready, time);

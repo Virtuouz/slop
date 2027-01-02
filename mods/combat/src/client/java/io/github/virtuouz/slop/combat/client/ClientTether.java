@@ -15,9 +15,18 @@ public final class ClientTether {
 
     private ClientTether() {}
 
+    static boolean usesWinch(net.minecraft.resources.ResourceLocation item) {
+        // Reap runs on the authored step clock. Leave travel to OwnMove while
+        // the server checks the same line limits as for a free swing.
+        return !item.toString().equals("slop_weapons:chain_sickle");
+    }
+
     private static Tether current(LocalPlayer p) {
         var t = Tether.of(p);
-        if (t == null) {
+        if (t == null
+                || !usesWinch(
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(
+                                p.getMainHandItem().getItem()))) {
             rider = null;
             return null;
         }

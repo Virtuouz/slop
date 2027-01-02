@@ -60,6 +60,34 @@ public final class Chains {
         span(context, a, b, length, u, offset);
     }
 
+    /** Optional geometry for a chain with a separate moving item at each end. */
+    public interface Ends {
+        boolean matches(net.minecraft.world.entity.player.Player player);
+
+        void draw(WorldRenderContext context, net.minecraft.world.entity.player.Player player);
+
+        default Vec3 loose(net.minecraft.world.entity.player.Player player, Vec3 grip) {
+            return grip;
+        }
+
+        default void own(
+                net.minecraft.world.entity.player.Player player,
+                boolean main,
+                org.joml.Vector3f hand,
+                PoseStack stack,
+                net.minecraft.client.renderer.MultiBufferSource out) {}
+    }
+
+    private static final java.util.List<Ends> ENDS =
+            java.util.ServiceLoader.load(Ends.class, Ends.class.getClassLoader()).stream()
+                    .map(java.util.ServiceLoader.Provider::get)
+                    .toList();
+
+    public static Ends ends(net.minecraft.world.entity.player.Player player) {
+        for (var ends : ENDS) if (ends.matches(player)) return ends;
+        return null;
+    }
+
     private Chains() {}
 
     private static final Set<ResourceLocation> held = new HashSet<>();
@@ -81,6 +109,11 @@ public final class Chains {
             if (!drawsWorldLinks(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem())))
                 continue;
             if (io.github.virtuouz.slop.combat.client.pose.DrawnChain.of(player) != null) continue;
+            var custom = ends(player);
+            if (custom != null) {
+                custom.draw(context, player);
+                continue;
+            }
             var seen = ClientRuns.of(player.getId());
             float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
             if (DartLine.draw(context, player, partial)) continue;

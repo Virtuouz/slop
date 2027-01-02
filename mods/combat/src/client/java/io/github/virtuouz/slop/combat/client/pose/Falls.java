@@ -191,6 +191,45 @@ public final class Falls {
         }
     }
 
+    /**
+     * The chest travels first. Keep the thrown shoulder and hip sockets, but let the arms hang and
+     * lower the boots to skim the supporting surface.
+     */
+    public static void drag(HumanoidModel<?> h, float weight) {
+        Frame f = new Frame(Clip.THROWN, 9, 0, false, false);
+        float sink = Math.min(-f.at(30), -f.at(48)) - .17f;
+        for (int i : new int[] {14, 32}) {
+            boolean left = i == 14;
+            var arm = left ? h.leftArm : h.rightArm;
+            var leg = left ? h.leftLeg : h.rightLeg;
+            var shoulder = f.point(i).add(0, 16 * sink, 0);
+            var hip = f.point(i + 9).add(0, 16 * sink, 0);
+            ThirdPerson.place(
+                    arm,
+                    new Limb(
+                            shoulder,
+                            new Quaternionf().rotationXYZ(-.49f, 0, left ? -.19f : .19f),
+                            new Bend(.24f, 4, 0)),
+                    weight);
+            ThirdPerson.place(
+                    leg,
+                    Limb.reach(
+                            hip,
+                            f.point(i + 15).add(0, 16 * sink, 0),
+                            12,
+                            6,
+                            false,
+                            f.point(i + 12).sub(f.point(i + 9)),
+                            0),
+                    weight);
+        }
+        ThirdPerson.place(
+                h.body, new Limb(f.point(0).add(0, 16 * sink, 0), f.turn(3), Bend.NONE), weight);
+        ThirdPerson.place(
+                h.head, new Limb(f.point(7).add(0, 16 * sink, 0), f.turn(10), Bend.NONE), weight);
+        h.hat.copyFrom(h.head);
+    }
+
     public static boolean pose(LivingEntity b, HumanoidModel<?> h, float partial) {
         var join = joins.get(b);
         if (join == null || !b.isAlive()) return false;
