@@ -37,6 +37,7 @@
     ],
     "kind": "slop_poi:underground",
     "settings": {
+      "below": 24,
       "max_depth": 24,
       "max_fluid": 0.1,
       "max_open": 0.4,

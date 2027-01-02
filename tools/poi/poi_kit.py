@@ -247,7 +247,7 @@ class Family:
                      rules=list(rules))
         self.poi(name, snug=snug, purpose=self.id(name), styles=[{"id": self.id(style)}],
                  histories=[{"id": h} if isinstance(h, str) else {"id": h[0], "weight": h[1]} for h in histories],
-                 site={"kind": "slop_poi:surface"} if not depth else {"kind": "slop_poi:underground", "settings": {"min_depth": depth[0], "max_depth": depth[1], "max_open": max_open, **({"max_fluid": max_fluid} if max_fluid else {}), "shaft": True}},
+                 site={"kind": "slop_poi:surface"} if not depth else {"kind": "slop_poi:underground", "settings": {"min_depth": depth[0], "max_depth": depth[1], "max_open": max_open, **({"max_fluid": max_fluid} if max_fluid else {}), **({"below": storey * down[1]} if storey and down[1] else {}), "shaft": True}},
                  size={"width": between(*wide), "length": between(*(long or wide)), "height": between(*high)},
                  floors={"up": between(*up), "down": between(*down)}, **({"key": key} if key else {}), **({"max_mobs": max_mobs} if max_mobs else {}), **({"storey": storey} if storey else {}), **({"galleries": True} if galleries else {}), **({"way_out": True} if way_out else {}))
         self.ground(name, self.land(land), **site)

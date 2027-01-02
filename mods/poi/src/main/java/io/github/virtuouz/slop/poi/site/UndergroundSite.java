@@ -19,9 +19,11 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
      * @param maxDepth most of them
      * @param maxOpen share of the space that may already be cave
      * @param maxFluid share of the space that may be water or lava; the walls keep it out
+     * @param below how many blocks of the height lie under the floor of the way in
      * @param shaft whether a way leads up, so that the land above has to be dry
      */
-    record Settings(int minDepth, int maxDepth, float maxOpen, float maxFluid, boolean shaft) {}
+    record Settings(
+            int minDepth, int maxDepth, float maxOpen, float maxFluid, boolean shaft, int below) {}
 
     /** Rock wanted around the place. */
     private static final int MARGIN = 3;
@@ -51,7 +53,10 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
                                                             .forGetter(Settings::maxFluid),
                                                     Codec.BOOL
                                                             .optionalFieldOf("shaft", false)
-                                                            .forGetter(Settings::shaft))
+                                                            .forGetter(Settings::shaft),
+                                                    Codec.intRange(0, 256)
+                                                            .optionalFieldOf("below", 0)
+                                                            .forGetter(Settings::below))
                                             .apply(instance, Settings::new)))
                     .validate(settings ->
                             settings.minDepth <= settings.maxDepth
@@ -105,11 +110,12 @@ final class UndergroundSite implements SiteKind<UndergroundSite.Settings> {
                         return SiteKind.refused(WET);
                     }
                 }
+                int way = floor + settings.below();
                 return new Spot(
-                        floor,
+                        way,
                         height,
                         entrance,
-                        grid.ground((x, z) -> terrain.column(x, z).ground(), floor));
+                        grid.ground((x, z) -> terrain.column(x, z).ground(), way));
             }
         }
         return SiteKind.refused(reason);

@@ -921,7 +921,7 @@ measured it: that is not a pass.
 (statues, towers, aqueducts) are what gave the places their outline.
 
 **Density.** Three distances in `config/slop_poi.json` are all there is to tune: `scene_distance` 12, `distance` 24,
-`landmark_distance` 72. Half a distance is four times the places. Places wider than 64 blocks count as landmarks.
+`landmark_distance` 72. Half a distance is four times the places. Places wider than 48 blocks count as landmarks.
 
 **Repeats.** If all families are equally likely, the chance that ten visited places include a repeat is 88% with 25 families,
 37% with 100 and 9% with 500 *(calculated)*. Twenty visits with 100 families give 87%. Unequal weights and biomes make it worse. So variety

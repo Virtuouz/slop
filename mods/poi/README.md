@@ -52,7 +52,7 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `max_mobs` | Most mobs placed in one place, 12 by default |
 | `key` | The [key](#keys-and-vaults) of its locked doors and vaults |
 | `snug` | `true` lets rooms grow into the space of the house that none has, and draws a layout again that still walls some off. Off by default, so that older places keep their plans |
-| `storey` | Blocks from every floor to the next, 4 to 12, for a place whose rooms may reach through several floors: a room higher than that takes the floors above it too. Such a place may be 127 wide and long; wider than 64 it is a landmark and only comes if a structure names it. Without it every floor is as high as its rooms, 7 at most |
+| `storey` | Blocks from every floor to the next, 4 to 12, for a place whose rooms may reach through several floors: a room higher than that takes the floors above it too. Such a place may be 127 wide and long; wider than 48 it is a landmark and only comes if a structure names it. Without it every floor is as high as its rooms, 7 at most |
 | `galleries` | `true` makes the corridors of a place below the ground three blocks wide, with a lantern now and then, where the rock has room for it |
 | `way_out` | `true` gives a place below the ground a ladder from a room near the goal up to the land. Its iron hatch has the lever below, so it is a way back and no way in |
 | `parts` | A [`parts` file](#partsnamejson-a-large-place-of-several-buildings), for a large place of several buildings. `purpose` is then only a name and `floors` isn't read: every part has its own |
@@ -75,7 +75,7 @@ The kinds say what the land has to be like, not which dimension it is:
 | Kind | Stands | Settings (default) |
 |---|---|---|
 | `slop_poi:surface` | on flat enough ground, not by a cliff, not in deep water or lava; never where the dimension has a ceiling | `max_slope` (3): most blocks between the highest and lowest ground. `max_water` (1). `apron` (0): how many blocks around the walls the land has to be as good as under them, and no other structure may stand under it |
-| `slop_poi:underground` | in the rock, without fluid, its ground being the land above | `min_depth` (8), `max_depth` (32): rock above it. `max_open` (0.1): share that may already be cave. `max_fluid` (0): share that may be water or lava, which the walls then keep out. `shaft` (false): the land above the way in has to be dry on one side |
+| `slop_poi:underground` | in the rock, without fluid, its ground being the land above | `min_depth` (8), `max_depth` (32): rock above it. `max_open` (0.1): share that may already be cave. `max_fluid` (0): share that may be water or lava, which the walls then keep out. `shaft` (false): the land above the way in has to be dry on one side. `below` (0): how many blocks of the place's height lie under the floor one comes in on, so that cellars are in rock too and the way down stays short |
 | `slop_poi:below_ceiling` | on solid ground above the sea, with room below the ceiling, as in the Nether | `max_slope` (4). `roof_margin` (8): distance to the highest block of the ceiling |
 | `slop_poi:floating_island` | on an island over the void, with ground all around | `max_slope` (4). `margin` (4): island around it. `thickness` (3) |
 

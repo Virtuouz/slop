@@ -63,7 +63,7 @@ public final class PoiStructure extends Structure {
     private static final int TRIES = 3;
 
     /** Wider ones are landmarks, which aren't drawn among ordinary places. */
-    private static final int ORDINARY = 64;
+    private static final int ORDINARY = 48;
 
     /** How many chunks from its start the game still looks for a structure. */
     private static final int REACH = 8;

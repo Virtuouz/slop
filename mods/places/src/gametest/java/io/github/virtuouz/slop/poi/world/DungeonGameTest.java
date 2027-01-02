@@ -213,6 +213,7 @@ public final class DungeonGameTest implements FabricGameTest {
     private static final class Ticks {
         private final ServerLevel level;
         private final List<Long> times = new ArrayList<>();
+        private final List<Long> gaps = new ArrayList<>();
         private BoundingBox around;
         private long began;
         private int mobs;
@@ -221,13 +222,28 @@ public final class DungeonGameTest implements FabricGameTest {
         Ticks(ServerLevel level, BoundingBox around) {
             this.level = level;
             this.around = around;
-            ServerTickEvents.START_SERVER_TICK.register(server -> began = System.nanoTime());
+            ServerTickEvents.START_SERVER_TICK.register(server -> {
+                long now = System.nanoTime();
+                // Chunks are also worked on between two ticks.
+                if (began > 0) {
+                    gaps.add((now - began) / 1000);
+                }
+                began = now;
+            });
             ServerTickEvents.END_SERVER_TICK.register(server -> {
-                if (!over) {
+                if (!over && began > 0) {
                     times.add((System.nanoTime() - began) / 1000);
                     mobs = Math.max(mobs, alive());
                 }
             });
+        }
+
+        private long chunks(boolean loaded) {
+            return ChunkPos.rangeClosed(
+                            new ChunkPos(around.minX() >> 4, around.minZ() >> 4),
+                            new ChunkPos(around.maxX() >> 4, around.maxZ() >> 4))
+                    .filter(at -> !loaded || level.hasChunk(at.x, at.z))
+                    .count();
         }
 
         int alive() {
@@ -238,14 +254,18 @@ public final class DungeonGameTest implements FabricGameTest {
             List<Long> sorted = new ArrayList<>(times);
             sorted.sort(null);
             String text =
-                    "%d ticks, %d us in the middle, %d us for 95 of 100, worst %d us, at most %d mobs"
+                    "%d ticks, %d us in the middle, %d us for 95 of 100, worst %d us, %d us at most from tick to tick, at most %d mobs, %d of %d chunks there"
                             .formatted(
                                     sorted.size(),
                                     sorted.get(sorted.size() / 2),
                                     sorted.get(sorted.size() * 95 / 100),
                                     sorted.get(sorted.size() - 1),
-                                    mobs);
+                                    Collections.max(gaps),
+                                    mobs,
+                                    chunks(true),
+                                    chunks(false));
             times.clear();
+            gaps.clear();
             mobs = 0;
             return text;
         }
@@ -307,7 +327,7 @@ public final class DungeonGameTest implements FabricGameTest {
             players.add(player);
         }
         Ticks ticks = new Ticks(level, box);
-        helper.onEachTick(() -> players.forEach(player -> player.setHealth(1000)));
+        helper.onEachTick(() -> players.forEach(DungeonGameTest::here));
         Map<String, List<Long>> cost = listen();
         // Far from every spot that was looked at.
         for (int i = 0; i < 4; i++) {
@@ -358,6 +378,12 @@ public final class DungeonGameTest implements FabricGameTest {
                     players.forEach(ServerPlayer::discard);
                     helper.succeed();
                 });
+    }
+
+    /** A mock player has no client that tells the world where it is, so no chunks would follow. */
+    private static void here(ServerPlayer player) {
+        player.setHealth(1000);
+        player.serverLevel().getChunkSource().move(player);
     }
 
     private static void hover(ServerLevel level, ServerPlayer player, BlockPos at) {
@@ -465,6 +491,18 @@ public final class DungeonGameTest implements FabricGameTest {
                 mob -> mob.isAlive() && Watch.of(mob).isEmpty());
     }
 
+    /** Where a player has room next to a spawner, which wants to see one. */
+    private static BlockPos beside(ServerLevel level, BlockPos spawner) {
+        return BlockPos.findClosestMatch(
+                        spawner,
+                        4,
+                        2,
+                        pos ->
+                                level.getBlockState(pos).isAir()
+                                        && level.getBlockState(pos.above()).isAir())
+                .orElse(spawner.above());
+    }
+
     @SuppressWarnings("removal")
     private static void trial(GameTestHelper helper, String poi, BlockPos at) {
         ServerLevel level = helper.getLevel();
@@ -493,12 +531,13 @@ public final class DungeonGameTest implements FabricGameTest {
             ServerPlayer player = helper.makeMockServerPlayerInLevel();
             player.setGameMode(GameType.SURVIVAL);
             player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
-            player.teleportTo(level, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
+            BlockPos by = beside(level, pos);
+            player.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, 0, 0);
             players.add(player);
             slain.put(id, new HashSet<>());
         });
         helper.onEachTick(() -> {
-            players.forEach(player -> player.setHealth(1000));
+            players.forEach(DungeonGameTest::here);
             if (helper.getTick() % 20 == 0) {
                 spawners.forEach((id, pos) -> {
                     for (Mob mob : of(level, pos)) {
