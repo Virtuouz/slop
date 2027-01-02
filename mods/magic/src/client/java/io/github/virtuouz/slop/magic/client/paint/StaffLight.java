@@ -11,10 +11,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-public final class TrialLight {
+public final class StaffLight {
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
-    private TrialLight() {}
+    private StaffLight() {}
 
     private static Vec3 hand(Frame f, LivingEntity user) {
         int side = -1;
@@ -653,8 +653,34 @@ public final class TrialLight {
         double clock = f.world().getGameTime() + (double) f.partial();
         double phase = Math.cos(Math.PI * ease(0, 9, f.age()));
         boolean struck = !prison && f.shape().way().lengthSqr() > .1;
+        double brightness = !prison && hits == 1 ? .75 + .25 * Math.cos(clock * 1.6) : 1;
+        if (struck && hits == 1) {
+            Vec3 normal = f.shape().way().normalize();
+            Vec3 tangent =
+                    normal.cross(Math.abs(normal.y) < .9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0))
+                            .normalize();
+            Vec3 across = normal.cross(tangent);
+            Vec3 axes = new Vec3(r, h + .18, r);
+            for (int branch = 0; branch < 3; branch++) {
+                Vec3 old = center.add(normal.multiply(axes));
+                b.opacity((int) (245 * brightness));
+                for (int j = 1; j <= 16; j++) {
+                    double arc = j * Math.PI / 24,
+                            angle = branch * 2.094 + .065 * Math.sin(j * 17 + branch);
+                    Vec3 dir = tangent.scale(Math.cos(angle)).add(across.scale(Math.sin(angle)));
+                    Vec3 end =
+                            center.add(
+                                    normal.scale(Math.cos(arc))
+                                            .add(dir.scale(Math.sin(arc)))
+                                            .multiply(axes));
+                    seam(b, old, end, .022, BLACK);
+                    seam(b, old, end, .009, EDGE);
+                    old = end;
+                }
+            }
+        }
         for (int i = 0; i < 12; i++) {
-            if (hits > 0 && i / 4 >= hits && (prison || f.age() >= 2 || i / 4 > hits)) continue;
+            if (prison && hits > 0 && i / 4 >= hits) continue;
             for (int row = 0; row < 8; row++) {
                 Vec3 a = CORE[row][i], z = CORE[row + 1][i + 1];
                 Vec3 mid = a.add(z).normalize();
@@ -687,14 +713,26 @@ public final class TrialLight {
                 int tint =
                         net.minecraft.util.FastColor.ARGB32.lerp(
                                 (float) Math.clamp(light + .33 + .32 * wave, 0, 1), color, EDGE);
-                b.opacity((int) (((22 + 10 * wave) * clear + 170 * light) * (1 - split)));
+                b.opacity(
+                        (int)
+                                (((22 + 10 * wave) * clear + 170 * light)
+                                        * brightness
+                                        * (1 - split)));
                 b.face(one, two, three, hits == 0 ? one : four, tint);
-                b.opacity((int) (((106 + 55 * wave) * clear + 140 * light) * (1 - split)));
+                b.opacity(
+                        (int)
+                                (((106 + 55 * wave) * clear + 140 * light)
+                                        * brightness
+                                        * (1 - split)));
                 if (prison) {
                     b.shaft(one, two, .010, .011, tint);
                     b.shaft(two, three, .011, .010, tint);
                 } else {
-                    b.opacity((int) (((154 + 37 * wave) * clear + 110 * ripple) * (1 - split)));
+                    b.opacity(
+                            (int)
+                                    (((154 + 37 * wave) * clear + 110 * ripple)
+                                            * brightness
+                                            * (1 - split)));
                     int seamColor =
                             net.minecraft.util.FastColor.ARGB32.lerp((float) ripple, BODY, EDGE);
                     double width = .014 + .013 * ripple;

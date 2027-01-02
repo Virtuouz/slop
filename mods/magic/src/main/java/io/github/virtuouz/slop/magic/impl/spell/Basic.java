@@ -10,8 +10,8 @@ import io.github.virtuouz.slop.magic.api.SpellAction;
 import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.impl.Focus;
 import io.github.virtuouz.slop.magic.impl.MagicConfig;
+import io.github.virtuouz.slop.magic.impl.cast.ForceStaff;
 import io.github.virtuouz.slop.magic.impl.cast.Prison;
-import io.github.virtuouz.slop.magic.impl.cast.StaffTrial;
 import io.github.virtuouz.slop.weapons.impl.Enchanting;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
 import java.util.List;
@@ -42,7 +42,7 @@ public record Basic(
         return new Basic(
                 stack.copy(),
                 new Volley(player, stack, false),
-                StaffTrial.marked(stack)
+                ForceStaff.isForceStaff(stack)
                         ? SlopMagic.id("blast")
                         : Weapons.data(stack).blade().orElse(SlopMagic.id("pronged_crystal")),
                 Focus.stats(stack, player.level()).damage(),
@@ -184,6 +184,8 @@ public record Basic(
                         base ->
                                 EnchantmentHelper.modifyDamage(
                                         cast.level(), weapon, target, source, base));
+        if (head.equals(SlopMagic.id("blast")) && Effects.isBoss(target))
+            amount *= (float) MagicConfig.get().force().bossDamage();
         float before = target.getHealth();
         Effects.damage(cast.caster(), target, cast.damage(amount), BuiltIn.DAMAGE);
         float lost = before - target.getHealth();

@@ -2,6 +2,7 @@ package io.github.virtuouz.slop.magic.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -207,21 +208,6 @@ public final class StaffBody {
                                         .normalize();
                     poses[i] = new Pose(a, q);
                 }
-                // Symmetric window on the 60 Hz track, no playback delay. Leave
-                // marked beam catches and the jump arc alone.
-                if (poses.length == 181) {
-                    var raw = poses.clone();
-                    for (int i = 1; i < poses.length - 1; i++) {
-                        var mean = raw[i];
-                        for (int r = 1; r <= 3; r++) {
-                            var pair =
-                                    raw[Math.max(0, i - r)].mix(
-                                            raw[Math.min(raw.length - 1, i + r)], .5);
-                            mean = mean.mix(pair, 2. / (1 + 2 * r));
-                        }
-                        poses[i] = mean;
-                    }
-                }
                 clips.put(name, poses);
             }
         } catch (java.io.IOException e) {
@@ -237,6 +223,8 @@ public final class StaffBody {
     private boolean airborne, running;
     private Pose previous, source;
     private Vec3 palm, gem;
+    private Stagger.Recovery phase;
+    private double phaseAt;
     private int loggedFrame = -1;
 
     private void play(String name, double at) {
@@ -266,8 +254,16 @@ public final class StaffBody {
                 if (s.age() == 0) b.play("Prison", at - 10);
             }
             case "doom_throw" -> b.play("SmallDoom", at);
+            case "bubble_break" -> b.play("ShieldBreakReel", p.tickCount - 51);
             case "bubble" -> {
-                if (s.left() > 0 && !b.action.equals("Bubble")) b.play("Bubble", p.tickCount);
+                if (s.left() > 0) {
+                    if (s.age() == 0 && s.hits() < 3) {
+                        // A new contact can arrive anywhere in the held pose.
+                        // Use the ordinary pickup from the current draw even on the same clip.
+                        b.last = "";
+                        b.play("Bubble", at - (s.hits() == 2 ? 9 : 30));
+                    } else if (!b.action.equals("Bubble")) b.play("Bubble", p.tickCount);
+                }
             }
         }
     }
@@ -281,7 +277,8 @@ public final class StaffBody {
     static void tick(Minecraft game) {
         if (game.level == null || game.isPaused()) return;
         for (var p : game.level.players()) {
-            if (!io.github.virtuouz.slop.magic.impl.cast.StaffTrial.marked(p.getMainHandItem())) {
+            if (!io.github.virtuouz.slop.magic.impl.cast.ForceStaff.isForceStaff(
+                    p.getMainHandItem())) {
                 bodies.remove(p);
                 continue;
             }
@@ -296,6 +293,7 @@ public final class StaffBody {
             }
             if (p.onGround() && b.airborne) b.land = p.tickCount;
             if (p.onGround()) b.airborne = false;
+            if (b.action.startsWith("ShieldBreak")) b.feet.release();
             b.feet.tick(
                     p.position(),
                     -Math.toRadians(p.getViewYRot(1)),
@@ -323,15 +321,44 @@ public final class StaffBody {
 
     private Pose sample(AbstractClientPlayer p, float partial, float yaw) {
         double clock = p.tickCount + (double) partial, age = clock - start;
-        if (age * 3 >= clips.get(action).length - 1 || action.equals("Bubble") && !p.isUsingItem())
+        var fall = Stagger.recovery(p);
+        boolean rolled = fall == null && phase != null && !phase.phase().equals("RISE");
+        if (!java.util.Objects.equals(fall, phase)) {
+            // Preserve the fractional pickup time across packets. Rounding each
+            // receipt to the tick froze the prone pose and skipped the first
+            // two frames of the push off the floor.
+            if (phase != null
+                    && fall != null
+                    && Math.abs(clock - phaseAt - (fall.start() - phase.start())) <= 1.5)
+                phaseAt += fall.start() - phase.start();
+            else phaseAt = clock;
+            phase = fall;
+        }
+        if (fall != null) {
+            double progress = Math.clamp((clock - phaseAt) / fall.ticks(), 0, 1);
+            age =
+                    switch (fall.phase()) {
+                        case "LIE" -> 59 + 12 * progress;
+                        case "RISE" -> 71 + 10 * progress;
+                        default -> 51 + 8 * progress;
+                    };
+            play("ShieldBreak", clock - age);
+        } else if (rolled) {
+            age = 61;
+            play("ShieldBreakRoll", clock - age);
+        }
+        if (action.equals("Bubble") ? !p.isUsingItem() : age * 3 >= clips.get(action).length - 1)
             play("Idle", clock);
         String name = action;
+        if (name.equals("Bubble") && p.isUsingItem()) age = Math.min(age, 50);
         if (name.equals("Idle")) {
             name =
                     p.isCrouching()
                             ? "Crouch"
                             : feet.travelling
-                                    ? feet.running ? p.isSprinting() ? "Sprint" : "Run" : "Walk"
+                                    ? feet.running
+                                            ? p.isSprinting() ? "TravelSprint" : "Run"
+                                            : "Walk"
                                     : "Idle";
             age = clock % ((clips.get(name).length - 1) / 3.);
         }
@@ -377,7 +404,8 @@ public final class StaffBody {
         Pose result = new Pose(pose.points.clone(), pose.rotations.clone());
         var a = result.points;
         var q = result.rotations;
-        if (!jumping && !name.equals("Beam")) feet.draw(a, q, p.getPosition(partial), yaw, partial);
+        if (!jumping && !name.equals("Beam") && !name.startsWith("ShieldBreak"))
+            feet.draw(a, q, p.getPosition(partial), yaw, partial);
         else
             for (int j : new int[] {7, 14}) {
                 fix(a, j, Footwork.THIGH);
@@ -393,7 +421,8 @@ public final class StaffBody {
             for (int h = j == 4 ? 18 : 19; h < (j == 4 ? 19 : 22); h++)
                 a[h] = a[h].add(a[j + 2].subtract(wrist));
         }
-        q[0] = new Quaternionf().rotationX((float) Math.toRadians(p.getViewXRot(partial)));
+        if (!name.startsWith("ShieldBreak"))
+            q[0] = new Quaternionf().rotationX((float) Math.toRadians(p.getViewXRot(partial)));
         return result;
     }
 
@@ -410,8 +439,8 @@ public final class StaffBody {
         if (!(entity instanceof AbstractClientPlayer p)
                 || !p.isAlive()
                 || p.isInvisible()
-                || !io.github.virtuouz.slop.magic.impl.cast.StaffTrial.marked(p.getMainHandItem()))
-            return false;
+                || !io.github.virtuouz.slop.magic.impl.cast.ForceStaff.isForceStaff(
+                        p.getMainHandItem())) return false;
         long began = System.nanoTime();
         var player = bodies.computeIfAbsent(p, k -> new StaffBody());
         float yaw = (float) -Math.toRadians(p.getViewYRot(partial));
@@ -508,7 +537,8 @@ public final class StaffBody {
                         0);
         stack.popPose();
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment()
-                && (System.getProperty("slop.shots", "").contains("revision staff9")
+                && (System.getProperty("slop.shots", "").contains("revision staff")
+                        || "staff10".equals(System.getProperty("slop.filmCommit"))
                         || System.getProperty("slop.duel.side") != null))
             player.audit(p, partial, a, q, System.nanoTime() - began);
         return true;
@@ -519,6 +549,17 @@ public final class StaffBody {
         int sample = p.tickCount * 3 + Math.round(partial * 3);
         if (sample == loggedFrame) return;
         loggedFrame = sample;
+        if ("staff10".equals(System.getProperty("slop.filmCommit"))) {
+            var data = new float[24];
+            for (int i = 0; i < 6; i++) {
+                data[4 * i] = q[i].w;
+                data[4 * i + 1] = q[i].x;
+                data[4 * i + 2] = -q[i].z;
+                data[4 * i + 3] = q[i].y;
+            }
+            io.github.virtuouz.slop.magic.SlopMagic.LOGGER.info(
+                    "StaffRot {} {}", p.getViewYRot(partial), java.util.Arrays.toString(data));
+        }
         io.github.virtuouz.slop.magic.SlopMagic.LOGGER.info(
                 "StaffPose {} {} {} {} {} {} {} {}",
                 last,

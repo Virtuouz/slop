@@ -113,6 +113,18 @@ public final class Knockdown {
 
     static void register() {
         BossBlows.targeting(Knockdown::mayTarget);
+        Stagger.provideRecovery(
+                player -> {
+                    Motion m = motion(player);
+                    return m == null
+                            ? null
+                            : new Stagger.Recovery(m.phase().name(), m.start(), m.ticks());
+                },
+                player -> {
+                    Bar bar = BARS.get(player);
+                    return bar != null && bar.pool.protectedAt(player.server.getTickCount());
+                });
+        Stagger.provideBreakingPoints(Knockdown::breakingPoints);
         Stagger.PLAYER_HIT.register(Knockdown::playerHit);
         Stagger.FILL.register((player, source, excess) -> {
             if (!Rolls.protects(player) && !excluded(player)) {
@@ -148,12 +160,7 @@ public final class Knockdown {
                     && (source.is(DamageTypes.MOB_ATTACK)
                             || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)
                             || source.is(DamageTypes.STING))) {
-                int tier = Mobs.ordinaryRank(mob);
-                gain =
-                        tier > 0
-                                ? settings.melee()
-                                        + (settings.tierMax() - settings.melee()) * tier / 4.0
-                                : settings.melee() * scale(mob);
+                gain = meleePoints(mob);
             } else return;
             Stagger.add(player, source, gain);
         });
@@ -225,6 +232,38 @@ public final class Knockdown {
             return;
         }
         add(player, source.getSourcePosition(), gain, null);
+    }
+
+    private static double meleePoints(Mob mob) {
+        var sources = settings().sources();
+        int tier = Mobs.ordinaryRank(mob);
+        return tier > 0
+                ? sources.melee() + (sources.tierMax() - sources.melee()) * tier / 4.0
+                : sources.melee() * scale(mob);
+    }
+
+    private static double breakingPoints(ServerPlayer player, DamageSource source) {
+        var sources = settings().sources();
+        if (source.getDirectEntity() instanceof AbstractArrow) return sources.arrow();
+        if (source.getEntity() instanceof Mob mob) {
+            if (isBoss(mob)) {
+                var blow = BossBlows.current(mob);
+                String key = blow == null ? "" : blow.name();
+                return sources.bosses().gain(key, capacity(player), 0, false);
+            }
+            if (mob instanceof net.minecraft.world.entity.monster.Ravager) return sources.tierMax();
+            return meleePoints(mob);
+        }
+        if (source.getEntity() instanceof ServerPlayer attacker) {
+            var active = Engine.of(attacker);
+            if (active.isPresent()) {
+                for (var blow : active.get().part().blows()) {
+                    if (blow.impact().knockPoints() > 0) return blow.impact().knockPoints();
+                }
+            }
+            return 10;
+        }
+        return sources.melee();
     }
 
     private static void bossHit(

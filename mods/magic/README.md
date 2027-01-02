@@ -10,6 +10,9 @@ Combat; with it, rolls call a sigil off.
 
 ## Trying it
 
+Choose [Force Staff](../../docs/combat-moves/staff.md) in the Combat tab for three blasts per attack and a shield on Use.
+It has a fixed set of powers. The original Staff below still casts a copied spell.
+
 ```
 /give @s slop_magic:wand
 /give @s slop_magic:part_wand
@@ -201,8 +204,9 @@ cooldown or puts a spell into the hand.
 | `staff_strength` | Staff spell strength as a fraction of a clean trace’s strength | `0.75` |
 | `blow` | The damage of one blow for the prototype and book. 6 is iron, 8 netherite | `6` |
 | `bolt` | Prototype bolt (the Crystal and Brazier also use its speed and range) `damage`, `seconds` between two, `speed` and `range` in blocks | `2.5`, `0.6`, `40`, `24` |
-| `staff_force` | Trial recoil in blocks for `first`, `second`, `third` and `beam` | `0.25`, `0.4`, `0.9`, `2.5` |
-| `staff_force` | Trial throw distances for `push1`, `push2`, `push3` and boss nudge `boss` | `2.25`, `3.5`, `5`, `0.15` |
+| `staff_force` | Force Staff recoil in blocks for `first`, `second`, `third` and `beam` | `0.25`, `0.4`, `0.9`, `2.5` |
+| `staff_force` | Force Staff throw distances for `push1`, `push2`, `push3` and boss nudge `boss` | `2.25`, `3.5`, `5`, `0.15` |
+| `staff_force` | Force Staff boss damage multiplier `boss_damage` | `0.6` |
 
 The server clips recoil to supported ground. After walking, the caster's client checks
 the remaining path one step at a time over five ticks for a blast or ten for the beam.
@@ -216,10 +220,10 @@ Riding and airborne casters skip the slide.
 | `pen_speed` | Multiplies how far the mouse moves the pen | `1` |
 | `settle_seconds` | How long the pen stays put after the key, while the hand comes to rest from aiming | `0.05` |
 | `camera_return_seconds` | How long the view takes to follow the mouse fully again, so that the end of a stroke doesn't tear it away | `0.2` |
-| `darkening` | Screen dimming during a trial cast, 0–100 percent | `70` |
+| `darkening` | Screen dimming during a Force Staff cast, 0–100 percent | `70` |
 | `flash_and_jolt` | Flash and camera movement at release, 0–100 percent. Hide Lightning Flashes disables both | `60` |
 | `camera_jolt` | Allow camera kick independently of the flash | `true` |
-| `reduced_effects` | Simplify trial staff effects and disable screen effects | `false` |
+| `reduced_effects` | Simplify Force Staff effects and disable screen effects | `false` |
 
 The pen follows the game's mouse sensitivity, but less than the view does, so that sigils can be traced at
 both ends of that setting. Size and window change nothing about how the mouse has to move.

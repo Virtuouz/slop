@@ -4,7 +4,7 @@ import io.github.virtuouz.slop.core.client.look.Facets;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.client.SpellPainters.Frame;
-import io.github.virtuouz.slop.magic.client.paint.TrialLight;
+import io.github.virtuouz.slop.magic.client.paint.StaffLight;
 import java.util.Arrays;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -51,7 +51,7 @@ final class BubbleCost {
                 new Frame(
                         view, context.camera(), context.world(), .5f, age, 12 - age, false, false);
         var b = new Facets(context);
-        if (kind.equals("counter")) TrialLight.counter(b, f);
-        else TrialLight.bubble(b, f);
+        if (kind.equals("counter")) StaffLight.counter(b, f);
+        else StaffLight.bubble(b, f);
     }
 }

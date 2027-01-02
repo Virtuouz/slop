@@ -1,9 +1,10 @@
 package io.github.virtuouz.slop.magic.impl.cast;
 
 import static io.github.virtuouz.slop.magic.SlopMagic.id;
-import static io.github.virtuouz.slop.magic.impl.cast.TrialOrnament.FIRST;
+import static io.github.virtuouz.slop.magic.impl.cast.StaffKit.FIRST;
 
 import io.github.virtuouz.slop.core.api.combat.Rolling;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.core.api.fx.Fx;
 import io.github.virtuouz.slop.magic.api.Cast;
 import io.github.virtuouz.slop.magic.api.Grown;
@@ -13,9 +14,6 @@ import io.github.virtuouz.slop.magic.impl.MagicConfig;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,22 +28,14 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 
-/** One player's trial, shared across staff swaps. Only command-marked staffs opt in. */
-public final class StaffTrial {
-    static final ResourceLocation BURST = id("trial_blast");
-    private static final ResourceLocation SHELL = id("trial_shell");
+/** Force Staff state belongs to the player across staff swaps. */
+public final class ForceStaff {
+    static final ResourceLocation BURST = id("force_blast");
+    static final ResourceLocation REEL = id("shield_reel");
+    private static final ResourceLocation SHELL = id("force_shell");
     public static final int INTERVAL = FIRST.cycle();
-    private static final Predicate<ItemStack> MARK;
-
-    static {
-        CompoundTag tag = new CompoundTag();
-        tag.putBoolean("slop_staff_trial", true);
-        MARK = CustomData.itemMatcher(DataComponents.CUSTOM_DATA, tag);
-    }
-
     private final int shell = SpellShape.next();
     private int hits = FIRST.bubbleHits();
     private Vec3 impact = Vec3.ZERO;
@@ -97,8 +87,8 @@ public final class StaffTrial {
                 .show(context(owner));
     }
 
-    public static boolean marked(ItemStack stack) {
-        return stack.is(MagicItems.STAFF) && MARK.test(stack);
+    public static boolean isForceStaff(ItemStack stack) {
+        return stack.is(MagicItems.FORCE_STAFF);
     }
 
     void begin(ServerPlayer player, int now) {
@@ -153,7 +143,7 @@ public final class StaffTrial {
                 && player.isUsingItem()
                 && player.getUsedItemHand() == InteractionHand.MAIN_HAND
                 && player.getUseItem() == player.getMainHandItem()
-                && marked(player.getUseItem())
+                && isForceStaff(player.getUseItem())
                 && MagicItems.holdsWand(player)
                 && Release.mayCast(player)
                 && !Rolling.is(player);
@@ -164,7 +154,7 @@ public final class StaffTrial {
             if (player.getMainHandItem() != weapon
                     || player.serverLevel() != level
                     || !MagicItems.holdsWand(player)
-                    || !marked(weapon)
+                    || !isForceStaff(weapon)
                     || !Release.mayCast(player)
                     || player.isUsingItem()
                     || Rolling.is(player)) interrupt();
@@ -228,6 +218,14 @@ public final class StaffTrial {
                 hits == 0 ? FIRST.broken() : (FIRST.bubbleHits() - hits) * FIRST.mend());
         if (counter == null || !counter.current(now)) counter = new Counter();
         impact = counter.hit(player, source, hits, now);
+        if (hits == 0) {
+            if (Stagger.protectedBar(player)) {
+                Cooldowns.start(player, REEL, 10);
+                player.stopUsingItem();
+            } else {
+                Stagger.fill(player, source);
+            }
+        }
         flash = now;
         draw(player, hits > 0);
         return true;

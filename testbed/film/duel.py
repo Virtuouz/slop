@@ -157,11 +157,11 @@ def prepare(n, name):
                          "fill -1 -60 10 1 -57 10 stone_bricks"])
     if name in ("staff", "staff_field", "recoil", "advance", "retreat", "channel"):
         commands.extend(["tp Blue 0.5 -60 8.5 180 6",
-                         "item replace entity Red weapon.mainhand with slop_magic:staff[minecraft:custom_data={slop_staff_trial:1b}]"])
+                         "item replace entity Red weapon.mainhand with slop_magic:force_staff"])
     if name == "shield":
         commands.extend(["tag Red add shield_test", "team add guards", "team add raiders",
                          "team join guards Red", "team join raiders Blue",
-                         "item replace entity Red weapon.mainhand with slop_magic:staff[minecraft:custom_data={slop_staff_trial:1b}]"])
+                         "item replace entity Red weapon.mainhand with slop_magic:force_staff"])
     if name == "staff_field":
         commands.extend(["team add helpers", "team join helpers @a", "tp Blue 1.0 -60 2.75 180 6",
                          "fill -3 -60 6 3 -57 6 polished_deepslate"])

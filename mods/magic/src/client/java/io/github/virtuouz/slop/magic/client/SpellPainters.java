@@ -10,10 +10,10 @@ import io.github.virtuouz.slop.magic.client.paint.CorpseCandle;
 import io.github.virtuouz.slop.magic.client.paint.LongLook;
 import io.github.virtuouz.slop.magic.client.paint.ManyHands;
 import io.github.virtuouz.slop.magic.client.paint.ShedSkin;
+import io.github.virtuouz.slop.magic.client.paint.StaffLight;
 import io.github.virtuouz.slop.magic.client.paint.Teeth;
-import io.github.virtuouz.slop.magic.client.paint.TrialLight;
 import io.github.virtuouz.slop.magic.client.paint.Wand;
-import io.github.virtuouz.slop.magic.impl.cast.StaffTrial;
+import io.github.virtuouz.slop.magic.impl.cast.ForceStaff;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -214,7 +214,7 @@ public final class SpellPainters {
     }
 
     public static boolean gathering(LivingEntity actor) {
-        return StaffTrial.marked(actor.getMainHandItem())
+        return ForceStaff.isForceStaff(actor.getMainHandItem())
                 && SCENE.drawings.values().stream()
                         .anyMatch(s ->
                                 s.view.owner() == actor.getId()
@@ -241,21 +241,21 @@ public final class SpellPainters {
         register(id("ring"), Wand::ring);
         register(id("flare"), Wand::flare);
         register(id("bolt"), Wand::bolt);
-        register(id("splinters"), TrialLight::splinters);
-        register(id("staff_beam"), TrialLight::beam);
-        register(id("recoil"), TrialLight::pressure);
-        register(id("arrival"), TrialLight::blink);
-        register(id("departure"), TrialLight::blink);
-        register(id("collapse"), TrialLight::collapse);
-        register(id("doom_throw"), TrialLight::toss);
-        register(id("small_doom"), TrialLight::doom);
-        register(id("blast"), TrialLight::blast);
-        register(id("blast_hit"), TrialLight::impact);
-        register(id("palm"), TrialLight::palm);
-        register(id("prison"), TrialLight::bubble);
-        register(id("counter"), TrialLight::counter);
-        register(id("bubble"), TrialLight::bubble);
-        register(id("bubble_break"), TrialLight::bubble);
+        register(id("splinters"), StaffLight::splinters);
+        register(id("staff_beam"), StaffLight::beam);
+        register(id("recoil"), StaffLight::pressure);
+        register(id("arrival"), StaffLight::blink);
+        register(id("departure"), StaffLight::blink);
+        register(id("collapse"), StaffLight::collapse);
+        register(id("doom_throw"), StaffLight::toss);
+        register(id("small_doom"), StaffLight::doom);
+        register(id("blast"), StaffLight::blast);
+        register(id("blast_hit"), StaffLight::impact);
+        register(id("palm"), StaffLight::palm);
+        register(id("prison"), StaffLight::bubble);
+        register(id("counter"), StaffLight::counter);
+        register(id("bubble"), StaffLight::bubble);
+        register(id("bubble_break"), StaffLight::bubble);
         register(id("fang"), Wand::bolt);
         register(id("spike"), Wand::flight);
         register(id("nail"), Wand::pinned);
@@ -291,7 +291,7 @@ public final class SpellPainters {
     private void receive(ClientLevel world, SpellShape.View view) {
         if (world == null) return;
         if (world != level) expire(world);
-        TrialView.receive(view);
+        StaffView.receive(view);
         StaffBody.receive(view);
         reflection(world, view.shape());
         int number = view.shape().number();

@@ -196,6 +196,26 @@ public final class StaggerGameTest implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void shellBreakUsesConfiguredMeleeAndReportsRecovery(GameTestHelper h) {
+        var caster = player(h);
+        var zombie = mob(h, EntityType.ZOMBIE, NEAR);
+        var source = caster.damageSources().mobAttack(zombie);
+        h.assertTrue(Stagger.recovery(caster) == null, "Already falling");
+        Stagger.add(caster, source, 17);
+        Stagger.fill(caster, source);
+        var motion = Knockdown.motion(caster);
+        var recovery = Stagger.recovery(caster);
+        h.assertTrue(motion != null && motion.strength() == 2.75f, "Wrong melee excess");
+        h.assertTrue(
+                recovery != null
+                        && recovery.phase().equals(motion.phase().name())
+                        && recovery.start() == motion.start()
+                        && recovery.ticks() == motion.ticks(),
+                "Missing recovery");
+        end(h, caster);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void twoPlayersAndBoss(GameTestHelper h) {
         var a = player(h);
         var b = player(h);

@@ -3,7 +3,7 @@ package io.github.virtuouz.slop.magic.impl.cast;
 import io.github.virtuouz.slop.core.api.fx.Curve;
 import io.github.virtuouz.slop.magic.SlopMagic;
 
-/** The trial's palette. Only a brief pin at impact may use the hot tint. */
+/** The Force Staff palette. Only a brief pin at impact may use the hot tint. */
 public final class Ember {
     public static final int BLACK = 0x040001,
             BODY = 0x300105,

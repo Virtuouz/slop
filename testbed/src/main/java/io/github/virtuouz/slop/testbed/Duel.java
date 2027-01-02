@@ -140,7 +140,7 @@ public final class Duel implements ModInitializer {
                             + "/"
                             + player.getZ());
         if (player.getMainHandItem()
-                .is(BuiltInRegistries.ITEM.get(ResourceLocation.parse("slop_magic:staff")))) {
+                .is(BuiltInRegistries.ITEM.get(ResourceLocation.parse("slop_magic:force_staff")))) {
             event(
                     "pace",
                     player.getAttributeValue(Attributes.MOVEMENT_SPEED)

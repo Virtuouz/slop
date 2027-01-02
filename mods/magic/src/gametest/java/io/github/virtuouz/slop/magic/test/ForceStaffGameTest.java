@@ -8,38 +8,72 @@ import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.cast.Casting;
 import io.github.virtuouz.slop.magic.impl.cast.Prison;
 import io.github.virtuouz.slop.magic.impl.cast.Recoil;
+import io.github.virtuouz.slop.weapons.impl.Weapons;
+import io.github.virtuouz.slop.weapons.impl.data.Kinds;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-public final class StaffTrialGameTest implements FabricGameTest {
+public final class ForceStaffGameTest implements FabricGameTest {
     private static final Vec3 START = new Vec3(3.5, 2, .5);
 
-    private static ServerPlayer trial(GameTestHelper h) {
+    private static ServerPlayer caster(GameTestHelper h) {
         Casters.floor(h);
         var player = Casters.player(h, START);
-        var staff = new ItemStack(MagicItems.STAFF);
-        CustomData.update(
-                DataComponents.CUSTOM_DATA, staff, tag -> tag.putBoolean("slop_staff_trial", true));
+        var staff = new ItemStack(MagicItems.FORCE_STAFF);
         player.setItemInHand(InteractionHand.MAIN_HAND, staff);
         return player;
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void ironStaffHasItsOwnKit(GameTestHelper h) {
+        var p = caster(h);
+        var staff = p.getMainHandItem();
+        var legacy = new ItemStack(MagicItems.STAFF);
+        var kinds = Kinds.of(p.registryAccess());
+        var kind = kinds.of(staff.getItem()).orElseThrow();
+        var data = Weapons.data(staff);
+        h.assertTrue(!staff.has(DataComponents.CUSTOM_DATA), "Unexpected staff marker");
+        h.assertTrue(
+                data.material().orElseThrow().equals(ResourceLocation.parse("slop_weapons:iron")),
+                "Expected iron");
+        h.assertTrue(
+                kind.type().weight() == 0 && kind.type().head().isEmpty(),
+                "Random or crafted staff");
+        h.assertTrue(
+                kinds.with(
+                                        kinds.of(MagicItems.PART_WAND).orElseThrow(),
+                                        data.blade(),
+                                        data.handle())
+                                .orElseThrow()
+                                .item()
+                        == MagicItems.STAFF,
+                "Changed the original staff assembly");
+        legacy.set(MagicItems.PAGES, java.util.List.of(SlopMagic.id("shed_skin")));
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(MagicItems.SPELL_BOOK));
+        h.assertTrue(MagicItems.pages(p).isEmpty(), "Book took over staff controls");
+        p.setItemInHand(InteractionHand.MAIN_HAND, legacy);
+        h.assertTrue(
+                !Casting.skill(p, 10) && Focus.page(legacy).equals(SlopMagic.id("shed_skin")),
+                "Lost original staff spell");
+        Casters.end(h, p);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void observerSeesTheBurstAndShell(GameTestHelper h) {
-        var player = trial(h);
+        var player = caster(h);
         var viewer = new Listener<>(h, START.add(2, 0, 0), SpellShape.View.TYPE);
         SpellGameTest.dummy(h, START.add(0, 0, 3));
         Casting.attack(player);
@@ -84,7 +118,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void threeBlasts(GameTestHelper h) {
-        var player = trial(h);
+        var player = caster(h);
         var staff = player.getMainHandItem();
         var target = SpellGameTest.dummy(h, START.add(0, 0, 2));
         h.assertTrue(Casting.attack(player) && !Casting.attack(player), "Double start");
@@ -116,7 +150,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void changingHandsEndsTheBurst(GameTestHelper h) {
-        var player = trial(h);
+        var player = caster(h);
         var staff = player.getMainHandItem();
         Casting.attack(player);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -131,7 +165,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void bubble(GameTestHelper h) {
-        var player = trial(h);
+        var player = caster(h);
         var staff = player.getMainHandItem();
         staff.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
         h.assertTrue(player.isUsingItem() && !Casting.attack(player), "Casting through shell");
@@ -178,7 +212,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void aimAtRelease(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         var first = SpellGameTest.dummy(h, START.add(0, 0, 3));
         var next = SpellGameTest.dummy(h, START.add(0, 0, 6));
         p.setYRot(90);
@@ -203,7 +237,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void interrupted(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         var attacker = SpellGameTest.dummy(h, START.add(0, 0, 3));
         // A newly joined player ignores the first three seconds of incoming damage.
         h.runAfterDelay(65, () -> h.assertTrue(Casting.attack(p), "Attack refused"));
@@ -222,7 +256,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void teleport(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         h.assertTrue(!Casting.skill(p, -1) && !Casting.skill(p, 12), "Bad direction accepted");
         p.setOnGround(true);
         for (int y = 2; y < 6; y++) h.setBlock(3, y, 5, Blocks.STONE);
@@ -237,7 +271,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void prison(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         var other = Casters.player(h, START.add(0, 0, 2));
         h.assertTrue(!Casting.skill(p, 9), "Held player");
         Casters.remove(other);
@@ -268,7 +302,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void reconnect(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         var attacker = SpellGameTest.dummy(h, START.add(0, 0, 3));
         h.assertTrue(Casting.skill(p, 9) && Casting.skill(p, 7), "Could not start cooldowns");
         var arrow = new Arrow(h.getLevel(), 0, 0, 0, new ItemStack(Items.ARROW), null);
@@ -279,11 +313,11 @@ public final class StaffTrialGameTest implements FabricGameTest {
                 "First hit");
         p.releaseUsingItem();
         var saved = p.saveWithoutId(new CompoundTag());
-        var again = trial(h);
+        var again = caster(h);
         again.load(saved);
         h.assertTrue(
-                Spells.rest(again, SlopMagic.id("trial_blink")) == 120
-                        && Spells.rest(again, SlopMagic.id("trial_prison")) == 360,
+                Spells.rest(again, SlopMagic.id("force_blink")) == 120
+                        && Spells.rest(again, SlopMagic.id("force_prison")) == 360,
                 "Lost rests");
         again.getMainHandItem().use(h.getLevel(), again, InteractionHand.MAIN_HAND);
         h.assertTrue(
@@ -300,14 +334,14 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void edgeAndAir(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         h.setBlock(3, 5, 0, Blocks.STONE);
         var high = p.position().add(0, 4, 0);
         p.teleportTo(high.x, high.y, high.z);
         p.setOnGround(true);
         h.assertTrue(Casting.skill(p, 7), "Could not move up to edge");
         h.assertTrue(p.getZ() - high.z < 1 && p.getY() == high.y, "Crossed a four block drop");
-        var flying = trial(h);
+        var flying = caster(h);
         flying.teleportTo(high.x, high.y, high.z);
         flying.setOnGround(false);
         h.assertTrue(
@@ -318,7 +352,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void committedRelease(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         Casting.attack(p);
         h.runAfterDelay(
                 11,
@@ -337,7 +371,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void bufferAndCancel(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         var staff = p.getMainHandItem();
         Casting.attack(p);
         h.runAfterDelay(56, () -> h.assertTrue(Casting.attack(p), "Dropped buffered attack"));
@@ -351,7 +385,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void defendDuringGather(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         var staff = p.getMainHandItem();
         Casting.attack(p);
         h.runAfterDelay(7, () -> staff.use(h.getLevel(), p, InteractionHand.MAIN_HAND));
@@ -367,7 +401,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void beamThroughPrison(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         var first = SpellGameTest.dummy(h, START.add(0, 0, 2));
         var second = SpellGameTest.dummy(h, START.add(0, 0, 4));
         var covered = SpellGameTest.dummy(h, START.add(0, 0, 6));
@@ -398,7 +432,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 130, batch = "staff_field")
     public void friendsAndContact(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         h.setBlock(3, 3, 6, Blocks.STONE);
         var ally = SpellGameTest.dummy(h, START.add(2, 0, 4));
         var foe = SpellGameTest.dummy(h, START.add(0, 0, 5));
@@ -433,7 +467,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void powerRefusals(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         h.setBlock(3, 3, 1, Blocks.STONE);
         p.setPos(p.position().add(0, 0, .2));
         h.assertTrue(!Casting.skill(p, 10) && !Casting.skill(p, 11), "Cast in wall");
@@ -458,7 +492,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void beamAtCliff(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         h.setBlock(3, 5, 0, Blocks.STONE);
         Vec3 high = p.position().add(0, 4, 0);
         p.teleportTo(high.x, high.y, high.z);
@@ -475,7 +509,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void recoilDistances(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         var center = h.absoluteVec(START.add(0, 0, 4));
         var config = io.github.virtuouz.slop.magic.impl.MagicConfig.get().force();
         for (double distance :
@@ -505,7 +539,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
     private static void sample(GameTestHelper h, int count, boolean beam) {
         int first = beam ? 12 : 16, end = beam ? 22 : 96;
         ServerPlayer[] players = new ServerPlayer[count];
-        for (int i = 0; i < count; i++) players[i] = trial(h);
+        for (int i = 0; i < count; i++) players[i] = caster(h);
         var p = players[0];
         h.setBlock(3, 3, 6, Blocks.STONE);
         var targets = new net.minecraft.world.entity.Mob[5];
@@ -559,7 +593,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "staff_players")
     public void fieldPlayerProtection(GameTestHelper h) {
-        var caster = trial(h);
+        var caster = caster(h);
         var ally = Casters.player(h, START.add(1, 0, 2));
         var down = Casters.player(h, START.add(-1, 0, 2));
         var downId = down.getUUID();
@@ -604,7 +638,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void twoContacts(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         var a = SpellGameTest.dummy(h, START.add(-.8, 0, 1.4));
         var b = SpellGameTest.dummy(h, START.add(.8, 0, 1.4));
@@ -651,7 +685,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void lowShieldContact(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         var watcher = new Listener<>(h, START.add(3, 0, 0), SpellShape.View.TYPE);
         var mob = h.spawnWithNoFreeWill(EntityType.CHICKEN, START.add(0, 0, 1));
@@ -672,7 +706,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void shatterRadius(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         var enemy = SpellGameTest.dummy(h, START.add(0, 0, 2));
         var ally = SpellGameTest.dummy(h, START.add(2, 0, 1));
@@ -705,7 +739,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void bubbleResistance(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         var mob = SpellGameTest.dummy(h, START.add(0, 0, 1.5));
         mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)
@@ -726,7 +760,7 @@ public final class StaffTrialGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void reflectAndStop(GameTestHelper h) {
-        var p = trial(h);
+        var p = caster(h);
         p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         var attacker = SpellGameTest.dummy(h, START.add(0, 0, 1.6));
         var shooter = SpellGameTest.dummy(h, START.add(2, 0, 3));

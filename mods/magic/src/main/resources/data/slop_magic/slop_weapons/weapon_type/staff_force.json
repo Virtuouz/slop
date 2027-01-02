@@ -1,0 +1,10 @@
+{
+  "item": "slop_magic:force_staff",
+  "blades": "#slop_magic:force_staff_heads",
+  "handles": "#slop_magic:force_staff_handles",
+  "attack_speed": 1.45,
+  "damage_factor": 0.63,
+  "two_handed": true,
+  "weight": 0,
+  "held_size": 1.56
+}

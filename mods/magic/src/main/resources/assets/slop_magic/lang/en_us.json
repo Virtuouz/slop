@@ -1,5 +1,5 @@
 {
-  "key.slop_magic.blink": "Trial teleport",
+  "key.slop_magic.blink": "Force Staff teleport",
   "part.slop_magic.pronged_crystal.basic": "Fires a fast, low-damage bolt in a straight line",
   "part.slop_magic.taloned_orb.basic": "Launches spirits in a cone up to 5 blocks ahead",
   "part.slop_magic.brazier.basic": "Fires a slow fireball that explodes on impact",
@@ -18,6 +18,7 @@
   "bench.slop_magic.breaks": "Destroys the old ornament",
   "item.slop_magic.part_wand": "Wand",
   "part.slop_magic.wand_grip": "Wand Grip",
+  "item.slop_magic.force_staff": "Force Staff",
   "item.slop_magic.staff": "Staff",
   "part.slop_magic.gnarled_branch": "Gnarled Branch",
   "part.slop_magic.pronged_crystal": "Pronged Crystal",

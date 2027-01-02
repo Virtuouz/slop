@@ -6,7 +6,7 @@ import io.github.virtuouz.slop.core.client.look.Facets;
 import io.github.virtuouz.slop.magic.SlopMagic;
 import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.client.SpellPainters.Frame;
-import io.github.virtuouz.slop.magic.client.paint.TrialLight;
+import io.github.virtuouz.slop.magic.client.paint.StaffLight;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
@@ -104,11 +104,11 @@ final class StaffCost {
                                 view, context.camera(), context.world(), .5f, age, 5, false, false);
                 var b = new Facets(context);
                 switch (kind) {
-                    case "staff_beam" -> TrialLight.beam(b, f);
-                    case "small_doom" -> TrialLight.doom(b, f);
+                    case "staff_beam" -> StaffLight.beam(b, f);
+                    case "small_doom" -> StaffLight.doom(b, f);
                     default -> {
-                        TrialLight.splinters(b, f);
-                        TrialLight.blast(b, f);
+                        StaffLight.splinters(b, f);
+                        StaffLight.blast(b, f);
                     }
                 }
             }

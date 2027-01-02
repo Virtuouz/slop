@@ -5,10 +5,10 @@ import io.github.virtuouz.slop.magic.impl.BookPages;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.cast.Blink;
 import io.github.virtuouz.slop.magic.impl.cast.Ember;
+import io.github.virtuouz.slop.magic.impl.cast.ForceStaff;
 import io.github.virtuouz.slop.magic.impl.cast.Prison;
+import io.github.virtuouz.slop.magic.impl.cast.StaffKit;
 import io.github.virtuouz.slop.magic.impl.cast.StaffPowers;
-import io.github.virtuouz.slop.magic.impl.cast.StaffTrial;
-import io.github.virtuouz.slop.magic.impl.cast.TrialOrnament;
 import io.github.virtuouz.slop.magic.impl.data.MagicData;
 import io.github.virtuouz.slop.magic.impl.data.Spell;
 import io.github.virtuouz.slop.magic.impl.trace.Course;
@@ -81,10 +81,10 @@ final class MagicHud {
         if (player == null || player.isSpectator() || client.options.hideGui) {
             return;
         }
-        TrialView.draw(graphics);
-        if (StaffTrial.marked(player.getMainHandItem())) {
+        StaffView.draw(graphics);
+        if (ForceStaff.isForceStaff(player.getMainHandItem())) {
             var slots = List.of(Blink.ID, Prison.ID, StaffPowers.BEAM, StaffPowers.DOOM);
-            var kit = TrialOrnament.FIRST;
+            var kit = StaffKit.FIRST;
             int[] seconds = {
                 kit.teleportRest() / 20,
                 kit.prisonRest() / 20,

@@ -5,13 +5,13 @@ import static io.github.virtuouz.slop.magic.SlopMagic.id;
 import io.github.virtuouz.slop.core.client.fx.Motion;
 import io.github.virtuouz.slop.magic.api.SpellShape;
 import io.github.virtuouz.slop.magic.impl.cast.Ember;
+import io.github.virtuouz.slop.magic.impl.cast.ForceStaff;
 import io.github.virtuouz.slop.magic.impl.cast.Recoil;
-import io.github.virtuouz.slop.magic.impl.cast.StaffTrial;
-import io.github.virtuouz.slop.magic.impl.cast.TrialOrnament;
+import io.github.virtuouz.slop.magic.impl.cast.StaffKit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
-public final class TrialView {
+public final class StaffView {
     private static net.minecraft.client.player.LocalPlayer sliding;
     private static SpellShape push;
     private static int step, last;
@@ -43,7 +43,7 @@ public final class TrialView {
     private static int beat = -1;
     private static long lastFlash = net.minecraft.Util.getMillis() - 1000;
 
-    private TrialView() {}
+    private StaffView() {}
 
     private static double now() {
         var client = Minecraft.getInstance();
@@ -68,9 +68,9 @@ public final class TrialView {
         if (shape.painter().equals(id("palm"))) {
             owner = view.owner();
             begin = shape.left() == 0 ? -100 : now() - shape.age();
-            if (shape.left() == 0) beat = TrialOrnament.FIRST.cycle();
+            if (shape.left() == 0) beat = StaffKit.FIRST.cycle();
             else if (shape.hits() == 0 || beat < 0)
-                beat = shape.hits() * TrialOrnament.FIRST.gap() + shape.age();
+                beat = shape.hits() * StaffKit.FIRST.gap() + shape.age();
         } else if (shape.painter().equals(id("blast"))) {
             begin = -100;
             long ms = net.minecraft.Util.getMillis();
@@ -89,9 +89,9 @@ public final class TrialView {
             beat = -1;
             return;
         }
-        var kit = TrialOrnament.FIRST;
-        if (!StaffTrial.marked(player.getMainHandItem())) beat = kit.cycle();
-        StaffTrial.pace(player, kit.speed(beat));
+        var kit = StaffKit.FIRST;
+        if (!ForceStaff.isForceStaff(player.getMainHandItem())) beat = kit.cycle();
+        ForceStaff.pace(player, kit.speed(beat));
         if (beat >= kit.cycle()) beat = -1;
         else {
             player.setSprinting(false);

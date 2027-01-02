@@ -63,6 +63,42 @@ public final class Stagger {
         PLAYER_HIT.invoker().onAdded(victim, source, points);
     }
 
+    /** Recovery state for optional renderers and bindings that yield to a landing roll. */
+    public record Recovery(String phase, long start, int ticks) {}
+
+    private static Function<net.minecraft.world.entity.player.Player, Recovery> recovery =
+            player -> null;
+    private static java.util.function.Predicate<ServerPlayer> protectedBar = player -> false;
+
+    public static void provideRecovery(
+            Function<net.minecraft.world.entity.player.Player, Recovery> motion,
+            java.util.function.Predicate<ServerPlayer> protection) {
+        recovery = motion;
+        protectedBar = protection;
+    }
+
+    public static @org.jetbrains.annotations.Nullable Recovery recovery(
+            net.minecraft.world.entity.player.Player player) {
+        return recovery.apply(player);
+    }
+
+    public static boolean protectedBar(ServerPlayer player) {
+        return protectedBar.test(player);
+    }
+
+    private static java.util.function.ToDoubleBiFunction<ServerPlayer, DamageSource> breaking =
+            (player, source) -> 0;
+
+    public static void provideBreakingPoints(
+            java.util.function.ToDoubleBiFunction<ServerPlayer, DamageSource> points) {
+        breaking = points;
+    }
+
+    /** Spend the remaining bar and keep the full weight of this blow as excess. */
+    public static void fill(ServerPlayer player, DamageSource source) {
+        fill(player, source, breaking.applyAsDouble(player, source));
+    }
+
     private Stagger() {}
 
     /**

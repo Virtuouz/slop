@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.magic.impl.cast;
 
 import io.github.virtuouz.slop.core.api.combat.Held;
+import io.github.virtuouz.slop.core.api.combat.Stagger;
 import io.github.virtuouz.slop.magic.api.Cast;
 import io.github.virtuouz.slop.magic.api.Grown;
 import io.github.virtuouz.slop.magic.api.Grows;
@@ -103,6 +104,9 @@ public final class Release {
                 && !Channel.active(player)
                 && !player.isSpectator()
                 && !player.isSleeping()
+                && (!ForceStaff.isForceStaff(player.getMainHandItem())
+                        || (Stagger.recovery(player) == null
+                                && Cooldowns.left(player, ForceStaff.REEL) == 0))
                 && !Held.is(player);
     }
 }

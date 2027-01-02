@@ -50,6 +50,16 @@ final class Footwork {
     boolean running;
     String direction = "Forward";
 
+    // Authored ground rolls carry both boots. No walking step can survive
+    // the roll and pick up at the old world anchor on return to guard.
+    void release() {
+        previous = null;
+        launch = null;
+        sliding = false;
+        running = false;
+        travelling = false;
+    }
+
     void tick(Vec3 root, double heading, boolean slide, Floor floor) {
         boolean reset = previous == null || root.distanceTo(previous) > 1.1;
         Vec3 delta = reset ? Vec3.ZERO : root.subtract(previous);

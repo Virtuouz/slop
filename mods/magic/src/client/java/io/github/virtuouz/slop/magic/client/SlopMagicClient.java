@@ -11,7 +11,7 @@ import io.github.virtuouz.slop.magic.impl.JoinCheck;
 import io.github.virtuouz.slop.magic.impl.MagicItems;
 import io.github.virtuouz.slop.magic.impl.Messages;
 import io.github.virtuouz.slop.magic.impl.cast.Ember;
-import io.github.virtuouz.slop.magic.impl.cast.StaffTrial;
+import io.github.virtuouz.slop.magic.impl.cast.ForceStaff;
 import io.github.virtuouz.slop.magic.impl.spell.SkinEntity;
 import io.github.virtuouz.slop.magic.impl.spell.Wick;
 import io.github.virtuouz.slop.weapons.impl.Weapons;
@@ -34,7 +34,7 @@ public final class SlopMagicClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientSettings.load();
-        if (Boolean.getBoolean("slop.staffTrial") && !CombatSignals.isActive())
+        if (!CombatSignals.isActive())
             KeyBindingHelper.registerKeyBinding(
                     new KeyMapping(
                             "key.slop_magic.blink", GLFW.GLFW_KEY_R, "key.categories.movement"));
@@ -63,9 +63,11 @@ public final class SlopMagicClient implements ClientModInitializer {
                 MagicItems.SPELL_BOOK);
         ColorProviderRegistry.ITEM.register(
                 (stack, color) ->
-                        0xff000000 | (StaffTrial.marked(stack) ? Ember.crystal(color) : color),
+                        0xff000000
+                                | (ForceStaff.isForceStaff(stack) ? Ember.crystal(color) : color),
                 MagicItems.PART_WAND,
-                MagicItems.STAFF);
+                MagicItems.STAFF,
+                MagicItems.FORCE_STAFF);
         AimPreview.register(tracer);
         SpellPainters.start();
         EntityRendererRegistry.register(Wick.TYPE, NoopRenderer::new);

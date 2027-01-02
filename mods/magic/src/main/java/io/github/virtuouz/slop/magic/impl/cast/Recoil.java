@@ -64,7 +64,7 @@ public final class Recoil {
                 || MayMove.refusal(
                                 new MayMove.Request(
                                         p,
-                                        beam ? StaffPowers.BEAM : id("trial_blast"),
+                                        beam ? StaffPowers.BEAM : id("force_blast"),
                                         Optional.of(p.position().add(way))))
                         .isPresent()) return;
         new SpellShape(
@@ -79,6 +79,6 @@ public final class Recoil {
                         0,
                         0,
                         duration)
-                .show(StaffTrial.context(p));
+                .show(ForceStaff.context(p));
     }
 }
