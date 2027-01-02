@@ -58,6 +58,17 @@ public final class OccupationsTogetherGameTest implements FabricGameTest {
         helper.succeed();
     }
 
+    /** Tests that place a mob to hit it rely on this: a tier could make it blink away. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void mobsPlacedByTestsArePlain(GameTestHelper helper) {
+        for (int i = 0; i < 200; i++) {
+            Mob mob = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+            helper.assertFalse(Mobs.hasTier(mob), "It rolled a tier");
+            mob.discard();
+        }
+        helper.succeed();
+    }
+
     /** One for whom a place has a use never becomes a miniboss, also not by turning. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void whoWasGivenOneNeverRollsATier(GameTestHelper helper) {

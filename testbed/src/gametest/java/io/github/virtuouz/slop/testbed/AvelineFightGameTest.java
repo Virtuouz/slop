@@ -3,6 +3,8 @@ package io.github.virtuouz.slop.testbed;
 import io.github.virtuouz.slop.bosses.entity.Boss;
 import io.github.virtuouz.slop.core.api.combat.Downed;
 import io.github.virtuouz.slop.core.api.combat.MoveDriver;
+import io.github.virtuouz.slop.mobaffixes.mob.AffixedMobs;
+import io.github.virtuouz.slop.mobaffixes.mob.Tier;
 import io.github.virtuouz.slop.testbed.BossMovesGameTest.Place;
 import java.util.ArrayList;
 import java.util.List;
@@ -449,6 +451,8 @@ public final class AvelineFightGameTest implements FabricGameTest {
 
     private static Mob hooked(Place place) {
         Mob mob = EntityType.HUSK.create(place.level);
+        // A tier could make it heavier, or blink away.
+        AffixedMobs.assign(mob, Tier.NONE, List.of(), false);
         mob.removeAllGoals(goal -> true);
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         mob.setHealth(1000);
