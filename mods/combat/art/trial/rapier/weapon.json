@@ -1,0 +1,234 @@
+{
+  "item": "rapier",
+  "parts": [
+    "bow_needle",
+    "foil_grip"
+  ],
+  "both": false,
+  "damage": 5.5,
+  "speed": 1.6,
+  "on_hit": true,
+  "variants": [
+    "boss",
+    "walk_forward",
+    "walk_back",
+    "walk_left",
+    "walk_right",
+    "s_main",
+    "s_boss",
+    "s_walk_forward",
+    "s_walk_back",
+    "s_walk_left",
+    "s_walk_right"
+  ],
+  "buffer": 1,
+  "branches": {
+    "air": "t_jump",
+    "crouch": "t_crouch",
+    "sprint": "t_sprint",
+    "back": "t_back",
+    "left": "t_left",
+    "right": "t_right"
+  },
+  "prefix": 14,
+  "swings": [
+    "right",
+    "left"
+  ],
+  "graphs": {
+    "main": [
+      [
+        "perfect_block",
+        "signature"
+      ],
+      [
+        "air",
+        "jump"
+      ],
+      [
+        "crouch",
+        "crouch"
+      ],
+      [
+        "sprint",
+        "sprint"
+      ],
+      [
+        "back",
+        "back"
+      ],
+      [
+        "left",
+        "left"
+      ],
+      [
+        "right",
+        "right"
+      ],
+      [
+        null,
+        "main"
+      ]
+    ],
+    "walk_forward": [
+      [
+        "boss",
+        "boss"
+      ],
+      [
+        null,
+        "walk_forward"
+      ]
+    ],
+    "walk_back": [
+      [
+        "boss",
+        "boss"
+      ],
+      [
+        null,
+        "walk_back"
+      ]
+    ],
+    "walk_left": [
+      [
+        "boss",
+        "boss"
+      ],
+      [
+        null,
+        "walk_left"
+      ]
+    ],
+    "walk_right": [
+      [
+        "boss",
+        "boss"
+      ],
+      [
+        null,
+        "walk_right"
+      ]
+    ],
+    "parry": [
+      [
+        "boss",
+        "answer"
+      ],
+      [
+        null,
+        "signature"
+      ]
+    ],
+    "special": [
+      [
+        "boss",
+        "gspecial"
+      ],
+      [
+        null,
+        "special"
+      ]
+    ],
+    "s_main": [
+      [
+        "perfect_block",
+        "s_signature"
+      ],
+      [
+        "air",
+        "s_jump"
+      ],
+      [
+        "crouch",
+        "s_crouch"
+      ],
+      [
+        "sprint",
+        "s_sprint"
+      ],
+      [
+        "back",
+        "s_back"
+      ],
+      [
+        "left",
+        "s_left"
+      ],
+      [
+        "right",
+        "s_right"
+      ],
+      [
+        null,
+        "s_main"
+      ]
+    ],
+    "s_walk_forward": [
+      [
+        "boss",
+        "s_boss"
+      ],
+      [
+        null,
+        "s_walk_forward"
+      ]
+    ],
+    "s_walk_back": [
+      [
+        "boss",
+        "s_boss"
+      ],
+      [
+        null,
+        "s_walk_back"
+      ]
+    ],
+    "s_walk_left": [
+      [
+        "boss",
+        "s_boss"
+      ],
+      [
+        null,
+        "s_walk_left"
+      ]
+    ],
+    "s_walk_right": [
+      [
+        "boss",
+        "s_boss"
+      ],
+      [
+        null,
+        "s_walk_right"
+      ]
+    ],
+    "s_parry": [
+      [
+        "boss",
+        "s_answer"
+      ],
+      [
+        null,
+        "s_signature"
+      ]
+    ],
+    "s_special": [
+      [
+        "boss",
+        "s_gspecial"
+      ],
+      [
+        null,
+        "s_special"
+      ]
+    ]
+  },
+  "settings": {
+    "damage": 5.5
+  },
+  "lang": {
+    "item.slop_weapons.rapier": "Rapier"
+  }
+}
