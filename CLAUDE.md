@@ -196,6 +196,12 @@ The [animation directive](docs/animation/creative-constitution.md) about creativ
 family, [How our bosses and mobs move](docs/animation.md) to bodies of their own. Film the continuous
 performance before setting gameplay marks. Name the source of each limit and challenge tool limits.
 
+**Places**
+
+How buildings, rooms, furniture and block surfaces are designed is taught in the skill
+[minecraft-architect](.agents/skills/minecraft-architect/SKILL.md). Read it before designing, building, furnishing or
+reviewing a place. What the POI engine can do stands in [its README](mods/poi/README.md) and wins where they differ.
+
 **Code**
 - Players and pack makers can change it: data files and settings before code.
 - A feature mod depends on the core, never directly on another feature mod, and works without the
