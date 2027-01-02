@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "slop_places",
+  "version": "${version}",
+  "name": "Slop Places",
+  "description": "Small places to find, built by Slop POI. In development.",
+  "authors": ["Virtuouz"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=${java}",
+    "slop_poi": "*"
+  },
+  "custom": {
+    "slop:side": "server"
+  }
+}

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.poi.world;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.virtuouz.slop.poi.SlopPoi;
+import io.github.virtuouz.slop.poi.impl.Settings;
 import java.util.Optional;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.ChunkPos;
@@ -17,8 +18,15 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
  */
 public final class PoiPlacement extends RandomSpreadStructurePlacement {
     static final MapCodec<PoiPlacement> CODEC =
-            RecordCodecBuilder.mapCodec(
-                    instance -> placementCodec(instance).apply(instance, PoiPlacement::new));
+            RecordCodecBuilder.mapCodec(instance ->
+                    placementCodec(instance)
+                            .and(
+                                    Settings.Tier.CODEC
+                                            .optionalFieldOf("tier", Settings.Tier.PLACE)
+                                            .forGetter(p -> p.tier))
+                            .apply(instance, PoiPlacement::new));
+
+    private final Settings.Tier tier;
 
     @SuppressWarnings("deprecation") // the game still reads the exclusion zone
     private PoiPlacement(
@@ -26,14 +34,16 @@ public final class PoiPlacement extends RandomSpreadStructurePlacement {
             FrequencyReductionMethod method,
             float frequency,
             int salt,
-            Optional<ExclusionZone> exclusionZone) {
+            Optional<ExclusionZone> exclusionZone,
+            Settings.Tier tier) {
         // The spacing and separation given here are never used.
         super(locateOffset, method, frequency, salt, exclusionZone, 2, 1, RandomSpreadType.LINEAR);
+        this.tier = tier;
     }
 
     @Override
     public int spacing() {
-        return SlopPoi.settings().distance();
+        return SlopPoi.settings().distance(tier);
     }
 
     @Override

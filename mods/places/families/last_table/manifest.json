@@ -1,0 +1,11 @@
+{
+  "kit": 1,
+  "source": "bd5e530702702bb08263a68230a5f4e5d27085b1b38a371b30bb1a745a95910e",
+  "files": {
+    "data/slop_places/structure/last_table.nbt": "9bbd578fee87d7cb6a9dc0bfe4ce8083c53e054e5042668fe78a0625282c3ddf",
+    "data/slop_places/tags/worldgen/biome/open_land.json": "3b519c38507ce4107be613754875760b5a8eeb690239c32680b1bafe32e100af",
+    "data/slop_places/worldgen/structure/last_table.json": "59d06fb9f01b4ab098bf9649f3f99f81e182bde042bd5e4aa2fc0f640c40203d",
+    "data/slop_places/worldgen/template_pool/last_table.json": "e56348ce75df81a152cc820bdbc896e9690da6476a4ba02a65b8dc8440c837c1",
+    "pack.mcmeta": "fcd1108e407cff73a15efb7a1370f71d21023f1448690334547a2faecd09719c"
+  }
+}

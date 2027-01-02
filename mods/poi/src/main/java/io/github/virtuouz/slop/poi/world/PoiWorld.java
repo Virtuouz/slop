@@ -22,6 +22,7 @@ public final class PoiWorld {
     public static final Builder BUILDER = new OutsideBuilder(new PlainBuilder());
 
     public static final StructureType<PoiStructure> STRUCTURE = () -> PoiStructure.CODEC;
+    public static final StructureType<SceneStructure> SCENE = () -> SceneStructure.CODEC;
     public static final StructurePieceType PIECE =
             (StructurePieceType.ContextlessType) PlanPiece::new;
     public static final StructurePlacementType<PoiPlacement> PLACEMENT = () -> PoiPlacement.CODEC;
@@ -42,6 +43,7 @@ public final class PoiWorld {
         BossSlotTicker.register();
         WayLeaves.register();
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, id("place"), STRUCTURE);
+        Registry.register(BuiltInRegistries.STRUCTURE_TYPE, id("scene"), SCENE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, id("place"), PIECE);
         Registry.register(BuiltInRegistries.STRUCTURE_PLACEMENT, id("spread"), PLACEMENT);
     }

@@ -1,5 +1,8 @@
 # Unreleased
 
+- Scenes: things without rooms (`slop_poi:scene`), only on level and dry land. Three distances in the settings, for scenes,
+  places and landmarks. A site on the surface can ask for good land around its walls too (`apron`).
+
 - Styles can have a striped toll bar over the path (`toll_bar`) and sod over cellars that reach out from under the house
   (`sod`). Places without them stay as they were.
 

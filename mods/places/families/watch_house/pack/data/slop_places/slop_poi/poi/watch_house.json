@@ -1,0 +1,47 @@
+{
+  "floors": {
+    "down": {
+      "max": 1,
+      "min": 0
+    },
+    "up": {
+      "max": 0,
+      "min": 0
+    }
+  },
+  "histories": [
+    {
+      "id": "slop_poi:occupied"
+    }
+  ],
+  "purpose": "slop_places:watch_house/watch_house",
+  "site": {
+    "biomes": [
+      "#slop_places:dry_land"
+    ],
+    "kind": "slop_poi:surface",
+    "settings": {
+      "apron": 4,
+      "max_slope": 3
+    }
+  },
+  "size": {
+    "height": {
+      "max": 24,
+      "min": 14
+    },
+    "length": {
+      "max": 27,
+      "min": 19
+    },
+    "width": {
+      "max": 27,
+      "min": 19
+    }
+  },
+  "styles": [
+    {
+      "id": "slop_places:watch_house/watch_stone"
+    }
+  ]
+}

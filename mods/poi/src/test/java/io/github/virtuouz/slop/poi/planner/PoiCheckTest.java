@@ -56,7 +56,7 @@ class PoiCheckTest {
                 check(
                         "ninth_tollhouse",
                         1,
-                        "style/toll_timber.json",
+                        "style/ninth_tollhouse/toll_timber.json",
                         s -> s.replace("minecraft:calcite", "minecraft:calcitt"));
         assertTrue(report.codes().contains("R-101"), report.findings().toString());
         assertTrue(report.findings().get(0).message().contains("calcitt"));
@@ -68,7 +68,7 @@ class PoiCheckTest {
                 check(
                         "ninth_tollhouse",
                         1,
-                        "purpose/tollhouse.json",
+                        "purpose/ninth_tollhouse/tollhouse.json",
                         s -> s.replace("\"main_route\"", "\"main_raute\""));
         assertTrue(report.codes().contains("R-104"), report.findings().toString());
         assertTrue(report.findings().get(0).message().contains("main_raute"));
@@ -80,13 +80,16 @@ class PoiCheckTest {
                 check(
                         "ninth_tollhouse",
                         20,
-                        "room/confiscated.json",
-                        s -> s.replace("slop_trial:delivery_mark", "slop_poi:chest"));
+                        "room/ninth_tollhouse/confiscated.json",
+                        s ->
+                                s.replace(
+                                        "slop_places:ninth_tollhouse/delivery_mark",
+                                        "slop_poi:chest"));
         assertTrue(report.codes().contains("D-101"), report.findings().toString());
     }
 
     private static int plans(PoiCheck.Report report, String family) {
-        return report.numbers().getAsJsonObject("slop_trial:" + family).get("plans").getAsInt();
+        return report.numbers().getAsJsonObject("slop_places:" + family).get("plans").getAsInt();
     }
 
     /** A copy of the family with one file changed. */
@@ -96,7 +99,7 @@ class PoiCheckTest {
         PoiCheck.copy(FamilyPacks.folder(family), folder.resolve(family));
         Path pack = folder.resolve(family).resolve("pack");
         if (!file.isEmpty()) {
-            Path changed = pack.resolve("data/slop_trial/slop_poi").resolve(file);
+            Path changed = pack.resolve("data/slop_places/slop_poi").resolve(file);
             String before = Files.readString(changed);
             String after = change.apply(before);
             assertFalse(before.equals(after), "nothing was changed in " + file);

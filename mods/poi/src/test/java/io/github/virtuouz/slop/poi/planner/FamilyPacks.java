@@ -5,7 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 
-/** The families in {@code src/test/resources/families}, read as {@code poiCheck} reads them. */
+/** The families in {@code mods/places/families}, read as {@code poiCheck} reads them. */
 public final class FamilyPacks {
     private FamilyPacks() {}
 
@@ -17,7 +17,7 @@ public final class FamilyPacks {
         Path merged = Files.createTempDirectory("family");
         try {
             return PoiCheck.catalog(folder(family).resolve("pack"), merged, new ArrayList<>())
-                    .recipe("slop_trial:" + family)
+                    .recipe("slop_places:" + family)
                     .orElseThrow();
         } finally {
             PoiCheck.delete(merged);

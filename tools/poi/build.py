@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the data packs of families of places from their family.py.
 
-    python3 tools/poi/build.py [name ...]     all of mods/poi/src/test/resources/families without a name
+    python3 tools/poi/build.py [name ...]     all of mods/places/families without a name
     python3 tools/poi/build.py --check        only says whether the packs are what the sources give
 
 Each file of a pack is listed with its SHA-256 in manifest.json. A file that somebody changed by hand stops the build

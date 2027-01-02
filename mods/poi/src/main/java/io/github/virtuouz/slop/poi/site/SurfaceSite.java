@@ -6,6 +6,7 @@ import io.github.virtuouz.slop.poi.planner.data.Fields;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 
 /**
@@ -16,8 +17,11 @@ final class SurfaceSite implements SiteKind<SurfaceSite.Settings> {
     /**
      * @param maxSlope most blocks between the highest and lowest ground under the place
      * @param maxWater deepest water it may stand in
+     * @param apron how far around the walls the land has to be as good as under them, so that no
+     *     corner hangs over a bank and no wall is buried in a hill; 0 only looks at the middle of
+     *     each side
      */
-    record Settings(int maxSlope, int maxWater) {}
+    record Settings(int maxSlope, int maxWater, int apron) {}
 
     /** How far out cliffs are looked for. */
     private static final int MARGIN = 4;
@@ -31,7 +35,10 @@ final class SurfaceSite implements SiteKind<SurfaceSite.Settings> {
                                                     .forGetter(Settings::maxSlope),
                                             Codec.intRange(0, 16)
                                                     .optionalFieldOf("max_water", 1)
-                                                    .forGetter(Settings::maxWater))
+                                                    .forGetter(Settings::maxWater),
+                                            Codec.intRange(0, 16)
+                                                    .optionalFieldOf("apron", 0)
+                                                    .forGetter(Settings::apron))
                                     .apply(instance, Settings::new)));
 
     @Override
@@ -81,6 +88,23 @@ final class SurfaceSite implements SiteKind<SurfaceSite.Settings> {
             int ground = terrain.column(point.x(), point.z()).ground();
             if (Math.abs(ground - floor) > settings.maxSlope() + 3) {
                 return SiteKind.refused("next to a cliff");
+            }
+        }
+        if (settings.apron() > 0) {
+            Optional<String> around =
+                    LevelLand.around(
+                            terrain,
+                            new LevelLand.Area(
+                                    area.x(),
+                                    area.z(),
+                                    area.x() + area.width() - 1,
+                                    area.z() + area.length() - 1),
+                            settings.apron(),
+                            floor,
+                            settings.maxSlope(),
+                            settings.maxWater());
+            if (around.isPresent()) {
+                return SiteKind.refused(around.get());
             }
         }
         int height = Math.min(area.maxHeight(), terrain.maxY() - floor);

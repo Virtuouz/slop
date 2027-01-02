@@ -133,9 +133,9 @@ public final class PoiStructure extends Structure {
         if (left.isEmpty()) {
             return Optional.empty();
         }
+        OtherStructures others = new OtherStructures(context);
         SiteFinder.Request request =
-                SiteFinder.Request.of(context, others(context))
-                        .besides(new OtherStructures(context)::in);
+                SiteFinder.Request.of(context, others(context)).besides(others::in);
         for (int tried = 0; tried < TRIES && !left.isEmpty(); tried++) {
             Recipe recipe = region.draw(left, context.random());
             Optional<SiteFinder.Found> found = SiteFinder.find(request, recipe).found();
@@ -143,6 +143,20 @@ public final class PoiStructure extends Structure {
                 SiteFinder.Found spot = found.get();
                 BlockPos middle =
                         spot.origin().offset(spot.site().width() / 2, 0, spot.site().length() / 2);
+                // Places of parts have looked already. Older files without an apron stay as they
+                // were.
+                if (recipe.assembly().isEmpty()
+                        && recipe.poi().site().settings().has("apron")
+                        && others.in(
+                                BoundingBox.fromCorners(
+                                        spot.origin(),
+                                        spot.origin()
+                                                .offset(
+                                                        spot.site().width(),
+                                                        spot.site().height(),
+                                                        spot.site().length())))) {
+                    continue;
+                }
                 PlaceRules rules =
                         PlaceRules.at(context.biomeSource(), context.randomState(), middle);
                 if (!rules.allows(recipe)) {

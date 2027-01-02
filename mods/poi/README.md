@@ -17,9 +17,12 @@ them, and for a style that says so, supports, windows and roofs. The mod ships 2
 |---|---|---|
 | `enabled` | `true` | Generate places at all |
 | `distance` | `24` | Average distance between places, in chunks |
+| `scene_distance` | `12` | The same for scenes: small things without rooms, met often |
+| `landmark_distance` | `72` | The same for landmarks: large and rare |
 | `left_out` | `[]` | Ids of `poi` files that are never built |
 
-They only affect what is generated from then on. Changing `distance` moves the spots of places that
+They only affect what is generated from then on. Many spots stay empty, because the land or the biome doesn't suit
+anything. Changing a distance moves the spots of places that
 don't exist yet.
 
 ## Data pack files
@@ -66,7 +69,7 @@ The kinds say what the land has to be like, not which dimension it is:
 
 | Kind | Stands | Settings (default) |
 |---|---|---|
-| `slop_poi:surface` | on flat enough ground, not by a cliff, not in deep water or lava; never where the dimension has a ceiling | `max_slope` (3): most blocks between the highest and lowest ground. `max_water` (1) |
+| `slop_poi:surface` | on flat enough ground, not by a cliff, not in deep water or lava; never where the dimension has a ceiling | `max_slope` (3): most blocks between the highest and lowest ground. `max_water` (1). `apron` (0): how many blocks around the walls the land has to be as good as under them, and no other structure may stand under it |
 | `slop_poi:underground` | in the rock, without fluid, its ground being the land above | `min_depth` (8), `max_depth` (32): rock above it. `max_open` (0.1): share that may already be cave. `shaft` (false): the land above the way in has to be dry |
 | `slop_poi:below_ceiling` | on solid ground above the sea, with room below the ceiling, as in the Nether | `max_slope` (4). `roof_margin` (8): distance to the highest block of the ceiling |
 | `slop_poi:floating_island` | on an island over the void, with ground all around | `max_slope` (4). `margin` (4): island around it. `thickness` (3) |
@@ -429,7 +432,21 @@ needs its own structure set for them:
 ```
 
 The set's `placement` can be `{ "type": "slop_poi:spread", "salt": <number> }`, which takes the
-distance from the settings, or any of the game's.
+distance from the settings, or any of the game's. With `"tier": "scene"` or `"landmark"` it takes the distance of those.
+
+Something without rooms is a scene, a structure of its own type. Its pieces come from a `template_pool` as in the game's
+`minecraft:jigsaw`, but the land under and around all of it is looked at first, at ten spots near the middle of the
+chunk, and nothing is built where it would hang over water or a slope or stand in a hillside:
+
+```json
+{
+  "type": "slop_poi:scene",
+  "start_pool": "mypack:last_table",
+  "size": 1, "max_slope": 3, "max_water": 0, "apron": 4,
+  "biomes": "#mypack:open_land",
+  "step": "surface_structures", "terrain_adaptation": "beard_thin", "spawn_overrides": {}
+}
+```
 
 The whole plan is made when a structure starts and is saved with the world, together with a copy of
 its style and history. Each chunk then builds its own part. A place that was started is finished
@@ -708,8 +725,8 @@ What it can't see: the land, other mods' blocks, and whether a room looks like a
 
 A family is a folder with `brief.json` (what it is meant to be), `family.py` (its source), and the data pack `pack` with
 `manifest.json` that `python3 tools/poi/build.py <name>` writes from it. `tools/poi/poi_kit.py` has one call for each kind of file,
-`tools/poi/illagers.py` rooms that any family may use. The families of `src/test/resources/families` are trials and not part of
-the mod. `poiCheck` holds a pack against the `brief.json` beside it. `testbed/film/atlas.py` takes pictures in the game.
+`tools/poi/illagers.py` rooms that any family may use. The families are in
+[Slop Places](../places/README.md). `poiCheck` holds a pack against the `brief.json` beside it. `testbed/film/atlas.py` takes pictures in the game.
 
 | Code of the kit | |
 |---|---|

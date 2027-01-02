@@ -3,7 +3,7 @@
 lays out the data pack. The places stand on a flat meadow of their own, so the plan says where every room is.
 
 ./gradlew :mods:poi:poiCheck -Pdata=<family>/pack -Ppictures=3 -Pout=testbed/build/atlas
-python3 testbed/film/atlas.py <family>/pack testbed/build/atlas slop_trial:ninth_tollhouse 0 2 > testbed/build/atlas.shots
+python3 testbed/film/atlas.py <family>/pack testbed/build/atlas slop_places:ninth_tollhouse 0 2 > testbed/build/atlas.shots
 ./gradlew :testbed:runBossShots -Pshots=@$PWD/testbed/build/atlas.shots
 
 For each seed: the way up to the door at a player's height, the threshold, each room from its door, a cut open view
@@ -98,7 +98,7 @@ def film(script, poi, folder, seed, row):
     for room in plan["rooms"]:
         box = room["box"]
         f, w, h, l = box["from"], box["width"], box["height"], box["length"]
-        what = names[room["spot"]].split(":")[-1] + f"_{room['spot']}"
+        what = names[room["spot"]].split(":")[-1].split("/")[-1] + f"_{room['spot']}"
         # From two corners under the ceiling, and once at eye height from the door.
         y = f["y"] + h - 0.35
         low = f["y"] + 0.6

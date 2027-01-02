@@ -35,7 +35,7 @@ class KitTest(unittest.TestCase):
         build.build(self.folder, True)
 
     def test_an_edit_by_hand_stops_the_build(self):
-        style = self.folder / "pack/data/slop_trial/slop_poi/style/toll_timber.json"
+        style = self.folder / "pack/data/slop_places/slop_poi/style/ninth_tollhouse/toll_timber.json"
         style.write_text(style.read_text().replace("calcite", "stone"))
         self.fails("K-204", lambda: build.build(self.folder, False))
         self.assertIn("minecraft:stone\"", style.read_text())
@@ -48,8 +48,8 @@ class KitTest(unittest.TestCase):
     def test_mistakes(self):
         family = kit.Family(self.folder)
         block = kit.v({"s": "stone"}, ["s"])
-        self.fails("K-205", lambda: family.scene("a", block, "#x:dry", 8, 4, 1, size=0))
-        self.fails("K-206", lambda: family.scene("a", block, "#minecraft:is_overworld", 8, 4, 1))
+        self.fails("K-205", lambda: family.scene("a", block, "#x:dry", size=0))
+        self.fails("K-206", lambda: family.scene("a", block, "#minecraft:is_overworld"))
         self.fails("K-203", lambda: family.piece("b", "wall", kit.v({"s": "stone"}, ["s" * 8])))
         self.fails("K-208", lambda: family.style("d", {"path": kit.of("gravel")}))
         family.shape("c")

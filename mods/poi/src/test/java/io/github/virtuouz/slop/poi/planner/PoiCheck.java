@@ -508,6 +508,11 @@ public final class PoiCheck {
                 });
     }
 
+    /** Whether an id is that name, in whatever namespace and family's folder. */
+    private static boolean named(String id, String name) {
+        return id.endsWith(":" + name) || id.endsWith("/" + name);
+    }
+
     /** The parts of a family's {@code brief.json} that a plan can be held against. */
     static final class Brief {
         /**
@@ -525,7 +530,7 @@ public final class PoiCheck {
                                                 .spots()
                                                 .get(marker.spot())
                                                 .room()
-                                                .filter(room -> room.endsWith(":" + where))
+                                                .filter(room -> named(room, where))
                                                 .isPresent());
             }
         }
@@ -732,7 +737,7 @@ public final class PoiCheck {
         String lost(List<Brief.Clue> clues, String clue) {
             int[] all = new int[4];
             counted.forEach((key, numbers) -> {
-                if (key.endsWith(":" + clue)) {
+                if (named(key, clue)) {
                     for (int i = 0; i < all.length; i++) {
                         all[i] += numbers[i];
                     }

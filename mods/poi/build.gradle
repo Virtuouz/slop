@@ -67,7 +67,7 @@ tasks.register('poiCheck', JavaExec) {
 // The packs of families, for the unit tests that hold them against their briefs.
 tasks.named('test') {
     systemProperty 'slop.poi.shipped', file('src/main/resources').absolutePath
-    systemProperty 'slop.poi.families', file('src/test/resources/families').absolutePath
+    systemProperty 'slop.poi.families', rootProject.file('mods/places/families').absolutePath
 }
 
 // -PwalkPlans=10000 walks that many plans of each sample recipe instead of a few hundred.

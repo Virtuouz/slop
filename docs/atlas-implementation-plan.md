@@ -775,6 +775,27 @@ time estimate. Uncertainty: low, medium, high. Commands are proposed unless they
 | T15 | 100 families, sweep split over runners, density tiers (scenes, places, landmarks) with sets of their own. *Not:* a new placement type | `mods/places/`, `.github/workflows`, build-time lists | T14, Q2; authors in batches; workflow files | L, medium | A set with a structure per family tries them all at a bad spot (documented in `performance.md`), up to 190 ms each. Use one structure per tier and kind of site, which tries at most 3 families (`PoiStructure.java:61, 139`) | Chunk cost within 10% of the pilot; nightly under an hour; every family has an expected share of at least 0.2% unless meant to be rare | A family that fits nowhere is named by the nightly run | Nightly job; density table |
 | T16 | 500 families, a general source format if T14 wants one, retirement. *Not:* filling a number | `mods/places/`, `tools/poi/` | T15 and the stop rules of section 7; authors in batches; none | L, high | Players don't notice; stop at the number they can tell apart | Players say what was different in 8 of 10 places they saw | A batch of near copies is refused | Play test; notes |
 
+**Stress test: dungeons below the ground** *(ordered by the owner on 2027-01-02, after the 25 families)*
+
+Generated dungeons with a way in above the ground, in themes that differ in shape, with rooms of very different sizes, stairs that
+go deeper and deeper, large halls, rooms for bosses, trial spawners and vaults. They are also how we find the size at
+which the engine breaks. What they need is kept in mind while phases 2 and 3 are built.
+
+| ID | Goal and limits | Accepted when | Negative case |
+|---|---|---|---|
+| D1 | Measure what stands today, before changing it: single places below the ground and places of parts, by width, rooms and floors down, 1,000 seeds each | A table of failures, planning time and memory by size, and the first size that breaks, with its cause | A size above the limit says so in the offline check, not in the world |
+| D2 | Rooms higher than one floor (7 blocks) in any place, not only in places of parts: a hall takes the floors above it | Halls 9 to 15 high with balconies or stairs inside, walked | A hall with no room above it is refused, not cut off |
+| D3 | Room for a boss in any room that asks for it, more than one in a place, each with its own size | Two bosses in one dungeon, doors wide and high enough for them or said to be closed in | A boss larger than its room is refused offline |
+| D4 | Trial spawners as furniture: what comes out and the reward are data. Vaults open with our keys (T17) or the game's trial key | A spawner runs, ends and pays in a game test; a vault opens once for each player | An unknown mob or loot table is refused offline |
+| D5 | Shape, not only blocks: how a theme cuts its rooms (round, eight-sided, aisles and apses, rough cave) and its ways (wide gallery, crawlway, ramp, bridge) | Two themes told apart on a floor plan without colors | A way narrower than the walk needs is refused |
+| D6 | Stairs as rooms: great stair, spiral shaft, collapsed floor to drop through with another way out | Each floor down has two ways, one of them a shortcut back | A drop without a way back is refused by the walk |
+| D7 | One small and one very large dungeon, two themes at least, entrance above the ground that is a place to see | 1,000 seeds each; pictures; natural spots | Land without room for the entrance gives none |
+| D8 | Measured in the game: planning and building time for each chunk, memory, chunk borders, reload in the middle of building, caves and water cutting in, the way back out | A table for three sizes, and the cause of the first break repaired | A place beyond the limit fails when it is planned and leaves nothing behind |
+
+What phases 2 and 3 do for it: posts, filled containers and keys (T17 to T19) are pieces of furniture and not tied to single
+buildings; locks are built for doorways of every size; nothing new counts on there being one boss, one floor down or a
+ceiling at 7.
+
 **Optional for players**
 
 | ID | Goal and limits | Files | Needs; beside; conflicts | Effort, uncertainty | Main risk; fallback | Accepted when | Negative case | Verify; evidence |

@@ -1,0 +1,45 @@
+{
+  "category": "storage",
+  "inside": {
+    "guards": {
+      "max": 2,
+      "min": 1
+    },
+    "loot": [
+      {
+        "id": "slop_poi:chests/valuables"
+      }
+    ]
+  },
+  "pieces": {
+    "slop_poi:any": [
+      "slop_places:ninth_tollhouse/tally_desk",
+      "slop_places:ninth_tollhouse/night_cart",
+      "slop_poi:stacked_stores"
+    ]
+  },
+  "requires": [
+    {
+      "end_of_main_route": true
+    },
+    {
+      "floor": {
+        "max": -1
+      }
+    }
+  ],
+  "size": {
+    "height": {
+      "max": 5,
+      "min": 4
+    },
+    "length": {
+      "max": 7,
+      "min": 4
+    },
+    "width": {
+      "max": 7,
+      "min": 4
+    }
+  }
+}
