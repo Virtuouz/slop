@@ -125,12 +125,43 @@ final class OwnMoves {
             if (guard == null) {
                 // Equip advances the displayed stack after the inventory changes.
                 // Draw both sleeves with that stack, on its one equip clock.
-                if (!main) return hammer(player) != null;
-                if (!stack.is(net.minecraft.world.item.Items.MACE)) return false;
+                var chain = DrawnChain.of(player);
+                if (!main) return chain != null || hammer(player) != null;
+                if (chain == null && !stack.is(net.minecraft.world.item.Items.MACE)) return false;
                 var idle =
-                        player.getMainHandItem().is(stack.getItem()) ? hammer(player) : carryClip();
+                        chain != null
+                                ? chain.opening()
+                                : player.getMainHandItem().is(stack.getItem())
+                                        ? hammer(player)
+                                        : carryClip();
                 if (idle == null) return false;
                 var poses = Drawing.own(idle, 0, side < 0);
+                if (poses == null && chain != null) {
+                    // Imported opening clips often supply only a body and a weapon path.
+                    var id = net.minecraft.resources.ResourceLocation.parse(chain.item());
+                    var path =
+                            io.github.virtuouz.slop.combat.impl.move.MoveData.path(
+                                    player.registryAccess(),
+                                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                            "slop_combat", id.getPath() + "/main"));
+                    if (path == null) return false;
+                    var window = Minecraft.getInstance().getWindow();
+                    var eyes =
+                            BodyEyes.sample(
+                                    idle,
+                                    path,
+                                    null,
+                                    0,
+                                    side < 0,
+                                    FirstPerson.outside(player, stack, side < 0),
+                                    (float)
+                                            Math.tan(
+                                                    Math.toRadians(
+                                                            CombatCamera.move().fov(70) / 2)),
+                                    (float) window.getWidth() / Math.max(1, window.getHeight()));
+                    poses = new OwnHold[] {eyes.main(), eyes.other()};
+                }
+                if (poses == null) return false;
                 poseStack.pushPose();
                 poseStack.translate(0, -1.35F * lowered, 0);
                 draw(
@@ -233,7 +264,7 @@ final class OwnMoves {
                                                     - player.getViewYRot(partial)));
             shown = shown.around(-ASIDE * (float) Math.tanh(off / ASIDE));
         }
-        boolean simple = derived && swings(run, clip);
+        boolean simple = derived && run != null && swings(run, clip);
         boolean symmetric = main && halfTurn(run, body);
         Inertia<OwnHold> mending = main ? state.own.main : state.own.other;
         OwnHold corrected =
@@ -379,7 +410,7 @@ final class OwnMoves {
             double time,
             double tick) {
         boolean derived = clip != null && clip.own().isEmpty();
-        boolean simple = derived && swings(run, clip);
+        boolean simple = derived && run != null && swings(run, clip);
         boolean slim = Bodies.slim(player);
         boolean left = arm == HumanoidArm.LEFT;
         ItemDisplayContext context =

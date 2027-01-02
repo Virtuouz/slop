@@ -80,6 +80,7 @@ public final class Chains {
         for (var player : context.world().players()) {
             if (!drawsWorldLinks(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem())))
                 continue;
+            if (io.github.virtuouz.slop.combat.client.pose.DrawnChain.of(player) != null) continue;
             var seen = ClientRuns.of(player.getId());
             float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
             var touch = touches.get(player);
@@ -146,9 +147,26 @@ public final class Chains {
             double contact,
             Vec3 offset) {
         if (length <= 0) return;
+        span(
+                context.consumers().getBuffer(RenderType.lines()),
+                context.matrixStack().last(),
+                hand,
+                head,
+                length,
+                contact,
+                offset);
+    }
+
+    /** Draw between two sockets already transformed by the item and arm renderers. */
+    public static void span(
+            VertexConsumer out,
+            PoseStack.Pose pose,
+            Vec3 hand,
+            Vec3 head,
+            double length,
+            double contact,
+            Vec3 offset) {
         int count = Math.clamp((int) Math.ceil(length * 10), 1, 160);
-        var out = context.consumers().getBuffer(RenderType.lines());
-        var pose = context.matrixStack().last();
         var previous = hand;
         // Transport one transverse axis along the curve so adjacent rings interlock.
         Vec3 axis = new Vec3(1, 0, 0);

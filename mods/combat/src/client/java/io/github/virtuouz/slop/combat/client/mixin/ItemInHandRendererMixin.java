@@ -16,6 +16,22 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ItemInHandRenderer.class)
 abstract class ItemInHandRendererMixin {
+    @org.spongepowered.asm.mixin.injection.Inject(method = "renderItem", at = @At("HEAD"))
+    private void slop_combat$itemSocket(
+            net.minecraft.world.entity.LivingEntity entity,
+            ItemStack stack,
+            net.minecraft.world.item.ItemDisplayContext context,
+            boolean left,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            int light,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (entity instanceof AbstractClientPlayer p) {
+            var chain = io.github.virtuouz.slop.combat.client.pose.DrawnChain.of(p);
+            if (chain != null) chain.sword(p, stack, context, left, pose, buffers);
+        }
+    }
+
     @Shadow
     private void renderPlayerArm(
             PoseStack poseStack,

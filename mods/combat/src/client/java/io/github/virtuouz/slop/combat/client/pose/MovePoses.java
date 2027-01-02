@@ -1662,7 +1662,10 @@ public final class MovePoses {
             return false;
         }
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        return loose(state, time(state, partial), main ? Graph.Side.MAIN : Graph.Side.OFF) != null;
+        double at = time(state, partial);
+        // A socketed item stays in hand until the world renderer has its first transform.
+        return loose(state, at, main ? Graph.Side.MAIN : Graph.Side.OFF) != null
+                && (DrawnChain.of(player) == null || seen.stand(at) != null);
     }
 
     /** The sample in which a hand's weapon is loose, or null. */

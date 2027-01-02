@@ -63,6 +63,7 @@ public final class SlopCombatClient implements ClientModInitializer {
                 WallEdge::draw);
         ShieldFrames.register();
         MovePoses.register();
+        io.github.virtuouz.slop.combat.client.pose.DrawnChain.register();
         MoveTrails.register();
         if (FabricLoader.getInstance().isModLoaded("slop_titles")) {
             SlopTitlesSupport.register();
