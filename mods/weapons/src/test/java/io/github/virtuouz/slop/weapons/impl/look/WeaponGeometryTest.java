@@ -33,6 +33,22 @@ class WeaponGeometryTest {
     }
 
     @Test
+    void aSeparateHeadStillAppearsOnTheGroundAndInFirstPerson() {
+        var sockets = java.util.Map.of("detached", new Vector3f());
+        var head = new WeaponGeometry.Facts(32, 1, false, sockets, java.util.Map.of());
+        var fixed = new WeaponGeometry.Facts(32, 1, false, java.util.Map.of(), java.util.Map.of());
+        for (var context : net.minecraft.world.item.ItemDisplayContext.values()) {
+            assertFalse(fixed.separateHead(context));
+            assertEquals(
+                    context == net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                            || context
+                                    == net.minecraft.world.item.ItemDisplayContext
+                                            .THIRD_PERSON_RIGHT_HAND,
+                    head.separateHead(context));
+        }
+    }
+
+    @Test
     void registeredPackagesHavePlainAndMixedForms() {
         for (String id : WeaponEntries.ITEMS.keySet()) {
             var families = List.of("metal", "bone", "arcane");
