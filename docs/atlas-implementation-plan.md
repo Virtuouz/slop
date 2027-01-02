@@ -820,6 +820,18 @@ T1 to T14 and T17 to T19 are built. T15, T16, U1 and U2 are not started. Left ov
 doesn't know the planner, T11's judgement of 20 pairs by two people and T13's of 24 ideas, all of which need others than
 the author.
 
+### Where the dungeons stand, 2027-01-02
+
+| Task | State |
+|---|---|
+| D1, D8 | Measured, tables in `docs/performance.md`. Limits: 127 blocks wide (the game), 128 rooms (ours), about 250 square blocks of floor for each room |
+| D2 | Halls up to 11 high through two floors, with galleries |
+| D3 | A boss in any room that asks for it, offline check for its size. None is in a dungeon yet |
+| D4 | Nine kinds of trial in three dungeons, each fought and paid in a game test. Vaults open with the keys |
+| D5 | Round, eight-sided, cross, nave and cave. Galleries between halls, crawlways only in the mine |
+| D6 | Three blocks wide stairs between halls, spirals, ladders, and one ladder out near the end. Not built: a second way down on every floor, and a floor that falls in |
+| D7 | `weavers_prospect`, `poisoned_cistern`, `choir_below`: 1,000 seeds each |
+
 ### First three briefs
 
 **T1. Make the offline check see what the game sees.**

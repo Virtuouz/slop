@@ -286,14 +286,16 @@ public final class DungeonGameTest implements FabricGameTest {
         private final List<Long> times = new ArrayList<>();
         private final List<Long> gaps = new ArrayList<>();
         private BoundingBox around;
-        private long began;
+        private volatile long began;
         private int mobs;
         private int before;
-        private boolean over;
+        private volatile boolean over;
+        private volatile boolean ticking;
 
         Ticks(ServerLevel level, BoundingBox around) {
             this.level = level;
             this.around = around;
+            watch(Thread.currentThread());
             ServerTickEvents.START_SERVER_TICK.register(server -> {
                 long now = System.nanoTime();
                 // Chunks are also worked on between two ticks.
@@ -306,9 +308,11 @@ public final class DungeonGameTest implements FabricGameTest {
                     }
                 }
                 began = now;
+                ticking = true;
             });
             ServerTickEvents.END_SERVER_TICK.register(server -> {
                 if (!over && began > 0) {
+                    ticking = false;
                     long took = (System.nanoTime() - began) / 1000;
                     int there = alive();
                     if (took > SLOW) {
@@ -324,6 +328,27 @@ public final class DungeonGameTest implements FabricGameTest {
                     mobs = Math.max(mobs, there);
                 }
             });
+        }
+
+        /** What a tick that hangs is busy with, looked at from outside. */
+        private void watch(Thread server) {
+            Thread watcher =
+                    new Thread(
+                            () -> {
+                                while (!over) {
+                                    LockSupport.parkNanos(10 * TICK);
+                                    if (ticking && System.nanoTime() - began > 10 * TICK) {
+                                        StringBuilder text = new StringBuilder();
+                                        for (StackTraceElement at : server.getStackTrace()) {
+                                            text.append("\n    ").append(at);
+                                        }
+                                        LOGGER.info("PLAYERS a tick hangs in{}", text);
+                                    }
+                                }
+                            },
+                            "slow ticks");
+            watcher.setDaemon(true);
+            watcher.start();
         }
 
         private long chunks(boolean loaded) {
