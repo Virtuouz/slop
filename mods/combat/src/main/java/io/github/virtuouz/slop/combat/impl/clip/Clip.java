@@ -80,7 +80,7 @@ public record Clip(
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream to = new DataOutputStream(bytes)) {
             to.writeInt(MAGIC);
-            to.writeByte(take == null ? 1 : VERSION);
+            to.writeByte(take == null ? 1 : take.paired() ? 3 : VERSION);
             write(to, body);
             write(to, own);
             if (take != null) take.write(to);
@@ -127,9 +127,9 @@ public record Clip(
                 throw new IllegalArgumentException("not a clip");
             }
             int version = from.readUnsignedByte();
-            if (version != 1 && version != VERSION) {
+            if (version != 1 && version != VERSION && version != 3) {
                 throw new IllegalArgumentException(
-                        "version " + version + ", this game reads " + VERSION);
+                        "version " + version + ", this game reads 1 through 3");
             }
             var body = readTracks(from);
             var own = readTracks(from);
@@ -140,7 +140,11 @@ public record Clip(
                             null,
                             version == 1
                                     ? null
-                                    : JointTake.read(from, body.get("hips").ticks(), true));
+                                    : JointTake.read(
+                                            from,
+                                            body.get("hips").ticks(),
+                                            true,
+                                            version == 3 ? 20 : 19));
             if (from.read() >= 0) {
                 throw new IllegalArgumentException("goes on after its end");
             }

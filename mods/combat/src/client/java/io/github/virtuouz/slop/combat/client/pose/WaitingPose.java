@@ -194,4 +194,44 @@ public final class WaitingPose {
         }
         return Waiting.sample(stance, side, ready, time);
     }
+
+    static boolean paired(Player player) {
+        if (!player.getOffhandItem().is(player.getMainHandItem().getItem())) return false;
+        var id = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
+        return id.getNamespace().equals("slop_weapons")
+                && Clips.art()
+                        .clips()
+                        .containsKey(
+                                ResourceLocation.parse(
+                                        "slop_combat:" + id.getPath() + "/pair_run"));
+    }
+
+    static Stance pairedStance(Player p, float partial) {
+        var id = BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem());
+        if (!id.getNamespace().equals("slop_weapons")) return null;
+        var run =
+                Clips.art()
+                        .clips()
+                        .get(ResourceLocation.parse("slop_combat:" + id.getPath() + "/pair_run"));
+        if (run == null || run.take() == null || !run.take().paired()) return null;
+        if (!p.isAlive()
+                || p.isPassenger()
+                || p.isSwimming()
+                || p.isFallFlying()
+                || p.isUsingItem()
+                || p.isCrouching()
+                || !p.onGround()) return null;
+        var state = states.computeIfAbsent(p, k -> new WaitingPose());
+        // Root movement also advances walkAnimation. Keep a single guard for pickup.
+        if (MovePoses.shows(p) || p.walkAnimation.speed(partial) <= .05f)
+            return state.pose(p, partial, id.getPath());
+        if (!p.getOffhandItem().is(p.getMainHandItem().getItem())) return null;
+        boolean mirror = Bodies.side(p) < 0;
+        double tick = (p.tickCount + partial) % run.ticks();
+        var stride = run.take().item(run.take().pose(tick, mirror), tick, mirror);
+        var guard = state.pose(p, partial, id.getPath());
+        return guard == null
+                ? stride
+                : guard.mix(stride, Math.min(1, p.walkAnimation.speed(partial)));
+    }
 }

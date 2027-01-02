@@ -357,6 +357,28 @@ final class OwnMoves {
         boolean mirror = run.ask().mirrored();
         float length = FirstPerson.outside(player, player.getMainHandItem(), mirror);
         if (swings(run, body)) {
+            if (body.take() != null && body.take().paired()) {
+                var blows = run.part().blows();
+                double at = tick - run.part().from();
+                var right =
+                        Animations.swings.sample(
+                                blows.stream().filter(b -> !b.track().equals("off")).toList(),
+                                at,
+                                run.part().ticks(),
+                                mirror,
+                                false,
+                                FirstPerson.fit(player, player.getMainHandItem(), mirror).reach());
+                var left =
+                        Animations.swings.sample(
+                                blows.stream().filter(b -> b.track().equals("off")).toList(),
+                                at,
+                                run.part().ticks(),
+                                !mirror,
+                                false,
+                                FirstPerson.fit(player, player.getOffhandItem(), !mirror).reach());
+                if (right == null) return new OwnHold[] {left[1], left[0]};
+                return new OwnHold[] {right[0], left == null ? right[1] : left[0]};
+            }
             if (run.plan().id().toString().equals("sketch:scythe"))
                 return Animations.swings.compact.sample(
                         run.part().blows(),
@@ -395,7 +417,8 @@ final class OwnMoves {
         return Animations.swings != null
                 && !blows.isEmpty()
                 && blows.getFirst().swing().isPresent()
-                && Overlap.Grip.of(run, body) != Overlap.Grip.PAIR;
+                && (body.take() != null && body.take().paired()
+                        || Overlap.Grip.of(run, body) != Overlap.Grip.PAIR);
     }
 
     private static boolean halfTurn(@Nullable Run run, @Nullable Clip clip) {

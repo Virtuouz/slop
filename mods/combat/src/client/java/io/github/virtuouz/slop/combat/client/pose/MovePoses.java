@@ -128,6 +128,16 @@ public final class MovePoses {
     private static Player guarding;
     private static float guardPartial;
 
+    /** Save the same shoulder as the authoritative hook, before remote movement catches up. */
+    public static void hooked(Player player, LivingEntity victim, int action) {
+        var state = state(player);
+        if (state == null) return;
+        var normal = player.position().subtract(victim.position()).multiply(1, 0, 1).normalize();
+        state.shoulder = victim.position().add(normal.scale(.44 + victim.getBbWidth() / 2));
+        state.hookAction = action;
+        state.caught = true;
+    }
+
     static final class State {
         @Nullable private Playing.Now rendered;
         final Playing playing =
@@ -143,6 +153,9 @@ public final class MovePoses {
         DrawnMotion.Pickup pickup;
         double pickupStart = Double.NaN;
         double braceStart = Double.NaN;
+        Vec3 shoulder;
+        int hookAction;
+        boolean caught;
         final Vec3[] history = new Vec3[6];
         Inertia<Vec3> travel;
         final boolean[] grounded = new boolean[6];
@@ -669,6 +682,57 @@ public final class MovePoses {
                 state.pictureFeet =
                         state.travel.at(state.boundary, time, state.settle, feet, MovePoses::shift);
             }
+            if (now.run().node().equals("special")
+                    && now.run().plan().id().getPath().equals("dagger/special")
+                    && now.tick() >= 7
+                    && now.tick() < 28) {
+                // Aim the leap once. Only a confirmed contact keeps the arm posted.
+                if (state.shoulder == null || state.hookAction != now.run().action()) {
+                    var forward = new Vec3(0, 0, 1).yRot((float) -Math.toRadians(toward));
+                    var target =
+                            player
+                                    .level()
+                                    .getEntitiesOfClass(
+                                            LivingEntity.class,
+                                            player.getBoundingBox().inflate(1.65),
+                                            e ->
+                                                    e != player
+                                                            && e.isAlive()
+                                                            && forward.dot(
+                                                                            e.position()
+                                                                                    .subtract(
+                                                                                            player
+                                                                                                    .position()))
+                                                                    > 0
+                                                            && player.hasLineOfSight(e)
+                                                            && !player.isAlliedTo(e))
+                                    .stream()
+                                    .min(
+                                            java.util.Comparator.comparingDouble(
+                                                    player::distanceToSqr));
+                    state.hookAction = now.run().action();
+                    state.caught = false;
+                    state.shoulder =
+                            target.map(e ->
+                                            e.position()
+                                                    .subtract(
+                                                            forward.scale(
+                                                                    .44 + e.getBbWidth() / 2)))
+                                    .orElse(state.pictureFeet);
+                }
+                double end = state.caught ? 24.5 : 11;
+                double uHook =
+                        Math.clamp(
+                                Math.min((now.tick() - 7) / 4, 1 - (now.tick() - end) / 3.5), 0, 1);
+                double reach = uHook * uHook * (3 - 2 * uHook);
+                state.pictureFeet = state.pictureFeet.lerp(state.shoulder, reach);
+                float side = now.run().ask().mirrored() ? 1 : -1;
+                at.add(
+                        new Vec3(.105 * side, 0, .135)
+                                .scale(reach)
+                                .yRot((float) -Math.toRadians(toward))
+                                .toVector3f());
+            }
             // A release of the attack key can reverse the vanilla body turn during
             // pickup. Join the model frame on the same clock as the joints.
             if (LAYERS.joins()
@@ -768,7 +832,7 @@ public final class MovePoses {
                             !Boolean.getBoolean("slop.disableTerrain"),
                     !Boolean.getBoolean("slop.disableLook"),
                             !Boolean.getBoolean("slop.disableStops"));
-    private static Vector3f pivot;
+    private static Vector3f pivot, otherPivot;
 
     private record LastAxe(Stance.Solved pose, Stance held, double time) {}
 
@@ -905,7 +969,7 @@ public final class MovePoses {
                                             1));
             }
         }
-        pivot = null;
+        pivot = otherPivot = null;
         packageGrip = false;
         entryHand = null;
         entryTarget = null;
@@ -1017,7 +1081,7 @@ public final class MovePoses {
                 into(otherLeg, result.otherLeg(), 1);
                 drawn = player;
                 stance = base;
-                pair = plate;
+                pair = plate || WaitingPose.paired(player);
                 amount = weight;
                 return true;
             }
@@ -1181,6 +1245,18 @@ public final class MovePoses {
                                         stance,
                                         Clips.mount(run.plan().id(), clip))
                                 .div(16);
+                if (clip.take().paired())
+                    otherPivot =
+                            state.motion
+                                    .pivot(
+                                            clip.take(),
+                                            tick,
+                                            mirror,
+                                            pose.other(),
+                                            stance,
+                                            Clips.mount(run.plan().id(), clip),
+                                            true)
+                                    .div(16);
                 if (hanging != base) pivot.mul(1 - SwingPose.weight(player));
                 if (carry != null)
                     into(
@@ -1808,7 +1884,7 @@ public final class MovePoses {
             var to = item.turn(entryTarget.blade(), entryTarget.flat());
             var pickup = state(player).pickup;
             turn = hand.mul(pickup.at(from, to, item.blade(), entryProgress), new Quaternionf());
-        } else if (main && packageGrip && amount < 1)
+        } else if ((main || otherPivot != null) && packageGrip && amount < 1)
             turn = usual.getUnnormalizedRotation(new Quaternionf()).slerp(turn, amount);
         Vector3f usually = usual.transformPosition(new Vector3f(item.grip()));
         Vector3f grip;
@@ -1823,7 +1899,8 @@ public final class MovePoses {
                             .fma(carry + (entrySlide - carry) * entryProgress, axis);
         } else {
             grip = usually.lerp(ThirdPerson.FIST, amount);
-            if (main && pivot != null) grip.fma(amount, hand.transform(new Vector3f(pivot)));
+            var offset = main ? pivot : otherPivot;
+            if (offset != null) grip.fma(amount, hand.transform(new Vector3f(offset)));
         }
         if (main && slide != 0) grip.fma(-slide * amount, hand.transform(held.blade()));
         Vector3f at = grip.sub(turn.transform(new Vector3f(item.grip())));
