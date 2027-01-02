@@ -64,14 +64,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The real swords and their combo, from the keys to the damage: wrath cut (8 ticks), middle cut
- * (13) and high cut (19), and the heavy cut from the shoulder (18.75). What they do over time is
- * measured against the sword of before, which {@link SwingingSword} still is.
+ * The real swords and their combo, from the keys to the damage: three cuts and a thrust. Damage
+ * over time is measured against the sword of before, which {@link SwingingSword} still is.
  */
 public final class SwordGameTest implements FabricGameTest {
     private static final Logger LOG = LoggerFactory.getLogger("slop_combat_test");
-    private static final ResourceLocation LIGHT = ResourceLocation.parse("slop_combat:sword");
-    private static final ResourceLocation HEAVY = ResourceLocation.parse("slop_combat:sword_heavy");
+    private static final ResourceLocation LIGHT =
+            ResourceLocation.parse("slop_combat:sword_kit/main");
+    private static final ResourceLocation HEAVY =
+            ResourceLocation.parse("slop_combat:sword_kit/special");
     private static final Vec3 PLAYER = new Vec3(1.5, 2, 1.5);
     private static final Vec3 BEFORE = new Vec3(6.5, 2, 1.5);
     private static final double NEAR = 1.4;
@@ -269,18 +270,20 @@ public final class SwordGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void ordinarySwordHasItsOwnPoints(GameTestHelper helper) {
         Fight fight = new Fight(helper, diamond());
-        taps(fight, 0, 28);
+        taps(fight, 0, 31);
         fight.after(
-                20,
+                23,
                 () ->
                         helper.assertTrue(
                                 STAGGERED.get(fight.player.getUUID()).equals(List.of(10.0, 10.0)),
                                 "two main hits"));
         fight.after(
-                36,
+                45,
                 () -> {
                     helper.assertTrue(
-                            STAGGERED.get(fight.player.getUUID()).equals(List.of(10.0, 10.0, 20.0)),
+                            STAGGERED
+                                    .get(fight.player.getUUID())
+                                    .equals(List.of(10.0, 10.0, 10.0, 20.0)),
                             "finisher");
                     fight.end();
                 });
@@ -328,54 +331,54 @@ public final class SwordGameTest implements FabricGameTest {
         fight.husk.addTag(StaggerGameTest.REGISTERED);
         helper.assertTrue(fight.tap(), "The first press was refused");
         // Repeated downs replace the buffer without speeding up the phrase.
-        fight.after(2, () -> helper.assertTrue(fight.tap(), "Lost buffered tap"));
+        fight.after(13, () -> helper.assertTrue(fight.tap(), "Lost buffered tap"));
         fight.after(
                 3,
                 () -> {
-                    fight.expectNode("wrath");
+                    fight.expectNode("main");
                     helper.assertTrue(
                             fight.player
                                     .getAttribute(Attributes.MOVEMENT_SPEED)
                                     .hasModifier(Swings.SLOW),
                             "Not slowed");
                 });
-        taps(fight, 4, 44);
+        taps(fight, 14, 53);
         fight.after(
                 46,
                 () -> {
                     helper.assertTrue(
                             fight.nodes.equals(
-                                    List.of("wrath 0", "middle 8", "high 21", "wrath 40")),
+                                    List.of("main 0", "rise 14", "level 22", "lunge 30")),
                             "Nodes: " + fight.nodes);
                     // A diamond sword does 7.
-                    fight.expectHits("The phrase", 7 * 0.75, 7 * 0.95, 7 * 1.5, 7 * 0.75);
+                    fight.expectHits("The phrase", 7 * 0.35, 7 * 0.46, 7 * 1.25, 7 * 1.96);
                     List<Double> shares = SHARES.get(fight.player.getUUID());
                     helper.assertTrue(
-                            shares.equals(List.of(0.75, 0.95, 1.5, 0.75)), "Shares: " + shares);
+                            shares.equals(List.of(0.35, 0.46, 1.25, 1.96)), "Shares: " + shares);
                     helper.assertTrue(
                             STAGGERED
                                     .get(fight.player.getUUID())
-                                    .equals(List.of(5.0, 5.0, 10.0, 5.0)),
+                                    .equals(List.of(5.0, 5.0, 5.0, 10.0)),
                             "Light stagger " + STAGGERED.get(fight.player.getUUID()));
                     helper.assertTrue(Stamina.get(fight.player) == 100, "A light cut cost");
                 });
         // Check wear after the fourth cut ends at 48, before the fifth lands.
         fight.after(
-                50,
+                54,
                 () -> {
                     int worn = fight.player.getMainHandItem().getDamageValue();
-                    helper.assertTrue(worn == 3, "Worn " + worn + " after four cuts");
+                    helper.assertTrue(worn == 2, "Worn " + worn + " after four cuts");
                 });
         // A whole swing's worth wears by one, and a cut worth more than a swing counts as one:
-        // 0.75 + 0.95 + 1 is 2.7 a phrase, where three swings wore by 3.
+        // The two opening cuts together stay below one. Each finishing blow counts once.
         fight.after(
                 39,
                 () -> {
                     int worn = fight.player.getMainHandItem().getDamageValue();
-                    helper.assertTrue(worn == 2, "Worn " + worn + " after a phrase");
+                    helper.assertTrue(worn == 1, "Worn " + worn + " after three cuts");
                 });
         fight.after(
-                70,
+                82,
                 () -> {
                     fight.expectNode("none");
                     helper.assertFalse(
@@ -384,25 +387,22 @@ public final class SwordGameTest implements FabricGameTest {
                                     .hasModifier(Swings.SLOW),
                             "Still slowed");
                     int worn = fight.player.getMainHandItem().getDamageValue();
-                    // Taps at 41–43 now queue one more middle cut.
+                    // The last tap queues the next opener.
                     helper.assertTrue(
                             fight.nodes.equals(
                                     List.of(
-                                            "wrath 0",
-                                            "middle 8",
-                                            "high 21",
-                                            "wrath 40",
-                                            "middle 48")),
+                                            "main 0",
+                                            "rise 14",
+                                            "level 22",
+                                            "lunge 30",
+                                            "main 51")),
                             "Nodes: " + fight.nodes);
-                    helper.assertTrue(worn == 4, "Worn " + worn + " after five cuts");
+                    helper.assertTrue(worn == 3, "Worn " + worn + " after five cuts");
                     fight.end();
                 });
     }
 
-    /**
-     * Three phrases of the sword against as many swings of the sword of before, which both take 120
-     * ticks at 1.6 swings a second.
-     */
+    /** Compare two full phrases against nine old swings over 120 ticks at 1.6 swings a second. */
     private static void balance(GameTestHelper helper, Item sword, Tiers tier, double damage) {
         Fight now = new Fight(helper, new ItemStack(sword));
         ItemStack old = SwingingSword.stack();
@@ -445,11 +445,11 @@ public final class SwordGameTest implements FabricGameTest {
                     helper.assertTrue(state[3] >= 0, "The swings aren't over");
                     long oldTicks = state[3] - state[1];
                     helper.assertTrue(
-                            now.nodes.size() == 10 && now.nodes.get(9).startsWith("wrath "),
+                            now.nodes.size() == 11 && now.nodes.get(8).equals("main 102"),
                             "Nodes: " + now.nodes);
-                    long newTicks = Long.parseLong(now.nodes.get(9).substring(6));
-                    // The fourth phrase has begun: its first cut isn't part of the three.
-                    List<Float> hits = now.hits().subList(0, 9);
+                    long newTicks = Long.parseLong(now.nodes.get(8).substring(5));
+                    // Compare two full four-cut phrases against three old phrases.
+                    List<Float> hits = now.hits().subList(0, 8);
                     double dealt = hits.stream().mapToDouble(Float::doubleValue).sum();
                     double was = before.dealt();
                     LOG.info(
@@ -522,7 +522,7 @@ public final class SwordGameTest implements FabricGameTest {
         now.after(
                 6,
                 () -> {
-                    now.expectNode("shoulder");
+                    now.expectNode("forward");
                     ends[0] = now.run().end() - now.run().start();
                     helper.assertTrue(
                             Swings.attack(before.player, 1, AttackMessage.HEAVY),
@@ -538,7 +538,7 @@ public final class SwordGameTest implements FabricGameTest {
                                 Swings.hits(before.player, 1, List.of(before.husk.getId())),
                                 "Hits refused"));
         now.after(
-                14,
+                20,
                 () -> {
                     now.expectHits("Now", 7 * 1.7);
                     before.expectHits("Before", 7 * 1.7);
@@ -548,7 +548,7 @@ public final class SwordGameTest implements FabricGameTest {
                                     && staggered.equals(List.of(15.0)),
                             "Stagger " + staggered);
                     helper.assertTrue(
-                            Math.abs(ends[0] - 18.75) < 0.001 && Math.abs(ends[1] - 18.75) < 0.001,
+                            Math.abs(ends[0] - 21) < 0.001 && Math.abs(ends[1] - 18.75) < 0.001,
                             "It lasts " + ends[0] + ", before " + ends[1]);
                     LOG.info(
                             String.format(
@@ -566,13 +566,13 @@ public final class SwordGameTest implements FabricGameTest {
                                     Stamina.get(now.player)));
                 });
         // Free again after 18.75 ticks: a tap begins the phrase in the tick after.
-        now.after(6 + 18, () -> helper.assertFalse(now.run() == null, "Over too early"));
+        now.after(6 + 20, () -> helper.assertFalse(now.run() == null, "Over too early"));
         now.after(
-                6 + 19,
+                6 + 21,
                 () -> {
                     now.expectNode("none");
                     helper.assertTrue(now.tap(), "Not free");
-                    now.expectNode("wrath");
+                    now.expectNode("main");
                     before.leave();
                     now.end();
                 });
@@ -611,7 +611,7 @@ public final class SwordGameTest implements FabricGameTest {
                     at + 2,
                     () -> {
                         helper.assertTrue(now.tap(), "Tap refused at " + away);
-                        now.expectNode("wrath");
+                        now.expectNode("main");
                         HitShape arc = old.light().getFirst().shape();
                         if (Targets.in(before.player, Targets.reaching(before.player, arc))
                                 .contains(before.husk)) {
@@ -619,7 +619,7 @@ public final class SwordGameTest implements FabricGameTest {
                         }
                     });
             now.after(
-                    at + 12,
+                    at + 16,
                     () -> {
                         if (!now.hits().isEmpty()) {
                             reach[0] = away;
@@ -668,7 +668,7 @@ public final class SwordGameTest implements FabricGameTest {
         Fight sprint = new Fight(helper, diamond());
         sprint.player.setSprinting(true);
         helper.assertTrue(sprint.tap(), "Refused in a sprint");
-        sprint.expectNode("wrath");
+        sprint.expectNode("sprint");
 
         Fight air = new Fight(helper, BEFORE, diamond(), NEAR);
         Vec3 up = air.player.position().add(0, 1, 0);
@@ -677,13 +677,13 @@ public final class SwordGameTest implements FabricGameTest {
         // Falling, as after a jump: vanilla's critical hit, as with the sword of before.
         air.player.fallDistance = 0.5F;
         helper.assertTrue(air.tap(), "Refused in the air");
-        air.expectNode("wrath");
+        air.expectNode("jump");
 
         sprint.after(
-                8,
+                16,
                 () -> {
-                    sprint.expectHits("Out of a sprint", 7 * 0.75);
-                    air.expectHits("Falling", 7 * 0.75 * 1.5);
+                    sprint.expectHits("Out of a sprint", 7 * 1.65);
+                    air.expectHits("Falling", 7 * 1.6 * 1.5);
                     Engine.stop(sprint.player);
                     helper.assertTrue(Rolls.roll(sprint.player, 1, 0, -2), "Roll refused");
                     CombatSignals.PERFECT_BLOCK
@@ -692,16 +692,16 @@ public final class SwordGameTest implements FabricGameTest {
                     Engine.stop(air.player);
                 });
         sprint.after(
-                9,
+                17,
                 () -> {
                     helper.assertTrue(air.tap(), "Refused after a perfect block");
-                    air.expectNode("wrath");
+                    air.expectNode("jump");
                 });
         sprint.after(
-                8 + 12,
+                16 + 12,
                 () -> {
                     helper.assertTrue(sprint.tap(), "Refused after a roll");
-                    sprint.expectNode("wrath");
+                    sprint.expectNode("forward");
                     air.leave();
                     sprint.end();
                 });
@@ -731,7 +731,7 @@ public final class SwordGameTest implements FabricGameTest {
         helper.assertFalse(fight.send(InputMessage.Kind.PRESS), "Cut while blocking");
         Blocks.request(fight.player, 0, false);
         helper.assertTrue(fight.tap(), "Cut refused");
-        fight.expectNode("wrath");
+        fight.expectNode("main");
         fight.player.setOnGround(false);
         Vec3 push = new Vec3(0.2, 0.4, -0.3);
         fight.player.setDeltaMovement(push);
@@ -739,12 +739,12 @@ public final class SwordGameTest implements FabricGameTest {
         helper.assertTrue(fight.player.getDeltaMovement().equals(push), "Lost impulse");
         fight.expectNode("none");
         Blocks.lower(fight.player);
-        fight.after(7, () -> helper.assertFalse(fight.tap(), "Short recovery"));
+        fight.after(13, () -> helper.assertFalse(fight.tap(), "Short recovery"));
         fight.after(
-                8,
+                14,
                 () -> {
                     helper.assertTrue(fight.tap(), "Long recovery");
-                    fight.expectNode("wrath");
+                    fight.expectNode("main");
                     fight.end();
                 });
     }
@@ -761,16 +761,16 @@ public final class SwordGameTest implements FabricGameTest {
         Fight fight = new Fight(helper, weapon);
         fight.husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
         // Where vanilla's sweep would reach, but no blade.
-        Mob behind = mob(helper, PLAYER.add(0, 0, NEAR + 1));
+        Mob behind = mob(helper, PLAYER.add(0, 0, NEAR + 1.1));
         Fight plain = new Fight(helper, BEFORE, diamond(), NEAR);
         plain.husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
         fight.tap();
         plain.tap();
         fight.after(
-                7,
+                14,
                 () -> {
                     // Sharpness V adds 3.
-                    fight.expectHits("Sharpness", 10 * 0.75);
+                    fight.expectHits("Sharpness", 10 * 0.35);
                     helper.assertTrue(fight.husk.getRemainingFireTicks() > 0, "Not on fire");
                     helper.assertTrue(
                             behind.getHealth() == behind.getMaxHealth(), "Vanilla's sweep hit");
@@ -794,9 +794,9 @@ public final class SwordGameTest implements FabricGameTest {
         DOWNED.add(downed.player.getUUID());
         helper.assertFalse(downed.send(InputMessage.Kind.PRESS), "Cut while downed");
         creative.after(
-                12,
+                20,
                 () -> {
-                    creative.expectNode("shoulder");
+                    creative.expectNode("forward");
                     creative.expectHits("Creative", 7 * 1.7);
                     helper.assertTrue(
                             Stamina.get(creative.player) == 100,
@@ -813,9 +813,9 @@ public final class SwordGameTest implements FabricGameTest {
         Entity cow = helper.spawnWithNoFreeWill(EntityType.COW, PLAYER.add(0.9, 0, 1.1));
         fight.tap();
         fight.after(
-                7,
+                14,
                 () -> {
-                    fight.expectHits("Beside an enemy", 7 * 0.75);
+                    fight.expectHits("Beside an enemy", 7 * 0.35);
                     helper.assertTrue(
                             ((Mob) cow).getHealth() == ((Mob) cow).getMaxHealth(),
                             "The cow was cut");
@@ -831,7 +831,7 @@ public final class SwordGameTest implements FabricGameTest {
         Inbox.read(fight.player, new InputMessage(2, InputMessage.Kind.PRESS, 0));
         Inbox.read(fight.player, new InputMessage(3, InputMessage.Kind.RELEASE, 0));
         fight.after(
-                6,
+                13,
                 () -> {
                     try (trace) {
                         helper.assertTrue(Blocks.raise(fight.player, 1), "Guard refused");
@@ -873,7 +873,7 @@ public final class SwordGameTest implements FabricGameTest {
                                         .orElseThrow()
                                         .id();
                         helper.assertTrue(
-                                contact.blow().equals("wrath")
+                                contact.blow().equals("main_0")
                                         && contact.victim()
                                                 .orElseThrow()
                                                 .uuid()

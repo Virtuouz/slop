@@ -76,12 +76,14 @@ public final class WeaponRewardGameTest implements FabricGameTest {
         CombatSignals.HIT.invoker().onHit(player, host, 3, false, 1);
         helper.assertTrue(Zergit.count(host, player) == 1, "No brood");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
-        helper.assertTrue(!slotTwo(player, 1), "A different weapon spent the brood");
+        helper.assertTrue(
+                slotTwo(player, 1) && Zergit.count(host, player) == 1,
+                "Answer spent another weapon's brood");
         player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
         helper.assertTrue(slotTwo(player, 2) && Zergit.count(host, player) == 0, "Slot two");
         player.setItemInHand(InteractionHand.MAIN_HAND, weapon.copy());
         helper.assertTrue(!slotTwo(player, 3), "Swap bypassed cooldown");
-        player.getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 
@@ -112,7 +114,7 @@ public final class WeaponRewardGameTest implements FabricGameTest {
             }
             helper.assertTrue(weapons > 90 && weapons < 150, bag + ": " + weapons + " of 200");
         }
-        player.getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 

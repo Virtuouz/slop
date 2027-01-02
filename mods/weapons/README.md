@@ -150,7 +150,7 @@ Players see it nowhere. They compare the numbers in the tooltip.
 
 ## The weapons
 
-Sword, dagger, hammer and ultra greatsword are in the Combat tab. A weapon given without anything else is a plain one, one with a
+Sword, dagger, hammer and ultra greatsword are in the Combat tab, and every weapon whose entry file says `combat_tab`. A weapon given without anything else is a plain one, one with a
 `base` is as strong as its materials, and one with a `score` as strong as that:
 
 ```

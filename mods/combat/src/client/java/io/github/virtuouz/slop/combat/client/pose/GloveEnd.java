@@ -3,8 +3,8 @@ package io.github.virtuouz.slop.combat.client.pose;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Vector3f;
 
-/** Finish the first-person shaft inside the rear glove. The world model stays full length. */
-record GloveEnd(VertexConsumer out, Vector3f end, Vector3f axis) implements VertexConsumer {
+/** Stop held geometry at the grip plane without moving its far end. */
+public record GloveEnd(VertexConsumer out, Vector3f end, Vector3f axis) implements VertexConsumer {
     @Override
     public VertexConsumer addVertex(float x, float y, float z) {
         float behind = (x - end.x) * axis.x + (y - end.y) * axis.y + (z - end.z) * axis.z;

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.client.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.virtuouz.slop.combat.client.pose.Bending;
+import io.github.virtuouz.slop.combat.client.pose.DrivenJoin;
 import io.github.virtuouz.slop.combat.client.pose.Falls;
 import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
@@ -29,7 +30,7 @@ abstract class KnockdownMixin {
             float partial,
             float scale,
             CallbackInfo info) {
-        if (body.deathTime > 0 && BodyPose.shared(body)) {
+        if (BodyPose.renderDeath(body)) {
             // Undo vanilla's roll about the soles. Lie on the back, with the
             // spine centred over the last supported point instead.
             float elapsed = body.deathTime + partial - 1;
@@ -45,8 +46,9 @@ abstract class KnockdownMixin {
             pose.mulPose(Axis.XP.rotation(angle));
             return;
         }
+        if (io.github.virtuouz.slop.combat.impl.weapon.lance.Carry.seat(body) >= 0) return;
         var shift = BodyPose.sample(body, partial);
-        if (shift.lengthSqr() > 0) {
+        if (shift.lengthSqr() > 0 && !(DrivenJoin.releasing(body) && Knockdown.active(body))) {
             double pivot = body.getType().getHeight() * .45 * body.getAgeScale();
             pose.translate(0, pivot + shift.x, 0);
             pose.mulPose(Axis.XP.rotationDegrees((float) shift.y));
@@ -120,39 +122,80 @@ abstract class KnockdownMixin {
             CallbackInfo info) {
 
         if (((LivingEntityRenderer<?, ?>) (Object) this).getModel() instanceof HumanoidModel<?> h) {
-            if (entity.deathTime > 0 && BodyPose.shared(entity)) {
-                float t = BodyPose.deathProgress(entity, partial);
-                float w = t * t * (3 - 2 * t);
-                for (var part :
-                        java.util.List.of(
-                                h.head, h.body, h.rightArm, h.leftArm, h.rightLeg, h.leftLeg)) {
-                    part.xRot *= 1 - w;
-                    part.yRot *= 1 - w;
-                    part.zRot *= 1 - w;
-                    Bending.set(part, Bend.NONE);
+            try {
+                if (io.github.virtuouz.slop.combat.client.pose.LancePose.seat(
+                        entity, pose, partial, h)) {
+                    slop_combat$posed = h;
+                    return;
                 }
-                // Head is eight pixels deep, limbs and trunk four (skeleton limbs two).
-                h.head.z = Mth.lerp(w, h.head.z, -2);
-                h.hat.copyFrom(h.head);
-                if (entity instanceof net.minecraft.world.entity.monster.AbstractSkeleton)
-                    for (var limb : java.util.List.of(h.rightArm, h.leftArm, h.rightLeg, h.leftLeg))
-                        limb.z = Mth.lerp(w, limb.z, 1);
-                slop_combat$posed = h;
-                return;
+                if (BodyPose.renderDeath(entity)) {
+                    float t = BodyPose.deathProgress(entity, partial);
+                    float w = t * t * (3 - 2 * t);
+                    for (var part :
+                            java.util.List.of(
+                                    h.head, h.body, h.rightArm, h.leftArm, h.rightLeg, h.leftLeg)) {
+                        part.xRot *= 1 - w;
+                        part.yRot *= 1 - w;
+                        part.zRot *= 1 - w;
+                        Bending.set(part, Bend.NONE);
+                    }
+                    // Head is eight pixels deep, limbs and trunk four (skeleton limbs two).
+                    h.head.z = Mth.lerp(w, h.head.z, -2);
+                    h.hat.copyFrom(h.head);
+                    if (entity instanceof net.minecraft.world.entity.monster.AbstractSkeleton)
+                        for (var limb :
+                                java.util.List.of(h.rightArm, h.leftArm, h.rightLeg, h.leftLeg))
+                            limb.z = Mth.lerp(w, limb.z, 1);
+                    slop_combat$posed = h;
+                    return;
+                }
+                if (io.github.virtuouz.slop.combat.client.effect.DartLine.victim(
+                        entity, h, pose, partial)) {
+                    slop_combat$posed = h;
+                    return;
+                }
+                float weight = (float) BodyPose.sample(entity, partial).z;
+                if (DrivenJoin.releasing(entity) && Knockdown.active(entity)) {
+                    if (Falls.pose(entity, h, partial)) slop_combat$posed = h;
+                } else if (weight < 0) {
+                    Falls.drag(h, -weight);
+                    slop_combat$posed = h;
+                } else if (weight > 0) {
+                    h.head.xRot = Mth.lerp(weight, h.head.xRot, .84F);
+                    h.hat.copyFrom(h.head);
+                    for (var arm : java.util.List.of(h.leftArm, h.rightArm)) arm.xRot *= 1 - weight;
+                    for (var leg : java.util.List.of(h.leftLeg, h.rightLeg)) {
+                        leg.xRot *= 1 - weight;
+                        Bending.set(leg, new Bend(1.57F * weight, 6, 0));
+                    }
+                    slop_combat$posed = h;
+                } else if (BodyPose.sample(entity, partial).lengthSqr() == 0
+                        && Falls.pose(entity, h, partial)) slop_combat$posed = h;
+            } finally {
+                if (DrivenJoin.join(entity, partial, pose.last().pose(), h)) slop_combat$posed = h;
             }
-            float weight = (float) BodyPose.sample(entity, partial).z;
-            if (weight > 0) {
-                h.head.xRot = Mth.lerp(weight, h.head.xRot, .84F);
-                h.hat.copyFrom(h.head);
-                for (var arm : java.util.List.of(h.leftArm, h.rightArm)) arm.xRot *= 1 - weight;
-                for (var leg : java.util.List.of(h.leftLeg, h.rightLeg)) {
-                    leg.xRot *= 1 - weight;
-                    Bending.set(leg, new Bend(1.57F * weight, 6, 0));
-                }
-                slop_combat$posed = h;
-            } else if (BodyPose.sample(entity, partial).lengthSqr() == 0
-                    && Falls.pose(entity, h, partial)) slop_combat$posed = h;
         }
+    }
+
+    // After all knockdown and get-up rotations, immediately before drawing the torso.
+    @Inject(
+            method =
+                    "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"))
+    private void slop_combat$anchor(
+            LivingEntity entity,
+            float yaw,
+            float partial,
+            PoseStack pose,
+            MultiBufferSource buffers,
+            int light,
+            CallbackInfo info) {
+        if (((LivingEntityRenderer<?, ?>) (Object) this).getModel() instanceof HumanoidModel<?> h)
+            io.github.virtuouz.slop.combat.client.effect.HarpoonLine.chest(entity, h, pose);
     }
 
     @Inject(

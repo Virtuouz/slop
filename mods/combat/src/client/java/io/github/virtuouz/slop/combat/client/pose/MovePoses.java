@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.client.anchor.AnchorLinks;
 import io.github.virtuouz.slop.combat.client.effect.MoveTrails;
 import io.github.virtuouz.slop.combat.client.effect.Picture;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
@@ -33,6 +34,9 @@ import io.github.virtuouz.slop.combat.impl.pose.Inertia;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Stance;
 import io.github.virtuouz.slop.combat.impl.weapon.Wounds;
+import io.github.virtuouz.slop.combat.impl.weapon.lance.Lance;
+import io.github.virtuouz.slop.combat.impl.weapon.spear.SpearJoin;
+import io.github.virtuouz.slop.combat.impl.weapon.ultra.GreatswordPose;
 import io.github.virtuouz.slop.combat.mixin.LivingEntityAccessor;
 import java.util.HashMap;
 import java.util.Map;
@@ -102,6 +106,12 @@ public final class MovePoses {
         return current == null ? null : current.rendered;
     }
 
+    /** Time after pickup correction, shared by the rendered joints and the free line. */
+    public static double drawnTick(Player player) {
+        var current = state(player);
+        return current == null ? 0 : current.drawnTick;
+    }
+
     /** Active toe (-2) or heel (+2) on the pose actually shown, including dash variants. */
     public static int plantedEdge(Player player, boolean main) {
         var current = state(player);
@@ -110,12 +120,23 @@ public final class MovePoses {
         return (main ? current.right : current.left).edge();
     }
 
+    private static final Map<Player, SpearJoin> SPEARS = new java.util.WeakHashMap<>();
     private static final Map<Player, DrawnMotion> MOTION = new java.util.WeakHashMap<>();
 
     private static final Map<Player, Inertia<Quaternionf>> FACING = new java.util.WeakHashMap<>();
     private static final Map<Player, Inertia<Vec3>> TRAVEL = new java.util.WeakHashMap<>();
     private static Player guarding;
     private static float guardPartial;
+
+    /** Save the same shoulder as the authoritative hook, before remote movement catches up. */
+    public static void hooked(Player player, LivingEntity victim, int action) {
+        var state = state(player);
+        if (state == null) return;
+        var normal = player.position().subtract(victim.position()).multiply(1, 0, 1).normalize();
+        state.shoulder = victim.position().add(normal.scale(.44 + victim.getBbWidth() / 2));
+        state.hookAction = action;
+        state.caught = true;
+    }
 
     static final class State {
         @Nullable private Playing.Now rendered;
@@ -127,6 +148,14 @@ public final class MovePoses {
         Stand now;
         @Nullable DrawnMotion motion;
         Vec3 pictureFeet;
+        Vec3 braceOrigin;
+        Quaternionf pickupHand;
+        DrawnMotion.Pickup pickup;
+        double pickupStart = Double.NaN;
+        double braceStart = Double.NaN;
+        Vec3 shoulder;
+        int hookAction;
+        boolean caught;
         final Vec3[] history = new Vec3[6];
         Inertia<Vec3> travel;
         final boolean[] grounded = new boolean[6];
@@ -139,6 +168,7 @@ public final class MovePoses {
         double weight;
         double delay;
 
+        double drawnTick;
         double pictureTime = Double.NEGATIVE_INFINITY;
         final Stand[] headings = new Stand[history.length + 3];
         final Halt halt = new Halt();
@@ -280,7 +310,13 @@ public final class MovePoses {
     }
 
     // Let a fast turn finish picking up the previous pose before the blade comes around.
+    private static double firstContact(Run run) {
+        return DrawnMotion.contact(run.plan().id().toString(), run.node());
+    }
+
     private static double blendLimit(Run run) {
+        double contact = firstContact(run);
+        if (Double.isFinite(contact)) return contact;
         if (run.dodge() != null && run.dodge().drawn()) return 0;
         var rules = run.plan().profile().rules();
         if (rules.isEmpty()) return Double.POSITIVE_INFINITY;
@@ -330,6 +366,10 @@ public final class MovePoses {
      * @param keys where the player steers
      */
     public static void hold(Player player, Steering keys) {
+        if (io.github.virtuouz.slop.combat.client.effect.DartLine.equipped(player)) {
+            release(player);
+            return;
+        }
         Wish.of(player, Graph.Input.HEAVY, keys, false, false)
                 .flatMap(ask ->
                         MoveData.plan(player.level().registryAccess(), ask.move())
@@ -433,7 +473,7 @@ public final class MovePoses {
     // Where the player drawn now is: from the model to blocks from their place, and what the move
     // did to that.
     @Nullable private static Player placed;
-    private static final Matrix4f IN_WORLD = new Matrix4f();
+    static final Matrix4f IN_WORLD = new Matrix4f();
     private static float turnedBy;
     private static float facing;
     private static float placedPartial;
@@ -462,7 +502,9 @@ public final class MovePoses {
         // The pose pass still draws guard at zero weight. Starting travel a
         // draw earlier would cancel vanilla's crouch offset twice and record
         // that displacement as the velocity of the incoming strike.
-        if (now == null || now.weight() <= 0 && authored(now.run())) {
+        if (now == null
+                || now.weight() <= 0 && authored(now.run())
+                || SwingPose.finishing(player, partial)) {
             if (LAYERS.joins() && !player.isPassenger()) {
                 var guard =
                         new Matrix4f(before)
@@ -472,6 +514,8 @@ public final class MovePoses {
                 FACING.computeIfAbsent(player, k -> new Inertia<>(Stance::mended))
                         .at(0, time, time, guard, Stance::mended);
             }
+            if (WaitingPose.blendsStride(player))
+                IN_WORLD.set(before).invert().mul(poseStack.last().pose()).mul(MODEL);
             guarding = player;
             guardPartial = partial;
             return;
@@ -510,7 +554,7 @@ public final class MovePoses {
         if (trial
                 && now.kind() == Playing.Kind.RUNS
                 && LAYERS.joins()
-                && Clips.get(now.run().part().clip()).take() != null) {
+                && (Clips.get(now.run().part().clip()).take() != null || poleTracks(now.run()))) {
             // Turn once across the five picture intervals of a pickup. Unwrap
             // each interval locally so heading changes can cross the yaw seam.
             double newer = toward;
@@ -552,7 +596,14 @@ public final class MovePoses {
                     state.releasing = release;
                     state.boundary++;
                     if (!release) state.airborne = !state.grounded[age];
-                    state.settle = time + (release ? 3 : first ? 5 : 4);
+                    state.settle =
+                            time
+                                    + (release
+                                            ? 3
+                                            : DrawnMotion.remaining(
+                                                    firstContact(now.run()),
+                                                    now.tick() - now.run().part().from(),
+                                                    first ? 5 : 4));
                 }
                 state.weight = how;
                 if (first)
@@ -571,7 +622,8 @@ public final class MovePoses {
                                 .add(velocity.subtract(step).scale(u * (1 - u) * (1 - u)));
                 if (state.grounded[age]) feet = feet.add(0, step.y * u * u * (1 - u), 0);
                 if (Clips.get(now.run().part().clip()).take() != null
-                        && !now.run().step().isEmpty()) {
+                        && !now.run().step().isEmpty()
+                        && !Lance.drawnClock(now.run().part().clip())) {
                     Vec3 path;
                     if (state.airborne) {
                         Vec3 older = state.history[Math.min(age + 2, state.history.length - 1)];
@@ -603,13 +655,89 @@ public final class MovePoses {
                     }
                     feet = feet.add(detail.yRot((float) -Math.toRadians(toward)).scale(how));
                 }
+                double phase = now.tick() - run.part().from();
+                double fixed = DrawnMotion.brace(run.plan().id().toString(), run.node(), phase);
+                if (fixed > 0 && !release) {
+                    if (state.braceStart != run.start()) {
+                        state.braceStart = run.start();
+                        // A contact on entry can follow a falling run. Its last
+                        // fractional picture is still above the new support.
+                        state.braceOrigin =
+                                state.pictureFeet == null || firstContact(run) <= 1
+                                        ? start
+                                        : state.pictureFeet;
+                    }
+                    var delta = run.stepped(run.time(phase)).yRot((float) -Math.toRadians(toward));
+                    // On approach the displayed root is still coming from the
+                    // last interval. Pay the residual by contact, never in advance.
+                    fixed *= DrawnMotion.engage(firstContact(run), phase);
+                    var goalFeet = state.braceOrigin.add(delta);
+                    // Never draw through a blocked exit or across a hard correction.
+                    feet =
+                            feet.lerp(
+                                    goalFeet,
+                                    fixed * DrawnMotion.correction(goalFeet.distanceTo(feet)));
+                }
                 state.sampled = feet;
                 state.pictureFeet =
                         state.travel.at(state.boundary, time, state.settle, feet, MovePoses::shift);
             }
+            if (now.run().node().equals("special")
+                    && now.run().plan().id().getPath().equals("dagger/special")
+                    && now.tick() >= 7
+                    && now.tick() < 28) {
+                // Aim the leap once. Only a confirmed contact keeps the arm posted.
+                if (state.shoulder == null || state.hookAction != now.run().action()) {
+                    var forward = new Vec3(0, 0, 1).yRot((float) -Math.toRadians(toward));
+                    var target =
+                            player
+                                    .level()
+                                    .getEntitiesOfClass(
+                                            LivingEntity.class,
+                                            player.getBoundingBox().inflate(1.65),
+                                            e ->
+                                                    e != player
+                                                            && e.isAlive()
+                                                            && forward.dot(
+                                                                            e.position()
+                                                                                    .subtract(
+                                                                                            player
+                                                                                                    .position()))
+                                                                    > 0
+                                                            && player.hasLineOfSight(e)
+                                                            && !player.isAlliedTo(e))
+                                    .stream()
+                                    .min(
+                                            java.util.Comparator.comparingDouble(
+                                                    player::distanceToSqr));
+                    state.hookAction = now.run().action();
+                    state.caught = false;
+                    state.shoulder =
+                            target.map(e ->
+                                            e.position()
+                                                    .subtract(
+                                                            forward.scale(
+                                                                    .44 + e.getBbWidth() / 2)))
+                                    .orElse(state.pictureFeet);
+                }
+                double end = state.caught ? 24.5 : 11;
+                double uHook =
+                        Math.clamp(
+                                Math.min((now.tick() - 7) / 4, 1 - (now.tick() - end) / 3.5), 0, 1);
+                double reach = uHook * uHook * (3 - 2 * uHook);
+                state.pictureFeet = state.pictureFeet.lerp(state.shoulder, reach);
+                float side = now.run().ask().mirrored() ? 1 : -1;
+                at.add(
+                        new Vec3(.105 * side, 0, .135)
+                                .scale(reach)
+                                .yRot((float) -Math.toRadians(toward))
+                                .toVector3f());
+            }
             // A release of the attack key can reverse the vanilla body turn during
             // pickup. Join the model frame on the same clock as the joints.
-            if (LAYERS.joins() && Clips.get(now.run().part().clip()).take() != null) {
+            if (LAYERS.joins()
+                    && (Clips.get(now.run().part().clip()).take() != null
+                            || poleTracks(now.run()))) {
                 var target =
                         state.releasing
                                 ? usual.getUnnormalizedRotation(new Quaternionf())
@@ -623,6 +751,12 @@ public final class MovePoses {
                             .subtract(player.getPosition(partial))
                             .subtract(offset(player))
                             .toVector3f());
+        }
+        // Once airborne, use the same interpolated body frame through the end of the launch clip.
+        float hanging = SwingPose.weight(player);
+        if (hanging > 0) {
+            turn.slerp(usual.getUnnormalizedRotation(new Quaternionf()), hanging);
+            at.lerp(usual.getTranslation(new Vector3f()), hanging);
         }
         poseStack.last().pose().set(before).translate(at).rotate(turn);
         poseStack.last().normal().set(normals).rotate(turn);
@@ -647,6 +781,20 @@ public final class MovePoses {
 
     private static Vec3 shift(Vec3 current, Vec3 to, Vec3 from, float weight) {
         return current.add(to.subtract(from).scale(weight));
+    }
+
+    private static boolean poleTracks(Run run) {
+        return run.part().clip().getNamespace().equals("sketch")
+                && switch (run.plan().id().getPath()) {
+                    case "cut",
+                            "heavy",
+                            "scythe",
+                            "scythe_special",
+                            "scythe_halo",
+                            "scythe_harvest" ->
+                            true;
+                    default -> false;
+                };
     }
 
     private static boolean authored(Run run) {
@@ -684,12 +832,16 @@ public final class MovePoses {
                             !Boolean.getBoolean("slop.disableTerrain"),
                     !Boolean.getBoolean("slop.disableLook"),
                             !Boolean.getBoolean("slop.disableStops"));
-    private static Vector3f pivot;
+    private static Vector3f pivot, otherPivot;
 
     private record LastAxe(Stance.Solved pose, Stance held, double time) {}
 
     private static final java.util.Map<Player, LastAxe> AXES = new java.util.WeakHashMap<>();
     private static boolean packageGrip;
+    @Nullable private static Quaternionf entryHand;
+    @Nullable private static Stance.Hand entryTarget;
+    private static float entryProgress;
+    private static float entrySlide;
     private static float slide;
     private static boolean pair;
     private static boolean plate;
@@ -724,7 +876,14 @@ public final class MovePoses {
         float partial =
                 placed == player ? placedPartial : guarding == player ? guardPartial : about;
         double time = time(state, partial);
-        Playing.Now now = state == null ? null : state.playing.at(time);
+        Playing.Now now =
+                state == null
+                                || (rest != null
+                                        && (SwingPose.suspended(player)
+                                                || SwingPose.finishing(player, partial)))
+                        ? null
+                        : state.playing.at(time);
+        // The latch takes both feet off the ground. Retire the clip before its guard blend.
         var guard = PlayerPoses.guardFrame(player, partial);
         var wounds = Wounds.view(player);
         double elapsed = player.level().getGameTime() + partial - (wounds.recovery() - 12);
@@ -746,7 +905,8 @@ public final class MovePoses {
         }
         if (placed != player) {
             // Another mod draws the player its own way.
-            IN_WORLD.rotationY((float) Math.toRadians(180 - player.yBodyRot)).mul(MODEL);
+            if (guarding != player || !WaitingPose.blendsStride(player))
+                IN_WORLD.rotationY((float) Math.toRadians(180 - player.yBodyRot)).mul(MODEL);
             facing = (float) Math.toRadians(player.yBodyRot);
             turnedBy = 0;
             paper = true;
@@ -773,13 +933,22 @@ public final class MovePoses {
                         Stance.foot(far));
         // Root motion can advance the walk animation mid-fade. Keep one destination
         // throughout a cut, even on the frame where the walk threshold is crossed.
-        if (axe && now != null && rest == null && guard == null && player.onGround())
-            rest =
-                    io.github.virtuouz.slop.combat.impl.pose.Waiting.opening(
-                            Clips.get(
-                                    net.minecraft.resources.ResourceLocation.parse(
-                                            "slop_combat:battle_axe/main")),
-                            side);
+        if (now != null && rest == null && guard == null) {
+            var id = now.run().plan().id();
+            boolean spear =
+                    id.getNamespace().equals("slop_combat") && id.getPath().startsWith("spear/");
+            // A counter can lift the player. Keep the same guard instead of blending
+            // the reversed shaft a second time against the ordinary item transform.
+            if ((axe && player.onGround()) || spear)
+                rest =
+                        io.github.virtuouz.slop.combat.impl.pose.Waiting.opening(
+                                Clips.get(
+                                        net.minecraft.resources.ResourceLocation.parse(
+                                                spear
+                                                        ? "slop_combat:spear/main"
+                                                        : "slop_combat:battle_axe/main")),
+                                side);
+        }
         if (collapse || idleWound) {
             if (rest != null) base = rest;
             else {
@@ -800,8 +969,10 @@ public final class MovePoses {
                                             1));
             }
         }
-        pivot = null;
+        pivot = otherPivot = null;
         packageGrip = false;
+        entryHand = null;
+        entryTarget = null;
         slide = 0;
         plate = guard != null && guard.shield();
         if (collapse || idleWound) {
@@ -837,10 +1008,42 @@ public final class MovePoses {
             pair = false;
             return true;
         }
+        Stance.Solved carry = null;
+        if (guard == null
+                && rest != null
+                && net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .getKey(player.getMainHandItem().getItem())
+                        .toString()
+                        .equals("slop_weapons:ultra_greatsword")) {
+            var opening =
+                    Clips.get(
+                            net.minecraft.resources.ResourceLocation.parse(
+                                    "slop_combat:ultra_greatsword/main"));
+            if (opening != null && opening.take() != null) {
+                var walk = player.walkAnimation;
+                carry =
+                        GreatswordPose.carry(
+                                opening.take().pose(0, side < 0),
+                                near,
+                                far,
+                                walk.speed(partial),
+                                walk.position(partial),
+                                player.isCrouching());
+            }
+        }
         if (rest != null || guard != null) {
             float weight = guard == null ? 1 : guard.weight();
             if (guard == null) {
-                base = rest;
+                // Keep the two-handed grip as the walking cycle takes the feet.
+                base =
+                        WaitingPose.blendsStride(player) || WaitingPose.keepsGrip(player)
+                                ? rest.mix(
+                                        base,
+                                        0,
+                                        SwingPose.finishing(player, partial)
+                                                ? 0
+                                                : WaitingPose.walking(player))
+                                : rest;
             } else {
                 Stance pose = guard.body(side < 0).looking(Math.clamp(down, -.26F, .26F));
                 pose =
@@ -852,7 +1055,15 @@ public final class MovePoses {
             }
             if (now == null || now.weight() <= 0) {
                 if (state != null) state.rendered = null;
-                var result = base.solveGuard(side, slim, plate);
+                var standing = base;
+                base = SwingPose.apply(player, partial, base);
+                var result = carry != null ? carry : standing.solveGuard(side, slim, plate);
+                if (base != standing)
+                    result =
+                            result.shifted(
+                                    SwingPose.target(player).solve(side, slim, plate),
+                                    result,
+                                    SwingPose.weight(player));
                 if (guarding == player || !paper) {
                     MOTION.computeIfAbsent(player, k -> new DrawnMotion(LAYERS))
                             .guard(result, base, time);
@@ -870,12 +1081,13 @@ public final class MovePoses {
                 into(otherLeg, result.otherLeg(), 1);
                 drawn = player;
                 stance = base;
-                pair = plate;
+                pair = plate || WaitingPose.paired(player);
                 amount = weight;
                 return true;
             }
         }
         state.rendered = now;
+        state.drawnTick = now.tick();
         Run run = now.run();
         boolean armed = run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
         boolean rides = player.isPassenger();
@@ -885,18 +1097,53 @@ public final class MovePoses {
         if (run.plan().profile().version() != 2) {
             if (clip != null && clip.take() != null && !paper && !rides) {
                 boolean mirror = run.ask().mirrored();
-                float weight = (float) now.weight();
                 time = Math.max(time, state.pictureTime);
+                SpearJoin spear =
+                        run.part().clip().toString().equals("slop_combat:spear/main")
+                                ? SPEARS.computeIfAbsent(player, k -> new SpearJoin())
+                                : null;
+                if (spear != null) now = spear.carry(now, time);
+                float weight = (float) now.weight();
                 // A new run can replace State before the old clip has returned to guard.
                 // Keep the last rendered joint and socket velocities across that replacement.
                 if (state.motion == null)
                     state.motion = MOTION.computeIfAbsent(player, k -> new DrawnMotion(LAYERS));
+                state.motion.poleTracks(false);
+                // A recovered elbow has only one target. Solving IK for the guard and then
+                // blending that result back to the vanilla arm crosses the half-turn twice.
+                boolean direct =
+                        Double.isFinite(firstContact(run)) && rest == null && guard == null;
+                var target =
+                        direct
+                                ? new Stance.Solved(
+                                        trunk.at(),
+                                        trunk.turn(),
+                                        trunk.bend(),
+                                        ThirdPerson.turned(model.head),
+                                        limb(main),
+                                        limb(other),
+                                        near,
+                                        far,
+                                        base.hips(),
+                                        0)
+                                : null;
+                state.motion.contact(run, time, now.tick(), target);
                 if (state.motion.needsGuard(time))
-                    state.motion.guard(base.solve(side, slim, plate), base, time - .25);
+                    state.motion.guard(
+                            carry != null ? carry : base.solve(side, slim, plate),
+                            base,
+                            time - .25);
                 // A measured take already contains foot placement. Carry poses and
                 // grip velocity through entries, follow-ups, interruptions and recovery.
                 Stance.Solved step;
-                double tick = LAYERS.joins() ? state.motion.pickup(now, time) : now.tick();
+                // Early recovery would pull the point to guard between slices of one drive.
+                double tick =
+                        AnchorLinks.stride(
+                                run,
+                                LAYERS.joins() && !Lance.drawnClock(run.part().clip())
+                                        ? state.motion.pickup(now, time)
+                                        : now.tick());
+                state.drawnTick = tick;
                 var pose =
                         step =
                                 state.motion.sample(
@@ -906,17 +1153,38 @@ public final class MovePoses {
                                         mirror,
                                         weight == 1 && !state.motion.recovering()
                                                 ? null
-                                                : base.solve(side, slim, plate),
+                                                : carry != null
+                                                        ? carry
+                                                        : base.solve(side, slim, plate),
                                         weight,
                                         now.change(),
                                         time,
                                         state.playing.blendEnd(),
                                         IN_WORLD,
                                         player.getPosition(partial).add(offset(player)));
+                if (carry != null
+                        && run.part().blows().stream().anyMatch(b -> b.impact().committed()))
+                    pose =
+                            GreatswordPose.trade(
+                                    pose, player.hurtDuration - player.hurtTime + partial);
                 if (axe) pose = AxePose.wound(player, pose, partial);
+                pose =
+                        state.motion.braceLegs(
+                                run.plan().id().toString(),
+                                pose,
+                                firstContact(run) == 0
+                                        && run.part().from() > 0
+                                        && now.change() > 0);
+                var hanging = SwingPose.apply(player, partial, base);
+                if (hanging != base)
+                    pose =
+                            pose.shifted(
+                                    SwingPose.target(player).solve(side, slim, plate),
+                                    pose,
+                                    SwingPose.weight(player));
                 // A vanilla guard has no solved stance. Fade from the actual arm and
                 // knee transforms, on the same clock as their item.
-                float visible = rest == null && guard == null ? weight : 1;
+                float visible = !direct && rest == null && guard == null ? weight : 1;
                 if (axe && run.node().contains("orbit"))
                     pose = AxeGrip.orbit(pose, clip.take(), tick, mirror);
                 into(model.head, new Limb(pose.neck(), pose.head(), Bend.NONE), visible);
@@ -927,11 +1195,41 @@ public final class MovePoses {
                         axe && (run.node().startsWith("follow_") || run.node().equals("main"))
                                 ? AxeGrip.lead(pose.main(), clip.take(), tick, mirror)
                                 : pose.main();
-                into(main, lead, visible);
-                into(other, pose.other(), visible);
+                if (direct
+                        && running
+                        && weight < 1
+                        && now.change() == 0
+                        && firstContact(run) == 1) {
+                    // The ordinary item is relative to the incoming arm. Keep its
+                    // orientation in model space while that arm turns underneath.
+                    if (state.pickupStart != run.start()) {
+                        state.pickupStart = run.start();
+                        state.pickupHand = ThirdPerson.hand(main);
+                        state.pickup = new DrawnMotion.Pickup();
+                    }
+                    entryHand = state.pickupHand;
+                    double at = run.part().from() + firstContact(run);
+                    entryTarget = clip.take().item(pose, at, mirror).main();
+                    entryProgress = (float) Math.clamp(1 - (at - now.tick()), 0, 1);
+                    entrySlide =
+                            DrawnMotion.slide(
+                                    clip.take(), at, mirror, Clips.mount(run.plan().id(), clip));
+                }
+                into(
+                        main,
+                        spear == null ? lead : spear.arm(lead, true, time, player.hurtTime > 0),
+                        visible);
+                into(
+                        other,
+                        spear == null
+                                ? pose.other()
+                                : spear.arm(pose.other(), false, time, player.hurtTime > 0),
+                        visible);
                 into(mainLeg, pose.mainLeg(), visible);
                 into(otherLeg, pose.otherLeg(), visible);
                 stance = state.motion.held(clip.take().item(pose, tick, mirror), base);
+                if (hanging != base)
+                    stance = stance.mix(SwingPose.target(player), SwingPose.weight(player));
                 drawn = player;
                 pair = armed;
                 amount = rest == null ? weight : 1;
@@ -947,6 +1245,25 @@ public final class MovePoses {
                                         stance,
                                         Clips.mount(run.plan().id(), clip))
                                 .div(16);
+                if (clip.take().paired())
+                    otherPivot =
+                            state.motion
+                                    .pivot(
+                                            clip.take(),
+                                            tick,
+                                            mirror,
+                                            pose.other(),
+                                            stance,
+                                            Clips.mount(run.plan().id(), clip),
+                                            true)
+                                    .div(16);
+                if (hanging != base) pivot.mul(1 - SwingPose.weight(player));
+                if (carry != null)
+                    into(
+                            other,
+                            GreatswordPose.grip(
+                                    pose.main(), pose.other(), stance.main().blade(), side),
+                            1);
                 if (axe && weight > 0)
                     into(
                             other,
@@ -984,9 +1301,15 @@ public final class MovePoses {
                 time = Math.max(time, state.pictureTime);
                 boolean mirror = run.ask().mirrored();
                 float weight = (float) now.weight();
+                state.motion.contact(run, time, now.tick(), null);
                 double tick = now.tick();
+                boolean poles = poleTracks(run) && clip.take() == null && LAYERS.joins();
+                state.motion.poleTracks(poles);
+                if (poles && state.motion.needsGuard(time))
+                    state.motion.guard(base.solveGuard(side, slim, plate), base, time - .25);
                 if (clip.take() != null && LAYERS.joins()) {
                     tick = state.motion.pickup(now, time);
+                    state.drawnTick = tick;
                 }
                 state.motion.environment(
                         down,
@@ -1021,7 +1344,9 @@ public final class MovePoses {
                                 mirror,
                                 weight == 1 && !state.motion.recovering()
                                         ? null
-                                        : base.solve(side, slim, plate),
+                                        : poles
+                                                ? base.solveGuard(side, slim, plate)
+                                                : base.solve(side, slim, plate),
                                 weight,
                                 now.change(),
                                 time,
@@ -1029,6 +1354,13 @@ public final class MovePoses {
                                 IN_WORLD,
                                 player.getPosition(partial).add(offset(player)));
                 state.motion.environment(0, null);
+                var hanging = SwingPose.apply(player, partial, base);
+                if (hanging != base)
+                    pose =
+                            pose.shifted(
+                                    SwingPose.target(player).solve(side, slim, plate),
+                                    pose,
+                                    SwingPose.weight(player));
                 into(model.head, new Limb(pose.neck(), pose.head(), Bend.NONE), 1);
                 into(model.body, new Limb(pose.neck(), pose.chest(), pose.waist()), 1);
                 into(main, pose.main(), 1);
@@ -1040,6 +1372,8 @@ public final class MovePoses {
                                 ? Drawing.body(clip, run.plan(), run.node(), now.tick(), mirror)
                                 : clip.take().item(pose, tick, mirror);
                 stance = state.motion.held(held, base);
+                if (hanging != base)
+                    stance = stance.mix(SwingPose.target(player), SwingPose.weight(player));
                 drawn = player;
                 pair = armed;
                 amount = rest == null ? weight : 1;
@@ -1049,6 +1383,7 @@ public final class MovePoses {
                                     .pivot(clip.take(), tick, mirror, pose.main(), stance)
                                     .div(16);
                 } else slide = weight * Drawing.slide(run.track("main_grip"), now.tick()) / .9375F;
+                if (hanging != base && pivot != null) pivot.mul(1 - SwingPose.weight(player));
                 return true;
             }
         }
@@ -1239,6 +1574,7 @@ public final class MovePoses {
             how = 1;
             all = drawing;
         }
+        all = SwingPose.apply(player, partial, all);
         if (!paper && how == 1) state.body.shown(time, all);
         Stance.Solved solved =
                 exact && running
@@ -1541,11 +1877,31 @@ public final class MovePoses {
         Quaternionf turn = item.turn(hand.transform(held.blade()), hand.transform(held.flat()));
         // An unposed guard uses the ordinary hand transform. Blend its rotation on
         // the same clock as the grip translation, including the first held frame.
-        if (main && packageGrip && amount < 1)
+        if (main && entryHand != null && entryTarget != null) {
+            var from =
+                    entryHand.mul(
+                            usual.getUnnormalizedRotation(new Quaternionf()), new Quaternionf());
+            var to = item.turn(entryTarget.blade(), entryTarget.flat());
+            var pickup = state(player).pickup;
+            turn = hand.mul(pickup.at(from, to, item.blade(), entryProgress), new Quaternionf());
+        } else if ((main || otherPivot != null) && packageGrip && amount < 1)
             turn = usual.getUnnormalizedRotation(new Quaternionf()).slerp(turn, amount);
         Vector3f usually = usual.transformPosition(new Vector3f(item.grip()));
-        Vector3f grip = usually.lerp(ThirdPerson.FIST, amount);
-        if (main && pivot != null) grip.fma(amount, hand.transform(new Vector3f(pivot)));
+        Vector3f grip;
+        if (main && entryTarget != null) {
+            // Slide once along the rotating shaft instead of applying the joined
+            // translation a second time in the ordinary hand frame.
+            var axis = turn.transform(new Vector3f(item.blade()));
+            var initial = usual.transformDirection(new Vector3f(item.blade())).normalize();
+            float carry = new Vector3f(usually).sub(ThirdPerson.FIST).dot(initial);
+            grip =
+                    new Vector3f(ThirdPerson.FIST)
+                            .fma(carry + (entrySlide - carry) * entryProgress, axis);
+        } else {
+            grip = usually.lerp(ThirdPerson.FIST, amount);
+            var offset = main ? pivot : otherPivot;
+            if (offset != null) grip.fma(amount, hand.transform(new Vector3f(offset)));
+        }
         if (main && slide != 0) grip.fma(-slide * amount, hand.transform(held.blade()));
         Vector3f at = grip.sub(turn.transform(new Vector3f(item.grip())));
         poseStack.translate(at.x, at.y, at.z);
@@ -1560,7 +1916,10 @@ public final class MovePoses {
             return false;
         }
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        return loose(state, time(state, partial), main ? Graph.Side.MAIN : Graph.Side.OFF) != null;
+        double at = time(state, partial);
+        // A socketed item stays in hand until the world renderer has its first transform.
+        return loose(state, at, main ? Graph.Side.MAIN : Graph.Side.OFF) != null
+                && (DrawnChain.of(player) == null || seen.stand(at) != null);
     }
 
     /** The sample in which a hand's weapon is loose, or null. */
@@ -1599,7 +1958,7 @@ public final class MovePoses {
                 Playing.Now now = loose(one.getValue(), time, side);
                 ItemStack stack =
                         side == Graph.Side.MAIN ? p.getMainHandItem() : p.getOffhandItem();
-                if (now != null && !stack.isEmpty()) {
+                if (now != null && !stack.isEmpty() && !AnchorLinks.owns(stack)) {
                     loose(context, p, stack, side, seen, now, time);
                 }
             }
@@ -1631,6 +1990,8 @@ public final class MovePoses {
                         : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         ItemGrip item = ItemGrip.of(player, stack, hand, left);
         PoseStack poseStack = new PoseStack();
+        var ends = io.github.virtuouz.slop.combat.client.effect.Chains.ends(player);
+        if (ends != null) grip = ends.loose(player, grip);
         Vec3 at = grip.subtract(context.camera().getPosition());
         poseStack.translate(at.x, at.y, at.z);
         poseStack.mulPose(

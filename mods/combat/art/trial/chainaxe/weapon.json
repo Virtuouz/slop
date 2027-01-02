@@ -1,0 +1,13 @@
+{
+  "item":"chain_axe","parts":["axe_head","chain_grip"],"both":true,
+  "damage":9,"speed":1.0,"swings":["right","left"],
+  "hold":[11,44],"buffer":1,
+  "prefix":16,
+  "branches":{"air":"into-jump","back":"into-back","left":"into-left","right":"into-right","sprint":"into-sprint","crouch":"into-crouch"},
+  "graphs":{
+    "main":[["air","jump"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],[null,"main"]],
+    "special":[[null,"special"]]
+  },
+  "lang":{"item.slop_weapons.chain_axe":"Chain Axe"},
+  "settings":{"reach":5.75,"damage":9,"large_bite":1.08,"hold":60}
+}

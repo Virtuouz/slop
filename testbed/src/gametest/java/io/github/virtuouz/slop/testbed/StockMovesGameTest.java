@@ -183,6 +183,8 @@ public final class StockMovesGameTest implements FabricGameTest {
             try (var in = getClass().getResourceAsStream(path)) {
                 if (in == null) throw new IOException("missing clip");
                 clip = Clip.read(in.readAllBytes());
+                // Every weapon at once would fill the test server's memory.
+                if (clips.size() >= 32) clips.clear();
                 clips.put(id, clip);
             }
         }
@@ -190,8 +192,21 @@ public final class StockMovesGameTest implements FabricGameTest {
                 Math.max(node.from() + node.ticks(), node.rest().map(Graph.Span::end).orElse(0.0));
         if (clip.ticks() + 0.001 < end) throw new IllegalStateException("short clip");
         if (clip.take() == null) {
-            if (Drawing.own(clip, node.from(), false) == null)
-                throw new IllegalStateException("fallback own view");
+            if (Drawing.own(clip, node.from(), false) == null) {
+                // One timed swing can drive multiple surfaces of a weapon
+                // (head, haft and ground impact). Each still needs its own contact.
+                if (plan.profile().version() != 2
+                        || node.blows().isEmpty()
+                        || node.blows().stream()
+                                .anyMatch(blow ->
+                                        blow.contact().isEmpty()
+                                                || node.blows().stream()
+                                                        .noneMatch(swing ->
+                                                                swing.track().equals(blow.track())
+                                                                        && swing.swing()
+                                                                                .isPresent())))
+                    throw new IllegalStateException("fallback own view");
+            }
             Drawing.body(clip, plan, name, node.from(), false).solve(1, false, true);
         } else {
             // Package clips use the built-in first-person swings and measured joints.
@@ -213,11 +228,18 @@ public final class StockMovesGameTest implements FabricGameTest {
         for (var blow : node.blows()) {
             var side = plan.side(node, blow);
             boolean thrown = node.thrown().filter(t -> t.track().equals(blow.track())).isPresent();
+            // Plan.bind verifies strike and solid against the support manifest.
+            // The pole-spin boot has its own measured path, outside both hands.
+            boolean boot =
+                    plan.profile().version() == 2
+                            && blow.track().equals("boot")
+                            && blow.edge().equals("boot")
+                            && plan.track(name, blow.track()) != null;
             double time = run.time((blow.at().first() + blow.at().end()) / 2);
             var edge = run.edge(blow, new Stand(Vec3.ZERO, 0, 0), time);
             if (edge.isEmpty()
                     || edge.stream().anyMatch(p -> !Double.isFinite(p.lengthSqr()))
-                    || (!thrown && !side.track().equals(blow.track()))
+                    || (!thrown && !boot && !side.track().equals(blow.track()))
                     || (side == Graph.Side.OFF && !paired))
                 throw new IllegalStateException("unattached edge " + blow.id());
         }

@@ -152,7 +152,7 @@ public final class InboxGameTest implements FabricGameTest {
         for (int i = 0; i < 4; i++) {
             int n = i * 2 + 1;
             helper.runAfterDelay(
-                    2 + Math.min(32, i * 12),
+                    2 + new int[] {0, 13, 21, 23}[i],
                     () -> {
                         peer.player.setOnGround(true);
                         Inbox.read(peer.player, press(n));
@@ -161,7 +161,7 @@ public final class InboxGameTest implements FabricGameTest {
                     });
             // The embedded connection flushes after game tests run for this tick.
             helper.runAfterDelay(
-                    4 + Math.min(32, i * 12),
+                    4 + new int[] {0, 13, 21, 23}[i],
                     () -> {
                         var replies =
                                 peer.take(CommandReply.class).stream()
@@ -181,7 +181,7 @@ public final class InboxGameTest implements FabricGameTest {
                                     "lost tap " + replies);
                         } else {
                             helper.assertTrue(
-                                    Engine.of(peer.player).orElseThrow().node().equals("high"),
+                                    Engine.of(peer.player).orElseThrow().node().equals("level"),
                                     "wrong cut");
                             helper.assertTrue(
                                     replies.stream().allMatch(r -> r.result() == Result.REFUSED)

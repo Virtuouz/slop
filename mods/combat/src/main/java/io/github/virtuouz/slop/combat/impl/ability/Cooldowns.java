@@ -24,6 +24,9 @@ import net.minecraft.server.level.ServerPlayer;
  * which {@code /time set} and sleeping don't change.
  */
 public final class Cooldowns {
+    private static final ResourceLocation COMET =
+            ResourceLocation.parse("slop_combat:anchor_chain");
+
     /**
      * @param ready by ability, the game time at which it is ready
      * @param lockUntil the game time until which other kinds of weapon are shut
@@ -146,8 +149,16 @@ public final class Cooldowns {
                     }
                 });
         if (ability.cooldownTicks() > 0) {
+            long start = now;
+            if (COMET.equals(id)) {
+                // Queue behind the last spent charge, even if the first slot was reused.
+                for (int slot = 0; slot < ability.charges(); slot++) {
+                    start = Math.max(start, ready.getOrDefault(key(id, slot), now));
+                }
+            }
             for (int slot = 0; slot < ability.charges(); slot++) {
-                if (ready.putIfAbsent(key(id, slot), now + ability.cooldownTicks()) == null) break;
+                if (ready.putIfAbsent(key(id, slot), start + ability.cooldownTicks()) == null)
+                    break;
             }
         }
         if (ability.killWindow() > 0) Grants.clear(player);
@@ -179,16 +190,23 @@ public final class Cooldowns {
         List<AbilityMessage.Resting> resting = new ArrayList<>();
         now.ready()
                 .forEach((id, ready) -> {
+                    var base = id;
                     Ability ability = AbilityData.ability(player.registryAccess(), id).orElse(null);
                     if (ability == null && id.getPath().matches(".+/charge_[1-7]")) {
-                        var parent = id.withPath(path -> path.substring(0, path.lastIndexOf('/')));
-                        ability = AbilityData.ability(player.registryAccess(), parent).orElse(null);
+                        base = id.withPath(path -> path.substring(0, path.lastIndexOf('/')));
+                        ability = AbilityData.ability(player.registryAccess(), base).orElse(null);
                     }
                     if (ability != null && ready > time && resting.size() < AbilityMessage.MOST) {
                         resting.add(
                                 new AbilityMessage.Resting(
                                         id,
-                                        (int) Math.min(ready - time, ability.cooldownTicks()),
+                                        (int)
+                                                Math.min(
+                                                        ready - time,
+                                                        ability.cooldownTicks()
+                                                                * (COMET.equals(base)
+                                                                        ? ability.charges()
+                                                                        : 1)),
                                         ability.cooldownTicks()));
                     }
                 });

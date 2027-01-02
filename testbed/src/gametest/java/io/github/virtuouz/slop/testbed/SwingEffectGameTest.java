@@ -43,8 +43,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Both mods watch the same attack, and only together could one cut set an effect off twice. */
 public final class SwingEffectGameTest implements FabricGameTest {
-    // A sword's cut has passed the enemy by its fifth tick, light or heavy.
-    private static final int HIT = 5;
+    // A sword's cut has passed the enemy by its thirteenth tick, light or heavy.
+    private static final int HIT = 13;
     // The key is held for so long before the heavy cut begins.
     private static final int HELD = 6;
 
@@ -141,7 +141,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
                                 helper.getLevel().isEmptyBlock(pos),
                                 "Pickaxe couldn't mine after miss");
                     }
-                    player.server.getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -203,7 +203,7 @@ public final class SwingEffectGameTest implements FabricGameTest {
                             "Health left: " + husk.getHealth());
                     List<String> acted = ACTED.getOrDefault(player.getUUID(), List.of());
                     helper.assertTrue(acted.equals(acting), "Acted: " + acted);
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }

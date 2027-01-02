@@ -66,9 +66,16 @@ final class OwnMoves {
 
     @Nullable private static Eyes eyes;
 
+    private static boolean greatHammer(ItemStack stack) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem())
+                .toString()
+                .equals("slop_weapons:great_hammer");
+    }
+
     private static Clip hammer(AbstractClientPlayer player) {
-        if (!player.getMainHandItem().is(net.minecraft.world.item.Items.MACE)
-                || !player.getOffhandItem().isEmpty()) return null;
+        if (!greatHammer(player.getMainHandItem()) || !player.getOffhandItem().isEmpty())
+            return null;
         var held = Animations.of(player);
         if (held == null || held.holding() != Holding.BOTH) return null;
         return carryClip();
@@ -122,15 +129,56 @@ final class OwnMoves {
                         : Drawing.own(guard.take().clip(), guard.tick(), Bodies.side(player) < 0)[
                                 main ? 0 : 1];
         if (now == null || now.weight() <= 0) {
+            if (guard == null
+                    && io.github.virtuouz.slop.combat.client.effect.Chains.ends(player) != null) {
+                if (main && stack.isEmpty() || !main && !stack.isEmpty()) return false;
+                var fist = new Vector3f(side * .34f, main ? -.32f : -.25f, main ? -.54f : -.64f);
+                var rest =
+                        resting(fist, side, new Quaternionf().rotationXYZ(-1.13f, side * .27f, 0));
+                return draw(
+                        player, partial, lowered, stack, poseStack, buffers, light, main, arm, side,
+                        main, false, rest, false, 1, null, null, time, 0);
+            }
             if (guard == null) {
                 // Equip advances the displayed stack after the inventory changes.
                 // Draw both sleeves with that stack, on its one equip clock.
-                if (!main) return hammer(player) != null;
-                if (!stack.is(net.minecraft.world.item.Items.MACE)) return false;
+                var chain = DrawnChain.of(player);
+                if (!main) return chain != null || hammer(player) != null;
+                if (chain == null && !greatHammer(stack)) return false;
                 var idle =
-                        player.getMainHandItem().is(stack.getItem()) ? hammer(player) : carryClip();
+                        chain != null
+                                ? chain.opening()
+                                : player.getMainHandItem().is(stack.getItem())
+                                        ? hammer(player)
+                                        : carryClip();
                 if (idle == null) return false;
                 var poses = Drawing.own(idle, 0, side < 0);
+                if (poses == null && chain != null) {
+                    // Imported opening clips often supply only a body and a weapon path.
+                    var id = net.minecraft.resources.ResourceLocation.parse(chain.item());
+                    var path =
+                            io.github.virtuouz.slop.combat.impl.move.MoveData.path(
+                                    player.registryAccess(),
+                                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                            "slop_combat", id.getPath() + "/main"));
+                    if (path == null) return false;
+                    var window = Minecraft.getInstance().getWindow();
+                    var eyes =
+                            BodyEyes.sample(
+                                    idle,
+                                    path,
+                                    null,
+                                    0,
+                                    side < 0,
+                                    FirstPerson.outside(player, stack, side < 0),
+                                    (float)
+                                            Math.tan(
+                                                    Math.toRadians(
+                                                            CombatCamera.move().fov(70) / 2)),
+                                    (float) window.getWidth() / Math.max(1, window.getHeight()));
+                    poses = new OwnHold[] {eyes.main(), eyes.other()};
+                }
+                if (poses == null) return false;
                 poseStack.pushPose();
                 poseStack.translate(0, -1.35F * lowered, 0);
                 draw(
@@ -181,9 +229,8 @@ final class OwnMoves {
                     0);
         }
         Run run = now.run();
-        if (HammerStep.active(run)
-                && (hammer(player) == null
-                        || main && !stack.is(net.minecraft.world.item.Items.MACE))) return false;
+        if (HammerStep.active(run) && (hammer(player) == null || main && !greatHammer(stack)))
+            return false;
         boolean armed = main || run.plan().track(run.node(), Graph.Side.OFF.track()) != null;
         Clip body = Clips.get(run.part().clip());
         if (body != null
@@ -233,7 +280,7 @@ final class OwnMoves {
                                                     - player.getViewYRot(partial)));
             shown = shown.around(-ASIDE * (float) Math.tanh(off / ASIDE));
         }
-        boolean simple = derived && swings(run, clip);
+        boolean simple = derived && run != null && swings(run, clip);
         boolean symmetric = main && halfTurn(run, body);
         Inertia<OwnHold> mending = main ? state.own.main : state.own.other;
         OwnHold corrected =
@@ -310,6 +357,28 @@ final class OwnMoves {
         boolean mirror = run.ask().mirrored();
         float length = FirstPerson.outside(player, player.getMainHandItem(), mirror);
         if (swings(run, body)) {
+            if (body.take() != null && body.take().paired()) {
+                var blows = run.part().blows();
+                double at = tick - run.part().from();
+                var right =
+                        Animations.swings.sample(
+                                blows.stream().filter(b -> !b.track().equals("off")).toList(),
+                                at,
+                                run.part().ticks(),
+                                mirror,
+                                false,
+                                FirstPerson.fit(player, player.getMainHandItem(), mirror).reach());
+                var left =
+                        Animations.swings.sample(
+                                blows.stream().filter(b -> b.track().equals("off")).toList(),
+                                at,
+                                run.part().ticks(),
+                                !mirror,
+                                false,
+                                FirstPerson.fit(player, player.getOffhandItem(), !mirror).reach());
+                if (right == null) return new OwnHold[] {left[1], left[0]};
+                return new OwnHold[] {right[0], left == null ? right[1] : left[0]};
+            }
             if (run.plan().id().toString().equals("sketch:scythe"))
                 return Animations.swings.compact.sample(
                         run.part().blows(),
@@ -348,7 +417,8 @@ final class OwnMoves {
         return Animations.swings != null
                 && !blows.isEmpty()
                 && blows.getFirst().swing().isPresent()
-                && Overlap.Grip.of(run, body) != Overlap.Grip.PAIR;
+                && (body.take() != null && body.take().paired()
+                        || Overlap.Grip.of(run, body) != Overlap.Grip.PAIR);
     }
 
     private static boolean halfTurn(@Nullable Run run, @Nullable Clip clip) {
@@ -379,7 +449,7 @@ final class OwnMoves {
             double time,
             double tick) {
         boolean derived = clip != null && clip.own().isEmpty();
-        boolean simple = derived && swings(run, clip);
+        boolean simple = derived && run != null && swings(run, clip);
         boolean slim = Bodies.slim(player);
         boolean left = arm == HumanoidArm.LEFT;
         ItemDisplayContext context =
@@ -456,6 +526,8 @@ final class OwnMoves {
                                 ? OwnArm.bent(held, side, main ? side : -side, slim)
                                 : held.arm(side, slim);
             FirstPerson.arm(player, sleeve, arm, poseStack, buffers, light);
+            var ends = io.github.virtuouz.slop.combat.client.effect.Chains.ends(player);
+            if (ends != null) ends.own(player, main, held.fist(), poseStack, buffers);
             poseStack.popPose();
         }
         if (plate) {

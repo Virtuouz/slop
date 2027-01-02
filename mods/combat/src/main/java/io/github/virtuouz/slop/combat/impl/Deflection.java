@@ -35,7 +35,9 @@ public final class Deflection {
                 && StaggerBars.expose(mob, player, false)) {
             var relative = mob.position().subtract(player.position()).multiply(1, 0, 1);
             mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
+            Vec3 from = mob.position();
             mob.move(MoverType.SELF, travel(way, player.getYRot(), relative));
+            io.github.virtuouz.slop.combat.impl.net.RushMessage.send(player, -1, mob, from);
             if (way == StepWay.LEFT || way == StepWay.RIGHT || way == StepWay.BACK) {
                 turnAway(mob, player);
             }

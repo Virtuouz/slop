@@ -1,0 +1,18 @@
+{
+  "item":"chakram",
+  "parts":["razor_rim","rim_grip"],
+  "both":false,
+  "damage":6,
+  "speed":1.4,
+  "swings":["right","left"],
+  "lang":{"item.slop_weapons.chakram":"Chakram"},
+  "settings":{"step_bonus":0.16,"miss_distance":4,"rebound":2.0,"drive":1.42},
+  "prefix":12,
+  "branches":{"air":"into_jump","crouch":"into_crouch","sprint":"into_sprint","back":"into_back","left":"into_left","right":"into_right"},
+  "buffer":1,
+  "hold":[34,34],
+  "graphs":{
+    "main":[["air","jump"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],["boss","rebound"],[null,"main"]],
+    "special":[["boss","grind"],[null,"special"]]
+  }
+}

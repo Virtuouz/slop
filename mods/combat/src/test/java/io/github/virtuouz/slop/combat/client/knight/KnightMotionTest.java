@@ -9,6 +9,20 @@ import org.junit.jupiter.api.Test;
 
 class KnightMotionTest {
     @Test
+    void linksShareTheMainDrawing() {
+        String[] links = {"Falling-Cut", "Backhand", "High-Thrust", "Step-Bash"};
+        double[] starts = {0, 10, 20, 28.75};
+        for (int i = 0; i < links.length; i++) {
+            var poses = KnightMotion.clips.get(links[i]);
+            for (int frame = 0; frame < poses.length; frame++) {
+                var original = KnightMotion.clips.get("Main")[(int) (starts[i] * 4) + frame];
+                assertArrayEquals(original.points(), poses[frame].points());
+                assertArrayEquals(original.rotations(), poses[frame].rotations());
+            }
+        }
+    }
+
+    @Test
     void cadence() {
         for (boolean drive : new boolean[] {true, false}) {
             var stride = new Footwork();
@@ -18,6 +32,28 @@ class KnightMotionTest {
                 bones(stride.draw(root, 0, 0, 1, false, i, null, 0));
             }
             assertTrue(stride.cycles * 2 <= 3.000001);
+        }
+    }
+
+    @Test
+    void drivenTravelDoesNotTriggerWalking() {
+        var stride = new Footwork();
+        for (int i = 0; i < 15; i++) {
+            var root = new net.minecraft.world.phys.Vec3(0, 0, i * .17);
+            stride.tick(Guard.KNIGHT, root, 0, true, at -> 0);
+        }
+        assertEquals(0, stride.cycles);
+    }
+
+    @Test
+    void ramStepsOnlyAsTheRushTravels() {
+        var drawn = KnightMotion.at("Ram", 15);
+        for (int tick : new int[] {0, 3, 6, 12, 18, 24, 26}) {
+            var expected = KnightMotion.at("Ram", tick);
+            var pose = KnightPlayback.rush(drawn, expected.points()[18].z);
+            bones(pose);
+            for (int ankle : new int[] {9, 16})
+                assertEquals(0, expected.points()[ankle].distanceTo(pose.points()[ankle]), .00001);
         }
     }
 

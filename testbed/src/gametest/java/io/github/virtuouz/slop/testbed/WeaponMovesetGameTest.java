@@ -2,11 +2,13 @@ package io.github.virtuouz.slop.testbed;
 
 import io.github.virtuouz.slop.combat.api.Movesets;
 import io.github.virtuouz.slop.combat.api.Steering;
+import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
 import io.github.virtuouz.slop.combat.impl.ability.States;
 import io.github.virtuouz.slop.combat.impl.move.Calibration;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import io.github.virtuouz.slop.combat.impl.move.engine.PlayerMoves;
 import io.github.virtuouz.slop.combat.impl.move.net.InputMessage;
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import io.github.virtuouz.slop.combat.impl.weapon.Wounds;
 import io.github.virtuouz.slop.weapons.impl.Sizes;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -15,27 +17,75 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** The weapon mod gives its weapons movesets by data only, so only both mods together show it. */
 public final class WeaponMovesetGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
-    public void trialHammerBorrowsOnlyTheSwings(GameTestHelper helper) {
+    public void combatTabOffersTheBattleAxe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        CreativeModeTabs.tryRebuildTabContents(
+                level.enabledFeatures(), false, level.registryAccess());
+        var items =
+                BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.COMBAT).getDisplayItems();
+        var axe = BuiltInRegistries.ITEM.get(ResourceLocation.parse("slop_weapons:battle_axe"));
+        helper.assertTrue(
+                items.stream().filter(stack -> stack.is(axe)).count() == 1,
+                "Expected one battle axe");
+        var hammer =
+                BuiltInRegistries.ITEM.get(ResourceLocation.parse("slop_weapons:great_hammer"));
+        helper.assertTrue(
+                items.stream().filter(stack -> stack.is(hammer)).count() == 1,
+                "Expected one great hammer");
+        var scythe = BuiltInRegistries.ITEM.get(ResourceLocation.parse("slop_weapons:scythe"));
+        helper.assertTrue(
+                items.stream().filter(stack -> stack.is(scythe)).count() == 1,
+                "Expected one scythe");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void greatHammerUsesApprovedSet(GameTestHelper helper) {
         var data = helper.getLevel().registryAccess();
         var id = ResourceLocation.parse("slop_weapons:great_hammer");
         var stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
-        var shape = Calibration.find(data, id).orElseThrow();
+        var shape =
+                Calibration.find(data, ResourceLocation.parse("sketch:great_hammer")).orElseThrow();
         helper.assertTrue(
                 shape.sections().keySet().equals(java.util.Set.of("face", "head", "haft")),
                 "Missing hammer sections");
-        helper.assertTrue(Sizes.length(stack, data, null).orElseThrow() == 1.875, "Trial length");
+        helper.assertTrue(
+                Sizes.length(stack, data, null).orElseThrow() == 1.7125, "Approved length");
         helper.assertTrue(
                 Math.abs(Sizes.factor(stack, data).orElseThrow() * .85 - 4) < .00001,
-                "Trial scale");
+                "Hammer scale");
         helper.assertTrue(
-                Movesets.of(data, stack).orElseThrow().id().toString().equals("slop_combat:hammer"),
-                "Stand-in");
+                Movesets.of(data, stack).orElseThrow().id().toString().equals("sketch:cut"),
+                "Approved hammer");
+        helper.assertTrue(AbilityData.slots(data, stack).isEmpty(), "Hammer has an ability");
+        var scythe =
+                new ItemStack(
+                        BuiltInRegistries.ITEM.get(ResourceLocation.parse("slop_weapons:scythe")));
+        var slots =
+                AbilityData.slots(data, scythe).stream()
+                        .map(slot -> slot.orElseThrow().toString())
+                        .toList();
+        helper.assertTrue(
+                slots.equals(java.util.List.of("sketch:grip", "sketch:harvest", "sketch:halo")),
+                "Scythe slots " + slots);
+        for (String graph :
+                new String[] {
+                    "cut", "heavy", "scythe", "scythe_special", "scythe_harvest", "scythe_halo"
+                }) {
+            String kind = graph.startsWith("scythe") ? "scythe" : "great_hammer";
+            helper.assertTrue(
+                    WeaponRule.forMove(ResourceLocation.parse("sketch:" + graph))
+                            .kind()
+                            .equals("slop_combat:" + kind),
+                    "Missing rule for " + graph);
+        }
         helper.succeed();
     }
 
@@ -67,7 +117,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                     try {
                         assertion.run();
                     } catch (RuntimeException | Error failure) {
-                        helper.getLevel().getServer().getPlayerList().remove(player);
+                        Leaving.leave(player);
                         throw failure;
                     }
                 });
@@ -110,7 +160,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(
                             States.count(player, frenzy, player) == 0, "Frenzy persisted");
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -154,7 +204,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                     helper.assertTrue(
                             run.node().equals("repeat_main"),
                             "Expected repeated load, got " + run.node());
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -197,7 +247,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                             boss.position().subtract(spot).horizontalDistance() < .05,
                             "Boss displaced");
                     boss.discard();
-                    level.getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -247,7 +297,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(
                             Engine.of(player).orElseThrow().node().equals("release"), "No sweep");
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -287,7 +337,7 @@ public final class WeaponMovesetGameTest implements FabricGameTest {
                     helper.assertTrue(
                             Wounds.view(player).debt() == 0 && Wounds.recovering(player),
                             "Stowing cannot avoid payment");
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }

@@ -1,0 +1,13 @@
+{
+  "item":"sword_kit",
+  "both":false,
+  "swings":["right","left"],
+  "buffer":3,
+  "graphs":{
+    "main":[["air","jump"],["branch","wheel"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],["roll","forward"],[null,"main"]],
+    "special":[["air","wheel"],[null,"forward"]],
+    "passing":[[null,"passing"]],
+    "answer":[[null,"answer"]],
+    "feint":[[null,"feint"]]
+  }
+}

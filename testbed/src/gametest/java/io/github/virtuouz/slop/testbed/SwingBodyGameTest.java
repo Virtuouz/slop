@@ -33,8 +33,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** A sword's cuts against a mob of several parts. */
 public final class SwingBodyGameTest implements FabricGameTest {
-    // A sword's first cut has passed the enemy by its fifth tick.
-    private static final int HIT = 5;
+    // A sword's first cut has passed the enemy by its thirteenth tick.
+    private static final int HIT = 13;
 
     /** Parts at fixed places around the mob. */
     private static final class Parts extends Body {
@@ -145,7 +145,7 @@ public final class SwingBodyGameTest implements FabricGameTest {
     }
 
     private static void end(GameTestHelper helper, ServerPlayer player) {
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 

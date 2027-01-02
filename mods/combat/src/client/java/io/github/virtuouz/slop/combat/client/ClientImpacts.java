@@ -101,6 +101,14 @@ public final class ClientImpacts {
         Seen seen = ClientRuns.of(contact.attacker());
         Run run = seen == null ? null : seen.run();
         float part = game.getTimer().getGameTimeDeltaPartialTick(false);
+        if (contact.blow().equals("special_0")
+                && run != null
+                && run.plan().id().getPath().equals("dagger/special")
+                && game.level.getEntity(contact.attacker())
+                        instanceof net.minecraft.world.entity.player.Player player
+                && game.level.getEntity(contact.victim()) instanceof LivingEntity victim)
+            io.github.virtuouz.slop.combat.client.pose.MovePoses.hooked(
+                    player, victim, contact.action());
         double wait = Meetings.wait(contact, run, ClientRuns.now() - 1 + part);
         double at = ticks + part + wait;
         MOVES.hurt(contact, Meetings.place(run, contact.blow()), ticks, at);
@@ -141,6 +149,20 @@ public final class ClientImpacts {
     private static Vec3 seen(Minecraft game, int attacker, int victim, Vec3 place) {
         var source = game.level.getEntity(attacker);
         var target = game.level.getEntity(victim);
+        var seen = ClientRuns.of(attacker);
+        if (source != null
+                && target != null
+                && seen != null
+                && seen.run() != null
+                && seen.run().plan().id().getPath().equals("dagger/special")
+                && seen.run().node().equals("boss_hook")) {
+            // The broad collision hull extends past the visible chest.
+            var normal =
+                    source.position().subtract(target.position()).multiply(1, 0, 1).normalize();
+            return target.position()
+                    .add(normal.scale(.30 * target.getBbWidth()))
+                    .add(0, Math.clamp(place.y - target.getY(), .1, target.getBbHeight() - .1), 0);
+        }
         return source == null || target == null
                 ? place
                 : Meetings.surface(

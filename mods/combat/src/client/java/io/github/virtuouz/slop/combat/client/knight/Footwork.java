@@ -44,7 +44,7 @@ final class Footwork {
         guard = null;
     }
 
-    void tick(Guard row, Vec3 root, double yaw, boolean sneak, Floor floor) {
+    void tick(Guard row, Vec3 root, double yaw, boolean driven, Floor floor) {
         var v = previous == null ? Vec3.ZERO : root.subtract(previous).multiply(1, 0, 1);
         boolean reset =
                 guard != row
@@ -61,7 +61,8 @@ final class Footwork {
         turn += wrap(yaw - turn) * .55;
         belt += wrap(turn - belt) * .35;
         double speed = v.length();
-        boolean moving = !reset && speed > .012;
+        // Graph travel and knockback move the root without a walking input.
+        boolean moving = !reset && !driven && speed > .012;
         double rate = Math.clamp(speed / .19, .55, .75);
         if (moving) {
             if (amount == 0) {

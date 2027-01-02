@@ -146,7 +146,7 @@ public final class NewMetalsGameTest implements FabricGameTest {
     }
 
     private static void leave(GameTestHelper helper, ServerPlayer player) {
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 

@@ -14,6 +14,19 @@ import net.minecraft.world.entity.Entity;
 public interface WeaponRule {
     String kind();
 
+    /** Compiled profiles may use a graph id without the usual kind/ prefix. */
+    default java.util.List<ResourceLocation> graphs() {
+        return java.util.List.of();
+    }
+
+    default boolean tracksTurns(Run run) {
+        return false;
+    }
+
+    default boolean cancelsTail(Run run) {
+        return false;
+    }
+
     default boolean canRaise(ServerPlayer player, Run active) {
         return true;
     }
@@ -134,7 +147,7 @@ public interface WeaponRule {
         String path = id.getPath();
         int slash = path.indexOf('/');
         return slash < 0
-                ? Index.NONE
+                ? Index.GRAPHS.getOrDefault(id, Index.NONE)
                 : Index.ALL.getOrDefault(
                         id.getNamespace() + ":" + path.substring(0, slash), Index.NONE);
     }
@@ -149,5 +162,11 @@ public interface WeaponRule {
                         .collect(
                                 Collectors.toUnmodifiableMap(
                                         WeaponRule::kind, Function.identity()));
+        private static final Map<ResourceLocation, WeaponRule> GRAPHS =
+                ALL.values().stream()
+                        .flatMap(rule -> rule.graphs().stream().map(id -> Map.entry(id, rule)))
+                        .collect(
+                                Collectors.toUnmodifiableMap(
+                                        Map.Entry::getKey, Map.Entry::getValue));
     }
 }

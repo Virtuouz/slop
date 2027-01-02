@@ -8,11 +8,12 @@
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
-    "main": ["io.github.virtuouz.slop.combat.SlopCombat"],
+    "main": ["io.github.virtuouz.slop.combat.SlopCombat", "io.github.virtuouz.slop.combat.impl.weapon.hatchet.Wrench"],
     "client": ["io.github.virtuouz.slop.combat.client.SlopCombatClient"]
   },
   "mixins": [
     "slop_combat.mixins.json",
+    { "config": "slop_combat.hatchet.mixins.json", "environment": "client" },
     { "config": "slop_combat.client.mixins.json", "environment": "client" },
     { "config": "slop_combat.poses.mixins.json", "environment": "client" }
   ],

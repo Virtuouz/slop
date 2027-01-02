@@ -49,6 +49,15 @@ public final class WeaponGeometry {
             boolean pictureOutline,
             Map<String, Vector3f> sockets,
             Map<String, Section> sections) {
+        /** A separate renderer follows this socket in third person. */
+        public boolean separateHead(net.minecraft.world.item.ItemDisplayContext context) {
+            return switch (context) {
+                case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND ->
+                        sockets.containsKey("detached");
+                default -> false;
+            };
+        }
+
         static final Codec<Facts> CODEC =
                 RecordCodecBuilder.create(b ->
                         b.group(

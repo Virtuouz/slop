@@ -31,6 +31,18 @@ public final class BodyPose {
                                             Transition::new),
                                     AttachmentSyncPredicate.all()));
 
+    public static boolean driving(LivingEntity body) {
+        var pose = body.getAttached(POSE);
+        return pose != null
+                && pose.to.z > 0
+                && pose.to.y < 0
+                && body.level().getGameTime() < pose.start + pose.duration;
+    }
+
+    public static void carry(Mob body, double lift, double pitch, int ticks) {
+        set(body, new Vec3(lift, pitch, 1), 3, ticks);
+    }
+
     public static Vec3 sample(LivingEntity body, float partial) {
         var t = body.getAttached(POSE);
         if (t == null) return Vec3.ZERO;
@@ -49,6 +61,11 @@ public final class BodyPose {
         mob.setAttached(
                 POSE,
                 new Transition(mob.level().getGameTime(), blend, duration, sample(mob, 0), target));
+    }
+
+    /** Negative knee weight selects the trailing limbs of the thrown reaction. */
+    public static void drag(Mob mob, int ticks) {
+        set(mob, new Vec3(0, 0, -1), 2, ticks);
     }
 
     public static void kneel(Mob mob) {
@@ -80,9 +97,19 @@ public final class BodyPose {
                 || mob instanceof net.minecraft.world.entity.monster.AbstractSkeleton;
     }
 
+    private static final Vec3 FLAT = new Vec3(0, -90, 0);
+
+    // The terminal pose can reach the client before its first death tick. Applying
+    // the living pivot to it would turn the corpse over and lift it by half a body.
+    public static boolean renderDeath(LivingEntity body) {
+        if (!shared(body)) return false;
+        if (body.deathTime > 0) return true;
+        var pose = body.getAttached(POSE);
+        return pose != null && FLAT.equals(pose.from) && FLAT.equals(pose.to);
+    }
+
     static void stayDown(LivingEntity body) {
-        Vec3 flat = new Vec3(0, -90, 0);
-        body.setAttached(POSE, new Transition(body.level().getGameTime(), 1, 100, flat, flat));
+        body.setAttached(POSE, new Transition(body.level().getGameTime(), 1, 100, FLAT, FLAT));
     }
 
     public static float deathProgress(LivingEntity body, float partial) {

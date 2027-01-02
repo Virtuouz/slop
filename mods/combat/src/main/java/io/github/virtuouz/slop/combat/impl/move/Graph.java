@@ -953,8 +953,10 @@ public record Graph(
                 if (swings && !blow.secondary()) {
                     if (blow.swing.isEmpty()
                             || blow.contact.orElse(-1.0) <= previous
-                            || !(blow.track.equals("main") || blow.track.equals("boot"))) {
-                        return "swings need a swing and increasing contact marks on every main-hand"
+                            || !(blow.track.equals("main")
+                                    || blow.track.equals("off")
+                                    || blow.track.equals("boot"))) {
+                        return "swings need a swing and increasing contact marks on every primary"
                                 + " blow";
                     }
                     previous = blow.contact.get();

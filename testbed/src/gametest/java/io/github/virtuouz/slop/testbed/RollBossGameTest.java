@@ -289,7 +289,7 @@ public final class RollBossGameTest implements FabricGameTest {
             if (run < rolls.length) {
                 helper.runAfterDelay(left, this::begin);
             } else {
-                helper.getLevel().getServer().getPlayerList().remove(player);
+                Leaving.leave(player);
                 helper.succeed();
             }
         }

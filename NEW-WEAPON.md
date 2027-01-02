@@ -42,6 +42,8 @@ If needed add one class implementing `WeaponRule` under `mods/combat/src/main/ja
 
 **Leave shared files alone.** Do not edit `install.py`, `import_weapon.py`, `build.gradle`, `fabric.mod.json`, mixins, shared lang files, `WeaponEntries.java`, `WeaponRule.java`, `PlayerMoves.java`, `Graph.java`, shared mechanics, other weapons, loot or recipes. Use a dedicated test class or the shared package checks.
 
+**Into the Combat tab and into main.** Write `"combat_tab": true` into your `weapon_entries/<item>.json`. Without it the weapon stays out of the tab. Pack the drawings as `game/drawings.tar.xz` (flat, `moves.json` first) next to `kit.md`. The importer and PackageTest read them from there. Tests in the testbed package are found by themselves, without an entry in `fabric.mod.json`.
+
 ## 4. Test and film
 
 ```sh
@@ -51,7 +53,7 @@ python3 testbed/film/game_look.py --weapon battle_axe >build/main.shots
 ./gradlew :testbed:runBossShots "-Pshots=@$PWD/build/main.shots"
 ```
 
-Check PackageTest XML for peaks ≤10 mm and ≤2°. Verify `/give @s slop_weapons:battle_axe` and confirm it stays out of the Combat tab. Collect the client trace in `testbed/run/shots/film`. Copy `mods/combat/art/weapon_gates.py` into the review folder and run it with the gate directory, `--picture` and the weapon trace directory.
+Check PackageTest XML for peaks ≤10 mm and ≤2°. Verify `/give @s slop_weapons:battle_axe` and confirm the Combat tab offers exactly one Battle Axe. Collect the client trace in `testbed/run/shots/film`. Copy `mods/combat/art/weapon_gates.py` into the review folder and run it with the gate directory, `--picture` and the weapon trace directory.
 
 ## 5. Shared game hooks
 

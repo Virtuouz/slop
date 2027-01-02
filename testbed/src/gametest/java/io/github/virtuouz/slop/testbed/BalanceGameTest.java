@@ -684,10 +684,10 @@ public final class BalanceGameTest implements FabricGameTest {
         Summons.of(fight.boss).forEach(Mob::discard);
         fight.boss.discard();
         BLOCKERS.remove(fight.player.getUUID());
-        level.getServer().getPlayerList().remove(fight.player);
+        Leaving.leave(fight.player);
         for (Fight partner : fight.partners) {
             BLOCKERS.remove(partner.player.getUUID());
-            level.getServer().getPlayerList().remove(partner.player);
+            Leaving.leave(partner.player);
         }
     }
 

@@ -1,0 +1,4 @@
+- Frame the last low hold so the giant’s boots do not hide it.
+- Check the wrist socket when the chain crosses the player’s head.
+- Match the flying head’s light to the textured iron in hand.
+- Separate timed attacks from skilled positioning while keeping the skilled advantage near 15–20%.

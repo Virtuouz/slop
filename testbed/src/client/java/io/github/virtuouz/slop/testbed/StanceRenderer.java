@@ -649,7 +649,12 @@ public final class StanceRenderer {
             state.previousCrouch = state.crouch;
             state.crouch = Math.clamp(state.crouch + (p.isCrouching() ? .33F : -.33F), 0, 1);
             state.previousGrip = state.grip;
-            float target = row == Guard.SCYTHE && ScytheTrial.wide(p.getMainHandItem()) ? 1 : 0;
+            float target =
+                    row == Guard.SCYTHE
+                                    && io.github.virtuouz.slop.combat.ScytheGrip.wide(
+                                            p.getMainHandItem())
+                            ? 1
+                            : 0;
             state.grip += Math.clamp(target - state.grip, -.2F, .2F);
             var frame = DartView.of(p);
             if (frame != null && frame.blow() != 0) {

@@ -3,6 +3,7 @@ package io.github.virtuouz.slop.combat.impl.move.travel;
 import io.github.virtuouz.slop.combat.api.StepWay;
 import io.github.virtuouz.slop.combat.impl.move.Run;
 import io.github.virtuouz.slop.combat.impl.move.Stand;
+import io.github.virtuouz.slop.combat.impl.weapon.WeaponRule;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -13,11 +14,15 @@ final class StrikeFacing {
     private StrikeFacing() {}
 
     static boolean active(Run run) {
-        return HammerStep.active(run) || HammerApproach.active(run) || ScytheStep.active(run);
+        return HammerStep.active(run)
+                || HammerApproach.active(run)
+                || ScytheStep.active(run)
+                || WeaponRule.of(run).tracksTurns(run);
     }
 
     static @Nullable Crowd.Body target(Run run, LivingEntity body, Crowd crowd) {
         Vec3 face = StepWay.FORWARD.in(body.getYRot());
+        boolean nearest = WeaponRule.of(run).tracksTurns(run);
         Crowd.Body best = null;
         double score = Double.POSITIVE_INFINITY;
         double range =
@@ -32,7 +37,7 @@ final class StrikeFacing {
             Vec3 delta = other.box().getCenter().subtract(body.position());
             double ahead = delta.dot(face), d = delta.horizontalDistance();
             if (d < .01 || ahead < d * .25 || d > range + other.box().getXsize() / 2 - .3) continue;
-            double cost = d + 2 * (d - ahead);
+            double cost = nearest ? d : d + 2 * (d - ahead);
             if (cost < score) {
                 best = other;
                 score = cost;
@@ -67,6 +72,20 @@ final class StrikeFacing {
             Run run, Stand before, Stand wanted, double from, double to, @Nullable Vec3 target) {
         var held = before.at(wanted.feet());
         if (target == null) return held;
+        if (WeaponRule.of(run).tracksTurns(run)) {
+            double limit = 0;
+            for (var window : run.part().turn()) {
+                double start = Math.max(from, run.time(window.first()));
+                double stop = Math.min(to, run.time(window.end()));
+                limit += Math.max(0, stop - start) * window.degrees();
+            }
+            if (limit == 0 || run.inFlight(from, to)) return held;
+            Vec3 delta = target.subtract(wanted.feet());
+            double yaw = Math.toDegrees(Math.atan2(-delta.x, delta.z));
+            double steer = Mth.wrapDegrees(yaw - before.yaw());
+            return new Stand(
+                    wanted.feet(), before.yaw() + Math.clamp(steer, -limit, limit), before.pitch());
+        }
         if (ScytheStep.active(run)
                 && (run.node().startsWith("wide_") || run.node().startsWith("scythe_"))
                 && (run.before() > 0

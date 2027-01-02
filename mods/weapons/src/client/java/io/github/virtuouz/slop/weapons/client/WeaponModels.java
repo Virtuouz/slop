@@ -252,21 +252,25 @@ public final class WeaponModels {
                                                 .orElse(UNKNOWN_COLOR))
                                 .toList()
                         : List.of();
-        return MODELS.computeIfAbsent(
-                new Key(
-                        request,
-                        blade,
-                        handle,
-                        level == null || loose
-                                ? OptionalDouble.empty()
-                                : Sizes.length(stack, level.registryAccess(), user),
-                        size,
-                        first,
-                        draw,
-                        gems,
-                        stack.getItem() instanceof CastingWeapon,
-                        stack.getItem() instanceof DrawnBow),
-                key -> build(key, base));
+        var cached =
+                MODELS.computeIfAbsent(
+                        new Key(
+                                request,
+                                blade,
+                                handle,
+                                level == null || loose
+                                        ? OptionalDouble.empty()
+                                        : Sizes.length(stack, level.registryAccess(), user),
+                                size,
+                                first,
+                                draw,
+                                gems,
+                                stack.getItem() instanceof CastingWeapon,
+                                stack.getItem() instanceof DrawnBow),
+                        key -> build(key, base));
+        var curve =
+                io.github.virtuouz.slop.core.client.look.HeldCurve.Registry.resolve(stack, user);
+        return curve == null ? cached : cached.bent(curve);
     }
 
     private static Stuff stuff(ClientLevel level, Optional<ResourceLocation> material) {
@@ -318,8 +322,7 @@ public final class WeaponModels {
                 float calibrated = (float) (scale / transforms.firstPersonRightHand.scale.x);
                 first =
                         boxes.isPresent()
-                                ? io.github.virtuouz.slop.weapons.impl.WeaponEntries.ITEMS
-                                                .containsKey(key.request().item())
+                                ? usesModelPalette(key.request().item())
                                         ? boxes.get().whole().firstPerson(look, first, calibrated)
                                         : Math.min(first, calibrated)
                                 : look.firstPerson(first, calibrated);
@@ -341,11 +344,15 @@ public final class WeaponModels {
                                         SlopWeapons.MOD_ID, "item/weapon_pixel")));
     }
 
+    private static boolean usesModelPalette(String item) {
+        return item.equals("great_hammer")
+                || io.github.virtuouz.slop.weapons.impl.WeaponEntries.ITEMS.containsKey(item);
+    }
+
     // A five-swatch row overrides only the metal planes of this kind's box texture.
     private static MaterialColors modelColors(
             WeaponLook.Files files, WeaponLook.Request request, Stuff stuff, WeaponLook.Made made) {
-        if (!io.github.virtuouz.slop.weapons.impl.WeaponEntries.ITEMS.containsKey(request.item()))
-            return made.colors();
+        if (!usesModelPalette(request.item())) return made.colors();
         var id =
                 stuff.material()
                         .orElse(ResourceLocation.fromNamespaceAndPath(SlopWeapons.MOD_ID, "iron"));

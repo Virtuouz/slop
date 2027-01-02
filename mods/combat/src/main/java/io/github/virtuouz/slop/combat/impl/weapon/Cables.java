@@ -12,17 +12,28 @@ import net.minecraft.world.phys.Vec3;
 
 /** World endpoints for clips whose authored cable is retargeted at runtime. */
 public final class Cables {
-    public record Start(String socket, Vec3 before, Vec3 point) {}
+    public record Start(
+            String socket, Vec3 before, Vec3 point, int source, int target, boolean taut) {
+        static final StreamCodec<io.netty.buffer.ByteBuf, Start> CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.stringUtf8(64),
+                        Start::socket,
+                        ByteBufCodecs.fromCodec(Vec3.CODEC),
+                        Start::before,
+                        ByteBufCodecs.fromCodec(Vec3.CODEC),
+                        Start::point,
+                        ByteBufCodecs.VAR_INT,
+                        Start::source,
+                        ByteBufCodecs.VAR_INT,
+                        Start::target,
+                        ByteBufCodecs.BOOL,
+                        Start::taut,
+                        Start::new);
 
-    private static final StreamCodec<io.netty.buffer.ByteBuf, Start> START =
-            StreamCodec.composite(
-                    ByteBufCodecs.stringUtf8(64),
-                    Start::socket,
-                    ByteBufCodecs.fromCodec(Vec3.CODEC),
-                    Start::before,
-                    ByteBufCodecs.fromCodec(Vec3.CODEC),
-                    Start::point,
-                    Start::new);
+        public Start(String socket, Vec3 before, Vec3 point) {
+            this(socket, before, point, 0, 0, false);
+        }
+    }
 
     public record End(int slot, Vec3 before, Vec3 point, float length, long tick, Start start) {}
 
@@ -42,7 +53,7 @@ public final class Cables {
                                                     End::length,
                                                     ByteBufCodecs.VAR_LONG,
                                                     End::tick,
-                                                    START,
+                                                    Start.CODEC,
                                                     End::start,
                                                     End::new)
                                             .apply(ByteBufCodecs.list(8)),
@@ -67,6 +78,20 @@ public final class Cables {
     /** Name an authored socket. The world fallback also covers idle frames between clips. */
     public static void socket(
             ServerPlayer owner, int slot, String name, Vec3 from, Vec3 position, float length) {
+        bind(owner, slot, name, from, position, length, 0, 0, false);
+    }
+
+    /** Entity IDs retarget a tensioned span to the rendered bodies. Zero keeps a world point. */
+    public static void bind(
+            ServerPlayer owner,
+            int slot,
+            String name,
+            Vec3 from,
+            Vec3 position,
+            float length,
+            int source,
+            int target,
+            boolean taut) {
         if (name.length() > 64) throw new IllegalArgumentException("socket");
         Vec3 prior = from;
         if (slot < 0 || slot >= 8 || !Float.isFinite(length))
@@ -83,7 +108,14 @@ public final class Cables {
             } else if (now - e.tick > 3) list.remove(e);
         }
         if (length > 0)
-            list.add(new End(slot, previous, position, length, now, new Start(name, prior, from)));
+            list.add(
+                    new End(
+                            slot,
+                            previous,
+                            position,
+                            length,
+                            now,
+                            new Start(name, prior, from, source, target, taut)));
         owner.setAttached(ENDS, List.copyOf(list));
     }
 }

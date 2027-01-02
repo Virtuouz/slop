@@ -4,8 +4,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
 import io.github.virtuouz.slop.combat.impl.weapon.WeaponActions;
+import java.util.HashSet;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /** A pair of measured sockets and a slack length, sampled on the attack clock. */
@@ -56,14 +60,63 @@ public final class Chains {
         span(context, a, b, length, u, offset);
     }
 
+    /** Optional geometry for a chain with a separate moving item at each end. */
+    public interface Ends {
+        boolean matches(net.minecraft.world.entity.player.Player player);
+
+        void draw(WorldRenderContext context, net.minecraft.world.entity.player.Player player);
+
+        default Vec3 loose(net.minecraft.world.entity.player.Player player, Vec3 grip) {
+            return grip;
+        }
+
+        default void own(
+                net.minecraft.world.entity.player.Player player,
+                boolean main,
+                org.joml.Vector3f hand,
+                PoseStack stack,
+                net.minecraft.client.renderer.MultiBufferSource out) {}
+    }
+
+    private static final java.util.List<Ends> ENDS =
+            java.util.ServiceLoader.load(Ends.class, Ends.class.getClassLoader()).stream()
+                    .map(java.util.ServiceLoader.Provider::get)
+                    .toList();
+
+    public static Ends ends(net.minecraft.world.entity.player.Player player) {
+        for (var ends : ENDS) if (ends.matches(player)) return ends;
+        return null;
+    }
+
     private Chains() {}
+
+    private static final Set<ResourceLocation> held = new HashSet<>();
+
+    /** The hand renderer supplies both endpoints and all links for these items. */
+    public static void heldLinks(ResourceLocation item) {
+        held.add(item);
+    }
+
+    static boolean drawsWorldLinks(ResourceLocation item) {
+        return !held.contains(item);
+    }
 
     static void draw(WorldRenderContext context) {
         if (context.consumers() == null || context.matrixStack() == null) return;
+        HarpoonLine.start();
         var camera = context.camera().getPosition();
         for (var player : context.world().players()) {
+            if (!drawsWorldLinks(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem())))
+                continue;
+            if (io.github.virtuouz.slop.combat.client.pose.DrawnChain.of(player) != null) continue;
+            var custom = ends(player);
+            if (custom != null) {
+                custom.draw(context, player);
+                continue;
+            }
             var seen = ClientRuns.of(player.getId());
             float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
+            if (DartLine.draw(context, player, partial)) continue;
             var touch = touches.get(player);
             double ageTicks =
                     touch == null ? 5 : context.world().getGameTime() - touch.tick + partial;
@@ -86,6 +139,10 @@ public final class Chains {
                                         : seen.at(start.socket(), Vec3.ZERO, seen.now(partial));
                 if (from == null) from = start.before().lerp(start.point(), age > 1 ? 1 : partial);
                 var to = end.before().lerp(end.point(), age > 1 ? 1 : partial);
+                if (HarpoonLine.render(context, player, end, partial, from, to)) {
+                    live = true;
+                    continue;
+                }
                 contactSpan(
                         context,
                         from.subtract(camera),
@@ -113,9 +170,11 @@ public final class Chains {
             contactSpan(context, hand, guide, length.x, point, strength);
             contactSpan(context, guide, head, length.y, point, strength);
         }
+        HarpoonLine.finish();
+        DartLine.finish();
     }
 
-    private static void span(
+    static void span(
             WorldRenderContext context,
             Vec3 hand,
             Vec3 head,
@@ -123,9 +182,26 @@ public final class Chains {
             double contact,
             Vec3 offset) {
         if (length <= 0) return;
+        span(
+                context.consumers().getBuffer(RenderType.lines()),
+                context.matrixStack().last(),
+                hand,
+                head,
+                length,
+                contact,
+                offset);
+    }
+
+    /** Draw between two sockets already transformed by the item and arm renderers. */
+    public static void span(
+            VertexConsumer out,
+            PoseStack.Pose pose,
+            Vec3 hand,
+            Vec3 head,
+            double length,
+            double contact,
+            Vec3 offset) {
         int count = Math.clamp((int) Math.ceil(length * 10), 1, 160);
-        var out = context.consumers().getBuffer(RenderType.lines());
-        var pose = context.matrixStack().last();
         var previous = hand;
         // Transport one transverse axis along the curve so adjacent rings interlock.
         Vec3 axis = new Vec3(1, 0, 0);
@@ -160,7 +236,7 @@ public final class Chains {
         }
     }
 
-    private static void line(VertexConsumer out, PoseStack.Pose pose, Vec3 a, Vec3 b, int color) {
+    static void line(VertexConsumer out, PoseStack.Pose pose, Vec3 a, Vec3 b, int color) {
         var normal = b.subtract(a).normalize();
         vertex(out, pose, a, normal, color);
         vertex(out, pose, b, normal, color);

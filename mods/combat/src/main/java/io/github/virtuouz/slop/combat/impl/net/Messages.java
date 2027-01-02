@@ -22,6 +22,7 @@ public final class Messages {
     private Messages() {}
 
     public static void register() {
+        io.github.virtuouz.slop.combat.impl.weapon.Tether.register();
         PayloadTypeRegistry.playC2S().register(AttackMessage.TYPE, AttackMessage.CODEC);
         PayloadTypeRegistry.playC2S().register(HitsMessage.TYPE, HitsMessage.CODEC);
         PayloadTypeRegistry.playC2S().register(BlockMessage.TYPE, BlockMessage.CODEC);

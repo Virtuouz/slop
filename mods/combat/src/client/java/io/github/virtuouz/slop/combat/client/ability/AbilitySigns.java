@@ -196,7 +196,10 @@ public final class AbilitySigns {
                 int x0 = x + 1 + (size - 2) * i / ability.charges();
                 int x1 = x + (size - 2) * (i + 1) / ability.charges();
                 g.fill(x0, y + 1, x1, y + 4, INK);
-                int w = (x1 - x0) * time / Math.max(1, ability.cooldownTicks());
+                int w =
+                        (x1 - x0)
+                                * Math.min(time, ability.cooldownTicks())
+                                / Math.max(1, ability.cooldownTicks());
                 g.fill(x0, y + 1, x1 - w, y + 4, time == 0 ? BONE : 0xFF92BFCA);
             }
         }

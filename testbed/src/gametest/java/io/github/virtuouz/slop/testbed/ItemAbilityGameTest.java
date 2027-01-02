@@ -88,9 +88,11 @@ public final class ItemAbilityGameTest implements FabricGameTest {
         helper.assertTrue(!press(player, 3, 2), "Ignored the spell cooldown");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         player.setItemInHand(InteractionHand.OFF_HAND, sword);
-        slots(helper, player, CUT);
-        helper.assertTrue(!press(player, 4, 3), "Off hand answered");
-        player.server.getPlayerList().remove(player);
+        slots(helper, player, CUT, "slop_combat:answer", "slop_combat:feint");
+        var previousShade = Shade.state(player);
+        helper.assertTrue(press(player, 4, 3), "Feint refused");
+        helper.assertValueEqual(Shade.state(player), previousShade, "Off hand answered");
+        Leaving.leave(player);
         helper.succeed();
     }
 
@@ -110,7 +112,7 @@ public final class ItemAbilityGameTest implements FabricGameTest {
                         "spell":"slop_weapons:echo","gems":["slop_weapons:blood_debt"]
                         """));
         slots(helper, player, CUT);
-        player.server.getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 
@@ -130,7 +132,7 @@ public final class ItemAbilityGameTest implements FabricGameTest {
         helper.assertTrue(press(player, 2, 2) && player.getHealth() == 9, "V effects shared a key");
         helper.assertTrue(
                 press(player, 3, 4) && Shade.state(player).isPresent(), "Fourth key lost");
-        player.server.getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 }

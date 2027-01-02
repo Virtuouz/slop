@@ -374,6 +374,17 @@ public final class FirstPerson {
             MultiBufferSource buffers,
             int light) {
         ResourceLocation skin = player.getSkin().texture();
+        if (arm != player.getMainArm()) {
+            var chain = DrawnChain.of(player);
+            if (chain != null)
+                chain.ownArm(
+                        player,
+                        poseStack
+                                .last()
+                                .pose()
+                                .transformPosition(new org.joml.Vector3f(own.fist())),
+                        buffers);
+        }
         quads(own, true, buffers.getBuffer(RenderType.entitySolid(skin)), poseStack, light);
         if (player.isModelPartShown(
                 arm == HumanoidArm.RIGHT

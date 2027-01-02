@@ -82,7 +82,7 @@ public final class PartCreditGameTest implements FabricGameTest {
                             .info("R09 final wear {}", wear);
                     helper.assertTrue(wear == 2, "Whole plus three shares should cost two wear");
                     SwingEffectGameTest.ACTED.remove(player.getUUID());
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }
@@ -209,7 +209,7 @@ public final class PartCreditGameTest implements FabricGameTest {
                     helper.assertTrue(
                             player.getMainHandItem().getDamageValue() == 1, "one striking hand");
                     SwingEffectGameTest.ACTED.remove(player.getUUID());
-                    helper.getLevel().getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }

@@ -211,7 +211,7 @@ public final class CombatData {
         return Optional.empty();
     }
 
-    private static Optional<WeaponEntry> assignment(RegistryAccess registries, ItemStack stack) {
+    public static Optional<WeaponEntry> assignment(RegistryAccess registries, ItemStack stack) {
         if (stack.isEmpty()) {
             return Optional.empty();
         }

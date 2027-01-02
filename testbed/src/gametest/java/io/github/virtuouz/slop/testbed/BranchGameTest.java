@@ -46,7 +46,7 @@ public final class BranchGameTest implements FabricGameTest {
         public Choice choose(ServerPlayer player, Run run, Steering keys) {
             if (!player.getTags().contains("branch_test")) return null;
             return new Choice(
-                    player.getOffhandItem().is(Items.SHIELD) ? new Branch(TAP, 80, true) : null,
+                    player.getOffhandItem().is(Items.TORCH) ? new Branch(TAP, 80, true) : null,
                     new Branch(HOLD, 60, true));
         }
 
@@ -65,7 +65,7 @@ public final class BranchGameTest implements FabricGameTest {
         test.runAfterDelay(
                 4,
                 () -> {
-                    player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                    player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH));
                     test.assertTrue(Cuts.press(player), "No press");
                     player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
                     test.assertTrue(send(player, Kind.RELEASE), "No tap");
@@ -82,7 +82,7 @@ public final class BranchGameTest implements FabricGameTest {
         test.runAfterDelay(
                 35,
                 () -> {
-                    player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                    player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH));
                     test.assertFalse(Cuts.tap(player), "Reused cooling tap");
                     test.assertTrue(Cuts.press(player), "Charged main locked out");
                 });
@@ -92,7 +92,7 @@ public final class BranchGameTest implements FabricGameTest {
                 () -> {
                     boolean started =
                             Engine.of(player).map(r -> r.plan().id().equals(HOLD)).orElse(false);
-                    player.getServer().getPlayerList().remove(player);
+                    Leaving.leave(player);
                     test.assertTrue(started, "Wrong charged branch");
                     test.succeed();
                 });
@@ -130,7 +130,7 @@ public final class BranchGameTest implements FabricGameTest {
                         test.assertTrue(p.getHealth() == hp, "Impact leaked");
                         test.succeed();
                     } finally {
-                        p.getServer().getPlayerList().remove(p);
+                        Leaving.leave(p);
                     }
                 });
     }

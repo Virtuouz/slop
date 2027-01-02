@@ -1,0 +1,18 @@
+{
+  "item": "lance",
+  "parts": ["boar_point", "ram_haft"],
+  "both": true,
+  "damage": 2.15,
+  "speed": 1.1,
+  "swings": ["right", "left"],
+  "prefix": 14,
+  "branches": {"air":"into-jump","crouch":"into-crouch","sprint":"into-sprint","back":"into-back","left":"into-left","right":"into-right"},
+  "graphs": {
+    "main": [["air","jump"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],["perfect_block","signature"],["boss","giant-main"],[null,"main"]],
+    "special": [[null,"special"]]
+  },
+  "hold": [5,5],
+  "buffer": 1,
+  "settings": {"capacity":4,"pitch":0.91,"speed":0.504},
+  "lang": {"item.slop_weapons.lance":"Iron Lance"}
+}

@@ -1,0 +1,12 @@
+{
+  "item":"harpoon", "parts":["fluke_bolt","cheek_stock"], "both":true,
+  "damage":7, "speed":1.2, "swings":["right","left"], "buffer":6,
+  "graphs":{
+    "main":[["air","jump"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],[null,"main"],["branch","wall"]],
+    "special":[[null,"special"]],
+    "hook":[["boss","hookboss"],[null,"hook"]]
+  },
+  "hold":[26,26],
+  "ability":{"sort":"finisher","cooldown":4,"move":"slop_combat:harpoon/hook"},
+  "lang":{"item.slop_weapons.harpoon":"Harpoon Gun","ability.slop_combat.harpoon":"Hook Shot","ability.slop_combat.harpoon.does":"Shoot at stone or a massive foe and ride the line."}
+}

@@ -1,0 +1,6 @@
+- Check the rise from recovery under repeated boss hits for small jumps between poses.
+- Check the shared off-hand blend when a shield breaks during recovery.
+- Review the damage gap between timed and skilled play alongside the damage each player takes.
+- Revisit hits per kill against a fresh target without stretching the time between cuts.
+- Revisit mashing against the stationary boss, where it reaches only 14.6% of skilled sword damage.
+- Check pulse variation during the first return at tick 46.5 and the second exchange at tick 99. Two repeats reached 1.5 whole-body stops per second.

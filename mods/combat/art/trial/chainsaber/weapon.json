@@ -1,0 +1,85 @@
+{
+  "item": "chain_saber",
+  "parts": [
+    "live_saber",
+    "live_link"
+  ],
+  "both": true,
+  "damage": 6,
+  "speed": 1.6,
+  "swings": [
+    "right",
+    "left"
+  ],
+  "buffer": 1,
+  "graphs": {
+    "main": [
+      [
+        "air",
+        "jump"
+      ],
+      [
+        "crouch",
+        "crouch"
+      ],
+      [
+        "sprint",
+        "sprint"
+      ],
+      [
+        "back",
+        "back"
+      ],
+      [
+        "left",
+        "left"
+      ],
+      [
+        "right",
+        "right"
+      ],
+      [
+        "boss",
+        "giant"
+      ],
+      [
+        null,
+        "main"
+      ]
+    ],
+    "walk": [
+      [
+        null,
+        "main-walk"
+      ]
+    ],
+    "run": [
+      [
+        null,
+        "main-sprint"
+      ]
+    ],
+    "special": [
+      [
+        null,
+        "special"
+      ]
+    ],
+    "shroud": [
+      [
+        null,
+        "abilities"
+      ]
+    ]
+  },
+  "ability": {
+    "sort": "woven",
+    "cooldown": 8,
+    "move": "slop_combat:chain_saber/shroud"
+  },
+  "lang": {
+    "item.slop_weapons.chain_saber": "Chain Saber",
+    "ability.slop_combat.chain_saber": "Shroud",
+    "ability.slop_combat.chain_saber.does": "Turn arrows aside with the moving edge for three seconds."
+  }
+}

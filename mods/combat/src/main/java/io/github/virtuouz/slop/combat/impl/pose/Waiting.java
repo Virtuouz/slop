@@ -10,11 +10,16 @@ import org.joml.Vector3f;
 public final class Waiting {
     private Waiting() {}
 
+    // A short shove can cross both the walk and airborne thresholds during recovery.
+    public static boolean keepsGrip(String item) {
+        return item.equals("slop_weapons:harpoon") || item.equals("slop_weapons:glaive");
+    }
+
     public static int row(String name) {
         return switch (name) {
             case "rope_dart" -> 0;
             case "dagger" -> 1;
-            case "sword", "ultra_greatsword" -> 2;
+            case "sword" -> 2;
             case "shield" -> 3;
             case "staff" -> 4;
             case "hammer", "great_hammer" -> 5;

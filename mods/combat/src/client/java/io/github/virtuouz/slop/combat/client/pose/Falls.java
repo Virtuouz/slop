@@ -4,6 +4,7 @@ import io.github.virtuouz.slop.combat.impl.Knockdown;
 import io.github.virtuouz.slop.combat.impl.pose.Bend;
 import io.github.virtuouz.slop.combat.impl.pose.Limb;
 import io.github.virtuouz.slop.combat.impl.pose.Skeleton;
+import io.github.virtuouz.slop.combat.impl.weapon.dagger.DaggerFall;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -161,7 +162,7 @@ public final class Falls {
                     .normalize();
         }
 
-        void limb(ModelPart arm, ModelPart leg, int i, int side) {
+        void limb(ModelPart arm, ModelPart leg, int i, int side, boolean pairedDaggers) {
             int index = i == 14 ? 50 : 55;
             if (clip.folded[i == 14 ? 0 : 1]) {
                 // Follow the keyed hand and elbow throughout this reach.
@@ -177,18 +178,51 @@ public final class Falls {
                 ThirdPerson.place(
                         arm, new Limb(shoulder, rotation, new Bend(at(index + 4), 4, 0)), 1);
             }
+            var hip = point(i + 9);
+            var sole = point(i + 15);
+            if (pairedDaggers) sole = DaggerFall.sole(hip, sole);
+            ThirdPerson.place(
+                    leg, Limb.reach(hip, sole, 12, 6, false, point(i + 12).sub(hip), 0), 1);
+        }
+    }
+
+    /**
+     * The chest travels first. Keep the thrown shoulder and hip sockets, but let the arms hang and
+     * lower the boots to skim the supporting surface.
+     */
+    public static void drag(HumanoidModel<?> h, float weight) {
+        Frame f = new Frame(Clip.THROWN, 9, 0, false, false);
+        float sink = Math.min(-f.at(30), -f.at(48)) - .17f;
+        for (int i : new int[] {14, 32}) {
+            boolean left = i == 14;
+            var arm = left ? h.leftArm : h.rightArm;
+            var leg = left ? h.leftLeg : h.rightLeg;
+            var shoulder = f.point(i).add(0, 16 * sink, 0);
+            var hip = f.point(i + 9).add(0, 16 * sink, 0);
+            ThirdPerson.place(
+                    arm,
+                    new Limb(
+                            shoulder,
+                            new Quaternionf().rotationXYZ(-.49f, 0, left ? -.19f : .19f),
+                            new Bend(.24f, 4, 0)),
+                    weight);
             ThirdPerson.place(
                     leg,
                     Limb.reach(
-                            point(i + 9),
-                            point(i + 15),
+                            hip,
+                            f.point(i + 15).add(0, 16 * sink, 0),
                             12,
                             6,
                             false,
-                            point(i + 12).sub(point(i + 9)),
+                            f.point(i + 12).sub(f.point(i + 9)),
                             0),
-                    1);
+                    weight);
         }
+        ThirdPerson.place(
+                h.body, new Limb(f.point(0).add(0, 16 * sink, 0), f.turn(3), Bend.NONE), weight);
+        ThirdPerson.place(
+                h.head, new Limb(f.point(7).add(0, 16 * sink, 0), f.turn(10), Bend.NONE), weight);
+        h.hat.copyFrom(h.head);
     }
 
     public static boolean pose(LivingEntity b, HumanoidModel<?> h, float partial) {
@@ -227,8 +261,19 @@ public final class Falls {
         Frame f = new Frame(c, i, index - i, flip, m == null);
         ThirdPerson.place(h.body, new Limb(f.point(0), f.turn(3), Bend.NONE), 1);
         ThirdPerson.place(h.head, new Limb(f.point(7), f.turn(10), Bend.NONE), 1);
-        f.limb(h.leftArm, h.leftLeg, flip ? 32 : 14, 1);
-        f.limb(h.rightArm, h.rightLeg, flip ? 14 : 32, -1);
+        f.limb(h.leftArm, h.leftLeg, flip ? 32 : 14, 1, false);
+        f.limb(
+                h.rightArm,
+                h.rightLeg,
+                flip ? 14 : 32,
+                -1,
+                (c == Clip.PAIRED || c == Clip.THROWN)
+                        && b instanceof Player p
+                        && WaitingPose.paired(p)
+                        && net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                .getKey(p.getMainHandItem().getItem())
+                                .getPath()
+                                .equals("dagger"));
 
         return true;
     }

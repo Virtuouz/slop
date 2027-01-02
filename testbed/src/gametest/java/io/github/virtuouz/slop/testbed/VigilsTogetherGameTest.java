@@ -61,7 +61,7 @@ public final class VigilsTogetherGameTest implements FabricGameTest {
             helper.assertTrue(
                     Obol.isOffered(player, metal, pearl), "No replacement after losing it");
         } finally {
-            player.server.getPlayerList().remove(player);
+            Leaving.leave(player);
         }
         helper.succeed();
     }
@@ -99,7 +99,7 @@ public final class VigilsTogetherGameTest implements FabricGameTest {
         var silver = ResourceLocation.parse("slop_metals:silver_ingot");
         anvil.getSlot(0).set(new ItemStack(BuiltInRegistries.ITEM.get(silver), 4));
         helper.assertTrue(anvil.getSlot(2).getItem().is(Obol.ITEM), "Doesn't take silver");
-        player.server.getPlayerList().remove(player);
+        Leaving.leave(player);
         helper.succeed();
     }
 
@@ -120,7 +120,7 @@ public final class VigilsTogetherGameTest implements FabricGameTest {
                 () -> {
                     helper.assertTrue(!Journeys.isOn(player), "Travels on");
                     helper.assertTrue(Journeys.rest(player) == 0, "Has to rest for nothing");
-                    player.server.getPlayerList().remove(player);
+                    Leaving.leave(player);
                     helper.succeed();
                 });
     }

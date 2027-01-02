@@ -153,7 +153,7 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
                     }
                     for (Fighter fighter : List.of(plain, enchanted)) {
                         fighter.cow.discard();
-                        helper.getLevel().getServer().getPlayerList().remove(fighter.player);
+                        Leaving.leave(fighter.player);
                     }
                     helper.succeed();
                 });
@@ -169,12 +169,13 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
         Fighter enchanted =
                 new Fighter(helper, weapon(helper, WeaponItems.SWORD, 5), ItemStack.EMPTY, 6.5);
         List<Fighter> both = List.of(plain, enchanted);
-        // When each cut is over: the phrase's begin at 0, 8 and 21, the heavy one after the hold.
-        int[] over = heavy ? new int[] {6 + 7} : new int[] {7, 20, 34};
+        // When each cut is over: the phrase's begin at 0, 14, 22 and 30, the heavy one after the
+        // hold.
+        int[] over = heavy ? new int[] {6 + 14} : new int[] {14, 22, 30, 44};
         if (heavy) {
             helper.runAfterDelay(2, () -> both.forEach(one -> Cuts.hold(helper, one.player)));
         } else {
-            for (int tick = 0; tick < 24; tick++) {
+            for (int tick = 0; tick < 31; tick++) {
                 helper.runAfterDelay(2 + tick, () -> both.forEach(one -> Cuts.tap(one.player)));
             }
         }
@@ -201,7 +202,7 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
                     }
                     for (Fighter fighter : both) {
                         fighter.cow.discard();
-                        helper.getLevel().getServer().getPlayerList().remove(fighter.player);
+                        Leaving.leave(fighter.player);
                     }
                     helper.succeed();
                 });
@@ -236,7 +237,7 @@ public final class EnchantedSwingGameTest implements FabricGameTest {
                 SwingEffectGameTest.player(helper, weapon(helper, WeaponItems.SWORD, 0));
         player.setItemSlot(EquipmentSlot.OFFHAND, plain.copy());
         DualWielding.Pair pair = DualWielding.of(player).orElseThrow();
-        helper.getLevel().getServer().getPlayerList().remove(player);
+        Leaving.leave(player);
         double[] ratios = pair.hands().stream().mapToDouble(hand -> ratio(pair, hand)).toArray();
         helper.assertTrue(
                 pair.hands().contains(Hand.OFF) && pair.hands().contains(Hand.MAIN),

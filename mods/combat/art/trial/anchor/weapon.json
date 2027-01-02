@@ -1,0 +1,13 @@
+{
+ "item":"anchor_chain","parts":["bill_anchor","bar_chain"],"both":true,
+ "damage":5,"speed":1.0,"swings":["right","left"],"on_hit":true,
+ "hold":[36,36],"walk":0.1,"buffer":1,
+ "graphs":{
+  "main":[["air","jump"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],[null,"main"]],
+  "special":[[null,"special"],["level","early"],["level","mow"]],
+  "comet":[["boss","chest"],[null,"comet"]]
+ },
+ "ability":{"sort":"finisher","move":"slop_combat:anchor_chain/comet","cooldown":10,"charges":2},
+ "settings":{"turn":45,"charge":30},
+ "lang":{"item.slop_weapons.anchor_chain":"Iron Anchor Chain","ability.slop_combat.anchor_chain":"Comet","ability.slop_combat.anchor_chain.does":"Throw the anchor and follow it. Two charges recover one at a time."}
+}

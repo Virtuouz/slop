@@ -19,6 +19,27 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class JointTakeTest {
+    @Test
+    void secondGripPrecedesTravelOnlyForPairedTakes() throws IOException {
+        for (int count : new int[] {19, 20}) {
+            var data = ByteBuffer.allocate(2 * (7 * count + 3) * Float.BYTES);
+            for (int frame = 0; frame < 2; frame++) {
+                for (int joint = 0; joint < count; joint++) {
+                    data.putFloat(joint).putFloat(0).putFloat(0);
+                    data.putFloat(0).putFloat(0).putFloat(0).putFloat(1);
+                }
+                data.putFloat(frame).putFloat(0).putFloat(0);
+            }
+            var input = new java.io.DataInputStream(new ByteArrayInputStream(data.array()));
+            var take = JointTake.read(input, .25f, false, count);
+            assertEquals(count == 20, take.paired());
+            assertEquals(18f, take.position(18, 0, false).x);
+            if (take.paired()) assertEquals(-19f, take.position(19, 0, true).x);
+            assertEquals(1f, take.position(count, .25, false).x);
+            assertEquals(-1, input.read());
+        }
+    }
+
     // Independent reader and double-precision Hermite reference for the Blender
     // samples. Do not use the runtime loader or sampler to predict its own output.
     private static final class Reference {
@@ -125,6 +146,34 @@ class JointTakeTest {
                 a.point(new Vector3f(point))
                         .fma(.4f, b.point(new Vector3f(point)).sub(c.point(new Vector3f(point))));
         assertTrue(expected.distance(result.point(point)) < .001f);
+    }
+
+    @Test
+    void shoulderFollowsHalfTurnEvenOnVelocityCorrection() {
+        var q = new Quaternionf();
+        var zero = new Vector3f();
+        var sections =
+                new io.github.virtuouz.slop.combat.impl.pose.Sections(
+                        4, 9, new Vector3f(0, 4, 0), new Vector3f(0, 9, 0), q, q);
+        var bend =
+                new io.github.virtuouz.slop.combat.impl.pose.Bend(0, 4, 0, null, 0, null, sections);
+        java.util.function.Function<
+                        Quaternionf, io.github.virtuouz.slop.combat.impl.pose.Stance.Solved>
+                at =
+                        turn -> {
+                            var a = new Limb(turn.transform(new Vector3f(-5, 2, 0)), turn, bend);
+                            var b = new Limb(turn.transform(new Vector3f(5, 2, 0)), turn, bend);
+                            return new io.github.virtuouz.slop.combat.impl.pose.Stance.Solved(
+                                    zero, turn, bend, turn, a, b, a, b, zero, 0);
+                        };
+        var a = at.apply(q);
+        var b = at.apply(new Quaternionf().rotationY(3.1f));
+        for (float weight : new float[] {0, .25f, .5f, 1, 2}) {
+            var pose = a.shifted(b, a, weight);
+            var expected = at.apply(pose.chest());
+            assertEquals(0, pose.main().at().distance(expected.main().at()), .0001f);
+            assertEquals(0, pose.other().at().distance(expected.other().at()), .0001f);
+        }
     }
 
     @Test

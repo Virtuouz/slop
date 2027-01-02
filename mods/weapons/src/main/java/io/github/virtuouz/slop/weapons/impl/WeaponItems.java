@@ -27,9 +27,11 @@ public final class WeaponItems {
     public static final Item LONG_BOW = new BowWeapon("long_limbs", 0.8);
     public static final Item SWORD = new MeleeWeapon();
     public static final Item DAGGER = new MeleeWeapon();
-    public static final Item GREAT_HAMMER = new MeleeWeapon();
+    public static final Item GREAT_HAMMER =
+            new MeleeWeapon(new WeaponEntries.Parts("great_hammer_c", "great_haft", 6, 0.8, true));
     public static final Item HAMMER = new MeleeWeapon();
-    public static final Item ULTRA_GREATSWORD = new MeleeWeapon();
+    public static final Item ULTRA_GREATSWORD =
+            new MeleeWeapon(new WeaponEntries.Parts("coulter", "long_handle", 9, 0.8, true));
 
     private WeaponItems() {}
 
@@ -77,11 +79,12 @@ public final class WeaponItems {
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT)
                 .register(entries ->
                         ALL.stream()
-                                .filter(item -> item != GREAT_HAMMER)
                                 .filter(item -> {
                                     var id = BuiltInRegistries.ITEM.getKey(item);
+                                    var entry = WeaponEntries.ITEMS.get(id.getPath());
                                     return !id.getNamespace().equals(SlopWeapons.MOD_ID)
-                                            || !WeaponEntries.ITEMS.containsKey(id.getPath());
+                                            || entry == null
+                                            || entry.combatTab();
                                 })
                                 .forEach(entries::accept));
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {

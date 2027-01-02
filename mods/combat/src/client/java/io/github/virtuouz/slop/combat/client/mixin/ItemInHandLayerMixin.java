@@ -1,6 +1,7 @@
 package io.github.virtuouz.slop.combat.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.virtuouz.slop.combat.client.anchor.AnchorLinks;
 import io.github.virtuouz.slop.combat.client.pose.BowMotion;
 import io.github.virtuouz.slop.combat.client.pose.MovePoses;
 import io.github.virtuouz.slop.combat.client.pose.ThirdPerson;
@@ -43,6 +44,31 @@ abstract class ItemInHandLayerMixin {
             info.cancel();
             return;
         }
+        if (entity instanceof Player p
+                && arm == p.getMainArm()
+                && ((RenderLayer<?, ?>) (Object) this).getParentModel()
+                        instanceof PlayerModel<?> model) {
+            var chain = io.github.virtuouz.slop.combat.client.pose.DrawnChain.of(p);
+            if (chain != null) chain.arm(p, model, poseStack, buffers);
+        }
+        if (entity instanceof Player player
+                && arm == player.getMainArm()
+                && AnchorLinks.owns(stack)
+                && ((RenderLayer<?, ?>) (Object) this).getParentModel()
+                        instanceof PlayerModel<?> model) {
+            AnchorLinks.draw(player, model, stack, poseStack, buffers, light);
+            info.cancel();
+            return;
+        }
+        if (entity instanceof Player owner
+                && arm == owner.getMainArm()
+                && io.github.virtuouz.slop.combat.client.effect.DartLine.equipped(owner)
+                && ((RenderLayer<?, ?>) (Object) this).getParentModel()
+                        instanceof PlayerModel<?> model) {
+            io.github.virtuouz.slop.combat.client.effect.DartLine.capture(owner, model, poseStack);
+            info.cancel();
+            return;
+        }
         if (entity instanceof Player player
                 && MovePoses.isLoose(player, arm == player.getMainArm())) {
             info.cancel();
@@ -77,6 +103,8 @@ abstract class ItemInHandLayerMixin {
                     poseStack,
                     buffers,
                     Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+            io.github.virtuouz.slop.combat.client.effect.HarpoonLine.item(
+                    entity, stack, context, arm == HumanoidArm.LEFT, poseStack);
         }
     }
 }

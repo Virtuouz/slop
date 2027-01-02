@@ -1,0 +1,12 @@
+{
+ "item":"glaive","parts":["sweep_blade","ash_shaft"],"both":true,
+ "damage":6,"speed":1.2,"swings":["right","left"],
+ "lang":{"item.slop_weapons.glaive":"Glaive"},
+ "graphs":{
+  "main":[["roll","signature"],["air","jump"],["crouch","crouch"],["sprint","sprint"],["back","back"],["left","left"],["right","right"],["boss","climb"],["crowd","relay"],[null,"main"],["branch","plain-jump"],["branch","early"],["branch","short"],["branch","air-back"],["branch","air-left"],["branch","air-right"]],
+  "special":[["branch","early"],["branch","plain-jump"],["boss","special-front"],[null,"special"]]
+ },
+ "branches":{"air":"into-jump","crouch":"into-crouch","sprint":"into-sprint","back":"into-back","left":"into-left","right":"into-right"},
+ "prefix":12,"buffer":1,
+ "settings":{"reach":1.8,"recovery":20,"cooldown":30}
+}

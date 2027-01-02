@@ -36,8 +36,8 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 
 public final class LoadedProfilesGameTest implements FabricGameTest {
-    private static final ResourceLocation SWORD = id("sword");
-    private static final ResourceLocation HEAVY = id("sword_heavy");
+    private static final ResourceLocation SWORD = id("sword_kit/main");
+    private static final ResourceLocation HEAVY = id("sword_kit/special");
     private static final ResourceLocation CUT = id("passing_cut");
 
     private static ResourceLocation id(String name) {
@@ -106,7 +106,7 @@ public final class LoadedProfilesGameTest implements FabricGameTest {
                     Optional.of(CUT));
 
             // Plans are cached by graph registry. A path change needs fresh graphs too.
-            world.profiles = freshGraphs(without(loaded, "path", SWORD));
+            world.profiles = freshGraphs(without(loaded, "path", id("sword_kit/forward")));
             check(
                     helper,
                     player,
@@ -146,7 +146,7 @@ public final class LoadedProfilesGameTest implements FabricGameTest {
                 MoveData.plan(data, HEAVY).isPresent(), heavyPlan, name + " heavy plan");
         boolean graph = lightPlan && (heavy.isEmpty() || heavyPlan);
         var found = Movesets.of(player.registryAccess(), player.getMainHandItem()).orElseThrow();
-        helper.assertValueEqual(found.id(), SWORD, name + " moveset");
+        helper.assertValueEqual(found.id(), id("sword"), name + " moveset");
         var set = found.moveset();
         var moves = set.moves().orElseThrow();
         helper.assertValueEqual(moves.light(), SWORD, name + " light");
@@ -170,7 +170,7 @@ public final class LoadedProfilesGameTest implements FabricGameTest {
                 Moveset.CODEC.encodeStart(JsonOps.INSTANCE, sword).getOrThrow().getAsJsonObject();
         json.getAsJsonObject("moves").remove("heavy");
         var light = Moveset.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
-        return replace(loaded, key, SWORD, Optional.of(new Loaded<>(Optional.of(light), "")));
+        return replace(loaded, key, id("sword"), Optional.of(new Loaded<>(Optional.of(light), "")));
     }
 
     private static RegistryAccess freshGraphs(RegistryAccess loaded) {

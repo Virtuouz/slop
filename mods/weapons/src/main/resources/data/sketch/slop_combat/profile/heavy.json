@@ -1,0 +1,153 @@
+{
+  "version": 2,
+  "rules": {
+    "binding": {
+      "stance": "sketch:cut",
+      "rig": "sketch:player",
+      "main": "sketch:great_hammer",
+      "manifest": "sketch:cut",
+      "required": [
+        "sketch:cut",
+        "sketch:heavy"
+      ],
+      "responses": {},
+      "milestones": []
+    },
+    "nodes": {
+      "special": {
+        "motion": {
+          "support": "sketch:special",
+          "carry": 0,
+          "trim": 0,
+          "air_turn": 0,
+          "brake": 0
+        },
+        "exits": [
+          {
+            "on": "light",
+            "open": 139,
+            "yield_at": 145.0,
+            "late": 0,
+            "target": {
+              "graph": "sketch:cut",
+              "node": "main",
+              "entry": "catch"
+            }
+          }
+        ],
+        "roll": [
+          {
+            "open": 46,
+            "close": 100
+          }
+        ],
+        "budget": {
+          "damage": 6.68,
+          "stagger": 40,
+          "push": 4.15,
+          "exhaustion": 1,
+          "proc": 1,
+          "resource": 1,
+          "wear": 1
+        },
+        "blows": {
+          "lap1": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.06287425149700598,
+              "stagger": 0.1,
+              "push": 0.10843373493975902,
+              "exhaustion": 0.2,
+              "proc": 0.2,
+              "resource": 0.2,
+              "wear": 0.2
+            }
+          },
+          "lap2": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.06287425149700598,
+              "stagger": 0.1,
+              "push": 0.10843373493975902,
+              "exhaustion": 0.2,
+              "proc": 0.2,
+              "resource": 0.2,
+              "wear": 0.2
+            }
+          },
+          "lap3": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.06287425149700598,
+              "stagger": 0.1,
+              "push": 0.10843373493975902,
+              "exhaustion": 0.2,
+              "proc": 0.2,
+              "resource": 0.2,
+              "wear": 0.2
+            }
+          },
+          "lap4": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.06287425149700598,
+              "stagger": 0.1,
+              "push": 0.10843373493975902,
+              "exhaustion": 0.2,
+              "proc": 0.2,
+              "resource": 0.2,
+              "wear": 0.2
+            }
+          },
+          "rise": {
+            "hand": "main",
+            "surface": "head",
+            "solid": "haft",
+            "share": {
+              "damage": 0.7485029940119761,
+              "stagger": 0.6,
+              "push": 0.5662650602409638,
+              "exhaustion": 0.2,
+              "proc": 0.2,
+              "resource": 0.2,
+              "wear": 0.2
+            }
+          }
+        },
+        "momentum": {
+          "decay": 0,
+          "curve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              145,
+              96.66666666666667,
+              96.66666666666667
+            ]
+          ]
+        }
+      }
+    },
+    "openers": [
+      {
+        "when": [],
+        "target": {
+          "graph": "sketch:heavy",
+          "node": "special",
+          "entry": "catch"
+        }
+      }
+    ]
+  }
+}

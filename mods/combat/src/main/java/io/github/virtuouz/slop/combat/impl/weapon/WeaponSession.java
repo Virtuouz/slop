@@ -261,7 +261,10 @@ public final class WeaponSession {
     }
 
     public void release(Mob body) {
-        if (pins.remove(body) != null) BodyPose.recover(body);
+        if (pins.remove(body) != null) {
+            io.github.virtuouz.slop.combat.impl.weapon.lance.Carry.detach(body);
+            BodyPose.recover(body);
+        }
         nails.remove(body);
         held.remove(body, this);
     }
@@ -272,6 +275,17 @@ public final class WeaponSession {
     public record Impact(Vec3 travel, boolean wall, LivingEntity other) {}
 
     public Impact drive(Mob body, Vec3 goal, double speed, double damagePerSpeed, double fallback) {
+        return drive(body, goal, speed, damagePerSpeed, fallback, null);
+    }
+
+    /** Collect everyone crossed by a swinging load. Walls still end the hold. */
+    public Impact drive(
+            Mob body,
+            Vec3 goal,
+            double speed,
+            double damagePerSpeed,
+            double fallback,
+            java.util.Set<LivingEntity> crossed) {
         if (!active()
                 || held.get(body) != this
                 || fixed(body)
@@ -291,15 +305,15 @@ public final class WeaponSession {
                 wall = true;
                 break;
             }
-            other =
-                    level
-                            .getEntitiesOfClass(
-                                    LivingEntity.class,
-                                    next,
-                                    e -> e != body && e != owner && e.isAlive() && !e.isSpectator())
-                            .stream()
-                            .min(Comparator.comparingInt(Entity::getId))
-                            .orElse(null);
+            var contacts =
+                    level.getEntitiesOfClass(
+                            LivingEntity.class,
+                            next,
+                            e -> e != body && e != owner && e.isAlive() && !e.isSpectator());
+            if (crossed != null) {
+                for (var e : contacts) if (Targets.sweptUp(owner, e)) crossed.add(e);
+            } else
+                other = contacts.stream().min(Comparator.comparingInt(Entity::getId)).orElse(null);
             if (other != null) break;
             body.move(MoverType.SELF, step);
         }

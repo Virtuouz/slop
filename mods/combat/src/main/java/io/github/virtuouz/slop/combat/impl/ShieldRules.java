@@ -5,11 +5,14 @@ import io.github.virtuouz.slop.combat.impl.data.CombatData;
 import io.github.virtuouz.slop.combat.impl.data.Loaded;
 import io.github.virtuouz.slop.combat.impl.data.ShieldPartner;
 import java.util.Optional;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 public final class ShieldRules {
+    private static final ResourceLocation SWORD = ResourceLocation.parse("slop_combat:sword");
+
     private ShieldRules() {}
 
     public static double tempo() {
@@ -45,15 +48,21 @@ public final class ShieldRules {
 
     public static Optional<ShieldPartner> partner(Player player) {
         var shield = player.getOffhandItem();
-        var mark = shield.get(DataComponents.CUSTOM_DATA);
-        if (mark == null || !mark.copyTag().getBoolean("slop_knight") || !Blocks.isShield(shield))
-            return Optional.empty();
+        if (!Blocks.isShield(shield)) return Optional.empty();
         var data = player.registryAccess();
-        return Movesets.of(data, player.getMainHandItem())
-                .filter(found -> !found.moveset().twoHanded())
-                .flatMap(found ->
-                        data.registry(CombatData.SHIELD_PARTNERS)
-                                .flatMap(registry -> registry.getOptional(found.id())))
+        var main = player.getMainHandItem();
+        var style = Movesets.of(data, main);
+        if (style.isEmpty() || style.get().moveset().twoHanded()) return Optional.empty();
+        // A tagged sword can have its own solo moves. For untagged items like
+        // modular swords, require a named assignment rather than guessed stats.
+        if (!main.is(ItemTags.SWORDS)
+                && !(main.getItem() instanceof net.minecraft.world.item.SwordItem)
+                && !(style.get().id().equals(SWORD)
+                        && CombatData.assignment(data, main)
+                                .flatMap(entry -> entry.items())
+                                .isPresent())) return Optional.empty();
+        return data.registry(CombatData.SHIELD_PARTNERS)
+                .flatMap(registry -> registry.getOptional(SWORD))
                 .flatMap(Loaded::value);
     }
 
