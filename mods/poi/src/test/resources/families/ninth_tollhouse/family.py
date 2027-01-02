@@ -68,7 +68,7 @@ f.style("toll_timber", {
     "wall": of("calcite"), "base": of("cobblestone"), "trim": of("dark_oak_log"), "floor": of("spruce_planks"),
     "roof": of("deepslate_tiles"), "roof_stair": of("deepslate_tile_stairs"), "roof_slab": of("deepslate_tile_slab"),
     "support": of("dark_oak_log"), "accent": of("stripped_dark_oak_log"), "wall_stair": of("cobblestone_stairs"),
-    "rail": of("dark_oak_fence"), "foundation": of("cobblestone"), "path": of(("gravel", 3), ("coarse_dirt", 1)),
+    "rail": of("dark_oak_fence"), "foundation": of("cobblestone"), "path": of(("dirt_path", 3), ("coarse_dirt", 1)),
     "window": of("iron_bars"), "shutter": of("dark_oak_trapdoor"), "chimney": of("bricks"), "light": of("lantern"),
     "bar": of("mangrove_planks"), "stripe": of("birch_planks"),
     "wood": of("dark_oak_planks"), "stone": of("stone_bricks"), "cloth": of("gray_wool")},

@@ -719,6 +719,7 @@ the mod. `poiCheck` holds a pack against the `brief.json` beside it. `testbed/fi
 | `K-204` | A file of the pack was changed by hand. Move the change to the source, or delete the file |
 | `K-205` | A scene of `size` 0 would build nothing and say nothing |
 | `K-206` | A scene's biomes hold rivers, where it would stand on water |
+| `K-208` | A style has gravel or sand, which falls into a cellar that the path crosses |
 | `K-207` | `--check`: the pack isn't what the source gives |
 
 ### The walk

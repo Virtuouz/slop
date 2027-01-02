@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "2c813187560e7ae3ba1eac48847b29f29b8d6035d8a4792a981b0af7f02a6092",
+  "source": "6e902557b8dc76103c5c6223d26b19e0630986e84fbc29b55f58e6daa2497ef4",
   "files": {
     "data/slop_trial/slop_poi/piece/arms_rack.json": "62cc9a09c4cf34e754f96cec7fdb8525af0d58e6c19e4f33991a188df9076af8",
     "data/slop_trial/slop_poi/piece/bunk.json": "01c162f3bd8f9f2e57fb53955920b12e43c2766498c0e322a7b46546efadeee5",
@@ -23,7 +23,7 @@
     "data/slop_trial/slop_poi/room/holding_cell.json": "686cd1f22a07546a4853ad82c747728a9c8736743212052deee345e5aaadac61",
     "data/slop_trial/slop_poi/room/office.json": "e303a0f2f060d469851b96a300a78f485a12ce2ff26d1f18502f03f424563b08",
     "data/slop_trial/slop_poi/shape/toll.json": "77c804f0b7a05f754b09195b7ea7358e96727fa286bd297ed3ecacfa5e541d01",
-    "data/slop_trial/slop_poi/style/toll_timber.json": "8f380c2d814b8f4a5cf1d2e6efb6db5fef05e40d68455f921caaaf1678e40fe5",
+    "data/slop_trial/slop_poi/style/toll_timber.json": "0fd90c4b7c00c8f05b70b5018d0fbcb58b632e239a5d8ba708f836cd717e95ff",
     "data/slop_trial/structure/furniture/arms_rack_0.nbt": "6cb05989325f01d6985a90c17d132ba85fff7db6171ab8f3d0bc47b3d23246dd",
     "data/slop_trial/structure/furniture/arms_rack_1.nbt": "df37a6a19059fa2bbe54c66f80279e0a8c283ec9e86378fc0900ef33fa9b1104",
     "data/slop_trial/structure/furniture/arms_rack_2.nbt": "8870e72f67a4fa6fdbf91258df98e04b8ae6d9121c97449507dc8ecdae296e6d",

@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "b1a7e47f99dafada35a33dbc3897b68dce6c1d08cd5a0978e35f6440299e952b",
+  "source": "3e194c3f3758db64b8a1667d0fc4468a4e4d2569cd62adecc6c5901837a5307d",
   "files": {
     "data/slop_trial/slop_poi/piece/arms_rack.json": "62cc9a09c4cf34e754f96cec7fdb8525af0d58e6c19e4f33991a188df9076af8",
     "data/slop_trial/slop_poi/piece/bolt_store.json": "07a00465b3a4febfe045b5b57b93fe162e71ba382697bd9a78a5e2f96d27f0b8",
@@ -18,7 +18,7 @@
     "data/slop_trial/slop_poi/room/guardroom.json": "d955047ec7fbb7d9388b59e88d2f157a87f3f75bd3faff3da36cf4e753e76bd7",
     "data/slop_trial/slop_poi/room/porch.json": "7b37e0cb67a391a3035ace4fa15609758de7bd081319b70cd4a03814cff9dbfa",
     "data/slop_trial/slop_poi/shape/row.json": "d589a9c166325c4d1801b051645e0a95927816dfbdc3026b64d15daa2cf94ecb",
-    "data/slop_trial/slop_poi/style/watch_stone.json": "86ba79767ccfeb5cd197911f04e28af803d098db73ea39f052f26fed9d5c9bfb",
+    "data/slop_trial/slop_poi/style/watch_stone.json": "e2781f42bff057e437ab0851cef69c7c02fc990529305e73254e2ace2a8d81e2",
     "data/slop_trial/structure/furniture/arms_rack_0.nbt": "6cb05989325f01d6985a90c17d132ba85fff7db6171ab8f3d0bc47b3d23246dd",
     "data/slop_trial/structure/furniture/arms_rack_1.nbt": "df37a6a19059fa2bbe54c66f80279e0a8c283ec9e86378fc0900ef33fa9b1104",
     "data/slop_trial/structure/furniture/arms_rack_2.nbt": "8870e72f67a4fa6fdbf91258df98e04b8ae6d9121c97449507dc8ecdae296e6d",

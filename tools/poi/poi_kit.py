@@ -13,6 +13,7 @@ from pathlib import Path
 VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
 FAMILIES = ROOT / "mods/poi/src/test/resources/families"
+FALLS = {"gravel", "sand", "red_sand", "suspicious_sand", "suspicious_gravel"}
 MOST = 7  # blocks of a piece in each direction
 
 
@@ -99,6 +100,9 @@ class Family:
         return self.file("slop_poi/shape", name, data)
 
     def style(self, name, blocks, **data):
+        loose = [c["id"] for choices in blocks.values() for c in choices if c["id"].split(":")[1] in FALLS]
+        if loose:
+            raise KitError("K-208", f"{name}: {', '.join(loose)} falls into the cellar when the path crosses it")
         return self.file("slop_poi/style", name, {"blocks": blocks, **data})
 
     def purpose(self, name, **data):

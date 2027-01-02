@@ -20,7 +20,7 @@ f.style("watch_stone", {
     "wall": of("stone_bricks"), "base": of("cobbled_deepslate"), "trim": of("polished_andesite"), "floor": of("spruce_planks"),
     "roof": of("dark_oak_planks"), "roof_stair": of("dark_oak_stairs"), "roof_slab": of("dark_oak_slab"),
     "support": of("polished_andesite"), "accent": of("chiseled_stone_bricks"), "wall_stair": of("stone_brick_stairs"),
-    "rail": of("cobbled_deepslate_wall"), "foundation": of("cobbled_deepslate"), "path": of(("gravel", 3), ("coarse_dirt", 1)),
+    "rail": of("cobbled_deepslate_wall"), "foundation": of("cobbled_deepslate"), "path": of(("dirt_path", 3), ("coarse_dirt", 1)),
     "window": of("iron_bars"), "light": of("lantern"), "wood": of("dark_oak_planks"), "stone": of("deepslate_bricks"),
     "cloth": of("gray_wool")},
     roof_shapes=[{"id": "slop_poi:parapet"}], window_shapes=[{"id": "slop_poi:slit"}],

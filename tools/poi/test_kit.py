@@ -51,6 +51,7 @@ class KitTest(unittest.TestCase):
         self.fails("K-205", lambda: family.scene("a", block, "#x:dry", 8, 4, 1, size=0))
         self.fails("K-206", lambda: family.scene("a", block, "#minecraft:is_overworld", 8, 4, 1))
         self.fails("K-203", lambda: family.piece("b", "wall", kit.v({"s": "stone"}, ["s" * 8])))
+        self.fails("K-208", lambda: family.style("d", {"path": kit.of("gravel")}))
         family.shape("c")
         self.fails("K-202", lambda: family.shape("c"))
 

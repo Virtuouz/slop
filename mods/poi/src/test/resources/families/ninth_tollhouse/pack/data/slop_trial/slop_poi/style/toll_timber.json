@@ -50,7 +50,7 @@
     ],
     "path": [
       {
-        "id": "minecraft:gravel",
+        "id": "minecraft:dirt_path",
         "weight": 3
       },
       {

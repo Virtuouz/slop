@@ -104,10 +104,15 @@ final class Ground {
         }
         for (int x = box.from().x() - 1; x <= box.from().x() + box.width(); x++) {
             for (int z = box.from().z() - 1; z <= box.from().z() + box.length(); z++) {
-                if (job.pen().reaches(x, z)
-                        && job.setting().groundAt(x, z) == 1
-                        && !job.taken(x, 0, z, null)) {
-                    job.pen().set(x, 0, z, earth);
+                if (!job.pen().reaches(x, z) || job.taken(x, 0, z, null)) {
+                    continue;
+                }
+                job.pen().set(x, 0, z, earth);
+                // On a slope the walls would stand out of the hillside too.
+                for (int y = Math.max(box.from().y(), job.setting().groundAt(x, z) - 1);
+                        y < 0;
+                        y++) {
+                    job.pen().set(x, y, z, Blocks.DIRT.defaultBlockState());
                 }
             }
         }
