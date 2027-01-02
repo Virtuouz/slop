@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.virtuouz.slop.combat.api.Steering;
 import io.github.virtuouz.slop.combat.api.StepWay;
+import io.github.virtuouz.slop.combat.client.anchor.AnchorLinks;
 import io.github.virtuouz.slop.combat.client.effect.MoveTrails;
 import io.github.virtuouz.slop.combat.client.effect.Picture;
 import io.github.virtuouz.slop.combat.client.move.ClientRuns;
@@ -962,9 +963,11 @@ public final class MovePoses {
                 Stance.Solved step;
                 // Early recovery would pull the point to guard between slices of one drive.
                 double tick =
-                        LAYERS.joins() && !Lance.drawnClock(run.part().clip())
-                                ? state.motion.pickup(now, time)
-                                : now.tick();
+                        AnchorLinks.stride(
+                                run,
+                                LAYERS.joins() && !Lance.drawnClock(run.part().clip())
+                                        ? state.motion.pickup(now, time)
+                                        : now.tick());
                 var pose =
                         step =
                                 state.motion.sample(
@@ -1704,7 +1707,7 @@ public final class MovePoses {
                 Playing.Now now = loose(one.getValue(), time, side);
                 ItemStack stack =
                         side == Graph.Side.MAIN ? p.getMainHandItem() : p.getOffhandItem();
-                if (now != null && !stack.isEmpty()) {
+                if (now != null && !stack.isEmpty() && !AnchorLinks.owns(stack)) {
                     loose(context, p, stack, side, seen, now, time);
                 }
             }
