@@ -52,7 +52,8 @@ public final class WaitingPose {
     }
 
     static boolean blendsStride(Player p) {
-        return carriesTether(p) || io.github.virtuouz.slop.combat.client.effect.Chains.ends(p) != null;
+        return carriesTether(p)
+                || io.github.virtuouz.slop.combat.client.effect.Chains.ends(p) != null;
     }
 
     static boolean chainGuard(boolean riding, boolean crouching, boolean usingItem) {
