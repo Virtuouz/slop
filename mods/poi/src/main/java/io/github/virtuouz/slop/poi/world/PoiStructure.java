@@ -291,6 +291,13 @@ public final class PoiStructure extends Structure {
                 .filter(box -> volumes.stream().noneMatch(volume -> contains(volume, box)))
                 .forEach(all::add);
 
+        // The game levels the land for what is built level around the house, as for a house of a
+        // village.
+        place.setting().stream()
+                .flatMap(setting -> setting.around().stands().stream())
+                .filter(stand -> !stand.drape())
+                .forEach(stand -> all.add(bounds(place.origin(), stand.box(), 0)));
+
         List<BoundingBox> boxes = new ArrayList<>();
         for (BoundingBox bounds : all) {
             if (!within(start, bounds.inflatedBy(OVERHANG), place)) {

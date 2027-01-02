@@ -2,22 +2,13 @@ package io.github.virtuouz.slop.poi.world.outside;
 
 import io.github.virtuouz.slop.poi.planner.data.Exterior;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
-import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /** Rare things that make one place in many stand out. At most one of them is chosen. */
 final class Features {
     static final String LEANING_SPIRE = "slop_poi:leaning_spire";
     private static final String BROKEN_BRIDGE = "slop_poi:broken_bridge";
     private static final String GIBBET = "slop_poi:gibbet";
-    static final String TOLL_BAR = "slop_poi:toll_bar";
-
-    /** Steps from the door to the bar, beyond the hood, and how far up it stands. */
-    private static final int BAR_AT = 6;
-
-    private static final int BAR_LENGTH = 6;
 
     private Features() {}
 
@@ -62,64 +53,6 @@ final class Features {
                 return;
             }
         }
-    }
-
-    /**
-     * A striped bar over the path, standing open: it rises from a post with a weight on one side,
-     * and the post that it is let down on carries a lamp. Drawn after the path, high enough to walk
-     * below.
-     */
-    static void bar(Job job, String feature) {
-        Way way = job.way();
-        List<Integer> path = job.setting().path();
-        if (!feature.equals(TOLL_BAR) || way == null || path.size() < BAR_AT) {
-            return;
-        }
-        Palette paint = job.paint();
-        Pen pen = job.pen();
-        int feet = path.get(BAR_AT - 1);
-        for (int y = feet - 3; y <= feet + 3; y++) {
-            int x = way.x(BAR_AT, 2);
-            int z = way.z(BAR_AT, 2);
-            pen.set(x, y, z, paint.beam(x, y, z, Palette.SUPPORT, Direction.Axis.Y));
-            if (y <= feet + 1) {
-                int restX = way.x(BAR_AT, -2);
-                int restZ = way.z(BAR_AT, -2);
-                pen.set(
-                        restX,
-                        y,
-                        restZ,
-                        paint.beam(restX, y, restZ, Palette.SUPPORT, Direction.Axis.Y));
-                // The weight that keeps the bar up.
-                int backX = way.x(BAR_AT, 3);
-                int backZ = way.z(BAR_AT, 3);
-                pen.set(backX, y, backZ, paint.state(backX, y, backZ, Palette.FOUNDATION));
-            }
-        }
-        int lampX = way.x(BAR_AT, -2);
-        int lampZ = way.z(BAR_AT, -2);
-        if (paint.glows(lampX, feet + 2, lampZ)) {
-            pen.set(lampX, feet + 2, lampZ, paint.lantern(lampX, feet + 2, lampZ, false));
-        }
-        for (int i = 0; i < BAR_LENGTH; i++) {
-            int x = way.x(BAR_AT, 1 - i);
-            int z = way.z(BAR_AT, 1 - i);
-            Palette.Role role = i % 2 == 0 ? Palette.BAR : Palette.STRIPE;
-            for (int y = feet + 3 + i; y <= feet + 4 + i; y++) {
-                pen.set(x, y, z, paint.state(x, y, z, role));
-            }
-        }
-    }
-
-    /** What the bar needs beside and above the path, for whoever builds chunk by chunk. */
-    static BoundingBox reach(BlockPos origin, Way way, Setting setting) {
-        int feet = setting.path().get(Math.min(BAR_AT, setting.path().size()) - 1);
-        return BoundingBox.fromCorners(
-                origin.offset(way.x(BAR_AT, 3), feet - 3, way.z(BAR_AT, 3)),
-                origin.offset(
-                        way.x(BAR_AT, 2 - BAR_LENGTH),
-                        feet + 4 + BAR_LENGTH,
-                        way.z(BAR_AT, 2 - BAR_LENGTH)));
     }
 
     private static boolean clear(Job job, Job.Face face, int along, int y, int reach) {

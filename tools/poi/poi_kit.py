@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FAMILIES = ROOT / "mods/places/families"
 FALLS = {"gravel", "sand", "red_sand", "suspicious_sand", "suspicious_gravel"}
 MOST = 7  # blocks of a piece in each direction
+OUTSIDE = 32  # the same for a piece on the land
 
 
 def _module(name, path):
@@ -44,11 +45,47 @@ LANDS = {
 }
 
 
+def filled(block, theme=None, chance=1.0, most=None, table=None):
+    """For a piece's fill: this block has something in it, of a theme of Slop POI or of the room."""
+    return {"block": f"minecraft:{block}", **({"theme": theme if ":" in theme else f"slop_poi:{theme}"} if theme else {}),
+            **({"table": table} if table else {}), **({"chance": chance} if chance < 1 else {}), **({"most": most} if most else {})}
+
+
 class KitError(Exception):
     """Something the source can't mean. The code is explained in the mod's README."""
 
     def __init__(self, code, message):
         super().__init__(f"{code}: {message}")
+
+
+class Model:
+    """A drawing made block by block instead of layer by layer, for what is large or round. x to the east, y up, z to
+    the south, which is the front; positions may be negative."""
+
+    def __init__(self):
+        self.cells = {}
+
+    def put(self, x, y, z, block):
+        if block is None:
+            self.cells.pop((x, y, z), None)
+        else:
+            self.cells[x, y, z] = block
+        return self
+
+    def box(self, x0, y0, z0, x1, y1, z1, block):
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            for y in range(min(y0, y1), max(y0, y1) + 1):
+                for z in range(min(z0, z1), max(z0, z1) + 1):
+                    self.put(x, y, z, block(x, y, z) if callable(block) else block)
+        return self
+
+    def drawing(self):
+        low = [min(c[i] for c in self.cells) for i in range(3)]
+        high = [max(c[i] for c in self.cells) for i in range(3)]
+        names = {b: chr(0x100 + i) for i, b in enumerate(sorted(set(self.cells.values())))}
+        return ({c: b for b, c in names.items()},
+                [["".join(names.get(self.cells.get((x, y, z)), ".") for x in range(low[0], high[0] + 1))
+                  for z in range(low[2], high[2] + 1)] for y in range(low[1], high[1] + 1)])
 
 
 def between(low, high=None):
@@ -106,14 +143,22 @@ class Family:
 
     # Places with rooms.
 
-    def piece(self, name, at, *drawings, count=None, light=False):
-        ids = [self.structure(f"furniture/{self.name}/{name}_{i}", d) for i, d in enumerate(drawings)]
+    def piece(self, name, at, *drawings, count=None, light=False, fill=None):
+        drawings = [d.drawing() if isinstance(d, Model) else d for d in drawings]
+        most = OUTSIDE if at == "outside" else MOST
+        ids = [self.structure(f"furniture/{self.name}/{name}_{i}", d, most) for i, d in enumerate(drawings)]
         data = {"at": at, "structures": ids}
         if count:
             data["count"] = between(*count)
         if light:
             data["light"] = True
+        if fill:
+            data["fill"] = fill
         return self.file("slop_poi/piece", name, data)
+
+    def thing(self, name, *drawings, fill=None, **where):
+        """Something on the land around the house, for the things of a style's around."""
+        return {"piece": self.piece(name, "outside", *drawings, fill=fill), **where}
 
     def room(self, name, category, size, furniture, height=(4, 5), **more):
         sides = between(*size)
@@ -133,7 +178,8 @@ class Family:
     def purpose(self, name, **data):
         return self.file("slop_poi/purpose", name, data)
 
-    def poi(self, name, **data):
+    def poi(self, name, snug=True, **data):
+        data["snug"] = snug
         return self.file("slop_poi/poi", name, data)
 
     def ground(self, name, biomes, apron=4, max_slope=3):

@@ -36,6 +36,12 @@ public record RoomType(
     private static final Size DEFAULT_SIZE =
             new Size(new IntRange(3, 7), new IntRange(3, 7), new IntRange(3, 5));
 
+    /** The same with something else in it. */
+    public RoomType with(Inside other) {
+        return new RoomType(
+                category, size, pieces, count, maxDoors, requires, prefers, lifts, joins, other);
+    }
+
     public enum Group {
         REQUIRED,
         OPTIONAL,

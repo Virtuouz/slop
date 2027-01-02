@@ -5,5 +5,21 @@
   "slop_poi:chests/storeroom": -10,
   "slop_poi:chests/crypt": 5,
   "slop_poi:chests/valuables": 10,
-  "slop_poi:chests/hoard": 20
+  "slop_poi:chests/hoard": 20,
+  "slop_poi:themes/vault": 15,
+  "slop_poi:themes/kitchen": -10,
+  "slop_poi:themes/barracks": -5,
+  "slop_poi:themes/prison": -10,
+  "slop_poi:themes/storeroom": -10,
+  "slop_poi:themes/stable": -10,
+  "slop_poi:themes/small/kitchen": -15,
+  "slop_poi:themes/small/armory": -15,
+  "slop_poi:themes/small/barracks": -15,
+  "slop_poi:themes/small/study": -15,
+  "slop_poi:themes/small/chapel": -15,
+  "slop_poi:themes/small/prison": -15,
+  "slop_poi:themes/small/storeroom": -15,
+  "slop_poi:themes/small/toll": -15,
+  "slop_poi:themes/small/stable": -15,
+  "slop_poi:themes/small/workshop": -15
 }

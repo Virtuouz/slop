@@ -1,11 +1,7 @@
 {
   "category": "storage",
   "inside": {
-    "loot": [
-      {
-        "id": "slop_poi:chests/storeroom"
-      }
-    ]
+    "theme": "slop_poi:toll"
   },
   "pieces": {
     "slop_poi:any": [

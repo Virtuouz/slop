@@ -210,7 +210,7 @@ final class HistoryStep implements Step {
             int z = marker.pos().z() - from.z();
             if (space.inside(x, z)) {
                 space.stand(x, z);
-                if (marker.kind() == Marker.Kind.LOOT) {
+                if (marker.lid()) {
                     space.keep(
                             x + RoomSpace.dx(marker.facing()), z + RoomSpace.dz(marker.facing()));
                 }

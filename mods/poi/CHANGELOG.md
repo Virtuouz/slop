@@ -3,8 +3,14 @@
 - Scenes: things without rooms (`slop_poi:scene`), only on level and dry land. Three distances in the settings, for scenes,
   places and landmarks. A site on the surface can ask for good land around its walls too (`apron`).
 
-- Styles can have a striped toll bar over the path (`toll_bar`) and sod over cellars that reach out from under the house
-  (`sod`). Places without them stay as they were.
+- A road, a fence and things around the house (`outside.around`): carts, trees, towers, whatever a piece `outside` is built of.
+- Furniture can say where a guard or a captive stands. Guards keep to their posts, and the others no longer climb the furniture.
+- Any container of a piece can hold loot (`fill`), by theme: a kitchen's barrel has food, an armory's chest gear. With Slop Weapons
+  there are weapons that fit.
+- Locked, hidden and one-way doors are really shut, in styles with `doors`. A place can have a key (`key`), which lies in a chest, hangs in a
+  frame, or is carried or sold by somebody, and opens its doors and its vault.
+- Rooms can take the space of a house that none of them has (`snug`).
+- Styles can have sod over cellars that reach out from under the house (`sod`). Places without all these stay as they were.
 
 - Clarify structure search and construction messages.
 

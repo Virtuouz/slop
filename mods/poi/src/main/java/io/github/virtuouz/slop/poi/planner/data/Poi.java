@@ -13,6 +13,8 @@ import java.util.Optional;
  * @param floors how far it goes up and down from the entrance
  * @param maxMobs the most mobs that are placed in it
  * @param parts the {@code parts} file of a place made of several buildings
+ * @param key what opens its locked doors and vaults
+ * @param snug whether rooms grow into the space of the house that no room has
  */
 public record Poi(
         String purpose,
@@ -23,7 +25,9 @@ public record Poi(
         int rarity,
         Floors floors,
         int maxMobs,
-        Optional<String> parts) {
+        Optional<String> parts,
+        boolean snug,
+        Optional<Lock> key) {
     /** The kinds of site the mod has. Other mods can register more. */
     public static final List<String> SITE_KINDS =
             List.of(
@@ -55,12 +59,24 @@ public record Poi(
             int rarity,
             Floors floors,
             int maxMobs) {
-        this(purpose, styles, histories, site, size, rarity, floors, maxMobs, Optional.empty());
+        this(
+                purpose,
+                styles,
+                histories,
+                site,
+                size,
+                rarity,
+                floors,
+                maxMobs,
+                Optional.empty(),
+                false,
+                Optional.empty());
     }
 
     /** The same place with only these styles and histories to choose from. */
     public Poi choosing(List<Weighted> ofStyle, List<Weighted> ofHistory) {
-        return new Poi(purpose, ofStyle, ofHistory, site, size, rarity, floors, maxMobs, parts);
+        return new Poi(
+                purpose, ofStyle, ofHistory, site, size, rarity, floors, maxMobs, parts, snug, key);
     }
 
     public static final Codec<Poi> CODEC =
@@ -91,6 +107,11 @@ public record Poi(
                                                     .forGetter(Poi::maxMobs),
                                             Fields.ID
                                                     .optionalFieldOf("parts")
-                                                    .forGetter(Poi::parts))
+                                                    .forGetter(Poi::parts),
+                                            Fields.optional(Codec.BOOL, "snug", false)
+                                                    .forGetter(Poi::snug),
+                                            Fields.named(Lock.CODEC, "key")
+                                                    .optionalFieldOf("key")
+                                                    .forGetter(Poi::key))
                                     .apply(instance, Poi::new)));
 }

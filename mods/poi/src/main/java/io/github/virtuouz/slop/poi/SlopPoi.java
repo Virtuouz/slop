@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.poi;
 
+import io.github.virtuouz.slop.poi.impl.FittingLoot;
 import io.github.virtuouz.slop.poi.impl.PoiRegistries;
 import io.github.virtuouz.slop.poi.impl.Settings;
 import io.github.virtuouz.slop.poi.locate.LocateCommand;
@@ -23,6 +24,7 @@ public final class SlopPoi implements ModInitializer {
     @Override
     public void onInitialize() {
         PoiRegistries.register();
+        FittingLoot.register();
         PoiWorld.register();
         PoiCommands.register();
         LocateCommand.register();

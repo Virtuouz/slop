@@ -194,7 +194,7 @@ public final class FamilyGameTest implements FabricGameTest {
                             || pos.getX() == around.maxX()
                             || pos.getZ() == around.minZ()
                             || pos.getZ() == around.maxZ();
-            if (!edge) {
+            if (!edge || built(one, pos)) {
                 continue;
             }
             int ground = level.getHeight(Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ());
@@ -222,6 +222,22 @@ public final class FamilyGameTest implements FabricGameTest {
                     "%s at %s: floor %d, land around %d to %d, %d wet"
                             .formatted(one.family(), at(box), floor, low, high, wet));
         }
+    }
+
+    /** Whether a tower or the like of the yard stands there. */
+    private static boolean built(Found one, BlockPos pos) {
+        if (!(one.start().getPieces().get(0) instanceof PlanPiece piece)) {
+            return false;
+        }
+        BlockPos origin = piece.saved().origin();
+        return piece.saved().setting().stream()
+                .flatMap(setting -> setting.around().stands().stream())
+                .map(stand -> stand.box())
+                .anyMatch(box -> {
+                    int x = pos.getX() - origin.getX() - box.from().x();
+                    int z = pos.getZ() - origin.getZ() - box.from().z();
+                    return x >= 0 && x < box.width() && z >= 0 && z < box.length();
+                });
     }
 
     private static void end(

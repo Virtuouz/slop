@@ -3,10 +3,12 @@ package io.github.virtuouz.slop.poi.planner.plan;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.virtuouz.slop.poi.planner.data.Lock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 /**
@@ -24,7 +26,40 @@ public record Marker(Kind kind, String id, Pos pos, Facing facing, int spot) {
         MOB,
         BOSS,
         /** Carpets, hanging lamps and the like, which are in nobody's way. */
-        DECOR;
+        DECOR,
+        /** A mob that keeps watch on this spot, looking this way. */
+        POST,
+        /** A mob that is held here. */
+        CAPTIVE,
+        /**
+         * The key of the place, in what or whom another marker puts on the same block. Its id is
+         * one of {@link Lock#WAYS}.
+         */
+        KEY;
+    }
+
+    /** Between a container's block and its loot table. */
+    private static final String FILLED = "|";
+
+    /** The id of loot in something that isn't the room's plain chest. */
+    public static String filled(String block, String table) {
+        return block + FILLED + table;
+    }
+
+    /** What the loot is in, if it isn't a plain chest. */
+    public Optional<String> container() {
+        int bar = kind == Kind.LOOT ? id.indexOf(FILLED) : -1;
+        return bar < 0 ? Optional.empty() : Optional.of(id.substring(0, bar));
+    }
+
+    /** The loot table of loot. */
+    public String table() {
+        return id.substring(id.indexOf(FILLED) + 1);
+    }
+
+    /** Whether it is loot behind a lid, which needs room above and before it. */
+    public boolean lid() {
+        return kind == Kind.LOOT && container().map(block -> block.contains("chest")).orElse(true);
     }
 
     /** How many numbers a marker is saved as: what and which way it is, x, y, z and its spot. */

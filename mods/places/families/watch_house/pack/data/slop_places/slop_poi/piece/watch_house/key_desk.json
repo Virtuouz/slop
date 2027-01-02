@@ -1,5 +1,12 @@
 {
   "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "most": 1,
+      "theme": "slop_poi:prison"
+    }
+  ],
   "structures": [
     "slop_places:furniture/watch_house/key_desk_0",
     "slop_places:furniture/watch_house/key_desk_1"

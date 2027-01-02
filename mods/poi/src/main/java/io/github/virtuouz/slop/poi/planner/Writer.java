@@ -80,13 +80,33 @@ final class Writer {
         shift();
         heights();
         List<Room> rooms = rooms();
+        List<Volume> volumes = volumes();
+        List<Door> doors = doors();
+        List<Stairs> stairs = stairs();
+        // A door can be shut, a flight of stairs can't.
+        boolean shut =
+                context.recipe().styles().get(context.get(Key.THEME).style()).doors().isPresent();
+        if (shut && stairs.stream().anyMatch(flight -> flight.mark() != RoomMap.Mark.OPEN)) {
+            return false;
+        }
+        if (context.recipe().poi().snug()) {
+            List<Integer> widest = new ArrayList<>();
+            for (Room room : rooms) {
+                Size of = size[room.spot()];
+                widest.add(Math.min(of.width().max(), of.length().max()));
+            }
+            rooms = Snug.of(volumes, rooms, widest, doors, stairs, List.of(entrance()));
+            if (Hollow.largest(volumes, rooms, doors, stairs) >= Hollow.SEEN) {
+                return false;
+            }
+        }
         if (!keepsRules(rooms)) {
             return false;
         }
-        context.put(Key.VOLUMES, volumes());
+        context.put(Key.VOLUMES, volumes);
         context.put(Key.ROOMS, rooms);
-        context.put(Key.DOORS, doors());
-        context.put(Key.STAIRS, stairs());
+        context.put(Key.DOORS, doors);
+        context.put(Key.STAIRS, stairs);
         context.put(Key.OPENINGS, List.of(entrance()));
         // Nothing is put into the rooms yet; steps that do come after the layout.
         context.put(Key.MARKERS, List.of());

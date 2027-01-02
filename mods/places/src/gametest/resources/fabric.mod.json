@@ -5,7 +5,11 @@
   "name": "Slop Places tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["io.github.virtuouz.slop.poi.world.FamilyGameTest"]
+    "fabric-gametest": [
+      "io.github.virtuouz.slop.poi.world.FamilyGameTest",
+      "io.github.virtuouz.slop.poi.world.ResidentsGameTest",
+      "io.github.virtuouz.slop.poi.world.KeysGameTest"
+    ]
   },
   "mixins": ["slop_places_test.mixins.json"]
 }

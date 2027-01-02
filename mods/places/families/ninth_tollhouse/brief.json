@@ -17,5 +17,5 @@
     {"route": "office -> guardroom -> confiscated -> cellar"}
   ],
   "may_have": ["hidden_bypass"],
-  "never": ["boss", "lock"]
+  "never": ["boss"]
 }

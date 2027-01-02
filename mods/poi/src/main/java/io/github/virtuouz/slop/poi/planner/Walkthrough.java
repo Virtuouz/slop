@@ -1,5 +1,6 @@
 package io.github.virtuouz.slop.poi.planner;
 
+import io.github.virtuouz.slop.poi.planner.data.Lock;
 import io.github.virtuouz.slop.poi.planner.plan.Box;
 import io.github.virtuouz.slop.poi.planner.plan.Door;
 import io.github.virtuouz.slop.poi.planner.plan.Facing;
@@ -606,11 +607,24 @@ public final class Walkthrough {
         shut(new BitSet(), true);
         for (Marker marker : markers) {
             Pos pos = marker.pos();
-            if (marker.kind() == Marker.Kind.LOOT) {
-                if (!beside(reached, pos)) {
-                    add("a chest can't be reached", pos);
+            if (marker.kind() == Marker.Kind.LOOT
+                    || marker.kind() == Marker.Kind.KEY && marker.id().equals(Lock.FRAME)) {
+                // A barrel in the second row is opened from the floor too.
+                boolean there = beside(reached, pos);
+                for (int down = 1; down <= 2 && !there && !marker.lid(); down++) {
+                    there = beside(reached, new Pos(pos.x(), pos.y() - down, pos.z()));
                 }
-            } else if ((marker.kind() == Marker.Kind.MOB || marker.kind() == Marker.Kind.BOSS)
+                if (!there) {
+                    add(
+                            marker.kind() == Marker.Kind.KEY
+                                    ? "the key can't be reached"
+                                    : "a chest can't be reached",
+                            pos);
+                }
+            } else if ((marker.kind() == Marker.Kind.MOB
+                            || marker.kind() == Marker.Kind.BOSS
+                            || marker.kind() == Marker.Kind.POST
+                            || marker.kind() == Marker.Kind.CAPTIVE)
                     && !grid.fits(pos.x(), pos.y(), pos.z())) {
                 add("no room for " + marker.id(), pos);
             }
@@ -662,7 +676,7 @@ public final class Walkthrough {
             }
         }
         for (Marker chest : markers) {
-            if (chest.kind() == Marker.Kind.LOOT) {
+            if (chest.lid()) {
                 inTheWay(beside(chest.pos(), chest.facing(), 1), "furniture before a chest");
                 Pos pos = chest.pos();
                 inTheWay(new Pos(pos.x(), pos.y() + 1, pos.z()), "furniture on a chest");

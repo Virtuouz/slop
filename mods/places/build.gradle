@@ -1,9 +1,14 @@
 plugins { id 'slop.publish' }
 
+evaluationDependsOn(':core')
 evaluationDependsOn(':mods:poi')
+evaluationDependsOn(':mods:weapons')
 
 dependencies {
     gametestImplementation project(path: ':mods:poi', configuration: 'namedElements')
+    // For the weapons in chests. The mod runs without both.
+    gametestImplementation project(path: ':core', configuration: 'namedElements')
+    gametestImplementation project(path: ':mods:weapons', configuration: 'namedElements')
 }
 
 // Every folder in families/ is one family of places with a data pack of its own, which is all there

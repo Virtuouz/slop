@@ -14,6 +14,9 @@ import java.util.Optional;
  * @param carpet the block laid from the door to the first piece
  * @param boss what the room keeps space for if it is the goal
  * @param clear how many blocks inside each door nothing stands on
+ * @param theme the loot theme that gives {@code loot} and {@code small} if they aren't there
+ * @param small the table of filled barrels and the like that name none
+ * @param captives who is held where a piece has a place for a captive
  */
 public record Inside(
         List<Loot> loot,
@@ -21,7 +24,10 @@ public record Inside(
         List<Mob> mobs,
         Optional<String> carpet,
         Optional<Boss> boss,
-        int clear) {
+        int clear,
+        Optional<String> theme,
+        Optional<String> small,
+        List<Mob> captives) {
     public static final Inside NOTHING =
             new Inside(
                     List.of(),
@@ -29,11 +35,29 @@ public record Inside(
                     List.of(),
                     Optional.empty(),
                     Optional.empty(),
-                    1);
+                    1,
+                    Optional.empty(),
+                    Optional.empty(),
+                    List.of());
 
     public Inside {
         loot = List.copyOf(loot);
         mobs = List.copyOf(mobs);
+        captives = List.copyOf(captives);
+    }
+
+    /** The same with what its theme gives. */
+    public Inside with(LootTheme of) {
+        return new Inside(
+                loot.isEmpty() ? List.of(new Loot(of.table(), 0, 1)) : loot,
+                guards,
+                mobs,
+                carpet,
+                boss,
+                clear,
+                theme,
+                small.or(() -> Optional.of(of.of(false))),
+                captives);
     }
 
     /**
@@ -119,6 +143,17 @@ public record Inside(
                                                     .optionalFieldOf("boss")
                                                     .forGetter(Inside::boss),
                                             Fields.optional(Codec.intRange(1, 3), "clear", 1)
-                                                    .forGetter(Inside::clear))
+                                                    .forGetter(Inside::clear),
+                                            Fields.named(Fields.ID, "theme")
+                                                    .optionalFieldOf("theme")
+                                                    .forGetter(Inside::theme),
+                                            Fields.named(Fields.ID, "small")
+                                                    .optionalFieldOf("small")
+                                                    .forGetter(Inside::small),
+                                            Fields.optional(
+                                                            Mob.CODEC.listOf(),
+                                                            "captives",
+                                                            List.of())
+                                                    .forGetter(Inside::captives))
                                     .apply(instance, Inside::new)));
 }

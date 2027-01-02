@@ -105,7 +105,7 @@ final class Openings {
                         case FURNITURE, LOOT -> marker.pos().y() >= low - 1;
                         // A carpet under a window is in nobody's way.
                         case DECOR -> marker.pos().y() >= low;
-                        case MOB, BOSS -> false;
+                        case MOB, BOSS, POST, CAPTIVE, KEY -> false;
                     };
             if (stands) {
                 return true;

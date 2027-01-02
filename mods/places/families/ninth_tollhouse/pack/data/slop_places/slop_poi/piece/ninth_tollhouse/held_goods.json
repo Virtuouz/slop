@@ -1,5 +1,13 @@
 {
   "at": "wall",
+  "fill": [
+    {
+      "block": "minecraft:barrel",
+      "chance": 0.5,
+      "most": 2,
+      "theme": "slop_poi:toll"
+    }
+  ],
   "structures": [
     "slop_places:furniture/ninth_tollhouse/held_goods_0",
     "slop_places:furniture/ninth_tollhouse/held_goods_1"

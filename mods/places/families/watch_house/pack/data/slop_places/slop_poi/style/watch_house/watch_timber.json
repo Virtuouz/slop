@@ -1,0 +1,324 @@
+{
+  "blocks": {
+    "accent": [
+      {
+        "id": "minecraft:dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "base": [
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "chimney": [
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "cloth": [
+      {
+        "id": "minecraft:gray_wool",
+        "weight": 1
+      }
+    ],
+    "floor": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ],
+    "foundation": [
+      {
+        "id": "minecraft:cobbled_deepslate",
+        "weight": 1
+      }
+    ],
+    "light": [
+      {
+        "id": "minecraft:lantern",
+        "weight": 1
+      }
+    ],
+    "path": [
+      {
+        "id": "minecraft:dirt_path",
+        "weight": 3
+      },
+      {
+        "id": "minecraft:coarse_dirt",
+        "weight": 1
+      }
+    ],
+    "rail": [
+      {
+        "id": "minecraft:cobbled_deepslate_wall",
+        "weight": 1
+      }
+    ],
+    "roof": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ],
+    "roof_slab": [
+      {
+        "id": "minecraft:dark_oak_slab",
+        "weight": 1
+      }
+    ],
+    "roof_stair": [
+      {
+        "id": "minecraft:dark_oak_stairs",
+        "weight": 1
+      }
+    ],
+    "stone": [
+      {
+        "id": "minecraft:deepslate_bricks",
+        "weight": 1
+      }
+    ],
+    "support": [
+      {
+        "id": "minecraft:stripped_spruce_log",
+        "weight": 1
+      }
+    ],
+    "trim": [
+      {
+        "id": "minecraft:dark_oak_log",
+        "weight": 1
+      }
+    ],
+    "wall": [
+      {
+        "id": "minecraft:spruce_planks",
+        "weight": 1
+      }
+    ],
+    "wall_stair": [
+      {
+        "id": "minecraft:cobbled_deepslate_stairs",
+        "weight": 1
+      }
+    ],
+    "window": [
+      {
+        "id": "minecraft:iron_bars",
+        "weight": 1
+      }
+    ],
+    "wood": [
+      {
+        "id": "minecraft:dark_oak_planks",
+        "weight": 1
+      }
+    ]
+  },
+  "doors": {},
+  "outside": {
+    "around": {
+      "fence": {
+        "column": [
+          "minecraft:spruce_log[axis=y]",
+          "minecraft:spruce_log[axis=y]",
+          "minecraft:spruce_log[axis=y]"
+        ],
+        "every": 3,
+        "gaps": 0.03,
+        "out": 9,
+        "post": [
+          "minecraft:spruce_log[axis=y]",
+          "minecraft:spruce_log[axis=y]",
+          "minecraft:spruce_log[axis=y]",
+          "minecraft:spruce_log[axis=y]",
+          "minecraft:spruce_fence"
+        ]
+      },
+      "road": {
+        "blocks": [
+          {
+            "id": "minecraft:dirt_path",
+            "weight": 6
+          },
+          {
+            "id": "minecraft:coarse_dirt",
+            "weight": 2
+          },
+          {
+            "id": "minecraft:rooted_dirt",
+            "weight": 1
+          }
+        ],
+        "length": 24,
+        "out": 13,
+        "width": 3,
+        "worn": 0.15
+      },
+      "things": [
+        {
+          "along": {
+            "max": 8,
+            "min": 6
+          },
+          "from": "front",
+          "out": {
+            "max": 2,
+            "min": 1
+          },
+          "piece": "slop_places:watch_house/tower"
+        },
+        {
+          "along": {
+            "max": -5,
+            "min": -7
+          },
+          "from": "front",
+          "out": {
+            "max": 4,
+            "min": 2
+          },
+          "piece": "slop_places:watch_house/cage"
+        },
+        {
+          "along": {
+            "max": 4,
+            "min": -4
+          },
+          "from": "left",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:watch_house/dummies"
+        },
+        {
+          "along": {
+            "max": -9,
+            "min": -13
+          },
+          "from": "front",
+          "out": {
+            "max": 3,
+            "min": 3
+          },
+          "piece": "slop_places:watch_house/cook_fire"
+        },
+        {
+          "along": {
+            "max": 7,
+            "min": -7
+          },
+          "from": "back",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:watch_house/wood_pile",
+          "turn": 2
+        },
+        {
+          "along": {
+            "max": 5,
+            "min": -5
+          },
+          "from": "right",
+          "out": {
+            "max": 4,
+            "min": 3
+          },
+          "piece": "slop_places:watch_house/loot_cart"
+        },
+        {
+          "along": {
+            "max": -3,
+            "min": -3
+          },
+          "drape": true,
+          "from": "road",
+          "out": {
+            "max": -4,
+            "min": -4
+          },
+          "piece": "slop_places:watch_house/banner_left"
+        },
+        {
+          "along": {
+            "max": 3,
+            "min": 3
+          },
+          "drape": true,
+          "from": "road",
+          "out": {
+            "max": -4,
+            "min": -4
+          },
+          "piece": "slop_places:watch_house/banner_right"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "from": "right",
+          "out": {
+            "max": 13,
+            "min": 11
+          },
+          "piece": "slop_places:watch_house/dead_tree"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "drape": true,
+          "from": "left",
+          "out": {
+            "max": 14,
+            "min": 11
+          },
+          "piece": "slop_places:watch_house/stump"
+        },
+        {
+          "along": {
+            "max": 9,
+            "min": -9
+          },
+          "drape": true,
+          "from": "back",
+          "out": {
+            "max": 14,
+            "min": 11
+          },
+          "piece": "slop_places:watch_house/stump_2"
+        }
+      ]
+    },
+    "roof": {
+      "belfry": false,
+      "crest": false
+    },
+    "sod": true,
+    "walls": {
+      "base": 2,
+      "cornice": "slop_poi:none",
+      "spacing": 4,
+      "support": "slop_poi:timber"
+    }
+  },
+  "roof_shapes": [
+    {
+      "id": "slop_poi:steep"
+    }
+  ],
+  "window_shapes": [
+    {
+      "id": "slop_poi:slit"
+    }
+  ]
+}

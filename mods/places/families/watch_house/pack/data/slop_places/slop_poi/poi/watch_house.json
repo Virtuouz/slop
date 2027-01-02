@@ -14,6 +14,26 @@
       "id": "slop_poi:occupied"
     }
   ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:frame",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:guard",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:captive"
+      },
+      {
+        "id": "slop_poi:chest"
+      }
+    ],
+    "lore": "Three hooks, and never three keys.",
+    "name": "Watch House Key"
+  },
   "purpose": "slop_places:watch_house/watch_house",
   "site": {
     "biomes": [
@@ -39,9 +59,10 @@
       "min": 19
     }
   },
+  "snug": true,
   "styles": [
     {
-      "id": "slop_places:watch_house/watch_stone"
+      "id": "slop_places:watch_house/watch_timber"
     }
   ]
 }

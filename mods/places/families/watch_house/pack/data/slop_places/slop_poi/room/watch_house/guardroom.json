@@ -5,11 +5,7 @@
       "max": 2,
       "min": 1
     },
-    "loot": [
-      {
-        "id": "slop_poi:chests/barracks"
-      }
-    ]
+    "theme": "slop_poi:barracks"
   },
   "pieces": {
     "slop_poi:any": [

@@ -1,20 +1,24 @@
 {
   "branches": {
-    "max": 1,
-    "min": 0
+    "max": 2,
+    "min": 1
   },
   "loops": {
     "max": 0,
     "min": 0
   },
   "room_count": {
-    "max": 5,
-    "min": 4
+    "max": 6,
+    "min": 5
   },
   "rooms": {
     "optional": [
       {
         "id": "slop_poi:storeroom"
+      },
+      {
+        "id": "slop_places:watch_house/kitchen",
+        "weight": 4
       }
     ],
     "required": [
@@ -26,6 +30,9 @@
       },
       {
         "id": "slop_places:watch_house/guardroom"
+      },
+      {
+        "id": "slop_places:watch_house/armory"
       },
       {
         "id": "slop_places:watch_house/cell_block"

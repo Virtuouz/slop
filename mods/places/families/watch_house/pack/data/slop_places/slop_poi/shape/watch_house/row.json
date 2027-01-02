@@ -4,6 +4,10 @@
     "max": 1,
     "min": 1
   },
+  "locks": {
+    "max": 1,
+    "min": 1
+  },
   "loop_kinds": {
     "open": 1,
     "secret": 0,

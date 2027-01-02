@@ -87,6 +87,10 @@ def film(script, poi, folder, seed, row):
     dx, dz = STEPS[way["facing"]]
     wx, wy, wz = middle(way["box"])
     door = lambda away, side, up: at(wx + dx * away - dz * side, wy + up, wz + dz * away + dx * side)  # noqa: E731
+    script.shot("far", door(60, 18, 1.62 + 4), door(0, 0, 5), 80)
+    script.shot("road", door(15, 24, 2.4), door(11, 0, 2.2), 60)
+    script.shot("yard", door(20, 20, 13), door(-6, 0, 1), 30)
+    script.shot("behind", door(-34, -16, 11), door(-8, 0, 1), 30)
     script.shot("approach", door(17, 7, 1.62), door(0, 0, 3.4), 60)
     script.shot("front", door(13, 0, 1.62), door(0, 0, 3.2))
     script.shot("threshold", door(2.5, 0, 1.62), door(-5, 0, 1.3))

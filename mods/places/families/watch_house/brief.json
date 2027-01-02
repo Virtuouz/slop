@@ -4,12 +4,15 @@
   "namespace": "slop_places",
   "title": "The Watch House",
   "status": "building",
-  "fantasy": "Not a family of its own: the illager rooms of tools/poi/illagers.py in another style, to see that they fit anywhere.",
-  "decision": "Go in under the loopholes, or around.",
+  "fantasy": "A palisade on the road, where people go in and wait until somebody pays for them.",
+  "decision": "Go in under the loopholes, or climb the palisade and take the keeper of the key alone.",
   "scale": "small",
   "site": "surface",
   "combat": "medium",
+  "silhouette": "A watch tower with a fire on its roof, over a long low house behind a palisade",
+  "principal_room": "The cells: one of straw, and one that somebody has paid for",
+  "trace_of_use": "Three hooks for the keys, across from the bars",
   "must_have": [{"route": "porch -> gate_hall -> guardroom -> cell_block"}],
   "may_have": [],
-  "never": ["boss", "lock"]
+  "never": ["boss"]
 }

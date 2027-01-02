@@ -50,6 +50,8 @@ look like `{ "min": 1, "max": 3 }`. A size is `width`, `length` and `height` ran
 | `floors` | Storeys besides the entrance's: `{ "up": {min, max}, "down": {min, max} }`, 0 to 16. A half left out is none. Without `floors`: up to 8 up, none down |
 | `rarity` | 1 (default) is common; 4 is chosen a quarter as often |
 | `max_mobs` | Most mobs placed in one place, 12 by default |
+| `key` | The [key](#keys-and-vaults) of its locked doors and vaults |
+| `snug` | `true` lets rooms grow into the space of the house that none has, and draws a layout again that still walls some off. Off by default, so that older places keep their plans |
 | `parts` | A [`parts` file](#partsnamejson-a-large-place-of-several-buildings), for a large place of several buildings. `purpose` is then only a name and `floors` isn't read: every part has its own |
 
 #### `site`
@@ -250,10 +252,11 @@ Every category brings rules, so that a room with nothing but a category ends up 
 
 | Field | |
 |---|---|
-| `at` | Required: `wall`, `corner`, `middle`, `ceiling` or `floor` (anywhere; what a player steps over may lie before a door) |
+| `at` | Required: `wall`, `corner`, `middle`, `ceiling` or `floor` (anywhere; what a player steps over may lie before a door). `outside` is for the land [around a house](#around-the-house) |
 | `structures` | Required: structure files, the best one first; the first that fits is used |
 | `count` | Fewest and most of it in a room, one by default. Large rooms get more of a piece that allows more than one |
 | `light` | `true` for a piece that is only there for the light; it is missing where the room is dark |
+| `fill` | Which of its containers hold something, see [Filled containers](#filled-containers) |
 
 To make one, build it in the game and save it with a structure block, no wider, longer or higher
 than 7 blocks:
@@ -266,7 +269,10 @@ than 7 blocks:
   of it. A **campfire** on the lowest layer is a fireplace.
 - Build with oak, stone bricks, red wool (and red carpet, banners, beds) and lanterns. The red is
   built brown, and a style swaps all of them for its own, see below. Everything else stays as built.
-- Other block entities keep no contents. Entities are not saved.
+- Other block entities keep no contents unless `fill` names them. Entities are not saved.
+- A **structure block in data mode** says where somebody stands. Its text is `guard` or `captive`, then, if you like, the side it
+  looks to (`north`, `east`, `west`; the front is the default) and a mob: `guard east minecraft:vindicator`.
+- With the text `key` it is where the place's [key](#keys-and-vaults) may hang, in a frame: an empty block before the wall.
 
 A structure block saves to `<world>/generated/<namespace>/structures/<name>.nbt`, which works in
 that world right away (after a restart). For a data pack, copy it to
@@ -286,10 +292,51 @@ The `inside` of a room file, all optional:
 | `clear` | How many blocks inside each door nothing stands on, 1 to 3; one by default. More lets a small room be seen before one is in it |
 | `boss` | `{ "id": ..., "width": 3, "length": 3, "height": 4 }`, see below |
 
-The entrance gets no mobs. Deeper rooms get theirs first, up to the place's `max_mobs`.
+| `theme` | A [loot theme](#filled-containers), instead of `loot` and `small` |
+| `small` | The loot table of filled barrels that name none |
+| `captives` | Who is held where a piece has a place for a captive, written as `mobs` |
+
+Guards fill the posts of the room's pieces first, and every post is manned as long as `max_mobs` allows. They stay there, come
+back after a fight and look where the post looks. The others walk about, never over the furniture. The entrance gets no mobs but
+those at its posts. Deeper rooms get theirs first, up to the place's `max_mobs`.
+
+The first place for a captive always has somebody, each further one more often than not, and none where the place was left or burned.
+Guards never go for a captive, nor a captive for them; players are free to open the bars.
+
 The [history](#historynamejson-what-happened-since) can change the guards and loot.
 
 Ways to doors, chests and stairs always stay free, and nothing shuts off a part of the floor.
+
+### Filled containers
+
+A chest on the floor always has loot. Everything else that holds items, such as a barrel, is empty unless its piece says more:
+
+`"fill": [{ "block": "minecraft:barrel", "theme": "slop_poi:kitchen", "chance": 0.5, "most": 2 }]`
+
+`chance` is for each of them (1 by default), `most` for one piece. With `table` it is a loot table instead of a theme. With neither
+it is what the room has: its `small`, else what its chests have near the entrance, else the history's. At most three barrels of a room are
+filled, only such as can be opened from the floor, and none of them takes the place of the room's one good chest. For a chest
+`fill` says what is in it instead of the room's loot.
+
+A theme is a file `loot_theme/<name>.json`: `{ "table": "<for a chest>", "small": "<for a barrel>" }`. The mod has `kitchen`, `armory`,
+`barracks`, `study`, `chapel`, `prison`, `storeroom`, `toll`, `stable` and `workshop`, written by
+[`tools/loot_themes.py`](tools/loot_themes.py). A pack may bring more or replace any of them.
+
+The loot function `slop_poi:fitting` asks another mod for gear: `from` is its loot function, `registry` where its types are and
+`types` which of them fit. Types that don't exist are passed over, and without the mod there is nothing, so our tables name weapons of
+Slop Weapons and work without it.
+
+### Keys and vaults
+
+`"key": { "name": "Toll Key", "lore": "Paid in full.", "item": "minecraft:trial_key", "held": [{ "id": "slop_poi:guard", "weight": 2 }] }`
+
+Only `name` is required. The map of a place says in which room the key is; `held` says how: `slop_poi:chest` (in any of its containers),
+`guard` (who carries and always drops it), `captive` (a villager sells it for emeralds, and buys bread) or `frame`. All four are possible without
+`held`, and where a room has no place for one of them it is another. Places of the same file share their key.
+
+The key opens and shuts the place's locked doors as often as one likes. It also fits a `minecraft:vault` in a piece whose
+`fill` names a table: each player gets that loot once, for one key. `slop_poi:themes/vault` is such a table. A place with a vault or a locked
+door but without a key, or whose key can't be reached, gets no plan.
 
 ### Boss slots
 
@@ -324,6 +371,11 @@ so that what other mods add to vanilla chests turns up too.
 | `blocks` | Choices of blocks for each of `wall`, `base`, `trim`, `floor` and `roof`; more roles are allowed. For furniture: `wood` (planks, swaps all oak), `stone` (bricks, swaps stone bricks, stairs, slabs and walls), `cloth` (wool, swaps the red) and `light` (swaps lanterns); the first block of each counts |
 | `roof_shapes`, `window_shapes` | Choices of shape names |
 | `outside` | Optional, see below. Without it a place is a plain shell |
+| `doors` | What is built where the plan has a locked, hidden or one-way door. Without it all of them are open doorways |
+
+With `doors` a locked door is an iron one (`door` names another) that opens to the key and has a button inside; a one-way door has a
+lever on its inner side, and a hidden one is behind one of the `paintings`, each one wide and two high. Without `paintings` the wall goes on there,
+of the role `hidden` if the style has it, and is to be broken through. Players who break blocks get in anywhere; that is fine.
 
 Roof shapes are `slop_poi:steep` (a gable), `cone` (a spire, only on a volume that is close to
 square, else a gable), `parapet` (flat, with battlements) and `ruined` (fallen in from the ridge).
@@ -347,13 +399,28 @@ Everything in it is optional.
 | `roof.turrets` | false | Turrets with spires hung on the corners of the larger parts, not on all of them |
 | `roof.crest` | false | Spikes along the ridges |
 | `roof.belfry` | true | A bell tower on the front of a low, wide hall, where nothing else stands up |
-| `features` | none | `[{ "id": ..., "chance": 0.1, "purposes": [] }]` with `slop_poi:leaning_spire`, `broken_bridge`, `gibbet` or `toll_bar` (a striped bar over the path, standing open; its blocks are the roles `bar` and `stripe`). A place has at most one |
+| `features` | none | `[{ "id": ..., "chance": 0.1, "purposes": [] }]` with `slop_poi:leaning_spire`, `broken_bridge` or `gibbet`. A place has at most one |
 | `sod` | false | Covers cellars that reach out from under the house with the land's top block. Without it their ceiling lies bare |
+| `around` | nothing | The road, fence and things [around the house](#around-the-house) |
 
 Besides the roles above the outside knows `roof_stair`, `roof_slab`, `support`, `accent`,
 `foundation`, `path`, `wall_stair`, `path_stair`, `rail`, `window`, `shutter`, `glow` (a block behind the
 slots of turrets and bell towers; without it they stay dark), `chimney`, `smoke`,
 `chain` and `light`. Each has a default.
+
+#### Around the house
+
+`outside.around`, every part optional. What is chosen is saved with the place, and everything follows the land.
+
+| Field | |
+|---|---|
+| `road` | `{ "out": 6, "width": 3, "length": 24, "worn": 0.2, "blocks": [...] }`: crosses the path from the door, so many blocks before the house, fades out at both ends; `worn` is the share that is gone |
+| `fence` | `{ "out": 5, "column": [...], "post": [...], "every": 4, "gaps": 0.1, "sides": ["front", "left", "right", "back"] }`: blocks from the ground up, a post at each corner and beside the way in |
+| `things` | `[{ "piece": ..., "from": "front", "out": {min, max}, "along": {min, max}, "chance": 1, "turn": 0, "sink": 0, "drape": false }]`. `from` is a side of the house or `road`; `along` counts from the middle, to the right as one looks out. `drape` lets each column lie on its own ground, else the land is levelled under it |
+
+A thing is a piece with `"at": "outside"`, up to 32 blocks in each direction, its front to the south. All its blocks stay as they are, apart from
+the style's wood, stone, cloth and light. Posts and `fill` work in it too; both have to name the mob and the loot, as there is no room
+to ask. Things that find no free, level and dry spot are missing.
 
 Two roofs that meet: the taller part's walls win, and a lower roof stops against them. A side
 building's ridge runs towards the wall it leans on. A chimney rises above every furniture marker
@@ -717,7 +784,8 @@ light. Each finding is a line of JSON, also in `findings.jsonl` beside `numbers.
 | `R-104` | A file can't be read |
 | `P-101` | Seeds without a plan, with the reason that came most often. An error above 1 in 10, else a warning |
 | `D-101` | A clue of the brief is missing from some plans, and the step that lost it |
-| `D-201` | Warning: the plan has hidden, locked or one way doors, which are built as open doorways |
+| `L-101` | Floor inside the house that belongs to no room and is walled off |
+| `D-201` | Warning: the plan has hidden, locked or one way doors, and its style has no `doors`: they are built as open doorways |
 
 What it can't see: the land, other mods' blocks, and whether a room looks like anything.
 

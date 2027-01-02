@@ -89,7 +89,7 @@ public final class LayoutStep implements Step {
 
     @Override
     public Set<Key<?>> inputs() {
-        return Set.of(Key.ROOM_MAP, Key.SPOT_FACTS);
+        return Set.of(Key.THEME, Key.ROOM_MAP, Key.SPOT_FACTS);
     }
 
     @Override

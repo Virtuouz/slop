@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import io.github.virtuouz.slop.poi.planner.data.History;
+import io.github.virtuouz.slop.poi.planner.data.LootTheme;
 import io.github.virtuouz.slop.poi.planner.data.Parts;
 import io.github.virtuouz.slop.poi.planner.data.Piece;
 import io.github.virtuouz.slop.poi.planner.data.Poi;
@@ -121,7 +122,8 @@ public final class PictureTool {
                         shapes,
                         tags(pack),
                         pieces,
-                        parts),
+                        parts,
+                        folder(pack, Catalog.LOOT_THEME, LootTheme.CODEC, broken)),
                 known);
     }
 

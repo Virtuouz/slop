@@ -18,6 +18,27 @@
       "id": "slop_poi:abandoned"
     }
   ],
+  "key": {
+    "held": [
+      {
+        "id": "slop_poi:guard",
+        "weight": 3
+      },
+      {
+        "id": "slop_poi:chest",
+        "weight": 2
+      },
+      {
+        "id": "slop_poi:frame",
+        "weight": 2
+      },
+      {
+        "id": "slop_poi:captive"
+      }
+    ],
+    "lore": "Paid in full, it says. By whom it doesn't.",
+    "name": "Toll Key"
+  },
   "purpose": "slop_places:ninth_tollhouse/tollhouse",
   "site": {
     "biomes": [
@@ -43,6 +64,7 @@
       "min": 17
     }
   },
+  "snug": true,
   "styles": [
     {
       "id": "slop_places:ninth_tollhouse/toll_timber"

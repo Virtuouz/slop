@@ -939,9 +939,11 @@ Keys. Textured renders. Hot reload of registry files. Land shaping outside the f
 |---|---|---|---|
 | Q1 | Where do shipped places live? | In a new data-only mod, `mods/places`, on by default. POI stays an engine that changes no world | T10 as planned |
 | Q2 | Should players meet places more often? | Yes, in three tiers: many small scenes, today's rate for ordinary places, rare landmarks. The rates must be easy to tune | T15; each tier's spacing sits in one place, and the density table of T14 is made again after every change |
-| Q3 | What is a key? | An item, because it can lie in a chest, hang in a frame, be traded by a villager or be dropped by a slain guard. Players can break blocks, so a locked passage is mostly storytelling. A key's real use is a locked chest in the manner of the trial chambers' vault | T17 below. Locked doorways in the builder stay out |
+| Q3 | What is a key? | An item, because it can lie in a chest, hang in a frame, be traded by a villager or be dropped by a slain guard. Players can break blocks, so a locked passage is mostly storytelling. A key's real use is a locked chest in the manner of the trial chambers' vault | T17 below. Since step 4 the builder also shuts locked, hidden and one-way doors, in styles that ask for it |
 
-**T17 *(proposed)*, keys with a use.** One key item per family or region and a vault-like chest that takes it. Probe first: vanilla's
+**T17 *(built)*, keys with a use.** A place names its key (`key`): an item with its own name that lies in a container, hangs in a frame, is
+carried by a guard, who drops it, or sold by a captive. It opens the place's locked doors, as often as one likes, and its vaults, once for each
+player. The vault is the game's own block; all places of one family share a key. What was planned: One key item per family or region and a vault-like chest that takes it. Probe first: vanilla's
 vault block has a configurable key item and loot table and pays each player once, so data alone may be enough. *Unknown:*
 whether furniture pieces keep the block's stored settings when placed. Accepted when a key found in a place opens its
 chest once for each of two players, a wrong key does nothing, and a place whose key can't be reached is refused by the
@@ -962,7 +964,7 @@ Checked with two packs made for this and `poiCheck` (planning and blocks only, n
 | Two sides in one place | **Partly.** Each room can name its own `mobs`. Whether they fight is up to Slop Factions, which is off by default and leaves bosses out | `mods/factions/README.md` |
 | Guards at a loophole, a desk, a door | **Gap.** Guards stand at any free spot of a room, and never in the entrance | `FurnishStep.java:639`; seen in the game at the illagers' mantlet |
 
-**T18 *(proposed, phase 2)*, a place to stand.** The 25 families need the last gap and the prisoner: a furniture piece may mark one free
+**T18 *(built)*, a place to stand.** The 25 families need the last gap and the prisoner: a furniture piece may mark one free
 cell as the post of a guard or of a captive, with a mob of its own choice. Accepted when a guard stands behind the loophole in
 every plan that has both, and a captive behind closed bars is still there after a restart. Needs T1, T2. Fallback: as today.
 The rest stays on the list until a family asks for it: higher rooms in single buildings, slots outside the goal room, and a tie to

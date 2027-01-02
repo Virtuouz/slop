@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The {@code outside} of a {@code style} file: how walls, roofs and windows are shaped. A style
@@ -12,12 +13,18 @@ import java.util.Map;
  * @param windows a window by room category or room id; other rooms use the style's {@code
  *     window_shapes}
  * @param features rare things that only a few places have
+ * @param around what lies around a single building on the land
  * @param sod whether the land's top block covers cellars that reach out from under the house
  */
 public record Exterior(
-        Walls walls, Roof roof, Map<String, String> windows, List<Feature> features, boolean sod) {
+        Walls walls,
+        Roof roof,
+        Map<String, String> windows,
+        List<Feature> features,
+        boolean sod,
+        Optional<Around> around) {
     public Exterior(Walls walls, Roof roof, Map<String, String> windows, List<Feature> features) {
-        this(walls, roof, windows, features, false);
+        this(walls, roof, windows, features, false, Optional.empty());
     }
 
     /**
@@ -122,8 +129,7 @@ public record Exterior(
                                                                     "feature",
                                                                     "leaning_spire",
                                                                     "broken_bridge",
-                                                                    "gibbet",
-                                                                    "toll_bar"),
+                                                                    "gibbet"),
                                                             "id")
                                                     .forGetter(Feature::id),
                                             Fields.optional(Codec.doubleRange(0, 1), "chance", 0.1)
@@ -156,6 +162,9 @@ public record Exterior(
                                             Fields.optional(FEATURE.listOf(), "features", List.of())
                                                     .forGetter(Exterior::features),
                                             Fields.optional(Codec.BOOL, "sod", false)
-                                                    .forGetter(Exterior::sod))
+                                                    .forGetter(Exterior::sod),
+                                            Around.CODEC
+                                                    .optionalFieldOf("around")
+                                                    .forGetter(Exterior::around))
                                     .apply(instance, Exterior::new)));
 }

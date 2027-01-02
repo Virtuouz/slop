@@ -42,6 +42,8 @@ public final class PoiWorld {
     public static void register() {
         BossSlotTicker.register();
         WayLeaves.register();
+        Watch.register();
+        Locks.register();
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, id("place"), STRUCTURE);
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, id("scene"), SCENE);
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, id("place"), PIECE);

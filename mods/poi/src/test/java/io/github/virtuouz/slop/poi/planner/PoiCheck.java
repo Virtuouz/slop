@@ -27,6 +27,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -239,6 +240,9 @@ public final class PoiCheck {
         Map<String, List<Long>> marked = new TreeMap<>();
         Map<String, List<Long>> without = new TreeMap<>();
         Map<String, Integer> rooms = new TreeMap<>();
+        Map<String, Integer> markers = new TreeMap<>();
+        List<Long> hollow = new ArrayList<>();
+        int emptiest = 0;
         int plans = 0;
         int drawn = 0;
         long most = 0;
@@ -269,11 +273,31 @@ public final class PoiCheck {
             Plan plan = result.plan().get();
             plans++;
             survival.finish(plan);
+            plan.markers()
+                    .forEach(m ->
+                            markers.merge(
+                                    Keys.vault(m)
+                                            ? "vault"
+                                            : m.container().isPresent()
+                                                    ? "filled"
+                                                    : m.kind().name().toLowerCase(Locale.ROOT),
+                                    1,
+                                    Integer::sum));
+            int empty = Hollow.largest(plan);
+            emptiest = Math.max(emptiest, empty);
+            if (empty >= Hollow.SEEN) {
+                hollow.add(seed);
+            }
             plan.map()
                     .spots()
                     .forEach(s -> s.room().ifPresent(r -> rooms.merge(r, 1, Integer::sum)));
             for (RoomMap.Connection way : plan.map().connections()) {
                 if (way.mark() != RoomMap.Mark.OPEN) {
+                    markers.merge(
+                            "door_" + way.mark().name().toLowerCase(Locale.ROOT), 1, Integer::sum);
+                }
+                boolean built = recipe.styles().get(plan.theme().style()).doors().isPresent();
+                if (way.mark() != RoomMap.Mark.OPEN && !built) {
                     List<Long> seeds =
                             marked.computeIfAbsent(way.mark().name(), m -> new ArrayList<>());
                     if (seeds.isEmpty() || seeds.get(seeds.size() - 1) != seed) {
@@ -322,6 +346,21 @@ public final class PoiCheck {
                                 "the clue " + name + " is missing",
                                 "A chest in the piece keeps it through the history; a narrow second"
                                         + " version fits a room with many doors.")));
+        if (!hollow.isEmpty()) {
+            findings.add(
+                    new Finding(
+                            "L-101",
+                            hollow.size() > planned * OFTEN ? "error" : "warning",
+                            recipe.id(),
+                            "layout",
+                            hollow,
+                            share(hollow.size(), planned),
+                            "poi/" + recipe.id(),
+                            "up to " + emptiest + " blocks of floor are walled off and empty",
+                            recipe.poi().snug()
+                                    ? "Rooms that may be wider, or one room more or less."
+                                    : "Set snug to true in the poi file."));
+        }
         marked.forEach((mark, seeds) ->
                 findings.add(
                         new Finding(
@@ -333,13 +372,15 @@ public final class PoiCheck {
                                 share(seeds.size(), planned),
                                 "",
                                 "the plan has " + mark + " ways, which are built as open doorways",
-                                "Don't promise a hidden or locked way in the brief.")));
+                                "Give the style doors, or don't promise a hidden or locked way in the brief.")));
         JsonObject json = new JsonObject();
         json.addProperty("seeds", options.seeds());
         json.addProperty("plans", plans);
         json.addProperty("milliseconds", took / 1_000_000);
         json.addProperty("slowest", most / 1_000_000);
         json.add("rooms", counts(rooms));
+        json.add("markers", counts(markers));
+        json.addProperty("walled_off", hollow.size());
         json.add("attempts", counts(attempts));
         json.add("pieces", survival.json());
         out.printf(
@@ -441,9 +482,10 @@ public final class PoiCheck {
                         Piece.File file = Examples.read(Piece.File.CODEC, PictureTool.json(path));
                         List<Piece.Variant> variants = new ArrayList<>();
                         for (String structure : file.structures()) {
-                            variants.add(structure(pack, ResourceLocation.parse(structure)));
+                            variants.add(
+                                    structure(pack, ResourceLocation.parse(structure), file.at()));
                         }
-                        pieces.put(id, new Piece(file.at(), file.count(), file.light(), variants));
+                        pieces.put(id, Piece.of(file, variants));
                     } catch (RuntimeException | IOException | AssertionError e) {
                         findings.add(
                                 new Finding(
@@ -461,7 +503,8 @@ public final class PoiCheck {
         return pieces;
     }
 
-    private static Piece.Variant structure(Path pack, ResourceLocation id) throws IOException {
+    private static Piece.Variant structure(Path pack, ResourceLocation id, Piece.At at)
+            throws IOException {
         Path file =
                 pack.resolve("data")
                         .resolve(id.getNamespace())
@@ -471,7 +514,7 @@ public final class PoiCheck {
             throw new IOException("there is no structure " + id);
         }
         try (InputStream in = Files.newInputStream(file)) {
-            return PieceLoader.read(NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap()));
+            return PieceLoader.read(NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap()), at);
         }
     }
 
@@ -684,6 +727,9 @@ public final class PoiCheck {
 
         /** What is in a chest and whether a lamp burns is up to the room. */
         private static boolean is(Piece.Cell cell, Marker marker) {
+            if (cell.kind() != Marker.Kind.LOOT && marker.container().isPresent()) {
+                return cell.id().equals(marker.container().get());
+            }
             return cell.kind() == marker.kind()
                     && cell.facing() == marker.facing()
                     && (cell.kind() == Marker.Kind.LOOT

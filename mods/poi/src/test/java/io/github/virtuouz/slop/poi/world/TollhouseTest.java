@@ -13,7 +13,6 @@ import io.github.virtuouz.slop.poi.world.outside.OutsideBuilder;
 import java.io.IOException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -26,21 +25,29 @@ class TollhouseTest {
         recipe = FamilyPacks.recipe("ninth_tollhouse");
     }
 
+    /** The bar lies across the road, clear of the house and of the way to its door. */
     @Test
-    void theBarStandsOverAFreePath() {
+    void theBarLiesAcrossTheRoad() {
         for (long seed = 0; seed < 40; seed++) {
             SavedPlace place = place(seed);
             var blocks = BlockPictures.draw(place).blocks;
-            long bar =
-                    blocks.values().stream()
-                            .filter(s -> s.is(Blocks.MANGROVE_PLANKS) || s.is(Blocks.BIRCH_PLANKS))
-                            .count();
-            assertEquals(12, bar, "bar of seed " + seed);
-            for (BlockPos pos : OutsideBuilder.walked(place)) {
-                BlockState state = blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());
+            var bar =
+                    blocks.entrySet().stream()
+                            .filter(e ->
+                                    e.getValue().is(Blocks.MANGROVE_PLANKS)
+                                            || e.getValue().is(Blocks.BIRCH_PLANKS))
+                            .map(java.util.Map.Entry::getKey)
+                            .toList();
+            assertEquals(6, bar.size(), "bar of seed " + seed);
+            for (BlockPos pos : bar) {
+                assertTrue(pos.getY() == 2, "it lies at the height of a waist");
                 assertFalse(
-                        state.is(Blocks.MANGROVE_PLANKS) || state.is(Blocks.BIRCH_PLANKS),
+                        OutsideBuilder.walked(place).contains(pos),
                         "the bar is in the way at " + pos + " of seed " + seed);
+                assertTrue(
+                        place.plan().volumes().stream()
+                                .noneMatch(v -> inside(v.box(), pos.getX(), pos.getZ())),
+                        "the bar is in the house");
             }
         }
     }

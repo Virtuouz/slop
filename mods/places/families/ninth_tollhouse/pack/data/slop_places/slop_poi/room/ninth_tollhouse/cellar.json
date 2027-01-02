@@ -9,11 +9,13 @@
       {
         "id": "slop_poi:chests/valuables"
       }
-    ]
+    ],
+    "small": "slop_poi:themes/small/toll"
   },
   "pieces": {
     "slop_poi:any": [
       "slop_places:ninth_tollhouse/tally_desk",
+      "slop_places:ninth_tollhouse/war_chest",
       "slop_places:ninth_tollhouse/night_cart",
       "slop_poi:stacked_stores"
     ]
