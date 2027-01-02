@@ -2544,7 +2544,9 @@
   "slop_poi": {
     "distance": 24,
     "enabled": true,
-    "left_out": []
+    "landmark_distance": 72,
+    "left_out": [],
+    "scene_distance": 12
   },
   "slop_titles": {
     "biomes": true,

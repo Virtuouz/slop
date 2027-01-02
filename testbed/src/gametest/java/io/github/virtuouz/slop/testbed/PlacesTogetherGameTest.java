@@ -28,13 +28,14 @@ public final class PlacesTogetherGameTest implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, batch = "biome_places")
     public void oneHouseOnTwoKindsOfLand(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
+        // As slop_poi:surface, but without the places of the other mods.
         Structure surface =
                 level.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE)
                         .getOrThrow(
                                 ResourceKey.create(
                                         Registries.STRUCTURE,
-                                        ResourceLocation.parse("slop_poi:surface")));
+                                        ResourceLocation.parse(TEST + "house")));
         // The recipe names rust directly and frost only by tag.
         FlatLevelSource rust = flat(level, TEST + "rust", Blocks.TERRACOTTA);
         FlatLevelSource frost = flat(level, TEST + "frost", Blocks.PACKED_ICE);
