@@ -8,6 +8,7 @@
     "ArmSwingMixin",
     "BossHealthOverlayMixin",
     "ChargeKeyMixin",
+    "KnightUse",
     "CombatSightMixin",
     "CombatViewMixin",
     "MinecraftMixin",

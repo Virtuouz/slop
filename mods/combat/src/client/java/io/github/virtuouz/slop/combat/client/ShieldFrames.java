@@ -13,6 +13,10 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class ShieldFrames {
     private static final WeakHashMap<Entity, ShieldFrames> paths = new WeakHashMap<>();
+
+    private record Yield(double at, Vec3 from, Vec3 to, double duration) {}
+
+    private static final WeakHashMap<Entity, Yield> yields = new WeakHashMap<>();
     private final Vec3[] points = new Vec3[41];
     private final double start;
     private final boolean knight;
@@ -31,6 +35,25 @@ public final class ShieldFrames {
                     var level = self.level();
                     var rider = level.getEntity(m.knight());
                     var body = level.getEntity(m.entity());
+                    if ((m.step() == 0 || m.step() == -1) && body != null && rider != null) {
+                        // Player teleports and tracked mob positions follow. Present the
+                        // same segment as locomotion, starting at the displayed position.
+                        float part =
+                                Minecraft.getInstance()
+                                        .getTimer()
+                                        .getGameTimeDeltaPartialTick(false);
+                        Vec3 from = body.getPosition(part).add(offset(body, part));
+                        double duration = m.step() == -1 ? 4 : body == self ? 2 : 1;
+                        if (from.distanceToSqr(m.to()) < 25)
+                            yields.put(
+                                    body,
+                                    new Yield(
+                                            body.tickCount + (double) part,
+                                            from,
+                                            m.to(),
+                                            duration));
+                        return;
+                    }
                     if (rider == null || body == null || m.step() < 1 || m.step() > 40) return;
                     if (body == rider) WallEdge.score(body, m.from(), m.to());
                     int step = m.step();
@@ -81,9 +104,49 @@ public final class ShieldFrames {
         return (float) Math.clamp(Math.min(t - path.first, path.last + 3 - t) / 2, 0, 1);
     }
 
+    /** Distance shown so far, including the fraction of the current segment. */
+    public static double rushDistance(Entity entity, float partial) {
+        var path = paths.get(entity);
+        var self = Minecraft.getInstance().player;
+        if (path == null || !path.knight || self == null) return 0;
+        double t = self.tickCount + (double) partial - path.start;
+        double distance = 0;
+        for (int i = path.first; i < path.last && i < t; i++) {
+            if (path.points[i] != null && path.points[i + 1] != null)
+                distance +=
+                        path.points[i + 1].subtract(path.points[i]).horizontalDistance()
+                                * Math.min(1, t - i);
+        }
+        return distance;
+    }
+
+    /** Finish a carried slide before transferring weight back to the foot planner. */
+    public static double slideEnd(Entity entity, double fallback) {
+        var path = paths.get(entity);
+        var self = Minecraft.getInstance().player;
+        if (path == null || !path.knight || self == null) return fallback;
+        double end = entity.tickCount - self.tickCount + path.start + path.last;
+        return Math.max(fallback, end);
+    }
+
     public static Vec3 offset(Entity entity, float partial) {
         var path = paths.get(entity);
         var self = Minecraft.getInstance().player;
+        var segment = yields.get(entity);
+        if (segment != null) {
+            double age = entity.tickCount + (double) partial - segment.at();
+            // Let remote tracking catch up before blending out. A new contact
+            // starts at the displayed point, including during this handoff.
+            boolean local = entity == self;
+            double duration = segment.duration();
+            double blend = local ? 0 : Math.clamp((age - Math.max(3, duration)) / 3, 0, 1);
+            if ((local ? age >= duration : blend >= 1) || age < 0 || path != null)
+                yields.remove(entity);
+            else {
+                var point = segment.from().lerp(segment.to(), Math.min(age / duration, 1));
+                return point.subtract(entity.getPosition(partial)).scale(1 - blend);
+            }
+        }
         var drop = drops.get(entity);
         if (drop != null) {
             double age = entity.tickCount + (double) partial - drop.at;

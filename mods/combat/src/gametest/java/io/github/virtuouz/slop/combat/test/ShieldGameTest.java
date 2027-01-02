@@ -6,8 +6,10 @@ import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.ShieldCover;
 import io.github.virtuouz.slop.combat.impl.ShieldRules;
 import io.github.virtuouz.slop.combat.impl.StaggerBars;
+import io.github.virtuouz.slop.combat.impl.ability.AbilityData;
+import io.github.virtuouz.slop.combat.impl.dual.Grip;
+import io.github.virtuouz.slop.combat.impl.move.engine.Weapon;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +18,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 public final class ShieldGameTest implements FabricGameTest {
@@ -39,9 +41,12 @@ public final class ShieldGameTest implements FabricGameTest {
                             StaggerBars.points(mob) == 15
                                     && !StaggerBars.open(mob)
                                     && mob.position().equals(target)
-                                    && player.position().equals(start),
+                                    && player.getZ() < start.z
+                                    && player.getZ() >= start.z - .6,
                             "only stagger points");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -71,7 +76,10 @@ public final class ShieldGameTest implements FabricGameTest {
                             3,
                             () -> {
                                 test.assertTrue(player.getZ() == z, "release");
-                                player.server.getPlayerList().remove(player);
+                                player.connection.onDisconnect(
+                                        new net.minecraft.network.DisconnectionDetails(
+                                                net.minecraft.network.chat.Component.literal(
+                                                        "gone")));
                                 test.succeed();
                             });
                 });
@@ -89,7 +97,9 @@ public final class ShieldGameTest implements FabricGameTest {
                 4,
                 () -> {
                     test.assertTrue(player.getZ() == z, "deep drop");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -105,7 +115,9 @@ public final class ShieldGameTest implements FabricGameTest {
                 82,
                 () -> {
                     test.assertTrue(!Blocks.wall(player) && !Blocks.skill(player, 3), "timeout");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -129,7 +141,9 @@ public final class ShieldGameTest implements FabricGameTest {
                 6,
                 () -> {
                     test.assertTrue(Math.abs(mob.getZ() - start - 2) < .01, "release");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -171,7 +185,10 @@ public final class ShieldGameTest implements FabricGameTest {
                                             Math.abs(player.getZ() - start - 4) < .01,
                                             "travel " + (player.getZ() - start));
                                     mob.discard();
-                                    player.server.getPlayerList().remove(player);
+                                    player.connection.onDisconnect(
+                                            new net.minecraft.network.DisconnectionDetails(
+                                                    net.minecraft.network.chat.Component.literal(
+                                                            "gone")));
                                 });
                     });
         }
@@ -202,7 +219,9 @@ public final class ShieldGameTest implements FabricGameTest {
                 () -> {
                     test.assertTrue(StaggerBars.interrupted(mob), "trip contact");
                     test.assertTrue(player.distanceToSqr(from) < .001, "held");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -225,7 +244,9 @@ public final class ShieldGameTest implements FabricGameTest {
                 20,
                 () -> {
                     test.assertTrue(StaggerBars.open(mob), "landing");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -259,7 +280,10 @@ public final class ShieldGameTest implements FabricGameTest {
                                                     + mob.position().subtract(player.position()));
                                     test.assertTrue(!Blocks.skill(player, 2), "cooldown");
                                     mob.discard();
-                                    player.server.getPlayerList().remove(player);
+                                    player.connection.onDisconnect(
+                                            new net.minecraft.network.DisconnectionDetails(
+                                                    net.minecraft.network.chat.Component.literal(
+                                                            "gone")));
                                 });
                     });
         }
@@ -307,7 +331,10 @@ public final class ShieldGameTest implements FabricGameTest {
             test.assertTrue(
                     ShieldCover.protect(friend, friend.damageSources().mobAttack(foe), 6) == 6,
                     "hostile");
-        for (var p : java.util.List.of(knight, friend)) p.server.getPlayerList().remove(p);
+        for (var p : java.util.List.of(knight, friend))
+            p.connection.onDisconnect(
+                    new net.minecraft.network.DisconnectionDetails(
+                            net.minecraft.network.chat.Component.literal("gone")));
         test.succeed();
     }
 
@@ -333,7 +360,10 @@ public final class ShieldGameTest implements FabricGameTest {
                                                 && (mob.getDeltaMovement().z > 0
                                                         || mob.getZ() > player.getZ() + 1.3),
                                         "push without renewal");
-                                player.server.getPlayerList().remove(player);
+                                player.connection.onDisconnect(
+                                        new net.minecraft.network.DisconnectionDetails(
+                                                net.minecraft.network.chat.Component.literal(
+                                                        "gone")));
                                 test.succeed();
                             });
                 });
@@ -348,7 +378,9 @@ public final class ShieldGameTest implements FabricGameTest {
         player.stopUsingItem();
         player.startUsingItem(InteractionHand.OFF_HAND);
         test.assertTrue(!Blocks.attack(player, Steering.of(-1, 0)), "released");
-        player.server.getPlayerList().remove(player);
+        player.connection.onDisconnect(
+                new net.minecraft.network.DisconnectionDetails(
+                        net.minecraft.network.chat.Component.literal("gone")));
         test.succeed();
     }
 
@@ -369,7 +401,9 @@ public final class ShieldGameTest implements FabricGameTest {
                             mob.position().equals(at)
                                     && mob.getDeltaMovement().horizontalDistanceSqr() == 0,
                             "no displacement");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -393,7 +427,9 @@ public final class ShieldGameTest implements FabricGameTest {
                     test.assertTrue(
                             mob.getHealth() < health && player.isBlocking(), "last direction");
                     test.assertTrue(!Blocks.attack(player, Steering.NONE), "single spend");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -428,7 +464,10 @@ public final class ShieldGameTest implements FabricGameTest {
                                 test.assertTrue(
                                         mob.getHealth() < health,
                                         "thrust at " + mob.position().subtract(player.position()));
-                                player.server.getPlayerList().remove(player);
+                                player.connection.onDisconnect(
+                                        new net.minecraft.network.DisconnectionDetails(
+                                                net.minecraft.network.chat.Component.literal(
+                                                        "gone")));
                                 test.succeed();
                             });
                 });
@@ -444,7 +483,9 @@ public final class ShieldGameTest implements FabricGameTest {
                 22,
                 () -> {
                     test.assertTrue(!Blocks.attack(player, Steering.of(-1, 0)), "expired");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -464,7 +505,9 @@ public final class ShieldGameTest implements FabricGameTest {
                 9,
                 () -> {
                     test.assertTrue(player.getZ() - start.z < .3 && !StaggerBars.open(mob), "wall");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -492,7 +535,9 @@ public final class ShieldGameTest implements FabricGameTest {
                                     && StaggerBars.open(mob)
                                     && player.isBlocking(),
                             "drive");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -531,7 +576,9 @@ public final class ShieldGameTest implements FabricGameTest {
         test.runAfterDelay(
                 605,
                 () -> {
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -553,7 +600,9 @@ public final class ShieldGameTest implements FabricGameTest {
                     test.assertTrue(
                             StaggerBars.open(left) && !StaggerBars.open(right), "left only");
                     test.assertTrue(player.isBlocking(), "closed");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -634,7 +683,9 @@ public final class ShieldGameTest implements FabricGameTest {
         test.runAfterDelay(
                 421,
                 () -> {
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }
@@ -652,14 +703,16 @@ public final class ShieldGameTest implements FabricGameTest {
         test.assertTrue(
                 shot.getOwner() == player && shot.getDeltaMovement().z > 1.8, "returned arrow");
         shot.discard();
-        player.server.getPlayerList().remove(player);
+        player.connection.onDisconnect(
+                new net.minecraft.network.DisconnectionDetails(
+                        net.minecraft.network.chat.Component.literal("gone")));
         test.succeed();
     }
 
     private static final Vec3 FRONT = new Vec3(3.5, 2, 3);
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void braceOnlyWithTrialPair(GameTestHelper test) {
+    public void braceOnlyWithSwordAndShield(GameTestHelper test) {
         var player = knight(test);
         test.assertTrue(!ShieldRules.braced(player), "guard down");
         player.startUsingItem(InteractionHand.OFF_HAND);
@@ -670,8 +723,120 @@ public final class ShieldGameTest implements FabricGameTest {
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
         player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         player.startUsingItem(InteractionHand.OFF_HAND);
-        test.assertTrue(!ShieldRules.braced(player), "default off");
-        player.server.getPlayerList().remove(player);
+        test.assertTrue(ShieldRules.braced(player), "plain shield");
+        player.connection.onDisconnect(
+                new net.minecraft.network.DisconnectionDetails(
+                        net.minecraft.network.chat.Component.literal("gone")));
+        test.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void shieldSpacing(GameTestHelper test) {
+        var by = knight(test);
+        var other = StaggerGameTest.player(test);
+        var origin = by.position();
+        other.setPos(origin.add(0, 0, .85));
+        var side = test.spawnWithNoFreeWill(EntityType.HUSK, FRONT);
+        side.setPos(origin.add(.85, 0, 0));
+        var behind = test.spawnWithNoFreeWill(EntityType.HUSK, FRONT);
+        behind.setPos(origin.add(0, 0, -.85));
+        by.startUsingItem(InteractionHand.OFF_HAND);
+        float health = other.getHealth();
+        test.runAfterDelay(
+                6,
+                () -> {
+                    double distance = other.getZ() - by.getZ();
+                    test.assertTrue(distance >= 1.29 && distance < 1.32, "player stop " + distance);
+                    test.assertTrue(health == other.getHealth(), "spacing did damage");
+                    test.assertTrue(Math.abs(side.getX() - origin.x - .85) < .01, "side");
+                    test.assertTrue(Math.abs(behind.getZ() - origin.z + .85) < .01, "rear");
+                    other.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
+                    by.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
+                    test.succeed();
+                });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void switchHandsAndModes(GameTestHelper test) {
+        var player = knight(test);
+        for (var mode : java.util.List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
+            player.setGameMode(mode);
+            test.assertTrue(player.isCreative() == (mode == GameType.CREATIVE), "wrong game mode");
+            for (var item :
+                    java.util.List.of(
+                            Items.WOODEN_SWORD,
+                            Items.STONE_SWORD,
+                            Items.IRON_SWORD,
+                            Items.GOLDEN_SWORD,
+                            Items.DIAMOND_SWORD,
+                            Items.NETHERITE_SWORD,
+                            Items.IRON_AXE,
+                            Items.MACE,
+                            Items.TRIDENT,
+                            Items.BOW)) {
+                player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+                player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
+                if (item == Items.BOW)
+                    player.getMainHandItem()
+                            .set(
+                                    net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
+                                    new ItemStack(Items.IRON_SWORD)
+                                            .get(
+                                                    net.minecraft.core.component.DataComponents
+                                                            .ATTRIBUTE_MODIFIERS));
+                var grip = Grip.of(player, false);
+                var solo = Weapon.of(player).map(Weapon::moves);
+                var slots = AbilityData.slots(player);
+                test.assertTrue(!ShieldRules.equipped(player), "empty off hand");
+                player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                if (player.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS)) {
+                    test.assertTrue(!grip.holds(player), "kept sword press");
+                    test.assertTrue(
+                            Weapon.of(player)
+                                    .orElseThrow()
+                                    .moves()
+                                    .light()
+                                    .toString()
+                                    .equals("slop_combat:knight"),
+                            item + " graph");
+                    test.assertTrue(
+                            AbilityData.slots(player)
+                                    .equals(
+                                            java.util.List.of(
+                                                    java.util.Optional.of(
+                                                            net.minecraft.resources.ResourceLocation
+                                                                    .parse(
+                                                                            "slop_combat:passing_cut")),
+                                                    java.util.Optional.of(AbilityData.RAM),
+                                                    java.util.Optional.of(AbilityData.WALL))),
+                            item + " abilities");
+                } else {
+                    test.assertTrue(
+                            grip.holds(player)
+                                    && !ShieldRules.equipped(player)
+                                    && Weapon.of(player).map(Weapon::moves).equals(solo)
+                                    && AbilityData.slots(player).equals(slots),
+                            item + " changed with shield");
+                }
+                var withShield = Grip.of(player, false);
+                player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+                test.assertTrue(
+                        withShield.holds(player)
+                                == !player.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS),
+                        "wrong grip after removal");
+                test.assertTrue(
+                        Weapon.of(player).map(Weapon::moves).equals(solo)
+                                && AbilityData.slots(player).equals(slots),
+                        item + " failed to restore");
+            }
+        }
+        player.connection.onDisconnect(
+                new net.minecraft.network.DisconnectionDetails(
+                        net.minecraft.network.chat.Component.literal("gone")));
         test.succeed();
     }
 
@@ -680,8 +845,6 @@ public final class ShieldGameTest implements FabricGameTest {
         // Let vanilla spawn protection expire before the first contact.
         for (int i = 0; i < 61; i++) player.tick();
         var shield = new ItemStack(Items.SHIELD);
-        CustomData.update(
-                DataComponents.CUSTOM_DATA, shield, tag -> tag.putBoolean("slop_knight", true));
         player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
         player.setItemSlot(EquipmentSlot.OFFHAND, shield);
         return player;
@@ -711,7 +874,9 @@ public final class ShieldGameTest implements FabricGameTest {
                     test.assertTrue(
                             !StaggerBars.open(target) && !StaggerBars.expose(target, player, true),
                             "push only");
-                    player.server.getPlayerList().remove(player);
+                    player.connection.onDisconnect(
+                            new net.minecraft.network.DisconnectionDetails(
+                                    net.minecraft.network.chat.Component.literal("gone")));
                     test.succeed();
                 });
     }

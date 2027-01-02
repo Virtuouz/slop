@@ -62,8 +62,10 @@ final class ShieldRush {
                 || shield != player.getOffhandItem()) return false;
         ++elapsed;
         var mobs = ShieldAttack.targets(player, 1.35, 135, yaw);
-        if (!mobs.isEmpty() && elapsed < KnightClock.delay(sprint ? "Charge" : "Ram", 0))
+        if (!mobs.isEmpty() && elapsed < KnightClock.delay(sprint ? "Charge" : "Ram", 0)) {
+            if (!sprint) ShieldSpace.tick(player, false);
             return true;
+        }
         if (elapsed == KnightClock.delay(sprint ? "Charge" : "Ram", 0))
             KnightClock.mark(player, sprint ? "Charge" : "Ram");
         ++step;
@@ -101,7 +103,10 @@ final class ShieldRush {
                     || carried.distanceToSqr(player) > 9) return false;
             var delta =
                     player.position()
-                            .add(drive.add(drive.normalize().scale(.91)))
+                            .add(
+                                    drive.add(
+                                            drive.normalize()
+                                                    .scale(1.02 + carried.getBbWidth() / 2)))
                             .subtract(carried.position())
                             .multiply(1, 0, 1);
             carried.setDeltaMovement(0, carried.getDeltaMovement().y, 0);

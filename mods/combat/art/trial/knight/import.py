@@ -1,24 +1,16 @@
 """Bake the played quarter-tick tracks and server clock from round seven."""
-import csv
 import json
 import math
 import struct
-import sys
+import tarfile
 from pathlib import Path
 
-source = Path(sys.argv[1])
+source = Path(__file__).parent / "game/drawings.tar.xz"
 src = Path(__file__).resolve().parents[3] / 'src'
 tracks = 'hips chest waist head arm.r elbow.r wrist.r leg.r knee.r ankle.r blade arm.l elbow.l wrist.l leg.l knee.l ankle.l centre'.split()
-clips = {}
-contacts = {}
-with (source/'contacts.tsv').open() as table:
-    for row in csv.DictReader(table, delimiter='\t'):
-        contacts.setdefault(row['take'], []).append(float(row['R7 tick']))
-for name in sorted(contacts):
-    folder = source/'Full'/name
-    marks = json.loads((folder/'marks.json').read_text())
-    assert contacts[name] == [s['contact'] for s in marks['swings']]
-    clips[name] = json.loads((folder/'world.json').read_text())
+with tarfile.open(source, 'r:xz') as drawings:
+    contacts = json.load(drawings.extractfile('moves.json'))
+    clips = {name: json.load(drawings.extractfile(name + '.json')) for name in sorted(contacts)}
 
 def excerpt(name, parent, start, end, event):
     clips[name] = clips[parent][round(start*4):round(end*4)+1]
@@ -68,13 +60,13 @@ for i,name in enumerate(names):
     nodes[name] = dict(ticks=length, clip='slop_combat:knight', **{'from':start*.8},
         turn=[[0,3,20]], blows=[dict(id=name, at=[at, min(length,at+1.5)],
         track='main' if i%2==0 else 'off', edge='blade' if i%2==0 else 'boss',
-        radius=.1 if i%2==0 else .38, damage=[.75,.65,1.5,.85][i], stagger=5)])
+        radius=.1 if i%2==0 else .38, damage=[.65,.65,1.46,.85][i], stagger=5)])
     if i<3:
         nodes[name]['links']=[dict(on='light',to=names[i+1])]
     rows=clips['Main'][round(start*4):round(end*4)+1]
     nodes[name]['step']=[[round(j*.2,3),0,0,round(rows[0]['tracks']['hips'][1]-row['tracks']['hips'][1],5)]
                          for j,row in enumerate(rows) if j%5==0 or j==len(rows)-1]
-graph=dict(ways=[dict(to='fall')],edges=dict(blade=[[0,.2,0],[0,.65,0],[0,1.17,0]],
+graph=dict(buffer=1,ways=[dict(to='fall')],edges=dict(blade=[[0,.2,0],[0,.65,0],[0,1.17,0]],
             boss=[[0,-.3,.1],[0,.3,.1]]),nodes=nodes)
 paths={}
 for key,track in [('main','blade'),('off','centre')]:

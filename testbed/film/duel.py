@@ -137,7 +137,7 @@ def prepare(n, name):
                 "item replace entity Blue weapon.mainhand with " + blue,
                 "item replace entity Blue weapon.offhand with " + (dagger if name == "roll" else "air")]
     if name in ("brace", "knight","wall","ram","carry","charge"):
-        commands.append("item replace entity Blue weapon.offhand with shield[custom_data={slop_knight:1b}]")
+        commands.append("item replace entity Blue weapon.offhand with shield")
     if name in ("carry", "charge"):
         commands.extend(["difficulty normal", "gamerule doMobLoot false", "kill @e[type=zombie]",
                          'summon zombie 0.5 -60 0.4 {NoAI:1b,IsBaby:0b,PersistenceRequired:1b,ArmorItems:[{},{},{},{id:"minecraft:stone_button",count:1}]}'])

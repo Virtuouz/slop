@@ -8,6 +8,7 @@ import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import io.github.virtuouz.slop.combat.impl.Blocks;
 import io.github.virtuouz.slop.combat.impl.ShieldCover;
+import io.github.virtuouz.slop.combat.impl.ShieldRules;
 import io.github.virtuouz.slop.combat.impl.move.engine.Engine;
 import java.util.List;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -112,7 +113,16 @@ abstract class BlockingMixin {
             Operation<Void> original,
             @Share("caught") LocalBooleanRef caught,
             @Share("partial") LocalBooleanRef partial) {
-        if (!caught.get()) original.call(self, partial.get() ? strength * 0.4 : strength, x, z);
+        if (caught.get()) return;
+        boolean planted =
+                self instanceof ServerPlayer player
+                        && player.onGround()
+                        && player.getDeltaMovement().y <= 0
+                        && ShieldRules.equipped(player);
+        original.call(self, partial.get() ? strength * 0.4 : strength, x, z);
+        // Keep the recoil along the floor. Never cancel a jump already in progress.
+        if (planted && self.getDeltaMovement().y > 0)
+            self.setDeltaMovement(self.getDeltaMovement().multiply(1, 0, 1));
     }
 
     /** Sync chip damage before LocalPlayer.hurtTo would start a second hurt flash. */

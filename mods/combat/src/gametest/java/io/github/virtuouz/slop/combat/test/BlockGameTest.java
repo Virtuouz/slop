@@ -123,7 +123,9 @@ public final class BlockGameTest implements FabricGameTest {
         }
 
         void end() {
-            helper.getLevel().getServer().getPlayerList().remove(player);
+            player.connection.onDisconnect(
+                    new net.minecraft.network.DisconnectionDetails(
+                            net.minecraft.network.chat.Component.literal("gone")));
             helper.succeed();
         }
     }
@@ -201,7 +203,7 @@ public final class BlockGameTest implements FabricGameTest {
     public void oneFaceAnswersThreeHits(GameTestHelper helper) {
         fight(
                 helper,
-                sword(),
+                new ItemStack(Items.DIAMOND_AXE),
                 f -> {
                     var player = f.player();
                     var mobs =
@@ -259,7 +261,7 @@ public final class BlockGameTest implements FabricGameTest {
                                         "Held shield");
                                 helper.assertTrue(
                                         player.getMainHandItem().getDamageValue() == 0,
-                                        "Sword wore");
+                                        "Main hand wore");
                                 f.end();
                             });
                 });
@@ -356,7 +358,7 @@ public final class BlockGameTest implements FabricGameTest {
     public void aHeldShieldDoesNotRearmAfterAMiss(GameTestHelper helper) {
         fight(
                 helper,
-                sword(),
+                new ItemStack(Items.DIAMOND_AXE),
                 f -> {
                     shield(f);
                     f.husk().setPos(f.player().position().add(0, 0, 4));
@@ -416,6 +418,10 @@ public final class BlockGameTest implements FabricGameTest {
                     f.after(
                             11,
                             () -> {
+                                f.player()
+                                        .setItemSlot(
+                                                EquipmentSlot.MAINHAND,
+                                                new ItemStack(Items.DIAMOND_AXE));
                                 shield(f);
                                 f.expect(
                                         f.hit(f.sources().mobProjectile(boss, boss), DAMAGE),
@@ -445,7 +451,7 @@ public final class BlockGameTest implements FabricGameTest {
     public void theFaceStopsAtAWall(GameTestHelper helper) {
         fight(
                 helper,
-                sword(),
+                new ItemStack(Items.DIAMOND_AXE),
                 f -> {
                     var mob = f.husk();
                     mob.setNoAi(false);
@@ -790,7 +796,7 @@ public final class BlockGameTest implements FabricGameTest {
     public void aShieldIsPerfectForLongerAndPaysHalf(GameTestHelper helper) {
         fight(
                 helper,
-                sword(),
+                new ItemStack(Items.DIAMOND_AXE),
                 fight -> {
                     shield(fight);
                     fight.expect(fight.hit(), 0, "At once");
