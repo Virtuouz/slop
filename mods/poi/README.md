@@ -344,7 +344,8 @@ A `minecraft:trial_spawner` in a piece needs a `fill` that names a file `trial/<
 | `rewards` | Loot tables with weights. Each player who fought gets one of them, once |
 | `pause` | Minutes until it can be fought again (30) |
 
-An unknown mob or table is an error when the pack is read. Nobody has to touch one, so it may stand on a dais. In a place
+An unknown mob or table is an error when the pack is read, and so is a spawner with full blocks on all four sides: it only brings
+mobs to where it can see. Nobody has to touch one, so it may stand on a dais. In a place
 that was left or burned there is none.
 
 For a key as the reward use the loot function `slop_poi:key` with `"place": "<poi>"` on any item: it becomes the key of that place.

@@ -39,8 +39,8 @@ def bier(name, who):
     """A dais with a broken tomb on it; the trial sits where the head of the dead man was."""
     d = {"S": SPAWNER, "s": STEP, "t": TILE, "c": CANDLES, "w": "polished_deepslate_wall", "k": "chiseled_deepslate"}
     return f.piece(name, "middle",
-                   v(d, ["w.sss.w", "..sss..", "sstttss", "sstStss", "sstttss", "..sss..", "w.sss.w"], ["c.....c", ".......", ".......", ".......", ".......", ".......", "c.....c"]),
-                   v(d, ["wsssw", "sttts", "stSts", "sttts", "wsssw"], ["c...c", ".....", ".....", ".....", "c...c"]), v(d, ["S"]), fill=[trial(who)], keep=True)
+                   v(d, ["w.sss.w", "..sss..", "sstttss", "sstttss", "sstttss", "..sss..", "w.sss.w"], ["c.....c", ".......", ".......", "...S...", ".......", ".......", "c.....c"]),
+                   v(d, ["wsssw", "sttts", "sttts", "sttts", "wsssw"], ["c...c", ".....", "..S..", ".....", "c...c"]), v(d, ["S"]), fill=[trial(who)], keep=True)
 
 
 bier("restless_bier", "restless")
@@ -104,7 +104,7 @@ def crane():
     for x in range(-2, 3):
         for z in range(-1, 2):
             m.put(x, 0, z, "coarse_dirt" if (x + z) % 2 else "cobbled_deepslate_slab[type=bottom]")
-    return m.put(0, 0, 0, SPAWNER).put(-4, 0, 1, CRATE).put(4, 0, -1, CASK)
+    return m.put(0, 1, 0, SPAWNER).put(-4, 0, 1, CRATE).put(4, 0, -1, CASK)
 
 
 def small(who):

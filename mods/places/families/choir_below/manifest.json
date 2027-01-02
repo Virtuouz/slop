@@ -1,6 +1,6 @@
 {
   "kit": 1,
-  "source": "8cd104c082c38f39bf02796636b8270ce6679ae917810b5491f80b1c590d91ef",
+  "source": "84a173cfbc9bcc7fa7a5f6bb4dca8cddca4f45d7de8f458e097281a32cb5d65f",
   "files": {
     "data/slop_places/loot_table/choir_below/key.json": "7c4f747ffa0838c87b67f7633af3770dc5bb473bdaa1817cafa9cf67fb16477a",
     "data/slop_places/slop_poi/history/choir_below/being_dug_up.json": "9e0c29c8c567ed8c9f7cf2854267c1d3e0b4abfa2f0ba9f4b9b50138af9fc39d",
@@ -93,7 +93,7 @@
     "data/slop_places/structure/furniture/choir_below/crown_0.nbt": "cb62cf49042208533b97bc3ace4a81ab114420066a6554faecbaad86c1cf43e8",
     "data/slop_places/structure/furniture/choir_below/crown_1.nbt": "735fd1662d599decc8ed5599c09775acf8947f52f2e5fe8530fa607c300c9c85",
     "data/slop_places/structure/furniture/choir_below/dead_tree_0.nbt": "69ccf0ee560ebde74199dd928bbea004e378655c25429cfd958b8fc757b038b0",
-    "data/slop_places/structure/furniture/choir_below/digger_bier_0.nbt": "374cc6aa5a76fb8fde282fbe4b25976115116d9c3c9c8404cf64291d1d54243d",
+    "data/slop_places/structure/furniture/choir_below/digger_bier_0.nbt": "b74aa27a26d435630a15c900f935ff100fab1ed9211315e7790a554cbd0b056e",
     "data/slop_places/structure/furniture/choir_below/digger_bier_1.nbt": "ba86175a6de070bf135fa32fc5b2c4d98b0d30b36fb1eaf9d1b6cf6e1829341a",
     "data/slop_places/structure/furniture/choir_below/digger_bier_2.nbt": "5b893e8cb30b52beba180da44f089c2e075bc90af20a5ae79e24f582d5d5099b",
     "data/slop_places/structure/furniture/choir_below/digger_bunks_0.nbt": "2f548e071bdb79b146f0d25274c604e1a22a79c3b8004fb57748f15e4e40cd4d",
@@ -130,8 +130,8 @@
     "data/slop_places/structure/furniture/choir_below/organ_1.nbt": "52951f9e7d78170c7cc8306a0061cf68f6a0c134da117ffd3bd7f29ac9f3b224",
     "data/slop_places/structure/furniture/choir_below/pews_0.nbt": "487307a9862c72c3c410931ad3c1aed9a0ea89e4fca10b7e21b7771db925b617",
     "data/slop_places/structure/furniture/choir_below/pews_1.nbt": "44b5bf49dbd411a41434ed01c20ab1ccaf4c49b360efb5b8e41bfda00d98165b",
-    "data/slop_places/structure/furniture/choir_below/restless_bier_0.nbt": "68ca0d4f08b216ce6d8aefe119c3736d96b1342b6f481645033e7478a99f3d7e",
-    "data/slop_places/structure/furniture/choir_below/restless_bier_1.nbt": "dc25e8255cbb5555e4b61d34667ad29e0e796b536056de047b718afa59cd523d",
+    "data/slop_places/structure/furniture/choir_below/restless_bier_0.nbt": "eaa282ea025a5a764aea9a3b3388eea19caeb0fc6a85e62d5759767c77eee792",
+    "data/slop_places/structure/furniture/choir_below/restless_bier_1.nbt": "9dcd7d3b72b1e09bcf3a8b39680a646ca6f38b15c59defcd3a2f0617731da144",
     "data/slop_places/structure/furniture/choir_below/restless_bier_2.nbt": "5b893e8cb30b52beba180da44f089c2e075bc90af20a5ae79e24f582d5d5099b",
     "data/slop_places/structure/furniture/choir_below/ruin_0.nbt": "97612b9029172794834e9d75d3f2e4b19a6de38148cecdec370afbd586159d64",
     "data/slop_places/structure/furniture/choir_below/shoring_0.nbt": "a85d8485ddf679f99e94a4f57200b22de196e3231cd86b7c3ddf0c251ea1bbbd",

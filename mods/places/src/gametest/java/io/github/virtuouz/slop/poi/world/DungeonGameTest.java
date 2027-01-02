@@ -27,6 +27,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -262,14 +263,28 @@ public final class DungeonGameTest implements FabricGameTest {
         return String.join("; ", parts);
     }
 
+    /** What is alive there, those who belong to the place apart from others. */
+    private static Map<String, Integer> kinds(ServerLevel level, AABB box) {
+        Map<String, Integer> kinds = new TreeMap<>();
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, box, Mob::isAlive)) {
+            String id = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
+            kinds.merge(Watch.of(mob).isEmpty() ? id : id + " of the place", 1, Integer::sum);
+        }
+        return kinds;
+    }
+
     /** How long ticks took, and how many mobs there were, since the last time it was asked. */
     private static final class Ticks {
+        /** Two ticks' time, in microseconds. */
+        private static final long SLOW = 100_000;
+
         private final ServerLevel level;
         private final List<Long> times = new ArrayList<>();
         private final List<Long> gaps = new ArrayList<>();
         private BoundingBox around;
         private long began;
         private int mobs;
+        private int before;
         private boolean over;
 
         Ticks(ServerLevel level, BoundingBox around) {
@@ -285,8 +300,19 @@ public final class DungeonGameTest implements FabricGameTest {
             });
             ServerTickEvents.END_SERVER_TICK.register(server -> {
                 if (!over && began > 0) {
-                    times.add((System.nanoTime() - began) / 1000);
-                    mobs = Math.max(mobs, alive());
+                    long took = (System.nanoTime() - began) / 1000;
+                    int there = alive();
+                    if (took > SLOW) {
+                        LOGGER.info(
+                                "PLAYERS tick {} took {} us, {} mobs before and {} after it",
+                                times.size(),
+                                took,
+                                before,
+                                there);
+                    }
+                    times.add(took);
+                    before = there;
+                    mobs = Math.max(mobs, there);
                 }
             });
         }
@@ -428,9 +454,9 @@ public final class DungeonGameTest implements FabricGameTest {
                 3 * STAY,
                 () -> {
                     LOGGER.info(
-                            "PLAYERS in four corners of it: {}, {} now",
+                            "PLAYERS in four corners of it: {}, now {}",
                             ticks.sum(),
-                            ticks.alive());
+                            kinds(level, AABB.of(box)));
                     ticks.over = true;
                     list.setViewDistance(saw);
                     list.setSimulationDistance(saw);
@@ -638,7 +664,15 @@ public final class DungeonGameTest implements FabricGameTest {
                         level.getBlockState(pos).getValue(TrialSpawnerBlock.STATE);
                 helper.assertTrue(
                         state == TrialSpawnerState.COOLDOWN,
-                        id + " is still " + state + " after " + fought + " of " + total);
+                        id
+                                + " is still "
+                                + state
+                                + " after "
+                                + fought
+                                + " of "
+                                + total
+                                + ", near it "
+                                + kinds(level, new AABB(pos).inflate(16)));
                 helper.assertTrue(
                         fought >= total, id + ": only " + fought + " of " + total + " came");
                 helper.assertTrue(

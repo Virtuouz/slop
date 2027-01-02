@@ -101,6 +101,13 @@ public final class PieceLoader {
         if (blocks.isEmpty()) {
             throw new IllegalArgumentException("it has no blocks");
         }
+        for (Block block : blocks) {
+            if (block.state.is(Blocks.TRIAL_SPAWNER) && walledIn(block, blocks)) {
+                throw new IllegalArgumentException(
+                        "the trial spawner has a full block on all four sides, and only brings"
+                                + " mobs to where it can see");
+            }
+        }
         List<List<Piece.Cell>> turns = new ArrayList<>();
         for (int turn = 0; turn < TURNS.length; turn++) {
             List<Piece.Cell> cells = new ArrayList<>();
@@ -128,6 +135,19 @@ public final class PieceLoader {
             standing.add(List.copyOf(turned));
         }
         return new Piece.Variant(width, height, length, turns, standing);
+    }
+
+    private static boolean walledIn(Block spawner, List<Block> blocks) {
+        return blocks.stream()
+                        .filter(other ->
+                                other.y == spawner.y
+                                        && Math.abs(other.x - spawner.x)
+                                                        + Math.abs(other.z - spawner.z)
+                                                == 1
+                                        && other.state.isCollisionShapeFullBlock(
+                                                EmptyBlockGetter.INSTANCE, BlockPos.ZERO))
+                        .count()
+                == 4;
     }
 
     private static int turnedX(int x, int z, int turn, int width, int length) {
