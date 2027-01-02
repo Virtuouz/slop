@@ -547,7 +547,10 @@ class RealRepoTest(unittest.TestCase):
 
     def test_a_mod_that_others_build_on(self):
         chosen = self.repo.builds_on({':mods:tooltips'})
-        self.assertEqual(chosen, {':mods:tooltips', ':mods:armor', ':mods:weapons', ':mods:magic', ':testbed'})
+        # Places looks for weapons in its chests, and Slop POI's unit tests read the families of places.
+        self.assertEqual(chosen, {
+            ':mods:tooltips', ':mods:armor', ':mods:weapons', ':mods:magic', ':mods:places', ':mods:poi', ':testbed',
+        })
 
     def test_wiki_facts_reach_the_tests_that_read_them(self):
         self.assertEqual(affected.classify(self.repo, 'wiki/facts/armor.json')[1], {':mods:armor', ':testbed'})
